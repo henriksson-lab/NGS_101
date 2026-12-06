@@ -5128,3 +5128,12 @@ only when that primer's occupied strand and local landing can be
 established. Keep a conditional regional view where occupancy remains
 unassigned. Check the first copy and later products separately where
 the original supports their molecular relation.
+
+### Checkpoint 8960 preserve topology when sequence is unresolved
+
+Review visible reactions that still show role-only strands despite
+source-supported duplex or single-strand geometry. Keep the paired
+interval, strand polarity and known ends through the next physical
+operation. Leave unassigned phosphates and unknown sequences explicit.
+Where exact oligo evidence is available, place it on the supported
+reaction input and recheck the publication gates.

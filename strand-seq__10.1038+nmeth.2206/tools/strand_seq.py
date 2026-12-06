@@ -56,7 +56,7 @@ def prepared_fragment():
 
 
 def tailed_fragment():
-    return dA_tailed_scene(EndPreparedDuplex(prepared_fragment(), five_prime_phosphate=False),
+    return dA_tailed_scene(EndPreparedDuplex(prepared_fragment(), five_prime_phosphate=None),
                            label="Selected A-tailed fragment")
 
 
@@ -225,8 +225,14 @@ def protocol_graph():
     parental_state.strand("parental", list(PARENTAL_STRAND), label=PARENTAL_STRAND.name)
     parental=graph.product("parental_templates","intact parental template strands",
                            MaterialKind.MOLECULAR, state=parental_state)
+    nicked = Scene()
+    for side in ("left", "right"):
+        part = Segment(side + " BrdU-containing region", "N" * 10, placeholder=True)
+        nicked.strand(side, (part,), label="Representative daughter-strand interval beside a nick")
+    nicked.note("left", "Fragments represent an interrupted nascent backbone. "
+                        "Nick position, end chemistry and physical association remain unassigned.")
     nascent=graph.product("damaged_nascent","nicked BrdU-containing nascent strands",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=nicked)
     graph.react("destroy_nascent","Nick BrdU-containing nascent strands selectively",
                 StepKind.CHEMICAL_CONVERSION,
                 ((adapted,InputRole.TEMPLATE),(damage,InputRole.CONDITION)),

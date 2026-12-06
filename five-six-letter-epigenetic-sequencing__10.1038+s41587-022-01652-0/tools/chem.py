@@ -74,9 +74,9 @@ def y_scene():
     sc=Scene();sc.strand('top',[Segment('Y top fork',Y_TOP[:-n-1]),Segment('Y top stem',Y_TOP[-n-1:-1]),Segment('Y three prime T',Y_TOP[-1:])])
     sc.anneal('bottom',[Segment('Y bottom stem',Y_BOTTOM[:n]),Segment('Y bottom fork',Y_BOTTOM[n:])],to='top',pair=('Y bottom stem','Y top stem'),unpaired=('Y bottom fork',))
     sc.overhang('top','Y three prime T',polarity='3-prime',owner='adapter',text='Computed source adapter2 3prime T interface');return sc
-def local_geometry(adapter):
+def local_geometry(adapter, substrate=None):
     sc=hairpin_scene()if adapter==1 else y_scene()
-    return AdapterLigationGeometry.known('cohesive',sc,unknown_scene(),statement='Only source adapter local stem/3primeT is computed; source endprep/polymerase substrate and full sealed junction paths unassembled, not confirmed missing. Adapter1 candidate folding is inferred; no proved substrate compatibility or ligation yield.')
+    return AdapterLigationGeometry.known('cohesive',sc,substrate if substrate is not None else unknown_scene(),statement='Only source adapter local stem/3primeT is computed; source endprep/polymerase substrate and full sealed junction paths unassembled, not confirmed missing. Adapter1 candidate folding is inferred; no proved substrate compatibility or ligation yield.')
 
 def graph_for_letters(letters=5):
     if letters not in(5,6):raise ValueError('Select source five- or six-letter branch')
@@ -93,7 +93,7 @@ def graph_for_letters(letters=5):
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically recovered DNA; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Source separated SPRI/workup fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically recovered DNA; recovery/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Source separated SPRI/workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Physical source workup; no complete purity/recovery inferred.');x=a
     def split(key,label,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
@@ -109,18 +109,32 @@ def graph_for_letters(letters=5):
     clean('user_clean','Source SPRI after USER; elute12ul')
     copying=[stock('klenow','Source2ul Klenow exo-minus'),stock('pnk','Source2ul T4PNK'),stock('copy_nts','Source2ul10mM each dNTP',K.MOLECULAR,R.STRUCTURAL),cond('copy_condition','Source12ulDNA+2ul10xNEBbuffer4,37C30min; source3prime-end copying relation unassembled, no external primer addition')]
     if letters==6:copying.extend([stock('early_bgt','Source extra1ulT4BGT added in same PNK/Klenow reaction'),stock('early_udp','Source extra2.5ulUDPglucose in same reaction',K.MOLECULAR,R.STRUCTURAL)])
-    op('copy','Source simultaneous PNK/Klenow'+('/earlyBGT'if letters==6 else '')+' treatment; original plus newly synthesized unmodified copy linked by hairpin',S.EXTENSION,copying,product='Source original/template-copy linked DNA classes; no perfect copy completion/sequence/ligation topology imposed')
+    insert = Segment('Unassigned template and copy interval', 'XXXXXXXX', placeholder=True)
+    copied_view = Scene.duplex([insert], label='Selected original and newly copied DNA interval')
+    copied_view.note('top', 'The hairpin connection and outer ends are outside this local view.')
+    op('copy','Source simultaneous PNK/Klenow'+('/earlyBGT'if letters==6 else '')+' treatment; original plus newly synthesized unmodified copy linked by hairpin',S.EXTENSION,copying,product='Source original/template-copy linked DNA classes; no perfect copy completion/sequence/ligation topology imposed', state=copied_view, inferred=True)
+    denatured_view = Scene()
+    denatured_view.strand('original', x.state.strands['top'].segs,
+                          label='Selected original DNA interval')
+    denatured_view.strand('copy', x.state.strands['bottom'].segs,
+                          label='Selected newly synthesized DNA interval')
+    denatured_view.note('copy', 'The hairpin connection remains outside this local view.')
     op('denature_before_reanneal', 'Denature the copied preparation for 2 min at 95 °C',
        S.THERMAL_TREATMENT, (cond('reanneal_heat', '95 °C for 2 min'),),
-       product='Denatured template and copy preparation')
-    insert = Segment('Unassigned template and copy interval', 'XXXXXXXX', placeholder=True)
-    paired = Scene.duplex([insert], label='Selected reannealed template–copy interval')
+       product='Denatured template and copy preparation', state=denatured_view)
+    paired = Scene()
+    paired.strand('top', x.state.strands['original'].segs, label='Reannealed original')
+    paired.anneal('bottom', x.state.strands['copy'].segs, to='top',
+                  pair=(insert.name + "'", insert.name), label='Reannealed copy')
     paired.note('top', 'The hairpin connection and outer ends are outside the paired interval.')
     op('reanneal', 'INFERRED — reanneal paired intervals during controlled cooling', S.FOLDING,
        (cond('cool_condition', 'Cool at 0.1 °C per second'),),
        product='Reannealed template and copy preparation', state=paired, inferred=True)
     ya=stock('adapter2','Source2.5ul TOTAL ready Y-adapter stock; not2.5ul of each free strand',K.ADAPTER,R.STRUCTURAL,{'source_top':Y_TOP,'source_bottom':Y_BOTTOM,'top_modified_bases':methylation(Y_TOP),'bottom_modified_bases':methylation(Y_BOTTOM),'top_phosphorothioate_after':(len(Y_TOP)-2,),'five_prime':'unassigned'},y_scene())
-    op('ligate2','Source2.5ul ready adapter2+0.5ulenhancer+15ulligationmix+12ulwater20C15min',S.LIGATION,(ya,stock('ligase2','Source fresh second ligation master mix'),cond('ligation2_condition','Source stated ligation programme')),geometry=local_geometry(2))
+    adapted_interval = Scene.duplex(x.state.strands['top'].segs,
+                                     label='Selected paired interior after Y-adapter ligation')
+    adapted_interval.note('top', 'The newly attached outer adapter and sealed termini are outside this view.')
+    op('ligate2','Source2.5ul ready adapter2+0.5ulenhancer+15ulligationmix+12ulwater20C15min',S.LIGATION,(ya,stock('ligase2','Source fresh second ligation master mix'),cond('ligation2_condition','Source stated ligation programme')),geometry=local_geometry(2, x.state), state=adapted_interval, inferred=True)
     clean('ligate2_clean','Source SPRI after second ligation; five-letter elute30ul; six-letter source uses15ulDNA forDNMT5')
     if letters==6:
         split('dnmt_aliquot','Source15ulDNA into DNMT5 reaction','Untransferred second-ligation eluate; exact amount/fate unassigned')

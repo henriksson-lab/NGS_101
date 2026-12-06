@@ -187,7 +187,8 @@ def _released_telotag_end(*, end_prepared=False, retained=None):
                 label="Representative chromosome-side NB50 product", mod3="OH")
     view.anneal("retained splint", splint, to="telomere",
                 pair=("telomere-complement arm", "G-rich overhang"),
-                label="Retained NB50.C1 splint", mod5="P")
+                label="Retained NB50.C1 splint",
+                mod5="" if end_prepared else "phosphate from PvuI cleavage")
     view.anneal("C-rich", tagged.strands["C-rich"].segs, to="telomere",
                 pair=("duplex telomere'", "duplex telomere"), label="Native C-rich strand")
     view.junction("telomere", "G-rich overhang", "5-prime TeloTag ligating flank",

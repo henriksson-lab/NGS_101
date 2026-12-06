@@ -1,4 +1,5 @@
 """Nechaev2010 Start-seq owns two independent end-reading library routes."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -198,8 +199,9 @@ def protocol_graph():
                               junctions=((linker5.name, insert.name, "5′ linker junction"),
                                          (insert.name, linker3.name, "retained 3′ linker junction")))
             ligation_label = "Ligate the custom 5′ linker"
-            cdna_state = state("Custom first-strand cDNA", "custom linker-derived tract",
-                               "variable RNA-derived cDNA", "opposite linker-derived tract")
+            cdna_state = molecule("Custom first-strand cDNA", (
+                role("3′ linker-derived tract"), role("Variable RNA-derived cDNA"),
+                role("5′ linker-derived tract")))
         adapter5 = reagent("adapter5", linker5_label, MaterialKind.ADAPTER, scene=adapter5_view)
         ligase5 = reagent("ligase5", "5′-linker ligase; actual formulation unassigned",
                           MaterialKind.CATALYST)
@@ -210,7 +212,12 @@ def protocol_graph():
         rt_label='custom 3-prime-read RT primer' if prefix=='three' else 'standard Illumina small-RNA kit RT primer'
         primer=reagent('rt_primer',rt_label+'; ordered strand unassigned',MaterialKind.OLIGO)
         rt=reagent('rt_enzyme','source kit reverse transcriptase; actual experimental identity unassigned',MaterialKind.CATALYST)
-        cdna = product('cdna', 'branch-specific first-strand cDNA', scene=cdna_state)
+        reference_cdna = next(iter(cdna_state.strands.values()))
+        rt_mixture = deepcopy(linked5.state)
+        rt_mixture.strand("first cDNA", reference_cdna.segs,
+                          label="Antisense first strand; pairing and residual RNA recovery unassigned")
+        cdna = product('cdna', 'branch-specific first-strand cDNA and linked RNA',
+                       scene=rt_mixture)
         react('reverse_transcribe','Reverse-transcribe with the branch-specific primer',StepKind.REVERSE_TRANSCRIPTION,
               ((linked5,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
         forward=reagent('pcr_forward','source kit PCR forward strand; actual ordered oligo unassigned',MaterialKind.OLIGO)

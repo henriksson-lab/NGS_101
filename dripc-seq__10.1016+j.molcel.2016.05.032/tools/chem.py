@@ -89,7 +89,8 @@ def first_strand_state():
 
 
 def marked_duplex():
-    scene = Scene.duplex([role("RNA-derived cDNA insert")], label="first/second cDNA duplex; bases unassigned", unpaired=("RNA-derived cDNA insert'",))
+    interior = Segment("RNA-derived cDNA insert", "XXXX...XXXX", placeholder=True)
+    scene = Scene.duplex([interior], label="Paired first- and second-strand cDNA; insert length and bases unassigned")
     scene.note("top", "first-strand cDNA")
     scene.note("bottom", "second strand incorporates dUTP instead of dTTP; no base-level U positions assigned")
     return scene
@@ -201,7 +202,14 @@ def protocol_graph():
     udg = g.input("udg", "UDG DNA glycosylase before PCR", MaterialKind.CATALYST)
     retained = g.product("retained_cdna", "retained first-strand library precursor", MaterialKind.MOLECULAR,
                          state=retained_precursor(), inferred=True)
-    affected = g.product("affected_second_strand", "UDG-affected dUTP second strand and excised uracil", MaterialKind.MOLECULAR)
+    affected_state = Scene()
+    affected_state.strand(
+        "UDG-affected second strand",
+        [role("Second-strand DNA with abasic sites at affected dU positions")],
+        label="Affected DNA strand; abasic-site positions, strand cleavage and pairing unassigned",
+    )
+    affected = g.product("affected_second_strand", "UDG-affected dUTP second strand and excised uracil",
+                         MaterialKind.MOLECULAR, state=affected_state)
     g.react("udg_treatment", "INFERRED ends — retain first cDNA after UDG treatment", StepKind.CHEMICAL_CONVERSION,
             ((tagged, InputRole.TEMPLATE), (udg, InputRole.CATALYST)), (retained, affected))
     forward = g.input("pcr_forward", "2016 library forward primer; identity unassigned", MaterialKind.OLIGO)

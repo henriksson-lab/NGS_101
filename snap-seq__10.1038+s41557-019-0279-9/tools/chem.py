@@ -188,7 +188,7 @@ class APHistory:
             sc.strand('library',[role('source P5-derived end; full geometry unassembled'),role('AP-boundary-derived genomic DNA'),role('P7-derived end with source6nt index; exact placement unassigned',length_bp=None,molecular_feature=INDEX)],label='source copied/PCR library roles')
             if self.representative_copy is not None:
                 sc.strand('reverse primer copy', [replace(part, inferred=True) for part in self.representative_copy],
-                          label='INFERRED — conditional reverse-primer extension')
+                          label='INFERRED — conditional reverse-primer daughter strand', mod3='OH')
             sc.strand('carryover',[role('residual templates/off-target DNA; complete removal not asserted')],label='possible physical carryover')
         if self.stage in {'captured','cold','hot_eluent','supernatant','second_bound','primed','copied','p5_ligated','library'}:
             sc.strand('blocker',[role('possible poly(dI:dC) blocking DNA carryover; partition/recovery unquantified')],label='independent blocking DNA, not joined to genomic sequence')

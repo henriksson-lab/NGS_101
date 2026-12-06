@@ -329,8 +329,10 @@ def protocol_graph():
                                  "Bead-associated material stays outside the library."))
     p5_uni = Construct([Segment("P5-uni outer arm", il.TRUSEQ_P5_FULL),
                         Segment("P5-uni 3′ arm", P5_UNI_SUFFIX)], name="P5-uni")
+    released_dna = Construct(template.state.strands["released"].segs,
+                             name="Recovered coded single strand")
     first_copy = PrimerExtension(
-        native, p5_uni, len(P5_UNI_SUFFIX),
+        released_dna, p5_uni, len(P5_UNI_SUFFIX),
         "P5-uni pairs across the first eight code bases and the propargyl-dG. "
         "This view checks base contacts, with the triazole on the parent strand.", template_mod3="TEG-biotin")
     p7_index = Construct([
@@ -359,7 +361,7 @@ def protocol_graph():
                 ((template, InputRole.TEMPLATE), (p5_first, InputRole.STRUCTURAL),
                  (p7_first, InputRole.STRUCTURAL), (vent, InputRole.CATALYST),
                  (indexing_buffer, InputRole.CONDITION)), (raw,),
-                geometry=PCRGeometry.unavailable(native_view, reason="The incoming strand has one reconstructed "
+                geometry=PCRGeometry.unavailable(template.state, reason="The recovered single strand has one reconstructed "
                     "P5-uni contact. The reciprocal P7 contact requires the Vent copy."))
     graph.annotate(DetailView(template.id, "INFERRED — P5-uni on the released strand",
                               first_copy.statement, state=first_copy.rows()))

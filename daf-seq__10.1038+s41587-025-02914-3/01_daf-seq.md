@@ -41,3 +41,10 @@ reverse-primer purine corresponds to a C/T class. The drawing leaves
 the original genomic primer footprints and any polymerase-dependent
 terminal structure unresolved. The historical service's library
 chemistry and acquisition remain open. No reads were sampled.
+
+## Paired PCR intervals
+
+The selected extracted genomic DNA now uses paired placeholders for its
+unknown sequence. The inferred amplicon carries the paired genomic
+interval and primer-derived regions through PCR cleanup. Its service
+library ends and exact starting-template contacts remain open.

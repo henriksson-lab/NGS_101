@@ -202,21 +202,34 @@ def protocol_graph():
     fill_pol=g.input("fill_polymerase","Shared GEM Barcoding Enzyme (gap-fill activity inferred)",
                      MaterialKind.CATALYST)
     filled=g.product("filled","gap-filled accessible-chromatin fragments",
-                     MaterialKind.MOLECULAR,state=gap_filled_template(),inferred=True,
+                     MaterialKind.MOLECULAR,state=gap_filled_duplex(),inferred=True,
                      source=authority+" (GEM incubation starts 72 C 5 min; its gap-fill purpose is inferred, not stated)")
     g.react("gap_fill","INFERRED: fill both nine-nucleotide Tn5 gaps at 72 C before denaturation",StepKind.EXTENSION,
             ((transferred,InputRole.TEMPLATE),(fill_pol,InputRole.CATALYST)),(filled,))
+    denature_source = authority + ", GEM Incubation overview, p. 11"
+    denaturation = g.input("gem_denaturation", "Denaturation in the GEM incubation program",
+                           MaterialKind.CONDITION, source=denature_source)
+    template = gap_filled_template()
+    exposed = g.product("gem_copy_template", "Selected exposed strand for gel-bead copying",
+                        MaterialKind.MOLECULAR, state=single_strand_scene(template),
+                        chemical_state=template, inferred=True)
+    g.react("denature_filled_gem", "Separate the filled duplex strands in the GEM",
+            StepKind.THERMAL_TREATMENT, ((filled, InputRole.TEMPLATE),
+                                        (denaturation, InputRole.CONDITION)), (exposed,),
+            source=denature_source,
+            reason="The representative primed strand is drawn. Other strands remain in the GEM mixture.")
     bead_state=Construct(bead_oligo(),name="Released 10x gel-bead oligo")
     bead=g.input("bead_primer","P5/cell-barcode/s5 gel-bead primer",MaterialKind.OLIGO,state=bead_state)
-    barcoding = PrimerExtension(filled.state, bead_state, len(nx.S5),
+    barcoding = PrimerExtension(exposed.chemical_state, bead_state, len(nx.S5),
                                 "CG000168 Rev A Appendix Step 2.5 gives the linear single-stranded product.")
     single_strand = barcoding.product("Cell-barcoded linear DNA fragment")
     barcoded=g.product("barcoded","Cell-barcoded DNA in the GEM reaction",
                        MaterialKind.MOLECULAR,state=single_strand_scene(single_strand),chemical_state=single_strand)
     g.react("barcode","Extend the gel-bead primer through each s5 fragment",
-            StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+            StepKind.EXTENSION,((exposed,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
             (fill_pol,InputRole.CATALYST)),(barcoded,),geometry=barcoding)
-    reviewed.extend(("fill_polymerase","gap_fill","bead_primer","barcode"))
+    reviewed.extend(("fill_polymerase", "gap_fill", denaturation.id, "denature_filled_gem",
+                     exposed.id, "bead_primer", "barcode"))
     recovered = recover_barcoded_dna(g, barcoded, reviewed)
     lib_state=final_library()
     primer_b=g.input("index_pcr_forward","SI-PCR Primer B PN-2000128 (partial P5)",

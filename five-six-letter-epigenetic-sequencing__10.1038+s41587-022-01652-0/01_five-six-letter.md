@@ -63,3 +63,11 @@ index reads. The published 111- and 151-base insert-read alternatives
 remain unassigned to the selected library. Exact read-primer landing
 and sample-index members remain open.
 [Published article, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10567558/)
+
+## Local original and copy geometry
+
+The same selected original and newly copied DNA interval is shown as a
+duplex after synthesis, as unpaired intervals after denaturation, and as
+a duplex again after reannealing. The local view carries the paired
+interior into the second adapter operation. The hairpin connection,
+outer ends, and precise seals remain open.

@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13063407.1/PMC13063407.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "AssociatedauthorMS main124/130\u2013168/178\u2013184/244\u2013250 andselectedvalidationcaptions282\u2013306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.",
+      "source_version": "AssociatedauthorMS main124/130–168/178–184/244–250 andselectedvalidationcaptions282–306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.",
       "pass_1": null,
       "pass_2": null
     },
@@ -31,11 +31,11 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-025-02914-3/MediaObjects/41587_2025_2914_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI SupplementaryNote printedpp9\u201315/lines95\u2013260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
+      "source_version": "PublishedSI SupplementaryNote printedpp9–15/lines95–260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5640",
         "date": "2026-12-06",
-        "locations": "Published Supplementary Information MOESM1 pp. 14\u201315, final amplicon handling and submission",
+        "locations": "Published Supplementary Information MOESM1 pp. 14–15, final amplicon handling and submission",
         "finding": "The selected analytical preparation submits purified amplicons to Plasmidsaurus Premium PCR. This service is distinct from the main Methods bulk SMRTbell route and the source does not establish historical service oligos."
       },
       "pass_2": null
@@ -71,7 +71,7 @@
       "reviewer": "dna_round29",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "AssociatedauthorMS main124/130\u2013168/178\u2013184/244\u2013250 andselectedvalidationcaptions282\u2013306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.; PublishedfinalNaturepage identity/abstract/sourceattachmentmappingonly; Methodsnotreceived(subscriptionpreview). MapsMOESM1actualSupplementaryInfo,MOESM2reportingsummary,MOESM3Tables.; PublishedSI SupplementaryNote printedpp9\u201315/lines95\u2013260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
+      "scope": "AssociatedauthorMS main124/130–168/178–184/244–250 andselectedvalidationcaptions282–306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.; PublishedfinalNaturepage identity/abstract/sourceattachmentmappingonly; Methodsnotreceived(subscriptionpreview). MapsMOESM1actualSupplementaryInfo,MOESM2reportingsummary,MOESM3Tables.; PublishedSI SupplementaryNote printedpp9–15/lines95–260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
       "findings": "PublishedSIselected100knuclei4uM10min/SDS5percent/Monarch/chr3targetRprimer/repliQa30cycle/servicegraph. FamilySsDddAvariantunassigned; AMLongAmp35cycle/PTAbranchesnotimposed,finalMethodsnotreceived.",
       "cap": {
         "originals_read": 3,
@@ -84,7 +84,7 @@
       },
       "oligo_scraper": "MandatoryPADD7hits/3representations,Paireddefault0hits/2largefilesexcludedthen39exacttargetedhandlelocations,DAF28hits/2representations. Hitscheckedagainstselectedoriginals;nomissingclaimfromzeros.",
       "verification": "62focusedchecks(20PADD/30Paired/12DAF)pass;genericguard11exact0fail0exempt19unassembledinputstates. Narrowpair/endclaimsestablished9/conditional0/unresolved122/contradictory0;fullreaction/sourcevalidationnotclaimed.",
-      "locations": "/husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3_PMC13063407.xml.txt \u2014 AssociatedauthorMS main124/130\u2013168/178\u2013184/244\u2013250 andselectedvalidationcaptions282\u2013306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.; /husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3.html.txt \u2014 PublishedfinalNaturepage identity/abstract/sourceattachmentmappingonly; Methodsnotreceived(subscriptionpreview). MapsMOESM1actualSupplementaryInfo,MOESM2reportingsummary,MOESM3Tables.; /husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3_41587_2025_2914_MOESM1_ESM.pdf.txt \u2014 PublishedSI SupplementaryNote printedpp9\u201315/lines95\u2013260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
+      "locations": "/husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3_PMC13063407.xml.txt — AssociatedauthorMS main124/130–168/178–184/244–250 andselectedvalidationcaptions282–306; targetedLongAmp/bulkREPLI-G/customPTA explicitlyseparatefromselectedpublishedSIroute; nofinal-equivalenceclaim.; /husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3.html.txt — PublishedfinalNaturepage identity/abstract/sourceattachmentmappingonly; Methodsnotreceived(subscriptionpreview). MapsMOESM1actualSupplementaryInfo,MOESM2reportingsummary,MOESM3Tables.; /husky/henriksson/NGS101_papers/sources/daf-seq__10.1038+s41587-025-02914-3/s41587-025-02914-3_41587_2025_2914_MOESM1_ESM.pdf.txt — PublishedSI SupplementaryNote printedpp9–15/lines95–260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
       "deferred": [
         "ActualfullfinalmainMethods(subscriptionpreview) leavesAMapplicabilityunverified; linkedhistoricalcomponents/wholegeometrydeferred."
       ]
@@ -95,13 +95,26 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Generic sequencing-library PCR representation for human genomic DNA only. No deaminase or target design work, no public sequencing reads sampled.",
-      "locations": "Published Nature landing page for source identity and attached originals; actual published MOESM1 Supplementary Note Cell Input Considerations printed pp14\u201315.",
+      "locations": "Published Nature landing page for source identity and attached originals; actual published MOESM1 Supplementary Note Cell Input Considerations printed pp14–15.",
       "findings": "The published benchmark supplies a physical aliquot of extracted genomic DNA directly to a two-primer PCR. The selected aliquot now carries a regional duplex view and the PCR geometry directly uses that state. Exact experimental pairings, original sequence profiles and complete offspring remain unresolved.",
       "deferred": [
         "Exact native primer pairing on experimental genomic strands and complete PCR products",
         "Full defining Methods and historical sequencing service preparation remain open"
       ],
       "oligo_scraper": "Bundle scrape ran and reported 28 hits from two source representations; inspected the published cell-input PCR orderings and narrower source scope."
+    },
+    {
+      "round": "8960",
+      "reviewer": "bounded-source-review-8960",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical DNA library and paired local geometry.",
+      "locations": "Published DAF-seq Supporting Information, targeted PCR and cleanup benchmark, pp. 14–15.",
+      "findings": "Replace unpaired role labels in the selected native PCR input with paired placeholders and preserve paired product geometry through recovery.",
+      "deferred": [
+        "Exact native PCR contacts, mixed modification pattern, and historical sequencing service preparation."
+      ],
+      "verification": "Scoped standalone self-test, chemistry and source review schema; graph-only entry."
     }
   ],
   "independent_implementation_recheck": {

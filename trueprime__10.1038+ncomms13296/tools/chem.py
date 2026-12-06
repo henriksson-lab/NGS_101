@@ -140,24 +140,28 @@ def purified_qc_graph() -> ProtocolGraph:
     authority = SOURCE
     graph = ProtocolGraph("TruePrime — primase-driven whole-genome amplification",
                           authority=authority)
+    native_duplex = Scene.duplex([Segment("Genomic duplex interval", "N" * 24, placeholder=True)],
+                                 label="Representative purified human genomic duplex")
     dna = graph.input("genomic_dna", "2.5 µl purified human genomic DNA (6 pg, or 1 ng to 100 ag)", MaterialKind.BIOLOGICAL,
-                      state=molecule("genomic DNA", (role("genomic DNA"),)), primary=True)
+                      state=native_duplex, primary=True)
     wga_source = authority + " Methods, Whole genome amplification"
     denaturation = graph.input("denaturation_condition", "Alkaline Buffer D", MaterialKind.CONDITION)
-    alkaline_strands = tuple(
-        graph.product("alkaline_strand_" + label, "Genomic strand class " + label + " in alkaline buffer",
-                      MaterialKind.MOLECULAR,
-                      state=molecule("Denatured genomic DNA", (role("single-stranded genomic template"),)))
-        for label in ("a", "b")
-    )
+    alkaline_strands = []
+    for label, strand in zip(("a", "b"), native_duplex.strands.values()):
+        view = Scene()
+        view.strand("genomic strand", strand.segs, label="Separate genomic strand class")
+        alkaline_strands.append(
+            graph.product("alkaline_strand_" + label, "Genomic strand class " + label + " in alkaline buffer",
+                          MaterialKind.MOLECULAR, state=view)
+        )
     graph.react("denature", "Denature genomic DNA with alkaline Buffer D",StepKind.STRAND_SEPARATION,
                 ((dna,InputRole.TEMPLATE),(denaturation,InputRole.CONDITION)),alkaline_strands,
                 source=wga_source)
     neutralizer = graph.input("neutralization_buffer", "Buffer N", MaterialKind.CONDITION)
     neutralized = Scene()
-    for label in ("a", "b"):
-        neutralized.strand(f"genomic strand class {label}",
-                           (role(f"single-stranded genomic template class {label}"),))
+    for label, material in zip(("a", "b"), alkaline_strands):
+        neutralized.strand(f"genomic strand class {label}", material.state.strands["genomic strand"].segs,
+                           label="Independent genomic strand after neutralization")
     single = graph.product("single_stranded", "Neutralized single-stranded genomic DNA preparation",
                            MaterialKind.MOLECULAR, state=neutralized)
     graph.react("neutralize","Neutralize the denatured DNA with Buffer N",StepKind.QUENCHING,

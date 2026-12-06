@@ -158,7 +158,12 @@ def protocol_graph():
           ((selected, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
           (fragmented, primer))
     rt = reagent("rt", "SuperScript II with FSA / Actinomycin D; selected listed option; 25 °C 10 min, 42 °C 15 min, 70 °C 15 min", MaterialKind.CATALYST)
-    first = product("first", "first-strand cDNA / RNA mixture", drawing=state("first-strand mixture", "antisense first-strand cDNA with RNA template"))
+    first_state = Scene()
+    first_state.strand("source RNA", [role("Fragmented poly(A)-selected RNA")],
+                       label="Source RNA template during first-strand synthesis")
+    first_state.strand("antisense cDNA", [role("First DNA strand copied from RNA")],
+                       label="Antisense cDNA; primer position and hybrid extent unassigned")
+    first = product("first", "first-strand cDNA / RNA mixture", drawing=first_state)
     react("reverse_transcribe", "Random-prime first-strand cDNA synthesis", StepKind.REVERSE_TRANSCRIPTION,
           ((fragmented, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     smm = reagent("smm", "SMM: RNase H, DNA polymerase I and dUTP marking / end repair; 16 °C 1 h", MaterialKind.CATALYST)

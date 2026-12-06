@@ -213,7 +213,7 @@ def prepare_smrtbell(graph, library_input):
                           K.ADAPTER, state=hairpin_view, inferred=True, source=SMRTBELL_GUIDE)
     ligase = graph.input('smrtbell_ligase', 'Kit 1.0 ligase supply', K.CATALYST,
                          inferred=True, source=SMRTBELL_GUIDE)
-    circle = smrtbell_topology()
+    circle = smrtbell_topology(cleaned.state)
     ligated = graph.product('smrtbell_ligated', 'Selected hairpin-closed template and other ligation products',
                             K.MOLECULAR, state=circle, inferred=True)
     graph.react('smrtbell_ligation', 'INFERRED — ligate blunt hairpins to both insert ends',
@@ -234,12 +234,13 @@ def prepare_smrtbell(graph, library_input):
                    'Kit-family post-exonuclease bead cleanup', circle)
 
 
-def smrtbell_topology():
+def smrtbell_topology(duplex=None):
     """Compatible Kit 1.0 architecture, independent of exact oligo identity."""
+    top = duplex.strands['top'].segs if duplex is not None else (role('Jurkat insert strand'),)
+    bottom = duplex.strands['bottom'].segs if duplex is not None else (role('reciprocal insert strand'),)
     return closed_circle(
         'Representative Kit 1.0 SMRTbell',
-        (role('Jurkat insert strand'), role('first hairpin', inferred=True),
-         role('reciprocal insert strand'), role('second hairpin', inferred=True)),
+        (*top, role('first hairpin', inferred=True), *bottom, role('second hairpin', inferred=True)),
         closure_label='INFERRED — continuous strand through both blunt-ligated hairpins')
 
 def detail():return panel(DetectionMixture().detect().scene().rows(),caption='Long genomic molecules and detector-PCR products are separate species')

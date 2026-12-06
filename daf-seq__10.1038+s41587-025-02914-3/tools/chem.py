@@ -23,13 +23,12 @@ def primer_scene(seq):
     sc.strand('primer',parts);return sc
 def selected_pcr_precursor():
     """Regional view of the genomic duplex entering the published targeted PCR."""
-    parts=[
-        Segment('upstream target region','[upstream target region]',placeholder=True),
-        Segment('selected genomic interval','[selected genomic interval]',placeholder=True),
-        Segment('downstream target region','[downstream target region]',placeholder=True),
+    parts = [
+        Segment('upstream target region', 'X' * 8, placeholder=True),
+        Segment('selected genomic interval', 'X' * 24, placeholder=True),
+        Segment('downstream target region', 'X' * 8, placeholder=True),
     ]
-    duplex=Scene.duplex(parts,label='Representative original genomic template',
-                        unpaired=tuple(part.name+"'" for part in parts))
+    duplex = Scene.duplex(parts, label='Representative paired genomic interval')
     duplex.note('top','Binding and conversion profiles vary across the original template population.')
     return duplex
 
@@ -46,8 +45,7 @@ def primer_bounded_product():
                                  note='Y = C/T opposite A/G in the reverse primer'))
         if fixed:
             parts.append(Segment(f'reverse-primer complement {index}', fixed, inferred=True))
-    unknown = tuple(part.name + "'" for part in parts if part.placeholder)
-    return Scene.duplex(parts, label='INFERRED primer-bounded amplicon class', unpaired=unknown)
+    return Scene.duplex(parts, label='INFERRED primer-bounded amplicon class')
 
 
 def protocol_graph():
@@ -73,7 +71,7 @@ def protocol_graph():
     r=input('reverse','Source1.5ul10uMreverseprimer;R=A/G',K.OLIGO,R.STRUCTURAL,state=primer_scene(REVERSE),chemical_state={'polymer':'DNA','source_ordering':REVERSE,'degenerate_base_classes':{'R':'A/G'},'purpose':'priming convertedDNA, not UMI'})
     amplicon = primer_bounded_product()
     op('pcr','INFERRED — PublishedSI50ul:25ulrepliQaHiFiToughMix95200,1.5uleach10uMprimer,15–70ngDNA;98C30s,30x98C10s53C5s68C25s,68C1min',S.PCR,(f,r,input('repliqa','SourcefreshrepliQaHiFiToughMix')),product='Source targeted '+TARGET+' ampliconpopulations plus off-target/truncated/chimericproducts and residualoriginalDNA/freeprimers; UreadasT aftercopying, not perfectchemicalconversion',state=amplicon,geometry=PCRGeometry.unavailable(x.state,reason='The actual extracted genomic DNA aliquot carries the selected target interval. Exact primer binding across variable original strands remains unresolved.'))
-    clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130',state=amplicon)
+    clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130',state=x.state)
     op('service','Source standardPremiumPCRservicePlasmidsaurus; historicallibraryadapters/indexes/runconditionsunassembled',S.MAGIC)
     lib=g.product('library','Source long-readservice sequencing preparation',K.LIBRARY);g.react('loading','Source service loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.declare_reviewed_scope(('pcr_clean_condition', 'pcr_clean', 'service', 'loading', lib.id),

@@ -259,12 +259,19 @@ def protocol_graph():
                 StepKind.EXTENSION,
                 ((first_tagged, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
                  (gem_enzyme, InputRole.CATALYST)), (filled,))
-    linear_state = molecule("cell-barcoded linear products", (
-        role("10x cell barcode and amplification handle"),
-        role("BcdB-coded MeA genomic fragment")))
+    linear_state = Scene()
+    linear_state.strand(
+        "selected GEM copy", [*gel_bead.state, *filled.state.segments[1:]],
+        label="INFERRED — cell-barcoded single-stranded GEM product")
+    linear_state.strand("other recovered classes", [
+        role("Other DNA products with unassigned pairing and abundance"),
+    ], label="Additional GEM material in the recovered population")
+    linear_state.note("selected GEM copy",
+                      "The vendor guide describes linear copying. The native strand geometry "
+                      "that participates in the subsequent MeB transfer remains unassigned.")
     linear = graph.product(
         "cell_barcoded", "cell-barcoded MeA-tagged linear products",
-        MaterialKind.MOLECULAR, state=linear_state,
+        MaterialKind.MOLECULAR, state=linear_state, inferred=True,
         source=SOURCE + "; " + ATAC_GUIDE)
     graph.react("linear_amplification",
                 "Linearly amplify and cell-barcode in Chromium droplets (12 cycles)",
@@ -274,7 +281,7 @@ def protocol_graph():
     post_gem_beads = graph.input("post_gem_beads", "Dynabeads MyOne SILANE and SPRIselect",
                                  MaterialKind.SELECTION, source=ATAC_GUIDE + " Steps 3.0–3.2")
     recovered = graph.product("recovered_linear", "recovered cell-barcoded linear products",
-                              MaterialKind.MOLECULAR, state=linear_state)
+                              MaterialKind.MOLECULAR, state=linear.state, inferred=linear.inferred)
     gem_waste = graph.product("post_gem_waste", "GEM reaction reagents and bead supernatants",
                               MaterialKind.WASTE)
     graph.react("post_gem_cleanup", "Recover DNA with SILANE and SPRIselect beads",
@@ -283,7 +290,7 @@ def protocol_graph():
                 (recovered, gem_waste))
     graph.discard(gem_waste, "is removed by the post-GEM bead cleanups")
     meb_template = graph.product("meb_template", "38 µL linear DNA retained for MeB tagmentation",
-                                 MaterialKind.MOLECULAR, state=recovered.state)
+                                 MaterialKind.MOLECULAR, state=recovered.state, inferred=recovered.inferred)
     post_gem_qc = graph.product("post_gem_qc", "2 µL of the post-GEM eluate for Qubit dsDNA HS",
                                 MaterialKind.QC)
     graph.react("allocate_meb_template", "Allocate separate Qubit and MeB-tagmentation aliquots",

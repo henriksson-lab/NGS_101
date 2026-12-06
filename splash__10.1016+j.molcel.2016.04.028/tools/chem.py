@@ -1,4 +1,5 @@
 """SPLASH source-specific page specification and psoralen choices."""
+from copy import deepcopy
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
 from illumina import P7, TRUSEQ_READ2
@@ -46,14 +47,28 @@ READ_SPECS=(__import__('seqprimers').read_spec('Read 1',150,'chimera-derived cDN
 def rt_segments():
     return [Segment('RT primer left arm',RT_LEFT),role('internal iSp18 spacer1'),Segment('central tract',RT_MIDDLE),role('internal iSp18 spacer2'),Segment('RT primer right arm',RT_RIGHT)]
 
-def rt_state(*,extended=False,rna=False):
-    sc=Scene();parts=rt_segments()
-    if extended:parts.append(role('antisense copy of linked RNA chimera; native extent unassigned'))
-    sc.strand('cDNA' if extended else 'primer', parts,
-              label='modified ss-cDNA' if extended else 'source RT/circularization primer',
-              mod5='p', mod3='OH')
-    if rna:sc.strand('RNA',[role('independent linker-ligated RNA template; retained through RT')],label='RNA template, not covalently joined to cDNA')
-    return sc
+def rt_state():
+    view = Scene()
+    view.strand('primer', rt_segments(), label='Source RT/circularization primer',
+                mod5='p', mod3='OH')
+    return view
+
+
+def rt_product_state(template):
+    view = deepcopy(template)
+    contact = revcomp(RNA_LINKER)
+    if not RT_RIGHT.endswith(contact):
+        raise ValueError('The source RT primer must pair to the source RNA linker')
+    parts = rt_segments()
+    tail = Segment('RT primer right arm upstream of the linker contact', RT_RIGHT[:-len(contact)])
+    site = Segment('RT primer 3′ linker-contact interval', contact)
+    extension = role('Antisense copy of linked RNA; native extent unassigned')
+    view.anneal('cDNA', [*parts[:-1], tail, site, extension], to='linked RNA',
+                pair=(site.name, '3-prime RNA linker'),
+                unpaired=tuple(part.name for part in [*parts[:-1], tail, extension]),
+                label='First cDNA with source linker footprint; upstream pairing unassigned',
+                mod5='p', mod3='OH')
+    return view
 
 
 def conditional_universal_site():
@@ -292,7 +307,7 @@ def protocol_graph():
                             MaterialKind.CATALYST)
     cdna = graph.product("library_cdna", "RT-primer-extended SPLASH cDNA",
                          MaterialKind.MOLECULAR,
-                         state=rt_state(extended=True,rna=True))
+                         state=rt_product_state(linked_rna.state))
     graph.react("library_rt", "Reverse-transcribe the linker-ligated RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((linked_rna, InputRole.TEMPLATE),
@@ -300,8 +315,12 @@ def protocol_graph():
                  (rt_enzyme, InputRole.CATALYST)), (cdna,))
     hydrolysis = graph.input("rna_hydrolysis", "100 mM NaOH, 98 °C for 20 min (2016 Experimental Procedures; JoVE 7.13 adds 1 N stock)",
                              MaterialKind.CONDITION)
+    copied_strand = cdna.state.strands['cDNA']
+    linear_copy = Scene()
+    linear_copy.strand('cDNA', copied_strand.segs, mod5=copied_strand.mod5, mod3=copied_strand.mod3,
+                       label='Retained linear cDNA after RNA hydrolysis')
     free_cdna = graph.product("rna_free_cdna", "single-stranded SPLASH cDNA without RNA template",
-                              MaterialKind.MOLECULAR, state=rt_state(extended=True))
+                              MaterialKind.MOLECULAR, state=linear_copy)
     hydrolysed = graph.product("hydrolysed_rna", "alkali-hydrolysed RNA template",
                                MaterialKind.MOLECULAR)
     graph.react("hydrolyse_rna", "Hydrolyse the RNA template with NaOH",
@@ -312,7 +331,7 @@ def protocol_graph():
     cdna_gel = graph.input("cdna_gel", "6% TBE-urea gel, excise 200–220 nt (2016; JoVE 7.17: 200–240 nt)",
                            MaterialKind.SELECTION)
     sized_cdna = graph.product("sized_cdna", "gel-purified 200–220 nt SPLASH cDNA",
-                               MaterialKind.MOLECULAR, state=rt_state(extended=True))
+                               MaterialKind.MOLECULAR, state=free_cdna.state)
     off_size = graph.product("off_size_cdna", "cDNA and primer outside the excised band",
                              MaterialKind.WASTE)
     graph.react("select_cdna", "Gel-select cDNA 96 nt longer than the ligated RNA",

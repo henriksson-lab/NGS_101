@@ -159,7 +159,9 @@ def protocol_graph():
                                      (rt, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), source=FOOTPRINT_RT_SOURCE)
     b.x = cdna
-    cdna_parts = (role("Split-adaptor-derived regions"), role("Footprint-derived cDNA"))
+    # The 2017 reference primer contributes the same left arm and oligo(dT)
+    # window to the linear first strand and to the circle substrate.
+    cdna_parts = tuple(cdna.state.strands["cDNA"].segs)
     linear_cdna = Scene()
     linear_cdna.strand("linear cDNA", cdna_parts, mod5="P",
                       label="Representative split-adaptor first-strand cDNA")

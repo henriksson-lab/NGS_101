@@ -38,9 +38,9 @@ def cdna_scene(*,switched=True):
  return sc
 
 def same_tube_cdna(view, *, switched=False):
- sc=Scene()
- sc.strand('RNA companions',[role('Original RNA and possible DNA/RNA hybrids')],
-           label='Separate RNA populations; native survival and pairing are unassigned')
+ sc=rna_scene()
+ sc.note('nuclearRNA', 'Source RNA may remain in the RT preparation; pairing and recovery are unassigned.')
+ sc.note('exteriorRNA', 'Only a poly(A)-bearing source RNA class is represented.')
  if switched:
   sc.strand('TSO companions',[role('Possible unused or copied-from TSO; recovery unassigned')])
  return MolecularState('Selected cDNA and companion material', (*view.rows(),*sc.rows()))
@@ -52,7 +52,12 @@ def particle_scene():
  return sc
 
 def rna_scene():
- sc=Scene();sc.strand('nuclearRNA',[role('nuclear RNA templates')],label='independent nuclear RNA pool');sc.strand('exteriorRNA',[role('ribosome-associated poly(A) RNA templates')],label='independent associated RNA pool');return sc
+ sc = Scene()
+ sc.strand('nuclearRNA', [role('nuclear RNA templates')], label='Independent nuclear RNA population')
+ sc.strand('exteriorRNA', [role('associated RNA transcript of unassigned extent'),
+                           Segment('3′ terminal poly(A) motif', 'AAA', inferred=True)],
+           label='INFERRED — representative associated poly(A) RNA; tail length unassigned')
+ return sc
 
 def tagged_scene():
  sc=Scene()
