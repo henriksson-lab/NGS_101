@@ -298,3 +298,12 @@ products unresolved and leaves the first-PCR copying order and primer mixture op
 ## PCR geometry follow-up
 
 Rechecked the defining paper's DNase I digestion and Pico-Seq Methods, the delegated Hu et al. Total RNA-Seq Methods for kit identity, and the obsolete Multiplexing oligo section of Illumina document 1000000002694 v22. The actual input to the first PCR remains the fork-ligated population. One conditional view checks the local Primer 1.0 contact across the dA/stem junction on a denatured target strand. Another checks the short P5/P7 references on the index-bearing first-round duplex. Both retain the study-specific first-copy order, ordered primer identities and carrier-derived products as open.
+
+
+### Instrument assignment for the single-cell route
+
+The published Methods specify HiSeq 2500 after the second gel selection. The
+[GSM1697057 single mouse embryonic stem cell record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1697057)
+names HiSeq 2000 and links SRX1054383. The graph follows the common recovered
+library and the page reports both instrument records. The record leaves exact
+per-read cycles, index acquisition and physical primer occupancy unassigned.

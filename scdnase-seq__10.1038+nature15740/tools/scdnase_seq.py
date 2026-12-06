@@ -256,9 +256,11 @@ def protocol_graph():
     g.discard(final_reject,"second E-gel off-size fractions are not recovered")
     g.sequence(library,SequencingPlan(library=final_library(),primers=tuple(SEQ_PRIMERS),
         acquisition="unspecified",
-        limitation="The source specifies HiSeq 2500 after the second gel selection. Its conditional "
-                   "paired-read filtering applies to the FFPE variant. Read and index roles and cycle "
-                   "counts of the represented single-cell preparation remain unassigned."))
+        limitation="The published Methods specify HiSeq 2500 after the second gel selection. "
+                   "The GEO sample record for one single mouse ES cell, GSM1697057/SRX1054383, "
+                   "specifies HiSeq 2000. The drawing follows the common recovered library; "
+                   "neither platform statement assigns this representative sample’s read/index "
+                   "cycles. The conditional paired-read filter in the FFPE analysis is separate."))
     g.declare_reviewed_scope(("cell","nuclease","digest","carrier","proteinase_k","stop_buffer","stop_digest",
         "dna_extraction","extract_dna","dna_precipitant","recover_dna","end_repair_mix","end_prepare","adapters","ligase","adapter_ligation",
         "p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr",

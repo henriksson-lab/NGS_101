@@ -53,7 +53,7 @@ def sequencing(graph) -> str:
 {info('Read 1 reports the 12-nt cell barcode and 8-nt UMI; Index 1 reports the N700 sample index; Read 2 reports cDNA from the Tn5 end. The selected NextSeq library has a common P5 arm; technical Index 2 acquisition was not established.')}
 {sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
-{info("Cycle counts below are the recommended MiSeq/NextSeq configuration in the published Document S1. The PBMC run cycle allocation was not stated.")}
+{info(html.escape(plan.limitation))}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths,
     acquired_roles=plan.acquired_roles, unassigned_roles=plan.unassigned_roles,
     read_length_basis=plan.read_length_basis, read_uses=plan.read_uses)}'''

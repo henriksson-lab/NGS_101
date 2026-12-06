@@ -196,6 +196,22 @@
         "finding": "Confirms random priming and strand-displacement polymerase roles for the named kit family. Does not assign the alternative PicoPlex components or study lot."
       },
       "availability": "read"
+    },
+    {
+      "id": "original_ega_catalogue",
+      "role": "linked_material",
+      "locator": "https://ega-archive.org/datasets/EGAD00001001332",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Public catalogue identity and technologies",
+      "pass_1": {
+        "reviewer": "molecular-audit-8420",
+        "date": "2026-12-06",
+        "locations": "EGAD00001001332",
+        "finding": "The catalogue lists HiSeq 2500, MiSeq and HiSeq X Ten across the dataset. Its public summary does not match the ordinary Nextera XT DNA and RNA branches to run cycles; the data files require access approval."
+      },
+      "pass_2": null,
+      "discovered_from": "macaulay_2015"
     }
   ],
   "linked_information": {

@@ -112,6 +112,54 @@
       "inspection_scope": "TAB-seq defining Experimental Procedures and H1 preparation review; KAPA KR0405 v6.14 pp. 1–2",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "h1_ena_experiment",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRX131673",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original ENA application-read spot descriptor and experiment identity",
+      "pass_1": {
+        "reviewer": "molecular-audit-8420",
+        "date": "2026-12-06",
+        "locations": "SRX131673",
+        "finding": "The selected GSM882246 H1 experiment is paired on HiSeq 2000, with forward and reverse application reads starting at bases 1 and 51."
+      },
+      "pass_2": null,
+      "discovered_from": "h1_paired_end_deposit_gsm882246"
+    },
+    {
+      "id": "h1_ena_run_1",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR449066",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original ENA application-read spot descriptor and experiment identity",
+      "pass_1": {
+        "reviewer": "molecular-audit-8420",
+        "date": "2026-12-06",
+        "locations": "SRR449066",
+        "finding": "This run references SRX131673 and declares application-read starts at bases 1 and 51."
+      },
+      "pass_2": null,
+      "discovered_from": "h1_ena_experiment"
+    },
+    {
+      "id": "h1_ena_run_2",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR449067",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original ENA application-read spot descriptor and experiment identity",
+      "pass_1": {
+        "reviewer": "molecular-audit-8420",
+        "date": "2026-12-06",
+        "locations": "SRR449067",
+        "finding": "This run references SRX131673 and independently declares the same application-read starts."
+      },
+      "pass_2": null,
+      "discovered_from": "h1_ena_experiment"
     }
   ],
   "linked_information": {

@@ -139,3 +139,13 @@ from material outside the selected input.
 ## Selected GenomiPhi V2 genomic amplification
 
 The defining Methods identify GenomiPhi V2 and PicoPLEX as separate genomic amplification options. The schematic now selects the GenomiPhi V2 branch. The historical GE kit booklet identifies Phi29, random hexamers, and isothermal strand displacement. The reaction keeps primer and polymerase roles associated with the selected WGA mixture and leaves the sample's actual priming sites and product topology open. The PicoPLEX alternative remains in the study description. [GenomiPhi V2 booklet, 25-6600-30WP Rev B](https://gels.yilimart.com/Assets/Images/doc/file/25660030_INSTRUCTION_01.PDF).
+
+
+## Archive scope of the Nextera XT and deeper genome branches
+
+The linked EGA catalogue lists HiSeq 2500, MiSeq and HiSeq X Ten
+across the G&T-seq submission. The Methods distinguish the ordinary
+Nextera XT libraries from the deeper genome libraries. The catalogue
+summary does not assign individual read cycles to either ordinary
+Nextera XT branch. The data files require access approval.
+[Original EGA dataset](https://ega-archive.org/datasets/EGAD00001001332)

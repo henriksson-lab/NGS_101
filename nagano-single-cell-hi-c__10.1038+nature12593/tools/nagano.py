@@ -308,17 +308,43 @@ def protocol_graph() -> ProtocolGraph:
             (cleaned,cleanup_waste))
     g.discard(cleanup_waste, "Excluded during library recovery; molecular composition remains open.")
     gel = g.input("size_gel", "2% agarose gel, 300–700 bp recovery window", MaterialKind.SELECTION)
-    selected = g.product("library", final.name, MaterialKind.LIBRARY, state=amplified_scene())
+    selected = g.product("size_selected_library", final.name, MaterialKind.LIBRARY, state=amplified_scene())
     offsize = g.product("offsize", "products outside the recovered gel interval", MaterialKind.WASTE)
     g.react("size_selection", "Recover 300–700 bp libraries from 2% agarose gel; elute in 10–20 µL Tris-HCl",
             StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
             (selected, offsize))
     g.discard(offsize, "outside the recovered 300–700 bp gel interval")
-    g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
-                                       acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS,
-                                       read_uses={role: "extract_then_include" for role in REQUIRED_ROLES},
-                                       unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
+    run_source = "Nagano et al. published Supplementary Information, library preparation pp. 2–3"
+    qc_aliquot = g.product("bioanalyzer_sample", "Aliquot of the gel-recovered library for sizing",
+                           MaterialKind.QC, state=selected.state)
+    sequencing_stock = g.product("sequencing_stock", "Retained paired-end library stock",
+                                 MaterialKind.LIBRARY, state=selected.state)
+    g.react("allocate_final_qc", "Reserve a Bioanalyzer aliquot from the recovered library",
+            StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (qc_aliquot, sequencing_stock),
+            changes_molecule=False, source=run_source)
+    analyzer = g.input("bioanalyzer", "Agilent 2100 Bioanalyzer", MaterialKind.CONDITION,
+                       source=run_source)
+    measured = g.product("bioanalyzer_result", "Measured sizing aliquot", MaterialKind.QC)
+    g.react("measure_final_library", "Assess the separate sizing aliquot", StepKind.GENERIC,
+            ((qc_aliquot, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)), (measured,),
+            changes_molecule=False, source=run_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical aliquot."))
+    instrument = g.input("instrument", "Genome Analyzer IIx or HiSeq 1000",
+                         MaterialKind.CONDITION, source=run_source)
+    submitted = g.product("library", "Retained Hi-C library submitted for paired acquisition",
+                          MaterialKind.LIBRARY, state=sequencing_stock.state)
+    g.react("submit_library", "Submit the recovered library for paired-end acquisition",
+            StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (submitted,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope(("allocate_final_qc", analyzer.id, "measure_final_library",
+                              instrument.id, "submit_library", submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(library=final, primers=SEQ_PRIMERS,
+                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS,
+                                        read_uses={role: "extract_then_include" for role in REQUIRED_ROLES},
+                                        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+                                        limitation="The two acquired mates each begin with an inline "
+                                                   "three-base cell tag. Separate index cycles remain unassigned."))
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'size_selected_library'), CITATION)
     g.declare_reviewed_scope(('library_second_extension',),
                              'Nagano 2013 Supplementary Information pp. 2 and 5, library amplification')
     return g.require_publishable()

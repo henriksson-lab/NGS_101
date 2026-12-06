@@ -610,12 +610,21 @@ def protocol_graph():
                     "extension hold in the same indexing mixture. The complete native contacts and "
                     "copied boundaries remain open."))
         lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True)
-        g.sequence(lib, SequencingPlan(
+        sequencer = g.input(prefix + "_sequencer", "Illumina NextSeq 550 or NovaSeq 6000",
+                            MaterialKind.CONDITION, source=pcr_source)
+        loaded = g.product(prefix + "_loaded_library", "Recovered " + prefix + " library submitted for sequencing",
+                           MaterialKind.LIBRARY, state=lib.state)
+        g.react(prefix + "_load_library", "Submit the recovered library for sequencing",
+                StepKind.GENERIC, ((lib, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=pcr_source)
+        g.declare_reviewed_scope((sequencer.id, prefix + "_load_library", loaded.id), pcr_source)
+        g.sequence(loaded, SequencingPlan(
             library=final, primers=primers, acquired_roles=tuple(p.role for p in primers),
             unassigned_roles=("Index 2 (i5)",), read_lengths=READ_LENGTHS[heading],
             read_uses=READ_USES[heading],
             limitation="The reported recipes are 50/7/100 or 100/7/100 for Read 1, "
-                       "Index 1 and Read 2. This table represents the 100-cycle Read 1 option."
+                       "Index 1 and Read 2. This table represents the 100-cycle Read 1 option. "
+                       "The Methods do not associate either recipe with one instrument."
         ))
     g.annotate(SourceDiscrepancy("reverse_transcribe","Oligo(dT) length differs between Methods and Supplementary Table 1",
         (SourceClaim("Online Methods, Reverse transcription (PMC7954905 JATS text line 138)","2.5 µM barcoded T15 primer"),

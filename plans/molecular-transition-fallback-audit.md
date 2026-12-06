@@ -4866,3 +4866,13 @@ stock keeps a sequence-qualified duplex or an established internal
 junction, preserve it across the documented physical handoffs. Give
 priority to disabled routes whose remaining gaps can be resolved
 from the originals already in the archive.
+
+### Checkpoint 8420 readout provenance at the loaded stock
+
+Audit sequencing plans with a named instrument and a retained library
+but unresolved read assignments. Compare the defining acquisition
+methods and applicable originals with the exact selected preparation.
+Separate reported instrument cycles, sample-index roles and deposited
+read lengths. Assign physical primer contacts only when the loaded
+library geometry supports them. Prioritize a specific resolvable
+publication hold where the existing source record identifies one.

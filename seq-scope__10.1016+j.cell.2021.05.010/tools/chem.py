@@ -369,7 +369,12 @@ def _local_graph():
     graph.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
                                          acquired_roles=("Read 1", "Read 2"),
                                          unassigned_roles=("Index 1 (i7)",),
-                                         limitation=SEQUENCING_ENDING+" Companion libraries and proportions remain unassigned; final molecular read-site reference does not establish class-pure recovery.",
+                                         limitation=SEQUENCING_ENDING +
+                                         " GEO GSM5212845/SRX10457009 identifies nine paired-end "
+                                         "HiSeq 4000 runs from the wild-type mouse colon second "
+                                         "sequencing. Their spot totals do not determine the loaded "
+                                         "index or the two individual read lengths. Companion libraries "
+                                         "remain unassigned.",
                                          read_uses={"Read 1": "extract",
                                                     "Read 2": "extract_then_include"}))
     graph.annotate(SourceDiscrepancy(

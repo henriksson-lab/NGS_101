@@ -227,7 +227,15 @@ def protocol_graph() -> ProtocolGraph:
     precip = graph.input("library_recovery_condition", "ethanol precipitation of gel-purified PCR products", MaterialKind.CONDITION)
     graph.react("library_recovery", "Precipitate and recover the gel-purified library", StepKind.EXTRACTION,
                 ((purified, InputRole.TEMPLATE), (precip, InputRole.CONDITION)), (library,), changes_molecule=False)
-    graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
+    run_source = "Published Pseudo-seq Library Preparation, PMC4224642 Methods line 64"
+    hiseq = graph.input("hiseq_2000", "Illumina HiSeq 2000", MaterialKind.CONDITION, source=run_source)
+    loaded = graph.product("loaded_library", "Recovered Pseudo-seq library supplied to the HiSeq",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_library", "Submit the recovered PCR library for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((hiseq.id, "load_library", loaded.id), run_source)
+    graph.sequence(loaded, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
                     " The −CMC mock passes through separate library preparation. "
                     "The displayed route follows the +CMC library. The source also combines "
                     "reads from technical replicates for Fig. 1b; physical multiplexing details, "

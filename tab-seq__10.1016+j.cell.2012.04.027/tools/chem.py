@@ -6,7 +6,7 @@ from protocol_model import role
 from base_conversion import BasePath
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DepositedReadLayout, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 
 def tab_path(base):
@@ -26,10 +26,14 @@ FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
 SEQUENCING_INTRO='The study deposit GSM882246 identifies its H1 sample as paired-end on HiSeq 2000.'
+ENA_RUNS = ('SRR449066', 'SRR449067')
+ENA_RUN_XML = 'https://www.ebi.ac.uk/ena/browser/api/xml/'
 SEQUENCING_UNAVAILABLE=(
- 'The two HiSeq 2000 runs in SRX131673, SRR449066 and SRR449067, both report '
- 'paired-end data averaging 100 deposited bases per spot. The archive total '
- 'does not establish the length of each mate, index acquisition or native primer contacts.'
+ 'The two HiSeq 2000 runs in SRX131673 average 100 deposited bases per spot. '
+ 'Their ENA spot descriptors place the forward application read at base 1 '
+ 'and the reverse read at base 51. The declared forward span is 50 bases. '
+ 'The reverse mate length, instrument cycles, index acquisition and native '
+ 'primer contacts remain open.'
 )
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
@@ -306,8 +310,12 @@ def protocol_graph():
          StepKind.GENERIC, ((final, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
          (submitted,), changes_molecule=False, source=H1_DEPOSIT)
  g.declare_reviewed_scope((instrument.id, 'submit_h1_library', submitted.id), H1_DEPOSIT)
- g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
-                                      limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(submitted, SequencingPlan(
+     library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+     deposited_reads=tuple(DepositedReadLayout(run, (('Read 1', 50),), ENA_RUN_XML + run)
+                           for run in ENA_RUNS),
+     limitation=SEQUENCING_UNAVAILABLE,
+ ))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 

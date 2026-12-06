@@ -422,7 +422,11 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1": "include"},
         unplaced_reads=(sp.read_spec("Read 2", None, "Opposite genomic contact arm", "include"),),
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-        limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))
+        limitation="The published Methods report paired-end HiSeq 2500 or 4000 acquisition. "
+                   "GEO GSM3359970/SRX4626260 identifies HiSeq 4000 for one pool of primed F123 "
+                   "cells. The processed BED filenames identify demultiplexed members without "
+                   "assigning physical index reads or cycle counts. Only Read 1 has an exact "
+                   "source-derived site in the representative library."))
     g.declare_reviewed_scope(
         (target for target in (*g.steps, *g.materials) if target not in four_plex_scope), SOURCE)
     return g.require_publishable()
@@ -491,9 +495,8 @@ def render_page() -> str:
               caption="INFERRED — P7-side Adaptase junction remains unresolved from the "
                       "reviewed 2019 sources; D501, D701 and AD002 are published illustrative members."),
         r1,
-        '<p>The paper reports paired-end sequencing. The original methods and supplement leave '
-        'the executed index reads and cycle counts unassigned. The dual-index PCR stock and the '
-        'inline four-plex tag are separate components of the library design.</p>',
+        '<p>' + html.escape(plan.limitation) + '</p>',
+        '<p>The dual-index PCR stock and inline four-plex tag are separate library components.</p>',
         '<p>Source boundary: two independent readers checked the article, every listed supplement, '
         'the 2021 Swift-to-IDT product mapping and the 2022 IDT Adaptase successor guide. '
         'The version-matched 2019 Swift manual remains unavailable; the successor guide describes '

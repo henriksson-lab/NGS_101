@@ -125,9 +125,13 @@ remain unresolved.
 
 NCBI RunInfo links GSM882246 to SRX131673 and lists SRR449066 and
 SRR449067 as paired HiSeq 2000 runs. Each averages 100 deposited
-bases per spot. The archive reports the combined length of a spot,
-leaving each mate's length and the native index mask open.
+bases per spot. Both ENA run descriptors start the forward application
+read at base 1 and the reverse read at base 51, giving the declared
+forward span of 50 bases. The reverse mate length, instrument cycles
+and native index mask remain open.
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX131673)
+[ENA SRR449066 XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR449066)
+[ENA SRR449067 XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR449067)
 
 ## Source of the production amplification count
 

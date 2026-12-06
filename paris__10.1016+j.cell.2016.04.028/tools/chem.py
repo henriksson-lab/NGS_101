@@ -232,7 +232,23 @@ def protocol_graph():
             (PCRStrandContact("circle", f.id, f.state, footprint_length),),
             "The inherited P5-Solexa 3′ arm contacts the RT body on the selected circle. "
             "The first-copy extent, the P3 contact and copying through either spacer remain open."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+    run_source = "Published PARIS Supplementary Methods, library preparation, lines 100–108"
+    companions = graph.input("other_paris_libraries", "Other PARIS libraries in the reported multiplex",
+                             MaterialKind.LIBRARY, source=run_source)
+    multiplex = graph.product("multiplexed_library", "Multiplexed PARIS libraries",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("pool_paris_libraries", "Combine the selected library with the other multiplex contributions",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (companions, InputRole.TEMPLATE)),
+                (multiplex,), changes_molecule=False, source=run_source)
+    nextseq = graph.input("nextseq", "Illumina NextSeq", MaterialKind.CONDITION, source=run_source)
+    loaded = graph.product("loaded_library", "Multiplexed library supplied to the NextSeq",
+                           MaterialKind.LIBRARY, state=multiplex.state)
+    graph.react("load_paris_libraries", "Load multiplexed libraries for acquisition",
+                StepKind.GENERIC, ((multiplex, InputRole.TEMPLATE), (nextseq, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((companions.id, "pool_paris_libraries", multiplex.id,
+                                  nextseq.id, "load_paris_libraries", loaded.id), run_source)
+    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
     return graph.require_publishable()
 

@@ -430,8 +430,10 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
         limitation="The PBMC optimization Methods report a NextSeq 500 instrument and separately "
                    "name NextSeq 550 v2 sequencing kits. The method specifies the custom Read 1 "
-                   "primer and Nextera N700 sample indices. The instrument kit is rated for 75 cycles. "
-                   "The exact per-read cycle counts and index member are unassigned for these PBMC runs."))
+                   "primer and Nextera N700 sample indices. The 75-cycle rating describes the "
+                   "kit. Read 1’s 12-base barcode and 8-base UMI are feature spans, and the "
+                   "lengths displayed from the reference protocol are recommendations. The "
+                   "executed per-read cycles and index member remain unassigned."))
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","membrane","partition_capture","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease_i","exonuclease_cleanup",

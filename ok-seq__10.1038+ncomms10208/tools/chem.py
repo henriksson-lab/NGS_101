@@ -198,16 +198,33 @@ def protocol_graph():
                      "Purify PCR products on MinElute columns",waste_label="column flow-through",
                      reason="unbound material removed by the column")
     gel=graph.input("gel_selection","4% small-fragment agarose gel, 150–400 bp excision, Qiagen gel extraction",MaterialKind.SELECTION)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    library=graph.product("size_selected_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     off=graph.product("gel_excluded","products outside 150–400 bp",MaterialKind.WASTE)
     graph.react("gel_select","Gel-select 150–400 bp fragments",StepKind.SELECTION,
                 ((columned,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(library,off))
     graph.discard(off,"left in the agarose gel")
-    reviewed.extend(("gel_selection","gel_select","library"))
-    graph.sequence(library,SequencingPlan(
-        library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
+    run_source = "Petryk et al. published PMC4729899 JATS lines 150–160, Library amplification and sequencing"
+    instrument = graph.input("hiseq_1000", "Illumina cBot and HiSeq 1000",
+                             MaterialKind.CONDITION, source=run_source)
+    read_primer = graph.input("custom_read_primer", "Published custom cBot sequencing primer",
+                              MaterialKind.OLIGO,
+                              state=Construct([Segment("Custom Read 1", CUSTOM_READ1)]),
+                              source=run_source)
+    submitted = graph.product("library", "Retained OK-seq library submitted for single-read acquisition",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Submit the gel-selected library with the custom cBot primer",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (read_primer, InputRole.STRUCTURAL),
+                                   (instrument, InputRole.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+    reviewed.extend(("gel_selection", "gel_select", library.id))
+    graph.declare_reviewed_scope((instrument.id, read_primer.id, "submit_library", submitted.id),
+                                 run_source)
+    graph.sequence(submitted, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
         read_uses=READ_USES, unassigned_roles=("Index 2 (i5)",),
-        limitation="The six-base i7 describes the physical index. The index-read mask is unconfirmed."))
+        limitation="The published HiSeq 1000 run reports a 51-base single read. The cBot uses the "
+                   "named custom primer. The physical i7 index has six bases and its acquired cycle count "
+                   "remains unassigned."))
     graph.declare_reviewed_scope(tuple(reviewed),source)
     return graph.require_publishable()

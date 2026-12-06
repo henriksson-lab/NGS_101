@@ -327,8 +327,10 @@ def graph_for_branch(branch='vivo',trim=True):
                        f'of {mean} deposited bases per spot. Exact cycle mask and primer remain open.'))
     else:
         g.sequence(x, SequencingPlan(acquisition='unspecified',
-            limitation='GSE167812 identifies the deposited HeLa runs as single-end NovaSeq 6000. '
-                       'The graph covers additional in vivo material with unassigned run geometry. '
+            limitation='The deposited HeLa runs are single-end NovaSeq 6000. GEO '
+                       'GSM5112821/SRX10181459 identifies one RNase R-trimmed HeLa library. '
+                       'This example does not assign an instrument mask to the broader '
+                       'in vivo preparation. '
                        'The published analysis trims the 3′ adapter, collapses duplicate reads, '
                        'and removes the 5′ header before reference alignment. These processing '
                        'steps leave the physical read and primer geometry unresolved. '
@@ -366,6 +368,7 @@ def render_page():
              'junction is shown for an eligible terminal hydroxyl. Complete barcoded RT, '
              'circular-library PCR and sequencing geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        info(graph.sequencing['size_kept'].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Independent P4–P6 RNA preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph_for_branch('p4p6'), 'p4p6_rna_kept')),

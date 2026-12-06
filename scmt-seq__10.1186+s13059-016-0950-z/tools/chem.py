@@ -402,12 +402,15 @@ def protocol_graph():
     g.sequence(rna_library, SequencingPlan(
         library=RNA, acquisition='unspecified',
         limitation='The source names MiSeq for the separate merge-and-split experiment. '
-                   'The selected cytosolic RNA library has no assigned read roles or cycle counts.',
+                   'GEO GSM2026393/SRX1514125 identifies one cytosolic RNA deposit. '
+                   'The represented RNA endpoint has no assigned read roles or cycle counts.',
     ))
     g.sequence(dna_library, SequencingPlan(
         library=DNA, acquisition='unspecified',
-        limitation='The selected nuclear RRBS library was sequenced on HiSeq 2500. '
-                   'Study-specific sequencing primers, read roles and cycle counts remain open.',
+        limitation='The Methods specify HiSeq 2500 for nuclear RRBS. GEO GSM2026504/SRX1514236 '
+                   'identifies one nuclear RRBS deposit, Nucleus-6, on HiSeq 2000. '
+                   'The drawing follows the common recovered library. Actual instrument cycle '
+                   'allocation and physical primer contacts remain open.',
     ))
     g.declare_reviewed_scope((
         'cell','lysis','ercc','separate','cytosol','nucleus','rt_primer','cytosol_dntps','prepare_cytosol','isolation_storage',

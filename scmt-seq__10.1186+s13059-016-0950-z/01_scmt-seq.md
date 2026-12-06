@@ -88,3 +88,12 @@ ice and storage at −80 °C. The printed dNTP volume unit is incomplete.
 Both tubes enter the next stage independently.
 The graph carries the loaded cytosol to reverse transcription and the
 separately stored nucleus to DNA release.
+
+
+### Nuclear RRBS instrument records
+
+The Methods specify HiSeq 2500 for the nuclear RRBS library. The
+[GSM2026504 Nucleus-6 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2026504)
+names HiSeq 2000 and links SRX1514236. The model follows the common recovered
+library and reports both instrument records separately from the unassigned
+cycle mask and physical primer contacts.
