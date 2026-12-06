@@ -265,7 +265,7 @@
       "locator": "NEBNext Ultra II Directional RNA Library Prep Kit for Illumina cited JATS line 197",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Read dated vendor comparator manuale7760_e7765.pdf, version 7.0_4/25 §§1A.7–1A.9, from the external NEB Ultra II directional kit bundle. The exact 2019 revision remains unverified."
+      "inspection_scope": "Read dated vendor comparator manuale7760_e7765.pdf, version 7.0_4/25 \u00a7\u00a71A.7\u20131A.9, from the external NEB Ultra II directional kit bundle. The exact 2019 revision remains unverified."
     },
     {
       "id": "neb_lowinput",
@@ -273,7 +273,7 @@
       "locator": "NEBNext Single Cell/Low Input RNA Library Prep Kit cited JATS line 197",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Alternate low-input kit manual not checked."
+      "reason": "Published Methods line 197 identifies the low-input RNA kit on the selected RNA branch. An accessible later E6420 manual is recorded separately as a comparator; the study-era revision remains undetermined."
     },
     {
       "id": "neb_indexes",
@@ -290,6 +290,20 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Optional long-read branch manual not checked."
+    },
+    {
+      "id": "neb_lowinput_e6420_2024",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6420.pdf?hash=7F654095903EF086D7D0D2A883321576&rev=112d753125e143f29abf683dc61060b4",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The E6420 kit family has a dedicated workflow for an isolated low-input RNA sample, apart from direct cell input. Reagents for multiplexing are a separate oligo product. The printed revision is Jan 2024, later than the study. It does not identify the kit revision or index set used on the published native RNA branch.",
+      "pass_1": {
+        "reviewer": "round-7180-original-scope",
+        "date": "2026-12-06",
+        "locations": "Printed E6420S/L version 6.0_01/24, cover and Contents; product overview, RNA input and separately supplied indexing reagents",
+        "finding": "The E6420 kit family has a dedicated workflow for an isolated low-input RNA sample, apart from direct cell input. Reagents for multiplexing are a separate oligo product. The printed revision is Jan 2024, later than the study. It does not identify the kit revision or index set used on the published native RNA branch."
+      }
     }
   ],
   "linked_information": {
@@ -407,7 +421,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Check only the RNA-derived analytical library handoff and named directional kit comparator.",
-      "locations": "Meyer 2019, associated manuscript PMC6884681 JATS Next-generation sequencing line 197; E7760/E7765 Instruction Manual Version 7.0_4/25, title p.1 and §§1A.7–1A.9.",
+      "locations": "Meyer 2019, associated manuscript PMC6884681 JATS Next-generation sequencing line 197; E7760/E7765 Instruction Manual Version 7.0_4/25, title p.1 and \u00a7\u00a71A.7\u20131A.9.",
       "findings": "The selected completed directional library proceeds to Illumina HiSeq 4000. The available later manual confirms the guide-reference order of ligation, USER opening and bead recovery before PCR. Scope excludes assay construct or upstream engineering.",
       "deferred": [
         "Exact study-era kit revision and index supplier members, optional separate kits and primer geometry."

@@ -209,7 +209,7 @@
       "locator": "BioLegend TotalSeq-A oligo-tagged antibodies listed in Supplementary file 6",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Source-specific TotalSeq-A tag/constant sequence manual not yet checked."
+      "reason": "Exact-CD10 vendor product and barcode row read in checkpoint 7180. Other selected panel members and historical version remain unverified."
     },
     {
       "id": "kapa_kk4844",
@@ -224,6 +224,19 @@
         "date": "2026-12-06",
         "locations": "Original Roche KR0405 v8.17 catalogue table and Product Description",
         "finding": "Vendor identity confirms the CFX-compatible KK4844 assay family documented in the article. Its standards and QC primers do not supply a historical multiplex index or custom acquisition stock."
+      }
+    },
+    {
+      "id": "biolegend_totalseq_a0062_product",
+      "role": "vendor",
+      "locator": "https://fo-biolegend-sbx1.mydwsite.com/en-us/products/totalseq-a0062-anti-human-cd10-antibody-15949 and https://fo-biolegend-sbx1.mydwsite.com/nl-nl/totalseq/barcode-lookup/totalseq-a-antibodies",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7180_vendor",
+        "date": "2026-12-06",
+        "locations": "eLife.63632 Supplementary file 6, CD10 HI10a 312231; BioLegend product TotalSeq-A0062 no. 312231 Additional Product Notes and TotalSeq-A barcode lookup row 0062",
+        "finding": "The manufacturer product and barcode lookup match the exact analytical CD10 target, clone and 312231 stock listed as used in ICICLE. This is positive evidence for the current member and its constant regions. Remaining panel members, historical product revision and physical linker chemistry are outside this match."
       }
     }
   ],
@@ -324,6 +337,18 @@
       ],
       "verification": "all 10 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7180",
+      "reviewer": "audit_7180_vendor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library vendor applicability only",
+      "locations": "eLife.63632 Supplementary file 6, CD10 HI10a 312231; BioLegend product TotalSeq-A0062 no. 312231 Additional Product Notes and TotalSeq-A barcode lookup row 0062",
+      "findings": "The manufacturer product and barcode lookup match the exact analytical CD10 target, clone and 312231 stock listed as used in ICICLE. This is positive evidence for the current member and its constant regions. Remaining panel members, historical product revision and physical linker chemistry are outside this match.",
+      "documents": 3,
+      "deferred": [
+        "Additional panel product members and historical vendor revisions"
+      ]
     }
   ],
   "checkpoint_5360_scope": "Confirm vendor assay as separate from production and native sequencing. The cited older 10x ATAC guide belongs to the standalone scATAC comparator."

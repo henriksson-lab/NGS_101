@@ -191,6 +191,19 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Manufacturer's full tag architecture has not yet been checked against the 2020 and 2021 author protocol claims."
+    },
+    {
+      "id": "biolegend_totalseq_format_brochure",
+      "role": "vendor",
+      "locator": "https://www.biolegend.com/Files/Images/BioLegend/literature/images/02-0025-03_TotalSeq_Brochure.pdf#page=4",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7180_vendor",
+        "date": "2026-12-06",
+        "locations": "Author 2021 STAR Protocols Table S1 and BioLegend Multiomics with TotalSeq reagents, document 02-0025-03 p. 4",
+        "finding": "The current vendor family document identifies distinct PCR, clone-barcode and poly(A) capture regions for TotalSeq-A. The 2021 table lists 15-nt barcode members. The 2020 Table S1 and the historical product-level architecture remain separate requirements."
+      }
     }
   ],
   "linked_information": {
@@ -296,6 +309,18 @@
         "Published 2020 Table S2 exact original workbook and incoming native tagmented-end geometry."
       ],
       "verification": "Seven protocol checks, page build, pairing lint and source schema passed."
+    },
+    {
+      "round": "7180",
+      "reviewer": "audit_7180_vendor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library vendor applicability only",
+      "locations": "Author 2021 STAR Protocols Table S1 and BioLegend Multiomics with TotalSeq reagents, document 02-0025-03 p. 4",
+      "findings": "The current vendor family document identifies distinct PCR, clone-barcode and poly(A) capture regions for TotalSeq-A. The 2021 table lists 15-nt barcode members. The 2020 Table S1 and the historical product-level architecture remain separate requirements.",
+      "documents": 2,
+      "deferred": [
+        "2020 Table S1 and historical product revision"
+      ]
     }
   ],
   "checkpoint_5080_scope": "Verified the existing separate 2020/2021 preview boundary, including processing orientation. Defined 2020 oligo tables and matched 2021 acquisition remain open.",

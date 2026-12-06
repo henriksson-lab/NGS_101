@@ -67,7 +67,7 @@
       "locator": "Version-matched PacBio SMRTbell library and sequencing-primer manuals used in 2020",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Historical kit identity and manual not established from available defining source.",
+      "reason": "Original supplementary methods lines 213–224 name Sequel II System 2.0 and 1.0 and assign Sequel sequencing kit 3.0 only to a short alternative control. The latter acquisition insert is tracked separately; exact binding/primer and main library manual remain open.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "science_2020"
@@ -84,6 +84,20 @@
         "date": "2026-12-06",
         "locations": "Published Science supplement aaz1646_stergachis_sm, library preparation text lines 212–226",
         "finding": "Fragment Analyzer checks purified DNA before shearing. The paper names Sequel II System 2.0 and a K562 System 1.0 alternative and separately identifies the untreated S2 Sequel Sequencing Kit 3.0. These sequencing identifiers do not identify the selected library-preparation stock."
+      }
+    },
+    {
+      "id": "pacbio_sequel_3_insert",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Sequel-Sequencing-Kit-3.0-4-rxn.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The vendor insert identifies the Sequel Sequencing Kit 3.0 as an acquisition reagent for the Sequel 1M cell. The 2020 supplementary methods assign this kit to the selected short control preparation, separately from the principal Sequel II System 2.0 branch. It does not identify the SMRTbell preparation kit or sequencing-primer stock.",
+      "pass_1": {
+        "reviewer": "round-7180-original-scope",
+        "date": "2026-12-06",
+        "locations": "Vendor four-reaction insert p. 1; original aaz1646 Supplementary Methods lines 213–224",
+        "finding": "The vendor insert identifies the Sequel Sequencing Kit 3.0 as an acquisition reagent for the Sequel 1M cell. The 2020 supplementary methods assign this kit to the selected short control preparation, separately from the principal Sequel II System 2.0 branch. It does not identify the SMRTbell preparation kit or sequencing-primer stock."
       }
     }
   ],

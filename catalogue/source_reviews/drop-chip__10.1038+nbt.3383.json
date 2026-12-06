@@ -208,6 +208,19 @@
         "finding": "The catalogue lists several contemporaneous families. It does not identify which commercial adapter and primer formulation Rotem used."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_1000000002694_v00_comparator",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7180_vendor",
+        "date": "2026-12-06",
+        "locations": "Rotem et al. PMC4636926 publisher-matched text lines 736–753 and Illumina Adapter Sequences 1000000002694 v00 pp. 2 and 33 (UC Davis mirror)",
+        "finding": "The dated vendor catalogue includes more than one kit-specific adapter collection. The study names the external adapters and primers only at the post-barcode cleavage library stage, without supplier product or index identifiers needed to select an entry. Preserve the existing regional depiction."
+      }
     }
   ],
   "linked_information": {
@@ -270,6 +283,18 @@
       ],
       "verification": "verified published paired 60-base read roles; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7180",
+      "reviewer": "audit_7180_vendor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library vendor applicability only",
+      "locations": "Rotem et al. PMC4636926 publisher-matched text lines 736–753 and Illumina Adapter Sequences 1000000002694 v00 pp. 2 and 33 (UC Davis mirror)",
+      "findings": "The dated vendor catalogue includes more than one kit-specific adapter collection. The study names the external adapters and primers only at the post-barcode cleavage library stage, without supplier product or index identifiers needed to select an entry. Preserve the existing regional depiction.",
+      "documents": 2,
+      "deferred": [
+        "Study adapter and primer product identity"
+      ]
     }
   ],
   "checkpoint_6320_renderer_check": {

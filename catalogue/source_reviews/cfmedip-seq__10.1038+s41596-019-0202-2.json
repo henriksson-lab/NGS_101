@@ -179,6 +179,20 @@
   "conclusion": "The recovered Butcher/Beck Nano-MeDIP author draft was incorrectly labeled Taiwo 2012; its title and reference 11 establish the distinction. Two readers independently checked the actual Taiwo 2012 original, which prints its own PE adapter and PCR primer sequences. The 2019 defining full protocol and 2018 cfMeDIP article remain unavailable. No cfMeDIP adapter, selected index, or exact kit claim is accepted missing or inherited.",
   "bounded_checks": [
     {
+      "round": "post-7180",
+      "reviewer": "checkpoint_7180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native DNA immunoprecipitation antibody versus independent control package",
+      "locations": "Published protocol reagents and Steps 46–48 and 117; Diagenode MagMeDIP user manual v2 product and batch scope, https://www.diagenode.com/en/documents/magmedip-kit-manual",
+      "findings": "Records the batch boundaries and separates internal comparative controls from antibody identification C15200081. Earlier batch documentation cannot assign the undocumented study kit lot.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact MagMeDIP package and applicable control-primer orders, historical E7335L or equivalent."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

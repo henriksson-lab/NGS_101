@@ -4224,3 +4224,13 @@ manuals and verified archived locators to identify the relevant
 library step. Document an exact retrieval failure where it occurs
 and apply a conditional comparator only when its shared component
 or chemistry can be established.
+
+### Checkpoint 7200 source priorities
+
+Return to disabled protocols with explicit PCR-geometry fallbacks.
+Prioritize cases where a cited original supplies a primer or contact
+and the graph already identifies the actual precursor. Verify the
+precursor, orientation and extent of the contact together before
+replacing a fallback. Keep a contact conditional when it depends on an
+unassigned physical population and record any independent publication
+hold that remains.

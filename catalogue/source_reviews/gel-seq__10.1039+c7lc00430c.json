@@ -58,6 +58,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7180",
+      "reviewer": "checkpoint_7180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native library scaling on independently recovered gDNA and purified cDNA",
+      "locations": "Published VOR Experimental text lines 475–498 and reference 13 at 976–977; Illumina Nextera XT 15031942 Rev. E January 2015 mirror pp. 8–16, revision-history lines 720–743, https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support",
+      "findings": "Qualify genomic half-volume use as the reported reagent-saving option and purified cDNA half-volume use as the prescribed route in the graph and note.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual genomic aliquot volumes and selected kit oligo orders remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7000",
       "reviewer": "checkpoint_7000_source_reader",
       "date": "2026-12-06",

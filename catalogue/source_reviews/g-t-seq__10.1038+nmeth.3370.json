@@ -228,6 +228,20 @@
   "conclusion": "The original 2015 Methods are recovered and establish the defining capture, TSO and PCR oligos. The two-base TSO difference from the 2016 author protocol is disclosed on the page. Downstream vendor kit identity and selected index members remain blocked; no missing information is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7180",
+      "reviewer": "checkpoint_7180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native GenomiPhi V2 stock inventory versus independent control",
+      "locations": "Defining Macaulay manuscript Zenodo 895966 Online Methods lines 348–360; Cytiva GenomiPhi V2 Product Booklet 29721964 AA pp. 3–5 and 7, https://d3.cytivalifesciences.com/prod/IFU/29721964.pdf#page=4",
+      "findings": "The vendor same-family catalogue identifies sample buffer, reaction buffer, enzyme mix and separately supplied control DNA. The defining route directly elutes bead-retained genomic DNA into the selected WGA mix. No generic vendor staging or control addition carried into the study graph.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-era kit code/formulation, PicoPLEX original and the study control allocation."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

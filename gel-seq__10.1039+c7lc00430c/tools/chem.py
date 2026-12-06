@@ -32,7 +32,7 @@ def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info(LIMIT),
-        info(f'Both fractions follow the tagmentation, indexing and cleanup stages of the cited <a href="{XT_URL}">Nextera XT Rev. E guide</a>, using half-volume reactions.'),
+        info(f'Both fractions follow the tagmentation, indexing and cleanup stages of the cited <a href="{XT_URL}">Nextera XT Rev. E guide</a>. The study specifies half-volume reactions for the purified cDNA branch and reports half-volume reactions as a reagent-saving option for the genomic branch.'),
         info(f'<a href="{ESI}">Published supplementary sequencing methods</a> report MiSeq v3, at least 50 Read 1 cycles and two 8-cycle index reads.'),detail(),
         ''.join(f'<h2>{label}</h2>' + workflow_panel(workflow_from_protocol_graph(g, endpoint))
                 for label, endpoint in ENDPOINTS),
@@ -104,7 +104,8 @@ def nextera_xt_library(g, branch, material):
     tagment_buffer = g.input(prefix + 'xt_buffer', 'TD tagmentation buffer', K.CONDITION)
     tagged_state = Construct([role('Transposome-tagged DNA fragments; physical end layout unresolved')])
     tagged = g.product(prefix + 'xt_tagged', f'Tagmented {branch} DNA', K.MOLECULAR, state=tagged_state)
-    g.react(prefix + 'xt_tagment', f'Tagment the {branch} DNA at half volume', S.TAGMENTATION,
+    scale = 'half-volume reactions specified' if branch == 'transcript' else 'half-volume option reported'
+    g.react(prefix + 'xt_tagment', f'Tagment the {branch} DNA ({scale})', S.TAGMENTATION,
             ((material, R.TEMPLATE), (transposase, R.CATALYST), (adapters, R.STRUCTURAL),
              (tagment_buffer, R.CONDITION)), (tagged,), source=XT_SOURCE)
     stop = g.input(prefix + 'xt_neutralizer', 'NT Neutralize Tagment Buffer', K.CONDITION)

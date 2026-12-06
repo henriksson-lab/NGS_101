@@ -352,6 +352,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7180",
+      "reviewer": "checkpoint_7180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native library workup and applicability of dated HyperPrep versions",
+      "locations": "Published eLife v3 Methods, library preparation text lines 837–846; KAPA HyperPrep KR0961 v10.23 June 2023 p. 1 codes and component columns, https://n-genetics.com/files/co/Documents/manual/kapa_30437.pdf",
+      "findings": "Registers current comparator as distinct from the period v5.16 workup already in the graph. The original specifies a separate long-fragment library adjustment and does not identify a study kit code.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-selected kit code and adapter physical geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5360",
       "reviewer": "central_curation",
       "date": "2026-12-06",

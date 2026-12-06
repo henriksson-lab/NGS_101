@@ -168,10 +168,17 @@
     {
       "id": "fluidigm_c1",
       "role": "vendor",
-      "locator": "Fluidigm C1 / Takara SMART-seq v4 protocols named at JATS lines 70 and 84",
-      "availability": "unavailable",
+      "locator": "https://device.report/m/da93e5b1acbaccbbbf0fe677c570137194df0d4a436617195919a3f0c79d6cb1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Built-in native mRNA documentation register identifies protocol 100-7168. The listed manufacturer body still redirects to an unavailable endpoint; the plain SMART-Seq v4 guide is a narrower vendor comparator."
+      "reason": "The printed C1-specific manual establishes recovery of amplified cDNA from the IFC as a material handoff. Its downstream Nextera XT option is outside this Direct-seq route: the study explicitly reports QIAquick purification followed by Vazyme TD503. No guide or engineered reagent inheritance is inferred.",
+      "source_version": "SMART-Seq v4 Ultra Low Input RNA Kit for the Fluidigm C1 System, IFCs, printed 032416",
+      "pass_1": {
+        "reviewer": "round-7180-original-scope",
+        "date": "2026-12-06",
+        "locations": "Vendor manual \u00a7V.E Harvest the Amplified cDNA and \u00a7VI Library Preparation; Direct-seq defining Methods lines 146\u2013150",
+        "finding": "The printed C1-specific manual establishes recovery of amplified cDNA from the IFC as a material handoff. Its downstream Nextera XT option is outside this Direct-seq route: the study explicitly reports QIAquick purification followed by Vazyme TD503. No guide or engineered reagent inheritance is inferred."
+      }
     },
     {
       "id": "smartseq_v4_native_comparator",

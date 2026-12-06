@@ -20,7 +20,7 @@ Mandatory oligo scraper was rerun after the institutional PDF became available. 
 
 🟢 The transcript fraction undergoes20–30cycle qPCR using one source PCRPrimerIIA species with KAPASYBRFast, choosing cycles from the qPCRcurve, then AMPure cleanup under the historical SMART-Seq manual. Its unknown inward primer sites are explicitly unavailable; symmetry is declared only because the source specifies one species, not because a pool is silently treated as one primer.
 
-🟢 Both branches subsequently use half-volume NexteraXT protocols. These remain unassembled terminal handoffs; no kit adapter topology, selected indices or run schedule are invented. The graph has no finished library or acquired read output.
+🟢 Both branches subsequently use Nextera XT. The study specifies half volume for purified cDNA and reports it as an option for gDNA. These remain unassembled terminal handoffs; no kit adapter topology, selected indices or run schedule are invented. The graph has no finished library or acquired read output.
 
 ## Deferrals and lineage
 
@@ -32,14 +32,14 @@ Bounded original-source pass only. Catalogue remains notes. Private partial grap
 
 ## Bounded publication follow-up (2026-10-30)
 
-The published institutional article's Experimental section explicitly sends both recovered branches to separate half-volume Nextera XT preparations (text492–504). The current model stops at concentrated genomic DNA and amplified/purified cDNA, before those library-producing preparations. The required `unassembled_source` item therefore remains uncovered; a downstream sequencing label alone cannot complete the model. The cited originals are Illumina Nextera XT DNA Library Preparation Guide Part15031942 Rev.E (2015), reference13/text987–988, and Clontech SMART-Seqv4 Ultra Low Input RNA Kit User Manual (2016), reference14/text989–990. Their applicable detailed chemistry remains unreviewed; current guides are not substitutes.
+The published institutional article's Experimental section sends both recovered branches to separate Nextera XT preparations (text492–504). The current model stops at concentrated genomic DNA and amplified/purified cDNA, before those library-producing preparations. The required `unassembled_source` item therefore remains uncovered; a downstream sequencing label alone cannot complete the model. The cited originals are Illumina Nextera XT DNA Library Preparation Guide Part15031942 Rev.E (2015), reference13/text987–988, and Clontech SMART-Seqv4 Ultra Low Input RNA Kit User Manual (2016), reference14/text989–990. Their applicable detailed chemistry remains unreviewed; current guides are not substitutes.
 
 A future bounded implementation should preserve actual SMART and KAPA supply components, independent genomic/cDNA library paths, QC and loading stocks without inventing occupied polymers or kit formulations. This pass reread published text418–438,477–504,987–990 and ran the mandatory existing-bundle scraper. One original; no acquisition, model changes or builds. Notes status remains a model-scope hold with real source dependencies, not an absence finding.
 
 
 ## Publication readiness
 
-The private preview now follows both gel fractions through independent half-volume Nextera XT library preparations and sequencing allocations. The reverse-transcription step shows the source's random-primed subpopulation with its SMART handle and variable copied transcript. The separate CDS primer and template-switch reagent are still present. The cDNA amplification consumes one prepared KAPA SYBR Fast mix, with its polymerase, nucleotides, dye and buffer tracked as constituents. The 2016 SMART-Seq v4 manual supports the named AMPure purification step. Its generic sequencing and validation options do not set Gel-seq's exact allocations. [SMART-Seq v4 manual, 012516](https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf)
+The private preview now follows both gel fractions through independent Nextera XT library preparations and sequencing allocations. The reverse-transcription step shows the source's random-primed subpopulation with its SMART handle and variable copied transcript. The separate CDS primer and template-switch reagent are still present. The cDNA amplification consumes one prepared KAPA SYBR Fast mix, with its polymerase, nucleotides, dye and buffer tracked as constituents. The 2016 SMART-Seq v4 manual supports the named AMPure purification step. Its generic sequencing and validation options do not set Gel-seq's exact allocations. [SMART-Seq v4 manual, 012516](https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf)
 
 The published supporting information was accessible through the publisher's PDF indexing route. Its sequencing section specifies MiSeq v3, loading at 27–30 pM, at least 50 cycles for Read 1 and two 8-cycle index reads. Exact Read 1 length, additional acquired read layout and selected oligo/index members are unassigned. The tube-based controls appear as separate preparations in the supplement and are not used to reconstruct the gel fractions. [Published supporting information](https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf)
 
@@ -48,8 +48,8 @@ mirror bearing the original January 2015 date and part number 15031942
 Rev. E. Pages 8–16 establish ATM and TD tagmentation, NT neutralization,
 the initial extension and 12-cycle PCR with N7XX and S5XX index primers,
 and AMPure XP cleanup. Each Gel-seq fraction now follows its own copy
-of these stages, with the half-volume exception from the published
-article. ATM is one stock that supplies the catalyst and loaded arms.
+of these stages. The published article prescribes half volume for the
+purified cDNA and reports half volume as an option for gDNA. ATM is one stock that supplies the catalyst and loaded arms.
 The exact kit oligo sequences, first-cycle contacts, selected indexes
 and study-specific handling after cleanup remain unassigned.
 [Nextera XT Rev. E](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support)

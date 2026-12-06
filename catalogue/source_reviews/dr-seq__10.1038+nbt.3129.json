@@ -86,11 +86,12 @@
     {
       "id": "nebnext",
       "role": "vendor",
-      "locator": "NEBNext Ultra DNA Library Prep Kit for Illumina (NEB), named at DR-Seq Methods ~421",
+      "locator": "February 2013 NEBNext Ultra DNA Library Prep Kit for Illumina manual, E7370, EPO source identifier XP055156837",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Version-matched vendor guide not yet acquired.",
-      "pass_2": null
+      "reason": "EP3049518B1 front-page references establish the dated manual and legacy URL. That URL and the contemporaneous NEB protocols.io reference did not yield the original in this pass. The DR-seq paper names the kit family; the study revision and index assignments remain open.",
+      "pass_2": null,
+      "original": "https://www.neb.com/~/media/Catalog/All-Products/23EF8BC783C749D9B664D90C8C72FA73/Datacards%20or%20Manuals/manualE7370.pdf"
     },
     {
       "id": "nebnext_e7370_v91",
@@ -238,6 +239,21 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "7180",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Historical vendor identity for the native DNA branch.",
+      "locations": "DR-seq associated Methods, For DNA sequencing; EP3049518B1 front-page non-patent citation XP055156837.",
+      "findings": "The bibliographic citation identifies a February 2013 vendor manual but does not establish purchase, revision or assigned oligos for DR-seq.",
+      "deferred": [
+        "EP3049518B1 front-page references establish the dated manual and legacy URL. That URL and the contemporaneous NEB protocols.io reference did not yield the original in this pass. The DR-seq paper names the kit family; the study revision and index assignments remain open.",
+        "No public reads sampled."
+      ],
+      "verification": "Scoped source-review schema check; publication status unchanged.",
+      "oligo_scraper": "Scanned the defining protocol bundle; bibliography used for locator identity only."
     }
   ],
   "checkpoint_5500_scope": "Native genome readout. Modeled Bioanalyzer as an explicit assay and retained the independent production template. Scoped later E7370 guide separately from the study-era original."

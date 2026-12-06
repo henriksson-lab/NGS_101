@@ -148,6 +148,19 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Conjugate architecture has not been checked against original vendor specifications."
+    },
+    {
+      "id": "biolegend_totalseq_format_brochure",
+      "role": "vendor",
+      "locator": "https://www.biolegend.com/Files/Images/BioLegend/literature/images/02-0025-03_TotalSeq_Brochure.pdf#page=4",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7180_vendor",
+        "date": "2026-12-06",
+        "locations": "Publisher article Extended Data Fig. 8a and BioLegend Multiomics with TotalSeq reagents, document 02-0025-03 p. 4",
+        "finding": "Compared the study native antibody readout and the contemporarily supplied format distinctions. TotalSeq-A uses a poly(A) capture region, while TotalSeq-B uses a Capture Sequence 1-compatible region and distinct handle. The later vendor brochure supports keeping the branches separate and does not establish exact historical conjugate architecture."
+      }
     }
   ],
   "linked_information": {
@@ -230,6 +243,18 @@
         "Exact study PCR primer contacts and use of remainder remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7180",
+      "reviewer": "audit_7180_vendor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library vendor applicability only",
+      "locations": "Publisher article Extended Data Fig. 8a and BioLegend Multiomics with TotalSeq reagents, document 02-0025-03 p. 4",
+      "findings": "Compared the study native antibody readout and the contemporarily supplied format distinctions. TotalSeq-A uses a poly(A) capture region, while TotalSeq-B uses a Capture Sequence 1-compatible region and distinct handle. The later vendor brochure supports keeping the branches separate and does not establish exact historical conjugate architecture.",
+      "documents": 2,
+      "deferred": [
+        "Historical product-member documents"
+      ]
     }
   ],
   "checkpoint_5360_scope": "Verify actual native final-library analytical roles and historical Multiome scaffold without assigning reagent sequences to a study lot."

@@ -3,8 +3,8 @@
 Authority: Mimitou et al., Nat. Biotechnol. 39:1246 (2021), PMC8763625 Methods
 "Cell fixation and permeabilization for ASAP-seq" and "Transposition and barcoding
 for ASAP-seq"; publisher supplementary protocol MOESM1 (ASAP-seq protocol, Sept 2020).
-The 10x scATAC v1.1 constant arms come from CG000209 Rev A Appendix p48 (the article
-cites Rev D, which was not inspected).  The drawn antibody-tag library is the
+The 10x scATAC v1.1 constant arms come from the cited CG000209 Rev D Appendix pp. 49–50.
+The drawn antibody-tag library is the
 TotalSeq-A/BOA branch; TotalSeq-B/BOB and hashtag (D7xx) libraries are not drawn.
 """
 from pathlib import Path
@@ -21,8 +21,8 @@ from protocol_model import molecule, role
 
 ARTICLE = '<a href="https://doi.org/10.1038/s41587-021-00927-2">Mimitou et al., <i>Nature Biotechnology</i> (2021)</a>'
 SOURCE = "Defining source: " + ARTICLE + "."
-GUIDE = ('<a href="https://assets.ctfassets.net/an68im79xiti/3SEbiWVegS8it73fsQNXr0/458c7ee408f249e1762233ef2f437c9e/'
-         'CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevA.pdf">10x CG000209 Rev A, Appendix p. 48</a>')
+GUIDE = ('<a href="https://assets.ctfassets.net/an68im79xiti/7L2MU4QSWfrEgd2h13Efac/d5326fcdc6363aa04e4fdf11b2a1f2f8/'
+         'CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf">10x CG000209 Rev D, Appendix pp. 49–50</a>')
 
 CELL = feature("asap_cell", "cell_barcode", "whitelist", whitelist="10x Chromium scATAC v1.1 gel-bead barcode")
 UBI = feature("asap_ubi", "umi", "random")
@@ -41,7 +41,7 @@ BOB = BOA_HANDLE + "TTGCTAGGACCGGCCTTAAAGC"
 RPI_ARM = "GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"
 TSA_HANDLE = RPI_ARM[12:]                         # CCTTGGCACCCGAGAATTCCA
 D7_ARM = "GTGACTGGAGTTCAGACGTGTGC"
-# CG000209 Rev A Appendix p48.
+# CG000209 Rev D Appendix pp. 49–50.
 BEAD_ARM = nx.READ1_PRIMER[:14]                   # TCGTCGGCAGCGTC
 SI_PCR_B_FORWARD = il.P5[:22]                     # AATGATACGGCGACCACCGAGA
 SI_REVERSE_ARM = revcomp(nx.INDEX1_PRIMER)[:15]   # GTCTCGTGGGCTCGG
@@ -65,7 +65,7 @@ def boa_state():
 
 
 def atac_precursor():
-    """CG000209 Rev A 'Linear Amplification DNA Product'."""
+    """CG000209 Rev D 'Linear Amplification DNA Product'."""
     return Construct([Segment("P5", il.P5, "p5"), _cell_barcode(),
                       Segment("Read 1N", nx.READ1_PRIMER, "r1"),
                       Segment("accessible genomic DNA", "X" * 42, placeholder=True),
@@ -74,7 +74,7 @@ def atac_precursor():
 
 
 def atac_library():
-    """CG000209 Rev A 'Sample Index PCR Product'."""
+    """CG000209 Rev D 'Sample Index PCR Product'."""
     return Construct([*atac_precursor().segments,
                       Segment("i7 reverse complement", "N" * 8, "cbc", placeholder=True, feature=ATAC_I7),
                       Segment("P7 reverse complement", il.P7_RC, "p7")], name="ASAP-seq ATAC library")
@@ -120,8 +120,9 @@ SUMMARY = ("Antibody-stained cells are fixed, permeabilized and tagmented; in th
 CAVEAT = ("The article and its supplementary protocol print the BOA/BOB bridges (3′ inverted dT), RPI-x and "
           "D7xx index-primer families, and the reaction modifications. The scATAC constant arms, linear "
           "amplification product, SI-PCR Primer B and final ATAC library are transcribed from the historical "
-          + GUIDE + "; the article cites CG000209 Rev D (and CG000168 Rev D for v1), not inspected, so revision "
-          "equivalence is unverified. <strong>INFERRED:</strong> the TotalSeq-A conjugate sequence is not printed "
+          + GUIDE + ". The selected route uses the v1.1 gel-bead stock. The cited CG000168 Rev D "
+          "documents a separate v1 bead stock with the same displayed constant arms. "
+          "<strong>INFERRED:</strong> the TotalSeq-A conjugate sequence is not printed "
           "in the inspected sources; the antibody-tag library places the 15-nt MOESM3 barcode directly after the "
           "BOA poly(dT) and before the small-RNA handle named in Methods, omitting the conjugate's unresolved "
           "poly(A) length and any linker. The P5 primer used for tag PCR is named but not printed, and the "
@@ -131,7 +132,7 @@ ADT_LIMITATION = ("Read 2 and Index 1 primers for the small-RNA arm of the Total
                   "printed in the inspected sources, so their binding sites and antibody-barcode cycles are not asserted.")
 FINAL_LIBRARIES = (
     ("ATAC library", ATAC, ATAC_P,
-     "CG000209 Rev A Sample Index PCR product: the 10x barcode sits between P5 and Read 1N.",
+     "CG000209 Rev D Sample Index PCR product: the 10x barcode sits between P5 and Read 1N.",
      "Read 1N and Read 2N read the insert; the i5 read acquires the cell barcode."),
     ("Antibody-tag library", ADT, ADT_P,
      "INFERRED — TotalSeq-A/BOA tag library; antibody-barcode adjacency to the BOA poly(dT) is inferred.",
@@ -145,9 +146,9 @@ def oligos():
         "<b>BOB bridge, TotalSeq-B (Methods; MOESM1)</b> — 5′-" + BOB + "/3InvdT/-3′",
         "<b>RPI-x, TotalSeq-A tag index primer (Methods)</b> — 5′-" + il.P7 + "xxxxxxxx" + RPI_ARM + "-3′ (x: sample index)",
         "<b>D7xx_s, TotalSeq-B tag / hashtag index primer (Methods)</b> — 5′-" + il.P7 + "xxxxxxxx" + D7_ARM + "-3′ (x: sample index)",
-        "<b>scATAC v1.1 gel-bead primer PN-2000210 (CG000209 Rev A)</b> — 5′-" + il.P5 + "-NNNNNNNNNNNNNNNN-" + BEAD_ARM + "-3′ (N16: cell barcode)",
-        "<b>SI-PCR Primer B forward (CG000209 Rev A)</b> — 5′-" + SI_PCR_B_FORWARD + "-3′",
-        "<b>Sample Index N reverse (CG000209 Rev A)</b> — 5′-" + il.P7 + "-NNNNNNNN-" + SI_REVERSE_ARM + "-3′",
+        "<b>scATAC v1.1 gel-bead primer PN-2000210 (CG000209 Rev D)</b> — 5′-" + il.P5 + "-NNNNNNNNNNNNNNNN-" + BEAD_ARM + "-3′ (N16: cell barcode)",
+        "<b>SI-PCR Primer B forward (CG000209 Rev D)</b> — 5′-" + SI_PCR_B_FORWARD + "-3′",
+        "<b>Sample Index N reverse (CG000209 Rev D)</b> — 5′-" + il.P7 + "-NNNNNNNN-" + SI_REVERSE_ARM + "-3′",
     ]
 
 
@@ -314,7 +315,7 @@ def protocol_graph():
                                        Segment("i7 index", "N" * 8, "cbc", placeholder=True, feature=ATAC_I7),
                                        Segment("partial Read 2N", SI_REVERSE_ARM, "r2")]),
               geometry=PCRGeometry.exact(atac.state, si_forward, si_reverse,
-                                         statement="CG000209 Rev A Appendix p48 prints SI-PCR Primer B and Sample Index N primers."))
+                                         statement="CG000209 Rev D Appendix pp. 49–50 prints SI-PCR Primer B and Sample Index N primers."))
     rpi = Construct([Segment("P7", il.P7, "p7"),
                      Segment("i7 index", "N" * 8, "cbc", placeholder=True, feature=ADT_I7),
                      Segment("RPI-x arm", RPI_ARM, "r2")], name="RPI-x")

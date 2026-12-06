@@ -95,13 +95,19 @@
     {
       "id": "wga4_guide",
       "role": "vendor",
-      "locator": "Sigma GenomePlex WGA4 kit guide, named in reported GAM amplification workflow",
-      "availability": "unavailable",
+      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Version-matched vendor guide unavailable; proprietary adaptor bases cannot be checked.",
-      "pass_1": null,
+      "reason": "Named WGA4 bulletin confirms the physical distinction between the primer-bearing OmniPlex precursor and the amplified WGA product that feeds later library preparation. GAM uses modified Baslan handling, and this bulletin postdates publication. It does not establish exact proprietary bases or allow the vendor default workup to replace the study methods.",
+      "pass_1": {
+        "reviewer": "round-7180-original-scope",
+        "date": "2026-12-06",
+        "locations": "Product description and supplied-reagent table p. 1, procedure and purification pp. 2–4; defining PMC5366070 Methods lines 185–191",
+        "finding": "Named WGA4 bulletin confirms the physical distinction between the primer-bearing OmniPlex precursor and the amplified WGA product that feeds later library preparation. GAM uses modified Baslan handling, and this bulletin postdates publication. It does not establish exact proprietary bases or allow the vendor default workup to replace the study methods."
+      },
       "pass_2": null,
-      "discovered_from": "beagrie_full"
+      "discovered_from": "beagrie_full",
+      "source_version": "Sigma WGA4 technical bulletin, printed SG,AD,PHC 10/18-1"
     },
     {
       "id": "wga4_bulletin_2018",

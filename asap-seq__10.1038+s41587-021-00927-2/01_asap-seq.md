@@ -17,7 +17,11 @@ is superseded and not used as authority.
   (`.pdf.txt` lines 3520–3625): Read 1N/2N, gel-bead primer PN-2000210, linear-amplification
   product, SI-PCR Primer B, Sample Index N primer and final ATAC library. Fetched in this pass.
 - 🟢 MOESM3 Supplementary Table 1: TotalSeq antibody barcodes (all 15 nt in the barcode columns).
-- Not inspected: the cited CG000209 **Rev D** and CG000168 Rev D (v1); the PMC author-manuscript
+- 🟢 Exact cited guides: CG000209 Rev D pp. 49–50 verify the modeled v1.1 PN-2000210 bead,
+  transposition arms, SI-PCR Primer B and library shell. CG000168 Rev D p. 49 describes
+  the v1 PN-2000132 bead; its constant arms and barcode width match the representative
+  v1.1 intervals, with separately identified bead and index stocks.
+- Not inspected: the PMC author-manuscript
   supplements `ASAP_DOGMA_protocols.pdf`/`ASAP_DOGMA_supp_tables.xlsx` (PMC download gate);
   MOESM2 (no extractable text); BioLegend TotalSeq-A/-B conjugate documentation.
 
@@ -46,16 +50,16 @@ is superseded and not used as authority.
 | BOB, TotalSeq-B bridge | `TCGTCGGCAGCGTCAGATGTGTATAAGAGACAGTTGCTAGGACCGGCCTTAAAGC/3InvdT/` | Methods; MOESM1 |
 | RPI-x (TSA) | `CAAGCAGAAGACGGCATACGAGATxxxxxxxxGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA` | Methods |
 | D7xx_s (TSB, TSA hashing) | `CAAGCAGAAGACGGCATACGAGATxxxxxxxxGTGACTGGAGTTCAGACGTGTGC` | Methods |
-| Gel-bead primer PN-2000210 | `AATGATACGGCGACCACCGAGATCTACAC-N16-TCGTCGGCAGCGTC` | CG000209 Rev A p48 |
-| SI-PCR Primer B | `AATGATACGGCGACCACCGAGA` | CG000209 Rev A p48 |
-| Sample Index N | `CAAGCAGAAGACGGCATACGAGAT-N8-GTCTCGTGGGCTCGG` | CG000209 Rev A p48 |
+| Gel-bead primer PN-2000210 | `AATGATACGGCGACCACCGAGATCTACAC-N16-TCGTCGGCAGCGTC` | CG000209 Rev D pp. 49–50 |
+| SI-PCR Primer B | `AATGATACGGCGACCACCGAGA` | CG000209 Rev D pp. 49–50 |
+| Sample Index N | `CAAGCAGAAGACGGCATACGAGAT-N8-GTCTCGTGGGCTCGG` | CG000209 Rev D pp. 49–50 |
 
 🟢 Methods: the RPI-x 3′ part is the TruSeq Small RNA handle present in TSA tags; `x` is a
 user-chosen sample index. 🟡 The BOA 5′ 33 nt equal Nextera Read 1 (computed in the model).
 
 ## Final libraries
 
-- 🟢 ATAC: `P5–N16 cell barcode–Read 1N–insert–Read 2N rc–N8 i7–P7 rc` exactly as CG000209 Rev A
+- 🟢 ATAC: `P5–N16 cell barcode–Read 1N–insert–Read 2N rc–N8 i7–P7 rc` exactly as CG000209 Rev D
   prints it. The cell barcode is between P5 and Read 1N and is acquired by the i5 read; there is
   no i5 sample index. (Model correction: the earlier page placed an 8-nt i5 sample index at P5
   and put the cell barcode after the mosaic end.)
@@ -75,7 +79,6 @@ ATAC cycles 50/8/16/50 (lines 3132–3146); that is a vendor recommendation, not
 
 ## Open questions
 
-- Compare CG000209 Rev D and CG000168 Rev D appendices with Rev A.
 - Read the PMC author-manuscript protocol supplement for any differences from MOESM1.
 - BioLegend TotalSeq-A/-B conjugate structure; the exact P5 primer used for tag PCR.
 - Missing-information claims remain blocked (no two-reader gate in this pass).

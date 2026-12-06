@@ -267,13 +267,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
-      "locations": "Defining Bell et al. eLife.27024 v2, Methods DNA sequencing and informatics, JATS lines 906\u2013910.",
+      "locations": "Defining Bell et al. eLife.27024 v2, Methods DNA sequencing and informatics, JATS lines 906–910.",
       "findings": "Retain the acquired 152-base single read, explicitly unassign both index roles, and state that bridge polarity and the original read ID connect the downstream RNA and DNA fragments after a single complete bridge passes filtering.",
       "deferred": [
         "The historical NEB index-kit identity, selected member and acquired cycles."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "7180",
+      "reviewer": "audit_7180_vendor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library vendor applicability only",
+      "locations": "Bell et al. eLife 2018 publisher v2 Methods and detailed Steps 22–25, pp. 17–20; NEB E7335/E7500/E7710/E7730 Version 8.0_6/24 p. 3 Fig. 1",
+      "findings": "The published protocol identifies the NEBNext Multiplex Oligos trade family and states the hairpin length, as well as a universal/index primer pair. The later NEB figure supports the order of the generic operations. The exact 2018 kit, historical hairpin bases and index member remain unresolved.",
+      "documents": 2,
+      "deferred": [
+        "2018 NEB kit order identity and index member"
+      ]
     }
   ],
   "checkpoint_4960_scope": "Source-backed final Bioanalyzer and PhiX qPCR are explicit in the graph. Exact 2018 kit generation and all native PCR contacts remain open. PhiX qPCR is an assay condition. The 2018 text does not assign physical calibration-stock allocation."

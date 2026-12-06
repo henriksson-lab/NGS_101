@@ -183,13 +183,19 @@
     {
       "id": "cg000086_full_guide",
       "role": "vendor",
-      "locator": "10x Chromium Single Cell V(D)J Reagent Kits User Guide CG000086, contemporaneous 2018 Rev G/H; cited by CG000109 Rev D",
-      "availability": "unavailable",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/26tufAiwI0KCYA0ou2gCWK/673358cfc7e667e3b89ce9dddfda3988/CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevH.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "cg000109_technical_note",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "round-7180-original-scope",
+        "date": "2026-12-06",
+        "locations": "Printed Rev H pp. 15–16, native gene expression section 6 pp. 56–64 and recommended run parameters p. 67",
+        "finding": "The full printed Rev H confirms that the native 5′ gene expression route consumes amplified cDNA from the shared cDNA preparation and has a distinct gene expression finishing section. Its suggested cycle register is a manufacturer recommendation. ECCITE-specific alterations and the exact study kit revision remain unresolved."
+      },
       "pass_2": null,
-      "reason": "Contemporaneous full guide was not retrieved; official revision summaries and early CG000109 technical note cannot establish its complete protocol or ECCITE kit revision. The registered Rev K is a distinct July 2019 original. The historical Rev G/H guide is still pending."
+      "reason": "The full printed Rev H confirms that the native 5′ gene expression route consumes amplified cDNA from the shared cDNA preparation and has a distinct gene expression finishing section. Its suggested cycle register is a manufacturer recommendation. ECCITE-specific alterations and the exact study kit revision remain unresolved.",
+      "source_version": "CG000086 full user guide, printed Rev H"
     },
     {
       "id": "cell_hashing_supplements",

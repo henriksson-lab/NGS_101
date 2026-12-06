@@ -62,6 +62,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7180",
+      "reviewer": "checkpoint_7180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical downstream V1 recovery boundary",
+      "locations": "Published PMC7952600 Methods lines 160–164; Mission Bio Tapestri Single-Cell DNA AML Panel data sheet ©2019, table 4 and pp. 1–2, https://support.missionbio.com/hc/en-us/article_attachments/360066105334",
+      "findings": "Identified a same-era target-panel data sheet and separated panel content from V1 wet-lab workup. Published recovery explicitly retains beads on the DNA route and liquid on the antibody route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical Tapestri AML V1 module instructions and proprietary components."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

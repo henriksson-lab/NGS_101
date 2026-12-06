@@ -109,10 +109,18 @@
     {
       "id": "historical_10x_atac",
       "role": "vendor",
-      "locator": "10x CG000168 Rev D (v1) and CG000209 Rev D (v1.1), specifically cited in ASAP Methods line 232; exact cited revisions unavailable",
-      "availability": "unavailable",
+      "locator": "/husky/henriksson/NGS101_papers/sources/asap-seq__10.1038+s41587-021-00927-2/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf",
+      "original": "https://assets.ctfassets.net/an68im79xiti/7L2MU4QSWfrEgd2h13Efac/d5326fcdc6363aa04e4fdf11b2a1f2f8/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Official CG000209 Rev A predecessor is read separately; cited CG000168 Rev D and CG000209 Rev D still need direct comparison."
+      "source_version": "CG000209 Rev D",
+      "reason": "Exact vendor revision cited by the defining ASAP-seq Methods line 232.",
+      "pass_1": {
+        "reviewer": "checkpoint_7180_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover and appendix Oligonucleotide Sequences, protocol steps 1, 2.5 and 4.1",
+        "finding": "The v1.1 PN-2000210 bead oligo, transposition arms, linear product, SI-PCR Primer B and indexed library shell agree with the modeled constant regions and barcode widths."
+      }
     },
     {
       "id": "antibody_vendor",
@@ -147,6 +155,22 @@
         "finding": "Original Rev A guide (May 2019) lists PN-2000210 ATAC gel beads and prints P5–N16–partial Read1N primer, tagmentation primers, sample-index PCR primers and final ATAC library shells. It is a version-specific source; the ASAP paper cites Rev D and v1/1.1, so Rev A cannot establish every author-run reagent revision."
       },
       "discovered_from": "mimitou2021"
+    },
+    {
+      "id": "historical_10x_atac_v1",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/asap-seq__10.1038+s41587-021-00927-2/Chromium_Single_Cell_ATAC_Reagent_Kits.pdf",
+      "original": "https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Chromium%20Single%20Cell%20ATAC%20Reagent%20Kits.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "CG000168 Rev D",
+      "reason": "Exact vendor revision cited by the defining ASAP-seq Methods line 232.",
+      "pass_1": {
+        "reviewer": "checkpoint_7180_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover and appendix Oligonucleotide Sequences, protocol steps 1, 2.5 and 4.1",
+        "finding": "The v1 PN-2000132 bead oligo shares the displayed P5, N16 and Read 1N tract with the selected v1.1 design. The two guide revisions assign separate bead and index kit stocks."
+      }
     }
   ],
   "linked_information": {
@@ -171,9 +195,9 @@
       "evidence": "Main Methods line 234 and publisher protocol lines 251-260 print both sequences and 3′ block; existing note/page transcribe them."
     },
     {
-      "claim": "Exact scATAC gel-bead barcode members and cited v1/Rev D version details",
+      "claim": "Exact scATAC gel-bead barcode members for the selected study run",
       "disposition": "blocked",
-      "evidence": "Official CG000209 Rev A prints PN-2000210 constant arms and N16 position; cited CG000168 Rev D and CG000209 Rev D, and version-matched whitelist remain unchecked."
+      "evidence": "Both cited Rev D appendix originals are read. CG000209 establishes the v1.1 PN-2000210 constant arms and N16 window. The actual barcode members and version-matched whitelist for selected study runs remain unassigned."
     },
     {
       "claim": "Every antibody conjugate oligo is unspecified",
@@ -243,6 +267,20 @@
         "Exact cited CG000168 Rev D and CG000209 Rev D."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7180",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Exact vendor revision for the selected v1.1 ATAC library and separately named v1 alternative.",
+      "locations": "Defining Methods line 232 and both cited Rev D manuals, cover and Oligonucleotide Sequences appendix.",
+      "findings": "The v1.1 PN-2000210 bead oligo, transposition arms, linear product, SI-PCR Primer B and indexed library shell agree with the modeled constant regions and barcode widths.",
+      "deferred": [
+        "Study-specific barcode and index selection, tag reagent geometry and study cycles remain open. No reads sampled."
+      ],
+      "verification": "Scoped build, suite, chemistry, pairing and source review checks.",
+      "oligo_scraper": "Re-ran original source-bundle scan and directly checked the cited appendices."
     }
   ]
 }

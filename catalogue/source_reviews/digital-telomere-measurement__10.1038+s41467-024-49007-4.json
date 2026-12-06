@@ -116,6 +116,20 @@
   "conclusion": "Capture and tether oligos are source-backed; ONT motor adapter generations remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-7180",
+      "reviewer": "checkpoint_7180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human nanopore LSK110 and AMII study scope",
+      "locations": "Published PMC11189511 Methods lines 152–160; ONT GDE_9108_v110_revY_11Mar2026 equipment and ligation module, https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110",
+      "findings": "The later LSK110 family guide supplies an independently documented stock class but no historical native AMII assembly. The study separates whole-genome and capture libraries.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact period LSK110 revision and historical AMII adapter assembly."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

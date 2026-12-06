@@ -241,6 +241,18 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7180",
+      "reviewer": "audit_7180_vendor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library vendor applicability only",
+      "locations": "Lareau published Sequencing Methods; Bio-Rad SureCell ATAC User Guide DIR#10000106678 Ver E, chapter 4 pp. 54–56",
+      "findings": "Guide Ver E assigns catalog 16005986 to custom Read 1. This validates reagent identity and read role for the later kit comparator, while the 2018 Ver A guide and actual primer bases remain unverified.",
+      "documents": 2,
+      "deferred": [
+        "Bio-Rad 2018 Ver A and 16005986 primer bases"
+      ]
     }
   ]
 }
