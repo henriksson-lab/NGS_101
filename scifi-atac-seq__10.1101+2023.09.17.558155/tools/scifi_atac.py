@@ -6,7 +6,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 
@@ -127,7 +127,7 @@ def final_scene() -> Scene:
 def protocol_graph() -> ProtocolGraph:
     source=("Defining source: Zhang et al., Genome Biology 25:90 (2024), "
             "https://doi.org/10.1186/s13059-024-03235-5 (Additional files 1-2); "
-            "droplet chemistry: 10x CG000209 v1.1 guide (Rev E cited; Rev G inspected)")
+            "droplet chemistry: 10x CG000209 v1.1 guide (cited Rev E and comparator Rev G inspected)")
     graph=ProtocolGraph("scifi-ATAC-seq",authority=source)
     nuclei=graph.input("nuclei","permeabilized nuclei",MaterialKind.BIOLOGICAL,primary=True)
     adapter_a_input=graph.input("adapter_a","Tn5 A barcode adapter",MaterialKind.ADAPTER,
@@ -178,13 +178,24 @@ def protocol_graph() -> ProtocolGraph:
                      state=tuple(bead_oligo()))
     polymerase=graph.input("gap_fill_polymerase","gap-fill and linear-extension polymerase",
                            MaterialKind.CATALYST)
-    extended_state=droplet_indexed_fragment()
-    extended=graph.product("droplet_indexed",extended_state.name,MaterialKind.MOLECULAR,
-                           state=extended_state)
-    graph.react("droplet_extension","Gap-fill and extend from bead s5 to add P5 and GEM barcode",
+    gem_source = "10x CG000209 Rev E, Step 2.5 and Appendix p. 49, delegated by Additional file 1 VI.1"
+    filled = graph.product("gem_opening_product", "GEM DNA preparation after the opening hold",
+                           MaterialKind.MOLECULAR, state=productive.state)
+    graph.react("gem_opening", "Initial gap-fill hold in the assembled GEM reaction",
                 StepKind.EXTENSION,
-                ((productive,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
-                 (polymerase,InputRole.CATALYST)),(extended,))
+                ((productive,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
+                (filled,), source=gem_source)
+    graph.declare_reviewed_scope(("gem_opening",), gem_source)
+    duplex_reference = droplet_indexed_fragment()
+    extended_state = Scene()
+    extended_state.strand("bead-primed copy", duplex_reference.segments,
+                          label="Selected single-stranded GEM-barcoded copy")
+    extended=graph.product("droplet_indexed",duplex_reference.name,MaterialKind.MOLECULAR,
+                           state=extended_state)
+    graph.react("droplet_extension","Linearly extend from the bead primer to add P5 and GEM barcode",
+                StepKind.EXTENSION,
+                ((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                 (polymerase,InputRole.CATALYST)),(extended,), source=gem_source)
     cleanup_supply=graph.input("post_gem_cleanup_supply",
         "Published Additional file 1 VI.1: delegated v1.1 Rev E post-GEM cleanup",
         MaterialKind.SELECTION)
@@ -215,14 +226,20 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("qpcr","Measure the cleaned aliquot by separate real-time PCR",StepKind.PCR,
                 ((aliquot,InputRole.TEMPLATE),(qpcr_f,InputRole.STRUCTURAL),(qpcr_r,InputRole.STRUCTURAL),
                  (qpcr_mix,InputRole.CATALYST),(water,InputRole.CONDITION)),(measured,conditions),
-                geometry=PCRGeometry.exact(
-                    extended_state,PCRPrimer("scifi-qPCR-F",R1_SEQ,len(R1_SEQ)),
-                    PCRPrimer("scifi-qPCR-R",R2_SEQ,len(R2_SEQ)),
-                    statement="Published Additional file 1 gives both analytical oligos. The paired sites "
-                              "are shown on the representative A/B duplex after initial copying."))
+                geometry=PCRGeometry.unavailable(
+                    extended_state, reason="Recovered GEM stock contains single-stranded copies. "
+                                           "Published analytical primer contacts on the later paired "
+                                           "copy are shown separately."))
+    qc_reference = PCRGeometry.exact(
+        duplex_reference, PCRPrimer("scifi-qPCR-F", R1_SEQ, len(R1_SEQ)),
+        PCRPrimer("scifi-qPCR-R", R2_SEQ, len(R2_SEQ)),
+        statement="Published Additional file 1 prints the two analytical oligos. This paired "
+                  "reference represents the substrate after successful first copying.")
+    graph.annotate(DetailView("qpcr", "INFERRED — analytical contacts after first copying",
+                              qc_reference.statement, state=qc_reference.rows()[:-1]))
     graph.mark_terminal(Terminal(measured.id,Disposition.QC,
                                  "Only the cycle decision is used for the production library."))
-    vendor_oligos="10x CG000209 Rev G, Appendix oligo sequences, Protocol Step 4.1"
+    vendor_oligos="10x CG000209 Rev E and Rev G, Appendix oligo sequences, Protocol Step 4.1"
     forward=graph.input("pcr_forward","P5-side sample-index PCR primer (SI-PCR Primer B)",
                         MaterialKind.OLIGO,source=vendor_oligos,state=si_pcr_forward())
     reverse=graph.input("pcr_reverse","indexed P7-side sample-index PCR primer (Single Index N)",
@@ -235,16 +252,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((production,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
                  (conditions,InputRole.CONDITION)),(library,),
-                geometry=PCRGeometry.exact(
-                    extended_state,
-                    PCRPrimer("SI-PCR Primer B",SI_PCR_PRIMER_B),
-                    PCRPrimer("Single Index N i7 primer",
-                              "".join(x.top for x in si_pcr_reverse()),
-                              anneal_nt=len(nx.S7)),
-                    statement=("CG000209 Rev G prints SI-PCR Primer B and the Single Index N "
-                               "primer; Primer B primes from the bead-added P5 and the i7 "
-                               "primer's s7 3' end anneals to the B-end s7, so only "
-                               "GEM-indexed A/B fragments are amplified.")))
+                geometry=PCRGeometry.unavailable(
+                    extended_state, reason="Rev E describes a single-stranded GEM product. A "
+                                           "paired contact model requires successful first copying."))
+    index_reference = PCRGeometry.exact(
+        duplex_reference, PCRPrimer("SI-PCR Primer B", SI_PCR_PRIMER_B),
+        PCRPrimer("Single Index N i7 primer", "".join(x.top for x in si_pcr_reverse()),
+                  anneal_nt=len(nx.S7)),
+        statement="CG000209 Rev E, Appendix p. 49, establishes the primer families. The "
+                  "paired view is conditional on successful first copying; assay index member "
+                  "and occupancy remain open.")
+    graph.annotate(DetailView("library_pcr", "INFERRED — indexing contacts after first copying",
+                              index_reference.statement, state=index_reference.rows()[:-1]))
     selection_source = "10x CG000209 Rev G, Step 4.2 (kit reference; exact study revision unresolved)"
     first_beads = graph.input("index_selection_first_beads", "First SPRIselect addition",
                               MaterialKind.SELECTION)

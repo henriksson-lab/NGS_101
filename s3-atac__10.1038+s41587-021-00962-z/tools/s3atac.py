@@ -223,6 +223,26 @@ def protocol_graph() -> ProtocolGraph:
                 ((nuclei,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
     graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Candidate insertion products and their physical recovery remain unresolved."))
+    handoff_source = source + "; Methods, s3-ATAC library preparation, lines 120–126"
+    sorting = graph.input("tagged_nuclei_sort", "DAPI-guided nuclei sorting into TD buffer",
+                          MaterialKind.SELECTION, source=handoff_source)
+    selected = graph.product("sorted_tagged_nuclei", "Tagmented nuclei selected for each destination well",
+                             MaterialKind.MOLECULAR, state=tagged.state)
+    excluded = graph.product("excluded_sort_events", "Material outside the nuclei sorting gate",
+                             MaterialKind.WASTE)
+    graph.react("select_tagged_nuclei", "Sort tagmented nuclei into destination wells",
+                StepKind.SELECTION, ((tagged, InputRole.TEMPLATE), (sorting, InputRole.SELECTION)),
+                (selected, excluded), changes_molecule=False, source=handoff_source)
+    graph.discard(excluded, "The excluded sort fraction does not enter the destination wells.")
+    sds = graph.input("sds_release", "SDS added to denature nucleosomes and residual transposase",
+                      MaterialKind.CONDITION, source=handoff_source)
+    exposed = graph.product("released_tagged_dna", "Tagged DNA in the SDS-treated wells",
+                            MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("release_tagged_dna", "Denature nucleosomes and transposase before gap filling",
+                StepKind.DEPROTEINIZATION, ((selected, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+                (exposed,), source=handoff_source)
+    graph.declare_reviewed_scope((sorting.id, sds.id, "select_tagged_nuclei", "release_tagged_dna"),
+                                 handoff_source)
     npm_stock = graph.input("npm_stock", "One addition of Nextera PCR Master Mix", MaterialKind.MOLECULAR)
     npm = graph.product("npm", "Uracil-intolerant polymerase in the same NPM stock", MaterialKind.CATALYST)
     dntps = graph.product("gap_fill_dntps", "dNTPs in the same NPM stock", MaterialKind.MOLECULAR)
@@ -232,7 +252,7 @@ def protocol_graph() -> ProtocolGraph:
     filled=graph.product("gap_filled",gap_filled_strand().name,MaterialKind.MOLECULAR,
                          state=gap_filled_strand())
     graph.react("gap_fill","Fill the Tn5 gap until polymerase stops at dU",StepKind.EXTENSION,
-                ((tagged,InputRole.TEMPLATE),(dntps,InputRole.STRUCTURAL),
+                ((exposed,InputRole.TEMPLATE),(dntps,InputRole.STRUCTURAL),
                  (npm,InputRole.CATALYST)),(filled,))
     switch=graph.input("switching_oligo","A14-ME LNA adapter-switching oligo",
                        MaterialKind.OLIGO,state=tuple(switching_oligo()))
@@ -242,12 +262,20 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((filled,InputRole.TEMPLATE),(switch,InputRole.STRUCTURAL),
                  (npm,InputRole.CATALYST)),(switched,))
+    triton = graph.input("triton_after_switch", "Triton-X 100 to quench residual SDS",
+                         MaterialKind.CONDITION, source=handoff_source)
+    quenched = graph.product("quenched_switched_dna", "Adapter-switched DNA after SDS quenching",
+                             MaterialKind.MOLECULAR, state=switched.state)
+    graph.react("quench_switch_mix", "Quench residual SDS after the adapter switch",
+                StepKind.QUENCHING, ((switched, InputRole.TEMPLATE), (triton, InputRole.CONDITION)),
+                (quenched,), changes_molecule=False, source=handoff_source)
+    graph.declare_reviewed_scope((triton.id, "quench_switch_mix"), handoff_source)
     i5=graph.input("i5_primer","indexed i5 PCR primer",MaterialKind.OLIGO,
                    state=Construct(i5_pcr_primer(), name="Indexed i5 primer"))
     i7=graph.input("i7_primer","indexed i7 PCR primer",MaterialKind.OLIGO,
                    state=tuple(i7_pcr_primer()))
     q5u=graph.input("q5u","uracil-tolerant Q5U polymerase",MaterialKind.CATALYST)
-    extension=first_i5_copy(switched.state)
+    extension=first_i5_copy(quenched.state)
     copy=i5_copied_strand(extension)
     first_duplex=Scene()
     first_duplex.strand("switched strand",list(extension.template))
@@ -257,7 +285,7 @@ def protocol_graph() -> ProtocolGraph:
                          state=first_duplex,chemical_state=copy)
     graph.react("prime_i5","Make the i5-primed first copy within the Q5U PCR",
                 StepKind.EXTENSION,
-                ((switched,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(q5u,InputRole.CATALYST)),
+                ((quenched,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(q5u,InputRole.CATALYST)),
                 (copied,),geometry=extension)
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)

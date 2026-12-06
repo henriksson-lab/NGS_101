@@ -282,15 +282,18 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SPLIT, ((pooled2, InputRole.TEMPLATE),),
                 (test_nuclei, production_nuclei), changes_molecule=False)
     reversal = graph.input("reverse_crosslink_mix",
-                           "EB buffer, Proteinase K and 1% SDS; 65 °C 16 h",
+                           "EB buffer and SDS reaction conditions for cross-link reversal",
                            MaterialKind.CONDITION, source=PROTOCOLS_IO)
+    reversal_enzyme = graph.input("reversal_proteinase", "Proteinase K for cross-link reversal",
+                                  MaterialKind.CATALYST, source=PROTOCOLS_IO)
     released = graph.product("released_fragments",
                              "N5/N7 fragments released from 1,000–3,000 nuclei per PCR well",
                              MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("reverse_crosslink",
                 "Reverse cross-links in the production wells",
                 StepKind.DEPROTEINIZATION,
-                ((production_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)),
+                ((production_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION),
+                 (reversal_enzyme, InputRole.CATALYST)),
                 (released,))
     polymerase = graph.input("pcr_polymerase",
                              "NEBNext High-Fidelity 2X PCR Master Mix (NEB M0541) with BSA",
@@ -314,11 +317,20 @@ def protocol_graph() -> ProtocolGraph:
     trial = graph.product("released_test", "N5/N7 fragments in uncrosslinked test wells",
                           MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("reverse_test", "Reverse cross-links in the test wells", StepKind.DEPROTEINIZATION,
-                ((test_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)), (trial,))
+                ((test_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION),
+                 (reversal_enzyme, InputRole.CATALYST)), (trial,))
+    test_tube = graph.input("test_pcr_vessel", "Eight-strip test-PCR tube",
+                            MaterialKind.CONDITION, source=PROTOCOLS_IO)
+    test_template = graph.product("transferred_test_template",
+                                  "Uncrosslinked test material transferred into the test-PCR mix",
+                                  MaterialKind.MOLECULAR, state=trial.state)
+    graph.react("transfer_test_template", "Transfer the source test aliquot into the PCR strip",
+                StepKind.GENERIC, ((trial,InputRole.TEMPLATE),(test_tube,InputRole.CONDITION)),
+                (test_template,), changes_molecule=False, source=PROTOCOLS_IO)
     test_filled = graph.product("test_gap_filled_fragments", "Representative filled N5/N7 test fragments",
                                 MaterialKind.MOLECULAR,state=precursor,inferred=True)
     graph.react("test_gap_fill", "INFERRED — fill gaps during the 72 °C opening test-PCR hold",
-                StepKind.EXTENSION,((trial,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
+                StepKind.EXTENSION,((test_template,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
                 (test_filled,),source=PROTOCOLS_IO)
     sybr = graph.input("test_sybr", "SYBR Green for fluorescence monitoring", MaterialKind.CONDITION)
     test_product = graph.product("test_product", "Amplified material from analytical wells",
@@ -438,7 +450,7 @@ def protocol_graph() -> ProtocolGraph:
         "plain_transposome", "tn5", "tagment", "pnk", "phosphorylate",
         "dna_ligase", "n5_splint", "n7_splint", "n5_adapter", "n5_ligation", *pool1_reviewed,
         "n7_adapter", "n7_ligation", *pool2_reviewed, "reverse_crosslink_mix",
-        "allocate_pcr_wells", "reverse_crosslink", "reverse_test", "test_gap_fill", "test_sybr", "test_pcr",
+        "allocate_pcr_wells", "reversal_proteinase", "reverse_crosslink", "reverse_test", "test_pcr_vessel", "transfer_test_template", "test_gap_fill", "test_sybr", "test_pcr",
         "production_cycles", "allocate_test_gel", "gap_fill", "p5_index_primer", "p7_index_primer", "pcr_polymerase",
         "index_pcr", "amplified_library", "peer_indexed_wells", "pool_indexed_wells",
         "zymo_column", "column_cleanup", "ampure_beads", "cleanup",

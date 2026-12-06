@@ -4261,3 +4261,12 @@ through enzyme release, gap filling and the first primer extension.
 Verify which stock supplies each reaction and when the source
 establishes a filled duplex. Keep the transferred and copied strands
 distinct and leave unknown adapter-arm sequence or occupancy open.
+
+### Checkpoint 7280 source priorities
+
+Rank disabled protocols by the current graph publication diagnostics
+and the relevance of available originals. Start with a graph that
+reports zero or one blocker, then check its source record and rendered
+reaction against the full site requirements. A graph may omit the
+specific dependency that caused the hold. Resolve it from evidence
+or record it explicitly before reconsidering catalogue status.

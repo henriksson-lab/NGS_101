@@ -484,6 +484,20 @@
   "conclusion": "Two independent passes now cover the newly inventoried available originals. Published MOESM6 oligo table and branch protocols are source-positive; the independently sourced author s3_oligos.xlsx and Example_sciTn5_Oligos.xlsx attachments remain unavailable. No missing sequence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7260",
+      "reviewer": "checkpoint_7260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native U-ME tagged nuclei through sorting and SDS release",
+      "locations": "Mulqueen et al. published PMC8678206 Methods, s3-ATAC library preparation lines 120–126",
+      "findings": "Connect the sorted tagged material through the SDS release to NPM gap fill, and retain the adapter-switched DNA through later Triton quenching before Q5U PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact commercial NPM formulation and gap/switch success fractions."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

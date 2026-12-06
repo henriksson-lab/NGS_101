@@ -49,9 +49,9 @@ def bead_oligo() -> list[Segment]:
             seg("s5", nx.S5, "s5")]
 
 
-def transposed_scene(insert_nt: int = 28) -> Scene:
+def transposed_scene(insert_nt: int = 28 - 2 * nx.TAGMENTATION_GAP) -> Scene:
     gap = nx.TAGMENTATION_GAP
-    core = seg("accessible genomic DNA", "X" * insert_nt, placeholder=True)
+    core = seg("shared genomic duplex", "X" * insert_nt, placeholder=True)
     top = [seg("s5", nx.S5, "s5"), seg("left ME", nx.ME, "me"),
            seg("left 9-nt gap", "X" * gap, placeholder=True), core]
     bottom = [seg("s7", nx.S7, "s7"), seg("right ME", nx.ME, "me"),
@@ -59,7 +59,7 @@ def transposed_scene(insert_nt: int = 28) -> Scene:
               *complement_segments([core])]
     sc = Scene()
     sc.strand("top", top, label="DNA")
-    sc.anneal("bottom", bottom, to="top", pair=("accessible genomic DNA'", "accessible genomic DNA"), label="DNA")
+    sc.anneal("bottom", bottom, to="top", pair=("shared genomic duplex'", "shared genomic duplex"), label="DNA")
     sc.anneal("left ME bottom", [seg("left ME'", nx.ME_RC, "me")], to="top",
               pair=("left ME'", "left ME"), label="", mod5="p")
     sc.anneal("right ME bottom", [seg("right ME'", nx.ME_RC, "me")], to="bottom",
@@ -73,6 +73,20 @@ def gap_filled_template(insert_nt: int = 28) -> Construct:
                       seg("opposite ME reverse complement", nx.ME_RC, "me"),
                       seg("s5 reverse complement", nx.S5_RC, "s5")],
                      name="gap-filled 10x ATAC fragment")
+
+
+def gap_filled_duplex() -> Scene:
+    """Distinguish each transferred arm from the copy added opposite it."""
+    s7, me, insert, me_rc, s5_rc = gap_filled_template().segments
+    gap = nx.TAGMENTATION_GAP
+    left = seg("Genomic interval beside transferred s7", insert.top[:gap], placeholder=True)
+    middle = seg("Shared genomic duplex", insert.top[gap:-gap], placeholder=True)
+    right = seg("Genomic interval copied toward s5", insert.top[-gap:], placeholder=True)
+    scene = Scene.duplex([s7, me, left, middle, right, me_rc, s5_rc],
+                         label="INFERRED — selected filled ATAC duplex")
+    scene.mark("top", right.name, "new copy toward the s5 arm", through=s5_rc.name)
+    scene.mark("bottom", left.name + "'", "new copy toward the s7 arm", through=s7.name + "'")
+    return scene
 
 
 def capture_scene(insert_nt: int = 28) -> Scene:
@@ -151,7 +165,7 @@ def protocol_graph():
     tagged=g.product("tagged","tagmented accessible chromatin",MaterialKind.MOLECULAR,
                      state=transposed_scene())
     off=g.product("off_products","candidate s5/s5 and s7/s7 tagmentation products",
-                  MaterialKind.WASTE,inferred=True,
+                  MaterialKind.MOLECULAR,inferred=True,
                   source=authority+" (candidate end classes derived from the two adaptors; not described in CG000168)")
     g.react("tagment","Tagment accessible chromatin in intact nuclei (37 C, 60 min)",
             StepKind.TAGMENTATION,((nuclei,InputRole.TEMPLATE),
@@ -176,13 +190,22 @@ def protocol_graph():
             "incubation the GEMs are broken and pooled; no physical removal of empty or "
             "multiplet GEM products is described. Cell Ranger ATAC assigns barcodes "
             "computationally (Sequencing section); the products' fate is not modelled further."))
+    transfer_source = authority + " §§2.4–2.5"
+    vessel = g.input("gem_transfer_vessel", "Incubation tube strip on ice",
+                     MaterialKind.CONDITION, source=transfer_source)
+    transferred = g.product("transferred_gems", "Recovered GEMs in the incubation tube strip",
+                            MaterialKind.MOLECULAR, state=occupied.state)
+    g.react("transfer_gems", "Transfer the recovered GEMs to the incubation tube strip",
+            StepKind.GENERIC, ((occupied,InputRole.TEMPLATE),(vessel,InputRole.CONDITION)),
+            (transferred,), changes_molecule=False, source=transfer_source)
+    reviewed.extend(("gem_transfer_vessel","transfer_gems"))
     fill_pol=g.input("fill_polymerase","Shared GEM Barcoding Enzyme (gap-fill activity inferred)",
                      MaterialKind.CATALYST)
     filled=g.product("filled","gap-filled accessible-chromatin fragments",
                      MaterialKind.MOLECULAR,state=gap_filled_template(),inferred=True,
                      source=authority+" (GEM incubation starts 72 C 5 min; its gap-fill purpose is inferred, not stated)")
     g.react("gap_fill","INFERRED: fill both nine-nucleotide Tn5 gaps at 72 C before denaturation",StepKind.EXTENSION,
-            ((occupied,InputRole.TEMPLATE),(fill_pol,InputRole.CATALYST)),(filled,))
+            ((transferred,InputRole.TEMPLATE),(fill_pol,InputRole.CATALYST)),(filled,))
     bead_state=Construct(bead_oligo(),name="Released 10x gel-bead oligo")
     bead=g.input("bead_primer","P5/cell-barcode/s5 gel-bead primer",MaterialKind.OLIGO,state=bead_state)
     barcoding = PrimerExtension(filled.state, bead_state, len(nx.S5),

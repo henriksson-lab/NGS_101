@@ -187,6 +187,18 @@
         "Selected sizing instrument, measured fragment size, pool contributions and exact study lot remain run-specific."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "7260",
+      "reviewer": "audit_7260_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical tagmentation-to-fill-in material transfer",
+      "documents": 1,
+      "locations": "10x CG000168 Rev A §§2.4–2.5 and Appendix ATAC library architecture",
+      "findings": "Added the physical GEM transfer to the incubation strip and a paired representative fill-in view distinguishing copied arms from each transferred adapter. Same-end candidates are molecular material with unresolved fate. The guide specifies the opening thermal hold but does not state its gap-fill purpose. Occupancy and genomic sequence remain open.",
+      "deferred": [
+        "The guide specifies the opening thermal hold but does not state its gap-fill purpose. Occupancy and genomic sequence remain open."
+      ]
     }
   ]
 }

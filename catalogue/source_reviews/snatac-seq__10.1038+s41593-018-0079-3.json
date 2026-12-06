@@ -152,6 +152,20 @@
   "conclusion": "Two independent readings of available article, published oligo table, figures, preprint and sci-ATAC predecessor. Amini oligo-origin original and alternate PMC supplement mirror remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-7260",
+      "reviewer": "checkpoint_7260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native forebrain sorted nuclei to source opening PCR hold",
+      "locations": "Preissl et al. published PMC5862073 Combinatorial ATAC-seq Methods line 164",
+      "findings": "Track released tagged DNA through source SDS treatment and Triton quenching. The i7 sort-buffer ingredient and later i5 and master mix are present during the opening gap-fill hold.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Occupancy of assorted native end classes and exact fraction recovery."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

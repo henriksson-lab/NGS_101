@@ -380,6 +380,20 @@
   "conclusion": "Corrected prior repository transcription: Fast-ATAC used dual-index NextSeq 76×8×8×76 and the cited 2015 v2 Ad1/Ad2 primer families, not the previously drawn single-index 50-bp HiSeq construct. The exact sample-to-index assignments remain unresolved; no absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7260",
+      "reviewer": "checkpoint_7260_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native blood cell column eluate in delegated thermal program",
+      "locations": "Corces et al. defining PMC5042844 Methods line 196; cited Buenrostro et al. PMC4374986 PCR Setup/Thermal cycle lines 119–132",
+      "findings": "The study-specific MinElute eluate and inherited opening PCR hold already form a continuous path in the model. The inherited two-primer mix is consistent with the separate primer-family delegation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual index assignment and fully occupied post-fill fragment population."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7040",
       "reviewer": "checkpoint_7040_source_reader",
       "date": "2026-12-06",

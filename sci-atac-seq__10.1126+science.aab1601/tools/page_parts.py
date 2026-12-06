@@ -145,8 +145,8 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
             MaterialKind.CONDITION)
         released = graph.product(
             "released_fragments", "tagmented DNA released in each second-round well",
-            MaterialKind.MOLECULAR, state=two_tagmented())
-        graph.react("lyse", "Lyse sorted nuclei", StepKind.EXTRACTION,
+            MaterialKind.MOLECULAR, state=redistributed.state)
+        graph.react("lyse", "Release tagmented DNA from sorted nuclei", StepKind.EXTRACTION,
                     ((redistributed, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)),
                     (released,))
         gap_polymerase = graph.input("gap_polymerase", ("NPM 72 °C 3 min gap fill (cited Amini 2014 protocol)"

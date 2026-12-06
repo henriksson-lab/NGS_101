@@ -167,25 +167,46 @@ def protocol_graph() -> ProtocolGraph:
     pooled=graph.product("pooled_nuclei","pooled round-1-indexed nuclei",MaterialKind.MOLECULAR)
     graph.react("pool","Pool stopped indexed tagmentation wells",StepKind.POOL,
                 tuple((well, InputRole.TEMPLATE) for well in stopped_wells),(pooled,))
+    pcr_source = source + "; Combinatorial ATAC-seq Methods, post-sort recovery and PCR"
+    i7 = graph.input("i7_primer", "Second-round i7 primer supplied in the sort buffer",
+                     MaterialKind.OLIGO, state=Construct(p7_index_primer()))
     sorter=graph.input("pcr_well_sort","sort 25 nuclei per PCR well, combinatorial second indexing",MaterialKind.SELECTION)
     wells=graph.product("pcr_wells","25 round-1-indexed nuclei per PCR well",MaterialKind.MOLECULAR)
     excluded=graph.product("excluded_events","events excluded by the sorting gate",MaterialKind.WASTE)
     graph.react("sort","Sort 25 nuclei into each second-index PCR well",StepKind.SELECTION,
-                ((pooled,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
+                ((pooled, InputRole.TEMPLATE), (sorter, InputRole.SELECTION), (i7, InputRole.STRUCTURAL)),
+                (wells, excluded), source=pcr_source)
     graph.discard(excluded,"events excluded by the sorting gate are excluded")
+    i5 = graph.input("i5_primer", "Second-round i5 primer added after SDS quenching",
+                     MaterialKind.OLIGO, state=Construct(p5_index_primer()))
+    sds = graph.input("sds_release", "SDS treatment in the destination wells",
+                      MaterialKind.CONDITION, source=pcr_source)
+    released = graph.product("released_well_dna", "Tagged DNA after SDS treatment of sorted nuclei",
+                             MaterialKind.MOLECULAR, state=wells.state)
+    graph.react("release_well_dna", "Treat the sorted nuclei with SDS before amplification",
+                StepKind.DEPROTEINIZATION, ((wells, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+                (released,), source=pcr_source)
+    triton = graph.input("triton_quench", "Triton-X added to quench SDS",
+                         MaterialKind.CONDITION, source=pcr_source)
+    quenched = graph.product("quenched_well_dna", "Tagged DNA from the SDS-quenched wells",
+                             MaterialKind.MOLECULAR, state=released.state)
+    graph.react("quench_well_sds", "Quench SDS before introducing the amplification master mix",
+                StepKind.QUENCHING, ((released, InputRole.TEMPLATE), (triton, InputRole.CONDITION)),
+                (quenched,), changes_molecule=False, source=pcr_source)
+    graph.declare_reviewed_scope((sds.id, triton.id, "release_well_dna", "quench_well_sds"),
+                                 pcr_source)
     gap_pol = graph.input("gap_fill_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix",
-                          MaterialKind.CATALYST, source=source + "; Combinatorial ATAC-seq Methods")
+                          MaterialKind.CATALYST, source=pcr_source)
     tagged = tagged_fragment()
-    filled=graph.product("gap_filled","gap-filled A-to-B tagmentation fragments",
-                         MaterialKind.MOLECULAR,state=tagged)
-    graph.react("gap_fill","Fill the 9-nt transposition gaps",StepKind.EXTENSION,
-                ((wells,InputRole.TEMPLATE),(gap_pol,InputRole.CATALYST)),(filled,))
-    forward = tuple(p5_index_primer())
-    reverse = tuple(p7_index_primer())
-    i5=graph.input("i5_primer","second-round i5 PCR primer",MaterialKind.OLIGO,
-                   state=Construct(forward))
-    i7=graph.input("i7_primer","second-round i7 PCR primer",MaterialKind.OLIGO,
-                   state=Construct(reverse))
+    filled = graph.product("gap_filled", "Representative gap-filled A-to-B tagmentation fragments",
+                           MaterialKind.MOLECULAR, state=tagged)
+    graph.react("gap_fill", "Fill the transposition gaps during the opening 72 °C hold",
+                StepKind.EXTENSION,
+                ((quenched, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
+                 (i7, InputRole.STRUCTURAL), (gap_pol, InputRole.CATALYST)),
+                (filled,), source=pcr_source)
+    forward = tuple(i5.state)
+    reverse = tuple(i7.state)
     final=final_library()
     amplified=graph.product("amplified_wells","Indexed PCR products in their wells",MaterialKind.MOLECULAR,state=final)
     graph.react("indexed_pcr","Add second i5/i7 barcode pair: 11 PCR cycles (main); 13 for species mix",StepKind.PCR,

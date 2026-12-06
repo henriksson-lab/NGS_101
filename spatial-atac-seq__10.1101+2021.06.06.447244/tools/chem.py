@@ -289,8 +289,12 @@ def protocol_graph() -> ProtocolGraph:
                   MaterialKind.CATALYST)
     filled = g.product("gap_filled", "Representative filled spatial ATAC fragment",
                        MaterialKind.MOLECULAR, state=purified.state, inferred=True)
-    g.react("gap_fill", "Fill the tagged ends at 72 °C for 5 min", StepKind.EXTENSION,
-            ((purified, InputRole.TEMPLATE), (pol, InputRole.CATALYST)), (filled,))
+    pcr_source = "Spatial ATAC-seq published PMC9452302, library construction, line 233"
+    g.react("gap_fill", "INFERRED — fill tagged ends during the opening 72 °C PCR hold",
+            StepKind.EXTENSION,
+            ((purified, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+             (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+            (filled,), source=pcr_source)
     forward, reverse = PCRPrimer("New-P5-SMART", NEW_P5_SMART), PCRPrimer("Ad2.1", AD2_1)
     preamp = g.product("preamp", "Five-cycle indexed product", MaterialKind.MOLECULAR,
                       state=FINAL_LIBRARY)

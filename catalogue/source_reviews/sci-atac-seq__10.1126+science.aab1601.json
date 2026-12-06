@@ -221,13 +221,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Published Cusanovich et al. PMC4836442 and Supplementary Material, Sequencing, lines 57\u201365, versus bulk ATAC comparison, lines 164\u2013172.",
+      "locations": "Published Cusanovich et al. PMC4836442 and Supplementary Material, Sequencing, lines 57–65, versus bulk ATAC comparison, lines 164–172.",
       "findings": "Use the selected original MiSeq terminal to render the two reported 51-base genomic acquisitions and both combinatorial barcode reads. Preserve unknown index-cycle counts and distinguish extraction and demultiplexing.",
       "deferred": [
         "Exact total index cycles, including any technical cycles."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check, public build and rendered table comparison"
+    },
+    {
+      "round": "7260",
+      "reviewer": "audit_7260_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical tagmentation-to-fill-in material transfer",
+      "documents": 2,
+      "locations": "2015 Supplementary Material Sample Processing lines 33–55; Amini 2014 PMID 25326702 transposition and PCR indexing sections",
+      "findings": "The second-round sorted substrate now explicitly carries its existing tagmented-fragment depiction through release before filling. Native well-specific index members, site occupancy and complete reaction details remain conditional where the defining supplement delegates them.",
+      "deferred": [
+        "Native well-specific index members, site occupancy and complete reaction details remain conditional where the defining supplement delegates them."
+      ]
     }
   ],
   "checkpoint_4980_scope": "The existing early representative end and primer geometry agrees with the checked narrow scope. Exact 2015 run members and later local index stock remain open."

@@ -8,7 +8,7 @@ import nextera as nx
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
 C1="TATGCATGAC"; C2="AGTCACTGAG"; BC_NT=7; TN5_BC_NT=6
@@ -163,7 +163,10 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                          MaterialKind.OLIGO, state=bead_state, inferred=True,
                          source=SUPP_NOTE + "; 5-prime bead/P5 arm is unpublished")
     remnants = Scene()
-    remnants.strand("co-present DNA", [role("Tagmented fragments in the same droplet")])
+    remnants.strand("co-present DNA", [
+        role("Already tagmented genomic DNA with well-specific indexes" if sci else
+             "Already tagmented genomic DNA"),
+    ], label="Retained template stock after bead-oligo release")
     remnants.strand("bead material", [role("Beads and unresolved products of the attachment cleavage")])
     released = graph.product("released_droplets", "Co-present tagmented fragments and bead material",
                              MaterialKind.MOLECULAR, state=remnants, source=SUPP_NOTE)
@@ -212,9 +215,17 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
             filled.state, reason="The custom Read-1 and library-primer bases are unresolved from the checked "
                           "article, Supplementary Table 6 and Bio-Rad guide.")
     else:
+        duplex = Scene.duplex(list(selected_reference), label="INFERRED — selected filled duplex",
+                              unpaired=("genomic insert''",))
+        duplex.mark("top", "s5'", "newly copied bead-primer contact")
+        graph.annotate(DetailView("gap_fill", "INFERRED — copied bead-primer site",
+                                  "The selected fill-in makes the complement of the transferred "
+                                  "s5 sequence. Primer occupancy remains conditional.", state=duplex))
         copy = bead_extension.product("INFERRED first bead-primer copy")
         precursor = Scene()
         precursor.strand("first bead copy", list(copy), label=copy.name)
+        precursor.strand("co-retained input", list(selected_reference),
+                         label="Gap-filled template remains after primer extension")
         cycle_template = graph.product("first_bead_copy",copy.name,MaterialKind.MOLECULAR,
                                        state=precursor,chemical_state=copy,inferred=True)
         graph.react("droplet_bead_first_copy","INFERRED — extend the bead primer within droplet PCR",

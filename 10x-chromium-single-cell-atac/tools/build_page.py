@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import chromium_atac as C
 import nextera as nx
 import seqprimers as sp
-from chemdraw import annotation_rows, oligo, panel, protocol_graph_panels, strand_row
+from chemdraw import annotation_rows, oligo, panel, protocol_graph_panels
 from page import head, info
 
 OUT = HERE.parent / "10x-chromium-single-cell-atac.html"
@@ -30,15 +30,14 @@ def oligos() -> str:
 
 
 def construction() -> str:
-    template = C.gap_filled_template()
     lib = C.final_library()
     return f'''<h2>Library construction</h2>
 <h3>(1) Tagment accessible chromatin in intact nuclei</h3>
 {panel(C.transposed_scene().rows(), cls="small",
        caption="Bulk Nextera transposition creates s5/s7 fragments with the characteristic two 9-nt gaps.")}
 <h3>(2) Partition nuclei with dissolving barcoded gel beads</h3>
-{panel([strand_row(template), *annotation_rows(template)], cls="small",
-       caption="INFERRED — the GEM incubation begins with 72 °C for 5 min; CG000168 does not state its purpose, and gap fill-in by the Barcoding Enzyme is the model's interpretation.")}
+{panel(C.gap_filled_duplex().rows(), cls="small",
+       caption="INFERRED — the recovered GEMs move to the incubation strip and begin with a 72 °C hold; CG000168 does not state its purpose, and gap fill-in by the Barcoding Enzyme is the model's interpretation.")}
 {panel(C.capture_scene().rows(), cls="small",
        caption="The bead oligo's 3' s5 end primes linearly from s5' and attaches P5 plus the 16-nt cell barcode.")}
 <h3>(3) Sample-index PCR completes the s7 end</h3>

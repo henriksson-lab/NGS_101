@@ -6,7 +6,7 @@ import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            StepKind, DetailView)
 
 def seg(name,top,tag=None,**kw): return Segment(name=name,top=top,tag=tag,**kw)
 def inferred(name,top,tag=None,**kw): return Segment(name=name,top=top,tag=tag,inferred=True,**kw)
@@ -105,7 +105,7 @@ def protocol_graph():
  graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
              ((released,InputRole.TEMPLATE), *pcr_inputs),(filled,))
  final=final_library(insert_nt=24+2*nx.TAGMENTATION_GAP)
- geometry=PCRGeometry.exact(filled_body,
+ reference=PCRGeometry.exact(filled_body,
      PCRPrimer("Buenrostro Ad1.1 reference",AD1_REFERENCE,anneal_nt=AD1_FOOTPRINT,inferred=True),
      PCRPrimer("Buenrostro Ad2.1 reference",AD2_REFERENCE,anneal_nt=AD2_FOOTPRINT,inferred=True),
      statement="The cited predecessor oligos give two compatible inward footprints on this filled class. The physical primers and well assignments in Pi-ATAC remain unassigned.")
@@ -113,7 +113,11 @@ def protocol_graph():
                        inferred=True,source=inferred_source)
  graph.react("indexed_pcr","Amplify with well-specific barcoding primers: 20 cycles",StepKind.PCR,
              ((filled,InputRole.TEMPLATE), *pcr_inputs),(library,),
-             geometry=geometry)
+             geometry=PCRGeometry.unavailable(
+                 filled.state, reason='The opening hold acts on the released DNA. The exact '
+                 'well-specific primer orders and occupied sites remain unresolved.'))
+ graph.annotate(DetailView('indexed_pcr', 'INFERRED — Buenrostro Ad1/Ad2 primer comparator',
+                           reference.statement, state=reference.rows()[:-1]))
  peers=graph.input("peer_well_libraries","Other indexed single-cell PCR products",MaterialKind.LIBRARY)
  pooled=graph.product("pooled_libraries","Pool of separately indexed Pi-ATAC libraries",
                       MaterialKind.LIBRARY,state=library.state)

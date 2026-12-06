@@ -25,15 +25,16 @@ class B:
         y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def bead_pcr_precursor():
+def bead_pcr_precursor(*, after_hold=False):
     scene = Scene()
     scene.strand("bead-retained DNA", [
         Segment("spatially barcoded contact preparation",
                 "[biotin-captured spatial DNA after both barcode ligations]",
                 placeholder=True),
     ])
-    scene.note("bead-retained DNA", "The reference is the selected bead-bound preparation "
-               "before the 72 °C hold. Fragment ends and exact barcode junctions vary or remain open.")
+    note = ("After the opening hold, filled strand identity and occupancy remain unassigned."
+            if after_hold else "The selected DNA remains bead-associated before the opening hold.")
+    scene.note("bead-retained DNA", note + " Fragment ends and barcode junctions remain open.")
     return scene
 
 from nextera import ME,ME_RC,ADAPTOR_S5,S5,S7
@@ -144,12 +145,24 @@ def protocol_graph():
     q5nt=g.product('q5_nucleotides','Copresent dNTP component of SAME25ulmastermix, individualconcentrationsunassembled',K.MOLECULAR)
     q5buffer=g.product('q5_buffer','Copresent reactionbuffer component of SAME25ulmastermix, completeformulationunassembled',K.CONDITION)
     g.react('q5_components','Expose copresent enzyme/nucleotide/buffer in ONE25ulstock, not physical fractions or fresh additions',S.GENERIC,((q5stock,R.TEMPLATE),),(q5enzyme,q5nt,q5buffer),changes_molecule=False)
+    pcr_source = 'Published PMC13645645 Methods, spatial-ATAC-Hi-C, line 279'
+    pcr_supplies = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (q5enzyme, R.CATALYST), (q5nt, R.STRUCTURAL), (q5buffer, R.CONDITION))
+    hold = g.input('opening_hold', 'Initial 72 °C hold in the assembled PCR', K.CONDITION,
+                   source=pcr_source)
+    held_view = bead_pcr_precursor(after_hold=True)
+    begun = g.product('after_opening_hold', 'Bead-bound DNA preparation after the opening hold',
+                     K.MOLECULAR, state=held_view)
+    g.react('initial_extension', 'Hold the selected bead-bound preparation at 72 °C before cycling',
+            S.EXTENSION, ((template, R.TEMPLATE), *pcr_supplies, (hold, R.CONDITION)),
+            (begun,), source=pcr_source)
+    g.declare_reviewed_scope(('opening_hold','initial_extension'), pcr_source)
+    b.x = begun
     b.op(
-        'pcr', 'Amplify the selected bead-bound DNA after the source 72 °C hold',
-        S.PCR, ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                (q5enzyme, R.CATALYST), (q5nt, R.STRUCTURAL), (q5buffer, R.CONDITION)),
+        'pcr', 'Cycle the same PCR preparation after the source 72 °C hold',
+        S.PCR, pcr_supplies,
         geometry=PCRGeometry.unavailable(
-            template.state,
+            begun.state,
             reason='The printed N501 and N701 exemplars establish primer roles. Native fragment '
                    'ends, occupied primer registers and the actual sample index choice remain open.',
         ),
@@ -198,7 +211,7 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();transposome_duplex('A');transposome_duplex('B')
-    c('Contactligationbeforetransposition',g.steps['pre_tn5_wash'].inputs[0].material,'contact_ligate_product');c('Transpositionusesactualselectedstock',g.steps['tagment'].inputs[1].material,'transposome_aliquot_selected');c('BarcodeBfollowsphysicalAworkup',g.steps['barcode_b'].inputs[0].material,'barcode_a_wash_kept');c('WholeROIlysisfollowsbothaxes',g.steps['roi_lyse'].inputs[0].material,'barcode_b_wash_kept');c('PCRusesselected10ul',g.steps['pcr'].inputs[0].material,'pcr_beads_selected');c('Retains20ulstock',g.terminals['pcr_beads_remainder'].disposition,Disposition.UNRESOLVED);c('OneactualQ5physicalstock',g.steps['q5_components'].inputs[0].material,'q5_stock');c('PCRconsumessameQ5components',{x.material for x in g.steps['pcr'].inputs if x.material.startswith('q5_')},{'q5_enzyme','q5_nucleotides','q5_buffer'});c('Onephysicaljointlibrary',set(g.sequencing),{'joint_library'})
+    c('Contactligationbeforetransposition',g.steps['pre_tn5_wash'].inputs[0].material,'contact_ligate_product');c('Transpositionusesactualselectedstock',g.steps['tagment'].inputs[1].material,'transposome_aliquot_selected');c('BarcodeBfollowsphysicalAworkup',g.steps['barcode_b'].inputs[0].material,'barcode_a_wash_kept');c('WholeROIlysisfollowsbothaxes',g.steps['roi_lyse'].inputs[0].material,'barcode_b_wash_kept');c('Opening hold uses selected 10 µL',g.steps['initial_extension'].inputs[0].material,'pcr_beads_selected');c('PCR consumes the preparation after the hold',g.steps['pcr'].inputs[0].material,'after_opening_hold');c('Retains20ulstock',g.terminals['pcr_beads_remainder'].disposition,Disposition.UNRESOLVED);c('OneactualQ5physicalstock',g.steps['q5_components'].inputs[0].material,'q5_stock');c('PCRconsumessameQ5components',{x.material for x in g.steps['pcr'].inputs if x.material.startswith('q5_')},{'q5_enzyme','q5_nucleotides','q5_buffer'});c('Onephysicaljointlibrary',set(g.sequencing),{'joint_library'})
     root=sources_root()/Path(__file__).resolve().parents[1].name;p=root/'s41592-026-03217-4_supp_41592_2026_3217_MOESM1_ESM.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1038/s41592-026-03217-4')):
         t=''.join(p.read_text().split())

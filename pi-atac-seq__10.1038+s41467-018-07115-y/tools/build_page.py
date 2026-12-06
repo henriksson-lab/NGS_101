@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import pi_atac as P
-from protocol_views import PrimerBindingSection
+from protocol_views import PrimerBindingSection, render_annotations
+from protocol_graph import AnnotationSlot
 from chemdraw import Scene,annotation_rows,panel,protocol_graph_panels
 from page import caveat,head,info
 OUT=HERE.parent/"pi-atac-seq.html"
@@ -17,6 +18,7 @@ def main():
  '<h2>Reaction workflow</h2>'+protocol_graph_panels(graph,cls="long"),'<h2>Molecular details</h2><h3>(1) Fix, antibody-stain, and tagment cells in bulk</h3>'+panel(P.tagmented_scene().rows(),cls="small",caption="INFERRED — standard ATAC s5/s7 geometry. Bound Tn5 keeps the tagged DNA inside each fixed cell for sorting."),
  '<h3>(2) Index-sort one cell per well and reverse crosslinks</h3>'+info('Protein abundance is recorded by FACS; it is not encoded in the DNA library.'),
  '<h3>(3) Gap-fill and amplify with the well’s barcoding-primer pair</h3>'+panel([*Scene.duplex(list(lib),label="library").rows(),*annotation_rows(lib)],cls="small",caption="INFERRED — Nextera-compatible final library, P5 to P7'. The Pi-ATAC well-to-primer assignments remain unassembled here; a cited predecessor publishes related Ad1/Ad2 primer families."),
+ render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
  PrimerBindingSection("loaded_sequencing_pool","Sequencing","Final library and primer binding",
   intro_html="The study reports paired-end 75-base genomic reads. Index primer placements are conditional on the inferred Nextera-compatible structure.").render(graph),'</div>'])
  OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

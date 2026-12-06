@@ -229,6 +229,26 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(supernatant, "Removed during nuclear recovery; individual product fates are unassigned.")
     graph.declare_reviewed_scope(("post_tagmentation_bsa", "recover_tagged_nuclei"),
                                  "Defining Methods, HyDrop-ATAC library preparation")
+    mix_source = "Published HyDrop-ATAC Methods, PMC8993220 line 408"
+    pcr_mix = graph.input("droplet_pcr_mix", "Prepared HyDrop-ATAC emulsion PCR mix",
+                          MaterialKind.MOLECULAR, source=mix_source)
+    dtt = graph.product("dtt", "DTT contribution in the prepared emulsion PCR mix",
+                        MaterialKind.CONDITION)
+    gap_pol = graph.product("gap_fill_polymerase", "Phusion HF and Deep Vent polymerase "
+                            "contributions in the prepared mix", MaterialKind.CATALYST)
+    dntps = graph.product("gap_fill_dntps", "Deoxynucleotides in the prepared mix",
+                          MaterialKind.MOLECULAR)
+    graph.react("emulsion_pcr_components", "Identify co-present contributions of one PCR mix",
+                StepKind.GENERIC, ((pcr_mix,InputRole.TEMPLATE),), (dtt,gap_pol,dntps),
+                changes_molecule=False, source=mix_source)
+    pre_emulsion = graph.product("tagged_nuclei_in_pcr_mix",
+                                 "Recovered tagmented nuclei in the prepared PCR mix",
+                                 MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("prepare_emulsion_pcr", "Combine recovered tagmented nuclei and PCR mix",
+                StepKind.GENERIC, ((recovered,InputRole.TEMPLATE),(pcr_mix,InputRole.STRUCTURAL)),
+                (pre_emulsion,), changes_molecule=False, source=mix_source)
+    graph.declare_reviewed_scope(("droplet_pcr_mix","emulsion_pcr_components","prepare_emulsion_pcr"),
+                                 mix_source)
     droplets=graph.input("droplet_device","HyDrop droplet generator",MaterialKind.CONDITION)
     productive=graph.product("productive_droplets","droplets containing tagmented nucleus and bead",
                               MaterialKind.MOLECULAR,state=tagmented_scene())
@@ -236,19 +256,19 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.WASTE)
     graph.react("partition","Co-encapsulate tagmented nuclei with barcoded beads",
                 StepKind.PARTITION,
-                ((recovered,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                ((pre_emulsion,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (droplets,InputRole.CONDITION)),(productive,empty))
     graph.discard(empty,"unproductive droplets do not contribute indexed library molecules")
-    dtt=graph.input("dtt","DTT hydrogel-solubilization condition",MaterialKind.CONDITION)
+    released_state = tagmented_scene()
+    released_state.strand("released bead primers", bead_oligo().segments,
+                          label="Released primer family co-present with tagmented DNA")
     released=graph.product("released_primer","released bead primers with tagmented template",
-                           MaterialKind.MOLECULAR,state=bead_oligo())
+                           MaterialKind.MOLECULAR,state=released_state)
     matrix=graph.product("bead_matrix","insoluble hydrogel bead remnants",MaterialKind.WASTE)
     graph.react("release_bead","Dissolve the hydrogel bead and release its primers",
                 StepKind.SOLUBILIZATION,
                 ((productive,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(released,matrix))
     graph.discard(matrix,"the hydrogel matrix is not part of the library")
-    gap_pol=graph.input("gap_fill_polymerase","gap-fill polymerase",MaterialKind.CATALYST)
-    dntps=graph.input("gap_fill_dntps","gap-fill dNTPs",MaterialKind.OLIGO)
     filled=graph.product("gap_filled",gap_filled_template().name,MaterialKind.MOLECULAR,
                          state=gap_filled_template())
     graph.react("gap_fill","Fill the two 9-nt Tn5 gaps",StepKind.EXTENSION,

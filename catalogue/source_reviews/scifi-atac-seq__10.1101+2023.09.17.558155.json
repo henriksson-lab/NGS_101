@@ -118,12 +118,19 @@
     {
       "id": "10x_reve",
       "role": "linked_material",
-      "locator": "10x Next GEM ATAC v1.1 guide CG000209 Rev E",
-      "availability": "unavailable",
+      "locator": "https://device.report/m/a6fad5cbb94dbfb935d706bab55f7d3f3bc75a90f13b128e55757c1d0252a709",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Revision cited by scifi-ATAC paper was not obtained; only later Rev G is cached.",
+      "reason": "Read the rendered full vendor original via the archive. Appendix oligo families agree with the inspected Rev G examples; exact index order and study occupancy remain open.",
       "pass_2": null,
-      "discovered_from": "published"
+      "discovered_from": "published",
+      "source_version": "10x CG000209 v1.1 user guide, printed Rev E",
+      "pass_1": {
+        "reviewer": "round-7260-original-scope",
+        "date": "2026-12-06",
+        "locations": "Rev E p. 13, GEM Step 2.5 p. 29, cleanup Step 3 pp. 30–34, and Appendix p. 49; published study Additional File 1 VI.1",
+        "finding": "Rev E separates the initial hold from linear copying and describes the recovered GEM product as single-stranded. The appendix establishes the bead oligo and sample indexing primer families; the paired contact is a conditional post-copy view."
+      }
     }
   ],
   "linked_information": {
@@ -145,10 +152,10 @@
     {
       "claim": "Identity of Rev E 10x ATAC gel-bead stock relative to cached Rev G",
       "disposition": "blocked",
-      "evidence": "Later guide may show same layout, but source revision continuity is not established."
+      "evidence": "Initial Rev E inspection confirms matching bead and final indexing primer family sequences in the inspected Rev G examples. Independent Rev E review and study-specific stock assignment remain open."
     }
   ],
-  "conclusion": "Two independent source passes locate the eight B adapter family and the published 18-versus-eight discrepancy, already shown publicly. Historical 10x Rev E guide remains unavailable, so vendor-specific claims remain blocked.",
+  "conclusion": "The exact printed Rev E vendor original was inspected for the native GEM transition and relevant oligo families. The published B-adapter discrepancy remains displayed. Independent Rev E review and study-specific choices remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -188,8 +195,8 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
-      "locations": "Published 2024 Genome Biology original supplementary protocol MOESM1 pp. 6\u20137, post-GEM library steps 2\u20135.",
-      "findings": "A 1 \u00b5L test sample provides the qPCR profile controlling production on the separately retained 40 \u00b5L. Current graph carries decision data and ends spent analytical material at QC. Published computational cell-quality thresholds have no physical production dependency.",
+      "locations": "Published 2024 Genome Biology original supplementary protocol MOESM1 pp. 6–7, post-GEM library steps 2–5.",
+      "findings": "A 1 µL test sample provides the qPCR profile controlling production on the separately retained 40 µL. Current graph carries decision data and ends spent analytical material at QC. Published computational cell-quality thresholds have no physical production dependency.",
       "deferred": [
         "Actual production cycle selected for each prepared library."
       ],

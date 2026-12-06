@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 
 import sciatac as S
 from sciatac import indexed_transposome, pool_indexed_nuclei, seg, two_tagmented
-from chemdraw import Construct, revcomp
+from chemdraw import Construct, complement_segments, revcomp
 import illumina as il
 import nextera as nx
 from page import head, info
@@ -50,6 +50,14 @@ def index_primer(end: str) -> Construct:
             placeholder=True, feature=feature_segment.feature),
         seg(f"{end} entry sequence", entry),
     ], name=f"{end} index primer")
+
+
+def gap_filled_fragment(tagmented) -> Construct:
+    left = tagmented.strands["T5 end"].segs[:-2]
+    right = tagmented.strands["T7 end"].segs[:-2]
+    insert = S.gap_filled_fragment().get("genomic insert")
+    return Construct([*left, insert, *complement_segments(right)],
+                     name="Gap-filled T5/T7 fragment from the retained nuclei")
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -101,21 +109,21 @@ def protocol_graph() -> ProtocolGraph:
     stop = graph.input("stop_buffer", "20 µl 40 mM EDTA + 1 mM spermidine, 37 °C 15 min",
                        MaterialKind.CONDITION)
     stopped = graph.product("stopped_fragments", "EDTA-stopped tagmented nuclei",
-                            MaterialKind.MOLECULAR, state=two_tagmented())
+                            MaterialKind.MOLECULAR, state=tagmented.state)
     graph.react("stop_tagmentation", "Stop tagmentation with EDTA/spermidine",
                 StepKind.QUENCHING,
                 ((tagmented, InputRole.TEMPLATE), (t5_t5, InputRole.TEMPLATE),
                  (t7_t7, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
                 (stopped,), changes_molecule=False)
     pooled, pool_reviewed = pool_indexed_nuclei(
-        graph, stopped, prefix="round1", state=two_tagmented(),
+        graph, stopped, prefix="round1", state=stopped.state,
         label="first-round indexed tagmented nuclei from other wells")
     sorter = graph.input(
         "second_sort", "DAPI re-stain; sort 25 nuclei per well into a second 96-well plate "
         "(4 plates per time point)", MaterialKind.SELECTION)
     redistributed = graph.product("redistributed_nuclei",
                                   "25 pooled nuclei per second-round well",
-                                  MaterialKind.MOLECULAR, state=two_tagmented())
+                                  MaterialKind.MOLECULAR, state=pooled.state)
     unsorted = graph.product("unsorted_nuclei",
                              "pooled nuclei not sorted into a second-round well",
                              MaterialKind.WASTE)
@@ -136,7 +144,7 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False)
     released = graph.product("released_fragments",
                              "de-cross-linked tagmented DNA in each second-round well",
-                             MaterialKind.MOLECULAR, state=two_tagmented())
+                             MaterialKind.MOLECULAR, state=redistributed.state)
     graph.react("reverse_crosslink", "Reverse cross-links and digest protein in-well",
                 StepKind.DEPROTEINIZATION,
                 ((redistributed, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST),
@@ -162,7 +170,7 @@ def protocol_graph() -> ProtocolGraph:
     final = FINAL_LIBRARY
     filled = graph.product(
         "gap_filled_fragments", "gap-filled redistributed fragments",
-        MaterialKind.MOLECULAR, state=S.gap_filled_fragment())
+        MaterialKind.MOLECULAR, state=gap_filled_fragment(prepared.state))
     graph.react("gap_fill", "Fill the 9-nt tagmentation gaps in the prepared PCR (72 °C, 3 min)",
                 StepKind.EXTENSION,
                 ((prepared, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,))

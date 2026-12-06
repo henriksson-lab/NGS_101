@@ -136,6 +136,20 @@
   "conclusion": "Two readers checked published barcoded Tn5, sample index and blocker oligos; historical 10x Rev D guide remains unavailable for vendor-specific claims.",
   "bounded_checks": [
     {
+      "round": "post-7260",
+      "reviewer": "checkpoint_7260_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native brain nuclei and analytical GEM opening hold",
+      "locations": "Defining Genome Biology PMC10958877 Methods, brain and lung protocol sections; author protocols.io 10.17504/protocols.io.dm6gp3o68vzp/v1, 2023-10-24, Step 50.1, pp. 13–14",
+      "findings": "Confirm the exact study-author supplement reports the 72 °C opening hold and amended GEM cycling count. The current model identifies the opening hold and retains the representative filled A/B product as inferred within the same GEM stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact GEM catalytic formulation and experimental occupancy of the filled A/B class."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7040",
       "reviewer": "checkpoint_7040_source_reader",
       "date": "2026-12-06",

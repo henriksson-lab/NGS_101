@@ -253,6 +253,18 @@
       "deferred": [
         "Bio-Rad 2018 Ver A and 16005986 primer bases"
       ]
+    },
+    {
+      "round": "7260",
+      "reviewer": "audit_7260_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical tagmentation-to-fill-in material transfer",
+      "documents": 2,
+      "locations": "Published PMC10299900 dsciATAC Methods indexed wells and shared droplet incubation; published Supplementary Note on released bead oligos",
+      "findings": "Added a retained indexed chromatin state for the washed pool entering droplet partitioning and identify the same well-index class after bead-oligo release. The common downstream model does not import the separate dscATAC first-copy detail. Study kit revision, actual bead arm and exact native first primer contacts remain unassigned.",
+      "deferred": [
+        "Study kit revision, actual bead arm and exact native first primer contacts remain unassigned."
+      ]
     }
   ]
 }

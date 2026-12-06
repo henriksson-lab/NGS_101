@@ -142,6 +142,20 @@
   "conclusion": "Located first pass only; independent pass 2 and inaccessible evidence remain open.",
   "bounded_checks": [
     {
+      "round": "post-7260",
+      "reviewer": "checkpoint_7260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native bulk tagged DNA MinElute versus direct low-input transfer",
+      "locations": "Buenrostro et al. published PMC3959825, Transpose and purify, PCR and Low cell number protocol lines 73–81",
+      "findings": "Identify the selected 50,000-cell path at the cleanup. The 500/5,000-cell direct-transfer alternative does not enter the modeled MinElute step. Gap fill is the opening hold in the primer-containing PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native distribution of successful gap filling and unproductive end classes."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7040",
       "reviewer": "checkpoint_7040_source_reader",
       "date": "2026-12-06",

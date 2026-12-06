@@ -300,6 +300,20 @@
   "conclusion": "Two independent readers checked the preprint, published article, each unique publisher supplement, detailed follow-up and author code. The claimed missing adapter and barcode information is resolved by original source tables and code; no missing-information assertion is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7260",
+      "reviewer": "checkpoint_7260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native spatially barcoded lysate eluate and opening PCR mixture",
+      "locations": "Deng et al. published PMC9452302, library construction line 233",
+      "findings": "Include both published primer stocks on the opening hold since the Zymo eluate enters the complete PCR mixture. Mark the representative physical end fill as inferred.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact observed filled end populations and selected study index members."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

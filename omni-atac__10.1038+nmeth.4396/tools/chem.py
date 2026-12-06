@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import nextera as nx
 from types import SimpleNamespace
 from dataclasses import replace
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 import seqprimers as sp
 import illumina as il
 from pcr import PCRGeometry, PCRPrimer
@@ -64,6 +64,23 @@ def gap_filled_template():
         Segment("S7 reverse complement",nx.S7_RC,"s7")],name="gap-filled heterologous transposition template")
     return Construct([replace(seg,inferred=True) for seg in con],name=con.name)
 
+
+def staggered_template():
+    left, left_me, insert, right_me, right = gap_filled_template().segments
+    genomic_gap = Segment("gap-facing genomic sequence", "X" * nx.TAGMENTATION_GAP,
+                          placeholder=True, inferred=True)
+    genomic_complement, = complement_segments([insert])
+    scene = Scene()
+    scene.strand("S5 transfer", [left, left_me, genomic_gap, insert],
+                 label="INFERRED — S5-bearing transferred strand")
+    scene.anneal("S7 transfer",
+                 [*complement_segments([right_me, right]), genomic_gap, genomic_complement],
+                 to="S5 transfer", pair=(genomic_complement.name, insert.name),
+                 unpaired=(genomic_complement.name,), label="INFERRED — S7-bearing transferred strand")
+    for strand in ("S5 transfer", "S7 transfer"):
+        scene.mark(strand, genomic_gap.name, "9-nt tagmentation gap on the opposite strand")
+    return scene
+
 FINAL_LIBRARY,SEQ_PRIMERS=final_library()
 FINAL_CAPTION = "INFERRED — complete Tn5 loading-end assignment; The original Ad1_noMX and Ad2 architecture is shown: no i5 index is present. Tn5 supplies the complete 19-bp mosaic ends, while PCR appends P5 on the S5 side and P7 plus one eight-base i7 sample index on the S7 side."
 READ_LENGTHS = VARIANT.read_lengths
@@ -117,24 +134,27 @@ def protocol_graph():
                       MaterialKind.CATALYST)
     mix=graph.input("transposition_mix","50µl mix:25µl home-made2×TD,16.5µl PBS,0.01%digitonin,0.1%Tween20;37°C30min1000rpm",MaterialKind.CONDITION)
     tagged = graph.product("tagged", "INFERRED — heterologously tagmented accessible-DNA end reference",
-                           MaterialKind.MOLECULAR, state=molecule("staggered transposition product",(role("inferred S5-bearing end"),role("gapped genomic DNA"),role("inferred S7-bearing end"))))
+                           MaterialKind.MOLECULAR, state=staggered_template())
     non_library = graph.product("non_library", "S5/S5, S7/S7 and other unusable products",
                                 MaterialKind.MOLECULAR)
     graph.react("tagment", variant.transposition_action, StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE), (tde1, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST),(mix,InputRole.CONDITION)), (tagged, non_library))
-    graph.mark_terminal(Terminal(non_library.id,Disposition.UNRESOLVED,
-        "Missing intended S5/S7 geometry does not establish failure to amplify or physical removal by the column. Class-specific recovery remains unresolved."))
     cleanup = graph.input("cleanup_beads", "Zymo DNA Clean & Concentrator-5 column (21 µl elution)",
                           MaterialKind.SELECTION)
     purified = graph.product("purified", "purified tagmented accessible-DNA fragments",
                              MaterialKind.MOLECULAR, state=tagged.state)
     cleanup_waste = graph.product("cleanup_waste", "removed transposition reagents and short products",
                                   MaterialKind.WASTE)
+    possible_other = graph.product("possible_other_purified", "Possible recovered material with other end combinations",
+                                    MaterialKind.MOLECULAR)
     graph.react("cleanup", "Stop transposition and purify tagged DNA", StepKind.CLEANUP,
-                ((tagged, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                (purified, cleanup_waste))
+                ((tagged, InputRole.TEMPLATE), (non_library, InputRole.TEMPLATE),
+                 (cleanup, InputRole.SELECTION)),
+                (purified, possible_other, cleanup_waste))
     graph.discard(cleanup_waste, "is removed during the post-transposition cleanup")
+    graph.mark_terminal(Terminal(possible_other.id, Disposition.UNRESOLVED,
+                                 "Class-specific column recovery and later amplification remain open."))
     ad1 = graph.input("ad1_primer", "Ad1_noMX amplification primer reference", MaterialKind.OLIGO,state=primer_states()[0],inferred=True)
     ad2 = graph.input("ad2_primer", "indexed Ad2 amplification primer reference", MaterialKind.OLIGO,state=primer_states()[1],inferred=True)
     polymerase = graph.input("polymerase", "NEBNext 2x Master Mix (72 °C 5 min gap fill, then 98/63/72 °C cycles)",

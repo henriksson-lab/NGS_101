@@ -98,8 +98,13 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.POOL, ((tagged, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
                 (pool,), source=WELLS, changes_molecule=False)
     wash = graph.input("wash_buffer", "tagmentation buffer without Tn5", MaterialKind.SELECTION, source=WELLS)
+    pooled_view = Scene()
+    pooled_view.strand("retained indexed chromatin", [
+        Segment("Gap-bearing products from multiple indexed wells",
+                "[Tagmented nuclei with well-specific indexes]", placeholder=True),
+    ], label="Pooled indexed chromatin entering droplets")
     pooled = graph.product("pooled_cells", "pooled, washed Tn5-barcoded cells", MaterialKind.MOLECULAR,
-                           source=WELLS)
+                           state=pooled_view, source=WELLS)
     wash_waste = graph.product("wash_waste", "wash supernatant", MaterialKind.WASTE, source=WELLS)
     graph.react("pool_wash", "Wash pooled cells with tagmentation buffer without Tn5",
                 StepKind.CLEANUP, ((pool, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),

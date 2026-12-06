@@ -240,14 +240,14 @@ def protocol_graph():
                        MaterialKind.MOLECULAR,
                        state=mixed_population("after the initial hold", "selected gap-filled ATAC fragments",
                                               "co-carried barcoded cDNA"), inferred=True)
-    g.react("preamp_fill", "INFERRED — fill gaps at the initial 72 °C hold",
+    g.react("preamp_fill", "Fill ATAC gaps in mixed pre-amplification (timing inferred)",
             StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents), (filled,),
             source=SOURCE+" Step 4 overview and Step 4.2")
     g.annotate(DetailView(recovered.id, "INFERRED — local ATAC template before gap fill",
-                          "Schematic region in the mixed preparation. Native ends and gap length are unassigned.",
+                          "Rev G says the mixed pre-amplification fills gaps. This local view represents one ATAC template carried with barcoded cDNA. Native adapter arms and gap length remain unassigned.",
                           state=atac_gap_window(filled=False)))
     g.annotate(DetailView(filled.id, "INFERRED — copied ATAC region after gap fill",
-                          "The barcoded cDNA remains in the same reaction. The window shows one copied ATAC region.",
+                          "The selected window shows newly copied ATAC DNA opposite the previously exposed template. Assignment to the initial 72 °C hold is inferred.",
                           state=atac_gap_window(filled=True)))
     preamp = g.product("preamp", "pre-amplified ATAC and cDNA products",
                         MaterialKind.MOLECULAR, state=mixed_population(

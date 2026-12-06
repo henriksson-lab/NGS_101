@@ -174,6 +174,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check and public build; pairing and oligo guards"
+    },
+    {
+      "round": "7260",
+      "reviewer": "audit_7260_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical tagmentation-to-fill-in material transfer",
+      "documents": 1,
+      "locations": "Author protocols.io sci-ATAC-seq3 original ewov18xn7gr2 steps 9–11",
+      "findings": "Distinguished the actual Proteinase K contribution in cross-link reversal and added transfer of uncrosslinked test material into its PCR strip, separately from production PCR prepared directly in the original wells. The initial hold is specified, while its fill-in assignment and selected native strand occupancy remain conditional.",
+      "deferred": [
+        "The initial hold is specified, while its fill-in assignment and selected native strand occupancy remain conditional."
+      ]
     }
   ],
   "checkpoint_4980_scope": "The test branch now distinguishes the inferred pre-cycle opening extension and the source-stated diagnostic gel result. The exact linked Science supplementary original remains blocked."

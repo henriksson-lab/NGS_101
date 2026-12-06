@@ -169,6 +169,18 @@
         "Remaining cDNA use, exact study lots, native indexed primer contacts and sample members remain open."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "7260",
+      "reviewer": "audit_7260_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical tagmentation-to-fill-in material transfer",
+      "documents": 1,
+      "locations": "10x CG000338 Rev G Introduction Step 4 overview and §§3.2 and 4.1–4.2",
+      "findings": "Separates source-stated gap filling during mixed pre-amplification from inference about the initial thermal hold. The retained complementary DNA stock remains co-present with the selected ATAC window. The precise native transferred adapter arms, gap lengths and occupied contacts remain open.",
+      "deferred": [
+        "The precise native transferred adapter arms, gap lengths and occupied contacts remain open."
+      ]
     }
   ],
   "checkpoint_3460": {

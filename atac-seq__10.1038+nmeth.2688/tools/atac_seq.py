@@ -128,7 +128,7 @@ def protocol_graph() -> ProtocolGraph:
     column_waste = Material("minelute_waste", "column flow-through: transposase and reaction mix",
                             MaterialKind.WASTE, source=source)
     graph.add_step(Step(
-        "purify_tagmented", "Purify transposed DNA (MinElute; skipped for 500/5,000 cells)",
+        "purify_tagmented", "Purify transposed DNA for the 50,000-cell preparation",
         StepKind.CLEANUP,
         (Input(tagged.id, InputRole.TEMPLATE), Input(off_product.id, InputRole.TEMPLATE),
          Input("minelute", InputRole.SELECTION)),
@@ -147,10 +147,10 @@ def protocol_graph() -> ProtocolGraph:
                              source=source, state=ad2_1_primer()))
     primers_and_mix = (("ad1_nomx", InputRole.STRUCTURAL), ("ad2_indexed", InputRole.STRUCTURAL),
                        ("extension_polymerase", InputRole.CATALYST))
-    extended = Material("extended_fragment", "gap-filled tagmented fragment",
+    extended = Material("extended_fragment", "Representative gap-filled tagmented fragment",
                         MaterialKind.MOLECULAR, state=_tagmented_template(), source=source)
     graph.add_step(Step(
-        "extend", "Extend the transposase-tagged ends, 72 °C 5 min", StepKind.EXTENSION,
+        "extend", "Fill tagged ends during the opening 72 °C PCR hold", StepKind.EXTENSION,
         (Input(purified.id, InputRole.TEMPLATE), *(Input(material, role) for material, role in primers_and_mix)),
         (extended.id,), source=source), (extended,))
 
