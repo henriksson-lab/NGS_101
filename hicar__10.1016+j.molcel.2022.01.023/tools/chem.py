@@ -379,10 +379,12 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.discard(spent_gel, "Outside the recovered sequencing library fraction.")
     graph.declare_reviewed_scope(("gel_dissolution_buffer", "dissolve_library_gel"), gel_source)
     graph.sequence(selected, SequencingPlan(
-        final, tuple(primers), tuple(p.role for p in primers),
-        {},
-        {"Read 1": "include", "Index 1 (i7)": "demultiplex",
-         "Index 2 (i5)": "demultiplex", "Read 2": "include"}))
+        final, tuple(primers), ("Read 1", "Read 2"), {},
+        {"Read 1": "include", "Read 2": "include"},
+        limitation="GSM4977255 GM12878 HiCAR replicate 1 links SRX9690617/SRR19355492, "
+                   "with paired DNBSEQ-T7 acquisition averaging 200 bases per spot. "
+                   "The primer views remain conditional references; native index acquisition "
+                   "and separate mate cycles are unassigned."))
     graph.declare_reviewed_scope((
         "fixed_nuclei", "hicar7_transposome", "tn5", "tagment", "cviqi",
         "cviqi_digest", "truseq_r1_splint", "proximity_ligase", "proximity_ligation",

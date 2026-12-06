@@ -473,8 +473,29 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qubit, junction_qc, retained),
                 changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement."))
-    graph.mark_terminal(Terminal(junction_qc.id, Disposition.QC,
-                                 "Used in the separate EcoRI ligation-junction validation assay."))
+    validation_source = source + " Supplementary Protocol §§14.1–14.3"
+    test = graph.product("junction_digest_aliquot","Aliquot exposed to EcoRI",MaterialKind.MOLECULAR)
+    control = graph.product("junction_control_aliquot","Matched aliquot without EcoRI",MaterialKind.MOLECULAR)
+    graph.react("split_junction_validation","Allocate independent test and undigested control aliquots",
+                StepKind.SPLIT,((junction_qc,InputRole.TEMPLATE),),(test,control),
+                changes_molecule=False,source=validation_source)
+    ecori = graph.input("junction_ecori","EcoRI-HF",MaterialKind.CATALYST,source=validation_source)
+    digest_buffer = graph.input("junction_digest_buffer","CutSmart reaction buffer",MaterialKind.CONDITION,
+                                source=validation_source)
+    digested = graph.product("junction_validation_digest","EcoRI-treated analytical library",MaterialKind.QC)
+    graph.react("digest_validation_junctions","Cut restored EcoRI sites in the analytical aliquot",
+                StepKind.DIGESTION,((test,InputRole.TEMPLATE),(ecori,InputRole.CATALYST),
+                                    (digest_buffer,InputRole.CONDITION)),(digested,),source=validation_source)
+    gel = graph.input("junction_validation_gel","6% TBE-PAGE gel",MaterialKind.CONDITION,source=validation_source)
+    outcome = graph.product("junction_validation_result","Treated and control library size profiles",MaterialKind.QC)
+    graph.react("compare_validation_profiles","Compare the EcoRI-treated and undigested size profiles",
+                StepKind.GENERIC,((digested,InputRole.TEMPLATE),(control,InputRole.TEMPLATE),
+                                  (gel,InputRole.CONDITION)),(outcome,),
+                changes_molecule=False,source=validation_source)
+    graph.mark_terminal(Terminal(outcome.id,Disposition.QC,"Shift indicates cleavage at the restored restriction site."))
+    graph.declare_reviewed_scope(("split_junction_validation",ecori.id,digest_buffer.id,
+                                 "digest_validation_junctions",gel.id,"compare_validation_profiles"),
+                                 validation_source)
     graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
     graph.sequence(retained, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=REQUIRED_ROLES,

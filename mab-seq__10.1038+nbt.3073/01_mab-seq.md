@@ -87,3 +87,7 @@ and receives a fresh 25 µL contribution of M.SssI and SAM before
 continuing in the same tube. The retained DNA-bearing aqueous phase
 then passes to ethanol precipitation before the next treatment.
 [Associated manuscript, genome-scale MAB-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4269366/)
+
+### Cycle determination controls production PCR
+
+The genome-scale Methods prescribe five-cycle preamplification, qPCR to determine the production cycle number, and scale-up PCR at the resulting number. The graph now routes the cycle choice into production PCR and terminates the assayed material separately. The qPCR oligo identities and numerical cycle choice remain unresolved. [Associated manuscript, Genome-scale MAB-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC4269366/)

@@ -95,12 +95,27 @@ def protocol_graph():
   graph.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));graph.discard(w,'Sourcephysical nonretainedfraction; complete classpuritynotasserted.');return y
  rna=graph.input('rna','selectedbulkGV-oocyte totalRNA; BC3guide branch',M.BIOLOGICAL,state=native_state('rna'),primary=True)
  guide=inp('extension_oligo','originalTableS1BC3DNAguide with2dU/T8spacing',M.OLIGO,extension_oligo_state())
- kl=inp('extension_polymerase','Klenowexo− plusdNTP;37°C1h')
+ kl = inp('extension_polymerase', 'Klenow fragment (exo−)')
+ nucleotides = inp('extension_nucleotides', 'Source dNTP substrate for end extension', M.MOLECULAR)
+ extension_heat = inp('extension_temperature', '37 °C for 1 hour', M.CONDITION)
  extended=prod('extended','RNA–DNA chimeric3′extension plus originalDNAguide','extended')
- graph.react('extend_tail','Template originalRNA3′end extension with dNTP-derivedDNA',K.EXTENSION,((rna,I.TEMPLATE),(guide,I.STRUCTURAL),(kl,I.CATALYST)),(extended,))
+ graph.react('extend_tail','Template originalRNA3′end extension with dNTP-derivedDNA',K.EXTENSION,((rna,I.TEMPLATE),(guide,I.STRUCTURAL),(kl,I.CATALYST),
+             (nucleotides,I.STRUCTURAL),(extension_heat,I.CONDITION)),(extended,))
+ graph.declare_reviewed_scope((nucleotides.id, extension_heat.id),
+                              'Published PAIso-seq Methods, PMC6876564 JATS 144')
  user=inp('user','USER37°C30min');digested=prod('digested','endextendedRNA plus cleavedguideDNA fragments','user')
  graph.react('open_du','Cleave guideDNA at two physicaldU sites',K.DIGESTION,((extended,I.TEMPLATE),(user,I.CATALYST)),(digested,))
- released=clean('clean_rna','RNA Clean &Concentrator5;>200ntselection;6–8µlwater',digested)
+ binding_buffer = inp('rna_binding_buffer', '50 µL RNA-binding buffer', M.CONDITION)
+ binding_ethanol = inp('rna_binding_ethanol', '50 µL absolute ethanol', M.MOLECULAR)
+ binding_mix = graph.product('rna_binding_mix', 'End-extended and cleaved-guide RNAs in the column loading mix',
+                             M.MOLECULAR, state=digested.state)
+ graph.react('prepare_rna_column', 'Add RNA-binding buffer and ethanol before column loading',
+             K.GENERIC, ((digested,I.TEMPLATE),(binding_buffer,I.CONDITION),
+                         (binding_ethanol,I.STRUCTURAL)),
+             (binding_mix,),changes_molecule=False)
+ graph.declare_reviewed_scope((binding_buffer.id, binding_ethanol.id, 'prepare_rna_column'),
+                              'Published PAIso-seq Methods, PMC6876564 JATS 144')
+ released=clean('clean_rna','RNA Clean &Concentrator5;>200ntselection;6–8µlwater',binding_mix)
  rp=inp('rt_primer','TableS1RTprimer',M.OLIGO,Construct([seg('RTprimer',RT_PRIMER)]));rtase=inp('reverse_transcriptase','template-switchingRT; source sayssimilarlySmartseq2; exactpredecessorconditionsunread')
  first=prod('first','actualtail-inclusive firstssDNA plusoriginalRNA','first');graph.react('rt','Reverse-transcribe endextendedRNA withsourceRTprimer',K.REVERSE_TRANSCRIPTION,((released,I.TEMPLATE),(rp,I.STRUCTURAL),(rtase,I.CATALYST)),(first,))
  tso=inp('tso','original 2019 TSO with physical rGrG+G',M.OLIGO,tso_state())

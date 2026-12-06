@@ -95,3 +95,5 @@ Section 13.1 identifies those beads as the PCR input. The workflow
 follows the pellet and bead fractions while accounting for the removed
 precipitation, AMPure and streptavidin liquids.
 [Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4155/MediaObjects/41592_2017_BFnmeth4155_MOESM254_ESM.pdf)
+
+Section 14 describes a separate aliquot for EcoRI-HF digestion and a no-enzyme control. Both are compared on a 6% TBE-PAGE gel. The diagram keeps this cleavage and comparison off the pooled sequencing path. [Published supplementary protocol, §14](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4155/MediaObjects/41592_2017_BFnmeth4155_MOESM254_ESM.pdf)

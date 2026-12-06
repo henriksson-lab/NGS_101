@@ -57,3 +57,7 @@ historical Index PE adaptor. This establishes a representative local
 contact, while actual study-template ligation occupancy stays open.
 The selected sequencing plan records 90 bases per mate as reported in
 the published NGS Methods.
+
+### Separate DNA stocks at the BGI handoff
+
+The published mTAG-seq Methods identify purified enriched DNA and a separate sheared, non-enriched total-input aliquot submitted to BGI for library preparation and sequencing. The graph carries both stocks through the physical handoff, with the control kept separate from the directly modeled enrichment. The commercial order and native contacts remain open. [Published mTAG-seq Methods](https://www.nature.com/articles/ncomms3190)

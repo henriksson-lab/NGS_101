@@ -115,3 +115,16 @@ settings remain open. No reads were sampled.
 [GEO study](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE125240) ·
 [MazF run](https://www.ncbi.nlm.nih.gov/sra/SRR8450805) ·
 [FTO run](https://www.ncbi.nlm.nih.gov/sra/SRR8450806)
+
+### Candidate NR801 read primer geometry
+
+Vazyme's N813–N816 guide v8.1 corroborates the candidate NR801 FAQ
+library order and supplies a table of six-base single-index examples.
+The private reference uses N813 index 1 as a guide example. Its full
+TruSeq Small RNA Read 1, standard TruSeq Read 2 and Index 1 reference
+primers all have checked footprints on the guide duplex. The two
+payload contacts face the insert and the Index 1 contact faces the
+six-base example. The exact study index, loaded primers and kit
+revision remain open.
+[Vazyme index guide](https://shop.helicon.ru/upload/iblock/3cc/yzz0oickbhevovv2n0o4urzsms0edfh0/N813.pdf) ·
+[UC Davis primer reference](https://dnatech.ucdavis.edu/faqs/can-i-use-custom-sequencing-primers)

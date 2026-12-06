@@ -388,7 +388,27 @@ def protocol_graph():
         graph.discard(spri_waste, "Physical 0.7× SPRI cleanup fractions.")
         cleanup_scope.extend((spri.id, step, spri_waste.id))
         library = recovered
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
+    qc_source = "Guttman lab DNA SPRITE guide, August 9 2018, §6.2, steps 9–11"
+    qubit = graph.product("final_qubit_aliquot", "Final SPRITE concentration aliquot", MaterialKind.QC)
+    sizing = graph.product("final_sizing_aliquot", "Final SPRITE size-distribution aliquot", MaterialKind.QC)
+    retained = graph.product("library_after_qc", "SPRITE library retained for sequencing",
+                             MaterialKind.LIBRARY,state=library.state)
+    graph.react("allocate_final_qc","Reserve separate concentration and size aliquots",StepKind.SPLIT,
+                ((library,InputRole.TEMPLATE),),(qubit,sizing,retained),
+                changes_molecule=False,source=qc_source)
+    for key, aliquot, assay in (
+        ("final_qubit",qubit,"Qubit dsDNA HS"),
+        ("final_sizing",sizing,"Agilent High Sensitivity DNA Bioanalyzer"),
+    ):
+        instrument = graph.input(key+"_assay",assay,MaterialKind.CONDITION,source=qc_source)
+        result = graph.product(key+"_result",f"{assay} library QC result",MaterialKind.QC)
+        graph.react(key,f"Measure the separate library aliquot with {assay}",StepKind.GENERIC,
+                    ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(result,),
+                    changes_molecule=False,source=qc_source)
+        graph.mark_terminal(Terminal(result.id,Disposition.QC,"Analytical input for molarity calculation."))
+        graph.declare_reviewed_scope((instrument.id,key),qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc",retained.id),qc_source)
+    graph.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths=READ_LENGTHS))
     graph.annotate(SourceDiscrepancy(

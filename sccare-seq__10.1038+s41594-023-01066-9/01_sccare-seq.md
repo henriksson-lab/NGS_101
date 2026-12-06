@@ -128,3 +128,5 @@ either. The model checks that copying the retained template interval with the
 complete indexed primers yields the corresponding library. These are inferred
 product geometries. Native tagmentation gap and first-cycle geometry, insert
 sequence and size, and class-specific recovery remain unassigned.
+
+Both recovered scHi-C and scRNA-seq libraries enter separate Qubit 4 and quantitative real-time PCR measurements. The graph follows each unassayed stock to sequencing. The original does not assign the aliquot volumes or sample-specific acquisition cycles. [Published Methods, Quantification and sequencing](https://doi.org/10.1038/s41594-023-01066-9)

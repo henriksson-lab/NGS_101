@@ -112,6 +112,10 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.DIGESTION, ((product, InputRole.TEMPLATE),
                                      (removal, InputRole.CATALYST)), (cleaned,))
         precursor = cleaned
-    g.sequence(library, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1","Read 2"),
+        limitation=SEQUENCING_UNAVAILABLE + " NCBI RunInfo for the 61 SRP149125 runs records "
+                   "paired Illumina HiSeq 2500 acquisition with a mean 500 bases per spot. "
+                   "Individual mate cycle counts and index acquisition remain open."))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)
     return g.require_publishable()

@@ -213,3 +213,12 @@ The matched NA12878 archive run SRR1554094 reports 102 mean bases per
 paired spot, consistent with the two reported 51-base genomic reads.
 The deposited count does not resolve any sequencing index acquisition.
 [SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR1554094)
+
+### The Index 1 primer footprint
+
+The private schematic now computes the two index positions along a
+continuous extension from the published Index 1 primer on the selected
+A1/B1 library. These positions are offsets from the primer's 3′ end.
+Corrected Figure 4 reports the concatenated index bases and the companion
+supplement identifies the intervening dark interval. The exact original
+instrument program and Index 2 primer remain open.

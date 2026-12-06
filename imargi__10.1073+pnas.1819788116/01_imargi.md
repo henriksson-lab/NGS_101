@@ -126,3 +126,5 @@ order. The graph takes the recovered linker into RNA ligation. After the
 unbound linker washes, the RNA-linked 3′ dT end travels with the retained
 nuclei into DNA ligation. Its RNA-side junction is already sealed at that
 point. Recovery and occupied junctions remain unassigned.
+
+The pilot PCR products are assessed separately to select the lowest useful cycle count. The diagram shows the precast 1% E-gel option and records that the detailed protocol also permits Bioanalyzer sizing. The production library uses separate DNA, with one fewer cycle than the pilot optimum in the described workflow. [Wu et al., steps 104–107](https://pmc.ncbi.nlm.nih.gov/articles/PMC7314528/)

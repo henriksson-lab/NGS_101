@@ -149,6 +149,17 @@ def index_connector_spans(reference):
     return i7_gap, i5_gap
 
 
+def index1_reference_spans(reference):
+    """Walk the known primer site without assigning instrument cycle numbers."""
+    primer = KNOWN_PRIMERS[2]
+    reach = sum(len(part.top) for part in reference if part.feature and part.feature.part in ('T7', 'P7'))
+    i7_gap, _ = index_connector_spans(reference)
+    spans = sp.feature_spans(reference, (primer,), {primer.role: reach + i7_gap})
+    if [span.feature.part for span in spans] != ['T7', 'P7']:
+        raise ValueError('The published Index 1 primer must encounter T7 before PCR i7')
+    return spans
+
+
 def index_primer_state(side):
     primer = FORWARD if side == "i5" else REVERSE
     arm, prefix, index, part = (nx.S5, il.P5, PCR_I5, "P5") if side == "i5" else (nx.S7, il.P7, PCR_I7, "P7")
@@ -338,6 +349,7 @@ def render_page():
     g = protocol_graph()
     reference = g.sequencing['library_for_sequencing'].library
     i7_gap, i5_gap = index_connector_spans(reference)
+    t7, p7 = index1_reference_spans(reference)
     sc = Scene()
     sc.strand('reference', list(reference), label='Conditional Figure 3 part order')
     return '\n'.join((head('CPT-seq — bounded source model'),'<main class="wrap"><h1>CPT-seq</h1>',
@@ -353,6 +365,9 @@ def render_page():
                    intro='Known source run-primer sites on the conditional reference. '
                          'The two 51-base genomic reads are explicit.'),
         sp.read_spec_table(REPORTED_INDEX_WINDOWS, RUN_LIMIT),
+        f'<p>For the published Index 1 primer, the selected molecule places T7 at extension bases '
+        f'{t7.cycles} and PCR i7 at {p7.cycles}. These positions count synthesized bases from '
+        'the primer’s 3′ end.</p>'
         f'<p>The reconstructed molecule places {i7_gap} bases between T7 and PCR i7 '
         f'and {i5_gap} bases between PCR i5 and T5. These are connector lengths. '
         'The companion six-read description identifies a dark interval at each gap. '

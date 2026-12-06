@@ -227,12 +227,15 @@ def graph_for_mode(mode='single_cell_mnase'):
         g.react('pcr_primer_roles', 'Identify the two primer contributions',
                 S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
                 changes_molecule=False, source=pcr_source)
+    cycles = g.input('pcr_cycle_count', 'Source 17 PCR cycles', K.CONDITION,
+                     source=library_source)
+    g.declare_reviewed_scope((cycles.id,), library_source)
     x = g.product('pcr_product', 'Amplified DNA and unseparated reaction companions',
                   K.MOLECULAR, state=amplified_footprint())
     g.react('pcr', 'Amplify the selected cDNA aliquot for 17 cycles',
             S.PCR, ((adjusted, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),
-                    (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)), (x,),
+                    (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION)), (x,),
             geometry=PCRGeometry.unavailable(
                 adjusted.state, reason='The study kit revision, primer members and full cDNA ends '
                                        'remain open. The guide supports the depicted stock roles.'),

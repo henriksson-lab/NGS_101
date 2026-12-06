@@ -105,6 +105,9 @@ def sequencing(protocol: str) -> str:
             required_roles=tuple(p.role for p in N.SEQ_PRIMERS),
             read_lengths=N.SCNOME_READ_LENGTHS, read_uses=N.SCNOME_READ_USES,
             show_read_content=True)
+            + info('The two acquired mates are aligned individually to hg38 with '
+                   'Bismark in non-directional mode after quality trimming. The analysis retains '
+                   'reads longer than 20 bases and removes duplicates after alignment.')
             + info('There is no molecular cell barcode or UMI; the final sample index identifies the well.')
             + '</div>')
     rows = ([("Read 1", "100", "bisulfite insert; first 6 bases clipped"), ("Index 1", "6", "cell/sample index"), ("Read 2", "100", "bisulfite insert; non-directional")]

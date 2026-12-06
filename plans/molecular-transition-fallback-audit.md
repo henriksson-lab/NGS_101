@@ -2608,3 +2608,12 @@ evidence when the source identifies the original sample and acquisition.
 Use secondary descriptions to explain documented read ordering and
 molecular reference distances while preserving gaps in the original
 program and stock assignments.
+
+### Checkpoint 4140 source priorities
+
+Prioritize readout blockers where the known library and primer orders
+can support a check of the first observed molecular feature. Keep
+extension offsets, deposited read lengths and instrument cycles
+distinct. Use dated vendor manuals to reconstruct reference
+architectures, and record the evidence that would be needed to assign
+a specific study lot or index member.

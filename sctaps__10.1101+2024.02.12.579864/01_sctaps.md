@@ -82,3 +82,7 @@ and their eight-base indices. The family-specific landing is inferred from
 the source template and the published use of that kit. Complete commercial
 oligo ordering and the members used for these libraries remain open.
 [Illumina Guide 15044223 Rev. B](https://support.illumina.com/documents/documentation/chemistry_documentation/16s/16s-metagenomic-library-prep-guide-15044223-b.pdf.)
+
+### Acquired cycles versus methylation-call boundaries
+
+The published Data analysis for scTAPS and scCAPS+, Pre-processing, distinguishes demultiplexing, read cleaning and genome alignment from exclusion of 10 bases at the start or end for methylation calling. The stated acquisition lengths and the Table S4 primer architecture remain separate from this analytical exclusion. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12359873/)

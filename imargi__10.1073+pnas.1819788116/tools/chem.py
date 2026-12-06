@@ -307,7 +307,19 @@ def protocol_graph():
                 StepKind.PCR, ((pilot_duplex, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (pilot_product,), geometry=pilot_geometry)
-    graph.mark_terminal(Terminal(pilot_product.id, Disposition.QC, 'Pilot agarose QC determines finalcycle choice minus one; not production pooled material.'))
+    pilot_source = "Wu et al. 2019, iMARGI procedure steps 104–107"
+    pilot_gel = graph.input('pilot_gel','Reference 1% precast agarose E-gel',MaterialKind.CONDITION,
+                            source=pilot_source)
+    pilot_results = graph.product('pilot_gel_result','Pilot size distributions used to select cycle count',
+                                  MaterialKind.QC)
+    graph.react('assess_pilot_pcr','Compare the pilot PCR products by agarose sizing',StepKind.GENERIC,
+                ((pilot_product,InputRole.TEMPLATE),(pilot_gel,InputRole.CONDITION)),(pilot_results,),
+                changes_molecule=False,source=pilot_source,
+                reason='The model represents the independently cycled products as a comparison set. '
+                       'The guide also permits Bioanalyzer sizing.')
+    graph.mark_terminal(Terminal(pilot_results.id,Disposition.QC,
+                                'The recommended production programme uses one fewer cycle than the pilot optimum.'))
+    graph.declare_reviewed_scope((pilot_gel.id,'assess_pilot_pcr'),pilot_source)
     production_duplex, production_geometry = staged_amplification(
         graph, "production", production, p5, p7, polymerase)
     amplified = graph.product('amplified_library', FINAL_LIBRARY.name + ' (before size selection)', MaterialKind.LIBRARY, state=native_state('library'))

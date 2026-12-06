@@ -371,3 +371,7 @@ section (line 440).
 ### PrepAmp and LibraryAmp handoffs in scNOMe-seq
 
 The scNOMe-seq Methods specify a 1:2 dilution of the PrepAmp random primer and ten first-amplification cycles. The D5455/D5456 v1.2.0 reference guide describes two PrepAmp extension cycles, first with a premixed polymerase contribution and then with freshly added PrepAmp polymerase. The reference also calls for a separate DCC cleanup after LibraryAmp. The graph shows these distinct handoffs. The guide revision used by the study and the internal oligo sequences remain open. [Pico Methyl-Seq manual](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf)
+
+### From paired acquisition to individual-read alignment
+
+The defining paper, Read processing and alignment, treats both acquired mates as individual reads for mapping. After trimming and the length filter, Bismark aligns them to hg38 in non-directional mode. Duplicate sequences are removed after mapping. This applies to the scNOMe-seq branch. [Published Methods](https://elifesciences.org/articles/23203)

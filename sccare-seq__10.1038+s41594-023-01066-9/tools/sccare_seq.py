@@ -292,7 +292,27 @@ def protocol_graph():
         waste=g.product(prefix+"_bead_waste","AMPure supernatant/washes",MaterialKind.WASTE)
         g.react(prefix+"_bead_cleanup","Purify pooled library with 0.8× AMPure XP",StepKind.CLEANUP,((column_out,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(final,waste),changes_molecule=False)
         g.discard(waste,"physical bead cleanup; off-target DNA/carrier/RNA class-specific fates remain unassigned")
-        g.sequence(final,SequencingPlan(library=library,primers=tuple(primers),acquired_roles=(),read_lengths={},acquisition="unspecified"))
+        qc_source = "Published Methods, Quantification and sequencing"
+        qubit=g.product(prefix+"_qubit_aliquot","Library aliquot for Qubit 4",MaterialKind.QC)
+        qpcr=g.product(prefix+"_qpcr_aliquot","Library aliquot for qPCR",MaterialKind.QC)
+        retained=g.product(prefix+"_loading_stock","Library retained for sequencing",
+                           MaterialKind.LIBRARY,state=final.state)
+        allocation=prefix+"_allocate_qc"
+        g.react(allocation,"Reserve independent quantification aliquots",StepKind.SPLIT,
+                ((final,InputRole.TEMPLATE),),(qubit,qpcr,retained),
+                changes_molecule=False,source=qc_source)
+        for key, aliquot, assay in (("qubit",qubit,"Qubit 4"),("qpcr",qpcr,"quantitative real-time PCR")):
+            key=prefix+"_measure_"+key
+            instrument=g.input(key+"_assay",assay,MaterialKind.CONDITION,source=qc_source)
+            result=g.product(key+"_result",f"{assay} library result",MaterialKind.QC)
+            g.react(key,f"Measure the separate aliquot by {assay}",StepKind.GENERIC,
+                    ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(result,),
+                    changes_molecule=False,source=qc_source)
+            g.mark_terminal(Terminal(result.id,Disposition.QC,"Published library quantification."))
+            g.declare_reviewed_scope((key,instrument.id),qc_source)
+        g.declare_reviewed_scope((allocation,retained.id),qc_source)
+        g.sequence(retained,SequencingPlan(library=library,primers=tuple(primers),
+                                          acquired_roles=(),read_lengths={},acquisition="unspecified"))
     g.declare_reviewed_scope(REVIEWED_TARGETS, SOURCE)
     return g.require_publishable()
 

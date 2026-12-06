@@ -147,7 +147,9 @@ FINAL_CAPTION = ("Table S3 transposon arms flank the insert; Nextera XT PCR adds
                  "In the reads, 5mC and 5hmC appear as T.")
 SEQUENCING_INTRO = ("The four Table S4 custom primers land on the C15/D15 connector plus mosaic end. Read 1 and Read 2 (120 bp each, published) start in the insert; "
                     "the custom index primers read the Tn5 i7 and i5 cell barcodes, not the Nextera XT sample indices further out. "
-                    "Index-read cycles are not published; 8 is inferred from the barcode length.")
+                    "Index-read cycles are not published; 8 is inferred from the barcode length. "
+                    "After acquisition, BBMap demultiplexes the reads and fastp filters and trims them before BWA mapping. "
+                    "The published analysis excludes 10 bases at the start or end for methylation calling.")
 
 _initial = Scene.duplex([seg("single-cell genomic DNA", "D" * 52, placeholder=True)], label="genomic DNA from one FACS-sorted cell")
 INITIAL_ROWS = tuple(_initial.rows()); INITIAL_NAME = "Single-cell genomic DNA"

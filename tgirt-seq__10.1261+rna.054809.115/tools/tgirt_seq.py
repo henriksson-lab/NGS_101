@@ -115,17 +115,19 @@ def protocol_graph():
                                    (tgirt, InputRole.CATALYST), (preincubation, InputRole.CONDITION)),
                 (rt_template, rt_starter, rt_enzyme), changes_molecule=False)
     nucleotides = graph.input('rt_dntps', 'dNTPs added to initiate reverse transcription',
-                              MaterialKind.CONDITION)
+                              MaterialKind.MOLECULAR)
     extended = graph.product('extended_dna', 'extended R2R DNA with RNA still present', MaterialKind.MOLECULAR,
                               state=starter_scene(extended=True))
     graph.react('template_switch', 'Template-switch and extend at 60°C for 15 min', StepKind.TEMPLATE_SWITCHING,
                 ((rt_template, InputRole.TEMPLATE), (rt_starter, InputRole.STRUCTURAL),
-                 (rt_enzyme, InputRole.CATALYST), (nucleotides, InputRole.CONDITION)), (extended,))
-    alkali = graph.input('alkali', 'NaOH, then 95 °C for 3 min', MaterialKind.CONDITION)
+                 (rt_enzyme, InputRole.CATALYST), (nucleotides, InputRole.STRUCTURAL)), (extended,))
+    alkali = graph.input('alkali', 'NaOH, final concentration 0.25 M', MaterialKind.MOLECULAR)
+    hydrolysis_heat = graph.input('hydrolysis_heat', '95 °C for 3 min', MaterialKind.CONDITION)
     hydrolysate = graph.product('alkaline_cdna', 'Single-stranded cDNA in the alkaline hydrolysate',
                                 MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
     graph.react('remove_rna', 'Hydrolyze RNA after template switching', StepKind.CHEMICAL_CONVERSION,
-                ((extended, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (hydrolysate,))
+                ((extended, InputRole.TEMPLATE), (alkali, InputRole.STRUCTURAL),
+                 (hydrolysis_heat, InputRole.CONDITION)), (hydrolysate,))
     acid = graph.input('neutralizing_acid', 'HCl for neutralization', MaterialKind.CONDITION)
     neutral = graph.product('neutralized_cdna', 'Neutralized cDNA mixture with hydrolysis products',
                             MaterialKind.MOLECULAR, state=ADAPTER_CDNA)

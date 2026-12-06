@@ -54,3 +54,7 @@ The NEB E7335 Set 1 primer table supplies an Index 1 reference. Its
 representative converted strand. The panel checks that contact while
 leaving the actual index member and full PCR geometry open.
 [NEBNext Multiplex Oligos manual, Set 1 table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
+
+### Quality assessment after final AMPure cleanup
+
+Published Supplementary Note 7, Library amplification step 2, calls for quality and purity assessment of the final purified library and gives a 2% agarose gel as an example. The diagram separates analytical material from the retained sequencing stock. It leaves the actual assay and loaded amount unassigned. [TAPS Supplementary Information](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41587-019-0041-2/MediaObjects/41587_2019_41_MOESM1_ESM.pdf)

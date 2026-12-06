@@ -181,3 +181,5 @@ with the Odd top tip, which determines the modeled contact. The DPM top
 strand’s spacer blocks the reciprocal seal.
 [Published article and Supplementary Table S5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6548320/)
 [July 2018 DNA SPRITE guide](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf#page=8)
+
+The 2018 DNA SPRITE guide measures the recovered barcoded library with Qubit dsDNA HS and a High Sensitivity DNA Bioanalyzer assay before calculating library molarity. Both measurement aliquots now branch from the recovered stock, leaving the sequencing library separate. [Guttman lab DNA SPRITE guide, §6.2 steps 9–11](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf#page=27)

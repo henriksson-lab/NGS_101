@@ -123,7 +123,9 @@ def protocol_graph():
     x=g.input('genomic','SourcehumanbrainDNA; unmodifiedCpG positionsunassigned',K.MOLECULAR,primary=True)
     x=op(g,'sonicate',x,'SourceNGSsamples shearedaverage300bp',S.FRAGMENTATION,reagent='sourceNGSmain902; SI200bpCovarisoptimizationnot silentlysubstituted')
     inputdna=g.product('input_control','Actualsource shearedunenrichedinput aliquot',K.MOLECULAR);selected=g.product('label_input','ShearedDNA allocatedtoenrichment',K.MOLECULAR)
-    g.react('input_allocate','Sourcepairedshearedinput versus mTAG-enrichedlibrary',S.SPLIT,((x,R.TEMPLATE),),(selected,inputdna));g.mark_terminal(Terminal(inputdna.id,Disposition.UNRESOLVED,'Separateactualinputlibrary followsownpreparation; no duplicated labelledDNA or missingcontrolfate.'));x=selected
+    g.react('input_allocate','Allocate native sheared input and the mTAG enrichment stock',
+            S.SPLIT,((x,R.TEMPLATE),),(selected,inputdna),changes_molecule=False)
+    x=selected
     x=op(g,'end_repair',x,'SourcehistoricalFastDNAEndRepair20°C10min;75°C20min/stepcool',S.END_REPAIR,reagent='sourceFastDNAEndRepairenzymeMix',catalyst=True)
     x=cleanup(g,'repair_clean',x,'SourceZR96DNAcleanConcentrator5')
     em=g.input('tag_enzyme','Actual source Mediumclick eM.SssI90nM contribution, not amine or optimization conditions',K.CATALYST)
@@ -141,7 +143,16 @@ def protocol_graph():
     x=op(g,'dtt',bound,'Sourcehighthroughput50mMDTT/60mMTrispH7.8,1hmixing',S.CHEMICAL_CONVERSION,reagent='Source60mMTrispH7.8/1h900rpm programme',product='ReleasedDNA withthiol-sidechainremnant plusbeads/biotinlinkerproducts/DTT; allremainuntilmagnet',extra_inputs=((dtt,R.STRUCTURAL),))
     stock=g.input('magnet','Sourcemagneticplate',K.CONDITION);released=g.product('released','SourcecollectedDNA retainingcovalenttagremnant; not nativeunmodifiedC or reportedmethylationfraction',K.MOLECULAR);waste=g.product('bead_fraction','Source separatedbeads/linkerremnants and possibleretainedDNA',K.WASTE)
     g.react('collect','SourcephysicalmagneticseparationafterDTT',S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(released,waste));g.discard(waste,'Sourceactualbeadremoval; noquantitativereleaseassumption.');x=released
-    x=op(g,'ngs_transfer',x,'SourcepurifiedmTAG-enrichedDNA submittedtoBGI',reagent='ExactsourceNGStransfer/workupandhistoricalkitboundary; nopropanolormicroarrayPCRdefault')
+    enriched_bgi = g.product('bgi_enriched_stock', 'Enriched preparation received by BGI', K.MOLECULAR)
+    input_bgi = g.product('bgi_input_stock', 'Independent non-enriched control received by BGI', K.MOLECULAR)
+    bgi_source = 'Kriukienė et al., published mTAG-seq Methods'
+    g.react('ngs_transfer', 'Submit enriched DNA and the separate sheared input to BGI',
+            S.GENERIC, ((x,R.TEMPLATE),(inputdna,R.TEMPLATE)), (enriched_bgi,input_bgi),
+            changes_molecule=False, source=bgi_source)
+    g.mark_terminal(Terminal(input_bgi.id,Disposition.UNRESOLVED,
+                             'The independent control library preparation is outside the selected enriched branch.'))
+    g.declare_reviewed_scope(('ngs_transfer',), bgi_source)
+    x=enriched_bgi
     body = Construct([Segment('Enriched genomic duplex', 'N' * 24, placeholder=True)])
     tailed = dA_tailed_scene(EndPreparedDuplex(
         body, five_prime_phosphate=False, overhang_inferred=True))
@@ -209,7 +220,7 @@ def selftest():
     except ValueError:bad=True
     c('capturetagcannotprecedeazide',bad,True)
     g=protocol_graph();c('physicalbeadseparationfollowsDTT',g.steps['collect'].inputs[0].material,'dtt_product')
-    c('sourcepairedinputisindependent',g.terminals['input_control'].disposition,Disposition.UNRESOLVED)
+    c('sourcepairedinputisindependent',g.terminals['bgi_input_stock'].disposition,Disposition.UNRESOLVED)
     src=Source(sources_root()/'mtag-seq__10.1038+ncomms3190'/'ncomms3190.html.txt','get_sourcescanonicalNaturearticle')
     if have(c,src,label='actualNGSversusmicroarraylibrary'):
         t=src.path.read_text().split('mTAG-seq\n')[-1];c('publishedNGSparagraphspecifies14PCRcyclesandPE90','only 14 cycles' in t and '90' in t and 'Paired-end' in t,True)

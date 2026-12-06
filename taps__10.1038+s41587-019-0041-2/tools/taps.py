@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 
@@ -271,7 +271,17 @@ def protocol_graph() -> ProtocolGraph:
     g.react("final_cleanup_step", "Purify the library", StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)), (final, pcr_waste))
     g.discard(pcr_waste, "removed by 1X AMPure XP purification")
-    g.sequence(final, SequencingPlan(FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
+    qc_source = 'Published Supplementary Note 7, Library amplification, step 2'
+    analytical = g.product("final_library_qc", "Analytical material for final library quality and purity assessment",
+                           MaterialKind.QC, state=final.state)
+    sequencing_stock = g.product("sequencing_stock", "Amplified TAPS library retained for sequencing",
+                                 MaterialKind.LIBRARY, state=final.state)
+    g.react("allocate_final_qc", "Reserve analytical material from the cleaned library",
+            StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (analytical, sequencing_stock),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(analytical.id, Disposition.QC, "The supplement gives 2% agarose as an example QC assay."))
+    g.declare_reviewed_scope(("allocate_final_qc", "sequencing_stock"), qc_source)
+    g.sequence(sequencing_stock, SequencingPlan(FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
                                      read_lengths=READ_LENGTHS, read_uses=READ_USES))
     g.annotate(SourceDiscrepancy(
         "end_repair_and_tailing", "Library-prep kit name",

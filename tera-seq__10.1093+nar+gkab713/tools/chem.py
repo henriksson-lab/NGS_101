@@ -33,11 +33,21 @@ def clean(g, key, x, label):
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
-def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR, state=x.state)
-    assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
-    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
+def check_rna_integrity(g, x):
+    source = 'Published RNA preparation, PMC8599856 JATS 61 and Supplementary Figure S1a'
+    kept = g.product('rna_integrity_kept', 'RNA reserved for library preparation',
+                     K.MOLECULAR, state=x.state)
+    aliquot = g.product('rna_integrity_aliquot', 'Separate RNA quality-control aliquot', K.QC)
+    g.react('rna_integrity', 'Allocate an aliquot for the RNA integrity assay',
+            S.SPLIT, ((x, R.TEMPLATE),), (kept, aliquot), source=source)
+    analyzer = g.input('rna_bioanalyzer', 'Agilent Bioanalyzer', K.CONDITION, source=source)
+    result = g.product('rna_integrity_measured', 'Analytical total-RNA integrity trace', K.QC)
+    g.react('assess_rna_integrity', 'Assess the aliquot on the Bioanalyzer',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (result,),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Source analytical assay.'))
+    g.declare_reviewed_scope((analyzer.id, 'assess_rna_integrity'), source)
+    return kept
 
 def quantify_library(g, library):
     retained = g.product('qubit_kept', 'Library retained for direct RNA sequencing',
@@ -294,7 +304,7 @@ def protocol_graph_for(mode='both'):
     if mode not in {'5p','5oh','cap','cap_5p','tera3','both'}:raise ValueError('Explicit source TERA branch required')
     g=ProtocolGraph('TERA-seq '+mode+' — selected published path',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceHeLatotalRNA afterTrizol/DNase; extraction/predecessorinternalsunassembled',K.MOLECULAR,primary=True)
-    x=qc(g,'rna_integrity',x,'SeparateBioanalyzerRNAintegrityassay beforelibrarypreparation')
+    x = check_rna_integrity(g, x)
     if mode in {'tera3','both'}:
         prep_source = 'Published TERA-Seq RNA preparation, PMC8599856 JATS line 61'
         depletion_input = g.product('depletion_input', 'Approximately 100–130 µg total RNA for subtraction',
@@ -497,6 +507,8 @@ def render_page():
              'The exact historical motor attachment and remaining source review are open.'),
         '<h2>Assemble the custom reverse-transcription adapter</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rta')),
+        '<h2>Check total RNA integrity</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_integrity_measured')),
         '<h2>Tag and sequence native RNA</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',

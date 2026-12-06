@@ -184,8 +184,13 @@ def protocol_graph():
  qc=g.product('qpcr_aliquot','aliquot for qPCR',K.QC,state=pre.state)
  retained=g.product('retained_preamp','retained material for scaled-up final PCR',K.MOLECULAR,state=pre.state)
  g.react('split_qpcr','Reserve qPCR aliquot; retain library material',S.SPLIT,((pre,R.TEMPLATE),(split,R.CONDITION)),(qc,retained))
- g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source determines optimal cycles by qPCR; exact analytical reaction setup not reconstructed here. This aliquot is not pooled into the final library.'))
- cycles=g.input('final_cycle_choice','final cycles determined by qPCR; numeric assignment unassigned',K.CONDITION)
+ cycles=g.product('final_cycle_choice','qPCR-determined cycle choice for the production PCR',K.CONDITION)
+ consumed_qc=g.product('qpcr_assayed','Assayed material from the analytical qPCR aliquot',K.QC)
+ g.react('measure_final_pcr_cycles','Determine the production cycle count by qPCR',
+         S.GENERIC,((qc,R.TEMPLATE),),(cycles,consumed_qc),changes_molecule=False,
+         reason='Models the measurement and cycle choice. The source leaves the qPCR primer contacts and detailed reaction setup open.')
+ g.mark_terminal(Terminal(consumed_qc.id,Disposition.QC,
+                          'The assayed material is separate from the retained production stock.'))
  amp=g.product('amplified','scaled-up PCR products',K.MOLECULAR,state=indexed_duplex())
  g.react('final_pcr','INFERRED geometry — scaled-up PCR at qPCR-determined cycle count',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION),(cycles,R.CONDITION)),(amp,),geometry=candidate_geometry('amplified'))
  library=cleanup('final_cleanup',amp,'1.2xAMPure final cleanup',kind=K.LIBRARY)
@@ -194,7 +199,7 @@ def protocol_graph():
  g.react('select_loading','Select sequencing loading aliquot',S.SPLIT,((library,R.TEMPLATE),),(loading,remaining),changes_molecule=False)
  g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Loading does not imply consumption of the whole physical stock. Amounts remain unassigned; no multi-sample pooling arrangement is inferred.'))
  g.sequence(loading,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
- g.declare_reviewed_scope(('first_index_extension','first_universal_extension','round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
+ g.declare_reviewed_scope(('first_index_extension','first_universal_extension','round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','measure_final_pcr_cycles','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
 def render_page():
@@ -233,7 +238,9 @@ def selftest():
  c('SAM remains a molecular contribution in each source round',[any(p.material=='round'+str(n)+'_sam' and p.role is R.STRUCTURAL for p in g.steps['methylate'+str(n)].inputs) for n in (1,2)],[True,True])
  c('one actual ReadyMix supply creates its component inventory',[p.material for p in g.steps['kapa_components'].inputs],['kapa'])
  c('final amplification uses produced nucleotide inventory',any(p.material=='kapa_nt' for p in g.steps['final_pcr'].inputs),True)
- c('qPCR aliquot terminates separately',g.terminals['qpcr_aliquot'].disposition,Disposition.QC)
+ c('Assayed material terminates separately',g.terminals['qpcr_assayed'].disposition,Disposition.QC)
+ c('Final PCR receives the measured cycle choice', 'final_cycle_choice' in
+   {entry.material for entry in g.steps['final_pcr'].inputs}, True)
  c('sequencing uses selected aliquot',tuple(g.sequencing),('loading_aliquot',))
  c('untransferred library survives loading',g.terminals['library_remainder'].disposition,Disposition.UNRESOLVED)
  c.report()

@@ -319,11 +319,14 @@ def protocol_graph():
             source=SOURCE)
     x = clean(g, 'cdna_gel', released, 'Recover 166–790 nt DNA by denaturing PAGE',
               recovered_state=released.state)
-    alkali = g.input('denature_alkali', 'Source NaOH denaturation condition', K.CONDITION)
+    alkali = g.input('denature_alkali', '5–100 mM NaOH for denaturation', K.MOLECULAR)
+    denature_temperature = g.input('denature_temperature', 'Room temperature', K.CONDITION)
+    g.declare_reviewed_scope((denature_temperature.id,), SOURCE)
     denatured = g.product('denatured_cdna', 'Denatured cDNA library preparation',
                            K.MOLECULAR, state=x.state)
-    g.react('denature', 'Denature the purified cDNA at room temperature', S.GENERIC,
-            ((x, R.TEMPLATE), (alkali, R.CONDITION)), (denatured,),
+    g.react('denature', 'Denature the purified cDNA at room temperature', S.THERMAL_TREATMENT,
+            ((x, R.TEMPLATE), (alkali, R.STRUCTURAL), (denature_temperature, R.CONDITION)),
+            (denatured,),
             changes_molecule=False, source=SOURCE)
     ht1 = g.input('denature_ht1', 'Illumina HT1 hybridization buffer', K.CONDITION)
     x = g.product('denature_product', 'Neutralized cDNA for flow-cell loading',

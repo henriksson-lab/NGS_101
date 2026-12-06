@@ -120,3 +120,7 @@ the two primer roles in the same TruSeq cocktail. The printed PCR
 recipe also specifies Pfu buffer, water, dNTPs and polymerase. The
 historical primer orders and division of remaining eluates among QC
 or other reactions stay unresolved.
+
+### Final library QC for the 2013 reference workflow
+
+Booth et al., Nature Protocols 2013, step 35, describes concentration measurement by qPCR or Qubit, size measurement by TapeStation or Bioanalyzer, and subsequent MiSeq or HiSeq sequencing. Both reference routes now allocate analytical material separately from the retained sequencing stock. This source applies to the 2013 whole-genome reference and leaves the 2012 oxRRBS instrument geometry outside this step. [Nature Protocols, step 35](https://pmc.ncbi.nlm.nih.gov/articles/PMC3919000/)

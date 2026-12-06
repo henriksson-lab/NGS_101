@@ -116,3 +116,5 @@ The defining Step 5 recovers products in the 300–750 bp interval by gel extrac
 ## Source follow-up
 
 The defining 2022 STAR Methods Step 5 names Zymo D4002 for recovering the 300–750 bp library interval. Zymoclean D4002 manual 1.2.1 describes dissolution of the excised agarose followed by Zymo-Spin binding, washing and elution. The page now shows these as reference workups. The study manual revision, Table S1 and native primer contacts remain open. [Zymo manual](https://files.zymoresearch.com/protocols/_D4001T_D4001_D4002_D4007_D4008_Zymoclean_Gel_DNA_Recovery_Kit_ver_1_2_1_LKN-SW_.pdf#page=4).
+
+The deposited GM12878 HiCAR replicate 1 links to a paired DNBSEQ-T7 run averaging 200 bases per spot. The diagram records the biological read pair and keeps the index primer sites as conditional molecular references without assigning index cycles to that run. Native 2022 Table S1 associations remain open. [GSM4977255](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4977255) · [SRR19355492](https://www.ncbi.nlm.nih.gov/sra/SRR19355492)

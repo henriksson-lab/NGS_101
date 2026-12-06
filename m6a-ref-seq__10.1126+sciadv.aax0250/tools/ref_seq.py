@@ -8,8 +8,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import (MolecularState, Scene, Segment, Workflow, feature, oligo, panel,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, oligo, panel,
                       revcomp, workflow_from_protocol_graph, workflow_panel)
+import seqprimers as sp
 from illumina import P5, P7_RC, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
@@ -33,6 +34,9 @@ HEK293T_REPLICATE_1 = {
     'minus': ('GSM3566973', 'SRR8450805'),
     'plus': ('GSM3566974', 'SRR8450806'),
 }
+NR801_INDEX_GUIDE = 'https://shop.helicon.ru/upload/iblock/3cc/yzz0oickbhevovv2n0o4urzsms0edfh0/N813.pdf'
+SMALL_RNA_PRIMER_SOURCE = 'https://dnatech.ucdavis.edu/faqs/can-i-use-custom-sequencing-primers'
+N813_INDEX_1 = 'ATCACG'
 NR801_CANDIDATE = 'https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf'
 
 
@@ -317,24 +321,37 @@ def nr801_rl3_reference_panel():
 
 
 def nr801_library_reference():
-    """Library architecture printed in the NR801 v7.1 FAQ, outside the study graph."""
+    """Library reference cross-checked against the NR801 FAQ and N813 guide."""
     parts = [
         Segment('P5', P5),
         Segment('5′ small RNA adapter-derived region', TRUSEQ_SMALL_RNA_RA5),
         Segment('variable insert', 'N' * 24, placeholder=True,
                 note='Schematic insert width'),
         Segment('3′ adapter-derived region', revcomp(TRUSEQ_READ2)),
-        Segment('guide index', 'N' * 6, placeholder=True,
-                feature=feature('nr801_v71_reference_index', 'sample_index', 'unknown')),
+        Segment('N813 example index 1', N813_INDEX_1,
+                feature=feature('nr801_n813_example_index', 'sample_index', 'fixed')),
         Segment('P7 complement', P7_RC),
     ]
-    return Scene.duplex(parts, label='NR801 Version 7.1 library reference')
+    return Construct(parts, name='NR801 reference library with N813 example index 1')
 
 
 def render_page():
     from protocol_views import sequencing_limitation
 
     g = protocol_graph()
+    reference = nr801_library_reference()
+    r1 = P5[-8:] + TRUSEQ_SMALL_RNA_RA5
+    primers = (
+        sp.custom('Read 1', 'TruSeq Small RNA Read 1 reference', r1,
+                  SMALL_RNA_PRIMER_SOURCE, min_anneal=len(r1)),
+        *(replace(sp.TRUSEQ[role], min_anneal=len(sp.TRUSEQ[role].seq)) for role in ('I1', 'R2')),
+    )
+    primer_reference = sp.section(
+        reference, primers, heading='INFERRED — candidate NR801 primer contacts',
+        intro='These reference primers pair across their full lengths on the manufacturer’s '
+              'library architecture. The study’s loaded primers and index acquisition remain open.',
+        required_roles=tuple(primer.role for primer in primers), show_read_content=False,
+    )
     return ('<!doctype html><html lang="en">' + head('m6A-REF-seq — source-limited prefixes') +
             '<main class="wrap"><h1>m6A-REF-seq</h1>' +
             '<p><a href="01_m6a-ref-seq.html">Research notes</a></p>' +
@@ -356,9 +373,11 @@ def render_page():
             f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +
             '<h2>NR801 Version 7.1 reference ligation</h2>' + nr801_rl3_reference_panel() +
             '<h2>NR801 Version 7.1 reference library</h2>' +
-            panel(nr801_library_reference().rows(),
-                  caption='Manufacturer FAQ 1, rendered as a duplex. The study index member and '
-                          'the applicability of this sequence to the recovered study library remain open.') +
+            panel(Scene.duplex(list(reference), label=reference.name).rows(),
+                  caption='Manufacturer FAQ 1 and a representative N813 guide index. The '
+                          'study index and kit revision remain open.') +
+            f'<p><a href="{NR801_INDEX_GUIDE}">Vazyme N813 index guide v8.1</a></p>' +
+            primer_reference +
             '<p>Read-through/terminal ACA counting, RNAfold filters and FTO-associated candidate selection '
             'are computational interpretation, not physical RNA removal. The separate ChpBK assays are not modeled as a sequencing branch.</p></main></html>')
 

@@ -280,7 +280,20 @@ def protocol_graph():
         g.react(branch + '_cleanup', 'AMPure-purify PCR products (Step 34)', StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (library, w))
         g.discard(w, 'supernatant and washes physically removed during bead recovery')
-        g.sequence(library, SequencingPlan(final, (), limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
+        qc_source = 'Booth et al. 2013 Nature Protocols, step 35'
+        concentration = g.product(branch + '_concentration_aliquot', 'Aliquot for library concentration measurement',
+                                  MaterialKind.QC, state=library.state)
+        size = g.product(branch + '_size_aliquot', 'Aliquot to measure the library size distribution',
+                         MaterialKind.QC, state=library.state)
+        stock = g.product(branch + '_sequencing_stock', 'Library stock retained for the sequencer',
+                          MaterialKind.LIBRARY, state=library.state)
+        g.react(branch + '_allocate_library_qc', 'Allocate library aliquots for concentration and size QC',
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (concentration, size, stock),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(concentration.id, Disposition.QC, 'Step 35 specifies qPCR or Qubit.'))
+        g.mark_terminal(Terminal(size.id, Disposition.QC, 'Step 35 specifies TapeStation or Bioanalyzer.'))
+        g.declare_reviewed_scope((branch + '_allocate_library_qc', stock.id), qc_source)
+        g.sequence(stock, SequencingPlan(final, (), limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
     g.declare_reviewed_scope(('epitect_column', 'epitect_desulfonation', 'epitect_elution'), epitect)
     g.annotate(Highlight('native_library_prep', 'Implementation boundary',
         'The detailed graph is the separately labelled 2013 sonicated TruSeq reference, not the 2012 oxRRBS recipe. '

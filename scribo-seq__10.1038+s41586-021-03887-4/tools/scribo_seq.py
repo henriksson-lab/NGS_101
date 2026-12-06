@@ -321,13 +321,18 @@ def protocol_graph():
                 ((gel_input, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
                 (selected, offsize))
     graph.discard(offsize, "molecules outside the 175–185-bp PAGE band are excluded")
-    elution_buffer = graph.input("page_elution_buffer", "LoTET and ammonium acetate",
+    crushed = graph.product("crushed_page_band", "Crushed gel containing the selected DNA band",
+                            MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("crush_page_band", "Crush the excised footprint library band",
+                StepKind.GENERIC, ((selected, InputRole.TEMPLATE),), (crushed,),
+                changes_molecule=False)
+    elution_buffer = graph.input("page_elution_buffer", "LoTET/ammonium acetate, overnight at 4 °C",
                                  MaterialKind.CONDITION)
     eluate = graph.product("page_eluate", "DNA eluted from the crushed PAGE band",
                            MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     gel_residue = graph.product("page_residue", "Gel material excluded from the eluate",MaterialKind.WASTE)
-    graph.react("elute_page_band", "Crush the excised band and elute its DNA",StepKind.EXTRACTION,
-                ((selected,InputRole.TEMPLATE),(elution_buffer,InputRole.CONDITION)),
+    graph.react("elute_page_band", "Elute library DNA from the crushed gel",StepKind.EXTRACTION,
+                ((crushed,InputRole.TEMPLATE),(elution_buffer,InputRole.CONDITION)),
                 (eluate,gel_residue),changes_molecule=False)
     graph.discard(gel_residue,"Outside the recovered gel eluate.")
     ethanol = graph.input("page_ethanol", "Ethanol precipitation",MaterialKind.SELECTION)
@@ -346,7 +351,7 @@ def protocol_graph():
         "rnl2", "ligate_3p", "rt_primer", "anneal_rt_primer", "adapter_5p", "rnl1", "ligate_5p",
         "reverse_transcriptase", "reverse_transcribe", "well_forward_primer",
         "rpi_reverse_primer", "pcr_polymerase", "pcr_tween", "first_index_copy", "indexed_copied_region", "index_pcr", "page_selection",
-        "size_select", "page_elution_buffer", "elute_page_band", "page_ethanol",
+        "size_select", "crush_page_band", "page_elution_buffer", "elute_page_band", "page_ethanol",
         "precipitate_page_eluate", "library", "other_indexed_wells", "pool_indexed_wells", "concentration_conditions",
         "recover_plate_aqueous", "library_ampure", "clean_plate_pool", "allocate_page"), SOURCE)
     return graph.require_publishable()

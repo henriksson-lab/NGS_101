@@ -57,6 +57,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "GEO GSE125240 family SOFT records GSM3566973 and GSM3566974. SRA BioProject PRJNA515628 RunInfo and experiment XML SRX5257720/21, runs SRR8450805/06. Both paired HiSeq X Ten, two 150-base deposited mates with zero standard deviation. Index acquisition, loaded primer contacts and original instrument run program remain open. No raw reads downloaded."
+    },
+    {
+      "id": "nr801_compatible_index_guide_v81",
+      "role": "other",
+      "locator": "https://shop.helicon.ru/upload/iblock/3cc/yzz0oickbhevovv2n0o4urzsms0edfh0/N813.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Vazyme N813\u2013N816 index guide v8.1, Components, Sequence Information and Structure of libraries, compared to NR801 v7.1 FAQ 1. Six-base single-index library and sample N813 index 1 support reference geometry. Exact study lot and index selection remain unassigned."
     }
   ],
   "linked_information": {
