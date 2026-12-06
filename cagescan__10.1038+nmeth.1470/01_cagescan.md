@@ -89,15 +89,13 @@ product from the inward 15-base forward register paired with the 18-base reverse
 register. The reference retains the inline barcode and shows both primer-derived arms.
 The competing forward register leaves native occupancy unresolved.
 
-## Apparent source concentration-unit issue
+## Published correction to primer concentration units
 
-The original Online Methods printed p.17 visibly gives **100 mM** semi-suppressive primers
-and **200 mM** final-PCR primers, while nearby dNTPs are printed as **200 µM**. Both readers
-checked the original PDF, so the primer units are not merely an extraction artifact.
-
-The public page displays these source locations and values as an apparent unit issue.
-The model retains the published oligos and operation order without assigning a corrected
-primer concentration. The intended concentration remains unresolved.
+The initial Online Methods give **100 mM** per semi-suppressive primer and
+**200 mM** per adapter-replacement primer. The publisher corrected the units on
+6 October 2010. The corrected Online Methods give **100 nM** and **200 nM**,
+respectively, in the corresponding pilot and production PCRs.
+[Publisher change history](https://www.nature.com/articles/nmeth.1470#change-history)
 
 ## Readout and remaining sources
 
@@ -105,6 +103,10 @@ One custom paired-end read enters at the cap/TSO-derived end, including the inli
 the other enters from the random-primer-defined downstream end. Genome Analyzer II is
 explicitly named. Paired-end alignment, rDNA alignment exclusion and collapsing identical
 mapping pairs are computational operations, not physical library purification.
+
+The Online Methods associate SRA008390 with the nanoCAGE tags. The HepG2
+CAGEscan section describes paired FASTQ and processed EdgeExpressDB alignments.
+The matching raw HepG2 CAGEscan run has yet to be verified.
 
 Reference 16 explains Genome Analyzer bridge amplification and paired-end
 sequencing on opposite strands. The CAGEscan Online Methods supply the

@@ -90,3 +90,7 @@ the wash before sonication. The actual partner sequences, fill-in
 occupancy and biotin attachment remain unresolved.
 
 The final size-selected library now has a separate Qubit concentration measurement. This measurement is independent of the earlier recovered-DNA measurement before streptavidin capture. The retained library continues to NovaSeq loading without passing through the final assay. [Published Methods, HiCoP](https://pmc.ncbi.nlm.nih.gov/articles/PMC7329539/)
+
+### Matched archive example
+
+The K562-HiCoP2 record identifies genomic DNA from the HiCoP preparation and specifies the NovaSeq 6000. The sample describes fastp filtering before contact analysis, and its deposited HIC files contain processed contact pairs. The record leaves index cycles, adapter identity and occupied junctions open. [GEO GSM4287674, SRA experiment SRX7644676](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4287674)

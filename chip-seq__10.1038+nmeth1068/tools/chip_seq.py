@@ -393,8 +393,11 @@ def protocol_graph():
     graph.sequence(retained_for_cluster, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1",), read_lengths={"Read 1": FINAL_READ_LENGTH},
+        read_uses={"Read 1": "include"},
         limitation="The representative connection uses the 10-cycle branch. The article does not "
-                   "assign the sequenced material to either of its two PCR runs."))
+                   "assign the sequenced material to either of its two PCR runs. GEO GSM385515 "
+                   "links the unstimulated HeLa S3 STAT1 library to SRA SRX003317 and describes "
+                   "iterative trimming during mapping. The protocol’s 27 cycles describe acquisition."))
     # Reviewed against Robertson et al. Supplementary Methods (ChIP DNA preparation).
     graph.declare_reviewed_scope((
         "cells", "formaldehyde", "crosslink", "sonication", "fragment",

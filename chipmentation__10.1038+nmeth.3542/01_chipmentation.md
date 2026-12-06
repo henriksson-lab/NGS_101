@@ -137,7 +137,11 @@ single-read entry in Supplementary Table 2. The table also lists a
 paired-end entry for the replicate. Actual index acquisition and native
 primer occupancy remain open. The matched ENA descriptor
 independently identifies the HiSeq 2000 and one forward application
-read starting at base 1. No reads were sampled.
+read starting at base 1. The published analysis trims reads with skewer
+before alignment. The archive prefix check found that the first 4,096
+deposited reads were all 50 bases. An exact search for the full 19-base
+Nextera mosaic-end motif in either orientation had zero hits in that subset.
+The sampled reads leave the native adapter junction unresolved.
 [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879?format=xml)
 · [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782725)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1080025)

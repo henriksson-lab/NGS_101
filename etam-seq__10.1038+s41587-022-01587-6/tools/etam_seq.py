@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 import illumina as il
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
 SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
 REPORTING_SUMMARY = (
     'https://media.springernature.com/original/springer-static/esm/'
@@ -156,7 +156,7 @@ def deamination_rounds(graph, bound_rna, sample, scope):
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
     graph = protocol_graph()
     preview = workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library'))
     return '\n'.join((
@@ -169,6 +169,7 @@ def render_page():
         info('Source: ' + SOURCE + '.'), preview,
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         sequencing_limitation(graph.sequencing['submitted_library']),
+        deposited_read_layouts(graph.sequencing['submitted_library']),
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -329,9 +330,7 @@ def graph_for_control(control):
     matched_sample = control == 'FTO-'
     paired_layout = ('Read 1', 'Read 2') if matched_sample else ()
     acquisition_source = (
-        'NCBI SRA SRX17085463 identifies paired NovaSeq 6000 acquisition for GSM6463599 '
-        '(SRR21070405 and SRR21070406). The deposited mates are 60 and 160 bases, '
-        'with zero reported length variation in each mate of both runs. '
+        'NCBI SRA SRX17085463 identifies paired NovaSeq 6000 acquisition for GSM6463599. '
         if matched_sample else
         'The published Reporting Summary identifies Illumina NovaSeq for this route. '
     )
@@ -347,10 +346,17 @@ def graph_for_control(control):
             (submitted,), changes_molecule=False, source=instrument_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), instrument_source)
     g.declare_reviewed_scope((beads.id, 'library_cleanup', library.id), finishing_source)
+    deposited_reads = tuple(
+        DepositedReadLayout(
+            run, (('Read 1', 60), ('Read 2', 160)),
+            'https://www.ncbi.nlm.nih.gov/sra/' + run,
+        )
+        for run in ('SRR21070405', 'SRR21070406')
+    ) if matched_sample else ()
     g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
-        read_uses={'Read 2': 'Trim adapters, extract the 6-base UMI, then map reads longer '
-                               'than 39 nt and deduplicate uniquely mapped reads.'},
+        deposited_reads=deposited_reads,
+        read_uses={'Read 2': 'extract_then_include'},
         limitation=acquisition_source + 'The published data processing assigns the UMI to '
                    'the first six Read 2 bases after adapter trimming. The longer-than-39-base '
                    'rule applies to Read 2 after barcode extraction, not to the programmed run. '

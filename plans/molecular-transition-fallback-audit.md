@@ -5022,3 +5022,13 @@ cases where reviewing that document could establish a selected oligo
 order, reagent assignment or local contact. Keep edition identity and
 study applicability explicit. Record the actual access failure or
 remaining assignment where the candidate original leaves it open.
+
+### Checkpoint 8720 match library evidence to selected archive records
+
+Follow a source-established molecule into a matched archived sample
+where a primer, terminal interval or acquisition setting remains open.
+Check the article and applicable delegated NGS methods before
+considering read analysis. Inspect sample, run, layout and trimming
+metadata first. Use a fixed read span only when the descriptor or
+source establishes its boundary, and record a concrete blocker for
+any proposed read check that cannot resolve the molecular question.

@@ -30,8 +30,8 @@ if have(check, methods, label="Original CAGEscan Methods"):
           sum(s.kind is StepKind.CLEANUP for s in graph.steps.values()), text.count("RNAClean XP") + text.count("AMPure XP"))
     check("first-strand remainder receives an unresolved rather than invented physical fate",
           graph.terminals["remainder1"].disposition, Disposition.UNRESOLVED)
-    notice = next(a for a in graph.annotations if a.title == "Apparent primer concentration unit issue in the source")
-    check("source concentration-unit issue remains displayed without a replacement molarity",
-          "100 mM" in text and "200 mM" in text and "100 mM" in notice.claims[0].claim and
-          "200 mM" in notice.claims[1].claim and "without assigning a corrected" in notice.model_choice)
+    notice = next(a for a in graph.annotations if a.title == "Publisher correction to CAGEscan primer concentrations")
+    check("display distinguishes initial and corrected primer concentrations",
+          all(value in notice.claims[0].claim for value in ("100 mM", "200 mM")) and
+          "100 nM" in notice.claims[1].claim and "200 nM" in notice.claims[1].claim, True)
 check.report()

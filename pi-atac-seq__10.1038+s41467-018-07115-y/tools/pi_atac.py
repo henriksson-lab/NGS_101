@@ -203,7 +203,8 @@ def protocol_graph():
      read_lengths={"Read 1":75,"Read 2":75},
      read_uses={"Read 1":"include","Read 2":"include"},
      limitation="The single-cell Pi-ATAC Methods report a HiSeq 4000 paired-end 75-base run. "
-                "Index acquisition roles, index cycle counts and well-to-primer assignments remain unassigned."))
+                "GSE112200 GSM3060621 (SRX3831241) also used HiSeq 4000, but its experiment is the separately prepared fixed K562 MI-ATAC route. "
+                "Index acquisition roles, index cycle counts and well-to-primer assignments remain unassigned for the selected Pi-ATAC pool."))
  graph.declare_reviewed_scope((
      "cells","antibodies","antibody_stain","transposome","tn5","tagment",
      "index_sort","sort","proteinase_k","reverse_crosslinks","gap_fill_polymerase",

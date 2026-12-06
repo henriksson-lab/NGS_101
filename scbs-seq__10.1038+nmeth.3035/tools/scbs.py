@@ -272,7 +272,9 @@ def protocol_graph() -> ProtocolGraph:
         library=final_library(), primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 100, "Read 2": 100},
-        limitation="The iPCRTag index has eight bases. The exact index cycle count is unassigned.",
+        limitation="The iPCRTag index has eight bases. The exact index cycle count is unassigned. "
+                   "GSE56879 single-oocyte sample GSM1370522 (SRX520354) documents downstream clipping of the first nine bases of both mates before single-end alignment. "
+                   "The 100-base acquired read lengths describe the instrument reads.",
         read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"}))
     graph.declare_reviewed_scope((

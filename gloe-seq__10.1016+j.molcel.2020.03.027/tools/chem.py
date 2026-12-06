@@ -297,7 +297,11 @@ def protocol_graph():
  g.react('pool_libraries','Combine quantified libraries into the 4 nM sequencing pool',S.POOL,
          ((retained,R.TEMPLATE),(siblings,R.TEMPLATE),(concentration,R.CONDITION)),(library,),changes_molecule=False)
  g.declare_reviewed_scope((instrument.id,'measure_qubit',sizing.id,sizing_chip.id,'measure_final_sizing'),qc_source)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(library,SequencingPlan(
+     library=FINAL_LIBRARY, acquired_roles=("Read 1",),
+     read_uses={"Read 1": "After trimming and mapping, the 5′ end is assigned to the "
+                         "opposite genomic strand to report the captured DNA break."},
+     limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr',*final_workup,'allocate_qubit','other_libraries','pool_libraries','library'),g.authority)
  return g.require_publishable()
 

@@ -166,3 +166,7 @@ The End-It enzyme mix and Fast-Link ligase are distinct supplies added to
 the same repair-and-ligation reaction. The defining Methods allow the
 buffer from either kit and leave the selected buffer unassigned.
 [Fast-Link manufacturer guide](https://arb-ls.com/download/epi_protocol/search/pdf/MA086E-Fast-Link-Kits.pdf)
+
+### Matched archive example
+
+The low-input K562 record assigns the NextSeq 500 and describes paired-end alignment. The submitter states that the provided FASTQs were already demultiplexed by adapter barcode and trimmed. Their first reported base therefore cannot independently verify the original six-base inline barcode boundary or reconstruct the assay index. [GEO GSM1918629, SRA experiment SRX1383875](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1918629)

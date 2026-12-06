@@ -337,12 +337,12 @@ def protocol_graph():
                               "The analysis connects a cap-proximal alignment to a random-primed downstream "
                               "alignment. Properly paired mappings define that interval and identical mapped "
                               "pairs are collapsed. Transcript 3′ ends remain unresolved."))
-    graph.annotate(SourceDiscrepancy("semi_pcr", "Apparent primer concentration unit issue in the source",
-                    (SourceClaim("Online Methods printed p.17, CAGEscan cDNA amplification", "100 mM semi-suppressive primers"),
-                     SourceClaim("Online Methods printed p.17, adapter-PCR pilot", "200 mM final PCR primers; nearby dNTPs are printed as 200 µM")),
-                    "Keep the source-specific operations and oligos without assigning a corrected primer concentration.",
-                    "Both source text and the original PDF visibly print mM for primers, distinct from µM for dNTPs.",
-                    "The intended primer concentrations are not resolved by this model."))
+    graph.annotate(SourceDiscrepancy("semi_pcr", "Publisher correction to CAGEscan primer concentrations",
+                    (SourceClaim("Initial Online Methods, CAGEscan cDNA amplification and sequencing", "100 mM per semi-suppressive primer and 200 mM per adapter-replacement primer"),
+                     SourceClaim("Corrected Online Methods, publisher change history dated 6 October 2010", "100 nM per semi-suppressive primer and 200 nM per adapter-replacement primer")),
+                    "Use the corrected concentrations for the respective pilot and production PCRs.",
+                    "The publisher corrected the concentration units to nanomolar in both methods sections.",
+                    "The correction addresses the primer concentration units."))
     graph.annotate(Highlight("semi_pcr", "Preferential amplification is not physical artifact removal",
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",

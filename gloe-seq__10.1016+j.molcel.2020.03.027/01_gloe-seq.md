@@ -86,3 +86,7 @@ overhang alongside the 3791 T-overhang adapter. The genomic bases and the
 length shown for that region are schematic.
 
 Methods S1 step 40 marks QC sample 3 on the second-strand eluate before end polishing and distal-adapter ligation. Section E also describes that sample as a check of distal-adapter ligation. The graph leaves its withdrawal point open. For QC sample 4, the published Key Resources Table and Methods S1 Materials list 5067-4646 for the named Agilent 2100 High Sensitivity DNA kit. Agilent Quick Start Guide G2938-90322 lists 5067-4626. The model uses the named assay and leaves the study kit number unassigned. Figure S1B shows a TapeStation High Sensitivity DNA ScreenTape profile. Section E specifies the Bioanalyzer for QC sample 4. The graph follows the Methods S1 instruction and identifies the figure trace separately.
+
+### Matched archive example
+
+The yeast GLOE-seq record describes the study's proximal and distal adapter workflow and identifies the NextSeq 500. The article's five single-end read lengths and two index plans are study-wide options. The selected GEO record does not assign one length or index plan to that sample. The break orientation is assigned from the mapped Read 1 end after processing. [GEO GSM3939121, SRA experiment SRX6436835](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3939121)

@@ -304,7 +304,10 @@ def protocol_graph():
             "describes approximately 40 cell libraries per lane, with actual membership "
             "and joint assignment of the S-phase and G1 examples open. Index cycles "
             "and native primer sites remain unassigned. Demultiplexing, read trimming "
-            "and G1 normalization are downstream computational steps."))
+            "and G1 normalization are downstream computational steps. The GSE138634 G1 sample "
+            "GSM4114723 (SRX6969063) supports the HiSeq 1500 instrument. Its processing "
+            "note about using only R1 when paired reads exist does not establish a paired "
+            "acquisition for the 80-base protocol example."))
     branch("s_phase",s,"S-phase cell")
     branch("g1",g1,"G1 control")
     g.declare_reviewed_scope(reviewed,AUTHORITY)

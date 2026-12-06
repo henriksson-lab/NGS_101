@@ -99,3 +99,7 @@ The conditional NEBNext synthesis views show the RNA–DNA hybrid and
 complementary DNA strand before end preparation. The guide supplies
 dUTP during second-strand synthesis. Random-primer occupancy and
 individual dU positions remain unassigned.
+
+### Matched archive example
+
+The differentiated human NPC fastGRO sample records the Illumina NextSeq 500 and adapter trimming in the processing pipeline. Its strand-specific BigWigs contain mapped signal. The sample's kit text does not assign an exact SKU or a read mask, so the record does not resolve the historical library-primer geometry. [GEO GSM4779273, SRA experiment SRX9116765](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4779273)
