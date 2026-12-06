@@ -195,8 +195,9 @@ def protocol_graph():
                 ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                  (enzyme, R.CATALYST), (dye, R.STRUCTURAL)), (product,),
                 geometry=PCRGeometry.unavailable(template.state,
-                    reason='The allocated RT mixture contains the first cDNA. A potential P6 site requires '
-                           'copying the L5 handle. The P3 site belongs to a later DNA copy.'), source=pcr_source)
+                    reason='Each PCR receives an allocated first-strand RT mixture. The conditional P6 site '
+                           'requires copying through the retained L5 handle. The P3 reference uses the '
+                           'daughter and does not establish a second initial contact.'), source=pcr_source)
         products.append(product)
     cleanup_source = ('Published Supplementary Data 1, PCR subsection; '
                       'NucleoSpin Gel and PCR Clean-up Rev. 04, pp. 17–18')

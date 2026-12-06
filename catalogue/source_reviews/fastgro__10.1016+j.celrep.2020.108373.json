@@ -246,6 +246,18 @@
         "Actual precipitation solvent and phase-separation settings; exact historical NEB kit library construction and run geometry. No public sequence reads sampled."
       ],
       "verification": "19 checks, public build and rendered discrepancy, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "checkpoint-9420",
+      "reviewer": "checkpoint-9420-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "PCR reagent stock continuity and retained precursor",
+      "locations": "Published fastGRO Key Resources Table lines 590–594; NEB Multiplex Oligos Index Primer Sets 1–2 kit contents",
+      "findings": "Represented the listed Universal and selected index primer as separate stock roles on the retained USER-treated precursor. The oligo inventory no longer appears as one prepared combination.",
+      "deferred": [
+        "Study-specific index member, occupied sites and historical recipe revision remain open."
+      ]
     }
   ],
   "linked_information": {

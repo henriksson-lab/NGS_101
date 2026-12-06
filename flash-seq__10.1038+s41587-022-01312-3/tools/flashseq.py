@@ -107,8 +107,26 @@ def protocol_graph():
     rna = graph.input("rna", "Single-cell poly(A) RNA", MaterialKind.MOLECULAR,
         state=Construct([Segment("transcript", "X" * 32, placeholder=True),
                          Segment("polyA", "A" * DT_LENGTH)]), primary=True)
-    dt = graph.input("dt", "Biotinylated FS dT30VN", MaterialKind.OLIGO, state=rt_primer())
-    rt = graph.input("rt", "SuperScript IV reverse transcriptase", MaterialKind.CATALYST)
+    lysis_source = "Hahaut et al., published Methods, Lysis buffer preparation for FS and FS-LA"
+    lysis = graph.input("lysis_primers", "Preloaded Flash-seq lysis mix",
+                        MaterialKind.MOLECULAR, source=lysis_source)
+    dt = graph.product("dt", "Biotinylated FS dT30VN from the lysis mix",
+                       MaterialKind.OLIGO, state=rt_primer(), source=lysis_source)
+    switch = graph.product("tso", "Biotinylated FS TSO ending in rGrGrG from the lysis mix",
+                           MaterialKind.OLIGO, state=tso(), source=lysis_source)
+    graph.react("identify_lysis_primers", "Identify preloaded oligos in the lysis well",
+                StepKind.GENERIC, ((lysis, InputRole.TEMPLATE),), (dt, switch),
+                changes_molecule=False, source=lysis_source)
+
+    mix_source = "Hahaut et al., published Methods, RT-PCR reaction for FS and FS-LA"
+    mix = graph.input("rt_pcr_mix", "Combined RT-PCR mix added once",
+                      MaterialKind.MOLECULAR, source=mix_source)
+    rt = graph.product("rt", "SuperScript IV from the combined mix", MaterialKind.CATALYST)
+    kapa = graph.product("kapa", "KAPA HiFi HotStart from the combined mix", MaterialKind.CATALYST)
+    graph.react("identify_rt_pcr_components", "Identify the RT and PCR contributions of the same stock",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (rt, kapa),
+                changes_molecule=False, source=mix_source)
+
     founder_parts = [*dt.state.segments,
                      Segment("Copied transcript", "[copied span]", placeholder=True)]
     founder = Scene()
@@ -117,9 +135,17 @@ def protocol_graph():
     founder.note("first cDNA", "The terminal cytidine addition remains unresolved.")
     first = graph.product("first", "First-strand cDNA; terminal cytidine addition not resolved base by base",
                           MaterialKind.MOLECULAR, state=founder)
-    graph.react("reverse_transcription", "Reverse-transcribe in the combined RT-PCR mix", StepKind.REVERSE_TRANSCRIPTION,
-                ((rna, InputRole.TEMPLATE), (dt, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
-    switch = graph.input("tso", "Biotinylated FS TSO ending in rGrGrG", MaterialKind.OLIGO, state=tso())
+    retained_dt = graph.product("dt_after_rt", "Co-present FS dT30VN after RT",
+                                dt.kind, state=dt.state)
+    retained_tso = graph.product("tso_after_rt", "Co-present FS TSO after RT",
+                                 switch.kind, state=switch.state)
+    retained_rt = graph.product("rt_after_rt", "Co-present reverse transcriptase", rt.kind)
+    retained_kapa = graph.product("kapa_after_rt", "Co-present KAPA HiFi", kapa.kind)
+    graph.react("reverse_transcription", "Reverse-transcribe in the combined RT-PCR mix",
+                StepKind.REVERSE_TRANSCRIPTION, ((rna, InputRole.TEMPLATE), (dt, InputRole.STRUCTURAL),
+                 (switch, InputRole.STRUCTURAL), (rt, InputRole.CATALYST),
+                 (kapa, InputRole.CATALYST)),
+                (first, retained_dt, retained_tso, retained_rt, retained_kapa), source=mix_source)
     first_strand = Scene()
     first_strand.strand(
         "switched cDNA", [*first.state.strands["first cDNA"].segs,
@@ -128,9 +154,17 @@ def protocol_graph():
     )
     switched = graph.product("switched", "Template-switched cDNA; terminal pairing geometry unassigned",
                              MaterialKind.MOLECULAR, state=first_strand)
+    pcr_tso = graph.product("tso_in_pcr", "FS TSO co-present at preamplification",
+                            retained_tso.kind, state=retained_tso.state)
+    pcr_dt = graph.product("dt_in_pcr", "FS dT30VN co-present at preamplification",
+                           retained_dt.kind, state=retained_dt.state)
+    pcr_kapa = graph.product("kapa_in_pcr", "KAPA HiFi co-present at preamplification",
+                             retained_kapa.kind)
     graph.react("template_switch", "Template-switch with the FS RNA-G tail", StepKind.TEMPLATE_SWITCHING,
-                ((first, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (switched,))
-    kapa = graph.input("kapa", "KAPA HiFi HotStart in the same RT-PCR mix", MaterialKind.CATALYST)
+                ((first, InputRole.TEMPLATE), (retained_tso, InputRole.STRUCTURAL),
+                 (retained_rt, InputRole.CATALYST), (retained_dt, InputRole.STRUCTURAL),
+                 (retained_kapa, InputRole.CATALYST)),
+                (switched, pcr_tso, pcr_dt, pcr_kapa), source=mix_source)
     preamp = amplified_cdna()
     amplified = graph.product("amplified", "Semi-suppressive amplified FS cDNA", MaterialKind.MOLECULAR, state=preamp)
     geometry = PCRGeometry.exact(preamp,
@@ -138,8 +172,8 @@ def protocol_graph():
         PCRPrimer("FS dT30VN", RT_SEQUENCE, anneal_nt=len(RT_SEQUENCE)),
         statement="Source Fig.1 uses FS TSO and FS-dT for amplification and crosses out ISPCR. Sites are checked on a primer-derived product reference; this does not prove RNA-primer extension or the complete first-cycle mechanism.")
     graph.react("preamp", "Semi-suppressive PCR in the same vessel; no separate ISPCR addition", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL),
-                 (dt, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,),
+                ((switched, InputRole.TEMPLATE), (pcr_tso, InputRole.STRUCTURAL),
+                 (pcr_dt, InputRole.STRUCTURAL), (pcr_kapa, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     switched.state, reason="The actual first strand precedes creation of both duplex "
                     "contacts. The copied switch extent and earliest primer placements remain unresolved."))
@@ -241,6 +275,8 @@ def protocol_graph():
     graph.discard(final_waste, "Removed during the source pooled-library bead cleanup.")
     graph.sequence(pooled, SequencingPlan(library=final, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
+    graph.declare_reviewed_scope((lysis.id,), lysis_source)
+    graph.declare_reviewed_scope((mix.id,), mix_source)
     graph.declare_reviewed_scope(tuple(graph.steps) + ("rna", "dt", "rt", "tso", "kapa", "beads", "transposome", "tn5", "nt", "npm", "s502", "n714", "pooled_library", "other_indexed_aliquots"), SOURCE)
     graph.annotate(Highlight("preamp", "FLASH-seq removes the separate ISPCR reagent", "Original Supplementary Fig.1 visibly crosses out ISPCR and labels the amplifying oligos TSO and FS-dT. The article and detailed standard recipe list the same two oligos in one combined SSIV/KAPA reaction."))
     graph.annotate(SourceDiscrepancy(

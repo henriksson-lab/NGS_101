@@ -170,7 +170,9 @@ def _olink_graph(source: str) -> ProtocolGraph:
              (carried_pol, InputRole.CATALYST)),
             (preamp, residual), geometry=PCRGeometry.unavailable(
                 reporter.state, reason="The original specifies the common forward and reverse regions. "
-                                       "The patent P5 fragment is not the complete PCR1 primer footprint."))
+                                       "The first template is the retained proximity-extension reporter amid background probes. "
+                                       "The patent P5 fragment does not establish a complete PCR1 footprint."),
+            source=source)
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                              "Later recovery of this probe population is unassigned."))
 
@@ -197,9 +199,10 @@ def _olink_graph(source: str) -> ProtocolGraph:
             ((pooled, InputRole.TEMPLATE), (pcr2_f, InputRole.STRUCTURAL),
              (pcr2_r, InputRole.STRUCTURAL), (pcr2_enzyme, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.unavailable(
-                pooled.state, reason="PCR2 reuses the forward primer and adds the index and P7 "
-                                     "from its reverse primer. Exact annealing boundaries and full "
-                                     "primer bodies remain unassigned."))
+                pooled.state, reason="The pooled PCR1 reporters are the input. PCR2 uses the same forward "
+                                     "primer species and a separate index/P7 reverse primer. "
+                                     "Exact annealing boundaries and full primer bodies remain open."),
+            source=source)
     panel_rule = g.input("panel_pooling", "pool all PCR2 samples of one panel (epMotion)",
                          MaterialKind.CONDITION)
     panel_pool = g.product("panel_pool", "unpurified panel library pool",

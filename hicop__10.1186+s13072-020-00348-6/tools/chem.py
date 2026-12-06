@@ -189,7 +189,10 @@ def protocol_graph():
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
- b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,state=finishing_scene('amplified'),geometry=PCRGeometry.unavailable(b.x.state,reason='HiCoP specifies Illumina primers and 13–19 cycles but leaves the adapter and primer identities unresolved. Rao step 60 names a separate ancestral Illumina protocol, with its own PCR conditions.'))
+ b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,state=finishing_scene('amplified'),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
+                       'The selected Illumina primer and adaptor bodies remain unresolved. '
+                       'Rao step 60 is a distinct preparation rather than an assignment of these sites.'),
+      source='Published HiCoP Methods, HiCoP procedure line 143')
  size = g.input('size_beads', '0.55–0.75× VAHTS DNA Clean beads', K.SELECTION)
  selected = g.product('size_select_kept', 'Recovered size-selected PCR library', K.MOLECULAR,state=b.x.state)
  excluded = g.product('size_select_excluded', 'Material outside the recovered size fraction', K.WASTE)

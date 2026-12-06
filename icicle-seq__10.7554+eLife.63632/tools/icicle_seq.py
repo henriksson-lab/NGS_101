@@ -296,6 +296,21 @@ def protocol_graph():
                 MaterialKind.CATALYST, source=guide)
   instrument = g.input(prefix + "_kapa_instrument", "Bio-Rad CFX96 Touch",
                        MaterialKind.CONDITION, source=qc_source)
+  standard_p5 = g.product(prefix + "_kapa_standard_p5", "P5 primer for independent standard wells",
+                           MaterialKind.OLIGO, state=p5.state, source=guide)
+  sample_p5 = g.product(prefix + "_kapa_sample_p5", "P5 primer for library sample wells",
+                         MaterialKind.OLIGO, state=p5.state, source=guide)
+  standard_p7 = g.product(prefix + "_kapa_standard_p7", "P7 primer for independent standard wells",
+                           MaterialKind.OLIGO, state=p7.state, source=guide)
+  sample_p7 = g.product(prefix + "_kapa_sample_p7", "P7 primer for library sample wells",
+                         MaterialKind.OLIGO, state=p7.state, source=guide)
+  for primer, standard_primer, sample_primer in (
+          (p5, standard_p5, sample_p5), (p7, standard_p7, sample_p7)):
+   allocation = primer.id + "_well_allocation"
+   g.react(allocation, "Allocate the same premix primer species to separate PCR wells",
+           StepKind.SPLIT, ((primer, InputRole.TEMPLATE),),
+           (standard_primer, sample_primer), changes_molecule=False, source=guide)
+   g.declare_reviewed_scope((allocation,), guide)
   standard = g.input(prefix + "_kapa_standards", "Kit DNA standard dilution series in separate wells",
                      MaterialKind.MOLECULAR,
                      state=molecule("Kit standard DNA", (role("Standard template sequence unassigned"),)),
@@ -307,7 +322,8 @@ def protocol_graph():
                                 "Spent kit standard wells", MaterialKind.QC)
   standard_run = prefix + "_kapa_standard_run"
   g.react(standard_run, "Amplify the independent standard wells and measure the reference curve", StepKind.PCR,
-          ((standard, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+          ((standard, InputRole.TEMPLATE), (standard_p5, InputRole.STRUCTURAL),
+           (standard_p7, InputRole.STRUCTURAL),
            (mix, InputRole.CATALYST), (instrument, InputRole.CONDITION)),
           (standard_curve, standard_products), source=guide,
           geometry=PCRGeometry.unavailable(
@@ -316,8 +332,8 @@ def protocol_graph():
   g.mark_terminal(Terminal(standard_products.id, Disposition.QC, "Independent of the library samples."))
   assay = prefix + "_kapa_sample_pcr"
   g.react(assay, "Amplify the separate library sample for quantification", StepKind.PCR,
-          ((concentration_sample, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-           (p7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST), (instrument, InputRole.CONDITION)),
+          ((concentration_sample, InputRole.TEMPLATE), (sample_p5, InputRole.STRUCTURAL),
+           (sample_p7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST), (instrument, InputRole.CONDITION)),
           (amplified,),
           geometry=PCRGeometry.exact(
               concentration_sample.state, PCRPrimer("KAPA P5", p5_seq, len(p5_seq)),

@@ -149,14 +149,23 @@ def protocol_graph():
                             MaterialKind.OLIGO)
     graph.react("pcr_components", "Identify primer components from the same TruSeq mix",
                 StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (forward, reverse), changes_molecule=False)
-    polymerase = graph.input("pcr_enzyme", "KAPA master mix", MaterialKind.CATALYST)
+    master_mix = graph.input("pcr_master_mix", "KAPA PCR master mix", MaterialKind.MOLECULAR,
+                             source=SOURCE)
+    polymerase = graph.product("pcr_enzyme", "Polymerase contribution of the KAPA mix",
+                               MaterialKind.CATALYST)
+    remaining_mix = graph.product("pcr_master_mix_remainder", "Other contributions of the same KAPA mix",
+                                  MaterialKind.MOLECULAR)
+    graph.react("pcr_master_mix_components", "Identify contributions of one KAPA mix",
+                StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (polymerase, remaining_mix),
+                source=SOURCE, changes_molecule=False)
+    graph.declare_reviewed_scope(("pcr_master_mix", "pcr_master_mix_components"), SOURCE)
     salt = graph.input("pcr_salt", "60 mM tetramethylammonium chloride", MaterialKind.CONDITION)
     amplified = graph.product("amplified", "Amplified sequencing library family", MaterialKind.MOLECULAR,
                               state=adapted_dna, inferred=True)
     graph.react("pcr", "Amplify the selected sequencing library for nine cycles", StepKind.PCR,
                 ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                 (salt, InputRole.CONDITION)), (amplified,),
+                 (remaining_mix, InputRole.STRUCTURAL), (salt, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(pcr_input.state,
                     reason="The source specifies the TruSeq primer mix. Exact primer orders and native contacts remain open."))
     amplified_clean = cleanup(graph, "post_pcr", amplified)

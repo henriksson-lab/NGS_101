@@ -165,8 +165,9 @@ def protocol_graph():
         S.PCR, pcr_supplies,
         geometry=PCRGeometry.unavailable(
             begun.state,
-            reason='The printed N501 and N701 exemplars establish primer roles. Native fragment '
-                   'ends, occupied primer registers and the actual sample index choice remain open.',
+            reason='The reaction cycles the same bead-bound preparation after the opening hold. '
+                   'N501 and N701 establish primer roles on a conditional reference, while native '
+                   'fragment ends, initial occupancy and sample index choice remain open.',
         ),
         product='On-bead PCR preparation with amplified DNA and remaining reaction components',
     )

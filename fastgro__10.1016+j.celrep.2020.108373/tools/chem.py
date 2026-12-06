@@ -220,11 +220,20 @@ def protocol_graph():
          product='Adapter-bearing cDNA after USER treatment with local ligation junctions retained',
          state=opened_view, source=finish_source)
     b.clean('kit_ligation_cleanup', 'INFERRED — recover the USER-treated PCR precursor')
-    index_stock = g.input('kit_index_stock', 'Selected indexing primer mixture from the listed oligo families', K.MOLECULAR)
-    forward = g.product('kit_forward_primer', 'Forward indexing primer contribution', K.OLIGO)
-    reverse = g.product('kit_reverse_primer', 'Reverse indexing primer contribution', K.OLIGO)
-    g.react('kit_primer_components', 'Identify the two indexing primer roles in the selected mixture',
-            S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    primer_source = (
+        'Published fastGRO Key Resources Table lists E7335S and E7500S. '
+        'NEB Multiplex Oligos Index Primer Sets 1–2 list the Universal PCR Primer '
+        'and separate index-primer stocks.'
+    )
+    index_stock = g.input('kit_index_stock', 'Primer inventory for the listed single-index sets',
+                          K.MOLECULAR, source=primer_source)
+    forward = g.product('kit_forward_primer', 'Universal PCR primer stock role',
+                        K.OLIGO, source=primer_source)
+    reverse = g.product('kit_reverse_primer', 'Selected index primer stock role; member unassigned',
+                        K.OLIGO, source=primer_source)
+    g.react('kit_primer_components', 'Identify separately supplied universal and index primer roles',
+            S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+            source=primer_source)
     indexed_duplex = Scene.duplex(
         [Segment('Indexed amplification product with unassembled ends and insert',
                  'XXXXXXXX', placeholder=True)],

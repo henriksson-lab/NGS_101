@@ -312,7 +312,7 @@ def protocol_graph():
     b.op('tso', 'Template-switch the recovered bead-bound cDNA', S.TEMPLATE_SWITCHING, tso,
          product='Selected switched cDNA still on the same beads', state=switched)
     b.clean('tso_wash','400ulTris/Tweenthenwater')
-    b.op('prepare_cdna_pcr','220ulbeadPCRstock110ul2xKAPAHiFiHotStart/8.8ul10uMprimer1and2/92.4ulwater',S.GENERIC,pcrmix(b,'cdna_pcr_mix','ONEactualsource220ulKAPApreparedPCRstock;8.8uleachprimerinterpretationunassembled'))
+    b.op('prepare_cdna_pcr','220ulbeadPCRstock110ul2xKAPAHiFiHotStart/8.8ul10uMprimer1and2/92.4ulwater',S.GENERIC,pcrmix(b,'cdna_pcr_mix','ONEactualsource220ulKAPApreparedPCRstock;8.8uleachprimerinterpretationunassembled'), state=b.x.state)
     b.split('cdna_50ul','Source50ulbeadPCRmixturepertube, selectedone','Actual50ulPCRinput','ActualotherbeadPCRallocations/stock, number/poolingscheduleunassembled')
     initial_pcr_source = 'Associated STAR Methods, RNA library generation, PMC13509204 line 284'
     selected = b.x
@@ -322,14 +322,15 @@ def protocol_graph():
         ('enzyme', K.CATALYST, R.CATALYST, 'KAPA polymerase in the selected aliquot'),
         ('dntps', K.MOLECULAR, R.STRUCTURAL, 'dNTPs in the selected aliquot'),
         ('template', K.MOLECULAR, R.TEMPLATE, 'Bead-bound cDNA in the selected aliquot'),
-    ])
+    ], states={'template': selected.state})
     initial_template = initial_ports[-1][0]
     b.x = initial_template
     b.op('cdna_pcr5', 'Amplify the selected cDNA aliquot for five cycles',
          S.PCR, (*initial_ports[:-1], b.cond('cdna_pcr5_program', 'Published five-cycle program')),
          geometry=PCRGeometry.unavailable(
-             unknown_scene(), reason='The study identifies the two supplied primers by role. '
-                                     'Their orders and occupied contacts remain unresolved.'),
+             initial_template.state, reason='The selected aliquot still contains the bead-bound switched cDNA. '
+                                             'The two supplied primers are identified by role, while their '
+                                             'orders and occupied contacts remain unresolved.'),
          product='Amplified cDNA and reaction remnants before the beads are removed')
     g.declare_reviewed_scope(('cdna_pcr5_inventory_components', 'cdna_pcr5_program', 'cdna_pcr5'),
                              initial_pcr_source)

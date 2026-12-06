@@ -177,9 +177,9 @@ def _endpoint(g, prefix, template, final, primers, reviewed, *, forward_state, r
         reviewed.extend((copy_step, first_copy.id))
         template = first_copy
         geometry = PCRGeometry.unavailable(
-            template.state, reason="Published Methods names P5 and RPI-x for this selected "
-                                   "TSA tag library. The printed SI-PCR sequence is in the separate "
-                                   "DOGMA-seq preparation. The selected P5 primer and its contact remain open.")
+            template.state, reason="This selected daughter was copied from the retained TSA tag by RPI-x. "
+                                   "The companion P5 order and contact are unassigned for ASAP-seq TSA. "
+                                   "The printed SI-PCR order is from the separate DOGMA-seq section.")
     indexed = g.product(prefix + "_indexed", "Indexed " + prefix + " library preparation",
                         MaterialKind.LIBRARY, state=final)
     g.react(prefix + "_pcr", "Index and amplify the " + prefix + " library", StepKind.PCR,

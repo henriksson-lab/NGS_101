@@ -5320,3 +5320,10 @@ Trace each source-ordered primer against the retained substrate. Prefer
 a verified local site when the other end or extent of copying remains
 open. For historical kit references, keep precursor geometry and the
 conditional comparison distinct and record the exact evidence gap.
+
+### Checkpoint 9420 verify contacts on the selected molecular population
+
+Confirm which retained strands and reagent contributions enter each
+PCR. Check sequence footprints against that particular population.
+Keep primer-binding evidence distinct from amplification and preserve
+open companion populations where the source leaves their fate open.

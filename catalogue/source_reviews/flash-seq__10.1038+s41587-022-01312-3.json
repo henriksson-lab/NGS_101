@@ -359,6 +359,18 @@
       ],
       "verification": "5 checks, 4 source oligos, build and pairing",
       "oligo_scraper": "116 hits across 16 cached files"
+    },
+    {
+      "round": "checkpoint-9420",
+      "reviewer": "checkpoint-9420-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "PCR reagent stock continuity and retained precursor",
+      "locations": "Published Hahaut et al. Methods lines 131–143, FS/FS-LA lysis buffer and RT-PCR mix",
+      "findings": "Traced the preloaded primer supplies and the single added RT-PCR stock through reverse transcription, template switching and preamplification. Kept the retained first strand distinct from the conditional amplified duplex.",
+      "deferred": [
+        "Native earliest primer placement and exact switch extent remain unresolved; the alternate TSO addition timing is outside the selected route."
+      ]
     }
   ],
   "checkpoint_5120_scope": "Made upstream assay evidence and production aliquot dependencies explicit on the standard RNA workflow.",

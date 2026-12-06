@@ -175,9 +175,14 @@ def protocol_graph():
      'The study identifies E7330S as the adapter source and describes its PCR Primer Cocktail and PCR Master Mix '
      'without naming their formulations. The study reaction carries the two roles in its one cocktail.',
  ))
- pol=g.input('pcr_mix','PCR MasterMix;11–22cycles94/62/70°C',MaterialKind.CATALYST)
+ mix=g.input('pcr_master_stock','Study PCR Master Mix',MaterialKind.MOLECULAR,source=pcr_source)
+ pol=g.product('pcr_mix','Polymerase contribution of the study PCR Master Mix',MaterialKind.CATALYST)
+ remaining_mix=g.product('pcr_master_stock_remainder','Other contributions of the same PCR Master Mix',MaterialKind.MOLECULAR)
+ g.react('inventory_pcr_master','Identify contributions of the PCR Master Mix',StepKind.GENERIC,
+         ((mix,InputRole.TEMPLATE),),(pol,remaining_mix),changes_molecule=False,source=pcr_source)
+ g.declare_reviewed_scope((mix.id,'inventory_pcr_master'),pcr_source)
  amp=g.product('amplified','amplified historical kit endpoint',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))
+ g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(remaining_mix,InputRole.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))
  g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 forward primer contact',
                       'The comparator primer pairs if reverse transcription copied the 5′ adapter. '
                       'The 2018 same-catalogue protocol names the SR and Index primers separately. '

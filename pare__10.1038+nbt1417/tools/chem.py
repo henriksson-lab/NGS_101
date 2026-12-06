@@ -243,8 +243,9 @@ def protocol_graph():
             ((cdna, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
              (phusion, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(cdna.state,
-                reason='The printed orders identify the primer families. The route from the '
-                       'first single-strand template to all subsequent PCR products remains open.'))
+                reason='The retained RT-derived single-stranded cDNA is the starting substrate. '
+                       'The regional paired tag interval is a PCR product before MmeI, '
+                       'and does not establish the starting primer sites.'), source=SOURCE)
     x = clean(g, 'pre_mme_i_gel', amplified, 'Gel-purify the short PCR products', state=amplified.state)
     x=op(g,'mme_i',x,'INFERRED representative — MmeI generates a staggered tag end',S.DIGESTION,reagent='Source MmeI; source Figure 1 plus native MmeI N20/N18 cut model',product='SourceMmeIreactioncontainsboth5tag-bearingDNAanddistalpolyA-endDNAproducts plusuncutDNA/othercompanions; nophysicaldistalfragmentremovalasserted',
          state=_digested_population())

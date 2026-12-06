@@ -371,7 +371,9 @@ def protocol_graph():
                 ((selected,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    selected.state,reason="Original kit revision and primer sites remain unresolved."))
+                    selected.state, reason="The representative PCR input is the adapter-bearing material after "
+                                           "kit-family depletion. The study names the Ovation Human Blood kit but "
+                                           "does not assign its revision, primer orders or founding contacts."))
     assay = graph.product('library_quantification_aliquot', 'Library material for comparative quantification',
                           MaterialKind.QC, state=amplified.state, inferred=True)
     stock = graph.product('retained_library_stock', 'Library retained for HiSeq 1500',

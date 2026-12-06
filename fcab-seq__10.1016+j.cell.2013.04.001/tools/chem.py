@@ -157,10 +157,10 @@ def protocol_graph():
                 S.PCR, ((current, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                         (polymerase, R.CATALYST)), (amplicons,),
                 geometry=PCRGeometry.unavailable(
-                    current.state, reason='The incoming protected or control material is the bisulfite-treated '
-                                          'DNA preparation. Figure 6B–C concerns the downstream endogenous-locus '
-                                          'amplicons. It does not assign primer landing or first-copy intervals '
-                                          'on either retained DNA class. Supplement 01 remains open.'))
+                    current.state, reason='This PCR takes the branch-specific bisulfite preparation. Fig. 6B–C '
+                                          'identifies the resulting endogenous amplicons but leaves the primer '
+                                          'registers and first-copy intervals unresolved. The extended procedures '
+                                          'in Supplement 01 remain open.'))
         kit=g.input('library_'+branch+'_supplies','Extended Experimental Procedures library continuation remains unreviewed',K.CONDITION)
         lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=amplicons.state)
         g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,

@@ -87,8 +87,8 @@ def graph_for_route(route='core'):
         condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',kind,state=x.state)
         waste=g.product(key+'_reject','Physically removed workup fractions;exact composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(y,waste));g.discard(waste,'Actual source physical separation;no perfect recovery or chemical-class purity predicted.');return y
-    def pcr(key,x,f,r,poly,label):
-        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),geometry=PCRGeometry.unavailable(x.state or unknown('Recovered precursor of '+key),reason='Source reaction/primer roles known;full source primers,genomic strands and historical kit end geometry unassembled.'))
+    def pcr(key,x,f,r,poly,label,reason):
+        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),geometry=PCRGeometry.unavailable(x.state or unknown('Recovered precursor of '+key),reason=reason))
     cell=inp('cell',('SourcePGP1Cell3 CoREroute' if route=='core' else 'SourcePGP1Cell2 transposonroute')+';culture/harvest outside graph',K.BIOLOGICAL,primary=True)
     device=inp('device','Pre-coated PDMS device:sourceBSA/randomhexamer/dNTP coating,purge/dry,UV15min BEFOREcellloading;full hardwarepreparation outside graph',K.CONDITION)
     x=op('capture',cell,'Source-imaged cell capture in the prepared device',S.GENERIC,((device,R.CONDITION),),changes_molecule=False)
@@ -168,7 +168,8 @@ def graph_for_route(route='core'):
         f=inp('core_f','SourceforwardPCRprimer;historical exactpolymer unreviewed',K.OLIGO)
         r=inp('core_index','SourceNEBNext sequencing index primer;actualchambermember/width unassigned',K.OLIGO,state=index_inventory('Chamber sequencing index'))
         poly=inp('core_poly','SourceKAPASYBRmastermix;12cycles98/65/72')
-        x=pcr('core_pcr',x,f,r,poly,'Source12cycle indexed PCR')
+        x=pcr('core_pcr',x,f,r,poly,'Source12cycle indexed PCR',
+              'The selected CoRE precursor enters index PCR. Native primer ends and contacts remain open.')
     else:
         als2=inp('library_als','SourceSIlibraryALS400mMKOH/10mMDTT/1%Tween20,roomtemperature3minthenice',K.CONDITION)
         x=separate('mda_denature',x,'Denature source MDA amplicon aliquot for second-strand processing',((als2,R.CONDITION),))
@@ -196,10 +197,14 @@ def graph_for_route(route='core'):
         a=inp('adapter1','Source adapter1PCRprimer;historical source polymerunreviewed',K.OLIGO)
         b=inp('barcode_adapter','Sourcechamber barcodeadapterPCRprimer;member/widthunassigned',K.OLIGO,state=index_inventory('Chamber barcodeadapter index'))
         kapa=inp('tag_poly','SourceKAPASYBRfast mastermix')
-        x=pcr('tag_pcr1',x,a,b,kapa,'First source7cyclePCR adds adapter/index sequences')
+        x=pcr('tag_pcr1',x,a,b,kapa,'First source7cyclePCR adds adapter/index sequences',
+              'The actual substrate is tagged DNA after Klenow fill. Exact installed arms and first primer contacts remain open.')
         p1=inp('illumina1','SourceIlluminaprimer1;fullsourcepolymerunreviewed',K.OLIGO)
         p2=inp('illumina2','SourceIlluminaprimer2;fullsourcepolymerunreviewed',K.OLIGO)
-        x=pcr('tag_pcr2',x,p1,p2,kapa,'Second source7cyclePCR;no unprinted interveningcleanup added')
+        second_kapa=inp('tag_poly2','KAPA SYBR FAST master mix for the second PCR, same formulation as PCR1')
+        x=pcr('tag_pcr2',x,p1,p2,second_kapa,'Second source7cyclePCR;no unprinted interveningcleanup added',
+              'The first PCR product supplies the second template. Exact PCR1-derived arms and '
+              'the Illumina primer contacts remain open.')
         verification_source = 'Published SISSOR SI Appendix §I.4, post-PCR PAGE verification'
         verify_gel = inp('tag_verification_gel', 'PAGE for transposon-library verification',
                          K.CONDITION)
@@ -269,7 +274,7 @@ def graph_for_route(route='core'):
 # Source-dependent unresolved polymers stay behind historical_geometry.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
 CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_user_components loop_open loop_beads loop_bead_capture loop_elution_water loop_water_elution core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
-TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
+TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_poly2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
 def _route_page(route):

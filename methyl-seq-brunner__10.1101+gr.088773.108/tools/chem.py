@@ -71,7 +71,8 @@ def amplify(graph, template, key, label, kind):
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (result,),
                 geometry=PCRGeometry.unavailable(
-                    state, reason="Actual primer identities and contacts require Supplemental Protocol 1."))
+                    state, reason=template.label + " supplies this PCR. Primer identities and "
+                    "landing sites require original Supplemental Protocol 1."))
     return result
 
 
