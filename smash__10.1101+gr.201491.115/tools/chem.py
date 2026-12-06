@@ -142,7 +142,25 @@ def protocol_graph():
     primers=g.input('pcr_primers','ActualPCRprimer supplies aggregateinventory; exactbodies/speciescount/packaging/stocknumbersunassigned',K.MOLECULAR)
     f=g.product('pcr_forward','ActualfunctionalforwardPCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());r=g.product('pcr_reverse','ActualfunctionalreversePCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_parts','Exposefunctionalcomponents ofactualaggregatePCRprimerinventory; not claimedcopackagingoradditionalfreshdoses',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
     b.op('pcr','Sourceeight-cyclePCR',S.PCR,((pol,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='Sourceactual8PCRcycles; fullprimers/amplicons/occupiedsitesandthermocyclingunassembled. Functionalforward/reverseclasses doNOTassignspeciescounts/packagingorcanonicalsequence.'))
-    qc(b,'library_qc','ActualBioanalyzerquantificationanalyticalallocation; amountunassigned');b.op('normalize','Sourcedilutionto10nM',S.GENERIC)
+    qc_source = 'Published SMASH Methods, Sequencing, PMC4889966'
+    analytical = g.product('library_qc_analytical', 'Separate analytical library aliquot',
+                           K.QC, state=b.x.state)
+    retained = g.product('library_qc_stock', 'Production stock remaining after QC allocation',
+                         K.MOLECULAR, state=b.x.state)
+    g.react('library_qc', 'Allocate material for Bioanalyzer quantification', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (analytical, retained), changes_molecule=False, source=qc_source)
+    device = g.input('library_qc_device', 'Agilent Bioanalyzer', K.CONDITION, source=qc_source)
+    measured = g.product('library_measured_concentration', 'Bioanalyzer concentration estimate',
+                         K.CONDITION)
+    spent = g.product('library_qc_result', 'Analytical Bioanalyzer sample', K.QC)
+    g.react('library_qc_measure', 'Quantify the analytical library on the Bioanalyzer', S.GENERIC,
+            ((analytical, R.TEMPLATE), (device, R.CONDITION)), (spent, measured),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Separate analytical material.'))
+    b.x = retained
+    b.op('normalize', 'Dilute the production library to 10 nM', S.GENERIC,
+         ((measured, R.CONDITION),), product='Normalized indexed library stock', state=retained.state)
+    g.declare_reviewed_scope(('library_qc', device.id, 'library_qc_measure', 'normalize'), qc_source)
     b.split('sample_pool_select','Actualsampleallocationforindexedsequencingpool; amountunassigned','Selectedsampleshare','Untransferrednormalizedsamplestock')
     other = g.input('other_samples', 'Other normalized indexed library aliquots', K.MOLECULAR)
     pool = g.product('pool_product', 'Physical pool of sample-indexed libraries', K.MOLECULAR)
@@ -175,7 +193,7 @@ def selftest():
     c('Phusionenzymefromactualsamepremix',g.producer_of('phusion_enzyme').id,'phusion_parts')
     c('PCRusesselectedfractionnotwholepreparedstock',g.steps['pcr'].inputs[0].material,'pcr_select_selected')
     c('AnalysisQCexcludedfromproduction',
-      (g.terminals['library_qc_analytical'].disposition, g.materials['library_qc_analytical'].kind),
+      (g.terminals['library_qc_result'].disposition, g.materials['library_qc_result'].kind),
       (Disposition.QC,K.QC))
     c('Onlyloadingaliquotsequenced',g.steps['load'].inputs[0].material,'loading_selected')
     c('Wholeadapterunassembled',g.materials['adapter'].state.strands['source'].segs[0].placeholder,True)

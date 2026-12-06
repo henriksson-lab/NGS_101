@@ -288,8 +288,21 @@ def protocol_graph():
         npm=g.input(prefix+"_npm","NPM;72°C5min then "+("7" if prefix=="dna" else "12")+" cycles",MaterialKind.CATALYST)
         amplified=g.product(prefix+"_amplified","conditional source-primer-derived "+prefix+" endpoint",MaterialKind.MOLECULAR,state=final)
         g.react(prefix+"_index_pcr","INFERRED native assembly — index "+prefix+" branch",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual input is pre-index tagmented material. Gap filling and full native product assembly are not validated by the conditional final endpoint."))
-        library=cleanup(g,prefix+"_final",amplified,"0.7×AMPure;40µl elution",library=True)
-        g.sequence(library,SequencingPlan(library=final,primers=primers,read_lengths={"Read 1":150,"Read 2":150},limitation="Published PE150. Index acquisition/cycle counts unassigned; DNA read1 Tn5-start representation remains conditional against source12nt trim."))
+        cleaned = cleanup(g, prefix+"_final", amplified, "0.7×AMPure;40µl elution")
+        other_libraries = g.input(prefix+"_other_libraries",
+                                  "Other indexed libraries of the same modality",
+                                  MaterialKind.MOLECULAR)
+        pool = g.product(prefix+"_sequencing_pool", "Pooled "+prefix+" sequencing libraries",
+                         MaterialKind.LIBRARY, state=cleaned.state)
+        g.react(prefix+"_pool", "Pool indexed "+prefix+" libraries for sequencing",
+                StepKind.POOL, ((cleaned, InputRole.TEMPLATE),
+                                (other_libraries, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False)
+        g.sequence(pool, SequencingPlan(
+            library=final, primers=primers, read_lengths={"Read 1":150,"Read 2":150},
+            limitation="Published PE150 on Illumina HiSeq, NextSeq, or NovaSeq. Platform "
+                       "assignment and index acquisition/cycle counts are unassigned. DNA Read 1 "
+                       "Tn5-start representation remains conditional against the source 12 nt trim."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate unassigned","cDNA is tracked separately from chromatin; RNA-template persistence/degradation is not declared a physical discard."))
     g.declare_reviewed_scope(REVIEWED_TARGETS,scope)
     return g.require_publishable()
@@ -309,5 +322,5 @@ REVIEWED_TARGETS=(
  "barcode_1","ligate_1","barcode_2","well_lysis_condition","well_lysis","ligate_2","proteinase_k","release","streptavidin","separate",
  "tdt","tail_rna","tail_wash","wash_tail","rna_pre_f","rna_pre_r","q5","amplify_rna_pre","p5_adapter","p5_ligate",
  "dna_ligation_beads","dna_ligation_cleanup","dna_pre_f","dna_pre_r","amplify_dna_pre","dna_pre_beads","dna_pre_cleanup","rna_pre_beads","rna_pre_cleanup",
- "dna_tn5","dna_tn5_adapter","tagment_dna","dna_final_f","dna_final_r","dna_npm","dna_index_pcr","dna_final_beads","dna_final_cleanup","dna_final_clean",
- "rna_tn5","rna_tn5_adapter","tagment_rna","rna_final_f","rna_final_r","rna_npm","rna_index_pcr","rna_final_beads","rna_final_cleanup","rna_final_clean")
+ "dna_tn5","dna_tn5_adapter","tagment_dna","dna_final_f","dna_final_r","dna_npm","dna_index_pcr","dna_final_beads","dna_final_cleanup","dna_final_clean", "dna_other_libraries", "dna_pool", "dna_sequencing_pool",
+ "rna_tn5","rna_tn5_adapter","tagment_rna","rna_final_f","rna_final_r","rna_npm","rna_index_pcr","rna_final_beads","rna_final_cleanup","rna_final_clean", "rna_other_libraries", "rna_pool", "rna_sequencing_pool")

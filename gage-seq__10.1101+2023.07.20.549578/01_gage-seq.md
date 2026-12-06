@@ -5,7 +5,7 @@ Defining preprint: Zhou et al. (2023), [doi:10.1101/2023.07.20.549578](https://d
 - 🟢 Current authority is the published2024 paper, Supplementary Methods and Supplementary Table1; previous preprint readings are historical.
 - 🟢 RNA is reverse-transcribed with biotinylated poly(dT) or random-hexamer primers; genomic DNA undergoes in-situ contact ligation.
 - 🟢 DNA and cDNA receive two rounds of 96-well ligation barcodes using analyte-specific adapter sets. Streptavidin beads then separate cDNA from DNA.
-- 🟢 Both branches are preamplified, Nextera-tagmented, indexed and sequenced PE150.
+- 🟢 Both branches are preamplified, Nextera-tagmented and indexed. The indexed libraries are pooled by modality and sequenced PE150 on Illumina HiSeq, NextSeq, or NovaSeq. The Methods do not assign an instrument to each pool.
 - 🟢 The version-of-record workbook prints: every 96-well RNA and Hi-C adapter plate, strand-specific
   modifications, RNA splints and blockers, the post-TdT primers, Hi-C pre-amplification
   primers, and terminal index-primer sets.

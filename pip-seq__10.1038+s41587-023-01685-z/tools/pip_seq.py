@@ -352,7 +352,27 @@ def protocol_graph() -> ProtocolGraph:
     reference = tagged_pcr_reference()
     graph.annotate(DetailView(tagged.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",
                               reference.statement, state=reference.rows()))
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "PIP-seq protocol, published Methods, PMC10635830 JATS line 267"
+    other_libraries = graph.input("other_libraries", "Other independently indexed PIP-seq libraries",
+                                  MaterialKind.LIBRARY, source=acquisition_source)
+    pool = graph.product("library_pool", "Production sequencing library pool",
+                         MaterialKind.LIBRARY, state=library.state)
+    graph.react("pool_libraries", "Pool independently indexed libraries for sequencing",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=acquisition_source)
+    phix = graph.input("phix_control", "PhiX sequencing control library",
+                       MaterialKind.MOLECULAR, source=acquisition_source)
+    instrument = graph.input("nextseq_2000", "Illumina NextSeq 2000",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    mix = graph.product("loaded_pool", "Pooled PIP-seq libraries with independent PhiX control",
+                        MaterialKind.LIBRARY, state=pool.state)
+    graph.react("load_library_pool", "Present the library pool with PhiX for acquisition",
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN),
+                                   (instrument, InputRole.CONDITION)),
+                (mix,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((other_libraries.id, "pool_libraries", pool.id, phix.id,
+                                  instrument.id, "load_library_pool", mix.id), acquisition_source)
+    graph.sequence(mix, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"},

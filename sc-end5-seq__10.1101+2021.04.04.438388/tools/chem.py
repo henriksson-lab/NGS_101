@@ -32,6 +32,11 @@ RT_HANDLE = "AAGCAGTGGTATCAACGCAGAGTAC"
 REV_K_BEAD_HANDLE = "CTACACGACGCTCTTCCGATCT"
 REV_K_RT_END_PRIMER = "AAGCAGTGGTATCAACGCAGAG"
 DT_RT_PRIMER = RT_HANDLE + "T" * 30 + "VN"
+SOURCE_OLIGO_EXCEPTIONS = {
+    "dt_primer": "Moody v2 Methods, printed lines 349–350, give the whole oligo as "
+                 "AAGCAGTGGTATCAACGCAGAGTAC–T(30)–VN. The local selftest expands "
+                 "the contiguous source order before comparing. The general guard does not parse T(30).",
+}
 RANDOM_RT_PRIMER = RT_HANDLE + "N" * 6
 # Preprint Methods (v2 PDF text line ~1810): the 13-nt TS-oligo sequence aligned
 # against genomic sequence to remove strand invaders.  It is printed as read DNA,
@@ -225,15 +230,18 @@ def protocol_graph() -> ProtocolGraph:
                     (recovered, excluded), source=recovery_scope)
         graph.discard(excluded, "Excluded by the reference double-sided size selection")
         graph.declare_reviewed_scope((beads.id, prefix + "_post_index_cleanup"), recovery_scope)
-        qc = graph.product(prefix + "_library_qc",
-                           label + " analytical library material for Bioanalyzer and KAPA quantification",
-                           MaterialKind.QC)
+        qc_source = "Moody et al. v2 Methods, PDF expository lines 1449–1457"
+        size_sample = graph.product(prefix + "_library_qc", label + " analytical Bioanalyzer sample",
+                                     MaterialKind.QC, state=final)
+        quantity_sample = graph.product(prefix + "_library_quantitation",
+                                         label + " analytical KAPA sample", MaterialKind.QC, state=final)
         library = graph.product(prefix + "_library", label + " retained library for sequencing",
                                 MaterialKind.LIBRARY, state=final)
         graph.react(prefix + "_qc_allocation", "Allocate indexed library material for size QC and quantification",
-                    StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (qc, library),
-                    changes_molecule=False, source='Moody et al. v2 Methods, lines 356–359')
-        graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Bioanalyzer size and KAPA quantification.'))
+                    StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (size_sample, quantity_sample, library),
+                    changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Bioanalyzer size profiling; aliquot size unassigned."))
+        graph.mark_terminal(Terminal(quantity_sample.id, Disposition.QC, "KAPA library quantification; aliquot size unassigned."))
         graph.declare_reviewed_scope((prefix + "_fragmentation_mix", prefix + "_gex_end_prep"), guide_scope)
         graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 75, "Read 2": 75},

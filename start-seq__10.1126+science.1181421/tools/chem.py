@@ -242,7 +242,16 @@ def protocol_graph():
             library = recovered
         reviewed.append(library.id)
         read_use = 'RNA 5′ end' if prefix == 'five' else 'RNA 3′ end'
-        g.sequence(library, SequencingPlan(
+        instrument_source = f"Original GEO sample {source_sample}, instrument and sequencing strategy"
+        platform = g.input(prefix + '_genome_analyzer', 'Illumina Genome Analyzer II',
+                           MaterialKind.CONDITION, source=instrument_source)
+        loaded = g.product(prefix + '_loaded_library', 'Separate library presented for single-end acquisition',
+                           MaterialKind.LIBRARY, state=library.state)
+        g.react(prefix + '_load_library', 'Present this independently prepared library for sequencing',
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=instrument_source)
+        g.declare_reviewed_scope((platform.id, prefix + '_load_library', loaded.id), instrument_source)
+        g.sequence(loaded, SequencingPlan(
             library=final,
             acquired_roles=('Read 1',),
             read_uses={'Read 1': read_use},

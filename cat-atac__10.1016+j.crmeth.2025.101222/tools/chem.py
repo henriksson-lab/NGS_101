@@ -123,9 +123,14 @@ def protocol_graph():
              unknown_scene(), reason='Exact historical primer orders, assignments and contacts are open.'))
     b.clean('gex_post_pcr_cleanup', 'GEX double-sided cleanup after sample-index PCR')
     b.split('gex_loading','SourceGEXsequencingallocation, amountunassigned','ActualGEXloadingaliquot','UntransferredGEXstock, fateunassigned')
-    glib = g.product('gex_library', 'Source CAT-ATAC GEX library', K.LIBRARY)
-    g.react('gex_load', 'Load the GEX preparation separately', S.GENERIC,
-            ((b.x, R.TEMPLATE),), (glib,), changes_molecule=False)
+    gex_run_source = 'Published CAT-ATAC Methods, sequencing, PMC12859477'
+    gex_device = g.input('gex_sequencer', 'Illumina NovaSeq X', K.CONDITION,
+                         source=gex_run_source)
+    glib = g.product('gex_library', 'Source CAT-ATAC GEX library', K.LIBRARY, state=b.x.state)
+    g.react('gex_load', 'Submit the GEX preparation separately to the NovaSeq X', S.GENERIC,
+            ((b.x, R.TEMPLATE), (gex_device, R.CONDITION)), (glib,),
+            changes_molecule=False, source=gex_run_source)
+    g.declare_reviewed_scope((gex_device.id, 'gex_load'), gex_run_source)
     g.sequence(glib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
         read_lengths={'Read 1': 28, 'Index 1': 10, 'Index 2': 10, 'Read 2': 90},

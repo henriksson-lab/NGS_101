@@ -185,7 +185,16 @@ def protocol_graph():
     c2 = _capture(graph, "capture2", "second-round captured receptor cDNA", p1, reviewed)
     p2 = _pcr(graph, "post_capture2_pcr", "double-captured receptor cDNA (0.6–2 kb)", c2, "20 cycles", "1 µM", reviewed)
     long_library = lsk108_library(graph, p2)
-    graph.sequence(long_library, SequencingPlan(library=LONG_LIBRARY,acquisition="unspecified",limitation="SourceMinION1D:R9.4.1FLO-MIN106,threecell-lineR9.5.1FLO-MIN107; Albacore2.2.7. HistoricalONTadapter/motor/endassembly bounded."))
+    nanopore_source = "Singh et al. 2019, Nanopore sequencing, PMC6635368 JATS line 178"
+    flowcell = graph.input("r941_flowcell", "Oxford Nanopore R9.4.1 flow cell, FLO-MIN106",
+                           MaterialKind.CONDITION, source=nanopore_source)
+    long_loaded = graph.product("long_loaded", "Motor-adapted cDNA presented for Nanopore acquisition",
+                                MaterialKind.LIBRARY, state=long_library.state)
+    graph.react("load_nanopore", "Present the retained long-read cDNA on the selected R9.4.1 flow cell",
+                StepKind.GENERIC, ((long_library, InputRole.TEMPLATE), (flowcell, InputRole.CONDITION)),
+                (long_loaded,), changes_molecule=False, source=nanopore_source)
+    graph.declare_reviewed_scope((flowcell.id, "load_nanopore", long_loaded.id), nanopore_source)
+    graph.sequence(long_loaded, SequencingPlan(library=LONG_LIBRARY,acquisition="unspecified",limitation="SourceMinION1D:R9.4.1FLO-MIN106,threecell-lineR9.5.1FLO-MIN107; Albacore2.2.7. HistoricalONTadapter/motor/endassembly bounded."))
     guide = "10x Chromium Single Cell 3′ Reagent Kits v2, CG00052 Rev E, steps 3.1–3.6"
 
     def expression_cleanup(key, label, material, *, state=None, library_id=None):
@@ -247,7 +256,16 @@ def protocol_graph():
         "expression_ligate", "expression_index_forward", "expression_index_reverse",
         "expression_index_polymerase", "expression_index_pcr",
     ), guide)
-    graph.sequence(short, SequencingPlan(library=SHORT_LIBRARY,acquired_roles=("Read 1","Read 2"),limitation="NextSeq500 source150bps paired-end, >50000 raw reads/cell; exact per-read/index cycle allocation and native read geometry unassigned."))
+    expression_source = "Singh et al. 2019, Droplet-based scRNA-Seq, PMC6635368 JATS line 166"
+    nextseq = graph.input("nextseq", "Illumina NextSeq 500 paired-end acquisition",
+                          MaterialKind.CONDITION, source=expression_source)
+    short_loaded = graph.product("expression_loaded", "Indexed expression library presented for acquisition",
+                                 MaterialKind.LIBRARY, state=short.state)
+    graph.react("load_expression", "Present the indexed expression library for paired-end acquisition",
+                StepKind.GENERIC, ((short, InputRole.TEMPLATE), (nextseq, InputRole.CONDITION)),
+                (short_loaded,), changes_molecule=False, source=expression_source)
+    graph.declare_reviewed_scope((nextseq.id, "load_expression", short_loaded.id), expression_source)
+    graph.sequence(short_loaded, SequencingPlan(library=SHORT_LIBRARY,acquired_roles=("Read 1","Read 2"),limitation="NextSeq500 source150bps paired-end, >50000 raw reads/cell; exact per-read/index cycle allocation and native read geometry unassigned."))
     graph.declare_reviewed_scope(REVIEWED_TARGETS, source)
     graph.declare_reviewed_scope((
         "lsk108_end_mix", "lsk108_end_prepare", "lsk108_end_cleanup_beads", "lsk108_end_cleanup",

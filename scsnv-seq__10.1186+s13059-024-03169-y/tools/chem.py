@@ -224,7 +224,7 @@ def protocol_graph():
  dna=g.product("genotype_library","native Tapestri genotype endpoint from separate cells",MaterialKind.LIBRARY,state=GENO)
  g.react("tapestri_construct","Native Tapestri targeted genotyping boundary",StepKind.MAGIC,((tapestri,InputRole.TEMPLATE),(dna_kit,InputRole.CONDITION)),(dna,),reason="Source names manufacturer custom-amplicon workflow; native cell barcode/primer assembly and internal reaction order remain deferred.")
  g.sequence(dna,SequencingPlan(library=GENO,limitation="Distinct MissionBio DNA-cell identities, computationally linked to Chromium clonal descendants via vector identifiers; read/index geometry unassigned."))
- g.sequence(rna,SequencingPlan(library=RNA,limitation="Named10x5′HT endpoint; native run geometry/cycles unassigned."))
+ g.sequence(rna,SequencingPlan(library=RNA,limitation="Published NovaSeq 6000 acquisition for the Chromium 5′ HT transcriptome library. Native read and index cycle allocation remains unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  g.declare_reviewed_scope(("rna_prep","rna_fragment","rna_prepared","gex_spri","rna_size_select","rna_adapter","rna_ligase","rna_ligate","rna_post_ligation","rna_i5","rna_i7","rna_index_mix","rna_index_pcr","rna_final_cleanup",rna.id),GEX_SOURCE)
  return g.require_publishable()

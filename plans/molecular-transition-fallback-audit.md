@@ -2844,3 +2844,12 @@ is supported, preserve the known ends and identify the unresolved contact or
 junction. Record uninspected procedural references before considering public
 reads, and keep disabled protocols out of publication until their source and
 schematic requirements are met.
+
+### Checkpoint 4580 source priorities
+
+The transition ledgers now have at least one entry for all 839 catalogue
+directories. The source-review validator still records 469 in progress, 346
+blocked, and two pending. Use the open-source report to prioritize available
+originals tied to a specific PCR, ligation, or acquisition gap. Update the
+source-review record when an original is inspected so it leaves the queue.
+Treat prior ledger coverage and source-review closure as separate checks.

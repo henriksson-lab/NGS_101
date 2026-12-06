@@ -183,8 +183,15 @@ def protocol_graph():
     pooled = g.product('pooled_rap_library','Multiplexed RAP DNA sequencing pool',K.LIBRARY,state=x.state)
     g.react('pool_rap_libraries','Pool the barcoded RAP DNA libraries',S.POOL,
             ((loaded,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,),changes_molecule=False,source=library_source)
-    g.declare_reviewed_scope((peers.id,'pool_rap_libraries'),library_source)
-    g.sequence(pooled, SequencingPlan(
+    device = g.input('rap_hiseq', 'Illumina HiSeq', K.CONDITION, source=library_source)
+    submitted = g.product('submitted_rap_library', 'RAP DNA library pool submitted for sequencing',
+                          K.LIBRARY, state=pooled.state)
+    g.react('submit_rap_library', 'Submit the multiplexed pool to the HiSeq', S.GENERIC,
+            ((pooled, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=library_source)
+    g.declare_reviewed_scope((peers.id, 'pool_rap_libraries', device.id, 'submit_rap_library'),
+                             library_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 25, 'Read 2': 25},
         read_uses={'Read 1': 'include', 'Read 2': 'include'},

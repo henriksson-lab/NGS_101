@@ -135,7 +135,7 @@ selecting the available yield up to 1.1 µg for the TruSeq HT branch.
 The graph separates that analytical aliquot from the selected input.
 After Pippin selection, Qubit measures the indexed profile library.
 The selected profile contribution joins other indexed libraries in the
-reported batch of 96 before sequencing. The displayed strands represent
+reported batch of 96. Each pool enters two lanes of an Illumina HiSeq in single-end 100 bp rapid-run mode, with imaging skipped during the first 30 cycles of the custom recipe. The displayed strands represent
 one member of that batch. The publication does not give analytical
 aliquot sizes, pooling volumes or leftover stock quantities.
 

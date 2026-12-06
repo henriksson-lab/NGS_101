@@ -308,6 +308,21 @@ def protocol_graph():
     tail=graph.input("rna_a_tail_reagents","source dA-tailing reagents; exact enzyme/conditions unassigned",MaterialKind.CATALYST)
     tailed=graph.product("rna_a_tailed","source dA-tailed native fragment classes",MaterialKind.MOLECULAR,state=rna_fragment_state(a_tailed=True))
     graph.react("rna_a_tail","dA-tail repaired fragments",StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),(tailed,))
+    rna_workup_source = "10x CG000338 Rev A, §§7.2, 7.4 and 7.6; delegated ReDeeM RNA-library route"
+    rna_beads = graph.input("gex_recovery_beads", "SPRIselect for the Rev A RNA library workups",
+                            MaterialKind.SELECTION, source=rna_workup_source)
+
+    def gex_recover(key, text, template, kind=MaterialKind.MOLECULAR):
+        retained = graph.product(key + "_retained", text, kind, state=template.state)
+        waste = graph.product(key + "_waste", "Removed SPRIselect fractions", MaterialKind.WASTE)
+        graph.react(key, text, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (rna_beads, InputRole.SELECTION)),
+                    (retained, waste), changes_molecule=False, source=rna_workup_source)
+        graph.discard(waste, "The guide excludes these process fractions; their molecular composition remains open.")
+        graph.declare_reviewed_scope((key, retained.id), rna_workup_source)
+        return retained
+
+    tailed = gex_recover("gex_end_prep_workup", "Size-select the dA-tailed fragments before ligation", tailed)
     adapter=graph.input("rna_adapter","Adaptor Oligos PN 2000094, inferred compatible 3′ dT",MaterialKind.ADAPTER)
     ligase=graph.input("rna_adapter_ligase","10x DNA Ligase PN 220110/220131; formulation unassigned",MaterialKind.CATALYST)
     ligated=graph.product("rna_ligated","actual pre-index adapter-ligated mixed fragments",MaterialKind.MOLECULAR,state=rna_fragment_state(adapted=True))
@@ -318,12 +333,16 @@ def protocol_graph():
                   "to the end-repaired, dA-tailed cDNA. A complementary terminal "
                   "3′ dT is inferred; full adapter strands and terminal modifications "
                   "are unassigned."))
+    ligated = gex_recover("gex_post_ligation_workup", "Recover adapter-ligated DNA after SPRIselect", ligated)
     index_f=graph.input("rna_index_forward","source RNA sample-index PCR forward binding role; selected species unassigned",MaterialKind.OLIGO)
     index_r=graph.input("rna_index_reverse","source RNA sample-index PCR reverse binding role; selected species unassigned",MaterialKind.OLIGO)
     index_p=graph.input("rna_index_polymerase","source RevA RNA sample-index PCR reagents; exact enzyme/conditions unassigned",MaterialKind.CATALYST)
     rna_library=graph.product("rna_library",GEX_LIBRARY.name,MaterialKind.LIBRARY,state=GEX_LIBRARY)
     graph.react("rna_index_pcr","Index-amplify actual adapter-ligated fragments",StepKind.PCR,((ligated,InputRole.TEMPLATE),(index_f,InputRole.STRUCTURAL),(index_r,InputRole.STRUCTURAL),(index_p,InputRole.CATALYST)),(rna_library,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual pre-index adapter-ligated fragment pool is the substrate. Source RevA mature structure is a separate reference; unknown primer/first-cycle geometry is not supplied by that endpoint."))
-    graph.sequence(rna_library,SequencingPlan(library=GEX_LIBRARY,primers=GEX_PRIMERS,acquisition="unspecified",limitation="Conflicting published RNA masks; no acquired roles/cycles selected."))
+    sequenced_rna = gex_recover("gex_post_index_workup", "Recover the double-sided size-selected indexed RNA library",
+                               rna_library, MaterialKind.LIBRARY)
+    graph.declare_reviewed_scope((rna_beads.id,), rna_workup_source)
+    graph.sequence(sequenced_rna,SequencingPlan(library=GEX_LIBRARY,primers=GEX_PRIMERS,acquisition="unspecified",limitation="Conflicting published RNA masks; no acquired roles/cycles selected."))
 
     probes = graph.input("capture_probes", "one of four staggered biotinylated 120-nt mtDNA probe sets (mitoV1–V4; Supplementary Data 1)",
                          MaterialKind.SELECTION)

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Row, Scene, Segment, revcomp
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import AnnotationSlot, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind as S
+from protocol_graph import AnnotationSlot, Disposition, Terminal, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind as S
 from protocol_model import Drawing, closed_circle, role
 from protocol_views import OligoEntry, OligoSection, WorkflowSection, assemble_page
 import seqprimers as sp
@@ -280,11 +280,47 @@ def protocol_graph():
         f2 = g.input(branch + "_f2", branch + " NEBNext E7335L second-PCR forward; exact oligo/version unassigned", K.OLIGO)
         r2 = g.input(branch + "_r2", branch + " NEBNext E7335L second-PCR reverse; exact oligo/index unassigned", K.OLIGO)
         state = unknown(branch + " source sequenced-library family; final adapters and index architecture unassigned")
-        library = g.product(branch + "_library", branch + " source paired-end readout family", K.LIBRARY, state=state)
+        library = g.product(branch + ("_indexed" if branch == "rna" else "_library"),
+                            branch + " indexed DNA", K.LIBRARY, state=state)
         g.react(branch + "_index_pcr", branch + " NEBNext second PCR", S.PCR,
             [(amplified, R.TEMPLATE), (f2, R.STRUCTURAL), (r2, R.STRUCTURAL), (ngs_polymerase, R.CATALYST)], [library],
             geometry=PCRGeometry.unavailable(amplified.state,
                 reason="SOM p8 names NEBNext Multiplex Oligos E7335L; historical component sequences, index assignments and exact template geometry remain unassigned."))
+        if branch == "rna":
+            final_source = "Arnold et al., corrected Supplementary Methods p. 8, reporter-library workup"
+            indexed_beads = g.input("reporter_indexed_cleanup", "AMPure XP post-index cleanup",
+                                    K.SELECTION, source=final_source)
+            recovered = g.product("reporter_indexed_eluate", "Recovered indexed reporter DNA",
+                                  K.MOLECULAR, state=library.state)
+            waste = g.product("reporter_indexed_waste", "Removed post-index cleanup fractions", K.WASTE)
+            g.react("recover_indexed_reporter", "Purify indexed reporter PCR products",
+                    S.CLEANUP, ((library, R.TEMPLATE), (indexed_beads, R.SELECTION)), (recovered, waste),
+                    changes_molecule=False, source=final_source)
+            g.discard(waste, "Excluded by the post-index AMPure purification.")
+            peers = g.input("reporter_indexed_peers", "Other purified indexed reporter PCR products",
+                            K.MOLECULAR, source=final_source)
+            pooled = g.product("reporter_indexed_pool", "Pool of purified indexed reporter libraries",
+                               K.MOLECULAR, state=recovered.state)
+            g.react("pool_indexed_reporter", "Pool recovered reporter-library PCR products",
+                    S.POOL, ((recovered, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,),
+                    changes_molecule=False, source=final_source)
+            vacuum = g.input("reporter_vacuum", "Vacuum concentration to 25 µL", K.CONDITION,
+                             source=final_source)
+            concentrated = g.product("reporter_concentrated", "Concentrated reporter library pool",
+                                     K.MOLECULAR, state=pooled.state)
+            g.react("concentrate_reporter", "Concentrate pooled reporter libraries",
+                    S.GENERIC, ((pooled, R.TEMPLATE), (vacuum, R.CONDITION)), (concentrated,),
+                    changes_molecule=False, source=final_source)
+            qc = g.product("reporter_qc", "Analytical reporter library sample for KAPA qPCR", K.QC)
+            library = g.product("rna_library", "Reporter library retained for paired-end sequencing",
+                                K.LIBRARY, state=concentrated.state)
+            g.react("allocate_reporter_qc", "Allocate reporter library material for concentration and quality checks",
+                    S.SPLIT, ((concentrated, R.TEMPLATE),), (qc, library),
+                    changes_molecule=False, source=final_source)
+            g.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical qPCR; aliquot size unassigned."))
+            g.declare_reviewed_scope((indexed_beads.id, "recover_indexed_reporter", peers.id,
+                                      "pool_indexed_reporter", vacuum.id, "concentrate_reporter",
+                                      "allocate_reporter_qc"), final_source)
         g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 36, "Read 2": 36},
             limitation="Corrected SOM Mapping p11 reports36mer paired-end Drosophila STARR-seq, separate from50mer single-end human STARR-seq. Sequencing primers, final retained adapter ends, experimental sample indexes and source-specific read-to-insert coordinates remain unassigned."))

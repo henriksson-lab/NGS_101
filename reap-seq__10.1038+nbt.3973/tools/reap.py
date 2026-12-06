@@ -230,7 +230,11 @@ def protocol_graph():
         acquired_roles=tuple(LENGTHS),read_lengths=LENGTHS,
         read_uses={'Read 1':'include','Index 1 (i7)':'include','Read 2':'include'},
         unplaced_reads=(I5,),
-        limitation="This is only the protein branch. Coordinates are inferred from published Table 7. "
+        limitation="Protein acquisition follows published Supplementary Methods Table 7. "
+                   "Read 1 captures the 14-base cell barcode and includes 12 bases of P7 read-through that are trimmed during analysis. "
+                   "The custom Nextera Read 1 primer acquires the eight-base antibody barcode in i7. "
+                   "The standard Illumina i5 read acquires the eight-base sample index. "
+                   "Read 2 acquires the ten-base UMI. Primer coordinates are inferred. "
                    "The deposited PBMC protein sample GSM2685243/SRR5758370 records a single 8-base "
                    "HiSeq 2500 archive read. Its processing notes describe renaming the instrument "
                    "reads for Cell Ranger. The archive does not establish all original instrument reads. "

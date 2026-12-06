@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
@@ -14,8 +15,12 @@ paper = Source(data_root() / 'sources/sc-end5-seq__10.1101+2021.04.04.438388'
 if have(c, paper, label="source transcription of sc-end5 RT primers"):
     methods = paper.path.read_text(encoding="utf-8")
     c("random RT primer appears in original Methods", chem.RANDOM_RT_PRIMER in methods)
-    c("dT primer handle appears in original Methods", chem.RT_HANDLE + "–" in methods)
-    c("dT(30)-VN shorthand appears in original Methods", "T(30)–VN" in methods)
+    printed_dt = re.search(
+        r"oligo\(dT\) primer \(([ACGT]+)–\s*(?:350\s*)?T\((\d+)\)–(VN)\)",
+        methods,
+    )
+    expanded_dt = (printed_dt[1] + "T" * int(printed_dt[2]) + printed_dt[3]) if printed_dt else None
+    c("expanded oligo(dT) order agrees with the original Methods", chem.DT_RT_PRIMER, expanded_dt)
     c("13-nt TS-oligo analysis sequence appears in original Methods",
       "(" + chem.TS_OLIGO_ANALYSIS_3PRIME + ")" in methods)
 chem.protocol_graph()

@@ -220,6 +220,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                     primers: tuple = (), read_uses: dict | None = None,
                     watson_final: Construct, watson_primers: tuple = (),
                     watson_read_uses: dict | None = None) -> ProtocolGraph:
+    from protocol_graph import Disposition, Terminal
+
     graph = ProtocolGraph("SaferSeqS — copied duplex UID with strand-specific enrichment",
                           authority=authority)
     dna = graph.input("genomic_dna", "genomic duplex DNA",
@@ -297,7 +299,7 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                              MaterialKind.CATALYST)
     amplified = graph.product("amplified_library", "redundant copies of both original strands",
                               MaterialKind.MOLECULAR, state=sealed.state)
-    graph.react("library_pcr", "Library PCR: 5, 7 or 11 cycles (98 °C 10 s, 65 °C 75 s), 1.8× SPRI",
+    graph.react("library_pcr", "Library PCR: 5, 7 or 11 cycles (98 °C 10 s, 65 °C 75 s)",
                 StepKind.PCR,
                 ((sealed, InputRole.TEMPLATE), (lib_primer1, InputRole.STRUCTURAL),
                  (lib_primer2, InputRole.STRUCTURAL),
@@ -305,12 +307,24 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                 geometry=PCRGeometry.unavailable(
                     sealed_end, reason="The local diagram resolves one end. The whole-fragment "
                     "substrate and both primer placements are outside this model."))
+    recovery_source = "PMC8627329 Methods, Library preparation and Anchored hemi-nested PCR"
+    post_pcr_beads = graph.input("library_pcr_beads", "1.8× SPRI before strand-specific enrichment",
+                                MaterialKind.SELECTION, source=recovery_source)
+    recovered = graph.product("recovered_library_pcr", "EB eluate containing both amplified strand classes",
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    nonretained = graph.product("library_pcr_waste", "SPRI cleanup fractions outside the eluate",
+                                MaterialKind.WASTE)
+    graph.react("recover_library_pcr", "Purify library PCR products and recover them in EB",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (post_pcr_beads, InputRole.SELECTION)),
+                (recovered, nonretained), changes_molecule=False, source=recovery_source)
+    graph.discard(nonretained, "Outside the eluate taken into strand-specific PCR.")
+    graph.declare_reviewed_scope((post_pcr_beads.id, "recover_library_pcr"), recovery_source)
     watson = graph.product("watson_template", "library aliquot for the Watson-specific PCR",
                            MaterialKind.MOLECULAR, state=sealed.state)
     crick = graph.product("crick_template", "library aliquot for the Crick-specific PCR",
                           MaterialKind.MOLECULAR, state=sealed.state)
     graph.react("orient", "Partition into Watson- and Crick-specific enrichments",
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (watson, crick),
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (watson, crick),
                 changes_molecule=False)
     reviewed = ["genomic_dna", "user_enzyme", "user_pretreat", "phosphatase",
                 "dephosphorylate", "uid_adapter",
@@ -332,7 +346,19 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                     StepKind.PCR,
                     ((template, InputRole.TEMPLATE), (gsp1, InputRole.STRUCTURAL),
                      (anchor, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                    (first,), geometry=PCRGeometry.unavailable(library_state, reason=limitation))
+                    (first,), geometry=PCRGeometry.unavailable(template.state, reason=limitation))
+        second_template = graph.product(prefix + "_gsp1_transfer",
+                                        prefix.title() + " first-round PCR aliquot for round two",
+                                        MaterialKind.MOLECULAR, state=first.state)
+        remainder = graph.product(prefix + "_gsp1_remainder",
+                                  prefix.title() + " first-round PCR remainder",
+                                  MaterialKind.MOLECULAR, state=first.state)
+        graph.react(prefix + "_allocate_gsp1", prefix.title() + " first-round product allocation to round two",
+                    StepKind.SPLIT, ((first, InputRole.TEMPLATE),), (second_template, remainder),
+                    changes_molecule=False, source=recovery_source)
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     "First-round remainder; subsequent handling unassigned."))
+        graph.declare_reviewed_scope((prefix + "_allocate_gsp1",), recovery_source)
         forward = graph.input(prefix + "_forward", prefix.title() + " GSP2 primer (Table 7 shell + Table 5 GSP2)",
                               MaterialKind.OLIGO, source=authority + " Supplementary Tables 5 and 7")
         reverse = graph.input(prefix + "_reverse", prefix.title() + " GSP2 anchor/indexing primer (Table 7)",
@@ -341,9 +367,9 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                                 MaterialKind.LIBRARY, state=library_state)
         graph.react(prefix + "_pcr", prefix.title() + " second-round PCR on 1% of round one: GSP2 + anchor/indexing primer, 17 cycles",
                     StepKind.PCR,
-                    ((first, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                    ((second_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                      (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                    (library,), geometry=PCRGeometry.unavailable(library_state, reason=limitation))
+                    (library,), geometry=PCRGeometry.unavailable(second_template.state, reason=limitation))
         graph.sequence(library, SequencingPlan(
             library=library_state if seq_primers else None, primers=seq_primers,
             acquired_roles=(("Read 1", "Index 1 (i7)", "Read 2") if prefix == "watson"

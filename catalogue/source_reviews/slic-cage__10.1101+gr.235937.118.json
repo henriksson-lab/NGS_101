@@ -113,6 +113,20 @@
       ],
       "oligo_scraper": "Ran the cached defining bundle scraper.",
       "verification": "15 self-tests, private HTML build, direct handoff assertions and zero duplex lint."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4560",
+      "reviewer": "slic_source_reader_4560",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Verify the full inherited second-strand oligo that the local source guard flags.",
+      "locations": "Murata et al. 2014, DOI 10.1007/978-1-4939-0805-9_7, printed p. 73 \u00a72.3, publisher-formatted chapter mirror lines 3297\u20133299 at https://www.scribd.com/document/696354784/Transcription-Factor-Regulatory-Network-LIBRO-2014.",
+      "findings": "The rendered chapter\u2019s entire second-strand order matches the modeled sequence. The two declared fetcher routes, the Springer chapter PDF and the rendered-volume mirror, both returned Client Challenge responses.",
+      "deferred": [
+        "Obtain an ordinary validated chapter copy for the local source bundle. No source-guard exception added; protocol remains disabled."
+      ],
+      "oligo_scraper": "Ran the cached defining bundle scraper; neither of the attempted Murata retrievals produced an eligible input.",
+      "verification": "Manually matched the chapter title, DOI, table page and full printed order. Local source guard continues to flag cage_second_primer."
     }
   ],
   "independent_implementation_recheck": {

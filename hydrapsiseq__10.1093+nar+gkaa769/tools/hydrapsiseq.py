@@ -234,10 +234,30 @@ def protocol_graph():
                 cdna.state, reason='The historical reference gives the first-strand input class. '
                                    'The exact study primers, sites and product geometry remain open.'),
             source=finishing_guide)
-    qc=g.product('library_qc','ActualsourceBioAnalyzerHighSensitivityDNA/Qubit material; amountsunassigned',MaterialKind.QC)
-    retained=g.product('retained_library','Source libraryretained after analyticalselection',MaterialKind.LIBRARY)
-    g.react('select_qc','Reserve source final-library analyticalmaterial',StepKind.SPLIT,((library,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Detailed analyticalassays outside this preparation; analytical aliquots are not returned to the library.'))
+    qc_source = "Marchand et al. 2020, Library preparation, PMC7641733 JATS line 97"
+    sizing=g.product('library_sizing_aliquot','Analytical library material for sizing',MaterialKind.QC,
+                     state=library.state)
+    quantity=g.product('library_quantity_aliquot','Analytical library material for quantification',
+                       MaterialKind.QC,state=library.state)
+    retained=g.product('retained_library','Production library retained after analytical allocation',
+                       MaterialKind.LIBRARY,state=library.state)
+    g.react('select_qc','Reserve separate analytical material for library sizing and quantification',
+            StepKind.SPLIT,((library,InputRole.TEMPLATE),),(sizing,quantity,retained),
+            changes_molecule=False,source=qc_source)
+    bioanalyzer=g.input('bioanalyzer','Bioanalyzer 2100 High Sensitivity DNA chip',
+                        MaterialKind.CONDITION,source=qc_source)
+    qubit=g.input('qubit','Qubit 3.0 fluorometer',MaterialKind.CONDITION,source=qc_source)
+    sized=g.product('library_qc','Analytical library size profile',MaterialKind.QC,state=sizing.state)
+    quantified=g.product('library_quantified','Analytical library quantity',MaterialKind.QC,state=quantity.state)
+    g.react('assess_size','Assess library size on the High Sensitivity DNA chip',StepKind.GENERIC,
+            ((sizing,InputRole.TEMPLATE),(bioanalyzer,InputRole.CONDITION)),(sized,),
+            changes_molecule=False,source=qc_source)
+    g.react('assess_quantity','Quantify library DNA by fluorometry',StepKind.GENERIC,
+            ((quantity,InputRole.TEMPLATE),(qubit,InputRole.CONDITION)),(quantified,),
+            changes_molecule=False,source=qc_source)
+    for result in (sized,quantified):
+        g.mark_terminal(Terminal(result.id,Disposition.QC,'Separate analytical material.'))
+    g.declare_reviewed_scope((bioanalyzer.id,qubit.id,'assess_size','assess_quantity',quantified.id),qc_source)
     contribution=g.product('pool_contribution','Selected librarycontribution for source multiplexing; amountunassigned',MaterialKind.LIBRARY)
     stock_rest=g.product('library_remainder','Untransferred library stock; amountunassigned',MaterialKind.LIBRARY)
     g.react('select_contribution','Select source library contribution for multiplexing',StepKind.SPLIT,((retained,InputRole.TEMPLATE),),(contribution,stock_rest),changes_molecule=False)
@@ -252,12 +272,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(pool_rest.id,Disposition.UNRESOLVED,'Sourceflowcell loading doesnot imply consumption of the entire multiplexpool.'))
     loading_condition = g.input('loading_concentration', 'Published final flow-cell load of 10–12 pM',
                                 MaterialKind.CONDITION, source=SOURCE)
+    hiseq = g.input('hiseq_1000', 'Illumina HiSeq 1000',
+                    MaterialKind.CONDITION, source=SOURCE)
     loaded = g.product('loaded_at_run_concentration', 'Sequencing contribution at the reported concentration',
                        MaterialKind.LIBRARY)
     g.react('load_at_run_concentration', 'Load the selected multiplexed aliquot at 10–12 pM',
-            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (loading_condition, InputRole.CONDITION)),
+            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (loading_condition, InputRole.CONDITION),
+                               (hiseq, InputRole.CONDITION)),
             (loaded,), changes_molecule=False, source=SOURCE)
-    g.declare_reviewed_scope(('loading_concentration', 'load_at_run_concentration', 'loaded_at_run_concentration'), SOURCE)
+    g.declare_reviewed_scope(('loading_concentration', hiseq.id, 'load_at_run_concentration', 'loaded_at_run_concentration'), SOURCE)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 50},

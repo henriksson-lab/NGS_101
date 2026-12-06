@@ -197,7 +197,16 @@ def _bulk_library(g,prefix,dna,cycles):
      'swift_p5','swift_p7','swift_pcr_mix','swift_pcr_buffer','swift_pcr_reagent','swift_pcr_cleanup_condition','swift_pcr_cleanup',
      'swift_pcr_cleanup_dna',
  )),SWIFT_GUIDE)
- g.sequence(_loading_portion(g,prefix,library),SequencingPlan(
+ selected=_loading_portion(g,prefix,library)
+ acquisition_source='Wu et al. 2020, KAS-seq library preparation, PMC7205578 JATS line 124'
+ platform=g.input(prefix+'_nextseq','Illumina NextSeq 500',K.CONDITION,source=acquisition_source)
+ loaded=g.product(prefix+'_loaded','Selected bulk library presented for single-end acquisition',
+                  K.LIBRARY,state=selected.state)
+ g.react(prefix+'_present_library','Present the selected bulk library for sequencing',S.GENERIC,
+         ((selected,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+         changes_molecule=False,source=acquisition_source)
+ g.declare_reviewed_scope((platform.id,prefix+'_present_library',loaded.id),acquisition_source)
+ g.sequence(loaded,SequencingPlan(
      library=BULK_LIBRARY, read_lengths={'Read 1':80}, acquired_roles=('Read 1',),
      read_uses={'Read 1':'Trim adapter sequence and low-quality bases before genomic alignment'},
      limitation='The associated manuscript reports single-end NextSeq 500 reads of 80 bases. '

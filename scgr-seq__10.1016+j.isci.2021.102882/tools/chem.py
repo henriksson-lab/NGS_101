@@ -220,8 +220,17 @@ def protocol_graph():
             (pcr,),geometry=geometry)
     lib=clean('barcode_cleanup',pcr,'Source AMPure XP purification; ratio/historical vendor protocol unreviewed')
     qa,lib=analytical_allocation(g,'barcode_qa',lib,'MultiNA size and quantity assessment')
-    g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual source MultiNA analytical allocation; assay chemistry and amount unassembled.'))
-    lib=library_loading(g,'barcode',lib,'4nM')
+    multina_source = 'Published scGR-seq Methods, Single-cell lectin barcode sequencing, PMC8349903'
+    multina = g.input('barcode_qa_device', 'Shimadzu MultiNA', K.CONDITION, source=multina_source)
+    measurement = g.product('barcode_qa_measurement', 'Lectin barcode library size and quantity result',
+                            K.CONDITION)
+    spent = g.product('barcode_qa_spent', 'Separate MultiNA analytical material', K.QC)
+    g.react('barcode_qa_measure', 'Measure lectin library size and quantity by MultiNA',
+            S.GENERIC, ((qa, R.TEMPLATE), (multina, R.CONDITION)), (spent, measurement),
+            changes_molecule=False, source=multina_source)
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Assay chemistry and aliquot amount are unresolved.'))
+    lib = library_loading(g, 'barcode', lib, '4 nM', quantification=measurement)
+    g.declare_reviewed_scope((multina.id, 'barcode_qa_measure', 'barcode_loading_allocation'), multina_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':26,'Read 2':26},limitation='SourceMiSeqv2 50cyclekit and26bpPEbothprinted;no repairto25bp,exactindexacquisition/primergeometryunassembled.'))
     rna = ramda_library(g, pellet, clean)
     rna, concentration = rna_library_qc(g, rna)
@@ -252,7 +261,7 @@ def selftest():
       g.steps['rna_qa_allocation'].inputs[0].material, 'ramda_library_cleanup_kept')
     c('Released DNA tags feed a PCR reaction',g.steps['barcode_pcr_step'].kind,S.PCR)
     c('Production RNA library is not the sample qPCR output',g.steps['rna_loading_allocation'].inputs[0].material,'rna_qa_production')
-    c('MultiNA analytical material has QC fate',g.terminals['barcode_qa_analytical'].disposition,Disposition.QC)
+    c('MultiNA analytical material has QC fate',g.terminals['barcode_qa_spent'].disposition,Disposition.QC)
     c('DNA standards never join sample qPCR',any(p.material=='dna_standards' for p in g.steps['rna_qa'].inputs),False)
     c('PowerUp components originate from one actual stock',all(g.producer_of(x).id=='powerup_components' for x in ('powerup_enzyme','powerup_nts','powerup_buffer','powerup_dye')),True)
     c('Both source library stocks retained separately',all(g.terminals[x].disposition is Disposition.UNRESOLVED for x in ('barcode_stock','rna_stock')),True)

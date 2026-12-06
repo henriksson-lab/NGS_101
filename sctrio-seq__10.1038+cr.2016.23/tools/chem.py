@@ -215,7 +215,18 @@ def protocol_graph():
                         (a2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
          (blocked,retained_unmodified), geometry=amine_geometry)
  g.mark_terminal(Terminal(retained_unmodified.id,Disposition.UNRESOLVED,"Amine-primer PCR creates modified copies without chemically replacing all unmodified originals. Their recovery through the column/gel/native-kit route is unassigned; no physical isolation is implied."))
- selected=cleanup(g,"cdna_column",blocked,"DNA Clean&Concentrator5 column")
+ rna_qc_source = "PMC4783472 Sample quality control and library construction for sequencing"
+ rna_qc = g.product("rna_pre_library_qc", "Single-cell cDNA aliquot for GAPDH and ACTB qPCR",
+                    MaterialKind.QC, state=blocked.state, inferred=True)
+ rna_retained = g.product("rna_pre_library_retained", "Single-cell cDNA retained for purification",
+                          MaterialKind.MOLECULAR, state=blocked.state, inferred=True)
+ g.react("allocate_rna_pre_library_qc", "Measure the two housekeeping loci before library construction",
+         StepKind.SPLIT, ((blocked, InputRole.TEMPLATE),), (rna_qc, rna_retained),
+         changes_molecule=False, source=rna_qc_source)
+ g.mark_terminal(Terminal(rna_qc.id, Disposition.QC,
+                         "Quantitative analytical aliquot; RNA acceptance criteria and aliquot size are unassigned."))
+ g.declare_reviewed_scope(("allocate_rna_pre_library_qc",), rna_qc_source)
+ selected=cleanup(g,"cdna_column",rna_retained,"DNA Clean&Concentrator5 column")
  selected=cleanup(g,"cdna_gel",selected,"2%agarose500–3000bp selection;VisClean recovery; source removes amplification primers")
  shear=g.input("covaris","CovarisS2 fragmentation to150–250bp",MaterialKind.CONDITION)
  frag=g.product("rna_fragments","150–250bp cDNA fragments; terminal amine classes unassigned",MaterialKind.MOLECULAR,state=populations("fragmented cytoplasmic cDNA","fragmented ERCC cDNA","residual RNA/native amine-terminal fragments; class recovery unassigned"))

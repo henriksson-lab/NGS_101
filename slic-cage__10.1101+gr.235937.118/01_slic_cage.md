@@ -19,6 +19,14 @@ The source explicitly follows Murata2014 nAnT-iCAGE for RT/cap-trapping/library 
 The three complete Table S6 primer bodies are source-transcription checked. The Murata chapter's §2.3 lists the second-strand oligo and the 3′ linker downstream strand. Figure 1 and §3.21 establish the second-strand synthesis direction. Those orders give a reference duplex with both inward-facing production primer sites. Complete inherited linker attachment, the actual post-depletion mixture, and the carrier-selective contact remain open. No reads were sampled.
 [Cited Murata chapter](https://doi.org/10.1007/978-1-4939-0805-9_7)
 
+The page 73 table in §2.3 was independently rechecked online in the
+publisher-formatted chapter. Its full second-strand oligo matches the model.
+The Springer PDF route and the displayed-volume mirror both returned access
+challenges to the source fetcher. The local bundle still lacks a validated
+copy, so the automated source guard remains open for this oligo.
+[Displayed chapter mirror](https://www.scribd.com/document/696354784/Transcription-Factor-Regulatory-Network-LIBRO-2014)
+
+
 🟡 Both carrier digestions retain their DNA mixture through enzyme heat
 inactivation and hand it into bead cleanup. The qPCR and preparative PCR
 views distinguish the whole-library 5′ and 3′ linker targets from the

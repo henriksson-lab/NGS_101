@@ -187,8 +187,26 @@ def protocol_graph():
          product='Amplified RNA-library reaction mixture before SPRI purification')
     b.clean('rna_library_clean', '0.7× SPRI final RNA library')
     rna = b.x
-    for name,start in (('hic',hic),('rna',rna)):
-        b.x=start;b.split(name+'_qc','ActualD5000analyticalallocation, amountunassembled','ActualproductionstockafterQCallocation','ActualQCaliquotnotreturned',Disposition.QC)
+    qc_source = 'Published spatial Hi-C/RNA Methods, Sequencing, PMC13509204'
+    d5000 = g.input('d5000_screentape', 'Agilent D5000 ScreenTape assay',
+                    K.CONDITION, source=qc_source)
+    g.declare_reviewed_scope((d5000.id,), qc_source)
+    for name, start in (('hic', hic), ('rna', rna)):
+        kept = g.product(name + '_qc_selected', 'Production stock after analytical allocation',
+                         K.MOLECULAR, state=start.state)
+        aliquot = g.product(name + '_qc_remainder', 'Separate aliquot for D5000 analysis',
+                            K.QC, state=start.state)
+        g.react(name + '_qc', 'Allocate a separate library aliquot for sizing and quantification',
+                S.SPLIT, ((start, R.TEMPLATE),), (kept, aliquot),
+                changes_molecule=False, source=qc_source)
+        result = g.product(name + '_qc_result', 'Measured size distribution and concentration',
+                           K.QC)
+        g.react(name + '_qc_measure', 'Measure the analytical aliquot by D5000 ScreenTape',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (d5000, R.CONDITION)), (result,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material is used for QC.'))
+        g.declare_reviewed_scope((name + '_qc', name + '_qc_measure'), qc_source)
+        b.x = kept
         b.split(name+'_loading','ActualNGSloadingallocation, amount/poolingunassembled','ActualNGScontribution','Actualuntransferredlibrary stock')
         lib = g.product(name + '_library', 'Separate ' + name + ' sequencing library', K.LIBRARY)
         g.react(name + '_load', 'Allocate selected library to NovaSeq X Plus acquisition',
