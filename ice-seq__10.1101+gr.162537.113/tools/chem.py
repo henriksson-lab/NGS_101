@@ -180,9 +180,16 @@ def protocol_graph():
     adapter = graph.input("ligate_adaptors_adapter", "Legacy PE adaptor mix",
                           MaterialKind.ADAPTER, state=adapter_reference, inferred=True, source=PE_PREP)
     ligase = graph.input("ligate_adaptors_ligase", "DNA ligase", MaterialKind.CATALYST, source=PE_PREP)
+    insert_end, junction_base = tailed_clean.state.strands["top"].segs
+    adapter_arm = role("legacy PE adapter arm, sequence unassigned", inferred=True)
+    product_view = Scene()
+    product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
+                        label="INFERRED — selected cDNA-to-adapter strand")
+    product_view.junction("ligated", junction_base.name, adapter_arm.name,
+                          "Conditional cDNA-to-adapter junction")
     adapted = graph.product(
         "ligate_adaptors_product", "Adapter-ligated cDNA", MaterialKind.MOLECULAR,
-        state=molecule("Adapter-ligated cDNA", (role("human-brain cDNA with sequencing adaptors"),)),
+        state=product_view, inferred=True,
     )
     graph.react(
         "ligate_adaptors", "INFERRED end view — ligate the paired-end adapters",

@@ -196,6 +196,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks; private build, pairing lint and source guard; remains disabled"
+    },
+    {
+      "round": "6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+      "locations": "Defining PMC7704922, Nanopore sequencing Methods line 145; existing source-qualified SQK-LSK108 dT contact.",
+      "findings": "Keep the retained methylated genomic duplex and the leader-associated end while representing the source-verified dA/dT neighborhood in the input only. Remove the earlier representative rendering that assigned two completed seals through unspecified leader arms.",
+      "deferred": [
+        "Whole loaded leader structure, occupied physical bonds and historical adapter formulation."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Private build, graph self-test and product-state verification"
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

@@ -20,7 +20,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -158,7 +158,20 @@ def graph_for_channel(channel='hpaii'):
     g.discard(excluded, 'Separated physical fractions; carryover remains unquantified.')
     x = cleanup(g, 'digest_workup', aqueous, 'Recover the digested DNA by ethanol precipitation')
     used=g.product('ligation_input','Source'+('3ugHpaII' if channel=='hpaii' else '1ugMspI')+'digestallocationtoAEligation',K.MOLECULAR,state=ae_ligation_substrate());rest=g.product('digest_remainder','Independentunuseddigest;mass/fateunassigned',K.MOLECULAR);g.react('allocate','SourceactualAEligationmassallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitlydiscarded/storedDNA.'))
-    ae=adapter(g,'ae');cat=g.input('quick_ae','SourceQuickLigase3ul/2xQuickbuffer',K.CATALYST);y=g.product('ae_ligated','AE-genomicclasseswithsourceT7/EcoP15Isequenceplusfreeadapters/otherDNA/ligationremnants;wholejunctionunassembled',K.MOLECULAR);g.react('ae_ligate','SourceAEQuickligation50ul;temperature/timeunreviewed',S.LIGATION,((used,R.TEMPLATE),(ae,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+    ae=adapter(g,'ae')
+    ae_joined = Scene()
+    ae_core = ae.state.strands['ae2'].segs[1]
+    ae_tip = ae.state.strands['ae2'].segs[0]
+    genomic_c = used.state.strands['opposite'].segs[0]
+    ae_joined.strand('Selected joined AE2 backbone', [genomic_c, ae_tip, ae_core],
+                     label='INFERRED — selected AE2 restriction-end seal')
+    ae_fragment = used.state.strands['restriction fragment'].segs
+    ae_joined.anneal('Restriction-tag partner', ae_fragment, to='Selected joined AE2 backbone',
+                     pair=('Restriction-site 5′ CG', ae_tip.name))
+    ae_joined.junction('Selected joined AE2 backbone', genomic_c.name, ae_tip.name,
+                       'Restriction-fragment 3′ hydroxyl to AE2 5′ phosphate')
+    ae_joined.note('Restriction-tag partner', 'The other seal and the full AE1 arm are outside this view.')
+    cat=g.input('quick_ae','SourceQuickLigase3ul/2xQuickbuffer',K.CATALYST);y=g.product('ae_ligated','AE-genomicclasseswithsourceT7/EcoP15Isequenceplusfreeadapters/otherDNA/ligationremnants;wholejunctionunassembled',K.MOLECULAR,state=ae_joined,inferred=True);g.react('ae_ligate','SourceAEQuickligation50ul;temperature/timeunreviewed',S.LIGATION,((used,R.TEMPLATE),(ae,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
         'cohesive', used.state, ae.state,
         statement='Published Figure 1 and Table S9 identify the compatible 5′ CG restriction '
                   'and AE adapter ends. The seal and whole product ensemble remain unresolved.'))
@@ -166,7 +179,18 @@ def graph_for_channel(channel='hpaii'):
     x=op(g,'ecop15i',x,'SourceEcoP15Idigestion',S.DIGESTION,reagent='SourceEcoP15I',catalyst=True,product='SelectedAE-bearingflankingtagDNAplusotherEcoP15Idaughters/uncutDNAandadapters/remnants;nosilentdistaldiscard')
     x=op(g,'repair',x,'Sourcefragmentend-repair,sourceantiadapterdimerizationpurpose',S.END_REPAIR,reagent='Sourceend-repaircatalyticcomponentidentity/geometryunreviewed',catalyst=True,product='SelectedrepairedDNAendsandallDNA/offproducts/remnants;exactrepairchemistryunassembled')
     x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants',state=as_ligation_substrate())
-    a=adapter(g,'as');cat=g.input('quick_as','SourceQuickLigase2.5ul/2xQuickbuffer',K.CATALYST);y=g.product('as_ligated','AE-insert-AS andAS-insert-AS/otherDNAclasseswithactualsourcePSterminalT/phosphatesplusfreeadapters/reagents',K.MOLECULAR);g.react('as_ligate','SourceASQuickligation50ul',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+    a=adapter(g,'as')
+    as_joined = Scene()
+    as_core = a.state.strands['as2'].segs[0]
+    tag = x.state.strands['tag'].segs
+    as_joined.strand('Selected joined AS2 backbone', [*tag, as_core],
+                     label='INFERRED — selected AS2 seal on an AE-bearing tag')
+    as_joined.anneal('Retained AS1', a.state.strands['as1'].segs, to='Selected joined AS2 backbone',
+                     pair=('AS1 paired core', as_core.name))
+    as_joined.junction('Selected joined AS2 backbone', tag[-1].name, as_core.name,
+                       'Tag 3′ hydroxyl to AS2 5′ phosphate')
+    as_joined.note('Retained AS1', 'The opposite genomic backbone and full AE-side ends are outside this view.')
+    cat=g.input('quick_as','SourceQuickLigase2.5ul/2xQuickbuffer',K.CATALYST);y=g.product('as_ligated','AE-insert-AS andAS-insert-AS/otherDNAclasseswithactualsourcePSterminalT/phosphatesplusfreeadapters/reagents',K.MOLECULAR,state=as_joined,inferred=True);g.react('as_ligate','SourceASQuickligation50ul',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
         'cohesive', x.state, a.state, statement='Published Methods and Table S9 support the compatible '
         '3′ dA/dT end pair. The exact sealed junction and ensemble remain unresolved.'))
     x=cleanup(g,'minelute',y,'SourceMinElutePCRpurification')

@@ -84,8 +84,14 @@ def protocol_graph():
        '400 µL of 300 mM sodium acetate pH 5.5, 1 mM EDTA and 100 U/mL RNasin')
  clean('rna_precip','SourceprecipitationafterRNAgelelution')
  a=g.input('three_adapter','SourcepreadenylatedIDTRNA3adapter;wholebody/modificationsunassembled',K.ADAPTER,state=source_rna_adapter(),chemical_state={'source_activation':'preadenylated','terminal_blocking':'unassigned'})
- geom=AdapterLigationGeometry.known('single-strand',x.state,a.state,statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exactadapterbody/blocking/stateandsealedjunctionunassembled.')
- op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','SourcefirstT4RNAligaseNEB;isoformunassigned,notborrowedfromsecondreaction'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),))
+ acceptor = x.state.strands['rna'].segs[0]
+ donor = a.state.strands['adapter'].segs[0]
+ adapted = Scene()
+ adapted.strand('selected tagged RNA', [acceptor, donor], label='INFERRED — RNA joined to its 3′ adapter')
+ adapted.junction('selected tagged RNA', acceptor.name, donor.name,
+                  'RNA 3′ end to adapter 5′ end')
+ geom=AdapterLigationGeometry.known('single-strand',x.state,a.state,statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exact adapter body and distal blocking remain unassigned.')
+ op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','SourcefirstT4RNAligaseNEB;isoformunassigned,notborrowedfromsecondreaction'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),),state=adapted)
  clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
  primer=g.input('rt_primer','SourceRTprimer,wholeordering/modificationsunassembled',K.OLIGO);b=g.input('rt_anneal_condition','Source95C5minthenice5minRNA/primeranneal',K.CONDITION);template=g.product('rt_template','Same-tubeRNAtemplatecomponentafterannealing',K.MOLECULAR);ret=g.product('rt_retained_primer','Co-retainedexternalRTprimercomponent;notanotherstockaddition',K.OLIGO);g.react('rt_anneal','SourceRNA/primerannealing',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(b,R.CONDITION)),(template,ret))
  rt=g.input('ssiii','Source1ulSSIII',K.CATALYST);nts=g.input('rt_dntps','Source1ul10mMdNTPsubstrates',K.MOLECULAR);buf=g.input('rt_conditions','Source1ul.1MDTT/1ulRNasin/3ul5xFirstStrandBuffer',K.CONDITION);y=g.product('rt_product','SourcecDNA/RNA/primerreactionincludingD-associatedstopsandfull-lengthproducts;notallstopsassignedtoD',K.MOLECULAR,state=stop_cdna());g.react('rt','Source50C1hSSIII',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST),(buf,R.CONDITION)),(y,));x=y

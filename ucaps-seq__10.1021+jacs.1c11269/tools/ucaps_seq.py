@@ -101,8 +101,8 @@ def protocol_graph():
     sample = graph.input("cell_sample", "Mammalian cell preparation for genomic DNA isolation",
                          K.BIOLOGICAL, primary=True)
 
-    def convert(key, label, material, kind, extra=(), state=None, **options):
-        product = graph.product(key + "_product", label, K.MOLECULAR, state=state)
+    def convert(key, label, material, kind, extra=(), state=None, *, inferred=False, **options):
+        product = graph.product(key + "_product", label, K.MOLECULAR, state=state, inferred=inferred)
         graph.react(key, label, kind, ((material, R.TEMPLATE), *extra), (product,), **options)
         return product
 
@@ -150,13 +150,27 @@ def protocol_graph():
                                                              five_prime_phosphate=False)))
     ad1 = graph.input("ad1", "Annealed Adaptor 1", K.ADAPTER, state=ad1_duplex())
     ad1_ligase = graph.input("ad1_ligase", "NEBNext Ultra II ligation master mix", K.CATALYST)
+    junction = Scene()
+    tail = next(segment for segment in tailed.state.strands['top'].segs if segment.name == 'top 3-prime dA')
+    forward = ad1.state.strands['F'].segs
+    junction.strand('Selected joined strand', (INSERT, tail, *forward),
+                    mod3='C3 block', label='INFERRED — retained Ad1-F local seal')
+    reverse = ad1.state.strands['R'].segs
+    junction.anneal('Retained Ad1-R', reverse, to='Selected joined strand',
+                    pair=('Ad1-R paired core', 'Ad1-F paired core'),
+                    unpaired=('Ad1-R variable end', 'Ad1-R nonpaired arm'))
+    junction.junction('Selected joined strand', tail.name, forward[0].name,
+                      'DNA 3′ hydroxyl to Ad1-F 5′ phosphate')
+    junction.note('Retained Ad1-R', 'The opposite genomic backbone and any second seal remain unassigned.')
     joined = convert(
         "ad1_ligation", "Ligate Adaptor 1 to the end-prepared DNA", tailed, S.LIGATION,
         ((ad1, R.STRUCTURAL), (ad1_ligase, R.CATALYST)),
         geometry=AdapterLigationGeometry.known("cohesive", tailed.state, ad1.state,
             statement="The Ad1-R terminal dT is opposite the Ad1-F 5′ phosphate. The selected DNA carries a 3′ dA."),
+        state=junction, inferred=True,
     )
-    recovered = cleanup("ad1_cleanup", "Recover adaptor-ligated DNA with beads", joined)
+    recovered = cleanup("ad1_cleanup", "Recover adaptor-ligated DNA with beads", joined,
+                        state=joined.state)
     heat = graph.input("denaturation", "Heat denaturation", K.CONDITION)
     single = convert("denature", "Denature the adaptor-ligated DNA", recovered, S.THERMAL_TREATMENT,
                      ((heat, R.CONDITION),),

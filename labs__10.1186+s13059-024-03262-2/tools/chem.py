@@ -117,7 +117,20 @@ def protocol_graph():
        'KAPA HyperPrep enzyme mix and buffer, 20 °C for 30 min then 65 °C for 30 min',
        'Selected end-prepared cfDNA and other reaction material', state=substrate_view)
     ligase = g.input('ligase', 'Source KAPA ligase, buffer and water', K.CATALYST)
-    lig = g.product('ligate_product', 'T7-adapter-ligated DNA and incomplete reaction classes', K.MOLECULAR)
+    joined = Scene()
+    tail = substrate_view.strands['top'].segs[-1]
+    long_arm = adapter_view.strands['methylated T7 strand'].segs
+    joined.strand('Selected sealed strand', (*insert.segments, tail, *long_arm),
+                  label='INFERRED — one T7 adapter attached to cfDNA')
+    joined.anneal('T7 helper', adapter_view.strands['short helper'].segs,
+                  to='Selected sealed strand', pair=('Helper paired interval', 'T7 paired interval'),
+                  mod3='p')
+    joined.junction('Selected sealed strand', tail.name, long_arm[0].name,
+                    'DNA 3′ hydroxyl to phosphorylated T7 strand')
+    joined.note('T7 helper', 'The 3′ phosphate blocks ligation through the helper tip. '
+                'The donor cytosines are methylated; the native complementary DNA end remains unassigned.')
+    lig = g.product('ligate_product', 'T7-adapter-ligated DNA and incomplete reaction classes',
+                    K.MOLECULAR, state=joined, inferred=True)
     geometry = AdapterLigationGeometry.known(
         'cohesive', substrate_view, adapter_view,
         statement='The printed strands anneal over 15 bases, leaving a 3′ dT on the helper. '

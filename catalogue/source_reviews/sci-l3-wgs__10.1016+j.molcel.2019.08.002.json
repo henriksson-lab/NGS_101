@@ -86,6 +86,20 @@
       ],
       "verification": "all 16 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+      "locations": "Defining associated PMC6874760, Figures 1B and 2, JATS lines 764 and 770.",
+      "findings": "The native mouse adapter-bearing WGS product now retains both strands of the insert interval through the actual PCR input, with native adapter arms and either source P5/P7 orientation left unassigned.",
+      "deferred": [
+        "Exact historical adapter stock and actual strand contacts, including final finishing PCR. No configured private page wrapper."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Graph/self-test and product-state verification"
     }
   ],
   "independent_implementation_review": {

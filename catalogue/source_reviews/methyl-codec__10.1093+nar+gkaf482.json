@@ -141,6 +141,20 @@
       ],
       "verification": "all 6 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+      "locations": "Defining NAR gkaf482 PMC12135180 Methods, ligation and extension; published Supplementary Figure S1A original PDF page 2 and Table S1.",
+      "findings": "Represent the native insert as two paired strands in the same loop-shaped adapter product through cleanup and the USER input. The unresolved quadruplex paths remain labeled and no individual seal or adapter arm is assigned.",
+      "deferred": [
+        "Full quadruplex pairing, USER cleavage topology and all covalent seals."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Private build, graph self-test and product-state verification"
     }
   ],
   "independent_implementation_review": {

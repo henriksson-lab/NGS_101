@@ -27,12 +27,14 @@ def strand_scene(which):
     else:raise ValueError('Select source top or bottom')
     return sc
 
-def adaptor_scene(end='insert'):
+def adaptor_scene(end='insert', *, phosphorylated=None):
     if end not in ('insert','joining'):raise ValueError('Select insert or joining end')
     if BOTTOM[4:-1]!=revcomp(TOP) or BOTTOM[:4]!=revcomp(BOTTOM[:4]):raise ValueError('Source whole orders must pair with17bp core/self-complementaryGGCC')
+    if phosphorylated is None:
+        phosphorylated = end == 'joining'
     sc=Scene();sc.strand('top',[Segment('core',TOP,note='Source Bio-dT at zero-based13; exact phosphate state of ordered oligo unassigned')])
-    sc.anneal('bottom',[Segment('joining_5GGCC',BOTTOM[:4]),Segment('core_rc',BOTTOM[4:-1]),Segment('insert_3T',BOTTOM[-1:])],to='top',pair=('core_rc','core'),mod5='P' if end=='joining' else '')
-    sc.ligation_end('bottom','insert_3T' if end=='insert' else 'joining_5GGCC',kind='cohesive',polarity='3-prime' if end=='insert' else '5-prime',owner='adapter',text='Known source local3T/sourceDNA3A class; fullsealedmoleculesunassembled' if end=='insert' else 'Known source5GGCC self-compatible joining overhang; sourcePNK intended5P, occupancy/sealedjunctionunassembled')
+    sc.anneal('bottom',[Segment('joining_5GGCC',BOTTOM[:4]),Segment('core_rc',BOTTOM[4:-1]),Segment('insert_3T',BOTTOM[-1:])],to='top',pair=('core_rc','core'),mod5='P' if phosphorylated else '')
+    sc.ligation_end('bottom','insert_3T' if end=='insert' else 'joining_5GGCC',kind='cohesive',polarity='3-prime' if end=='insert' else '5-prime',owner='adapter',text='Known source local3T/sourceDNA3A class; fullsealedmoleculesunassembled' if end=='insert' else 'Known source 5′ GGCC joining overhang; phosphate state follows the displayed stage.')
     return sc
 
 def joined_adaptor_parts():
@@ -243,7 +245,13 @@ def preparation_graph(branch='b'):
         g.react('adaptor_anneal','Sourceequimolaroligosboilingwater5min/slowcoolRT',S.BINDING,((at,R.TEMPLATE),(ab,R.STRUCTURAL),b.inp('anneal_conditions','Actualsourceannealprogramme')),(ad,))
         aq=g.product('adaptor_qc','ActualPAGEannealingQCaliquot',K.MOLECULAR);used=g.product('adaptor_ligation_stock','Source1.5uMadaptorligationallocation; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy());rest=g.product('adaptor_remainder','Actualuntransferredadaptorstock; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_allocations','ActualPAGEQC/adaptorligationallocation/remainder, amountsunassigned',S.SPLIT,((ad,R.TEMPLATE),),(aq,used,rest));g.mark_terminal(Terminal(aq.id,Disposition.QC,'ActualsourcePAGEannealingcheck'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noinventedadaptorstockvolume'))
-        b.op('first_ligation','Source1.5uMadaptor/12000UT4ligase/5percentPEG/22C6h',ports=((used,R.STRUCTURAL),b.cat('first_t4ligase','Actual12000UT4DNAligasefirstreaction'),b.inp('first_ligation_conditions','Source5percentPEG8000/NEBbuffer/PIC')),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceDNA3A/sourceadapterbottom3T class known; actualgenomicends/Poccupancy/sealedwholejunctionunassembled'))
+        joined_insert = adaptor_scene('joining', phosphorylated=False)
+        joined_insert.note('bottom',
+                           'This adaptor interval comes from the source first-ligated DNA class. '
+                           'The DNA-facing seal lies outside the view. The distal GGCC overhang '
+                           'is retained for the later PNK and second ligation.')
+        # Only the later PNK product has an assigned 5′ phosphate.
+        b.op('first_ligation','Source1.5uMadaptor/12000UT4ligase/5percentPEG/22C6h',ports=((used,R.STRUCTURAL),b.cat('first_t4ligase','Actual12000UT4DNAligasefirstreaction'),b.inp('first_ligation_conditions','Source5percentPEG8000/NEBbuffer/PIC')),kind=S.LIGATION,state=joined_insert,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceDNA3A/sourceadapterbottom3T class known; actualgenomicends/Poccupancy/sealedwholejunctionunassembled'))
         phosphorylated_end = adaptor_scene('joining')
         pnk_product=g.product('pnk_product','Sourceintended5P-adaptorendclasseswithinbeadcomplex; fulloccupancy/unreactedendsunassembled',K.MOLECULAR,state=phosphorylated_end)
         joining_ends=g.product('copresent_joining_ends','SAMEsourceadaptorendinventorycopresentinPNKproduct; nofreshadditionorphysicalseparation',K.OLIGO,state=phosphorylated_end,chemical_state={'copresent_with':'pnk_product','source_class':'intended5P/GGCCadaptorends','occupancy':'unassembled'})

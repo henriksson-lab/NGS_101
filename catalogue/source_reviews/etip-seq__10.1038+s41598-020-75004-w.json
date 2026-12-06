@@ -162,5 +162,11 @@
       "scope": "Same2selectedpublishedoriginalsonly: PMC7596052mainMethods164–176 andactualFig3PDFp5/modifiedordersPDFp11; publishedSI6NotesMethodologyp1/FigS1originalp2. No additionalpredecessor/vendor/sourceopens/retrieval.",
       "findings": "CriticalimplementationreviewCLOSED afterownerfixedknownadaptorstockstate/wholemodificationmetadata propagation toactualpreparedduplex/ligationaliquot/remainder. Actualtop17ntwithphysicalBio-dT13zeroindex/bottom22nt/17bpcore/3T/5GGCC andsourcePNK-after-firstligation, samecopresentjoiningendinventory, terminalbiotinprocessingbeforeCovaris/capture, source15PCR/exactpreparedmaster/primercocktail classes verified. A/Bseparateactualpreparations; A P1retained/P2released includesresealedG,485ngeach notperfectspeciespurity/nofakea-bpool. Independently26focusedPASS;guard1exact0failed1narrowphysicalBio-dTnotationexception/0unknownexternal; selectedB31steps5duplicatednarrowadapterpairingclaimsestablished/32unresolved0contradictory; A27unresolved0contradictory. Fullgenomicproducts/historicalkitgeometryunassembled, noacceptedabsence/pass2/fullchemicalaudit."
     }
-  ]
+  ],
+  "checkpoint_6440_ligation_products": {
+    "source_scope": "Published PMC7596052 Methods eTIPb line 174 and Fig. 3A, endogenous Topo II-associated native downstream DNA.",
+    "assessment": "First ligation product shows the actual adaptor interval and distal GGCC joining end while leaving its phosphorylation unassigned until the named PNK stage.",
+    "open": "DNA-facing seal and assembled interacting molecules remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

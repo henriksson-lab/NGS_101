@@ -22,12 +22,18 @@ def ends(which):
     s.ligation_end('adapter','source_random10'if which=='dna'else'source_body',through='source_body',kind='single-strand',polarity='5-prime',owner='adapter',text='Source5rApp'if which=='rna'else'Source5P; blocked3C3')
     s.ligation_end('substrate','substrate',kind='single-strand',polarity='3-prime',owner='substrate',text='RNA after PNK/rSAP or nascent cDNA; full junction unassembled');return s
 
-def rt_duplex():
+def rna_ligation_product():
     scene = Scene()
-    scene.strand('template', [
-        Segment('RNA insert', '[RNA insert]', placeholder=True),
-        Segment('linked adapter', RNA_BODY),
-    ], mod3='SpC3')
+    insert = Segment('RNA insert', '[RNA insert]', placeholder=True)
+    linker = Segment('linked adapter', RNA_BODY)
+    scene.strand('template', (insert, linker), mod3='SpC3',
+                 label='Selected 3′-adapted RNA')
+    scene.junction('template', insert.name, linker.name, 'RNA 3′ end to linker 5′ end')
+    return scene
+
+
+def rt_duplex():
+    scene = rna_ligation_product()
     prefix_length = len(RT_PRIMER) - len(RNA_BODY)
     scene.anneal('primer', [
         Segment('primer 5-prime extension', RT_PRIMER[:prefix_length]),
@@ -100,7 +106,8 @@ def protocol_graph():
     ad=g.input('rna_adapter','Source1.6ul100uM3linker '+SOURCE_ORDERINGS['rna_adapter'],K.ADAPTER,state=adapter('rna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['rna_adapter'],'five_prime':'rApp','three_prime':'C3spacer'})
     op('rna_anneal','Source70C2min/immediateice withRNAadapter',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),product='Same-tube RNA and adapter component before ligase addition')
     t=g.product('rna_template_component','Same-tube RNA component',K.MOLECULAR);p=g.product('retained_rna_adapter','Same-tube retained adapter, not a new stock addition',K.ADAPTER,state=adapter('rna'));g.react('rna_components','Same-tube components, no physical fractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('rna_ligate','Source4ulRnl2truncatedKQ/5ul10xbuffer/15ul50percentPEG,50ul25C2h16C8hormore',S.LIGATION,((p,R.STRUCTURAL),inp('rnl2','Source T4RNA ligase2 truncatedKQ')),AdapterLigationGeometry.known('single-strand',ends('rna'),statement='Source-known adapter5rApp/RNA3OH interface; sealed whole product unassembled.'))
+    op('rna_ligate','Source4ulRnl2truncatedKQ/5ul10xbuffer/15ul50percentPEG,50ul25C2h16C8hormore',S.LIGATION,((p,R.STRUCTURAL),inp('rnl2','Source T4RNA ligase2 truncatedKQ')),AdapterLigationGeometry.known('single-strand',ends('rna'),statement='Source-known adapter 5′ rApp and selected RNA 3′ hydroxyl.'),
+       state=rna_ligation_product())
     op('deadenylate','Source dilute97ul+3ul5Deadenylase30C1h',S.CHEMICAL_CONVERSION,(inp('deadenylase','Source5Deadenylase'),))
     op('recjf','Source1.5ulRecJf37C1h',S.DIGESTION,(inp('recjf_enzyme','SourceRecJf'),),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim')
     clean('ligated_clean','SourceRNAcleanconcentrator')

@@ -159,8 +159,21 @@ def graph_for_channel(channel='hpaii'):
         x=op(g,'mask',x,'SourceAntarcticphosphatase37C1h/65C15min',S.DEPHOSPHORYLATION,reagent='Source10UAntarcticphosphatase/buffer',catalyst=True,product='SelectedHpaII-generated5OHendsplus5P/unprocessedDNA/phosphateandenzymes;notalltemplatesassertedblocked')
         x=cleanup(g,'mask_cleanup',x,'Sourcephenol/chloroformfollowedbyethanolprecipitation')
     x=op(g,'primary_digest',x,'Source'+('HpaII20U/NEBuffer1' if channel=='hpaii' else 'MspI40U/NEBuffer2')+'37C2h/65C20min',S.DIGESTION,reagent='Sourceend-specificrestrictionenzyme;nativeCsequenceisnotbisulfiteconverted',catalyst=True,product='SourcecutgenomicDNAanduncutDNAplusenzymes/remnants;inversechannel5OHmaskedpriorendsremainphysical')
+    joined_a = Scene()
+    prefix = Segment('Adapter A core beyond the known contact', '[adapter A core]', placeholder=True)
+    paired_end = Segment('Selected paired CG restriction-end interval', 'CG', inferred=True)
+    fragment = Segment('Genomic duplex interval', 'N' * 12, placeholder=True,
+                       note='Variable fragment sequence and length')
+    joined_a.strand('Selected adapter-bearing fragment', [prefix, paired_end, fragment],
+                    label='INFERRED — local Adapter A junction region')
+    partner = [Segment('Genomic partner', 'n' * 12, placeholder=True),
+               Segment('Complementary CG interval', 'CG', inferred=True)]
+    joined_a.anneal('Paired regional interval', partner, to='Selected adapter-bearing fragment',
+                    pair=('Complementary CG interval', paired_end.name))
+    joined_a.note('Selected adapter-bearing fragment', 'The restriction-end bases are paired in the '
+                  'selected product class. Full adapter sequence and actual backbone seals are unassigned.')
     for which,key,label in [('a','ligate_a','SourceadapterA/T4ligation16C4h/65C15min')]:
-        geom=source_adapter(which);adapter=g.input('adapter_'+which,'SourcecustomadapterAwith5CGendandMmeIrecognitionsite;fullbody/modificationsunreviewed',K.OLIGO,state=geom.scenes[0]);cat=g.input(key+'_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product(key+'_product','AdapterA-genomicDNAclassesplusfreeAadapter/otherDNA/remnants;fullligationjunctionunassembled',K.MOLECULAR)
+        geom=source_adapter(which);adapter=g.input('adapter_'+which,'SourcecustomadapterAwith5CGendandMmeIrecognitionsite;fullbody/modificationsunreviewed',K.OLIGO,state=geom.scenes[0]);cat=g.input(key+'_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product(key+'_product','AdapterA-genomicDNAclassesplusfreeAadapter/otherDNA/remnants;fullligationjunctionunassembled',K.MOLECULAR,state=joined_a,inferred=True)
         g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=geom);x=y
     x=cleanup(g,'ethanol_a',x,'SourceethanolprecipitationafteradapterAligation')
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')

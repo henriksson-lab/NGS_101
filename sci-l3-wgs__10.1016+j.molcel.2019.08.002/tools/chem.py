@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -199,7 +199,14 @@ def protocol_graph():
     ligated.strand('selected library strand', [role('WGS adapter-derived end'), *representative,
                    role('Opposite WGS adapter-derived end')],
                    label='INFERRED — adapter-bearing WGS library precursor')
-    ligated.note('selected library strand', 'The source permits either P5/P7 orientation after finishing.')
+    companion = complement_segments(list(representative))[0]
+    ligated.anneal('PCR precursor partner', [
+        role('Partner WGS adapter region'), companion, role('Opposite partner adapter region')],
+        to='selected library strand', pair=(companion.name, representative.segments[0].name),
+        unpaired=('Partner WGS adapter region', 'Opposite partner adapter region'),
+        label='Paired genomic-copy interval; adapter arms unassigned')
+    ligated.note('selected library strand', 'Figure 1B retains the duplex and permits either P5/P7 '
+                                           'orientation. The adapter strands and junctions remain open.')
     adapter = g.input('wgs_adapter', 'Historical WGS sequencing adapters', K.ADAPTER, state=adapter_stock)
     ligase = g.input('wgs_ligase', 'Source WGS ligation mix; actual kit formulation unresolved', K.CATALYST)
     precursor = g.product('library_kit_product', 'Selected adapter-bearing WGS precursor',

@@ -52,6 +52,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "source-representative analytical left–right probe junction",
+      "locations": "Defining PMC12365068 JATS Fig. 1 caption line 58, Results line 66 and Methods line 156",
+      "findings": "Draw the local DNA reporter covalent product from the same existing probe segments, preserving its random identifier feature. The native RNA remains an analytical splint.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole target-panel occupancy, other reporter combinations and full final read geometry remain open. No probe-design changes."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-31",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

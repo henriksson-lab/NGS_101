@@ -208,6 +208,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "8 focused checks; private build and pairing lint; visible sequence passes; linked_source_boundaries gate remains"
+    },
+    {
+      "round": "6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+      "locations": "Defining Kelly et al. PMC3514679, Library construction and sequencing JATS lines 121\u2013123.",
+      "findings": "Represent the same paired genomic context in the source-qualified end-repaired view and in the methylated-adapter-associated product. Source-known insert pairing survives the handoff while the legacy tail comparator and adapter arm uncertainty remain distinct.",
+      "deferred": [
+        "Study-specific adapter junction, repair terminal groups and exact deployed oligos."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Private build, graph self-test and product-state verification"
     }
   ],
   "local_validation": {

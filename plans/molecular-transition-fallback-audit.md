@@ -3830,3 +3830,11 @@ already displayed but the product becomes an opaque state. Preserve
 the source-established strand topology in the selected ligation
 product while leaving unresolved adapter arms and sealed junction
 coordinates open. Verify the retained product and its next reaction.
+
+### Checkpoint 6460 source priorities
+
+Prioritize source-supported ligated or copied strand states that
+become opaque before the next primer contact. Trace the selected
+physical molecule through cleanup and use verifiable local contacts
+where the evidence establishes binding. Leave the opposite site or
+whole product unresolved when only one contact can be checked.

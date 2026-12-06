@@ -95,6 +95,20 @@
       ],
       "verification": "all 16 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+      "locations": "Defining PMC10104560 Methods description, Copy template molecules and separating the copied strands, JATS lines 252\u2013265.",
+      "findings": "Keep a representative paired native/copy interval after the existing methylated-adapter junction and coupled UID stage. Carry the paired original/copy class into the bead-bound fraction and distinguish native methylation from the new complementary strand.",
+      "deferred": [
+        "Full coupled 5\u2032 adaptor seal, original and copied outer arms and exact UID spacing."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Private build, graph self-test and product-state verification"
     }
   ],
   "independent_implementation_review": {

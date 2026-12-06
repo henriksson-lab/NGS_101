@@ -11,7 +11,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_READ1
-from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -70,7 +70,7 @@ class MethylatedReference:
         return self.bisulfite_reference().replace('U', 'T')
 
 
-def reference_scene(stage, *, adapted=False):
+def reference_scene(stage, *, adapted=False, repaired=False):
     unmarked = {
         'marked': ('selected unmodified C class', 'C'),
         'sulphonated': ('selected deaminated base bearing sulphonate', 'U'),
@@ -89,7 +89,8 @@ def reference_scene(stage, *, adapted=False):
             adapter = 'Adapter-derived segment' if stage == 'copied' else 'Methylated adapter segment'
             parts = [Segment('5′ ' + adapter, '[adapter end]', placeholder=True), *parts,
                      Segment('3′ ' + adapter, '[opposite adapter end]', placeholder=True)]
-        sc.strand(ident, parts, label='INFERRED — ' + label)
+        end_scope = '; representative blunt-end class' if repaired else ''
+        sc.strand(ident, parts, label='INFERRED — ' + label + end_scope)
         if stage in {"marked", "copied"}:
             complementary = complement_segments(parts)
             paired_base = next(seg for seg in complementary if seg.name == "illustrative GCG context'")
@@ -188,9 +189,7 @@ def protocol_graph():
     repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; exact historical stock unassigned', K.CATALYST)
     insert = Construct([Segment('Genomic duplex interval', 'XXX...XXX', placeholder=True,
                                 inferred=True)])
-    repaired_view = blunt_duplex_scene(
-        insert, label='INFERRED — representative blunt duplex after Epicentre end repair',
-        five_prime_phosphates=(True, True))
+    repaired_view = reference_scene('marked', repaired=True)
     repaired = g.product('repaired', 'End-repaired DNA with reference blunt geometry',
                          K.MOLECULAR, state=repaired_view, inferred=True)
     g.react('repair', 'INFERRED ends — repair the genomic fragments', S.END_REPAIR,

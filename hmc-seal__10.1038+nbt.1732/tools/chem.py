@@ -9,6 +9,7 @@ from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
+from protocol_model import role
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -124,8 +125,15 @@ def protocol_graph():
     adapter = g.input("library_adapter", "Illumina ChIP DNA adapter mix", K.ADAPTER,
                       state=ligation_geometry.scenes[0], inferred=True, source=GUIDE)
     ligase = g.input("library_ligase", "DNA ligase", K.CATALYST)
+    insert_end, junction_base = x.state.strands["top"].segs
+    adapter_arm = role("Illumina ChIP adapter arm, sequence unassigned", inferred=True)
+    product_view = Scene()
+    product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
+                        label="INFERRED — selected genomic DNA-to-adapter strand")
+    product_view.junction("ligated", junction_base.name, adapter_arm.name,
+                          "Conditional genomic DNA-to-adapter junction")
     ligated = g.product("ligated_library", "Adapter-ligated genomic fragments", K.MOLECULAR,
-                        state=scene("Adapter-ligated genomic DNA; exact geometry unresolved"))
+                        state=product_view, inferred=True)
     g.react("ligate_library", "Ligate Illumina adapters", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=ligation_geometry, source=GUIDE)

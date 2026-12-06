@@ -31,6 +31,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected native yeast RNA first adapter product",
+      "locations": "Defining PLOS Biology PMC9129914 Methods line 160 and original Figure 1D",
+      "findings": "Draw the local RNA–adapter bond after first ligation using the same two opaque segments as the free participants. Carry it to the retained precipitation state.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole adapter order and terminal block remain unknown. No resolution of the second, cDNA linker geometry."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6400",
       "reviewer": "checkpoint_6400_source_reader",
       "date": "2026-12-06",

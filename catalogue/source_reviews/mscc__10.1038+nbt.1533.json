@@ -116,5 +116,11 @@
     "date": "2026-10-29",
     "scope": "Selected cached original scopes; report-only critical implementation review, not an independent missing-information audit.",
     "finding": "AssociatedAM151–167 agrees with source channel/order/partial adapter ends/MmeI daughter retention/80%PCR allocation; all10checks pass, no consequential defect in selected scope."
+  },
+  "checkpoint_6440_ligation_products": {
+    "source_scope": "Ball et al. 2009 published PMC3566772 Methods and Fig. 1 source overview, native lymphocyte DNA.",
+    "assessment": "Shows the selected Adapter A-bearing restriction-product class and its paired local CG interval through precipitation while retaining an unknown adapter core.",
+    "open": "Exact adapter A body and actual backbone junctions remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

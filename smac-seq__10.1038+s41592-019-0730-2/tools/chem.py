@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
@@ -67,8 +67,12 @@ def protocol_graph_for(variant='yeast_combined'):
                       state=stock, source=guide, inferred=True)
     ligase = g.input("kit_ligase", "Reference Blunt/TA Ligation Master Mix", K.CATALYST,
                      source=guide, inferred=True)
+    insert = Segment("Native genomic duplex interval", "XXXX", placeholder=True,
+                     note="Schematic width; modification positions unassigned")
+    adapted_state = Scene.duplex([insert], label="INFERRED — retained duplex from the adapter-bearing class")
+    adapted_state.note("top", "AMX is associated after ligation. Occupied end, adapter strand and seal remain open.")
     adapted = g.product("kit_product", "Inferred adapter-bearing native genomic DNA",
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, state=adapted_state, inferred=True, source=guide)
     g.react("kit", "INFERRED — attach the SQK-LSK108 adapter", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(
@@ -79,7 +83,7 @@ def protocol_graph_for(variant='yeast_combined'):
     beads = g.input('kit_recovery_beads', 'Reference AMPure XP beads', K.SELECTION,
                     inferred=True, source=guide)
     bound = g.product('kit_recovery_bound', 'Adapter-bearing DNA retained on reference cleanup beads',
-                      K.MOLECULAR, inferred=True)
+                      K.MOLECULAR, state=adapted.state, inferred=True)
     excluded = g.product('kit_recovery_excluded', 'Separated prewash supernatant', K.WASTE)
     g.react('kit_recovery_bind', 'INFERRED — bind adapted DNA and remove the supernatant', S.CLEANUP,
             ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, excluded), source=guide)
@@ -87,7 +91,7 @@ def protocol_graph_for(variant='yeast_combined'):
     wash = g.input('kit_abb', 'Reference ABB buffer for two washes', K.CONDITION,
                    inferred=True, source=guide)
     washed = g.product('kit_washed', 'Washed bead fraction retaining adapted DNA', K.MOLECULAR,
-                       inferred=True)
+                       state=bound.state, inferred=True)
     washes = g.product('kit_wash_removed', 'Separated ABB wash fractions', K.WASTE)
     g.react('kit_recovery_wash', 'INFERRED — wash the retained beads twice with ABB', S.CLEANUP,
             ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, washes), source=guide)
@@ -95,7 +99,7 @@ def protocol_graph_for(variant='yeast_combined'):
     eluent = g.input('kit_elb', 'Reference ELB elution buffer', K.CONDITION,
                      inferred=True, source=guide)
     lib = g.product('library', 'Recovered native DNA library; full adapter geometry open', K.LIBRARY,
-                    inferred=True)
+                    state=washed.state, inferred=True)
     spent = g.product('kit_recovery_spent', 'Reference bead pellet after library elution', K.WASTE)
     g.react('kit_recovery_elute', 'INFERRED — recover the clear ELB eluate for sequencing', S.CLEANUP,
             ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (lib, spent), source=guide)
@@ -107,7 +111,7 @@ def protocol_graph_for(variant='yeast_combined'):
         flowcell = g.input('minion_flowcell', 'MinION R9.4 flowcell', K.CONDITION,
                            source=acquisition)
         loading = g.product('minion_library', 'Native human library submitted to MinION',
-                            K.LIBRARY, inferred=lib.inferred)
+                            K.LIBRARY, state=lib.state, inferred=lib.inferred)
         g.react('load_minion', 'Submit recovered native DNA to MinION acquisition', S.GENERIC,
                 ((lib, R.TEMPLATE), (flowcell, R.CONDITION)), (loading,),
                 changes_molecule=False, source=acquisition)

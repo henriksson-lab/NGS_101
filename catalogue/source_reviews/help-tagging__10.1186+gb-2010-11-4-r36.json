@@ -99,7 +99,7 @@
       "documents": 2,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
       "locations": "Published Figure 1 and Sample Preparation JATS lines 47, 51, 111; Additional file 1 Table S9 p. 218.",
-      "findings": "The actual AE reagent has a 5\u2032 cohesive CG. Model the local compatible termini of the named genomic cut and the Table S9 adapter, without claiming a complete seal. Add a private preview showing verified AE and AS contacts in independent HpaII and MspI workflows.",
+      "findings": "The actual AE reagent has a 5′ cohesive CG. Model the local compatible termini of the named genomic cut and the Table S9 adapter, without claiming a complete seal. Add a private preview showing verified AE and AS contacts in independent HpaII and MspI workflows.",
       "deferred": [
         "Exact complete ligation products, historical RT and PCR geometry, and graph source/coverage closure."
       ],
@@ -118,5 +118,11 @@
     "source_scope": "Defining PMC2884539 HELP-tagging methods and published supplement Table S9.",
     "assessment": "Retained separate RNA/cDNA boundary. Named SuperScript III identifies the enzyme; Table S9 supports PCR oligos and does not assign the primer actually used for first-strand synthesis.",
     "open": "Actual RT primer and full PCR contacts remain open."
+  },
+  "checkpoint_6440_ligation_products": {
+    "source_scope": "Published PMC2884539 Methods line 111, Fig. 1 and Additional File 1 Table S9, native human DNA.",
+    "assessment": "Shows one selected AE2 restriction-end seal and one selected AS2 dA-end seal from the printed 5′ phosphates and matching termini. Cleanup now retains the local output state.",
+    "open": "Companion ligation products, the opposite genomic backbone and whole AE–tag–AS architecture remain limited to the source class.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

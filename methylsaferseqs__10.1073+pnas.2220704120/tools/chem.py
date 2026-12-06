@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 
@@ -199,8 +200,33 @@ def protocol_graph():
                           'The 3′ arm pairs with the methylated adapter window. The primer '
                           'and the copied strand retain the source capture-side modifications.',
                           state=copy_primer_footprint()))
-    op('copy','Source3denaturation/copyingrounds;singleprimer5uM,notexponentialPCR',S.EXTENSION,'KAPAHiFiHotStartUracilPlus7959052001','Sourceoriginal/copiedhybridsplusadditionalunpairedcopiedstrands/freeprimer/reagents; nativeDNAmarksnotcopied',('Sourcebiotin-dUcopyprimer',))
-    beads=g.input('capture_beads','SourceStreptavidinMyOneDynabeadsT1',K.SELECTION);bound=g.product('bound','Sourcebead-associateddualbiotincopiesincludingoriginal/copiedhybrids',K.MOLECULAR);unbound=g.product('capture_unbound','Physicalunretainedsourcefraction; exactcontent/fateunassigned',K.MOLECULAR);g.react('capture','Sourcecopiedstrandcapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'No perfectcaptureorunboundpurityassumed.'))
+    copy_state = Scene()
+    genomic_region = Segment("Original genomic interval", "X" * 24, placeholder=True,
+                             note="Native modifications remain on this strand")
+    copied_region = Segment("New complementary genomic copy", "X" * 24, placeholder=True)
+    copy_state.strand(
+        "original", (role("Original adapter-associated end"), genomic_region,
+                     role("Original methylated adapter context"), uid),
+        label="Selected original strand with its adapter UID and native methylation")
+    copy_state.anneal(
+        "copy", (role("Copied UID and adapter context"), copied_region,
+                 role("New strand end unassigned")),
+        to="original", pair=(copied_region.name, genomic_region.name),
+        unpaired=("Copied UID and adapter context", "New strand end unassigned"),
+        label="Selected copy stratum; newly synthesized genomic bases carry no native methylation")
+    copy_state.note("original", "The paired region is the locally copied genomic interval. "
+                    "Adapter-arm spacing and other copy classes remain unassigned.")
+    op('copy','Source3denaturation/copyingrounds;singleprimer5uM,notexponentialPCR',S.EXTENSION,
+       'KAPAHiFiHotStartUracilPlus7959052001',
+       'Sourceoriginal/copiedhybridsplusadditionalunpairedcopiedstrands/freeprimer/reagents; nativeDNAmarksnotcopied',
+       ('Sourcebiotin-dUcopyprimer',), state=copy_state)
+    beads=g.input('capture_beads','SourceStreptavidinMyOneDynabeadsT1',K.SELECTION)
+    bound=g.product('bound','Source bead-associated copies including original/copied hybrids',
+                    K.MOLECULAR,state=x.state)
+    unbound=g.product('capture_unbound','Physical unretained fraction; exact content and fate unassigned',K.MOLECULAR)
+    g.react('capture','Source copied strand capture',S.AFFINITY_CAPTURE,
+            ((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,unbound))
+    g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Capture and unbound purity unassigned.'))
     h=g.input('heat_water','Source22.5ulwater75C2mintwice; samebeadpreparationsequentially',K.CONDITION);original1=g.product('original1','Sourcefirst22.5ulsupernatantoriginal-strandenrichedfraction;copycarryoverunquantified',K.MOLECULAR);remain1=g.product('remain1','Sourcebead-retainedcopiedstrandsplusremainingoriginals',K.MOLECULAR);g.react('heat1','Sourcefirstheat/magneticseparation',S.STRAND_SEPARATION,((bound,R.TEMPLATE),(h,R.CONDITION)),(original1,remain1));original2=g.product('original2','Sourcesecond22.5ulsupernatant',K.MOLECULAR);remain2=g.product('remain2','Sourcebead-retainedcopiesaftertwoheatreleases',K.MOLECULAR);g.react('heat2','Sourcesecondheat/magneticseparation',S.STRAND_SEPARATION,((remain1,R.TEMPLATE),(h,R.CONDITION)),(original2,remain2));native=g.product('native_pool','Sourcecombined45ulsupernatantforLM',K.MOLECULAR);g.react('pool_originals','Actualtwoeluatescombined',S.POOL,((original1,R.TEMPLATE),(original2,R.TEMPLATE)),(native,))
     x=native
     op('bisulfite','SourceD5004:afterdenaturationadd100ulCTreagent;dark50C3h/4C10min',S.CHEMICAL_CONVERSION,'SourceEZDNAMethylationKitCTreagent','Sourcebisulfite-treatednativeDNAwithU/conversionintermediatesandprotectedmethylatedCs; exactconversionfractionunassigned')

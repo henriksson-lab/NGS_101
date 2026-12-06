@@ -190,9 +190,18 @@ def protocol_graph():
        product='SelectedupstreamRNA3OH/downstreamRNA5P cleavageclasses atsecondbond3toI; oldoxidizedends/uncut/offtargetRNA retained asotherclasses, noexclusiveenrichmentclaim',
        chemical_state={'selected_upstream_three':'OH','selected_downstream_five':'P','position':'secondphosphodiester3toI','old_ends':'oxidized-class retained','scope':'qualitative classes, wholeRNA/atommap/yieldsunassembled'})
     a=g.input('si_rna3','ExplicitSI-qualifiedRNA3adapterN6+19ntarm/5rApp/3SpC3; actualusedvariantunresolved',K.ADAPTER,state=adapter_scene('si','RNA3'),chemical_state={'five_prime':'rApp','three_prime':'SpC3','backbone_length':adapter_length('si','RNA3')})
+    rna_insert = intended_acceptor_scene('RNA').strands['acceptor'].segs[0]
+    rna3_parts = a.state.strands['adapter'].segs
+    adapted = Scene()
+    adapted.strand('ligated RNA', (rna_insert, *rna3_parts),
+                   label='INFERRED — selected Table S1 RNA–adapter product',
+                   mod3='SpC3 non-nucleotide blocker')
+    adapted.junction('ligated RNA', rna_insert.name, rna3_parts[0].name,
+                     'Selected RNA 3′ end to the SI adapter 5′ end')
     op('rna3_ligate','SourceRNA3adapterligation, SI-qualifiedlocalgeometry; ligaseidentity/dose/conditionsunassigned',S.LIGATION,
        ((a,R.STRUCTURAL),reagent('rna3_ligase','SourceRNA3ligationcatalystunassembled; identitynotborrowedfromref29',K.CATALYST,R.CATALYST),reagent('rna3_conditions','SourceRNA3ligationconditionsunassembled')),
-       geometry=si_geometry('RNA3'),product='OneRNA3ligationmixture: intendednewRNA3OH-to-activatedadapterproducts pluscopresentreleasedAMP/freeRNA/adapter/offproducts; wholejunctionunassembled',
+       geometry=si_geometry('RNA3'),state=adapted,
+       product='Selected RNA3 product and copresent released AMP, free RNA, adapter and other products',
        chemical_state={'copresent':'ActivationAMP released frombackbone butnotphysicallyseparated; fullbyproductfatesunassigned'})
     op('deadenylase','Deactivate unligated RNA3 adapter',S.CHEMICAL_CONVERSION,
        (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),

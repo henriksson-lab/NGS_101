@@ -89,7 +89,15 @@ def protocol_graph(*, gel_purification=True):
     clean('hyb_wash','Source2x20percentformamidewash37C5min thenligationbufferwash')
     # Explicit same-tube retained reporter component, not fresh probes after washing.
     t=g.product('cell_component','Same-tubecellularRNAcomponent',K.MOLECULAR);p=g.product('retained_probes','RetainedhybridizedDNAprobecomponents;occupancyunassigned',K.ADAPTER);g.react('probe_components','Same-tubecomponentsnotnewaddition/physicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('probe_ligate','Source2uMSplintR37C1h',S.LIGATION,((p,R.STRUCTURAL),inp('splintr','SourceSplintRligase'),cond('probe_lig_buffer','SourceT4ligasebuffer/.4mMATP/RNasin')),AdapterLigationGeometry.known('splinted',probe_scene(),statement='SourceDNAprobe3OH/PNK5P/adjacenttargetdesign;RNAcomplementcandidateinferred, fullreporterproductunassembled.'))
+    ready = probe_scene()
+    left = ready.strands['left'].segs
+    right = ready.strands['right'].segs
+    reporter = Scene()
+    reporter.strand('selected reporter', (*left, *right),
+                    label='INFERRED — joined published probe pair')
+    reporter.junction('selected reporter', left[-1].name, right[0].name,
+                      'Left probe 3′ end to right probe 5′ end')
+    op('probe_ligate','Source2uMSplintR37C1h',S.LIGATION,((p,R.STRUCTURAL),inp('splintr','SourceSplintRligase'),cond('probe_lig_buffer','SourceT4ligasebuffer/.4mMATP/RNasin')),AdapterLigationGeometry.known('splinted',ready,statement='Source DNA probe ends and adjacent targeting arms; inferred native RNA splint.'),state=reporter)
     for n in (1,2):
         adapters=inp('round'+str(n)+'_adapters','Source96wellprepared5Pbarcode/linkerplate,2.31ul5.4uMperwell; drawnfamilycomponent,fullpooldistributionunassembled',K.ADAPTER,R.STRUCTURAL,state=barcode_scene(n),chemical_state={'representative_A1':BC1 if n==1 else BC2,'linker_3P':LINK1 if n==1 else LINK2,'cell_barcode_nt':7,'source_linker_geometry':'barcode_scene('+str(n)+') localfamilyinterface,notwholeplatemixture'})
         prep=inp('round'+str(n)+'_preparation','SourceactualT4ligation/quenching/washstockpreparations,fullphysicalallocationsunassembled',K.MOLECULAR,R.STRUCTURAL)

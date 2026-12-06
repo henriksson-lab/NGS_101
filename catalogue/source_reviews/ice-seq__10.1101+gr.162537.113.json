@@ -137,5 +137,11 @@
     "corrections": "Draw both selected 5′ phosphates after end repair and carry the recovered dA-tailed state into ligation. Show the legacy adapter reference on the actual structural reagent port and retain the conditional contact.",
     "deferred": "Historical study adapter stock, complete covalent junction, and actual occupied primer sites remain open.",
     "verification": "4 focused checks, private build and pairing passed."
+  },
+  "checkpoint_6440": {
+    "sources_checked": "Defining PMC3941116 ICE-seq Methods and historical Illumina PE v3.6 §§5–7, cross-checked with conditional legacy PE order.",
+    "corrections": "Draw a selected continuous cDNA-to-adapter strand with the retained dA and a conditional local junction. Keep the adapter arm sequence open.",
+    "deferred": "Reciprocal strand seal, historical study adapter stock and occupied native primer sites remain open.",
+    "verification": "4 focused checks, private build and pairing passed."
   }
 }

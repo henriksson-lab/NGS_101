@@ -161,8 +161,25 @@ def protocol_graph():
     adapter = g.input('adapter', 'Historical PE-400-1001 Index PE adapter', K.ADAPTER,
                       state=index_pe_adapter())
     ligase = g.input('ligase', 'Source adapter ligation enzyme', K.CATALYST)
+    joined = Scene()
+    flank = Segment('Selected genomic interval', 'N' * 24, placeholder=True,
+                    note='Schematic span; sequence and length unassigned')
+    tail = Segment('Selected DNA terminal dA', 'A', inferred=True)
+    short_arm = adapter.state.strands['Index PE short'].segs
+    joined.strand('Selected sealed strand', [flank, tail, *short_arm],
+                  label='INFERRED — end of one adapter-ligated genomic strand')
+    partner = complement_segments([flank])[0]
+    joined.anneal('Genomic partner', [partner], to='Selected sealed strand',
+                  pair=(partner.name, flank.name))
+    long_arm = adapter.state.strands['Index PE long'].segs
+    joined.anneal('Index PE long arm', long_arm, to='Selected sealed strand',
+                  pair=('paired stem', 'paired stem complement'),
+                  unpaired=('long arm',))
+    joined.junction('Selected sealed strand', tail.name, short_arm[0].name,
+                    'DNA 3′ hydroxyl to adapter 5′ phosphate')
+    joined.note('Index PE long arm', 'The opposing backbone and the exact study kit allocation remain open.')
     y = g.product('ligated', 'Adapter ligation products and reaction companions',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=joined, inferred=True)
     geometry = AdapterLigationGeometry.known(
         'cohesive', tailed, index_pe_adapter(),
         statement='The selected dA end and historical Index PE dT end form a complementary '

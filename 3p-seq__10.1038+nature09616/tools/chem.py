@@ -135,7 +135,16 @@ def protocol_graph():
                              'poly_a_elute', 'poly_a_precipitate_condition',
                              'poly_a_precipitate'), enrichment_guide)
     a=MixedAdapter();adapter=g.input('capture_adapter','Source5P-RNA/DNAchimera-3biotin',K.ADAPTER,state=a.scene(),chemical_state=a);splint=g.input('splint','SourceDNApolydTsplint',K.OLIGO,state=Scene());g.materials[splint.id].state.strand('splint',[Segment('sourceSplint',SPLINT)])
-    enzyme=g.input('rnl2','SourceRnlIIRNAligase1U16h',K.CATALYST);mix=g.product('ligated','SourceRNA3endmixedadapterclassesplusunligatedRNA/adapters/splint/remnants',K.MOLECULAR)
+    enzyme = g.input('rnl2', 'Source Rnl II RNA ligase, 1 U for 16 hours', K.CATALYST)
+    tail = x.state.strands['mRNA'].segs[0]
+    adapter_parts = adapter.state.strands['adapter'].segs
+    sealed = Scene()
+    sealed.strand('selected tagged RNA', (tail, *adapter_parts), mod3='biotin',
+                  label='INFERRED — local RNA–adapter product')
+    sealed.junction('selected tagged RNA', tail.name, adapter_parts[0].name,
+                    'RNA 3′ end to capture adapter 5′ end')
+    mix = g.product('ligated', 'Adapter-bearing RNA, unligated RNA, adapter and splint',
+                    K.MOLECULAR, state=sealed, inferred=True)
     g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a, x.state))
     extracted = clean(g, 'ligation_phenol_extract', mix,
                       'Recover the RNA fraction by phenol extraction')

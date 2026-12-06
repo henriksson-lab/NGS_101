@@ -27,6 +27,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native 3′ adapter joined to recovered RNA",
+      "locations": "Defining PMC6588483 STAR Methods line 211 and Figure 3B legend line 671",
+      "findings": "Draw the selected linked RNA, mark the RNA-to-linker junction and retain its distal block. Reuse this template representation in the separate RT contact view.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact RNA insert, ligation fraction and complete native read geometry remain open. No chemistry change upstream of ligation."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-30",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

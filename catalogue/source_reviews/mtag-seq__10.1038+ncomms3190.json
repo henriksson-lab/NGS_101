@@ -124,5 +124,11 @@
       "verification": "15 focused tests, source oligo guard 5 checked and 0 failed, and zero pairing lint errors."
     }
   ],
-  "checkpoint_5040_scope": "Checked parent kit and paper-specific conditions; current private proof of representative local contacts leaves selected index and construction/acquisition scope open."
+  "checkpoint_5040_scope": "Checked parent kit and paper-specific conditions; current private proof of representative local contacts leaves selected index and construction/acquisition scope open.",
+  "checkpoint_6440_ligation_products": {
+    "source_scope": "Kriukienė et al. 2013 ncomms3190.html.txt Methods line 898, historical Illumina Index PE kit guide, native enriched DNA.",
+    "assessment": "Adds a conditional local product showing the selected genomic dA joined to the phosphorylated short adapter strand, with the paired long arm and complementary genomic interval.",
+    "open": "The exact historical study allocation, opposing seal and whole genomic junction population remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

@@ -209,5 +209,11 @@
     "corrections": "Build the partial adapter-end view from the same geometry passed to ligation and use the actual retained MinElute substrate in that view.",
     "deferred": "Exact study adapter strand orders, sealed junction and primer contacts remain open.",
     "verification": "11 focused checks, private build and pairing passed."
+  },
+  "checkpoint_6440": {
+    "sources_checked": "Published Online Methods, Deep sequencing of mouse cerebellum genomic DNA; Illumina 11257047 Rev. A pp. 7–9.",
+    "corrections": "Preserve a selected genomic strand through its conditional dA-to-adapter junction into MinElute recovery and gel selection.",
+    "deferred": "Full commercial arms and reciprocal strand, exact native junctions and primer contacts remain open.",
+    "verification": "11 focused checks, private build and pairing passed."
   }
 }

@@ -155,12 +155,19 @@ def protocol_graph():
     clean('shear_clean','SourceAMPurecleanup/elutelowTE')
     op('endprep','50ulDNA+7ulbuffer+3ulenzyme20C30min65C30min',S.END_REPAIR,'NEBNextUltraIIE7645 EndPrep','Source end-repaired/dA-tailed mixture',state=tailed_insert())
     clean('end_clean','Source1.8xAMPure/elute60ul')
-    ligation_product = molecule(
-        "Selected loop-shaped adapter-ligated DNA",
-        (role("input genomic duplex"), role("attached Methyl-CODEC quadruplex")),
-    )
-    ligation_product.note("molecule", "Figure S1A shows the loop-shaped ligation product. "
-                          "The exact occupied adapter contacts and junctions remain open.")
+    # Figure S1A retains the native duplex within the loop-shaped adapter product.
+    # Expose that duplex while keeping the four adapter arms and exact seals open.
+    insert = x.state.strands["top"].segs[0]
+    opposite = x.state.strands["bottom"].segs[0]
+    ligation_product = Scene()
+    ligation_product.strand("original first", (insert, role("Quadruplex path from the first end")),
+                            label="Native genomic duplex in the loop-shaped product")
+    ligation_product.anneal("original second", (opposite, role("Quadruplex path from the opposite end")),
+                            to="original first", pair=(opposite.name, insert.name),
+                            unpaired=("Quadruplex path from the opposite end",),
+                            label="Opposite genomic strand in the same representative product")
+    ligation_product.note("original first", "The adapter routes around the insert in Figure S1A. "
+                          "The two views label its paths without assigning individual strand seals.")
     op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',),geometry=local_ligation(x.state),state=ligation_product)
     bridge = Scene()
     bridge.strand("brid5-1", [Segment("brid5 paired terminal tract",

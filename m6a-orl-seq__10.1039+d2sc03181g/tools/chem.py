@@ -89,12 +89,19 @@ def dna_adapter_scene():
 def rt_primer_scene():
     sc=Scene(); sc.strand('RT', [Segment('source unpaired5A', 'A'), Segment('RT complement', revcomp(RNA_LINKER))]); return sc
 
+def rna_ligation_product():
+    sc = Scene()
+    rna = Segment('unassembled upstream RNA', '[unassembled RNA]', placeholder=True, inferred=True)
+    linker = rna_linker_scene().strands['linker'].segs[0]
+    sc.strand('template', (rna, linker), mod3='SpC3 non-nucleotide blocker',
+              label='INFERRED — selected RNA–linker product')
+    sc.junction('template', rna.name, linker.name, 'RNA 3′ end to linker 5′ end')
+    return sc
+
+
 def rt_binding_scene():
     """Postligation partial template: activation AMP has already left the donor."""
-    sc=Scene()
-    sc.strand('template', [Segment('unassembled upstream RNA', '[unassembled RNA]', placeholder=True, inferred=True),
-                           Segment('RNA3 linker DNA body', RNA_LINKER)],
-              mod3='SpC3 non-nucleotide blocker')
+    sc = rna_ligation_product()
     sc.anneal('RT', [Segment('source unpaired5A', 'A'), Segment('RT complement', revcomp(RNA_LINKER))],
         to='template', pair=('RT complement', 'RNA3 linker DNA body'), unpaired=('source unpaired5A',))
     return sc
@@ -250,7 +257,7 @@ def protocol_graph():
        (reagent('pnk_enzyme','Source1ulPNK catalyst',K.CATALYST,R.CATALYST),reagent('pnk_conditions','SourcePNKbuffer/inhibitor/water; NOATPaddition listed')),
        reason='SourcePNKoperation positive; do not assert creationofRNA5P withoutATP. Intended3OHacceptorpopulation/wholeends unassembled.')
     linker=g.input('rna3_linker','Source1ul10uM preadenylated19ntDNA3linker/3SpC3',K.ADAPTER,state=rna_linker_scene(),chemical_state={'five_prime':'rApp','three_prime':'SpC3','backbone_length':RNA_LINKER_LENGTH})
-    lig=g.product('rna3_ligated','OnephysicalRNA3ligationmixture: intendedRNA-linkerproducts pluscopresentreleasedactivationAMP/unreactedlinker/RNA/offproducts; wholejunctionunassembled',K.MOLECULAR,chemical_state=rna3_mixture_descriptor())
+    lig=g.product('rna3_ligated','OnephysicalRNA3ligationmixture: intendedRNA-linkerproducts pluscopresentreleasedactivationAMP/unreactedlinker/RNA/offproducts',K.MOLECULAR,state=rna_ligation_product(),chemical_state=rna3_mixture_descriptor())
     g.react('rna3_ligate','SourceRNA10+linker1/preheat65C5minice+mix14.5→25.5ul;25C2h16Covernight',S.LIGATION,
        ((x,R.TEMPLATE),(linker,R.STRUCTURAL),reagent('rnl2','Source1ulT4RNAligase2truncatedKQ',K.CATALYST,R.CATALYST),reagent('rna3_conditions','Source2.5buffer/2.5DTT/7.5PEG/1inhibitor; noadditionalATPlisted')),
        (lig,),geometry=ligation_geometry('RNA3'));x=lig

@@ -120,6 +120,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "9 direct graph checks; no renderer; publication graph blocked"
+    },
+    {
+      "round": "6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
+      "locations": "Defining Shipony et al. PMC7968351, nanopore sequencing Methods, JATS line 168; existing historical SQK-LSK108 control guide scope.",
+      "findings": "Retain the representative native genomic duplex in the AMX-associated product through bead binding, washes, elution and MinION loading. Leave native adapter strands and junction occupancy open.",
+      "deferred": [
+        "Exact genomic SQK-LSK108 instructions and native adapter topology. No configured private page wrapper."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Graph/self-test and product-state verification"
     }
   ],
   "independent_implementation_review": {

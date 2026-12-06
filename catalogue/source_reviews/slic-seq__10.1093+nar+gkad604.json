@@ -43,6 +43,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "source-qualified conditional native RNA3 product",
+      "locations": "Defining PMC10484733 Methods line 119; published SI Table S1 extracted lines 172–180",
+      "findings": "Show the selected covalent RNA3 product on the SI branch, preserve its distal block and keep released AMP as a reaction companion.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Main-text and SI donor variants remain distinct. The occupied study variant and full joined template remain unresolved."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6400",
       "reviewer": "checkpoint_6400_source_reader",
       "date": "2026-12-06",

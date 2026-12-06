@@ -86,6 +86,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native RNA3 linker product after activated-end reaction",
+      "locations": "Published Chemical Science Supplementary Methods d2sc03181g-s002.pdf, extracted lines 595–635",
+      "findings": "Show the selected joined RNA and blocked linker after activation AMP release. Reuse the same selected template for the separate RT contact.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole native RNA, actual ligation occupancy and background class fates remain open. No change to upstream enrichment."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-36",
       "reviewer": "round36_orl_implementation_worker",
       "date": "2026-10-30",

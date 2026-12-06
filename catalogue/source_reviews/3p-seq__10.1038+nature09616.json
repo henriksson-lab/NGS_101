@@ -380,6 +380,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6440",
+      "reviewer": "checkpoint_6440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native terminal-A capture product",
+      "locations": "Published Nature author first-party PDF Jan_Nature_2011.pdf, 3P-Seq Libraries, extracted lines 1192–1201",
+      "findings": "Preserve the selected local covalent RNA–adapter junction from the ligation-ready tail and the same adapter’s two segments. Distal biotin remains on the selected product.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "RNA tail length, retained soluble splint occupancy, and unligated molecular classes remain unresolved."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6420",
       "reviewer": "checkpoint_6420_source_reader",
       "date": "2026-12-06",

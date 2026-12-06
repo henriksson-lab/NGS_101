@@ -107,5 +107,11 @@
     "scope": "Notes/ref/review plus actualsourceMANIFESTmetadata only; no original/host retry. Narrow implementation/source-limit recheck only, not pass2 or full linked-source/absenceaudit.",
     "finding": "Actualmanifest confirms zero validatedoriginals, noopenDOImain and actual independentPDFmirrorHTTP202. Coordinatorreported primary403 is not re-requested. Notes retain Ucapsuncollected/nograph and exactSIidentityunresolved ratherthan inventing an unavailable disclosure document or treating parser/bundleemptinessasabsence. This is access/model-scope bookkeeping only, not an independent originalchemistry or absence audit.",
     "verification": "No model or chemistryvalidation claimed; combined2indexedidentities unchanged."
+  },
+  "checkpoint_6440_ligation_products": {
+    "source_scope": "Published uCAPS source PDF lines 194–201 and Supplementary Table 2 lines 638–646, isolated native DNA analytical workflow only.",
+    "assessment": "Displays one expected genomic 3′ hydroxyl–Ad1-F 5′ phosphate seal, with the retained Ad1-R contact, on the actual first adapter product.",
+    "open": "The counterpart backbone and full genomic fragment remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

@@ -113,5 +113,11 @@
     "source_scope": "Defining PMC11177480 cfDNA preparation, LABS sequencing and WGBS comparison; MOESM2 mESC A24:E27; Roche June 2023 KK8541 steps 2–9 as reference.",
     "assessment": "Recorded that TruSeq DNA Methylation is the WGBS comparator and KAPA RNA HyperPrep is the actual post-IVT reference for native LABS output.",
     "open": "Exact study RNA kit revision, adapter/index stock and complete PCR geometry remain open."
+  },
+  "checkpoint_6440_ligation_products": {
+    "source_scope": "Published PMC11177480 Fig. 1, Methods line 235, and original Supplementary Table 1 methylated T7 and helper orderings, native cfDNA library.",
+    "assessment": "Shows one selected cfDNA-to-T7 donor seal and preserves the phosphorylated helper as an unsealed pairing partner in the recovered ligation state.",
+    "open": "Complete native duplex, other terminal joins and reaction occupancies remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }
