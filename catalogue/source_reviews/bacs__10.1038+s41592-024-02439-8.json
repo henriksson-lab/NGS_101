@@ -46,6 +46,17 @@
         "locations": "rm_adapter, rm_UMI and merge, lines 39–73.",
         "finding": "The poly(A) pipeline agrees on UMI extraction from the trimmed Read 2 mate before merging."
       }
+    },
+    {
+      "id": "nextseq_2000_cartridge_compatibility",
+      "role": "vendor",
+      "locator": "https://jp.support.illumina.com/content/illumina-support/apac/ja_JP/bulletins/2021/03/sequencing-primer-compatibility-of-illumina-libraries-and-recomm.html",
+      "source_version": "Illumina NextSeq 1000/2000 compatibility bulletin, March 2021",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PMC11541003, BACS for Ψ detection and data preprocessing, and Illumina NextSeq 1000/2000 cartridge compatibility Table 1.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -112,6 +123,20 @@
         "Direct historical index-kit revision and selected pair; native PCR contacts, index cycles and raw UMI coordinates."
       ],
       "verification": "5 focused checks, private preview, visible sequence and pairing lint pass; indexing source gate remains open."
+    },
+    {
+      "round": "post-5100",
+      "reviewer": "checkpoint_5100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PMC11541003, BACS for Ψ detection and data preprocessing, and Illumina NextSeq 1000/2000 cartridge compatibility Table 1.",
+      "findings": "The bulletin scopes cartridge primer names to compatible listed library kits. The untreated HeLa route is not represented by a listed kit, so generic cartridge information cannot establish those contacts, the NEB plate well, or run index settings.",
+      "deferred": [
+        "Exact dated E6440 standalone manual PDF and sample-associated well assignments or run settings. The NEB FAQ link still fails to deliver the standalone PDF."
+      ],
+      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
+      "verification": "5 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "final_qc_handoff_review": {

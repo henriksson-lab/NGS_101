@@ -251,7 +251,14 @@ def protocol_graph():
                 reason="Rev G names PN-2000271 as one stock; individual primer identities and locations remain unassigned."))
     atac=g.product("atac_branch","40 µl pre-amplified aliquot for ATAC",MaterialKind.MOLECULAR,state=preamp.state)
     rna=g.product("rna_branch","35 µl pre-amplified aliquot for cDNA amplification",MaterialKind.MOLECULAR,state=preamp.state)
-    g.react("split","Split the pre-amplified product into ATAC and cDNA aliquots",StepKind.SPLIT,((preamp,InputRole.TEMPLATE),),(atac,rna),changes_molecule=False)
+    split_source = "CG000338 Rev G Step 4 overview and §§5.1 and 6.1"
+    preamp_reserve = g.product("preamp_reserve", "Remaining pre-amplified product stored at −20 °C",
+                               MaterialKind.MOLECULAR, state=preamp.state)
+    g.react("split", "Allocate separate ATAC, cDNA and stored pre-amplification fractions",
+            StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (atac, rna, preamp_reserve),
+            changes_molecule=False, source=split_source)
+    g.mark_terminal(Terminal(preamp_reserve.id, Disposition.STORED,
+                             "Reserved for potential additional libraries."))
     cf, cr = primer_stock("cdna_primer_stock", "cDNA Primers PN-2000089",
                           "cdna_forward", "cdna_reverse", "Step 6.1")
     camp=g.input("cdna_amp","Amp Mix PN-2000047",MaterialKind.CATALYST)
@@ -342,13 +349,46 @@ def protocol_graph():
                                   step, retained.id), source)
         return retained
 
+    cdna_cleanup_source = "CG000338 Rev G §§6.2–6.3 and §7.1"
+    cdna_beads = g.input("cdna_cleanup_beads", "0.6× SPRIselect for amplified cDNA cleanup",
+                         MaterialKind.SELECTION, source=cdna_cleanup_source)
+    cdna_eluate = g.product("cdna_eluate", "40 µL recovered amplified cDNA",
+                            MaterialKind.MOLECULAR, state=cdna.state)
+    cdna_waste = g.product("cdna_cleanup_waste", "Amplified cDNA cleanup supernatant and washes",
+                           MaterialKind.WASTE)
+    g.react("clean_cdna", "Purify and recover amplified cDNA before GEX construction",
+            StepKind.CLEANUP, ((cdna, InputRole.TEMPLATE), (cdna_beads, InputRole.SELECTION)),
+            (cdna_eluate, cdna_waste), changes_molecule=False, source=cdna_cleanup_source)
+    g.discard(cdna_waste, "Removed while purifying the amplified cDNA.")
+    gex_input = g.product("gex_fragmentation_input", "10 µL of the cDNA eluate for GEX construction",
+                          MaterialKind.MOLECULAR, state=cdna_eluate.state)
+    cdna_remaining = g.product("cdna_remaining", "Remaining cDNA outside the GEX input",
+                               MaterialKind.MOLECULAR, state=cdna_eluate.state)
+    cdna_sample = g.product("cdna_qc_sample", "1 µL amplified cDNA for Bioanalyzer quantification",
+                            MaterialKind.MOLECULAR, state=cdna_eluate.state)
+    g.react("allocate_gex_cdna", "Separate the GEX input, analytical sample and remaining cDNA",
+            StepKind.SPLIT, ((cdna_eluate, InputRole.TEMPLATE),), (gex_input, cdna_sample, cdna_remaining),
+            changes_molecule=False, source=cdna_cleanup_source)
+    g.mark_terminal(Terminal(cdna_remaining.id, Disposition.UNRESOLVED,
+                             "The guide permits storage. Actual use of remaining cDNA is unassigned."))
+    cdna_chip = g.input("cdna_qc_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                        MaterialKind.CONDITION, source=cdna_cleanup_source)
+    measured_cdna = g.product("measured_cdna_qc", "Analyzed cDNA aliquot", MaterialKind.QC)
+    gex_cycles = g.product("gex_cycle_recommendation", "Recommended indexing cycles from the 25% cDNA yield",
+                           MaterialKind.CONDITION)
+    g.react("assess_cdna_yield", "Measure cDNA yield and determine GEX index-PCR cycle recommendation",
+            StepKind.GENERIC, ((cdna_sample, InputRole.TEMPLATE), (cdna_chip, InputRole.CONDITION)),
+            (measured_cdna, gex_cycles), changes_molecule=False, source=cdna_cleanup_source)
+    g.mark_terminal(Terminal(measured_cdna.id, Disposition.QC, "Independent analytical cDNA sample."))
+    g.declare_reviewed_scope((cdna_beads.id, "clean_cdna", "allocate_gex_cdna", cdna_chip.id,
+                              "assess_cdna_yield"), cdna_cleanup_source)
     frag=g.input("fragmentase","Fragmentation Enzyme/Buffer PN-2000090/2000091",MaterialKind.CATALYST)
     fragment = Construct([Segment("cDNA insert", "XXXX", placeholder=True,
                                   note="Representative region of unknown sequence and length")])
     prepared = dA_tailed_scene(repair_and_dA_tail(fragment), "End-prepared cDNA duplex")
     tailed = g.product("tailed", "fragmented, end-repaired, A-tailed cDNA",
                        MaterialKind.MOLECULAR, state=prepared)
-    g.react("frag_er_at","Fragmentation, end repair and A-tailing (one reaction)",StepKind.FRAGMENTATION,((cdna,InputRole.TEMPLATE),(frag,InputRole.CATALYST)),(tailed,))
+    g.react("frag_er_at","Fragmentation, end repair and A-tailing (one reaction)",StepKind.FRAGMENTATION,((gex_input,InputRole.TEMPLATE),(frag,InputRole.CATALYST)),(tailed,))
     selected_cdna = double_sided_selection("gex_preligation", "end-prepared cDNA", tailed,
                                            "7.2", "0.8×", MaterialKind.MOLECULAR)
     adapter_view = Scene()
@@ -387,7 +427,8 @@ def protocol_graph():
     gex_library=g.product("gex_library","gene-expression indexing PCR products",MaterialKind.MOLECULAR,state=GEX)
     g.react("gex_pcr","Sample Index PCR with one Dual Index TT Set A pair (§7.5)",StepKind.PCR,
         ((cleaned_adapter_dna,InputRole.TEMPLATE),(gex_f,InputRole.STRUCTURAL),(gex_r,InputRole.STRUCTURAL),
-         (gex_pol,InputRole.CATALYST)),(gex_library,),geometry=PCRGeometry.unavailable(cleaned_adapter_dna.state,
+         (gex_pol,InputRole.CATALYST),(gex_cycles,InputRole.CONDITION)),(gex_library,),
+        geometry=PCRGeometry.unavailable(cleaned_adapter_dna.state,
             reason="RevG §7.5 names Dual Index TT SetA; complete physical primers and the ligated precursor ends remain unassigned. Final-library TruSeq sites do not establish these input coordinates."))
     gex_selected = double_sided_selection("gex", "gene-expression library", gex_library, "7.6", "0.8×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("gex", gex_selected, "7.7",

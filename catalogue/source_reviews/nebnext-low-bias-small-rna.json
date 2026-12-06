@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "manuale3420.pdf.txt lines 205-214 and 875-890",
         "finding": "Original NEB manual requires separate LV UDI primer pairs and prints TruSeq-like trim motifs for reads; this does not reveal selected index member or proprietary ligation oligo sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5100",
+          "date": "2026-12-06",
+          "locations": "Original E3420 v2.0_5/26, §9 Library Quantification, lines 865–877",
+          "finding": "The kit describes analytical fragment profiling and optional dilution to instrument range. Figure 2 illustrates distinct profiles for sections 8A and 8B; its example traces do not impose a production acceptance threshold."
+        }
+      ]
     },
     {
       "id": "index_manual",
@@ -702,5 +710,6 @@
       "scope": "Independent implementation-only critical review, no original documents read and no missing-information acceptance.",
       "verification": "Released worker suites/pages/chemistry/source guards passed; parent focused verifier and whole-site checks pending."
     }
-  ]
+  ],
+  "checkpoint_5100_scope": "Scoped optional dilution to the analytical sample; sizing and concentration remain separate from production and from the read-length recommendation."
 }

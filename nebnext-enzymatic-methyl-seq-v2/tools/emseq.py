@@ -191,8 +191,14 @@ def protocol_graph():
  g.react('library_qc_allocate', 'Allocate a separate library aliquot for TapeStation or Bioanalyzer',
          K.SPLIT, ((clean, I.TEMPLATE),), (qc_sample, retained),
          source='NEBNext E8015 manual v2.0_7/26, §1.11.1.')
- g.mark_terminal(Terminal(qc_sample.id, Disposition.QC,
-                         'The analytical aliquot does not feed the sequencing library.'))
+ qc_source = 'NEBNext E8015 manual v2.0_7/26, §1.11.1'
+ analyzer = g.input('qc_analyzer', 'TapeStation or Bioanalyzer', M.CONDITION, source=qc_source)
+ result = g.product('library_qc_result', 'Analytical size distribution and concentration', M.QC)
+ g.react('measure_library_qc', 'Measure library size distribution and concentration', K.GENERIC,
+         ((qc_sample, I.TEMPLATE), (analyzer, I.CONDITION)), (result,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
+ g.declare_reviewed_scope((analyzer.id, 'measure_library_qc'), qc_source)
  sequence(g,retained,FINAL_LIBRARY)
  g.annotate(SourceDiscrepancy('pcr','LV index kit identifiers in E8015',(
  SourceClaim('E8015v2.0_7/26 required materials/overview','E3390 and E3392'),SourceClaim('same manual Fig1caption','E3900 and E3902'),SourceClaim('LVUDI manualv2.0_6/26 title/indexsets','E3390 and E3392')),'Use the identified E3390/E3392 kits; selected well remains unassigned.','Required-materials list agrees with dedicated LVUDI original.','No vendor correction confirmed; older revisions not compared.',slot=AnnotationSlot.INTRO))

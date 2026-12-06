@@ -150,9 +150,20 @@ def protocol_graph():
  g.react('cdna_rebind','Rebind cDNA to the existing beads, wash and recover the final eluate',K.CLEANUP,
          ((first_mix,I.TEMPLATE),(rebinding_buffer,I.CONDITION)),(clean2,rebind_waste),changes_molecule=False)
  g.discard(rebind_waste,'Removed during the second cleanup or left in the original vessel.')
+ cdna_qc_source = 'NEB E6420 manual v6.0_01/24, §1.7 and the cDNA yield table'
+ cdna_sample = g.product('cdna_sample', '1 µL cDNA for Bioanalyzer size and yield',
+                         M.QC, state=clean2.state)
+ cdna_ready = g.product('cdna_for_fs', 'Amplified cDNA retained for fragmentation',
+                        M.MOLECULAR, state=clean2.state)
+ g.react('sample_cdna', 'Take a separate cDNA Bioanalyzer sample', K.SPLIT,
+         ((clean2,I.TEMPLATE),),(cdna_sample,cdna_ready),
+         changes_molecule=False, source=cdna_qc_source)
+ g.mark_terminal(Terminal(cdna_sample.id, Disposition.QC,
+                         'The measured yield can inform normalization and PCR cycle choice.'))
+ g.declare_reviewed_scope(('sample_cdna',), cdna_qc_source)
  fs=g.input('fs','UltraIIFS enzymes/buffer:37C25min then65C30min',M.CATALYST)
  frag=g.product('fragmented','source FS-fragmented cDNA',M.MOLECULAR,state=native_fragments('fragmented'))
- g.react('fragment','Fragment amplified cDNA §1.8',K.FRAGMENTATION,((clean2,I.TEMPLATE),(fs,I.CATALYST)),(frag,))
+ g.react('fragment','Fragment amplified cDNA §1.8',K.FRAGMENTATION,((cdna_ready,I.TEMPLATE),(fs,I.CATALYST)),(frag,))
  repaired=g.product('repaired','source end-repaired cDNA',M.MOLECULAR,state=native_fragments('repaired'))
  g.react('repair','Repair ends in same FS reaction',K.END_REPAIR,((frag,I.TEMPLATE),(fs,I.CATALYST)),(repaired,))
  prep=EndPreparedDuplex(Construct((role('native FS prepared cDNA insert'),)),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
@@ -184,7 +195,17 @@ def protocol_graph():
  pol=g.input('index_polymerase','UltraIIQ5; input-dependent PCR, typical8cycles',M.CATALYST)
  indexed=pcr(g,'index_pcr',clean3,FINAL_LIBRARY,'Amplify actual USER-processed native fragments §1.11',f,r,pol)
  clean4=recover(g,'pcr_cleanup',indexed,'§1.12 0.9X beads; physically discard supernatant/washes')
- sequence(g,clean4,FINAL_LIBRARY)
+ library_qc_source = 'NEB E6420 manual v6.0_01/24, §1.13'
+ qc = g.product('library_bioanalyzer_sample', 'Finished-library sample for Bioanalyzer',
+                M.QC, state=clean4.state)
+ retained = g.product('library_after_qc', 'Finished library retained for sequencing',
+                      M.MOLECULAR, state=clean4.state)
+ g.react('sample_final_library', 'Take a separate final-library Bioanalyzer sample', K.SPLIT,
+         ((clean4,I.TEMPLATE),),(qc,retained),changes_molecule=False, source=library_qc_source)
+ g.mark_terminal(Terminal(qc.id, Disposition.QC,
+                         'One microlitre of the prepared analytical sample; dilution per §1.13.'))
+ g.declare_reviewed_scope(('sample_final_library',), library_qc_source)
+ sequence(g,retained,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('rna','lysis','prepare_rna','rt_primer','rt','rt_copy','tso','switch','wta_primer','wta_polymerase','wta','cdna_first_selection','cdna_first','cdna_rebind_selection','cdna_rebind','fs','fragment','repair','tail','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','index_polymerase','index_pcr','pcr_cleanup_selection','pcr_cleanup','retain_library','library')

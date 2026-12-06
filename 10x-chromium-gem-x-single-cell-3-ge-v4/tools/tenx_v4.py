@@ -189,7 +189,8 @@ def protocol_graph():
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)
     qc_source = authority + " §3.7 and Appendix, Post Library Construction Quantification using KAPA qPCR."
     size_sample = graph.product("library_size_sample", "Aliquot for library fragment sizing", MaterialKind.MOLECULAR)
-    quant_sample = graph.product("library_quant_sample", "Aliquot for library quantification", MaterialKind.MOLECULAR, state=final)
+    quant_sample = graph.product("library_quant_sample", "2 µL library stock for KAPA qPCR dilution",
+                                 MaterialKind.MOLECULAR, state=final)
     stock = graph.product("library_after_qc", "Retained indexed GEX library stock",
                           MaterialKind.LIBRARY, state=final)
     graph.react("allocate_library_qc", "Allocate separate sizing and quantification aliquots",

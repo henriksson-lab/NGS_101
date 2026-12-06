@@ -11,8 +11,8 @@ from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
-                            ProtocolGraph, SequencingPlan, StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from topology import HairpinTopology
 
 TITLE = "NEBNext Ultra II DNA Library Prep — USER-cleavable adaptor"
@@ -198,7 +198,18 @@ def protocol_graph():
                      amplified,"0.9X SPRIselect or NEBNext Sample Purification Beads",
                      "PCR supernatant (primers and small products)",final.name,
                      kind=MaterialKind.LIBRARY)
-    graph.sequence(library,SequencingPlan(library=final,primers=sequencing_primers()))
+    qc_source = "NEB E7103/E7645 manual v7.0_9/22, §5.12"
+    aliquot = graph.product("bioanalyzer_sample", "Library sample for Bioanalyzer sizing",
+                            MaterialKind.QC, state=library.state)
+    sequencing_stock = graph.product("library_after_qc", "Library retained for sequencing",
+                                     MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_bioanalyzer_qc", "Sample the library to check its size distribution",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, sequencing_stock),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(aliquot.id, Disposition.QC,
+                                 "High Sensitivity DNA chip; dilution if needed."))
+    graph.declare_reviewed_scope(("allocate_bioanalyzer_qc", sequencing_stock.id), qc_source)
+    graph.sequence(sequencing_stock,SequencingPlan(library=final,primers=sequencing_primers()))
     graph.annotate(Highlight("ligation_cleanup","Input-dependent cleanup branch",
         "E7103/E7645 v7.0_9/22 Section 3: inputs > 50 ng use double-sided size selection "
         "(about 0.4X beads, keep the supernatant, then 0.2X more beads, keep the beads) instead of "

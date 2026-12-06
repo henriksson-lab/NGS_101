@@ -19,17 +19,30 @@
         "date": "2026-10-16",
         "locations": "manuale7760_e7765.pdf.txt lines 125-139 and 220-237",
         "finding": "Original NEB manual prints TruSeq-like Read 1/2 trim motifs and names random first-strand primer mix, but separately selected adapter/index oligos are not defined here."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5100",
+          "date": "2026-12-06",
+          "locations": "Exact E7760/E7765 v7.0_4/25, §4.6.2 lines 3466–3488 and §4.10 lines 3759–3774",
+          "finding": "The active ligation mix and separate enhancer are named supplies. Optional combining of the two before use does not make the enhancer an enzyme or an adapter constituent. Section 4.10 specifies a discrete 1 µL assay and conditional cleanup."
+        }
+      ]
     },
     {
       "id": "oligo_kit",
       "role": "linked_material",
-      "locator": "NEBNext Oligo Kit selected for E7760/E7765 workflow",
-      "availability": "unavailable",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf; original E7335 companion v8.0_6/24 in this protocol source bundle",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Choice of separate oligo kit unspecified; corresponding kit-specific guide not cached.",
       "discovered_from": "manual",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5100",
+        "date": "2026-12-06",
+        "locations": "Original E7335 et al. Multiplex Oligos Index Primers Sets 1–4 v8.0_6/24, title and Set 1 contents on lines 1–37",
+        "finding": "The printed original identifies the Set 1 universal and Index 1 PCR primers used in the worked reference. Vendor RNA workflow permits a kit choice rather than assigning E7335 for all applications."
+      },
       "pass_2": null
     }
   ],
@@ -65,7 +78,9 @@
       "scope": "Bounded repair of visible library reactions in the vendor workflow.",
       "locations": "NEB E7760/E7765 manual v7.0_4/25 section 4, NEB E7335 manual v8.0_6/24 pp. 5 and 9, and USER M5505 original product documentation.",
       "findings": "Shows the regional ligation contact, opened adapter arms, and primer-derived library for E7335 Index 1 as an explicit worked example.",
-      "deferred": ["Complete ligated geometry, first-cycle pairing, and acquired sequencing layout."],
+      "deferred": [
+        "Complete ligated geometry, first-cycle pairing, and acquired sequencing layout."
+      ],
       "verification": "Normal page build, all four local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -116,5 +131,6 @@
       "scope": "Independent implementation review only; no new source original, absence acceptance or historical status upgrade.",
       "verification": "Independently ran vendor suites4/4/4, XTpage rebuild, all3pairing0, sourceguard0checked0failed8unassigned0exemptions, chemistry0established8conditional34unresolved0contradictory. Record schema/whitespace checked after append."
     }
-  ]
+  ],
+  "checkpoint_5100_scope": "Represented separate enhancer stock for selected Section 4 recipe and registered the specific companion chosen by this graph."
 }

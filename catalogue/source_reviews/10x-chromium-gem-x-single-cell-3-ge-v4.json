@@ -308,6 +308,20 @@
         "Exact kit SKU, master-mix formulation and selected run dilution remain open."
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5100",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Official CG000731 Rev A §3.7 and Appendix text 4197–4225; CG000748 Rev B multi-assay planner workbook reagent row 214; original Roche KR0405 v8.17, pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded version-specific analytical and production workflow source comparison.",
+      "findings": "The Rev A guide explicitly assigns 2 µL sample before qPCR dilution, now shown in the model. The Rev B planning workbook lists KK4824 across its applicable planning materials. The selected Rev A guide names the Illumina quantification kit family and the published model maintains that revision-specific scope.",
+      "deferred": [
+        "Confirmation that a particular Rev A preparation actually used the planner-listed SKU or lot and determination of the instrument-specific formulation."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

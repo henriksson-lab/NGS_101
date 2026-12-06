@@ -219,7 +219,9 @@ def protocol_graph():
                    "Both released human analysis workflows extract the UMI from the first six "
                    "bases of Read 2 after adapter trimming. fastp then merges the read mates before "
                    "the downstream alignment and UMI-aware deduplication. "
-                   "Raw UMI cycle coordinates, index cycles and exact primer contacts remain open.",
+                   "Raw UMI cycle coordinates, index cycles and exact primer contacts remain open. "
+                   "Illumina’s NextSeq 1000/2000 compatibility bulletin lists cartridge primers for its "
+                   "named library kits. It does not assign a primer set or plate well to this control.",
     ))
     graph.declare_reviewed_scope(
         ("adapted_control_rna", "rt_primer", "rt_nucleotides", "anneal_rt", "rt_enzyme", "rt_buffer", "rt_components",

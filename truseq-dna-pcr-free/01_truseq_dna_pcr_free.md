@@ -42,3 +42,11 @@ The v22 adapter document is an explicitly selected later reference, not proof of
 The ligation graph also retains the guide-noted nonclustering molecular fraction lacking two productive adapter ends. Its component-specific recovery through SPB remains unresolved. Analytical qPCR does not physically discard that fraction.
 
 Quench all co-carried products together, carry cleanup eluate into separate analytical and DCT allocations, and draw the normalized production library. Clustering-incompetent residual species, actual pool and sequencing run remain unresolved.
+
+### Quantification and qualitative sizing
+
+The v00 guide uses KAPA Illumina/Universal qPCR with independent library
+dilutions and separate calibration wells. The measured concentration
+feeds normalization of the selected DCT transfer. The size trace is a
+separate qualitative check. The guide excludes the measured Bioanalyzer
+size from the correction applied to the qPCR concentration.

@@ -230,7 +230,9 @@ def protocol_graph():
     graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED, "Any final bead-retained material."))
     graph.add_source_item(SourceItem(
         "library", "Study-era IP-102-1001 adapter and primer assignments",
-        "Sections 3.2 and 3.5 specify physical inputs and separate GAII libraries. The kit revision and full library geometry remain under review.",
+        "Sections 3.2 and 3.5 of the DOI-matched in-press copy describe separate GAII libraries. "
+        "The later HCT15, DU145 and PC3 GAIIx kit comparison does not establish assignment of "
+        "the Brinkman protocol stock. The final-text comparison, kit revision and full library geometry remain open.",
     ))
     return graph
 

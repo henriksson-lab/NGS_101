@@ -3,6 +3,27 @@
   "status": "reviewed",
   "source_checklist": [
     {
+      "id": "kapa_kr0405_v817",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cg00052",
+      "source_version": "KR0405 v8.17, January 2017",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-06",
+        "locations": "CG00052 Rev D reagent table and quantification instructions, text 930–945 and 4428–4463; Roche pp. 1–2 and 6–7.",
+        "finding": "The selected guide names KK4824 and separates the sample and standard wells. The sample begins from 1 µL completed-library stock. Both Roche oligo bodies match the canonical terminal contacts on the guide-qualified representative duplex."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 5100 QC review",
+        "date": "2026-12-06",
+        "locations": "CG00052 Rev D extracted lines 930–945 and 4428–4463; Roche KR0405 v8.17 January 2017 lines 42–57, 155–202 and 499–537.",
+        "finding": "The guide identifies KK4824 and uses its diluted sample and DNA standards across independent wells, starting from 1 µL sample. Roche maps KK4824 to 07960140001 Universal SYBR FAST and identifies both analytical oligos in one premix. The reagent documents support the contacts on the representative completed duplex."
+      }
+    },
+    {
       "id": "cg000108",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/10x-chromium-single-cell-3-ge-v2/scg_CG000108_AssayConfiguration_SC3v2.pdf.txt",
@@ -394,6 +415,20 @@
       ],
       "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-source-curation-5100",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Official CG00052 Rev D consumables text 930–945 and §3.8 4428–4463; CG000108 Rev A Fig. 4 final product; original Roche KR0405 v8.17 January 2017, pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded version-specific analytical and production workflow source comparison.",
+      "findings": "Guide identifies KK4824. The model now represents the two primer components from its premix, exact contacts on the representative finished duplex, a separate 1 µL starting aliquot, independent standard wells and sizing-informed concentration.",
+      "deferred": [
+        "Exact study lots, instrument and process-selected i7 member remain open."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "checkpoint_4920_scope": "The measured purified cDNA yield informs the library index PCR cycle recommendation. This is separate from the final qPCR-based concentration estimate for clustering.",
@@ -401,6 +436,6 @@
     "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
     "source_version": "KAPA KR0405 v8.17, effective January 2017",
     "locations": "Product table p. 1 and Product Description p. 2",
-    "finding": "The exact assay family is named in the guide. The reference confirms a common P5/P7 primer premix for the enumerated master mix variants. The instrument-specific master mix and catalog member are unassigned."
+    "finding": "Historical family-only assignment. Checkpoint 5100 locates KK4824 in the guide's reagent table and records the two verified source passes."
   }
 }

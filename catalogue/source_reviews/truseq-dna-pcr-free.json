@@ -126,6 +126,20 @@
       ],
       "verification": "2 source checks, 2 guarded oligos, built page and pairing lint",
       "oligo_scraper": "5 source hits in one cached file"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5080",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "TruSeq DNA PCR-Free reference guide 1000000039279 v00, Check Libraries and Normalize and Pool Libraries, extracted lines 1525–1550, 1660–1690 and 1780–1805.",
+      "scope": "PCR-free library quantification and QC fates",
+      "oligo_scraper": "Ran the study bundle scanner and inspected the original QC and normalization sections.",
+      "findings": "Route two independent library dilutions to qPCR, preserve separate calibration wells, and use the concentration estimate to normalize the selected production transfer. Qualitative fragment sizing is a separate assay and does not provide the qPCR size correction.",
+      "deferred": [
+        "Exact selected adapter members, instrument configuration and acquisition remain run-specific."
+      ],
+      "verification": "2 focused tests, public build and zero chemistry contradictions."
     }
   ]
 }

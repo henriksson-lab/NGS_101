@@ -131,13 +131,35 @@ def protocol_graph():
                    '50 µl SPB, then 22.5 µl RSB', 'second cleanup discarded supernatant and wash fractions')
     check = g.product('quantification_sample', 'At least 2 µl original stock for analytical library quantification',
                       M.QC, state=two.state)
+    sizing_sample = g.product('sizing_sample', 'Separate diluted library sample for qualitative sizing',
+                              M.QC, state=two.state)
     stock = g.product('quantified_stock', 'Library stock outside the analytical allocation',
                       M.MOLECULAR, state=two.state)
-    g.react('allocate_qpcr', 'Reserve an aliquot for the separate analytical qPCR', K.SPLIT,
-            ((two, R.TEMPLATE),), (check, stock))
-    g.mark_terminal(Terminal(check.id, Disposition.QC,
-        'KAPA qPCR quantifies clustering-competent molecules in the analytical aliquot. '
-        'The analytical DNA does not enter the sequencing library.'))
+    g.react('allocate_qpcr', 'Allocate separately for qPCR, qualitative sizing and production',
+            K.SPLIT, ((two, R.TEMPLATE),), (check, sizing_sample, stock), changes_molecule=False)
+    assay = g.input('kapa_quantification', 'KAPA Library Quantification Kit, Illumina/Universal',
+                    M.CONDITION)
+    standards = g.input('kapa_standards', 'KAPA DNA Standards 1–6 in dedicated wells', M.MOLECULAR)
+    assayed_standards = g.product('assayed_standards', 'qPCR standard wells after measurement', M.QC)
+    calibration = g.product('calibration_curve', 'qPCR standard curve', M.CONDITION)
+    g.react('measure_standards', 'Measure DNA standards in independent qPCR wells',
+            K.GENERIC, ((standards, R.TEMPLATE), (assay, R.CONDITION)),
+            (assayed_standards, calibration), changes_molecule=False)
+    g.mark_terminal(Terminal(assayed_standards.id, Disposition.QC, 'Separate calibration wells.'))
+    assayed_sample = g.product('assayed_quantification', 'Analytical qPCR wells after measurement', M.QC)
+    concentration = g.product('stock_concentration', 'Size-adjusted estimate of original library concentration',
+                              M.CONDITION)
+    g.react('measure_library_concentration', 'Measure the two independent library dilutions by qPCR',
+            K.GENERIC, ((check, R.TEMPLATE), (assay, R.CONDITION), (calibration, R.CONDITION)),
+            (assayed_sample, concentration), changes_molecule=False)
+    g.mark_terminal(Terminal(assayed_sample.id, Disposition.QC, 'Analytical qPCR sample.'))
+    analyzer = g.input('sizing_instrument', 'Source High Sensitivity chip or NGS kit', M.CONDITION)
+    sizing = g.product('size_profile', 'Qualitative size profile of PCR-free library', M.QC)
+    g.react('measure_library_size', 'Measure size distribution for qualitative QC',
+            K.GENERIC, ((sizing_sample, R.TEMPLATE), (analyzer, R.CONDITION)), (sizing,),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(sizing.id, Disposition.QC,
+                             'The guide excludes this estimate from the qPCR size adjustment.'))
     normalize = g.input('normalize_buffer', 'Tris–HCl and Tween 20 normalization buffer', M.CONDITION)
     aliquot = g.product('normalization_aliquot', '5 µl library transferred to DCT plate',
                         M.MOLECULAR, state=stock.state)
@@ -148,13 +170,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Amount unassigned after stock transfers.'))
     library = g.product('library', 'Normalized PCR-free library for clustering', M.LIBRARY,
                         state=aliquot.state)
-    g.react('normalize', 'Normalize the selected allocation using the measured concentration',
-            K.GENERIC, ((aliquot, R.TEMPLATE), (normalize, R.CONDITION)),
+    g.react('normalize', 'Normalize the selected allocation to 4 nM using the measured concentration',
+            K.GENERIC, ((aliquot, R.TEMPLATE), (normalize, R.CONDITION), (concentration, R.CONDITION)),
             (library,), changes_molecule=False)
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING, acquisition='unspecified'))
     g.declare_reviewed_scope(('repair','upper_cutoff','lower_cutoff','tail','adapter','ligate',
                               'stop_ligation','postligation_round1','postligation_round2', 'dna','covaris','shear',
                               'erp','upper_cutoff_beads','lower_cutoff_beads','atl','ligase','stl',
                               'postligation_round1_beads','postligation_round2_beads','postligation_round2_kept',
-                              'allocate_qpcr','allocate_dct','normalize_buffer','normalize','library'), SOURCE)
+                              'allocate_qpcr','kapa_quantification','kapa_standards','measure_standards',
+                              'measure_library_concentration','sizing_instrument','measure_library_size',
+                              'allocate_dct','normalize_buffer','normalize','library'), SOURCE)
     return g.require_publishable()

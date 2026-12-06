@@ -96,6 +96,20 @@
       ],
       "oligo_scraper": "Ran on full external bundle; the T7-RT ordering and 5\u2032 biotin were verified in original Oligos section.",
       "verification": "5 focused checks including exact external source ordering, private preview/pairing, docs and scope review."
+    },
+    {
+      "round": "post-5100",
+      "reviewer": "checkpoint_5100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published MOESM2 workbook, Table S10 lines 33563–33663. Check the header, qPCR and reporter rows, and distinct SELEX primer subtable against the native RNA library branch.",
+      "findings": "The table assigns the oligos reviewed here to separate named assays. It does not justify using the qPCR or SELEX primers as the selected sequencing-stock RT, PCR, or instrument primers. Preserve the explicitly stated library read type and leave those assignments open.",
+      "deferred": [
+        "Native library sample-to-index assignment, actual read setup and demonstrated binding sites for the Protocol Exchange v1 library."
+      ],
+      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
+      "verification": "5 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

@@ -76,3 +76,12 @@ The guide carries random-hexamer priming from the FPF fragmentation
 mixture into first-strand synthesis. Library enrichment uses the one
 named PPC cocktail. Its two priming roles share that stock, with the
 ordered strands and occupied sites unresolved.
+
+### Analytical aliquots and normalization
+
+The v00 guide separates qPCR quantification from the size and purity
+check. The schematic uses its Agilent DNA 1000 option for sizing and
+uses the qPCR concentration to normalize the selected DCT aliquot to
+10 nM. It follows the unpooled branch before instrument-specific
+denaturation and loading.
+[Illumina Sequencing Library qPCR Quantification Guide, Rev. C](https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/qpcr/sequencing-library-qpcr-quantification-guide-11322363-c.pdf)

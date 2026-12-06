@@ -83,7 +83,9 @@ def protocol_graph():
         read_lengths={'Read 1': 40},
         read_uses={'Read 1': 'Ligated probe region', 'Index 1 (i7)': 'Seven-base sample code'},
         limitation='The associated source describes the P5 read followed by stripping and re-priming '
-                   'for the barcode. The complete historical primer sites and index read cycle count remain unassigned.',
+                   'for the barcode. The HiSeq 2000 guide revision history identifies October 2011 '
+                   'revisions J and K with different index setup changes. The guide edition used, complete '
+                   'historical primer sites and index read cycle count remain unassigned.',
     ))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Actualtarget-specificprobeDNAandRNA-splintedligationgeometryunassembled;noabsenceclaim.'));return g
 

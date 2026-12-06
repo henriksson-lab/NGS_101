@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "manuale6420.pdf.txt lines 800-848, 1840-1864",
         "finding": "Original NEB manual prints modified TSO ending rGrGrG, dT/V RT primer, cDNA PCR primer and read trim motifs. It explicitly says adapter/index oligos are purchased separately and points to chosen oligo kit manual."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5100",
+          "date": "2026-12-06",
+          "locations": "Original E6420 v6.0_01/24, §1.7 and yield/normalization recommendations lines 575–613; §1.13 lines 991–1009",
+          "finding": "The intact-cell workflow measures a one-microlitre cDNA sample after double recovery. Yield can inform normalization and PCR cycle choice. The finished library is assessed independently; optional or conditional dilution applies to its analytical material."
+        }
+      ]
     },
     {
       "id": "oligo_kit",
@@ -114,5 +122,6 @@
         "Exact separately selected adaptor/primer kit, native strand inventory and USER-created termini"
       ]
     }
-  ]
+  ],
+  "checkpoint_5100_scope": "Added separate Bioanalyzer samples before fragmentation and after indexed library cleanup. Exact chosen oligo kit and run remain unassigned."
 }

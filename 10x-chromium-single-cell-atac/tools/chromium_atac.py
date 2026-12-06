@@ -253,9 +253,9 @@ def protocol_graph():
                               "size_selection_second_beads", "second_size_cut", selected.id),
                              selection_source)
     qc_source = authority + " §§4.3–4.4, Post Library Construction QC and Quantification."
-    sizing = g.product("sizing_aliquot", "Separate library aliquot for Bioanalyzer or TapeStation",
+    sizing = g.product("sizing_aliquot", "1 µL for Bioanalyzer or 2 µL for TapeStation sizing",
                        MaterialKind.MOLECULAR)
-    quant = g.product("quantification_aliquot", "Separate library aliquot for KAPA qPCR",
+    quant = g.product("quantification_aliquot", "Separate 1 µL library stock for KAPA qPCR dilution",
                       MaterialKind.MOLECULAR, state=selected.state)
     stock = g.product("retained_library_stock", "Indexed library stock retained for pooling",
                       MaterialKind.LIBRARY, state=selected.state)

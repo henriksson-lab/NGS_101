@@ -145,9 +145,13 @@ def protocol_graph():
  g.react('tail','Add source3-prime dA in same reaction',K.TAILING,((repaired,I.TEMPLATE),(er,I.CATALYST)),(tailed,))
  adapter=g.input('adapter','E7335 non-indexed dU hairpin E7337',M.ADAPTER,
                  state=hairpin_stock(),source=OLIGOS)
- ligase=g.input('ligase','UltraII ligationmix/enhancer;20C15min',M.CATALYST)
+ ligation_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.6.2'
+ ligase = g.input('ligase', 'NEBNext Ultra II Ligation Master Mix', M.CATALYST, source=ligation_source)
+ enhancer = g.input('ligation_enhancer', 'NEBNext Ligation Enhancer stock', M.CONDITION,
+                    source=ligation_source)
+ g.declare_reviewed_scope((enhancer.id,), ligation_source)
  adapted=g.product('adapted','native adapter-ligated directional DNA/RNA mixture',M.MOLECULAR,state=reaction_state('second',True))
- g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known(
+ g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST),(enhancer,I.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
          'cohesive', ligation_ready(), statement='The selected E7335 3′ dT pairs with the cDNA 3′ dA. The dsDNA junction window omits the distal hairpin loop.'))
  user=g.input('user','source3µlUSER in ligationtube;37C15min',M.CATALYST)
  treated=g.product('user_treated','USER-treated native first/second/RNA molecular classes',M.MOLECULAR,state=reaction_state('user',True),inferred=True)

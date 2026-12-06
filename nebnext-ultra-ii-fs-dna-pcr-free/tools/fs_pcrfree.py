@@ -122,7 +122,16 @@ def protocol_graph():
  first=recover(g,'cleanup',ligated,'§1.3.1–13 add40µl0.1XTE then50µlbeads; discard supernatant/washes; elute102µl and transfer100µl')
  final=recover(g,'size_select',first,'selected350bp §1.3.14–24 add65µlbeads to100µl; discard supernatant/washes; elute22µl and transfer20µl')
  library=g.product('library','recovered forked PCR-free library',M.LIBRARY,state=final.state)
- g.react('retain_library','Retain source forked library; qPCR is analytical quality control outside preparation',K.GENERIC,((final,I.TEMPLATE),),(library,),changes_molecule=False)
+ qc_source = 'NEB E7430/E7435 manual v2.0_6/25, §1.3.25–26'
+ quant = g.product('qpcr_sample', 'Recovered library sample for E7630 qPCR quantification',
+                   M.QC, state=final.state)
+ sizing = g.product('sizing_sample', '1 µL recovered library for fragment sizing',
+                    M.QC, state=final.state)
+ g.react('retain_library', 'Allocate independent quantification and sizing samples', K.SPLIT,
+         ((final,I.TEMPLATE),),(library,quant,sizing),changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(quant.id, Disposition.QC, 'E7630 qPCR is an analytical assay.'))
+ g.mark_terminal(Terminal(sizing.id, Disposition.QC,
+                         'High Sensitivity Bioanalyzer or TapeStation sizing.'))
  g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

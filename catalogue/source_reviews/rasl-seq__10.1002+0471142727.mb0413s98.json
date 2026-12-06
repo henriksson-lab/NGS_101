@@ -9,6 +9,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "AssociatedauthorMS PMC3325489.1/NIHMS368182 identity/planning45–47/materials63–85/basicprotocol95–197;finalpublishedbodyequivalencenotverified."
+    },
+    {
+      "id": "illumina_hiseq2000_revision_history",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq2000/hiseq-2000-system-guide-15011190-03.pdf",
+      "source_version": "Illumina 15011190 v03 May 2019 revision history; October 2011 revision identities only",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -54,6 +65,20 @@
         "Full Wiley version-of-record method, applicable Illumina manual edition, exact native primer contacts and physical index cycle count remain open."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "post-5100",
+      "reviewer": "checkpoint_5100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
+      "findings": "The source selects HiSeq 2000 as a recommendation and invokes an Illumina stripping procedure without identifying its edition. Revision history distinguishes the October 2011 J and K index-related edits and April 2012 L. The later edition cannot supply the actual primer or historical cycle count.",
+      "deferred": [
+        "Version-of-record Wiley Methods and exact sequencing guide edition actually used for the native barcode read."
+      ],
+      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
+      "verification": "15 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {

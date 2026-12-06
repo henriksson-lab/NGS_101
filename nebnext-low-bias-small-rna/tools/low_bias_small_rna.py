@@ -45,7 +45,9 @@ def sequence(g,current,endpoint):
  g.react('measure_library_qc','Assess size distribution and concentration',
          K.GENERIC,((qc,I.TEMPLATE),(analyzer,I.CONDITION)),(assessed,),
          changes_molecule=False,source=SOURCE+' §9')
- g.mark_terminal(Terminal(assessed.id,Disposition.QC,'Measured material remains outside sequencing.'))
+ g.mark_terminal(Terminal(
+     assessed.id, Disposition.QC,
+     'Dilute the analytical sample if needed for the instrument range; retain separate sequencing stock.'))
  g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
  return lib
 

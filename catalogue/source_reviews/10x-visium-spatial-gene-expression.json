@@ -164,6 +164,20 @@
         "Actual dilution and lot remain open."
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5100",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Official CG000239 Rev F §3.1 text 3215–3285, §3.2 text 3360–3420, KK4824 consumables text 971 and final library qPCR Appendix text 4811–4857; Roche KR0405 v8.17, pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded version-specific analytical and production workflow source comparison.",
+      "findings": "The model already places the 1 µL analytical cDNA sample and PN-2000089 mix in the early production cycle-choice assay. The complete-library 2 µL aliquot instead uses KK4824, separate standards and the final Bioanalyzer size estimate.",
+      "deferred": [
+        "Early assay formulation variant, optional negative-control use and exact measurement values remain run-specific."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "checkpoint_3460": {

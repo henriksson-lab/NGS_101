@@ -52,6 +52,17 @@
         "finding": "The 2 \u00d7 25 mate-pair architecture assigns distinct P1/P2 adapters and truncated primers for amplification, and separates the sequencing primer role. This is a comparator; the study cites an earlier SOLiD workflow."
       },
       "pass_2": null
+    },
+    {
+      "id": "solid_2_rev_a_mate_pair",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_059675.pdf",
+      "source_version": "Applied Biosystems SOLiD System 2 Mate-Paired Library Preparation PN 4415134 Rev. A, December 2008",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Edwards defining paper Methods Paired-end library preparation and SOLiD System 2 4415134 Rev. A pp. 4–6, DNA capture, Nick-Translation, and Library Amplification steps 1–4.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -117,6 +128,20 @@
         "Exact historical SOLiD guide, actual primer orders and occupied contacts, and remaining final-paginated source and supplements."
       ],
       "oligo_scraper": "Ran the manifest-only bundle scraper; no cache original. Checked available online source text and publisher original.",
+      "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5100",
+      "reviewer": "checkpoint_5100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Edwards defining paper Methods Paired-end library preparation and SOLiD System 2 4415134 Rev. A pp. 4–6, DNA capture, Nick-Translation, and Library Amplification steps 1–4.",
+      "findings": "The guide supports the bead-bound nick-translation stage and distinguishes analytical dilution and primer controls. Its primer stock names do not establish the study’s occupied contacts, and its dilution-based assay cannot replace the study’s cycle-selection setup.",
+      "deferred": [
+        "Exact study L-PCR-P1/P2 stock and links, occupancy on bead-derived DNA, and instrument-era sequencing primer setting."
+      ],
+      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],

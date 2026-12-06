@@ -18,7 +18,8 @@ SOURCE = "Edwards et al., doi:10.1101/gr.101535.109, Methods: Paired-end library
 SOLID_GUIDE = ('Applied Biosystems SOLiD 3 Plus System Library Preparation Guide PN 4442697A, '
                'October 2009, §3.2 Fig. 9 and Appendix D pp. 216, 218; historical comparator')
 SOLID_2_PROTOCOL = ('Applied Biosystems SOLiD System 2 Mate-Paired Library Preparation, '
-                    'PN 4415134 Rev. A, December 2008, pp. 4–6')
+                    'PN 4415134 Rev. A, December 2008, pp. 4–6; comparator for bead-bound nick translation. '
+                    'Its dilution and control PCR differ from the study’s cycle-selection assay.')
 P1_PRIMER = 'CCACTACGCCTCCGCTTTCCTCTCTATG'
 P2_PRIMER = 'CTGCCCCGGGTTCCTCATTCT'
 P1_ADAPTOR = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'

@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "NEB E7103/E7645 manual lines 65-74, 183-216; scraper hits at 73-74",
         "finding": "Main manual prints Read 1/2 trimming arms, adaptor ligation and USER cleavage, and directs user to separately purchased NEBNext oligo kits."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5100",
+          "date": "2026-12-06",
+          "locations": "Exact E7103/E7645 v7.0_9/22, PCR cleanup §§5.11–5.12, lines 755–765",
+          "finding": "After transferring cleared library supernatant, the original specifies High Sensitivity DNA chip sizing and permits analytical dilution if needed. No exact assay sample amount is specified."
+        }
+      ]
     },
     {
       "id": "manual_7600",
@@ -205,5 +213,6 @@
       "verification": "4 source checks, 3 guarded oligos, page build and pairing lint",
       "oligo_scraper": "19 hits across four cached files; checked two manuals for this pass"
     }
-  ]
+  ],
+  "checkpoint_5100_scope": "Separated post-PCR library sizing and retained sequencing material. The selected E7600 worked oligo model remains a defined companion route."
 }

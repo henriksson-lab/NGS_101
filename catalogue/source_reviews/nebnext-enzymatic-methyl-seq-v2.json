@@ -30,7 +30,15 @@
         "date": "2026-10-16",
         "locations": "Official NEB E8015 v2.0_7/26 PDF via product-page Manual link, web lines 0-62 and 359-370",
         "finding": "Manual specifies separate LV UDI sets E3390/E3392/E3400… at lines 38-40; Fig.1 caption lines 60-62 misprints first two as E3900/E3902. It prints EM-seq adapter as named reagent, not full strand synthesis."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5100",
+          "date": "2026-12-06",
+          "locations": "Original E8015 v2.0_7/26, §1.11 lines 877–888",
+          "finding": "The kit specifies TapeStation or Bioanalyzer to measure size distribution and concentration. The separate displayed NA12878 trace is an example, and the sequencing lengths are user-dependent recommendations."
+        }
+      ]
     },
     {
       "id": "udi_manual",
@@ -138,5 +146,6 @@
         "Selected LV UDI index well and first-cycle PCR"
       ]
     }
-  ]
+  ],
+  "checkpoint_5100_scope": "Added the vendor-specified analytical instrument and observation after the existing split. The earlier June 2025 version remains an unresolved historical comparator; no revision equivalence is asserted."
 }

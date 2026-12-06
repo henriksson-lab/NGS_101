@@ -3112,3 +3112,15 @@ Keep the study-specific branch open when the publication changes the
 reagents, uses an unspecified kit revision, or skips the corresponding
 step. When the source defines distinct kit branches, check that each
 analytical withdrawal and production handoff follows the selected branch.
+
+### Checkpoint 5120 source priorities
+
+Prioritize source reviews where the listed relevant originals are read
+and no structured pending targets are recorded. The checkpoint 5100
+snapshot found 62 published entries with that shape and an in-progress
+review. Check the notes, Methods and existing conclusions for delegated
+originals still named in prose. For example, the CEL-seq conclusion
+identifies an unreviewed detailed supplement despite an empty structured
+pending list. Record confirmed source obligations explicitly, and close
+a review only when the original checks, link dispositions and resulting
+schematic support closure.

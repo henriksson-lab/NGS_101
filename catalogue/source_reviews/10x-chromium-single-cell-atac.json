@@ -159,6 +159,20 @@
         "Actual dilution and stock used for a particular run."
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5100",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Official CG000168 Rev A consumables text 660–665, §4.3–4.4 text 2756–2808; original Roche KR0405 v8.17, pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded version-specific analytical and production workflow source comparison.",
+      "findings": "The model now distinguishes 1 µL for Bioanalyzer or 2 µL for TapeStation sizing from the separate 1 µL KK4824 qPCR starting aliquot. The guide and manufacturer support the existing independent reference wells.",
+      "deferred": [
+        "Selected sizing instrument, measured fragment size, pool contributions and exact study lot remain run-specific."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

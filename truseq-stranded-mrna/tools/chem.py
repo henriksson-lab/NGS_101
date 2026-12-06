@@ -109,11 +109,9 @@ def protocol_graph():
         return g.product(mid, label, kind, state=drawing)
     def react(mid, label, kind, inputs, outputs, **kwargs):
         reviewed.append(mid); return g.react(mid, label, kind, inputs, outputs, **kwargs)
-    def cleanup(mid, template, label, *, library=False):
+    def cleanup(mid, template, label):
         beads = reagent(mid + "_beads", "AMPure XP beads / wash and elution", MaterialKind.SELECTION)
-        clean = product(mid + "_clean", label, drawing=template.state,
-                        kind=MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR)
-        if library: reviewed.append(clean.id)
+        clean = product(mid + "_clean", label, drawing=template.state)
         waste = product(mid + "_waste", "nonretained supernatant and washes; composition unassigned", kind=MaterialKind.WASTE)
         react(mid, "AMPure purification: " + label, StepKind.CLEANUP,
               ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (clean, waste))
@@ -213,7 +211,46 @@ def protocol_graph():
           ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)), (amplified,),
           geometry=PCRGeometry.unavailable(pcr_input.state,
               reason="The model has not assigned the ordered PPC strands or their exact sites on this ligated historical adapter. The v22 CD fork shows indices already in the ligated precursor."))
-    library = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library", library=True)
+    cleaned = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library")
+    quant_sample = product("quantification_sample", "Separate library aliquot for qPCR",
+                           drawing=cleaned.state, kind=MaterialKind.QC)
+    size_sample = product("sizing_sample", "Separate aliquot for size and purity assessment",
+                          drawing=cleaned.state, kind=MaterialKind.QC)
+    retained = product("retained_stock", "Indexed library stock retained for normalization",
+                       drawing=cleaned.state)
+    react("allocate_qc", "Withdraw separate aliquots for quantification and sizing", StepKind.SPLIT,
+          ((cleaned, InputRole.TEMPLATE),), (quant_sample, size_sample, retained), changes_molecule=False)
+    qpcr_source = "Illumina Sequencing Library qPCR Quantification Guide 11322363 Rev. C, pp. 6 and 9–12"
+    qpcr = reagent("qpcr_assay", "Separate qPCR assay with a control-template standard curve",
+                   MaterialKind.CONDITION)
+    measured = product("measured_library_aliquot", "Measured analytical qPCR sample", kind=MaterialKind.QC)
+    concentration = product("library_concentration", "Library concentration calculated from qPCR",
+                            kind=MaterialKind.CONDITION)
+    react("measure_concentration", "Determine concentration from analytical qPCR", StepKind.GENERIC,
+          ((quant_sample, InputRole.TEMPLATE), (qpcr, InputRole.CONDITION)),
+          (measured, concentration), changes_molecule=False, source=qpcr_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate quantification sample."))
+    chip = reagent("sizing_chip", "Agilent Bioanalyzer DNA 1000 chip", MaterialKind.CONDITION)
+    profile = product("size_and_purity_profile", "Measured size and purity profile", kind=MaterialKind.QC)
+    react("measure_size_and_purity", "Assess size and purity on a separate Bioanalyzer sample",
+          StepKind.GENERIC, ((size_sample, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+          (profile,), changes_molecule=False)
+    g.mark_terminal(Terminal(profile.id, Disposition.QC, "Analytical sizing sample."))
+    dct_volume = reagent("dct_volume", "10 µL per original library", MaterialKind.CONDITION)
+    dct = product("dct_library", "Library aliquot transferred to the DCT plate", drawing=cleaned.state)
+    reserve = product("stock_reserve", "Retained stock outside the DCT transfer", drawing=cleaned.state)
+    react("allocate_dct", "Transfer the source aliquot to the DCT plate", StepKind.SAMPLING,
+          ((retained, InputRole.TEMPLATE), (dct_volume, InputRole.CONDITION)), (dct, reserve),
+          changes_molecule=False)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Remainder stays outside this transfer."))
+    dilution = reagent("normalization_buffer", "Tris–HCl with Tween 20 for DCT normalization",
+                       MaterialKind.CONDITION)
+    library = product("library", "Unpooled normalized indexed library", drawing=cleaned.state,
+                      kind=MaterialKind.LIBRARY)
+    react("normalize_library", "Normalize the retained library to 10 nM", StepKind.GENERIC,
+          ((dct, InputRole.TEMPLATE), (dilution, InputRole.CONDITION),
+           (concentration, InputRole.CONDITION)), (library,), changes_molecule=False)
+    reviewed.append(library.id)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(),
         limitation="RNA CD reference sites are conditional; no actual platform, physical primers or acquisition mask selected."))
     g.annotate(Highlight("second_strand", "Marking controls amplification, not immediate physical strand removal",

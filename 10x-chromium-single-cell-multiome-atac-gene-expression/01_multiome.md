@@ -25,8 +25,11 @@ The commercial Multiome assay jointly measures open chromatin and polyadenylated
    98 °C 3 min, 7 × [98 °C 20 s, 63 °C 30 s, 72 °C 1 min]) "to fill gaps" and amplify both
    modalities. 🔴 primer bases not printed.
 6. Split: 40 µl to ATAC Sample Index PCR (SI-PCR Primer B + Single Index N Set A; 98/67/72 °C),
-   35 µl to cDNA amplification (cDNA Primers PN-2000089; 63 °C anneal).
-7. GEX: fragmentation + end repair + A-tailing, Adaptor Oligos PN-2000094 ligation, Dual Index
+   35 µl to cDNA amplification (cDNA Primers PN-2000089; 63 °C anneal). Store the remaining
+   preamplified product at −20 °C for potential additional libraries.
+7. GEX starts with 10 µl from the 40 µl amplified cDNA eluate recovered by SPRIselect.
+   A separate 1 µl sample provides the Bioanalyzer yield estimate for choosing the sample-index
+   PCR cycle count. The production aliquot undergoes fragmentation + end repair + A-tailing, Adaptor Oligos PN-2000094 ligation, Dual Index
    TT Set A PCR (54 °C anneal). 🔴 adaptor strands and ends not printed.
 
 Sequencing (lines 5145–5285): ATAC Read 1N 50, i7 8, i5 24 (8-nt spacer + 16-nt barcode; NextSeq

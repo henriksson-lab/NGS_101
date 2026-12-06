@@ -41,6 +41,17 @@
       "inspection_scope": "Brinkman DOI-matched in-press copy §3.5; Illumina 11257047 Rev. A pp. 5–6; Illumina oligo-only kit Contents & Storage, Box 1.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "later_mbd_kit_comparison",
+      "role": "other",
+      "locator": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0059068",
+      "source_version": "De Meyer et al. 2013 DOI 10.1371/journal.pone.0059068; later comparison",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Brinkman DOI-matched in-press copy, sections 3.2 and 3.5, and De Meyer PLOS ONE e59068 Abstract and Materials and Methods, human cell lines and methylated DNA enrichment.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -91,6 +102,20 @@
         "Final published full text and study-era stock lot, complete opposite-end precursor and historical PCR and sequencing contacts."
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5100",
+      "reviewer": "checkpoint_5100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Brinkman DOI-matched in-press copy, sections 3.2 and 3.5, and De Meyer PLOS ONE e59068 Abstract and Materials and Methods, human cell lines and methylated DNA enrichment.",
+      "findings": "The latter uses HCT15, DU145 and PC3 and Diagenode AF-100-0048 in a different kit comparison. The shared MethylCap name and related GAIIx instrument cannot identify the original Brinkman libraries or assign their IP-102-1001 kit lot.",
+      "deferred": [
+        "Version-of-record Brinkman Methods and study-period Illumina stock or exact verified historical guide. Do not assign a kit using the later comparison."
+      ],
+      "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]

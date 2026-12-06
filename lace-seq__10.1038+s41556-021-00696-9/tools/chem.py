@@ -201,7 +201,8 @@ def protocol_graph():
     graph.sequence(loading, SequencingPlan(
         acquired_roles=("Read 1",),
         limitation="Protocol Exchange v1 specifies single-end HiSeq 2500 or NextSeq 500. "
-                   "The selected index member, acquired cycles and exact primer landing remain open.",
+                   "Published Supplementary Table 10 labels qPCR, reporter and SELEX oligos by use. "
+                   "The selected library index member, acquired cycles and exact primer landing remain open.",
     ))
     graph.declare_reviewed_scope(
         ("final_rt_p7", "final_rt_mix", "final_rt", "library_p5", "library_p7", "library_pfx",

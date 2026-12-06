@@ -62,6 +62,21 @@
         "finding": "Compatible UD/CD/single families confirmed; body does not establish historical member assignment. Sibling/supporting documents remain separate scope."
       },
       "discovered_from": "guide"
+    },
+    {
+      "id": "illumina_qpcr_rev_c",
+      "role": "linked_material",
+      "locator": "https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/qpcr/sequencing-library-qpcr-quantification-guide-11322363-c.pdf",
+      "discovered_from": "guide",
+      "source_version": "Illumina 11322363 Rev. C",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Consumables pp. 6–7; dilution and assay recipe pp. 9–12; analysis extracted lines 633–650.",
+        "finding": "Separate control-template standard curve and independently diluted library aliquots are measured to calculate the library concentration used in later loading preparation."
+      }
     }
   ],
   "linked_information": {
@@ -173,11 +188,6 @@
     },
     {
       "source": "guide",
-      "locator": "http://support.illumina.com/downloads/sequencing_library_qpcr_quantification_guide_11322363.html",
-      "question": "Named qPCR quantification method outside current construct-changing schematic; actual body not yet read."
-    },
-    {
-      "source": "guide",
       "locator": "http://support.illumina.com/downloads/illumina_experiment_manager_user_guide_15031335.html; http://support.illumina.com/downloads/iem_truseq_dna_rna_chip_quick_reference_card_15037152.html",
       "question": "Planning/sample-sheet scope requires actual original inspection; no inherited acquisition assignment."
     },
@@ -242,6 +252,20 @@
         "Historical index adapter lot, selected member and physical PPC strands."
       ],
       "verification": "Ten source checks, graph/page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5080",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "TruSeq Stranded mRNA guide 1000000040498 v00 pp. 22–24, extracted lines 1887–1928 and 1948–1997; Illumina sequencing library qPCR guide 11322363 Rev. C, extracted lines 125–197, 342–385 and 633–650.",
+      "scope": "QC allocations and DCT normalization",
+      "oligo_scraper": "Ran the study bundle scanner and inspected the original QC and normalization sections.",
+      "findings": "Biosizing and qPCR use independent analytical samples. The qPCR estimate informs the selected 10 µl DCT aliquot normalization to 10 nM. The represented stock is unpooled; no instrument mask was inferred.",
+      "deferred": [
+        "Historical CD adapter choice and selected index members, exact PPC orders and platform-specific acquisition."
+      ],
+      "verification": "10 focused tests, public build and zero chemistry contradictions."
     }
   ]
 }

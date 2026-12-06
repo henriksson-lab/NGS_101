@@ -133,6 +133,20 @@
         "Actual dilution and lot remain open."
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5100",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Official CG000338 Rev G Step 4 overview text 3408–3416, §§6.2–6.3 text 4112–4207, fixed quarter input text 4433–4439, §7.5 indexing and consumables text 1014; Roche KR0405 v8.17 pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded version-specific analytical and production workflow source comparison.",
+      "findings": "The graph now represents the stored preamplification remainder alongside 40 µL ATAC and 35 µL RNA allocations. RNA cDNA is purified in a separate SPRI cleanup, followed by 1 µL analytical sizing/quantification and 10 µL GEX production input allocation from the nominal 40 µL eluate. Measured cDNA yield determines the GEX index-PCR cycle recommendation.",
+      "deferred": [
+        "Remaining cDNA use, exact study lots, native indexed primer contacts and sample members remain open."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "checkpoint_3460": {
