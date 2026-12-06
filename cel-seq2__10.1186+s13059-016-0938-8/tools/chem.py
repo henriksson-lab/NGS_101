@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 
@@ -293,8 +294,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("identify_ivt_components", "Identify components of the prepared T7 mix",
                 StepKind.GENERIC, ((ivt_mix, InputRole.TEMPLATE),), (t7, ntps, buffer),
                 changes_molecule=False, source=ivt_scope)
+    arna_view = released_arna(clean_duplex.chemical_state)
+    arna_view.strand("ERCC aRNA", [Segment("Separate ERCC-derived amplified RNA population",
+                                         "[ERCC antisense RNA]", placeholder=True)],
+                     label="Independent spike-in RNA copies")
     arna = graph.product("arna", "Linearly amplified antisense RNA with the carried cleanup beads",
-                         MaterialKind.MOLECULAR, state=released_arna(clean_duplex.chemical_state))
+                         MaterialKind.MOLECULAR, state=arna_view)
     copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates",
                                      MaterialKind.MOLECULAR, state=clean_duplex.state)
     graph.react("ivt", "Linearly amplify pooled barcoded cDNA by T7 IVT",
@@ -304,8 +309,13 @@ def protocol_graph() -> ProtocolGraph:
                 (arna, copied_templates), source=ivt_scope)
     graph.declare_reviewed_scope(("ivt_master_mix", "identify_ivt_components", "ivt"), ivt_scope)
     exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
+    treated_view = deepcopy(copied_templates.state)
+    for name, strand in arna.state.strands.items():
+        treated_view.strand(name, strand.segs, at=strand.col, label=strand.label)
+    treated_view.strand("primer products", [Segment("Primer digestion products and possible remnants",
+                                                   "[primer fragments]", placeholder=True)])
     treated = graph.product("exosap_arna", "aRNA, cDNA templates, primer digestion products and prior beads in the same reaction",
-                            MaterialKind.MOLECULAR, state=arna.state)
+                            MaterialKind.MOLECULAR, state=treated_view)
     graph.react("exosap", "Digest carried-over primers with ExoSAP-IT",
                 StepKind.DIGESTION,
                 ((arna, InputRole.TEMPLATE), (copied_templates, InputRole.TEMPLATE),
@@ -317,8 +327,13 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.CONDITION)
     stop = graph.input("fragmentation_stop", "0.5 M EDTA stop buffer",
                        MaterialKind.CONDITION)
+    fragmented_view = released_arna(clean_duplex.chemical_state, fragmented=True)
+    fragmented_view.strand("other RNA fragments", [Segment("Other cellular and ERCC-derived RNA fragments",
+                                                           "[other aRNA fragments]", placeholder=True)])
+    fragmented_view.strand("carryover", [Segment("Possible DNA, primer products and bead carryover",
+                                                "[other material]", placeholder=True)])
     fragmented = graph.product("fragmented_arna", "Fragmented amplified RNA with the carried beads",
-                               MaterialKind.MOLECULAR, state=released_arna(clean_duplex.chemical_state, fragmented=True))
+                               MaterialKind.MOLECULAR, state=fragmented_view)
     graph.react("fragment_arna", "Heat-fragment amplified RNA",
                 StepKind.FRAGMENTATION,
                 ((treated, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))

@@ -107,15 +107,15 @@ def protocol_graph():
         "cells", "HEK293 cells during the 4sU pulse (deposited readout GSM5452295)", MaterialKind.BIOLOGICAL,
         state=molecule("living cells", (role("RNA synthesis during pulse"),)),
         primary=True)
-    four_su = graph.input("four_su", "4-thiouridine pulse-label nucleotide",
-                          MaterialKind.MOLECULAR)
+    four_su = graph.input("four_su", "Culture medium with 4-thiouridine",
+                          MaterialKind.CONDITION)
     polymerase = graph.input("cellular_rna_polymerase", "cellular RNA polymerases",
                              MaterialKind.CATALYST)
-    labelled = graph.product("labelled_rna", "4sU pulse-labelled RNA",
-                             MaterialKind.MOLECULAR, state=rna_pool("representative pulse-incorporated 4sU"))
+    labelled = graph.product("labelled_rna", "Pulsed HEK293 cells containing labelled and unlabelled RNA",
+                             MaterialKind.BIOLOGICAL, state=rna_pool("representative pulse-incorporated 4sU"))
     graph.react("pulse_label", "Pulse-label newly synthesized RNA with 4sU",
                 StepKind.TRANSCRIPTION,
-                ((cells, InputRole.TEMPLATE), (four_su, InputRole.STRUCTURAL),
+                ((cells, InputRole.TEMPLATE), (four_su, InputRole.CONDITION),
                  (polymerase, InputRole.CATALYST)), (labelled,))
     reviewed = ["cells", "four_su", "cellular_rna_polymerase", "pulse_label"]
 

@@ -210,6 +210,20 @@
   "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
   "bounded_checks": [
     {
+      "round": "post-7060",
+      "reviewer": "checkpoint_7060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native plate and drop IVT template, released RNA, and downstream recovery",
+      "locations": "Salmen et al. published PMC9750877 VASA-plate second strand and VASA-drop IVT Methods lines 288 and 386–390 and Fig. 1a",
+      "findings": "Use the actual precursor strand to derive and align released antisense RNA over the copied region with retained coding/template strands distinct. After the post-IVT workup, pass the recovered RNA state and do not assign DNA or prior RNA removal.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact transcription initiation, bead sequence and carryover remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6560",
       "reviewer": "checkpoint_6560_source_reader",
       "date": "2026-12-06",

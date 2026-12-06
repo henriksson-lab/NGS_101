@@ -448,9 +448,17 @@ def protocol_graph():
     second_polymerase = g.input("second_polymerase", "second-strand polymerase",
                                 MaterialKind.CATALYST)
     rna_methods = "Dey et al. 2015, associated manuscript PMC4374170, For mRNA sequencing, JATS line 74"
+    p1_copy = PrimerExtension(
+        Construct(rna.state.strands["transcript population"].segs), p1.state, len(P1),
+        "The printed P1 footprint crosses the inferred Ad-1x spacer and T7 promoter. "
+        "This view selects the transcript-derived strand from the mixed RNA aliquot.")
+    p1_coding = p1_copy.product("Representative completed T7 coding strand")
+    copied_scene = Scene.duplex(list(p1_coding), label=p1_coding.name)
+    genomic = rna.state.strands["genome population"]
+    copied_scene.strand("genome population", genomic.segs, label=genomic.label)
     copied_template = g.product(
         "p1_copied_template", "P1-completed cell-barcoded T7 template",
-        MaterialKind.MOLECULAR, state=common_population())
+        MaterialKind.MOLECULAR, state=copied_scene, inferred=True)
     g.react("second_strand", "Use P1 to copy the second strand in one cycle", StepKind.EXTENSION,
             ((rna, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
              (second_polymerase, InputRole.CATALYST)), (copied_template,), source=rna_methods)
@@ -472,17 +480,13 @@ def protocol_graph():
             (t7_template, discarded), changes_molecule=False, source=rna_methods)
     g.discard(discarded, "Outside the recovered production pool.")
     g.declare_reviewed_scope((other_cells.id, "pool_cdna", column.id, "recover_cdna_pool"), rna_methods)
-    p1_copy = PrimerExtension(
-        CDNA_AMPLICON, p1.state, len(P1),
-        "The printed P1 footprint crosses the inferred Ad-1x spacer and T7 promoter. "
-        "This view selects the transcript-derived strand from the mixed RNA aliquot.")
     g.annotate(DetailView(
         rna.id, "INFERRED — P1 landing on the Ad-1x-bearing strand",
         p1_copy.statement, state=p1_copy.rows()))
     t7_polymerase = g.input("t7_polymerase", "T7 RNA polymerase",
                             MaterialKind.CATALYST)
     arna_state = Scene()
-    coding = p1_copy.product("Representative completed T7 coding strand").top()
+    coding = Construct(t7_template.state.strands["top"].segs).top()
     start = coding.index(T7_PROMOTER) + len(T7_PROMOTER) - len(ARNA.segments[0].top)
     copied_head = "".join(part.top for part in ARNA.segments[:2]).replace("U", "T")
     if coding[start:start + len(copied_head)] != copied_head:
@@ -493,7 +497,8 @@ def protocol_graph():
                             polarity="3-prime", owner="substrate", text="aRNA 3′ hydroxyl")
     arna = g.product("arna", "cell-barcoded antisense RNA copies",
                      MaterialKind.MOLECULAR, state=arna_state)
-    ivt_residual=g.product("ivt_residual","Co-present DNA templates and other IVT carryover",MaterialKind.MOLECULAR)
+    ivt_residual = g.product("ivt_residual", "Co-present DNA templates and other IVT carryover",
+                             MaterialKind.MOLECULAR, state=t7_template.state, inferred=True)
     g.react("ivt", "T7 transcription for 13 hours with MessageAmp II",
             StepKind.TRANSCRIPTION,
             ((t7_template, InputRole.TEMPLATE),

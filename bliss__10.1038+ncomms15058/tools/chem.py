@@ -1,6 +1,7 @@
 """Source-owned protocol definition and reaction graph."""
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE, RA5
@@ -108,12 +109,11 @@ def _conditional_pcr_contacts(cdna):
     return first_copy, opposite_copy
 
 
-def ivt_mixture_scene(dna_label):
+def ivt_mixture_scene(rna_parts, dna_parts, dna_label):
     """IVT RNA and retained/degraded DNA are independent populations."""
     scene = Scene()
-    scene.strand("rna", list(_state("RNA", "RA5", "UMI", "sample barcode", "break-adjacent RNA").strands["molecule"].segs),
-                 label="independent BLISS IVT RNA")
-    scene.strand("dna", [role(dna_label)], label=dna_label)
+    scene.strand("rna", rna_parts, label="Released BLISS IVT RNA")
+    scene.strand("dna", dna_parts, label=dna_label)
     scene.labels("rna")
     scene.labels("dna")
     return scene
@@ -214,23 +214,29 @@ def _local_graph(d, final, primers):
     graph.discard(ampure_waste, "supernatant and washes discarded")
     t7 = graph.input("t7_polymerase", "MEGAscript T7 kit (Thermo AM1334), 14 h at 37 °C",
                      MaterialKind.CATALYST, source=protex)
+    coding_parts = concentrated.state.strands["molecule"].segs
+    umi, barcode = (part for part in coding_parts if part.name in {"UMI", "sample barcode"})
+    rna_parts = [role("5′ leader boundary unassigned"), Segment("RA5 RNA copy", RA5.replace("T", "U")),
+                 umi, replace(barcode, top=barcode.top.replace("T", "U")), role("break-adjacent RNA")]
     ivt = graph.product("ivt", "IVT reaction: break-adjacent RNA plus genomic DNA template",
                         MaterialKind.MOLECULAR,
-                        state=ivt_mixture_scene("tagged genomic DNA template"))
+                        state=ivt_mixture_scene(rna_parts, coding_parts, "Retained tagged DNA, representative strand"))
     graph.react("transcribe", "Linearly amplify tagged fragments by T7 transcription",
                 StepKind.TRANSCRIPTION,
                 ((concentrated, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (ivt,))
     dnase = graph.input("dnase", "DNase I, RNase-free (Thermo AM2222), 15 min at 37 °C",
                         MaterialKind.CATALYST, source=protex)
     rna_digest = graph.product("dnase_treated", "IVT RNA with DNase-degraded genomic DNA",
-                               MaterialKind.MOLECULAR, state=ivt_mixture_scene("DNase-degraded genomic DNA fragments"))
+                               MaterialKind.MOLECULAR,
+                               state=ivt_mixture_scene(rna_parts, [role("Possible DNA digestion fragments")],
+                                                       "DNase-treated DNA population"))
     graph.react("remove_gdna", "Degrade the genomic DNA template", StepKind.DIGESTION,
                 ((ivt, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna_digest,),
                 source=protex)
     rnaclean = graph.input("rnaclean", "RNAClean XP beads, 1.8×", MaterialKind.SELECTION,
                            source=protex)
     rna = graph.product("rna", "purified break-adjacent IVT RNA (6 µl)", MaterialKind.MOLECULAR,
-                        state=_state("purified BLISS IVT RNA", "RA5", "UMI", "sample barcode", "break-adjacent RNA"))
+                        state=molecule("Purified BLISS IVT RNA", rna_parts))
     rna_waste = graph.product("rnaclean_supernatant",
                               "supernatant with DNase fragments and nucleotides, plus washes",
                               MaterialKind.WASTE)
@@ -255,9 +261,9 @@ def _local_graph(d, final, primers):
                              MaterialKind.CATALYST, source=RNA_FINISH_ORIGINAL)
     ligated_rna = graph.product("ra3_ligated_rna", "RA3-ligated BLISS IVT RNA",
                                MaterialKind.MOLECULAR,
-                               state=_state("RA3-ligated IVT RNA",
-                                            "RA5", "UMI", "sample barcode", "break-adjacent RNA", "RA3",
-                                            junctions=(("break-adjacent RNA", "RA3", "RA3 ligation"),)))
+                               state=molecule("RA3-ligated IVT RNA",
+                                              [*rna_parts, Segment("RA3", TRUSEQ_SMALL_RNA_RA3)],
+                                              junctions=(("break-adjacent RNA", "RA3", "RA3 ligation"),)))
     graph.react("ligate_ra3", "Ligate RA3 to the IVT RNA 3′ end", StepKind.LIGATION,
                 ((rna, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
                  (rna_ligase, InputRole.CATALYST)), (ligated_rna,),

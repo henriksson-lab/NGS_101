@@ -1,6 +1,8 @@
 """Molecular construct model for scTHS-seq (Lake et al., 2018)."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -51,6 +53,30 @@ def ivt_template(insert_nt: int = 28) -> Construct:
                       seg("s5", nx.S5, "s5"), seg("mosaic end", nx.ME, "me"),
                       seg("genomic DNA", "X" * insert_nt, placeholder=True)],
                      name="scTHS-seq re-made dsDNA")
+
+
+def gap_filled_template(insert_nt: int = 28) -> Construct:
+    return Construct([seg("T7 leader/promoter", T7_LEADER, "t7"),
+                      *ivt_template(insert_nt)],
+                     name="scTHS-seq promoter-bearing insertion end")
+
+
+def ivt_population(template: Construct, *, before_cleanup: bool) -> Scene:
+    coding = list(template)
+    transcript = [
+        replace(part, name="accessible genomic RNA" if part.name == "genomic DNA" else part.name,
+                top=part.top.replace("T", "U"))
+        for part in coding[1:]
+    ]
+    scene = Scene()
+    scene.strand("released RNA", transcript, at=len(coding[0].top) if before_cleanup else 0,
+                 label="Released RNA from the connector start")
+    if before_cleanup:
+        scene.strand("coding DNA", coding, label="Retained DNA coding strand")
+        scene.anneal("template DNA", complement_segments(coding), to="coding DNA",
+                     pair=("T7 leader/promoter'", "T7 leader/promoter"),
+                     label="Retained DNA template strand")
+    return scene
 
 
 def second_tagmented_scene(insert_nt: int = 28) -> Scene:
@@ -142,23 +168,31 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("polymerase", "gap-fill, dsDNA and PCR polymerase",
                              MaterialKind.CATALYST)
     filled = graph.product("gap_filled", "gap-filled T7/r5 insertion templates",
-                           MaterialKind.MOLECULAR, state=ivt_template())
+                           MaterialKind.MOLECULAR, state=gap_filled_template())
     graph.react("gap_fill", "Fill transposase-generated gaps", StepKind.EXTENSION,
                 ((sorted_tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
                 (filled,))
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
     ivt_rna = graph.product("ivt_rna", "T7-amplified insertion-end RNA",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=ivt_population(filled.state, before_cleanup=True))
     graph.react("ivt", "Transcribe each insertion end from its T7 promoter",
                 StepKind.TRANSCRIPTION,
                 ((filled, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (ivt_rna,))
+    ivt_cleanup = graph.input("ivt_cleanup_reagent", "Post-IVT SPRI binding and washes", MaterialKind.SELECTION)
+    recovered_rna = graph.product("recovered_ivt_rna", "Recovered insertion-end RNA for reverse transcription",
+                                  MaterialKind.MOLECULAR, state=ivt_population(filled.state, before_cleanup=False))
+    ivt_wash = graph.product("ivt_wash", "Excluded supernatant and washes", MaterialKind.WASTE)
+    graph.react("recover_ivt_rna", "Recover amplified RNA before random priming", StepKind.CLEANUP,
+                ((ivt_rna, InputRole.TEMPLATE), (ivt_cleanup, InputRole.SELECTION)),
+                (recovered_rna, ivt_wash))
+    graph.discard(ivt_wash, "Excluded wash fractions; residual DNA partition remains unassigned.")
     random_primer = graph.input("random_rt_primer", "random reverse-transcription primer",
                                 MaterialKind.OLIGO)
     rt = graph.input("reverse_transcriptase", "reverse transcriptase", MaterialKind.CATALYST)
     cdna = graph.product("cdna", "random-primed insertion-end cDNA", MaterialKind.MOLECULAR)
     graph.react("reverse_transcription", "Random-prime the amplified RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((ivt_rna, InputRole.TEMPLATE), (random_primer, InputRole.STRUCTURAL),
+                ((recovered_rna, InputRole.TEMPLATE), (random_primer, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
     rnase_h = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
     rna_depleted = graph.product("rna_depleted", "cDNA after RNA-hybrid digestion", MaterialKind.MOLECULAR)
@@ -286,7 +320,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("rnase_h", "digest_hybrid_rna",
         "nuclei", "r5_transposome", "tn5", "first_tagmentation",
         "single_nucleus_sort", "sort", "polymerase", "gap_fill", "t7_polymerase",
-        "ivt", "random_rt_primer", "reverse_transcriptase", "reverse_transcription",
+        "ivt", "ivt_cleanup_reagent", "recover_ivt_rna",
+        "random_rt_primer", "reverse_transcriptase", "reverse_transcription",
         "connector_primer", "dsdna_conversion", "s7_transposome",
         "second_tagmentation", "pcr_polymerase", "second_gap_fill",
         "p5_primer", "p7_primer", "library_pcr", "library"),

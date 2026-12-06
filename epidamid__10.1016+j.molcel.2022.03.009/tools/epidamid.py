@@ -13,6 +13,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,oligo,revcomp
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from damid import DamMarkedGATC
 from illumina import P7
@@ -209,21 +210,42 @@ def protocol_graph():
              changes_molecule=False,source=source)
  graph.discard(oil,"STAR Methods carry the aqueous phase forward.")
  beads=graph.input("pool_beads","0.8 vol PEG/NaCl magnetic beads",MaterialKind.SELECTION)
- pooled=graph.product("pooled","pooled, bead-purified templates",MaterialKind.MOLECULAR)
+ pooled=graph.product("pooled","pooled, bead-purified templates",MaterialKind.MOLECULAR,state=aqueous.state)
  bead_waste=graph.product("pool_waste","bead supernatant (small fragments and free adapter fraction)",MaterialKind.WASTE)
  graph.react("pool_cleanup","Bead-purify the recovered aqueous phase",StepKind.CLEANUP,
              ((aqueous,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(pooled,bead_waste))
  graph.discard(bead_waste,"supernatant removed after 0.8-volume bead binding")
  t7=graph.input("t7_polymerase","MEGAscript T7, 37 °C 14 h",MaterialKind.CATALYST)
- rna=graph.product("ivt_rna","amplified RNA from DamID and CEL-Seq2 templates",MaterialKind.MOLECULAR)
+ def rna_inventory(fragmented=False):
+  view=Scene()
+  for name in ("DamID-derived RNA", "CEL-Seq2-derived transcript RNA"):
+   category=name + (" fragments" if fragmented else " copies")
+   view.strand(name,[role(category)],label=category)
+  view.strand("possible companions",[role("Promoter DNA or other carried reaction remnants")],
+              label="Independent possible carryover; recovery unassigned")
+  return view
+ rna=graph.product("ivt_rna","amplified RNA from DamID and CEL-Seq2 templates",
+                   MaterialKind.MOLECULAR,state=rna_inventory())
  graph.react("ivt","Amplify T7 templates by in-vitro transcription",
              StepKind.TRANSCRIPTION,
              ((pooled,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),(rna,))
- fragmentation=graph.input("fragmentation_condition","0.25 vol fragmentation buffer, 94 °C 90 s; EDTA stop; bead cleanups",
+ rna_source = "Published EpiDamID STAR Methods, PMC9153956 line 853; specific aRNA workup"
+ def clean_rna(key,template,label):
+  beads=graph.input(key+"_beads","Source magnetic bead cleanup",MaterialKind.SELECTION,source=rna_source)
+  kept=graph.product(key+"_eluate",label,MaterialKind.MOLECULAR,state=template.state)
+  waste=graph.product(key+"_waste","Nonretained bead and wash fractions",MaterialKind.WASTE)
+  graph.react(key,label,StepKind.CLEANUP,
+              ((template,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(kept,waste),source=rna_source)
+  graph.discard(waste,"Physically excluded fraction; species composition unassigned.")
+  graph.declare_reviewed_scope((beads.id,key),rna_source)
+  return kept
+ purified=clean_rna("cleanup_arna",rna,"Recover the aRNA in water before fragmentation")
+ fragmentation=graph.input("fragmentation_condition","Source fragmentation buffer; EDTA stop",
                            MaterialKind.CONDITION)
- fragmented=graph.product("fragmented_rna","fragmented aRNA",MaterialKind.MOLECULAR)
+ fragmented=graph.product("fragmented_rna","fragmented aRNA",MaterialKind.MOLECULAR,state=rna_inventory(True))
  graph.react("fragmentation","Fragment the bead-purified aRNA",StepKind.FRAGMENTATION,
-             ((rna,InputRole.TEMPLATE),(fragmentation,InputRole.CONDITION)),(fragmented,))
+             ((purified,InputRole.TEMPLATE),(fragmentation,InputRole.CONDITION)),(fragmented,))
+ fragmented=clean_rna("cleanup_fragmented_arna",fragmented,"Recover fragmented aRNA before library RT")
  rt_primer=graph.input("rt_primer","RandomhexRT primer",MaterialKind.OLIGO,source=source,state=RANDOMHEX_RT)
  rt=graph.input("reverse_transcriptase","reverse transcriptase (CEL-Seq2 protocol)",MaterialKind.CATALYST)
  cdna=graph.product("cdna","random-primed aRNA cDNA",MaterialKind.MOLECULAR)

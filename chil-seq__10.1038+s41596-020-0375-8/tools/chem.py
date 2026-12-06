@@ -204,8 +204,10 @@ def _local_graph(d, final, primers):
     t7 = graph.input("t7_polymerase",
                      "T7 RNA polymerase (2 U/\u00b5l), 2 mM each NTP, RNase inhibitor, 37\u00b0C overnight",
                      MaterialKind.CATALYST, source=proc + "23\u201325")
-    rna = graph.product("rna", "linearly amplified target-proximal RNA copy",
-                        MaterialKind.MOLECULAR, state=independent_materials("in situ IVT mixture", "linearly amplified target-proximal RNA", "integrated genomic DNA template"))
+    ivt_view = independent_materials("in situ IVT mixture", "released target-proximal RNA",
+                                     "integrated promoter-bearing DNA")
+    rna = graph.product("rna", "mixture of released ChIL RNA and the integrated DNA template",
+                        MaterialKind.MOLECULAR, state=ivt_view)
     graph.react("transcribe", "Linearly amplify with in situ T7 transcription",
                 StepKind.TRANSCRIPTION,
                 ((extended, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (rna,),
@@ -214,15 +216,18 @@ def _local_graph(d, final, primers):
                         MaterialKind.CATALYST, source=proc + "26")
     rna_treated = graph.product("rna_dnase", "DNase-treated ChIL RNA in well supernatant",
                                 MaterialKind.MOLECULAR, state=molecule("DNase-treated ChIL RNA", ("probe-derived RNA", "target-proximal RNA")))
-    dna_digest = graph.product("dna_digest", "DNase I digestion products of template DNA",
-                               MaterialKind.MOLECULAR)
+    dna_digest = graph.product("dna_digest", "Products of DNase I treatment and possible residual template DNA",
+                               MaterialKind.MOLECULAR,
+                               state=molecule("DNA digestion material", ("DNA fragments or undigested DNA",)))
     graph.react("dnase_digest", "Digest template DNA in the transcription well",
                 StepKind.DIGESTION, ((rna, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)),
                 (rna_treated, dna_digest), source=proc + "26")
     rlt = graph.input("well_rinse_buffer", "RLT buffer for the transcription well rinse",
                       MaterialKind.CONDITION, source=proc + "28")
     collected = graph.product("rna_collected", "Transferred supernatant plus the recovered well rinse",
-                              MaterialKind.MOLECULAR, state=rna_treated.state)
+                              MaterialKind.MOLECULAR,
+                              state=independent_materials("Recovered well material", "ChIL RNA",
+                                                          "Possible accompanying DNA products"))
     graph.react("recover_rna_with_rinse", "Combine the supernatant and well rinse in one tube",
                 StepKind.EXTRACTION, ((rna_treated, InputRole.TEMPLATE),
                                       (dna_digest, InputRole.TEMPLATE), (rlt, InputRole.CONDITION)),
@@ -232,7 +237,7 @@ def _local_graph(d, final, primers):
                          source=proc + "28\u201341")
     rna_pure = graph.product("rna_purified", "purified ChIL RNA", MaterialKind.MOLECULAR,
                              state=rna_treated.state)
-    rna_flow = graph.product("rna_column_flow", "RNeasy flow-through and washes, including DNase I digestion products",
+    rna_flow = graph.product("rna_column_flow", "RNeasy flow-through and washes; species partition unassigned",
                              MaterialKind.WASTE)
     graph.react("rna_cleanup", "Purify ChIL RNA on an RNeasy MinElute column",
                 StepKind.CLEANUP, ((collected, InputRole.TEMPLATE),

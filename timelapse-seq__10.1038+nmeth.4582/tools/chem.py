@@ -49,12 +49,12 @@ def rna_pool(mark):
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority='Original TimeLapse main K562 four-hour experiment; Supplementary Protocol/Note; conditional kit manual112216')
     cells=graph.input('cells','living K562 cells during pulse',MaterialKind.BIOLOGICAL,state=molecule('cells',(role('cellular RNA populations'),)),primary=True)
-    label=graph.input('four_su','4-thiouridine pulse; graph concentration unassigned',MaterialKind.MOLECULAR)
+    label=graph.input('four_su','Culture medium with 4-thiouridine pulse',MaterialKind.CONDITION)
     polymerase=graph.input('cellular_rna_polymerase','cellular RNA polymerases',MaterialKind.CATALYST)
     labelled=graph.product('labelled_rna','K562 cells with pulse-labelled and unlabelled RNA',
                            MaterialKind.BIOLOGICAL,state=rna_pool('4sU'))
     graph.react('pulse_label','Pulse-label newly synthesized RNA',StepKind.TRANSCRIPTION,
-        ((cells,InputRole.TEMPLATE),(label,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(labelled,))
+        ((cells,InputRole.TEMPLATE),(label,InputRole.CONDITION),(polymerase,InputRole.CATALYST)),(labelled,))
     harvest=graph.input('harvest_conditions','Cold cell pelleting and PBS rinse',MaterialKind.CONDITION)
     pellet=graph.product('washed_cell_pellet','Washed K562 cell pellet',MaterialKind.BIOLOGICAL,
                          state=labelled.state)
@@ -85,7 +85,7 @@ def protocol_graph():
         ((bound,InputRole.TEMPLATE),(rinse,InputRole.CONDITION)),(dry,wash),changes_molecule=False)
     graph.discard(wash,'Removed during the source RNeasy washing and drying sequence.')
     water=graph.input('rneasy_elution_water','DEPC-treated water for column elution',MaterialKind.CONDITION)
-    isolated=graph.product('isolated_rna','isolated total RNA',MaterialKind.MOLECULAR,state=labelled.state)
+    isolated=graph.product('isolated_rna','isolated total RNA',MaterialKind.MOLECULAR,state=dry.state)
     graph.react('extract_rna','Elute total RNA from the washed membrane',StepKind.EXTRACTION,
         ((dry,InputRole.TEMPLATE),(water,InputRole.CONDITION)),(isolated,),changes_molecule=False)
     chemistry=graph.input('recoding_chemistry','NaIO4 oxidation with TFEA nucleophilic substitution',MaterialKind.CONDITION)

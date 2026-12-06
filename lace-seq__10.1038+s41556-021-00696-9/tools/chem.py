@@ -1,4 +1,5 @@
 """Private low-input LACE-seq preview of the first-strand cDNA handoff."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -141,20 +142,17 @@ def protocol_graph():
                          role("Copy of mouse cDNA insert and downstream region")]
     transcript = Scene()
     transcript.strand("rna", transcript_region, label="Selected RNA interval; endpoints unassigned")
-    ivt_scene = Scene()
+    ivt_scene = deepcopy(ivt_template.state)
     ivt_scene.strand("rna", transcript_region, at=template_region.span(handle.name)[0],
                      label="Released RNA interval aligned to the copied DNA")
-    ivt_scene.strand("coding", list(template_region), label="Retained DNA coding strand")
-    ivt_scene.anneal("template", complement_segments(list(template_region)), to="coding",
-                     pair=(handle.name + "'", handle.name),
-                     unpaired=("Mouse cDNA and distal copy region'",),
-                     label="Retained T7 template strand")
     ivt = graph.product("ivt_mixture", "T7 transcript products with residual DNA template",
                         MaterialKind.MOLECULAR, state=ivt_scene, inferred=True)
     graph.react("transcribe", "INFERRED — T7 copies a selected promoter-complete pre-PCR DNA product",
                 StepKind.TRANSCRIPTION, ((ivt_template, InputRole.TEMPLATE),
                                          (t7, InputRole.CATALYST), (ntp, InputRole.STRUCTURAL)), (ivt,))
     dnase = graph.input("turbo_dnase", "TURBO DNase I mix", MaterialKind.CATALYST)
+    transcript.strand("DNase products", [role("Template DNA digestion products; residual DNA unassigned")],
+                      label="Independent possible DNA carryover")
     digest = graph.product("dnase_mixture", "Transcripts after digestion of DNA template",
                            MaterialKind.MOLECULAR, state=transcript, inferred=True)
     graph.react("digest_ivt_dna", "Degrade DNA template after transcription", StepKind.DIGESTION,
@@ -303,7 +301,7 @@ def selftest():
           graph.steps["wash"].inputs[0].material, "captured_cdna")
     ivt = graph.materials["ivt_mixture"].state
     rna = ivt.strands["rna"]
-    coding = ivt.strands["coding"]
+    coding = ivt.strands["top"]
     copied_handle = rna.segs[0].top
     offset = rna.col - coding.col
     coding_interval = coding.text()[offset:offset + len(copied_handle)]

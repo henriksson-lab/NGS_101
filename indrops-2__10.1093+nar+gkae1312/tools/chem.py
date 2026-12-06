@@ -290,28 +290,34 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.EXTENSION, ((recovered_ivt, InputRole.TEMPLATE), (sss, InputRole.CATALYST)),
          (ivt_ds,))
     t7 = inp("ivt_t7_polymerase", "HiScribe T7 High Yield RNA synthesis kit", MaterialKind.CATALYST)
-    start = promoter.top[-3:]
+    retained_coding = Construct(ivt_ds.state.strands["top"].segs)
+    retained_promoter = next(part for part in retained_coding if part.name == promoter.name)
+    retained_handle = next(part for part in retained_coding if part.name == handle.name)
+    start = retained_promoter.top[-3:]
     transcript = Scene()
     transcript.strand("aRNA", (
         Segment("Initial transcribed GGG", start),
-        Segment(handle.name, handle.top.replace("T", "U")),
+        Segment(retained_handle.name, retained_handle.top.replace("T", "U")),
         CELL, UMI, role("copied poly(U)"), role("transcript RNA copy"),
-    ), at=coding.span(promoter.name)[1] - len(start),
+    ), at=retained_coding.span(retained_promoter.name)[1] - len(start),
         label="Released antisense RNA in the transcribed register")
     arna = graph.product("ivt_rna", "amplified antisense RNA",
                          MaterialKind.MOLECULAR, state=transcript)
+    template_carryover = graph.product("ivt_template_carryover", "Co-present IVT DNA templates",
+                                       MaterialKind.MOLECULAR, state=ivt_ds.state)
     step("ivt", "Linearly amplify by T7 in vitro transcription (15 h, 37 °C)",
          StepKind.TRANSCRIPTION, ((ivt_ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
-         (arna,))
+         (arna, template_carryover))
     ivt_beads = inp("ivt_recovery_beads", "SPRIselect for post-IVT RNA recovery", MaterialKind.SELECTION)
     purified = graph.product("ivt_purified_rna", "Purified amplified RNA", MaterialKind.MOLECULAR,
                              state=arna.state)
     removed = graph.product("ivt_recovery_waste", "Removed post-IVT bead cleanup fractions",
                             MaterialKind.WASTE)
     step("ivt_recovery", "Recover amplified RNA by SPRIselect", StepKind.CLEANUP,
-         ((arna, InputRole.TEMPLATE), (ivt_beads, InputRole.SELECTION)), (purified, removed),
+         ((arna, InputRole.TEMPLATE), (template_carryover, InputRole.TEMPLATE),
+          (ivt_beads, InputRole.SELECTION)), (purified, removed),
          changes_molecule=False)
-    graph.discard(removed, "Excluded during RNA recovery; composition unassigned.")
+    graph.discard(removed, "Excluded during RNA recovery; template DNA partition remains unassigned.")
     qc = graph.product("ivt_rna_qc", "RNA Pico sample for quality and yield", MaterialKind.QC)
     retained = graph.product("ivt_rna_for_fragmentation", "Amplified RNA retained for fragmentation",
                              MaterialKind.MOLECULAR, state=purified.state)

@@ -55,12 +55,11 @@ def tagment_and_fill() -> str:
 
 
 def ivt() -> str:
-    tx = L.transcript()
     return f"""<h3>(3) Amplify linearly by T7 in-vitro transcription</h3>
-{panel([strand_row(tx), *annotation_rows(tx)], cls="small",
-       caption="INFERRED — one RNA product, shown with T in place of U so the sequence "
-               "relationships remain legible. Each genomic fragment is copied directly into "
-               "many RNA molecules; copied molecules are not templates for another IVT round.")}"""
+{panel(L.ivt_view(L.gap_filled_fragment()).rows(), cls="small",
+       caption="INFERRED — the freely released RNA begins at the illustrated promoter’s "
+               "start and uses U. It is aligned with the copied DNA interval. The paired DNA "
+               "remains in the reaction, and the opposite promoter can produce its own RNA.")}"""
 
 
 def self_primed_rt() -> str:

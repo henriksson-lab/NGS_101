@@ -295,27 +295,40 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((branch_input, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL),
                      (rt, InputRole.CATALYST)), (first,), source=unresolved)
+        template_view = schematic_duplex(ivt_template_state)
+        template_view.strands["top"].label = "Promoter-bearing coding DNA strand"
+        template_view.strands["bottom"].label = "Complementary T7 template DNA strand"
         template = graph.product(f"{fmt}_ivt_template", ivt_template_state.name,
-                                 MaterialKind.MOLECULAR, state=ivt_template_state,
-                                 inferred=True, source=unresolved)
+                                 MaterialKind.MOLECULAR, state=template_view,
+                                 chemical_state=ivt_template_state, inferred=True, source=unresolved)
         graph.react(f"{fmt}_second_strand", f"Make the VASA-{fmt} double-stranded IVT template",
                     StepKind.EXTENSION,
                     ((first, InputRole.TEMPLATE), (ds_polymerase, InputRole.CATALYST)),
                     (template,), source=unresolved)
+        coding = template.chemical_state
         copied_parts = (
             replace(part, name="copied poly(U)" if part.name == "oligo-dT" else part.name,
                     top=part.top.replace("T", "U")) if not part.placeholder else part
-            for part in ivt_template_state.segments[1:]
+            for part in coding.segments[1:]
         )
-        arna_reference = Construct((
-            inferred("unresolved RNA initiation segment", "[IVT start]"), *copied_parts,
-        ), name=f"Released VASA-{fmt} antisense RNA")
+        initiation = inferred("unresolved RNA initiation segment", "[IVT start]")
+        arna_reference = Construct((initiation, *copied_parts),
+                                   name=f"Released VASA-{fmt} antisense RNA")
         arna_view = Scene()
         arna_view.strand("aRNA", list(arna_reference), label=arna_reference.name)
-        arna = graph.product(f"{fmt}_arna", f"VASA-{fmt} amplified RNA",
-                             MaterialKind.MOLECULAR, state=arna_view,
+        arna_view.note("aRNA", "Shows the recovered RNA class. DNA and original RNA carryover remain unassigned.")
+        ivt_view = schematic_duplex(coding)
+        ivt_view.strands["top"].label = "Retained promoter-bearing coding DNA"
+        ivt_view.strands["bottom"].label = "Retained T7 template DNA"
+        coding_start = coding.span(coding.segments[1].name)[0]
+        rna_start = arna_reference.span(arna_reference.segments[1].name)[0]
+        ivt_view.strand("aRNA", list(arna_reference), at=coding_start - rna_start,
+                        label=arna_reference.name + " aligned to the copied interval")
+        ivt_view.note("aRNA", "Released RNA is independent of the retained DNA. Exact initiation is unresolved.")
+        arna = graph.product(f"{fmt}_arna", f"VASA-{fmt} IVT mixture containing released RNA",
+                             MaterialKind.MOLECULAR, state=ivt_view,
                              chemical_state=arna_reference, inferred=True)
-        graph.react(f"{fmt}_ivt", f"T7-amplify the VASA-{fmt} template",
+        graph.react(f"{fmt}_ivt", f"Transcribe released VASA-{fmt} antisense RNA from the retained DNA",
                     StepKind.TRANSCRIPTION,
                     ((template, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
         ivt_stock = arna
@@ -333,8 +346,8 @@ def protocol_graph() -> ProtocolGraph:
         recovery = graph.input(f"{fmt}_ivt_cleanup_beads", "AMPure XP for post-IVT RNA recovery",
                                MaterialKind.SELECTION, source=qc_source)
         recovered = graph.product(f"{fmt}_ivt_recovered", "Post-IVT RNA recovered in 10 µL",
-                                 MaterialKind.MOLECULAR, state=arna.state,
-                                 chemical_state=arna.chemical_state)
+                                 MaterialKind.MOLECULAR, state=arna_view,
+                                 chemical_state=ivt_stock.chemical_state)
         waste = graph.product(f"{fmt}_ivt_cleanup_waste", "Nonretained cleanup material", MaterialKind.WASTE)
         graph.react(f"{fmt}_recover_ivt", "Recover the amplified RNA on AMPure XP",
                     StepKind.CLEANUP, ((ivt_stock, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
@@ -342,7 +355,7 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(waste, "This fraction leaves the recovered RNA preparation.")
         qubit_sample = graph.product(f"{fmt}_qubit_sample", "Analytical RNA aliquot for Qubit", MaterialKind.QC)
         stock = graph.product(f"{fmt}_ivt_retained", "Amplified RNA retained for depletion",
-                             MaterialKind.MOLECULAR, state=arna.state, chemical_state=arna.chemical_state)
+                             MaterialKind.MOLECULAR, state=recovered.state, chemical_state=recovered.chemical_state)
         graph.react(f"{fmt}_allocate_qubit", "Separate the Qubit sample from the retained stock",
                     StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (qubit_sample, stock),
                     changes_molecule=False, source=qc_source)

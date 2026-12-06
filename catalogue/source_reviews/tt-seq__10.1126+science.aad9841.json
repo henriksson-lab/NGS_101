@@ -181,6 +181,20 @@
   "conclusion": "Supplied published originals received and bounded chemistry/readout follow-up recorded2026-10-22. See latest bounded check for resolved and remaining model tasks. Full linked-source and independent review remain incomplete; no absence conclusion accepted.",
   "bounded_checks": [
     {
+      "round": "post-7060",
+      "reviewer": "checkpoint_7060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native endogenous RNA and independently transcribed ERCC controls",
+      "locations": "Schwalb et al. published Supplementary Materials, RNA-seq and RNA spike-in mix preparation, text 19–44",
+      "findings": "Distinguish cellular labelled/unlabelled RNA at harvest and introduce two independent ERCC control populations only at extraction. Carry these recovered classes into both comparison aliquots.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Control DNA template order and post-extraction carryover distributions remain unassembled."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6240",
       "reviewer": "checkpoint_6240_source_reader",
       "date": "2026-12-06",

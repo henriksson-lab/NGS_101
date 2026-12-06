@@ -31,7 +31,11 @@ SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
 READ_SPECS=(sp.read_spec('Read 1','50; 100 for Fig.3','3′ transcript read; reference-U positions can report C','include'),sp.read_spec('Index 1 (i7)',None,'Index geometry and cycle allocation unassigned','undetermined'))
 def mixture(label):
- sc=Scene(); sc.strand('labelled',[role(label)],label='newly synthesized RNA population'); sc.strand('other',[role('unlabelled RNA containing ordinary U')],label='pre-existing and unlabelled RNA retained'); return sc
+ sc = Scene()
+ sc.strand('labelled', [role(label)], label='RNA carrying pulse-incorporated 4sU')
+ sc.note('labelled', 'Transcription can begin before the pulse. Only the incorporated positions mark pulse synthesis.')
+ sc.strand('other', [role('RNA without pulse-incorporated label')], label='RNA without pulse label')
+ return sc
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -57,7 +61,7 @@ def protocol_graph():
          (pellet,supernatant),changes_molecule=False)
  g.discard(supernatant,'Excluded during recovery of the RNA pellet; composition unassigned.')
  resuspension=g.input('rna_resuspension_solution','1 mM DTT resuspension solution',MaterialKind.CONDITION)
- total=g.product('total_rna','total RNA resuspended in 1 mM DTT',MaterialKind.MOLECULAR,state=mixture('s4U-bearing RNA'))
+ total=g.product('total_rna','total RNA resuspended in 1 mM DTT',MaterialKind.MOLECULAR,state=pellet.state)
  g.react('resuspend_extracted_rna','Resuspend the RNA pellet in 1 mM DTT',StepKind.GENERIC,
          ((pellet,InputRole.TEMPLATE),(resuspension,InputRole.CONDITION)),(total,),
          changes_molecule=False)

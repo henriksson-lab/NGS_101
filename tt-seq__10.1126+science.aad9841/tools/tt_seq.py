@@ -119,18 +119,23 @@ def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
     cells=graph.input("cells","cells during the five-minute pulse",MaterialKind.BIOLOGICAL,
                       primary=True)
-    s4u=graph.input("s4u","4-thiouridine pulse label",MaterialKind.MOLECULAR)
+    pulse_state = Scene()
+    pulse_state.strand("labelled", [role("cellular RNA with nucleotide incorporation during the pulse")],
+                       label="Cellular RNA carrying 4sU")
+    pulse_state.strand("unlabelled", [role("cellular RNA with no pulse-incorporated label")],
+                       label="Cellular RNA without 4sU")
+    s4u=graph.input("s4u","Culture medium with 4-thiouridine", MaterialKind.CONDITION)
     rnap=graph.input("rna_polymerase","cellular RNA polymerases",MaterialKind.CATALYST)
     labelled=graph.product("labelled_rna","Pulsed cells containing labelled and unlabelled RNA",
-                           MaterialKind.BIOLOGICAL)
+                           MaterialKind.BIOLOGICAL, state=pulse_state)
     graph.react("pulse_label","Transcribe RNA during the five-minute 4sU pulse",
                 StepKind.TRANSCRIPTION,
-                ((cells,InputRole.TEMPLATE),(s4u,InputRole.STRUCTURAL),
+                ((cells,InputRole.TEMPLATE),(s4u,InputRole.CONDITION),
                  (rnap,InputRole.CATALYST)),(labelled,))
     harvest_condition = graph.input("harvest_spin", "Centrifugation after the 4sU pulse",
                                     MaterialKind.CONDITION)
     harvested = graph.product("harvested_cells", "Collected pulse-labelled cells",
-                              MaterialKind.BIOLOGICAL)
+                              MaterialKind.BIOLOGICAL, state=labelled.state)
     spent_medium = graph.product("spent_medium", "Medium separated at cell harvest",
                                  MaterialKind.WASTE)
     graph.react("harvest", "Harvest pulse-labelled cells by centrifugation",
@@ -143,8 +148,15 @@ def protocol_graph():
         "rna_spike_ins", "Defined mixture of three labelled and three unlabelled ERCC RNA controls",
         MaterialKind.MOLECULAR,
     )
+    recovered_state = Scene()
+    for name, strand in harvested.state.strands.items():
+        recovered_state.strand(name, strand.segs, label=strand.label)
+    recovered_state.strand("labelled_ercc", [role("labelled ERCC RNA prepared separately by IVT")],
+                           label="Independent labelled ERCC controls")
+    recovered_state.strand("unlabelled_ercc", [role("unlabelled ERCC RNA prepared separately by IVT")],
+                           label="Independent unlabelled ERCC controls")
     extracted = graph.product("extracted_rna", "Purified total RNA and carried spike-in controls",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=recovered_state)
     extraction_residue = graph.product("extraction_residue", "Nonretained extraction material",
                                        MaterialKind.WASTE)
     graph.react("extract_rna", "Extract RNA with TRIzol and add the spike-in mixture",
@@ -153,11 +165,11 @@ def protocol_graph():
                  (spike, InputRole.SPIKE_IN)), (extracted, extraction_residue))
     graph.discard(extraction_residue, "Material outside the retained RNA fraction.")
     to_fragment = graph.product("to_fragment", "Total RNA portion assigned to fragmentation",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=extracted.state)
     unfragmented = graph.product("unfragmented_input", "Separate unfragmented RNA portion",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=extracted.state)
     graph.react("split_rna", "Divide the purified RNA into two portions", StepKind.SPLIT,
-                ((extracted, InputRole.TEMPLATE),), (to_fragment, unfragmented))
+                ((extracted, InputRole.TEMPLATE),), (to_fragment, unfragmented), changes_molecule=False)
     graph.mark_terminal(Terminal(
         unfragmented.id, Disposition.UNRESOLVED,
         "Separate comparator preparation outside the selected fragmented TT-seq route.",

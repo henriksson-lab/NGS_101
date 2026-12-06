@@ -1,5 +1,6 @@
 """TIP-seq / sciTIP-seq molecular model from Bartlett et al. Table S1."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +15,7 @@ from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from tagmentation import loaded_tn5_adapter
+from protocol_model import role
 
 TITLE = "TIP-seq — targeted insertion of promoters"
 NOTES = "01_tip_seq.html"
@@ -183,8 +185,12 @@ def oligos():
                 [seg("P5", NXT_I5, "p5")])
 
 
+def _physical_rna_parts():
+    return [replace(part, top=part.top.replace("T", "U")) for part in RNA_PRODUCT]
+
+
 def _rna_rows():
-    sc = Scene(); sc.strand("RNA", RNA_PRODUCT, label="T7 RNA copy")
+    sc = Scene(); sc.strand("RNA", _physical_rna_parts(), label="Separate released T7 RNA")
     sc.mark("RNA", "transcribed r5-001 barcode", "cell barcode retained in every transcript")
     return sc.rows()
 
@@ -269,12 +275,23 @@ def protocol_graph():
                 ((chromatin, InputRole.TEMPLATE), (promoter_transposome, InputRole.STRUCTURAL),
                  (pa_tn5, InputRole.CATALYST)), (tagged, first_losses))
     graph.discard(first_losses, "does not retain the promoter-bearing target-proximal insertion")
+    workup_source = "Published Bulk TIP-seq Methods, PMC8600797 JATS line 177"
+    dna_beads = graph.input("promoter_dna_spri_beads", "Source SPRI matrix carried beyond DNA purification",
+                           MaterialKind.SELECTION, source=workup_source)
+    recovered_dna = graph.product("recovered_promoter_dna", "Recovered tagged DNA resuspended with SPRI beads",
+                                  MaterialKind.MOLECULAR, state=tagged.state)
+    removed = graph.product("discarded_dna_spri_washes", "Excluded DNA cleanup washes", MaterialKind.WASTE)
+    graph.react("recover_promoter_dna", "Recover tagged DNA and retain the SPRI matrix in the suspension",
+                StepKind.CLEANUP, ((tagged, InputRole.TEMPLATE), (dna_beads, InputRole.SELECTION)),
+                (recovered_dna, removed), source=workup_source)
+    graph.discard(removed, "Wash fractions removed while the synthesis tube retains the beads.")
+    graph.declare_reviewed_scope((dna_beads.id, "recover_promoter_dna"), workup_source)
     fill = graph.input("gap_fill_polymerase", "Taq 5X Master Mix (72 C, 3 min gap fill)",
                        MaterialKind.CATALYST)
     filled = graph.product("filled_tagged_dna", "gap-filled promoter-tagged genomic DNA",
                            MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("gap_fill", "Fill the staggered Tn5 gap", StepKind.EXTENSION,
-                ((tagged, InputRole.TEMPLATE), (fill, InputRole.CATALYST)), (filled,))
+                ((recovered_dna, InputRole.TEMPLATE), (fill, InputRole.CATALYST)), (filled,))
     t7 = graph.input("t7_polymerase", "HiScribe T7 high-yield kit T7 RNA polymerase mix",
                      MaterialKind.CATALYST)
     rna = graph.product("t7_rna", "linearly amplified target-proximal RNA",
@@ -283,26 +300,39 @@ def protocol_graph():
     graph.react("t7_transcription", "Transcribe outward from the inserted T7 promoter",
                 StepKind.TRANSCRIPTION,
                 ((filled, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (rna,))
+    binding = graph.input("rna_spri_buffer", "SPRI binding buffer to reactivate the carried beads",
+                          MaterialKind.CONDITION, source=workup_source)
+    recovered = graph.product("recovered_t7_rna", "Recovered RNA with the carried bead matrix",
+                              MaterialKind.MOLECULAR, state=rna.state)
+    wash = graph.product("rna_spri_waste", "Removed wash fractions after RNA recovery", MaterialKind.WASTE)
+    graph.react("recover_t7_rna", "Recapture T7 RNA and recover it in water with the beads present",
+                StepKind.CLEANUP, ((rna, InputRole.TEMPLATE), (binding, InputRole.CONDITION)),
+                (recovered, wash), source=workup_source)
+    graph.discard(wash, "Physical wash fraction; DNA and RNA carryover in the recovered suspension remain open.")
+    graph.declare_reviewed_scope((binding.id, "recover_t7_rna"), workup_source)
     random_hexamer = graph.input("random_hexamer", "random-hexamer RT primer",
                                  MaterialKind.OLIGO)
     mmlv = graph.input("mmlv", "SMART MMLV reverse transcriptase", MaterialKind.CATALYST)
     first_cdna = graph.product("first_cdna", "random-hexamer first-strand cDNA",
                                MaterialKind.MOLECULAR,
                                state=MolecularState("RNA/cDNA", tuple(
-                                   Scene.duplex(RNA_PRODUCT, label="RNA/cDNA after RT").rows())))
+                                   Scene.duplex(_physical_rna_parts(), bottom=complement_segments(RNA_PRODUCT),
+                                                label="Representative RNA/cDNA after RT").rows())))
     graph.react("reverse_transcription", "Prime and reverse-transcribe T7 RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((rna, InputRole.TEMPLATE), (random_hexamer, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (random_hexamer, InputRole.STRUCTURAL),
                  (mmlv, InputRole.CATALYST)), (first_cdna,))
     hydrolysis = graph.input("rna_removal", "RNase H (diluted), 37 C 20 min",
                              MaterialKind.CATALYST)
-    clean_cdna = graph.product("clean_cdna", "RNA-free first-strand cDNA",
-                               MaterialKind.MOLECULAR, state=first_cdna.state)
-    degraded_rna = graph.product("degraded_rna", "removed RNA fragments", MaterialKind.WASTE)
+    after_rnase = Scene()
+    after_rnase.strand("First-strand cDNA", complement_segments(RNA_PRODUCT),
+                       label="Representative DNA copy after RNase H")
+    after_rnase.strand("RNA remnants", [role("Degraded hybrid RNA and possible remaining RNA")])
+    clean_cdna = graph.product("clean_cdna", "First-strand cDNA after digestion of hybrid RNA",
+                               MaterialKind.MOLECULAR, state=after_rnase)
     graph.react("remove_rna", "Degrade RNA in RNA–cDNA hybrids with RNase H", StepKind.DIGESTION,
                 ((first_cdna, InputRole.TEMPLATE), (hydrolysis, InputRole.CATALYST)),
-                (clean_cdna, degraded_rna))
-    graph.discard(degraded_rna, "the cDNA strand is retained for second-strand synthesis")
+                (clean_cdna,))
     second_primer = graph.input("second_strand_primer", "published sss_sci-nXTv2 primer",
                                 MaterialKind.OLIGO)
     taq = graph.input("second_strand_polymerase", "Taq DNA polymerase",

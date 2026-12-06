@@ -533,6 +533,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7060",
+      "reviewer": "checkpoint_7060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cellular exposure and spin-column RNA handoff",
+      "locations": "Schofield et al. published PMC5831505 Methods, K562 labeling and RNA isolation lines 94–96",
+      "findings": "Represent extracellular 4sU medium as a biological exposure condition and derive the eluted RNA state from the washed, dried membrane.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Measured conversion and capture fractions remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
       "date": "2026-10-17",

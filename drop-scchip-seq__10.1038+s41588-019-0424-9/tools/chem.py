@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -164,6 +165,20 @@ def _barcoded_nucleosome_scene() -> Scene:
     return sc
 
 
+def _ivt_scene(template: Scene) -> Scene:
+    coding = template.strands["template"].segs
+    promoter, *downstream = coding
+    start_bases = promoter.top[len("TAATACGACTCACTATA"):]
+    rna_parts = [Segment("Transcribed promoter suffix", start_bases.replace("T", "U"), inferred=True)]
+    rna_parts.extend(replace(part, top=part.top.replace("T", "U"), inferred=True) for part in downstream)
+    view = Scene.duplex(coding)
+    view.strands["top"].label = "Coding DNA for the illustrated T7 promoter"
+    view.strands["bottom"].label = "T7 DNA template"
+    view.strand("released IVT RNA", rna_parts, at=len(promoter.top)-len(start_bases),
+                label="Separate released barcoded RNA")
+    return view
+
+
 def _rt_scene() -> Scene:
     target = [Segment("barcode-derived RNA", "N" * 28, placeholder=True),
               Segment("RNA landing site", "N" * 6, placeholder=True),
@@ -251,7 +266,7 @@ def workflow() -> Workflow:
              _barcoded_nucleosome_scene().rows(), name="Barcoded nucleosomes",
              note="The final source schematic resolves a 76-bp barcode and 12-bp linker next to nucleosomal DNA. PacI processing closes and reopens the flanking half-sites.")
     wf.react("Immunoprecipitate the chosen histone mark and transcribe from T7",
-             _barcoded_nucleosome_scene().rows(), name="Linearly amplified barcode–DNA RNA",
+             _ivt_scene(_barcoded_nucleosome_scene()).rows(), name="Linearly amplified barcoded RNA",
              note="Antibody enrichment selects the chromatin target; it does not add an inline target barcode. T7 IVT amplifies the recovered templates.")
     wf.react("Random-prime reverse transcription with SEQ4", _rt_scene().rows(),
              name="Random-primed cDNA",
@@ -313,15 +328,41 @@ def protocol_graph() -> ProtocolGraph:
                 ((barcoded, InputRole.TEMPLATE), (antibody, InputRole.SELECTION)),
                 (selected, rejected))
     graph.discard(rejected, "chromatin not retained by the antibody is washed away")
+    ivt_source = "Grosselin et al. published Methods, sequencing-library preparation, extracted lines 1933–1947"
+    elution = graph.input("chip_dna_elution", "Source SDS-containing ChIP elution buffer",
+                          MaterialKind.CONDITION, source=ivt_source)
+    released_dna = graph.product("released_chip_dna", "Promoter-bearing DNA released from ChIP particles",
+                                 MaterialKind.MOLECULAR, state=selected.state)
+    residual = graph.product("used_chip_particles", "Magnetic particles outside the DNA eluate",
+                             MaterialKind.WASTE)
+    graph.react("elute_chip_dna", "Recover the ChIP DNA eluate from the magnetic particles",
+                StepKind.EXTRACTION, ((selected, InputRole.TEMPLATE), (elution, InputRole.CONDITION)),
+                (released_dna, residual), source=ivt_source)
+    graph.discard(residual, "Used magnetic support stays outside the selected DNA eluate.")
+    dna_beads = graph.input("dna_cleanup_beads", "AMPure XP for the ChIP DNA eluate",
+                            MaterialKind.SELECTION, source=ivt_source)
+    restored = graph.product("recovered_ivt_template", "Water-eluted promoter-bearing DNA",
+                             MaterialKind.MOLECULAR, state=selected.state)
+    spent = graph.product("pre_ivt_cleanup_waste", "Fractions not carried into the water eluate",
+                          MaterialKind.WASTE)
+    graph.react("purify_ivt_template", "Purify recovered ChIP DNA before IVT", StepKind.CLEANUP,
+                ((released_dna, InputRole.TEMPLATE), (dna_beads, InputRole.SELECTION)),
+                (restored, spent), source=ivt_source)
+    graph.discard(spent, "Material outside the retained DNA eluate.")
+    graph.declare_reviewed_scope((elution.id, "elute_chip_dna", dna_beads.id, "purify_ivt_template"), ivt_source)
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
-    rna = graph.product("ivt_rna", "linearly amplified barcode–DNA RNA",
-                        MaterialKind.MOLECULAR, state=_barcoded_nucleosome_scene())
+    rna = graph.product("ivt_rna", "linearly amplified barcoded RNA and promoter-bearing DNA",
+                        MaterialKind.MOLECULAR, state=_ivt_scene(restored.state), inferred=True)
     graph.react("ivt", "Transcribe selected templates from the T7 promoter",
                 StepKind.TRANSCRIPTION,
-                ((selected, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (rna,))
+                ((restored, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (rna,))
     rna_beads = graph.input("rna_cleanup_beads", "1× RNAClean XP beads", MaterialKind.SELECTION)
+    recovered_view = Scene()
+    released = rna.state.strands["released IVT RNA"]
+    recovered_view.strand("recovered RNA", released.segs, label="Recovered barcoded RNA")
+    recovered_view.strand("other possible material", [role("Possible co-carried DNA and other remnants")])
     recovered_rna = graph.product("recovered_ivt_rna", "Recovered amplified RNA",
-                                  MaterialKind.MOLECULAR, state=rna.state)
+                                  MaterialKind.MOLECULAR, state=recovered_view)
     rna_waste = graph.product("rna_cleanup_waste", "Fractions excluded by RNA bead cleanup",
                                MaterialKind.WASTE)
     graph.react("rna_cleanup", "Purify transcribed RNA before reverse transcription",

@@ -117,6 +117,8 @@ def protocol_graph():
     pool=Scene()
     pool.strand('pulse_labelled',[role('RNA with pulse-incorporated 4sU, potentially including pre-existing tracts')],label='label-containing RNA population')
     pool.strand('without_label',[role('RNA without pulse-installed label')],label='RNA without pulse label')
+    pool.strand('independent_spike', [role('Thio-labelled RNA control prepared separately by IVT')],
+                label='Independent spike-in RNA; selected control identity unassigned')
     rna=inp('total_rna','recovered total RNA after 4sU pulse and source spike-in addition',MaterialKind.BIOLOGICAL,primary=True,
             state=pool)
     hpdp=inp('hpdp','EZ-Link HPDP-biotin',MaterialKind.MOLECULAR)

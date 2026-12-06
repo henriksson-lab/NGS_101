@@ -380,6 +380,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7060",
+      "reviewer": "checkpoint_7060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native size-fractionated RNA pulse and extraction boundary",
+      "locations": "Gerlevik et al. published PMC13309788 Methods lines 116–124 and published Supplementary Methods, TT-Seq/SNU-Seq preparation pp. 18–19, 22",
+      "findings": "Keep the pulse product typed as cells containing labelled and unlabelled RNA. RNA becomes the free recovered input after extraction, before separate size-fractionation steps.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No complete incorporation, individual control assignment, or sample recovery percentage is inferred."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6840",
       "reviewer": "checkpoint_6840_source_reader",
       "date": "2026-12-06",

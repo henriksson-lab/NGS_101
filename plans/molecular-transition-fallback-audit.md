@@ -4166,3 +4166,13 @@ Distinguish retained DNA, newly copied control RNA, and original RNA
 or cleavage remnants where the source establishes those populations.
 Record uncertain carryover through cleanup without assigning physical
 recovery from a diagram alone.
+
+### Checkpoint 7080 source priorities
+
+Follow newly synthesized cDNA from reverse transcription into the first
+DNA copying or PCR step. Prefer cases where a reference primer extension
+already identifies a contact but the modeled precursor still drops the
+recovered cDNA, its paired RNA, or a terminal feature. Inspect the cited
+source for the operation that exposes or retains each population.
+Keep verified contact, possible off-products and unresolved recovery
+visible at their respective steps.

@@ -21,6 +21,8 @@ consequences, all visible in the model:
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -130,6 +132,18 @@ def transcript(insert_nt: int = 28) -> Construct:
             note="bases and length not verified from the available main article"),
         seg("3' self-primer", nx.ME, "me", inferred=True),
     ], name="LIANTI RNA transcript")
+
+
+def ivt_view(template: Construct) -> Scene:
+    """Align the released RNA with the coding interval of the retained DNA."""
+    start = template.span("T7 start")[0]
+    coding = template.slice("T7 start").segments
+    parts = [replace(part, top=part.top.replace("T", "U")) for part in coding]
+    scene = Scene.duplex(list(template))
+    scene.strands["top"].label = "DNA coding strand for the illustrated promoter"
+    scene.strands["bottom"].label = "DNA template strand for the illustrated promoter"
+    scene.strand("released RNA", parts, at=start, label="Separate released T7 RNA")
+    return scene
 
 
 def transcript_topology(insert_nt: int = 28) -> HairpinTopology:
@@ -250,7 +264,7 @@ def protocol_graph() -> ProtocolGraph:
                  (fill_pol,InputRole.CATALYST)),(filled,))
     t7=graph.input("t7_polymerase","T7 RNA polymerase",MaterialKind.CATALYST)
     rna=graph.product("rna_transcript",transcript().name,MaterialKind.MOLECULAR,
-                      state=transcript(),inferred=True,source=source)
+                      state=ivt_view(filled.state),inferred=True,source=source)
     graph.react("ivt","INFERRED — linearly amplify each fragment by T7 transcription",
                 StepKind.TRANSCRIPTION,
                 ((filled,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),(rna,))
@@ -263,7 +277,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((rna,InputRole.TEMPLATE),(rna,InputRole.SELF_PRIMER),
                  (reverse_transcriptase,InputRole.CATALYST)),(self_primed,))
     rna_removal=graph.input("rna_removal","RNase digestion reagent; exact study choice unassigned",MaterialKind.CATALYST)
-    cleaned=graph.product("cleaned_cdna","RNA-free self-primed cDNA",MaterialKind.MOLECULAR,
+    cleaned=graph.product("cleaned_cdna","Self-primed cDNA after digestion of its RNA template",MaterialKind.MOLECULAR,
                           inferred=True,source=source)
     rna_waste=graph.product("rna_waste","LIANTI RNA digestion products; recovery unassigned",MaterialKind.MOLECULAR)
     graph.react("remove_rna","Digest the RNA template",StepKind.DIGESTION,

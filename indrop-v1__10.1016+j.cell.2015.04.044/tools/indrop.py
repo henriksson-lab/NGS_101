@@ -373,13 +373,15 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         first = purified
         v1_extra = ("v1_breaker", "break_v1_emulsion", "post_demulsification_spin", "clarify_droplets", "exonuclease_i", "hinfi", "exo_hinfi", "spri_beads",
                     "spri_after_exo", "spri_waste")
-    def source_spri(key, material, label):
+    def source_spri(key, material, label, *, companions=()):
         beads = graph.input(key + "_beads", "SPRI reagents for this cleanup", MaterialKind.SELECTION)
         recovered = graph.product(key + "_recovered", label, MaterialKind.MOLECULAR, state=material.state)
         excluded = graph.product(key + "_excluded", "Excluded SPRI fractions", MaterialKind.WASTE)
         graph.react(key, label, StepKind.CLEANUP,
-                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                    (recovered, excluded), source=SI_LIBRARY)
+                    ((material, InputRole.TEMPLATE),
+                     *((companion, InputRole.TEMPLATE) for companion in companions),
+                     (beads, InputRole.SELECTION)),
+                    (recovered, excluded), source=SI_LIBRARY, changes_molecule=False)
         graph.discard(excluded, "Source SPRI workup; precise species recovery unassigned.")
         return recovered
 
@@ -397,15 +399,22 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
     arna = graph.product(
         "arna",
-        "IVT mixture containing amplified antisense RNA and template DNA" if v1
-        else "linearly amplified antisense RNA",
-        MaterialKind.MOLECULAR, state=released_arna_view(coding))
+        "Released linearly amplified antisense RNA",
+        MaterialKind.MOLECULAR,
+        state=released_arna_view(Construct(ds.state.strands["top"].segs)))
+    template_carryover = graph.product("ivt_template_carryover",
+                                      "Co-present IVT DNA templates and unassigned carryover",
+                                      MaterialKind.MOLECULAR, state=ds.state)
     graph.react("ivt", "Linearly amplify pooled cDNA by T7 transcription",
                 StepKind.TRANSCRIPTION,
-                ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
+                ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna, template_carryover))
 
+    if protocol != V1:
+        graph.mark_terminal(Terminal(template_carryover.id, Disposition.UNRESOLVED,
+                                     "This compatibility graph leaves post-IVT DNA fate open."))
     if protocol == V1:
-        arna = source_spri("ivt_spri", arna, "SPRI-purify the IVT mixture directly (no DNase treatment)")
+        arna = source_spri("ivt_spri", arna, "SPRI-purify the IVT mixture directly (no DNase treatment)",
+                           companions=(template_carryover,))
         selected_arna = graph.product("arna_after_qc", "aRNA stock after the BioAnalyzer allocation",
                                      MaterialKind.MOLECULAR, state=arna.state)
         qc = graph.product("arna_qc", "BioAnalyzer aRNA quality check", MaterialKind.QC)
@@ -420,7 +429,8 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
                     (checked,), changes_molecule=False, source=SI_LIBRARY)
         graph.mark_terminal(Terminal(checked.id, Disposition.QC, "Independent analytical material."))
-        graph.declare_reviewed_scope((analyzer.id, "measure_arna"), SI_LIBRARY)
+        graph.declare_reviewed_scope((template_carryover.id, analyzer.id, "measure_arna"),
+                                     SI_LIBRARY)
         fragmentation = graph.input("fragmentation_condition", "aRNA fragmentation condition",
                                     MaterialKind.CONDITION)
         # Supplemental Information "DNA-Library Preparation": SPRI, RNA fragmentation,

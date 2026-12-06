@@ -69,11 +69,19 @@ def cdna_scene(duplex=False):
  else:sc.strand("cDNA",cdna_parts(),label="actual released primer-extended ssDNA; no completed library arms")
  sc.strand("original RNA",[role("independent original RNA/hydrolysates; association/recovery unassigned")],label="RNA lineage retained")
  return sc
-def arna_parts():return [Segment("transcribed GGG","GGG"),Segment("transcribed handle",HANDLE.replace("T","U")),*[replace(p,top=p.top.replace("T","U")) for p in identity_parts()],role("antisense transcript RNA; physical U")]
-def arna_scene(ligated=False):
- sc=Scene();parts=arna_parts()+([role("native ligated RNA3′adapter; strand/end chemistry unassigned")] if ligated else [])
- sc.strand("new aRNA",parts,label="new antisense RNA copies; RNA U distinct from DNA T")
- add_duplex(sc,"DNA template",cdna_parts(),"independent promoter DNA template; IVT does not consume it")
+def arna_parts(coding=None):
+ coding=cdna_parts() if coding is None else coding
+ promoter=next(i for i, part in enumerate(coding) if part.name=="T7 promoter")
+ start=Segment("transcribed GGG",coding[promoter].top[-3:])
+ copied=[replace(p,top=p.top.replace("T","U")) for p in coding[promoter+1:-1]]
+ return [start,*copied,role("antisense transcript RNA; physical U")]
+def arna_scene(ligated=False,template_state=None):
+ sc=Scene()
+ coding=cdna_parts() if template_state is None else template_state.strands["promoter DNA"].segs
+ parts=arna_parts(coding)+([role("native ligated RNA3′adapter; strand/end chemistry unassigned")] if ligated else [])
+ start=Construct(coding).span("T7 promoter")[1]-len(parts[0].top)
+ sc.strand("new aRNA",parts,at=start if not ligated else 0,label="Released antisense RNA; RNA U distinct from DNA T")
+ add_duplex(sc,"DNA template",coding,"Independent promoter DNA duplex; may persist after cleanup")
  sc.strand("prior populations",[role("possible original RNA, USER fragments, primers and other reaction products; recovery unresolved")],label="independent possible carried species")
  return sc
 def second_cdna_scene():
@@ -113,7 +121,7 @@ def protocol_graph():
  repair=inp("end_repair_mix","Jemt end-repair reagents; exact end chemistry deferred")
  ds=op("end_repair","End-repair promoter-bearing DNA",StepKind.END_REPAIR,((ds,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),ds.state);ds=clean("repair_cleanup","Jemt reaction cleanup after end repair",ds)
  t7=inp("t7","T7IVT reagents with RNA nucleotides; detailed conditions deferred")
- arna=op("ivt","Transcribe new antisense RNA from paired T7promoter",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),arna_scene());arna=clean("ivt_cleanup","Jemt reaction cleanup after IVT",arna)
+ arna=op("ivt","Transcribe new antisense RNA from paired T7promoter",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),arna_scene(template_state=ds.state));arna=clean("ivt_cleanup","Jemt reaction cleanup after IVT",arna)
  adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
  ageo=AdapterLigationGeometry("unavailable","unavailable",(arna_scene(),),"Native RNA/adapter ligation geometry open pending applicability review of predecessor Ståhl2016SI oligos; actual RNA input retained.")
  arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),arna_scene(True),geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
