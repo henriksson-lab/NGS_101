@@ -74,6 +74,20 @@
         "Sample-specific index words, exact genomic and conversion positions, final readout basis for the parsed UMI and remaining historical kit originals."
       ],
       "verification": "Focused suite, private pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "2026-12-06-source-curation-5640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published MASD-seq supplemental protocol MOESM1 Part I §7, Library Quality Control and Sequencing text lines 491–501.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Separated the production library from independently allocated Qubit and fragment-analyzer assay material and modeled both measurements. The expected size profile remains a QC interpretation, separate from physical library fractionation.",
+      "deferred": [
+        "Exact assay aliquot sizes and sample-specific acquisition/index details."
+      ],
+      "verification": "23 local checks passed; source review schema validated."
     }
   ],
   "independent_implementation_recheck": {

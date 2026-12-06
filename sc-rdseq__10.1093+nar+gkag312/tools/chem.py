@@ -169,6 +169,10 @@ def protocol_graph():
     op('pcr','Source11.5cDNA+12.5ReadyMix+1primer-mix;2lowanneal+8highannealcycles',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+pm,geometry=PCRGeometry.unavailable(
         x.state, reason='The incoming cDNA carries the PE2-N6-v2 primer in the same orientation as the PE2 indexing oligo. '
         'The PE2 indexing oligo can pair to a complementary copy. PE1 placement and the complete two-primer precursor remain unresolved.'))
+    g.add_source_item(SourceItem(
+        'pcr_reaction_vs_cost', 'Published Methods and Supplementary File 1, In house cost calculation',
+        'The methods specify 12.5 µL ReadyMix per indexing PCR. The workbook budgets 25 µL '
+        'per 3,000-cell sample and does not specify the per-reaction aliquot.'))
     clean('library_clean','Source.7xAMPure/elute20ulwater')
     library_source = 'Published PMC13076218 library preparation and Sequencing Methods, lines 118 and 136'
     qc_aliquot = g.product('library_qc_selected', 'TapeStation analytical aliquot', K.QC)

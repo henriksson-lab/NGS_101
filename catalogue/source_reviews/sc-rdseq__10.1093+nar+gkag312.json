@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_cost_workbook",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13076218.1/gkag312_supplemental_files.zip#Supplementary%20File%201.sc-rDSeq%20cost%20calculation.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary File 1, cost workbook",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5640",
+        "date": "2026-12-06",
+        "locations": "Published post-IVT library Methods, PDF first-strand synthesis and indexing PCR; Supplementary File 1, In house cost calculation ReadyMix row",
+        "finding": "The cost workbook accounts for material per 3,000-cell sample, while the article specifies an aliquot per reaction. The model now states the provenance of the retained Methods aliquot explicitly. The workbook does not establish a second reaction or missing primer contacts."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13076218.1/PMC13076218.1.xml",
@@ -70,6 +85,20 @@
         "Input allocation between the 10 \u00b5l aRNA eluate and 12 \u00b5l second-RT input remains unreconciled"
       ],
       "oligo_scraper": "Bundle scrape ran and reported 13 sequences across two representations. Verified relevant second RT and indexing oligos against published Table S1."
+    },
+    {
+      "round": "post-5640",
+      "reviewer": "bounded-source-review-5640",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published post-IVT library Methods, PDF first-strand synthesis and indexing PCR; Supplementary File 1, In house cost calculation ReadyMix row",
+      "findings": "The cost workbook accounts for material per 3,000-cell sample, while the article specifies an aliquot per reaction. The model now states the provenance of the retained Methods aliquot explicitly. The workbook does not establish a second reaction or missing primer contacts.",
+      "deferred": [
+        "Verified PE1 contact and two-primer precursor, study index identities and a private renderer."
+      ],
+      "verification": "all 25 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

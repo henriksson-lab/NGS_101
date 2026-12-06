@@ -100,6 +100,20 @@
         "Selected native oligo and quantitative QC withdrawal details, and remaining independent linked-source scope. The native graph remains private."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published CATS PMC4179956 Results 100–103 and Sequencing Methods 166–170; published supplement rna-11-817-s01 Figure S4 caption and workflow.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The native RNA control belongs to the poly(A)-enriched RNA library context. The study distinguishes its reference MiSeq reagent-kit designation, performed cycles, custom primer and downstream trimming. These descriptors cannot assign all per-library primer wells or convert the other control’s pool relation into the selected route.",
+      "deferred": [
+        "Historical reagent-cartridge/run assignment for the selected RNA pool and complete occupied native primer/junction geometry."
+      ],
+      "verification": "9 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

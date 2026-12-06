@@ -145,6 +145,20 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5640",
+      "reviewer": "bounded-source-review-5640",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Defining article Results p. 259 and Methods p. 266; publisher rna.036202.112.DC1 supplemental endpoint",
+      "findings": "The exact supplemental endpoint returned no readable document. Results and Methods still describe different I-RNA size-selection scopes. This did not verify an alternate population, study index or guide edition.",
+      "deferred": [
+        "Recover exact Supplemental Protocol and verify I-RNA workup and index assignment."
+      ],
+      "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

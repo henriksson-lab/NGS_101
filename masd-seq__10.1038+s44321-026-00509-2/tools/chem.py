@@ -130,7 +130,6 @@ def protocol_graph():
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED,*,state=None,chemical_state=None):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR,state=state,chemical_state=chemical_state);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC,state=x.state)
     m=g.input('msss','Source1ulM.SssI20Uul',K.CATALYST);d=g.input('mspi','Source1ulMspI100Uul',K.CATALYST);sam=g.input('sam','Source1ul8mMSAM methyl donor',K.MOLECULAR);buf=g.input('digest_buffer','Source42ulcfDNA/5ul10xrCutSmart/50ultotal37C1h',K.CONDITION)
     cut=g.product('methyl_digest_product','Source MspI-cut CpG-methylated cfDNA classes with incompletely processed molecules; no quantitative protection/completion assumed',K.MOLECULAR)
     g.react('methyl_digest','Concurrent source M.SssI CpGmethylation and MspI restriction; no invented sequential intermediate',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(m,R.CATALYST),(d,R.CATALYST),(sam,R.STRUCTURAL),(buf,R.CONDITION)),(cut,));x=cut
@@ -208,7 +207,25 @@ def protocol_graph():
                 amplicon_id="pcr_product"),source=PCR_SOURCE)
     x=mature
     clean('pcr_clean','Source60ulAMPure1.2x/elute25ul',state=mature.state)
-    qc('final_qc','Source Qubit4dsDNAHS and fragmentanalyzer aliquots;~300–700bpnominalprofile')
+    qc_source = 'Published MASD-seq supplementary protocol, Part I §7, items 1–2'
+    quant_sample = g.product('qubit_aliquot', 'Library aliquot for concentration measurement', K.QC)
+    size_sample = g.product('size_aliquot', 'Library aliquot for fragment-size assessment', K.QC)
+    retained = g.product('final_qc_used', 'Library preparation retained for sequencing',
+                         K.MOLECULAR, state=x.state)
+    g.react('final_qc', 'Allocate independent analytical aliquots and retain the library',
+            S.SPLIT, ((x, R.TEMPLATE),), (quant_sample, size_sample, retained),
+            changes_molecule=False, source=qc_source)
+    for key, sample, method, result in (
+        ('qubit', quant_sample, 'Qubit 4 dsDNA HS assay', 'Measured DNA concentration'),
+        ('fragment_size', size_sample, 'Fragment analyzer', 'Measured fragment-size profile'),
+    ):
+        instrument = g.input(key + '_instrument', method, K.CONDITION, source=qc_source)
+        measured = g.product(key + '_measured', result, K.QC)
+        g.react(key + '_measure', result, S.GENERIC,
+                ((sample, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the sequenced library.'))
+    x = retained
     library=g.product('library','Source sequencing preparation with selected amplified duplex',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(

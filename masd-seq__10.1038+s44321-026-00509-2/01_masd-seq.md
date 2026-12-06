@@ -76,3 +76,5 @@ Methods specify paired-end 150-base NovaSeq X Plus reads. The model
 declares both lengths, with acquired index cycles and native
 sequencing-primer contacts still open.
 [Published MASD-seq library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13658776/)
+
+The published supplemental protocol, Part I §7, calls for separate Qubit dsDNA HS quantification and fragment-size assessment. The graph allocates analytical aliquots for both and retains the production library for sequencing. The cited size range is an expected QC profile.

@@ -109,6 +109,20 @@
       ],
       "verification": "all 15 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5640",
+      "reviewer": "bounded-source-review-5640",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Associated original procedural Steps 23–26 and Illumina System Guide 15011190 v03, sequencing-primer sections",
+      "findings": "The source directly describes a P5 40-base read and a separate strip/re-prime step for the sample code. The comparison guide groups run recipes by kit and platform mode, so the exact historical strip procedure and index read cycle count remain open.",
+      "deferred": [
+        "Original manual or appendix for the exact historical stripping/re-priming workflow."
+      ],
+      "verification": "all 15 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

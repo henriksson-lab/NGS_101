@@ -32,7 +32,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedSI SupplementaryNote printedpp9\u201315/lines95\u2013260,selected100knuclei/hg38chr3coordinate/repliQa30cyclebenchmark. ActualphysicalPDFp15wholeprimersRclasses andp16continuationviewed. SourceSInamesSsDddAfamily; WTvsSsDddA5variantunassignedinselectedparagraph. NoSIworkbookopened.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5640",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Information MOESM1 pp. 14\u201315, final amplicon handling and submission",
+        "finding": "The selected analytical preparation submits purified amplicons to Plasmidsaurus Premium PCR. This service is distinct from the main Methods bulk SMRTbell route and the source does not establish historical service oligos."
+      },
       "pass_2": null
     }
   ],
@@ -90,5 +95,6 @@
     "date": "2026-10-30",
     "scope": "SamepublishedSIphysicalp15/p16selectedrecipe/wholeprimers,sourceSIfamilyscope;noadditionaloriginal.",
     "finding": "Narrowcriticalsource/modelcheckclosed;sourceorder/physicalfractions/stockaliquots/modifiedwholeorderingsverified. Fullsource/reaction/absenceauditnotclaimed."
-  }
+  },
+  "checkpoint_5640_scope": "Selected downstream purified native amplicon sequencing scope only. Historical service chemistry remains open."
 }

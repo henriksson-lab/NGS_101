@@ -98,6 +98,20 @@
       ],
       "verification": "all 11 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Cached publisher PMC13000175 JATS lines 311–313 and published Nature PDF p. 15 Standard procedure and library preparation; direct current publisher HTML attempted.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The native transcriptome route hands the recovered array with captured RNA to the original Seq-Scope workflow starting at reverse transcription. The local physical exception omits tissue digestion after gel removal. The article PDF’s original date and scope do not establish later HTML version equivalence.",
+      "deferred": [
+        "Current publisher body version comparison, actual downstream original library stack and acquired read layout."
+      ],
+      "verification": "11 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

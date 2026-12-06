@@ -367,7 +367,10 @@ def _chia_graph(spec):
                                             read_lengths=spec.READ_LENGTHS,
                                             read_uses={"Read 1": "extract_then_include", "Read 2": "not_used"},
                                             limitation="Supplementary Note 1 uses only Read 1 for the published analysis. "
-                                                       "Read 2 was acquired for future analysis. Index acquisition remains unresolved."))
+                                                       "Read 2 was acquired for future analysis. ChIA-DropBox groups mapped "
+                                                       "reads by GEM barcode and merges overlapping alignments to infer fragments. "
+                                                       "These are computational groupings of separate sequenced molecules. "
+                                                       "Index acquisition remains unresolved."))
     reviewed.extend(("gem_recovery", "recover", "gem_purification", "recover_cleanup",
                      "end_repair_reagents", "end_repair",
                      "tail_reagents", "a_tail", "multiplex_adapter", "multiplex_ligase",

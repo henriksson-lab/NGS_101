@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "publisher_correction_march_2021_reporting_summary",
+      "role": "supplement",
+      "locator": "https://espace.inrs.ca/id/eprint/11648/7/Publisher%20Correction---%20A%20genomic%20catalog%20of%20Earth%27s%20microbiomes.pdf#page=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10.1038/s41587-021-00889-5, publisher amendments PDF, first correction, March 2021",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5640",
+        "date": "2026-12-06",
+        "locations": "Published March 23, 2021 correction 10.1038/s41587-021-00889-5, scope paragraph",
+        "finding": "The correction replaces a misattached reporting summary. It reports no change to physical study library preparation and cannot establish the native adapter stock or loading revision."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41587-020-0712-z",
@@ -131,6 +146,20 @@
       ],
       "verification": "all 12 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5640",
+      "reviewer": "bounded-source-review-5640",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published March 23, 2021 correction 10.1038/s41587-021-00889-5, scope paragraph",
+      "findings": "The correction replaces a misattached reporting summary. It reports no change to physical study library preparation and cannot establish the native adapter stock or loading revision.",
+      "deferred": [
+        "Verify the corrected reporting-summary original identity and study-specific motor/flow-cell boundaries."
+      ],
+      "verification": "all 12 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

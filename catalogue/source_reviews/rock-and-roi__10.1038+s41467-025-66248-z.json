@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "bd_workflow_220524_rev4",
+      "role": "vendor",
+      "locator": "https://www.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Single_Cell_Analysis_Workflow_with_BD_Rhapsody_Systems.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "BD 220524 Rev. 4.0, June 2019",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5640",
+        "date": "2026-12-06",
+        "locations": "BD document 220524 Rev. 4.0, June 2019, workflow and kit list; current 23-24117(01) cover and revision history",
+        "finding": "The manufacturer workflow index confirms that 23-21711-00 is the WTA-only route for amplification kit 633801. The accessible 23-24117(01) carries a different document identity. It cannot supply the cited protocol instructions or override the study-specific library changes."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source1",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12695968.1/PMC12695968.1.xml",
@@ -74,6 +89,20 @@
       ],
       "verification": "all 21 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5640",
+      "reviewer": "bounded-source-review-5640",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "BD document 220524 Rev. 4.0, June 2019, workflow and kit list; current 23-24117(01) cover and revision history",
+      "findings": "The manufacturer workflow index confirms that 23-21711-00 is the WTA-only route for amplification kit 633801. The accessible 23-24117(01) carries a different document identity. It cannot supply the cited protocol instructions or override the study-specific library changes.",
+      "deferred": [
+        "Recover exact BD 210966 and 23-21711-00 edition, and match the actual study library route."
+      ],
+      "verification": "all 21 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

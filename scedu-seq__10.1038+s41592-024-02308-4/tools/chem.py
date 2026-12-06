@@ -126,7 +126,6 @@ def protocol_graph():
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC)
     def external_anneal(key,primer,label,enzyme,programme,product,rt=False,*,contact=None):
         nonlocal x
         p=stock(key+'_primer',primer);c=g.input(key+'_anneal_condition',label,K.CONDITION)
@@ -237,7 +236,25 @@ def protocol_graph():
     x = amplified
     clean('final_clean1','SourceAMPure sample:beads0.8:1 first cleanup')
     clean('final_clean2','SourceAMPure sample:beads0.8:1 second cleanup/elute10ulwater')
-    qc('final_qc','Separate source Qubit/Bioanalyzer analytical material')
+    qc_source = 'Published scEdU-seq Methods, Library amplification by in-vitro transcription and PCR.'
+    retained = g.product('final_qc_retained', 'Purified production library after analytical sampling',
+                         K.MOLECULAR, state=x.state)
+    qubit_sample = g.product('final_qubit_sample', 'Analytical aliquot for abundance measurement', K.QC)
+    bioanalyzer_sample = g.product('final_bioanalyzer_sample', 'Analytical aliquot for library quality assessment', K.QC)
+    g.react('final_qc', 'Withdraw samples for Qubit and Bioanalyzer', S.SPLIT,
+            ((x, R.TEMPLATE),), (retained, qubit_sample, bioanalyzer_sample), source=qc_source)
+    for key, aliquot, apparatus, description in (
+        ('qubit', qubit_sample, 'Qubit', 'Assess final library abundance'),
+        ('bioanalyzer', bioanalyzer_sample, 'Bioanalyzer', 'Assess final library quality'),
+    ):
+        instrument = g.input('final_' + key, apparatus, K.CONDITION, source=qc_source)
+        assessed = g.product('final_' + key + '_assayed', 'Measured analytical aliquot', K.QC)
+        g.react('measure_final_' + key, description, S.GENERIC,
+                ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (assessed,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(assessed.id, Disposition.QC, 'Separate analytical aliquot.'))
+    g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_bioanalyzer'), qc_source)
+    x = retained
     library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))

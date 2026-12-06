@@ -9,8 +9,13 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11239516.1/PMC11239516.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published main54/150\u2013188; single-pulse route, click/sort/digest/release/IVT/RT/PCR/read wording.",
-      "pass_1": null,
+      "source_version": "Published main54/150–188; single-pulse route, click/sort/digest/release/IVT/RT/PCR/read wording.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5640",
+        "date": "2026-12-06",
+        "locations": "Published PMC11239516 Library amplification by in-vitro transcription and PCR line 184",
+        "finding": "Two final cleanups precede separate abundance and quality assays. The paper names RP1 and RPIx but does not state the identity of the selected RPIx member here."
+      },
       "pass_2": null
     },
     {
@@ -73,7 +78,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Three originals including administrative opens; source investigation closed. Before-open counter /tmp/round26-dna-original-counts.tsv. scEdU peer-review administrative glob open was immediately counted after opening; no fourth original or cap overrun.",
-      "locations": "Published main54/150\u2013188; single-pulse route, click/sort/digest/release/IVT/RT/PCR/read wording.; Administrative reporting-summary identity/opening; not a chemistry recipe.; Administrative peer-review header opened by glob and immediately counted; no chemistry adopted.",
+      "locations": "Published main54/150–188; single-pulse route, click/sort/digest/release/IVT/RT/PCR/read wording.; Administrative reporting-summary identity/opening; not a chemistry recipe.; Administrative peer-review header opened by glob and immediately counted; no chemistry adopted.",
       "findings": "Source-positive preparation; actual inventory/order/physical fractions retained with explicit unassembled historical geometry.",
       "deferred": [
         "Directly linked historical kit/predecessor originals and source-specific whole molecular/read geometry.",
@@ -117,7 +122,8 @@
   "independent_implementation_review": {
     "reviewer": "independent_targeted26_reader",
     "date": "2026-10-30",
-    "scope": "Published main54/150\u2013188 only; no new original acquisition or deferred workbook reading.",
+    "scope": "Published main54/150–188 only; no new original acquisition or deferred workbook reading.",
     "finding": "Selected click/PNK-buffer duplicate and both-enzymes wording/complement retrieval/RNA5of12 allocation/literal100cycleR1R2 labels independently match. No invented formulation or index-layout repair; no consequential selected-scope issue. Selected critical implementation only, not full linked-source or absence audit."
-  }
+  },
+  "checkpoint_5640_scope": "Made Qubit and Bioanalyzer explicit operations on separate aliquots. Production material and index uncertainty are preserved."
 }

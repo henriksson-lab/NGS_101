@@ -62,6 +62,21 @@
         "finding": "The original identifies the commercial small RNA kit family and its local RT exception. The NEB dated v1 protocol groups E7300/E7580/E7560/E7330, establishing that the family identifiers predate the study while leaving the actual lot and study index family unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_small_rna_v80_2020_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?hash=A52994CBFC97163E927A59F704F283CC&rev=d0964a2e637843b1afcb9f7d666d07b2",
+      "source_version": "NEB October 2020 small RNA library kit family manual v8.0_10/20",
+      "reason": "Named family comparator; not exact study SKU. The study has its own RT exception.",
+      "pass_1": {
+        "reviewer": "checkpoint 5640 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published HAC-seq PMC7969016 Methods line 85, native RNA library branch; manufacturer NEBNext Small RNA Prep manual E7300/E7330/E7560/E7580 v8.0_10/20, workflow p. 7 and RT-primer section.",
+        "finding": "The dated manufacturer manual is an independent family comparator and identifies distinct RT primer and PCR index roles. The paper positively supplies the local RT exception. Neither document establishes the exact study kit SKU or makes standard RT conditions apply."
+      }
     }
   ],
   "bounded_checks": [
@@ -93,6 +108,20 @@
       ],
       "verification": "all 14 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published HAC-seq PMC7969016 Methods line 85, native RNA library branch; manufacturer NEBNext Small RNA Prep manual E7300/E7330/E7560/E7580 v8.0_10/20, workflow p. 7 and RT-primer section.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The dated manufacturer manual is an independent family comparator and identifies distinct RT primer and PCR index roles. The paper positively supplies the local RT exception. Neither document establishes the exact study kit SKU or makes standard RT conditions apply.",
+      "deferred": [
+        "Exact selected NEB kit and historical protocol revision, actual adapter/index stock and complete read contacts."
+      ],
+      "verification": "14 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

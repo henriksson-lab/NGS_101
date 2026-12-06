@@ -45,6 +45,21 @@
         "locations": "Embedded master protocol p. 39, mmc1 text lines 4710–4730",
         "finding": "Named ChemGenes SeqB bead oligo and its SMART–AC handle; printed the same dN-SMRT and single SMART primer sequences as SPACECAT Table 1. Supports the representative handle placement. Exact SPACECAT bead lot is unassigned."
       }
+    },
+    {
+      "id": "illumina_xt_v06_2021_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://device.report/m/f36e7883764e6e6f0d18a140ef641b8df7f94e665df5034de060b8dc5c130645",
+      "source_version": "Illumina document 15031942 v06 August 2021 manufacturer facsimile",
+      "reason": "Period comparator for the named kit family. Exact edition and selected stocks remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint 5640 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published full SPACECAT article PMC8371137 Methods Seq-Well lines 304–308; Illumina Nextera XT Reference Guide document 15031942 v06, August 2021, pp. 8–11.",
+        "finding": "The exact period manufacturer comparator distinguishes loaded tagmentation and later separately selected index stocks. The published native RNA branch specifies its own cDNA allocation and double recovery. The guide’s generic cleanup and index options do not establish which study stock or finished geometry was used."
+      }
     }
   ],
   "bounded_checks": [
@@ -90,6 +105,20 @@
       ],
       "verification": "all 10 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published full SPACECAT article PMC8371137 Methods Seq-Well lines 304–308; Illumina Nextera XT Reference Guide document 15031942 v06, August 2021, pp. 8–11.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The exact period manufacturer comparator distinguishes loaded tagmentation and later separately selected index stocks. The published native RNA branch specifies its own cDNA allocation and double recovery. The guide’s generic cleanup and index options do not establish which study stock or finished geometry was used.",
+      "deferred": [
+        "Actual Nextera XT edition, loaded adapter/index assignment and occupied native read-primer contact."
+      ],
+      "verification": "10 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

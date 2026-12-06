@@ -128,6 +128,20 @@
       ],
       "verification": "all 2 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5640",
+      "reviewer": "bounded-source-review-5640",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published full-text candidate and the GEO record for the sorted crypt comparison, GSM2772974",
+      "findings": "Publisher access yielded no new preparation-specific source. The verified comparator accession still describes sorted crypt cells, so its read layout cannot assign acquisition to the selected proximal-cell preparation.",
+      "deferred": [
+        "Locate the original selected proximity-cell accession, native index and occupied primer sites."
+      ],
+      "verification": "all 2 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "pass_1": null,

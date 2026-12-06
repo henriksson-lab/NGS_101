@@ -26,10 +26,15 @@
       "pass_1": {
         "reviewer": "coordinator_round25",
         "date": "2026-10-30",
-        "locations": "Published Methods114\u2013120;comparison122\u2013130;selectedResults188\u2013212.",
+        "locations": "Published Methods114–120;comparison122–130;selectedResults188–212.",
         "finding": "Source actual library route; historical kit/geometry remains unassembled. No bisulfite-component inheritance."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5640",
+        "date": "2026-12-06",
+        "locations": "Published PMC8565308 RIMS-seq library preparation line 120 and E. coli K-12 results line 210",
+        "finding": "The native K-12 analytical scope establishes the study-selected Illumina library stock families and TapeStation assay. Sample-dependent PCR cycling and pooled paired-end acquisition do not establish the per-library index or site occupancy."
+      }
     },
     {
       "id": "si",
@@ -41,8 +46,8 @@
       "pass_1": {
         "reviewer": "coordinator_round25",
         "date": "2026-10-30",
-        "locations": "Supplementarytext1 andFigS1caption;originalPDFp2\u20133rendered during figure location, no exact geometry/performance adopted.",
-        "finding": "Separate8oxoG-LCMS oligo modifications;source limitedm5C\u2192T/C\u2192U amplification/readout explanation, not quantitativelyvalidated specimen chemistry."
+        "locations": "Supplementarytext1 andFigS1caption;originalPDFp2–3rendered during figure location, no exact geometry/performance adopted.",
+        "finding": "Separate8oxoG-LCMS oligo modifications;source limitedm5C→T/C→U amplification/readout explanation, not quantitativelyvalidated specimen chemistry."
       },
       "pass_2": null
     }
@@ -54,7 +59,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Two published originals; investigation closed within3originalcap. No vendor or predecessor original opened.",
-      "locations": "MainMethods114\u2013120/122\u2013130,Results188\u2013212;SItext1/FigS1caption,p2\u20133views.",
+      "locations": "MainMethods114–120/122–130,Results188–212;SItext1/FigS1caption,p2–3views.",
       "findings": "Historical unmethylated-loop kitUSER precedes alkaline exposure/quench/Zymo/PCR;Q5U/methylatedadapter/lambdaspike comparisonnotimported. No fixedcode/primer/endgeometry invented.",
       "oligo_scraper": "Mandatory3candidates across3twins;modified8oxoGvalidationoligo distinguished from operational primers and motifstrings. No absence inference.",
       "deferred": [
@@ -69,7 +74,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Capped local repair of generic adapter topology on a non-pathogenic DNA library; no organism-directed analysis or public sequencing reads sampled.",
-      "locations": "Published main PMC8565308 Methods 114\u2013120, separate comparator 122\u2013128; NEB E7645/E7103 instruction manual 6.1_5/20 Fig. 1 and \u00a72; NEB Index Primers Sets 1\u20134 (E7335/E7500/E7710/E7730) official manual printed p9 component table.",
+      "locations": "Published main PMC8565308 Methods 114–120, separate comparator 122–128; NEB E7645/E7103 instruction manual 6.1_5/20 Fig. 1 and §2; NEB Index Primers Sets 1–4 (E7335/E7500/E7710/E7730) official manual printed p9 component table.",
       "findings": "The historical vendor E7645 manual shows USER opening adapter hairpins at both DNA ends. The article inserts deamination and cleanup after USER, so the actual selected PCR input now shows the two opened terminal arms on an original genomic strand. The vendor component table identifies E7337A as the adapter rather than an index set and separately lists universal/indexed primers; no exact set or primer sequence assigned. The article calls the kit E7645 before ligation and ER7645 for PCR; NEB manual uses E7645.",
       "deferred": [
         "Exact historical multiplex product and sample index selections, exact adapter chemistry, strand pairing/occupancy and PCR products",
@@ -89,7 +94,8 @@
   "independent_implementation_review": {
     "reviewer": "independent_dna25_reader",
     "date": "2026-10-30",
-    "scope": "Published mainMethods114\u2013120 vs separateBS122\u2013130; Results188\u2013212; publishedSItext1/FigS1caption. Selectedcriticalimplementation only; no full linked-source orabsenceaudit.",
+    "scope": "Published mainMethods114–120 vs separateBS122–130; Results188–212; publishedSItext1/FigS1caption. Selectedcriticalimplementation only; no full linked-source orabsenceaudit.",
     "finding": "Source USER-before-alkaline,unmethylatedadapter,NaOH/acid/column/PCR/QC/PEorder andphysicalfates preserved; noQ5U/methylatedBS/lambda/LCMScontrol inheritance. U-blocking sourceexplanation distinguishedfromperfectphysicaldepletion/readout guarantees. Adaptergeometry defaultnotreportedmarker correctedtoexplicitunassembledhistoricalsourcegeometry;8checks pass. No further consequential selected-scope defect."
-  }
+  },
+  "checkpoint_5640_scope": "Native laboratory K-12 analytical readout only. Complete occupied precursor and index assignment remain unresolved."
 }

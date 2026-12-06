@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published main76\u2013108/130\u2013141; selected oxidationrepair recipe, actualparallelProteinGpreclear/antibody loading, physicaltransfers and noadditionalfragmentation/size selection.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5640",
+        "date": "2026-12-06",
+        "locations": "Published PMC8651515 library preparation and sequencing Methods line 108",
+        "finding": "The study excludes both further fragmentation and size selection from the TruSeq DNA Nano route. The HiSeq 2500 single-end read length is explicit, but the complete historical kit version and occupied adapter remain open."
+      },
       "pass_2": null
     },
     {
@@ -77,5 +82,6 @@
     "date": "2026-10-30",
     "scope": "Published main76\u2013108/130\u2013141 only, same already-selected main original; no independent supplement/absenceaudit claim.",
     "finding": "hOGG1\u2192EndoIV\u2192singleBst/Taq/Taq-ligase repairmix, sonication beforefree-nucleotidecleanup, parallelProteinG50/20tubeprovenance/precleartransfer/anti-biotincapture andphysicalelution consistent. No duplicated freeenzyme/antibodyadditions or genericsecondfragmentation/size selection. Unassignedvolume bridges remain explicit. Selected critical implementation check only, not complete molecular or linked-source/absence audit."
-  }
+  },
+  "checkpoint_5640_scope": "Verified study-specific vendor omissions and native read layout without substituting a contemporary reagent recipe."
 }

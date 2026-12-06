@@ -3370,3 +3370,12 @@ recovered original. Record private previews separately from publishable
 pages, including failures of the visible-sequence gate or missing
 source coverage. Keep the study run settings separate from valid
 vendor-reference geometry when the exact stock is still unassigned.
+
+### Checkpoint 5660 source priorities
+
+Prioritize remaining cases where an available source changes a specific
+unresolved reaction, stock, or output. For disabled entries, check the
+publication gate against the current graph before selecting the source.
+Record which failing assertion the new evidence addresses. Keep
+repeated access failures in the existing source record until a distinct
+retrieval route or an original document becomes available.
