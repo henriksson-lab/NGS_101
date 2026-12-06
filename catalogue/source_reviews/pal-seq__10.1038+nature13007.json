@@ -5,19 +5,19 @@
     {
       "id": "source_1",
       "role": "defining",
-      "locator": "https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf#page=8",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/source_pdf_5df0ca15ab9fc2632e89.pdf.txt",
       "original": "https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
-        "reviewer": "pal_source_reader",
-        "date": "2026-12-05",
-        "locations": "Publisher PDF Methods “PAL-seq” and “Calculation of poly(A)-tail lengths” (text lines 1405–1479); compared PMC4086860 PDF pp. 8–9, lines 441–482.",
-        "finding": "The published Methods confirm the printed capture adaptor and RT primer, base hydrolysis before denaturing PAGE and flow-cell read acquisition. The 21-base terminal primer match is inferred by comparing the printed oligos."
+        "reviewer": "checkpoint_3820_source_reader",
+        "date": "2026-12-06",
+        "locations": "Recovered VOR PAL-seq Methods and Figure 1a, converted text lines 1495\u20131532",
+        "finding": "Confirms cBot, Klenow tail extension and 36 cycles of sequencing. Defines three subsequent fluorophore-cleavage cycles and separate fluorescent streptavidin imaging of the same flow cell."
       },
       "pass_2": null,
-      "source_version": "Nature 508, 66–71 (2014), publisher typeset PDF mirrored by the authors",
-      "reason": "The indexed author-hosted PDF exposed the original published Methods through the browser; historical command-line retrieval failed."
+      "source_version": "Nature 508, 66\u201371 (2014), publisher typeset PDF mirrored by the authors",
+      "reason": "The standard fetcher recovered and validated the complete author-mirrored VOR using the verified public TLS certificate intermediate."
     },
     {
       "id": "source_3",

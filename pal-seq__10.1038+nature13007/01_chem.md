@@ -102,3 +102,7 @@ The preparation starts with two tail-length standard mixes and a distinct ³²P 
 The associated manuscript’s PAL-seq Methods and the period cBot guide identify cluster amplification, linearization, 3′ end blocking, and sequencing-primer annealing before transfer to the Cluster Station. The graph now shows those operations separately. The guide provides reference reagent roles while the study-specific cleavage geometry, formulation and occupied stock primer remain open.
 
 [Illumina cBot 15006165 Rev C, pp. 38 and 43](https://manualzz.com/doc/30599964/illumina-cbot-user-guide)
+
+### Checkpoint 3820 source follow-up
+
+The standard fetcher recovered the complete author-mirrored version of record. Its PAL-seq Methods distinguish 36 sequencing-by-synthesis cycles from three subsequent cleavage cycles that remove residual sequencing fluorophores. Fluorescent streptavidin imaging of tail incorporation follows on the same flow cell. The acquisition annotation keeps those cycles separate from the biological read length. Exact occupied primer and cleavage geometry remain open. [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf)

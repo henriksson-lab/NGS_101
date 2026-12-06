@@ -3,14 +3,15 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import (Scene, Segment, complement_segments, revcomp,
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P7, P7_RC, TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from page import head,info
+from protocol_views import render_annotations
 PUBLISHED = ('https://go.gale.com/ps/i.do?id=GALE%7CA331007014&it=r&p=AONE')
 SOURCE = ('Khoddami and Cairns 2013, DOI 10.1038/nbt.2566, published Online Methods, '
           'hDNMT2 and hNSUN2 Aza-IP recovery and library preparation; ' + PUBLISHED)
@@ -236,6 +237,23 @@ def protocol_graph():
              (pcr_mix, R.CATALYST), (pcr_nts, R.STRUCTURAL), (pcr_buffer, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(cdna.state,
                 reason='Native cDNA ends and actual forward and reverse primer contacts remain unresolved.'))
+    # Llorens et al. print these GX orders for their legacy miRNA-seq preparation.
+    # This contact pair is a compatibility example for that preparation only.
+    gx2 = Construct([Segment('Reference GX2', 'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA',
+                             inferred=True)])
+    gx1 = Construct([Segment('Reference GX1', primer_segment.top, inferred=True)])
+    copied_tag = Segment('Copied reference SRA 5′ adapter', revcomp(tag5.top.replace('U', 'T')),
+                         inferred=True)
+    complete_copy = Construct([primer_segment, adapter_copy, copied, copied_tag])
+    first_copy = PrimerExtension(complete_copy, gx2, 21,
+                                 'GX2 pairs when the 5′ adapter has been copied in the reference cDNA.')
+    second_copy = PrimerExtension(first_copy.product(), gx1, len(gx1),
+                                  'GX1 pairs to the copied SRA RT primer on the reciprocal strand.')
+    for primer_label, extension in (('GX2', first_copy), ('GX1', second_copy)):
+        g.annotate(DetailView('library_pcr', 'INFERRED — legacy ' + primer_label + ' contact',
+                              extension.statement + ' Llorens et al. 2013, PMC3680220, '
+                              'Illumina miRNA sequencing. The native Aza-IP stock remains unassigned.',
+                              state=extension.rows()))
     cleanup_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 24–26; study revision unassigned.'
     library = amplified
     for number, bead_id, step_id, output_id in (
@@ -313,6 +331,7 @@ def render_page():
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_stock')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</main>',
     ))

@@ -207,3 +207,8 @@ The accepted manuscript's circularization and linearization section adds the Cut
 
 The accepted manuscript, p. 13, lists MnCl₂, CircLigase buffer II and water alongside CircLigase II when the selected cDNA pellet is resuspended for ligation. The graph identifies the cofactor and buffer contributions separately. The version-of-record coverage remains open.
 [Accepted manuscript, p. 13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=13)
+
+## Original read length and opposing RNase labels
+
+The 2017 protocol's accepted version explicitly names the original LUs27_196 FASTQ and ERR605257, corroborating the original 196-base acquisition. Its demultiplexing example labels read GGTT high RNase and AATA low RNase. The 2015 accepted manuscript's ordered primers assign TATT to high RNase and AACC to low RNase, corresponding to read AATA and GGTT, respectively. The private graph preserves its 2015 order and displays the unresolved label conflict. No reads were examined.
+[2015 accepted manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=12) · [2017 accepted protocol, steps 119 and 122–124](https://discovery.ucl.ac.uk/id/eprint/1543857/1/Ule_2017%20Sugimoto%20for%20UCL%20discovery.pdf#page=43)

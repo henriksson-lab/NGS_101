@@ -71,3 +71,7 @@ tail chemistry, length distribution, anchor occupancy and sequencing
 setup remain open.
 [2015 article and Supplementary Table 1](https://www.nature.com/articles/nature14020),
 [2017 detailed protocol, steps 82–92](https://doi.org/10.1038/nprot.2016.163)
+
+## Source follow-up
+
+The 2015 oligo table supplies the AnchorA and AnchorB orders. The later Winz et al. protocol’s Supplementary Figure 2d–e reports ligation with the same phosphorylated C3-blocked AnchorA and a complementary support strand. The private graph shows a conditional selected C-tailed cDNA and AnchorA product with the join marked. The actual 2015 substrate occupancy, sealing and sequencing-library continuation remain open.

@@ -34,7 +34,7 @@ The defining article explicitly replaces restriction-enzyme fragmentation of Hi-
 
 🟢 Source whole-genome K562 route contains actual fixation/DNase/end-repair/dA-tail/biotin bridge+blunt blocker, PNK/in-gel ligation, protein/agarose digestion/workup, dangling treatment/shearing, separate sequencing-adapter ligation, prepared streptavidin beads,9–11cycle library PCR and PE150. Known whole sequencing adapters and primers are available in inspected S23; they must not remain generic placeholders in a future whole-order implementation.
 
-🟡 Original required unreviewed_vor_and_assembly remains uncovered: complete defining VOR comparison and post-ligation strand assembly. Actual local defining body is associated accepted manuscript PMC4281301, not final-version-equivalent. Publisher SI and workbook support known components, but do not complete that required main-version/strand assembly comparison. This is unreviewed scope, not evidence that final publication omits detail.
+🟡 The fetched published PDF verifies the selected whole-genome Methods. Native post-ligation strand assembly, the actual index member and index acquisition remain open.
 
 Source scopes inspected: Associated accepted manuscript PMC4281301 XML/PDF: Online Methods114–158 K562 whole-genome fixation through library; three source end-prep tubes/in-gel handling; source approximately10–100ul PCR wording, Nanodrop and PE150; targeted capture separately excluded from selected whole-genome boundary; Published MOESM45 PDF: Supplementary Note2 original text7983–8026 / printedp36–37 DNase5P/3OH and in-gel proximity rationale; Associated S23 XLSX: Actual original sharedStrings XML and table text: all four bridge/blocker whole orders; sequencing adapter pair with top PS and bottom5P; indexed/universal PCR and separate pre-capture/blocking roles.
 
@@ -121,3 +121,10 @@ The NanoDrop measurement follows the library size fractionation. The graph recor
 The opposed bridge cores and the self-complementary overhang from the published Table 23 orders give the selected in-gel contact shown in the schematic. It marks the two internal biotin-dT residues and the two ligation bonds. The later Fig. 3a illustrates this product class alongside adapter-only alternatives. Native genomic partner identity, product recovery, and study index placement remain open. [Gridina et al., Fig. 3a](https://epigeneticsandchromatin.biomedcentral.com/counter/pdf/10.1186/s13072-021-00389-5#page=6)
 
 The selected closed and biotinylated junction stays visible through agarose digestion, concentration, proteolysis and DNA recovery. The dangling-end treatment model retains that internal junction on the representative selected contact. Actual retention and the fate of other molecules remain open.
+
+## Adapter workup before streptavidin capture
+
+The version of record places the SDS stop and magnetic collection
+before water elution. The water eluate, with the selected adapter contact
+carried through the workup, is the input to streptavidin capture.
+[Published Online Methods, p. 10](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf#page=10)

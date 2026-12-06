@@ -28,9 +28,15 @@ def recover_cdna_slice(graph, key, material, interval, *, chemical_state=None):
                 ((material, R.TEMPLATE), (gel, R.SELECTION)), (selected, rest),
                 changes_molecule=False)
     graph.discard(rest, "The material outside the excised interval stays in the gel.")
-    return clean(graph, key + "_extract", selected,
-                 "Crush gel, extract in 1× TEN 250 at 80 °C for 30 min, then clean and concentrate",
-                 state=material.state, chemical_state=chemical_state)
+    extracted = clean(graph, key + "_extract", selected,
+                      "Crush gel and extract in 1× TEN 250 at 80 °C for 30 min",
+                      state=material.state, chemical_state=chemical_state)
+    recovered = clean(graph, key + "_concentrate", extracted,
+                      "Purify and concentrate the recovered cDNA with RNA Clean & Concentrator",
+                      state=material.state, chemical_state=chemical_state)
+    graph.declare_reviewed_scope((key + "_concentrate", key + "_concentrate_reagent"),
+                                 "Kwok et al., accepted Online Methods, rG4-seq library preparation, pp. 12–13")
+    return recovered
 
 from adapter_ligation import AdapterLigationGeometry
 PAGE_FILE = "rg4-seq.html"

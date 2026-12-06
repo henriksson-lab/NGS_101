@@ -386,7 +386,11 @@ def protocol_graph():
     sel=g.input('size_reagent','0.6xSPRI selection',K.SELECTION)
     gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',K.MOLECULAR)
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
-    g.react('size_separate','0.6xSPRI physically separates two retained branches',S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(gene,adt))
+    g.react('size_separate', 'Retain the magnetic bead fraction and transfer the clear supernatant',
+            S.CLEANUP, ((x, R.TEMPLATE), (sel, R.SELECTION)), (gene, adt),
+            changes_molecule=False, source=SOURCE,
+            reason='The defining workflow transfers the ADT-enriched supernatant to a new '
+                   'tube and sends the retained beads to the delegated Visium cleanup.')
     gene = gex_library(g, gene, clean)
     end(g, gene, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '

@@ -2478,3 +2478,12 @@ alternate authenticated copies of the cited revision and distinguish a
 retrieval failure from an actual transcription error. Match any
 sample-specific index to the defining oligo orders before drawing it,
 and keep unresolved instrument primer contacts open.
+
+### Checkpoint 3840 source priorities
+
+Prioritize authenticated copies of defining originals and review records
+that still point to an older accepted manuscript. Separate each verified
+publication obligation from the remaining molecular gap. For a PCR
+comparator, check successive strand contacts at the reaction and carry
+opened adapter geometry through the physical recovery. Look for actual
+source evidence before extending the comparison to the native library.

@@ -146,3 +146,8 @@ Illumina's obsolete Small RNA v1/v1.5 oligonucleotide table gives a 20-base RT p
 
 GSE90963 identifies the poly(A) pair GSM2418443/GSM2418444. Their archive runs SRR5058078/SRR5058084 each have a mean 202 bases per paired spot and are listed as HiSeq 2500, while the published SI specifies HiSeq 2000 paired 101-cycle sequencing. The graph preserves the paired read lengths and records the model conflict. The authors’ linked RBSSeqTools repository inventory could be reached but its utility source listing could not be inspected in this pass. It has not been used to assign a trim interval, barcoded RT order or physical junction. No reads were sampled.
 [GEO series and samples](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE90963) · [Run metadata mirror](https://kb.yeolab.com/dataset/1480/) · [Author repository](https://github.com/HuntsmanCancerInstitute/RBSSeqTools)
+
+## Alternative RT contact from the reported trim prefix
+
+The first trim string in the published SI Appendix's bioinformatics section begins with the entire TruSeq Small RNA RA3 sequence. Illumina's TruSeq Small RNA table prints an RT primer complementary to that 20-base interval. The private RT detail shows this contact as a reference alongside the kit named in the wet methods. Neither source identifies the native barcoded RT primer, and a trimming pattern alone cannot assign the complete ligated adapter.
+[Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) · [Illumina TruSeq Small RNA orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

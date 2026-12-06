@@ -345,7 +345,9 @@ def protocol_graph():
                           state=mpx03))
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
                                   limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. Exact '
-                                             'native primer landing and cycle counts remain open.'))
+                                             'native primer landing and cycle counts remain open. The matched '
+                                             'GSM985061 run SRR539265 is paired-end HiSeq 2000 with '
+                                             '202 mean deposited bases per spot.'))
     g.declare_reviewed_scope((
         'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
         'rt', 'rt_reagent', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',

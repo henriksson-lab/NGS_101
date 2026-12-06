@@ -323,7 +323,13 @@ def protocol_graph():
                       state=forward_copy.primer, inferred=True, source=OLIGO_SOURCE)
     reverse = g.input('reverse', 'Illumina #1000538 primer', K.OLIGO,
                       state=reverse_copy.primer, inferred=True, source=OLIGO_SOURCE)
-    pfu = g.input('pfu', 'PfuUltraII, Stratagene #600670', K.CATALYST)
+    pcr_source = 'Reference Agilent PfuUltra II #600670 manual 600670-12, Rev G0, PCR Protocol p. 1'
+    pfu = g.input('pfu', 'PfuUltra II, Stratagene #600670', K.CATALYST)
+    dntps = g.input('pfu_dntps', 'Separate reference dNTP mix; exact study stock unassigned',
+                    K.MOLECULAR, inferred=True, source=pcr_source)
+    buffer = g.input('pfu_buffer', 'Separate polymerase reaction buffer; actual study formulation open',
+                     K.CONDITION, inferred=True, source=pcr_source)
+    g.declare_reviewed_scope((dntps.id, buffer.id), pcr_source)
     denatured_view = Scene()
     denatured_view.strand('selected strand', list(reverse_copy.template),
                           label='INFERRED — one strand in the denatured PCR mixture')
@@ -340,18 +346,21 @@ def protocol_graph():
     first = g.product('first_reference_copy', reverse_dna.name, K.MOLECULAR,
                       state=reverse_dna, inferred=True, source=OLIGO_SOURCE)
     g.react('copy_reverse', 'INFERRED — copy the selected ligated strand with primer 2.1',
-            S.EXTENSION, ((denatured,R.TEMPLATE),(reverse,R.STRUCTURAL),(pfu,R.CATALYST)),
+            S.EXTENSION, ((denatured,R.TEMPLATE),(reverse,R.STRUCTURAL),(pfu,R.CATALYST),
+             (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (first,), geometry=reverse_copy, source=OLIGO_SOURCE)
     daughter = g.product('second_reference_copy', 'Representative daughter duplex with both primer sites',
                          K.MOLECULAR, state=Scene.duplex(list(FINAL_LIBRARY)),
                          chemical_state=FINAL_LIBRARY, inferred=True, source=OLIGO_SOURCE)
     g.react('copy_forward', 'INFERRED — copy the complementary strand with primer 1.1',
-            S.EXTENSION, ((first,R.TEMPLATE),(forward,R.STRUCTURAL),(pfu,R.CATALYST)),
+            S.EXTENSION, ((first,R.TEMPLATE),(forward,R.STRUCTURAL),(pfu,R.CATALYST),
+             (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (daughter,), geometry=forward_copy, source=OLIGO_SOURCE)
     library = g.product('library', 'PCR-amplified GAII library', K.LIBRARY,
                         state=FINAL_LIBRARY, inferred=True)
     g.react('pcr', 'INFERRED — continue PCR on the representative daughter duplex', S.PCR,
-            ((daughter,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pfu,R.CATALYST)),
+            ((daughter,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+             (pfu,R.CATALYST),(dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (library,), geometry=PCRGeometry.exact(
                 FINAL_LIBRARY,
                 PCRPrimer('Genomic primer 1.1',TRUSEQ_P5_FULL,len(TRUSEQ_P5_FULL)),

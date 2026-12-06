@@ -107,3 +107,8 @@ Published Supplementary Protocol steps 80–83 identify the gel bands by autorad
 
 In published Supplementary Protocol steps 88–91, the ligated size marker guides excision before RNA extraction. The selected gel band now feeds a separate recovery step. The marker is a sizing reference and the graph makes no claim about how much survives in the recovered RNA.
 [Published protocol, steps 88–91](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)
+
+## Size-selected library recovery
+
+The published protocol lists the same CSD3010 cassette as the historic Sage Science cassette quick guide. Size selection now has the actual cassette as a selection input and produces a recovered elution fraction separately from material outside that fraction. The source's expected library sizes do not establish the exact programmed windows.
+[Published Supplementary Protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf) · [CSD3010 Quick Guide](https://n-genetics.com/files/co/Documents/manual/sage_13311.pdf)

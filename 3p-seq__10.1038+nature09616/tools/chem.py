@@ -300,8 +300,25 @@ def protocol_graph():
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
            product="cDNA and hydrolyzed RNA remnants")
-    x = clean(g, "finishing_workup", x, "INFERRED — neutralize and desalt the RT material",
-              state=first_strand)
+    neutralized = op(g, "finishing_neutralize", x, "Neutralize the hydrolyzed RT mixture",
+                     S.QUENCHING, reagent="Source HEPES pH 7",
+                     product="Neutralized cDNA mixture with hydrolysis products")
+    for_desalting = g.product("finishing_desalt_input", "30 µL selected for G-25 desalting",
+                              K.MOLECULAR, state=first_strand, inferred=True)
+    frozen = g.product("finishing_rt_frozen", "Remainder of the neutralized RT mixture",
+                       K.MOLECULAR, state=first_strand, inferred=True)
+    g.react("finishing_desalt_allocate", "Allocate the G-25 input and freeze the rest",
+            S.SPLIT, ((neutralized, R.TEMPLATE),), (for_desalting, frozen), source=finishing_source)
+    g.mark_terminal(Terminal(frozen.id, Disposition.STORED, "Frozen remainder outside this PCR."))
+    desalted = clean(g, "finishing_workup", for_desalting, "Desalt the selected RT material on G-25",
+                     state=first_strand)
+    x = g.product("finishing_pcr_aliquot", "10 µL desalted RT preparation for selected PCR",
+                  K.MOLECULAR, state=first_strand, inferred=True)
+    excess = g.product("finishing_desalted_remainder", "Other desalted RT material",
+                       K.MOLECULAR, state=first_strand, inferred=True)
+    g.react("finishing_pcr_allocate", "Select the reported desalted PCR input",
+            S.SPLIT, ((desalted, R.TEMPLATE),), (x, excess), source=finishing_source)
+    g.mark_terminal(Terminal(excess.id, Disposition.UNRESOLVED, "Remainder fate unassigned."))
     forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
     forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])
     copied_adapter = Segment("Complement of source 5′ adapter prefix",
@@ -446,7 +463,7 @@ def selftest():
     r=SelectedRNaseHRelease('ACGU',12,2);c('Selectedreleaseconservestailresidueinventory',(r.released_rna+r.tail_residues),'ACGU'+'A'*12)
     g=protocol_graph();c('RNaseHmixtureretaineduntilphysicalcollection',g.steps['collect_release'].inputs[0].material,'rnase_h_product')
     c('Unassignedbeadresidueunresolved',g.terminals['bead_residue'].disposition,Disposition.UNRESOLVED)
-    c('Cited library PCR consumes post-RT workup material', g.steps['pcr'].inputs[0].material, 'finishing_workup_kept')
+    c('Cited library PCR consumes the selected desalted aliquot', g.steps['pcr'].inputs[0].material, 'finishing_pcr_aliquot')
     c('Incompleteversion/geometrypreventsfullpublication',bool(g.publication_problems()),True)
     src=Source(sources_root()/'3p-seq__10.1038+nature09616'/'nature09616_PMC3057491.xml.txt','get_sources --slugs3p-seq__10.1038+nature09616')
     if have(c,src,label='associatedAMMethods'):

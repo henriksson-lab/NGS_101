@@ -252,6 +252,14 @@
         "finding": "The Universal reference kit supplies the primer premix and SYBR FAST mix separately. This establishes comparator stock structure; study formulation and primer orders remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "oxford_accepted_library",
+      "role": "defining",
+      "locator": "https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Oxford author manuscript, Online Methods pp. 12–13, gel extraction and RNA Clean & Concentrator. Library workup order checked; exact kit revision not assigned."
     }
   ],
   "linked_information": {

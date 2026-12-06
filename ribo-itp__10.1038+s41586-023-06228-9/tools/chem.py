@@ -261,7 +261,21 @@ def graph_for_mode(mode='single_cell_mnase'):
     elif single_index:selection='SourceBluePippin3%dye-freeBDQ3010tight173–207bp window'
     elif mode=='mouse_mnase_udi':selection='SourceBluePippin3%dye-freeBDQ3010tight183–217bp window'
     else:selection='SourceBluePippinBDQ3010 sizeselection; single-cellhumanindexmodule/windowunassigned'
-    x=clean(g,'size_select',x,selection,library=True)
+    if not rnasei:
+        cassette_source = 'Sage Science BluePippin Operations Manual Rev H, §25.1, BDQ3010'
+        selection += '; kit reference uses Q3 internal standards'
+    else:
+        cassette_source = 'Published Ribo-ITP Methods, RNase I-digested single-cell library preparation'
+    selection_reagent = g.input('size_select_condition', selection, K.SELECTION, source=cassette_source)
+    selected = g.product('size_select_kept', 'Recovered library in the selected size interval',
+                         K.LIBRARY,state=x.state)
+    excluded = g.product('size_select_waste', 'Material outside the collected size interval', K.WASTE)
+    g.react('size_select', selection, S.SELECTION,
+            ((x,R.TEMPLATE),(selection_reagent,R.SELECTION)), (selected,excluded),
+            changes_molecule=False,source=cassette_source)
+    g.discard(excluded, 'Outside the collected size-selected library; exact compositions remain open.')
+    g.declare_reviewed_scope(('size_select','size_select_condition'),cassette_source)
+    x = selected
     limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases and drops four '
                   'RT-derived positions. Physical index, priming and junction geometry remain open.')
     if mode == '100_cell_mnase':

@@ -7,9 +7,10 @@ from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
-from illumina import NEBNEXT_UNIVERSAL_PRIMER
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_views import render_annotations
+from pcr import PCRGeometry, PrimerExtension
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, TRUSEQ_READ2
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
@@ -199,8 +200,16 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             (ligated,), geometry=adapter_end, source=adapter_source)
     user = g.input('cdna_user', 'USER supplied with the comparator adapter kit', K.CATALYST,
                    inferred=True, source=adapter_source)
+    opened_strand = Construct([
+        Segment('Opened READ1-side arm', NEBNEXT_ARM_READ1, inferred=True),
+        insert,
+        Segment('Ligation-derived dA', 'A', inferred=True),
+        Segment('Opened READ2-side arm', NEBNEXT_ARM_READ2, inferred=True),
+    ], name='Conditional opened NEBNext adapter strand')
+    opened_view = Scene()
+    opened_view.strand('opened strand', list(opened_strand), label=opened_strand.name)
     opened = g.product('opened_cdna', 'Representative cDNA after treatment of ligated adapters',
-                       K.MOLECULAR, inferred=True)
+                       K.MOLECULAR, state=opened_view, inferred=True)
     g.react('open_cdna_adapter', 'INFERRED — treat the ligated adapters with USER',
             S.DIGESTION, ((ligated, R.TEMPLATE), (user, R.CATALYST)), (opened,),
             source=adapter_source)
@@ -217,7 +226,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     pre_pcr_beads = g.input('enrichment_cleanup_beads', 'Comparator post-ligation AMPure cleanup',
                            K.SELECTION, inferred=True)
     precursor = g.product('enrichment_template', 'Representative recovered opened-adapter cDNA',
-                          K.MOLECULAR, state=duplex, inferred=True)
+                          K.MOLECULAR, state=diluted.state, inferred=True)
     rejected = g.product('enrichment_cleanup_waste', 'Separated pre-PCR workup material', K.WASTE)
     g.react('enrichment_cleanup', 'INFERRED — purify opened-adapter cDNA before enrichment',
             S.CLEANUP, ((diluted, R.TEMPLATE), (pre_pcr_beads, R.SELECTION)), (precursor, rejected),
@@ -241,6 +250,17 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             geometry=PCRGeometry.unavailable(precursor.state,
                 reason='The comparator supplies primer classes. Native occupied adapter and primer sites remain open.'),
             source=finish_source)
+    index_arm = Construct([Segment('Fixed 3′ arm of the indexed PCR primer', TRUSEQ_READ2)],
+                          name='Vendor index-primer contact arm')
+    first = PrimerExtension(opened_strand, index_arm, len(NEBNEXT_ARM_READ2) + 1,
+                            'The indexed primer contact includes the ligation-derived dA.')
+    second = PrimerExtension(first.product('Conditional first copy'), Construct([universal]),
+                             len(NEBNEXT_ARM_READ1),
+                             'The universal primer contacts the opposite arm after copying.')
+    for contact in (first, second):
+        g.annotate(DetailView('library_prep', 'INFERRED — sequential NEBNext comparator contact',
+                              contact.statement + ' The study adapter and index member remain open.',
+                              state=contact.rows()))
     post_pcr_beads = g.input('library_cleanup_beads', 'Comparator post-PCR AMPure cleanup',
                             K.SELECTION, inferred=True)
     library=g.product('library', 'Sequencing library with conditional comparator arm',
@@ -290,6 +310,7 @@ def render_page():
              'cDNA cleanup, end preparation and adapter workup. Final Methods applicability, study-specific '
              'adapter and amplification geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

@@ -86,3 +86,15 @@ The author laboratory’s copy of the version of record confirms the two bulk pr
 ### Checkpoint 3780 source follow-up
 
 A period KAPA RNA HyperPrep with RiboErase HMR guide, KR1351 v1.16, gives the order of probe hybridization, RNase H, first bead recovery, transfer of RNA off those beads in DNase mixture, DNA digestion, and recovery on fresh beads before fragmentation. These transitions now appear as a conditional comparator for the named KAPA bulk route. Actual historical kit revision, probe orders and finishing contacts remain open. [KAPA manufacturer guide, Steps 2–5](https://genome.med.harvard.edu/documents/libraryPrep/KAPAHyperPrepKitwithRiboEraseProtocol.pdf)
+
+## TruSeq reference workflow entry
+
+The 2021 article names the TruSeq Stranded mRNA kit for a bulk preparation
+starting from the quantified RNA. The Illumina v00 guide's standard workflow
+uses poly(T) beads before fragmentation, and its separate purified-RNA
+entry begins at fragmentation. The later author chapter uses the latter
+entry after a separate rRNA depletion. The private 2021 schematic shows
+the standard capture as a comparator. The actual entry point in the study
+remains open.
+[Illumina reference guide, pp. 5 and 8–12](https://support.illumina.com/downloads/truseq-stranded-mrna-reference-guide-1000000040498.html)
+[Later author chapter, §3.3](https://pmc.ncbi.nlm.nih.gov/articles/PMC12333437/)

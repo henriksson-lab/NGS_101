@@ -394,6 +394,14 @@
         "finding": "The web PDF index exposes the full applicable Methods. Selected preparation is corroborated by the associated manuscript; the published supplement controls the explicitly diagrammed A/B pooling order. Direct curl from this session returned HTTP 403."
       },
       "pass_2": null
+    },
+    {
+      "id": "inv_egel_2pct_2012",
+      "role": "vendor",
+      "locator": "https://studylib.net/doc/18861224/e-gel%C2%AE-sizeselect%E2%84%A2-agarose-gels",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Mirror of Invitrogen E-Gel SizeSelect 2% Quick Reference MAN0006812, Rev. 11 April 2012, title and collection well instructions. Corroborated with Thermo Fisher manufacturer FAQ. Actual cassette lot and unreported cleanup conditions unassigned."
     }
   ],
   "linked_information": {

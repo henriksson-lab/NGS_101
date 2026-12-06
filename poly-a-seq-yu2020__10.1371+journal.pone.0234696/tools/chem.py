@@ -306,7 +306,12 @@ def protocol_graph_for(mode='nextseq'):
         ' GEO GSM2522818 identifies the matching HeLa NextSeq library as SRX2614223. '
         'RunInfo lists SRR5314571 as single-end with a mean of 301 bases per spot. The Methods report '
         '300 nt; the archive mean leaves the original cycle mask and per-sample gel window unassigned.'
-        if mode == 'nextseq' else ''
+        if mode == 'nextseq' else
+        ' The associated GSE84287 HiSeq X Ten runs SRR10058827 and SRR10058828 are paired '
+        'and average 300 deposited bases per spot for these spike-in libraries.'
+        if mode == 'hiseq' else
+        ' GSE84287 RunInfo establishes the NextSeq and HiSeq X Ten deposits. '
+        'The reported NovaSeq acquisition is taken from the published article.'
     )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,

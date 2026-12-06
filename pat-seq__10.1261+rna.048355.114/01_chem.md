@@ -171,3 +171,7 @@ indexed reverse-primer arms used in the conditional PCR view. Its
 barcode interval is user-defined. The study's barcode assignment and
 actual first-strand copying extent remain open.
 [Manufacturer protocol, Appendix 2](https://www.seqanswers.com/filedata/fetch?id=304724#page=11)
+
+### Checkpoint 3820 source follow-up
+
+The published library preparation Methods specify a separate 25-bp ladder lane and a full-size image used to guide excision. The graph exposes those two conditions on cDNA band selection. Official GSE53461 metadata show all 13 study runs as single-end HiSeq 1500, each averaging 101 deposited bases per spot. These means leave the acquisition cycle mask open. [Published PAT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE53461)

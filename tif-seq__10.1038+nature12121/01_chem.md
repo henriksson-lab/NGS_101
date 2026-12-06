@@ -91,3 +91,7 @@ The published supplement establishes that A and B have their cohesive ends produ
 
 The associated manuscript, Library preparation, says the NotI digests were purified and DNA yield was measured before the circularization recipe. The preview records the measurement for each separate preparation before pooling. The source does not identify a measurement method or allocation volume.
 [Associated manuscript, Library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3705217/)
+
+## Source follow-up
+
+The original Methods identify a 2% Invitrogen E-Gel SizeSelect cassette. The contemporary manufacturer Quick Reference MAN0006812 describes collecting the band in a liquid recovery well. The graph models withdrawal from that well instead of a separate extraction reaction. The exact gel-cassette lot and native sequencing contacts remain open. [Invitrogen E-Gel guidance](https://www.thermofisher.com/us/en/home/technical-resources/technical-reference-library/nucleic-acid-purification-analysis-support-center/nucleic-acid-gel-electrophoresis-blotting-support-getting-started.html).

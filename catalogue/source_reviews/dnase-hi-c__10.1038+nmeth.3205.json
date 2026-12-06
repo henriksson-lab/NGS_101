@@ -43,11 +43,19 @@
     },
     {
       "id": "vor",
-      "role": "other",
-      "locator": "https://doi.org/10.1038/nmeth.3205",
-      "availability": "available",
+      "role": "defining",
+      "locator": "https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf",
+      "original": "https://doi.org/10.1038/nmeth.3205",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher article comparison deferred; accepted manuscript explicitly identified."
+      "source_version": "Published Nature Methods version of record, publisher PDF on author laboratory site",
+      "pass_1": {
+        "reviewer": "checkpoint_3820_source_reader",
+        "date": "2026-12-06",
+        "locations": "PDF title and imprint; Online Methods PDF pp. 9–10, final adapter ligation and whole-genome capture/amplification",
+        "finding": "Verified SDS stop and bead collection precede water elution, then streptavidin capture. The selected whole-genome route specifies indexed PCR and paired-end 101 bases. Actual index identity remains unassigned."
+      },
+      "pass_2": null
     },
     {
       "id": "gridina_bridge_fig3a",
@@ -75,7 +83,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded publication hold retained. Original required unreviewed_vor_and_assembly remains uncovered: complete defining VOR comparison and post-ligation strand assembly. Actual local defining body is associated accepted manuscript PMC4281301, not final-version-equivalent. Publisher SI and workbook support known components, but do not complete that required main-version/strand assembly comparison. This is unreviewed scope, not evidence that final publication omits detail.",
+  "conclusion": "The fetched version of record verifies the selected whole-genome Methods. The native post-ligation strand assembly, actual index member and index acquisition remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-06",

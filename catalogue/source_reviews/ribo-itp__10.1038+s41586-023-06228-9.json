@@ -350,6 +350,14 @@
         "finding": "Supports separate RT primer and template-switching reagent stocks and identifies the UDI labels in this kit document; does not establish study-specific module or primer orders."
       },
       "pass_2": null
+    },
+    {
+      "id": "bluepippin_bdq3010_rev_h",
+      "role": "vendor",
+      "locator": "https://sagescience.com/wp-content/uploads/2021/06/BluePippin-Operations-Manual-460013-Rev-H.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Sage Science Rev H §25.1 product BDQ3010 and Q3 internal standard identification. Study size windows remain controlled by defining Methods."
     }
   ],
   "linked_information": {

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
-from illumina import P7, TRUSEQ_SMALL_RNA_RA5
+from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
@@ -351,6 +351,21 @@ def graph_for_sample(fraction='polyA',bs=True):
                           'primer and adapter. The bound interval belongs to that pair. The '
                           'study specifies a barcoded primer and leaves its sequence open.',
                           state=rt_reference))
+    truseq_reference = Scene()
+    ra3 = Segment('RA3 sequence matching the first SI trim prefix', TRUSEQ_SMALL_RNA_RA3, inferred=True)
+    rtp = Segment('Vendor TruSeq Small RNA RT primer', revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True)
+    truseq_reference.strand('adapter-side reference', [
+        Segment('RNA insert', 'X' * 24, placeholder=True),
+        ra3,
+        Segment('Continuation beyond the matching sequence', 'XXXX', placeholder=True),
+    ])
+    truseq_reference.anneal('reference RT primer', [rtp], to='adapter-side reference',
+                            pair=(rtp.name, ra3.name))
+    g.annotate(DetailView('rt', 'INFERRED — TruSeq Small RNA reference compatible with the SI trim prefix',
+                          'The SI first trimming string begins with the full TruSeq RA3 sequence. '
+                          'The vendor table supplies the matching RTP sequence. This comparison '
+                          'does not identify the native barcoded RT primer or adapter junction.',
+                          state=truseq_reference))
     pcr_template = g.product('pcr_input', '10 µL of source first-strand preparation',
                              K.MOLECULAR, state=hybrid.state)
     remainder = g.product('rt_stock_remainder', 'Unassigned remainder of first-strand preparation',

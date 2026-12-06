@@ -162,3 +162,7 @@ The publisher DOI resolves to PII S1046202309000504. The preview exposes the abs
 ## Source follow-up
 
 The associated manuscript’s DNA Precipitation section describes an optional agarose check on purified FAIRE DNA after the RNase/workup. The selected route follows the option to omit this check, which differs from the earlier cleared-lysate sizing QC and the later preparative selection of adapter-ligated DNA. The one-page cultured-cell bench attachment remains unrecovered. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/).
+
+## Source follow-up
+
+The defining GAII library paragraph names Stratagene PfuUltra II #600670. Agilent document 600670-12 Rev G0 lists the polymerase and reaction buffer separately, with dNTPs added independently. The conditional PCR reference carries those components through the representative first copies and later cycling. The historical study formulation and the one-page cultured-cell bench attachment remain open. [Agilent instruction sheet](https://www.agilent.com/cs/library/usermanuals/public/600670.pdf).

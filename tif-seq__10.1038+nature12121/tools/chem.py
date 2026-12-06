@@ -386,7 +386,14 @@ def protocol_graph():
     g.react('select_library_band', 'Select the approximately 300 bp library fraction', S.SELECTION,
             ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded), source=SOURCE)
     g.discard(excluded, 'Outside the collected library size fraction.')
-    x = clean(g, 'size', selected, 'Recover the selected E-Gel library fraction')
+    cassette_source = 'Invitrogen E-Gel SizeSelect 2% Quick Reference MAN0006812, Rev. 11 April 2012'
+    recovery = g.input('size_condition', 'Collection-well liquid recovery, E-Gel SizeSelect reference',
+                       K.CONDITION, source=cassette_source)
+    x = g.product('size_kept', 'Approximately 300 bp library fraction recovered from the collection well',
+                  K.MOLECULAR)
+    g.react('size', 'Withdraw the selected library band from the collection well',
+            S.GENERIC, ((selected,R.TEMPLATE),(recovery,R.CONDITION)), (x,),
+            changes_molecule=False,source=cassette_source)
     g.declare_reviewed_scope(('nebnext_end_prep_reagent', 'nebnext_end_prep', 'nebnext_reagent',
                               'nebnext_adapter', 'nebnext', 'adapted_bead_cleanup_condition',
                               'adapted_bead_cleanup', 'library_egel', 'select_library_band',

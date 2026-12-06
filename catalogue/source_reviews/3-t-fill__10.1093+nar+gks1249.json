@@ -159,6 +159,21 @@
         "finding": "The whole Genomic DNA Sequencing Primer pairs to the copied P5 tract, and the PE1/PE2 whole oligos match the selected reference. The Genomic DNA row does not identify a V2 reagent version."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse40110_gsm985061_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE40110",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI GSE40110 RunInfo checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3820_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSM985061 and RunInfo SRX176616/SRR539265",
+        "finding": "The matching yeast sample run is paired-end HiSeq 2000, averaging 202 deposited bases per spot. The study Figure 1 assigns cDNA and barcode roles. Metadata do not assign per-mate physical cycles or sequencing primer V2."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

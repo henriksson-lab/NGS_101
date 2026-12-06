@@ -183,3 +183,8 @@ The directional guide 15018460 Rev. A lists the SRA 5′ Adapter, and the manufa
 
 Online Methods and Supplementary Methods describe directional Illumina ligation, reverse transcription, PCR and AMPure cleanup. The candidate directional guide 15018460 Rev. A lists GX1 and GX2 in its PCR master mix, while Illumina’s Small RNA v1/v1.5 oligo table labels its PCR orders Small RNA PCR Primer 1 and 2. These originals do not establish an identity map between the pairs. The exact matched sample/run remains GSM1083883/SRR727006. Its metadata give the layout and read length, with no GX order or evidence for an occupied junction. An applicable directional reagent list identifying the GX orders or the study's library record would be needed before assigning a native PCR product. No reads were sampled.
 [Study Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3791587/pdf/#page=9) · [Directional guide](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf) · [Vendor oligo orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+## Independent GX order and contact comparison
+
+Llorens et al. print GX1 and GX2 under those names for their legacy miRNA-seq preparation. The 21-base GX2 footprint pairs to a first-strand cDNA that has copied the full reference SRA 5′ adapter. GX1 pairs on the resulting reciprocal copy through the copied SRA RT primer. The two checked contacts now appear as a separate compatibility view. This original supplies explicit same-name orders in another study. The Aza-IP lot, exact primer orders and native PCR product remain unassigned.
+[Llorens et al., Illumina miRNA sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)

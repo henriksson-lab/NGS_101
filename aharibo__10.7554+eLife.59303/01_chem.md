@@ -115,3 +115,8 @@ Section V.E, steps 2–3 of the 022819 guide makes one PCR2 mixture containing t
 
 The published data table describes GSE167865 as ribosome profiling and PRJNA692822 as processed NGS BAMs. The available experiment cross-reference assigns SRX10184341/SRX10184342 to the AHARIBO footprint libraries. These runs cannot establish the intact RNA-seq layout or the SMART-Seq Stranded primer contacts. Check the processed BAM inventory for RNA-seq sample identity and trimming provenance before considering any analysis for that branch.
 [Published data table](https://pmc.ncbi.nlm.nih.gov/articles/PMC7932693/pdf/#page=21) · [Footprint experiment cross-reference](https://sysbio.gzzoc.com/rpfdb/sample.html)
+
+## Historical vendor source applicability
+
+The period AHA003-R manual v260220 lists sBlock as RM8 and uses ligand-functionalized sBeads at the click step. The published experiment instead adds soluble dibenzocyclooctyne-PEG4-biotin before streptavidin capture. Sigma's product record independently identifies the cited soluble 760749 reagent. The vendor kit does not establish a substitution for the study's capture order and leaves the proprietary sBlock formulation open. Direct archive views for the article's PRJNA692822 processed BAM accession did not expose a matching intact RNA-seq sample manifest in this pass.
+[Period AHARIBO manual](https://www.sambomed.co.kr/jboard/data/data/binary/Protocol_AHARIBO-RNA-v260220.pdf) · [Sigma 760749](https://www.sigmaaldrich.com/DE/en/product/aldrich/760749) · [Published Methods](https://elifesciences.org/articles/59303)

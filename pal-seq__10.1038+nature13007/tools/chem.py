@@ -53,7 +53,10 @@ def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY, state=x.state)
     g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
-                                  limitation=limitation))
+                                  read_uses={'Read 1': 'Sequence the RNA-derived insert after tail extension.'},
+                                  limitation=limitation +
+                                  ' The published flow cell undergoes three additional cleavage cycles '
+                                  'before the separate fluorescence measurement.'))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 

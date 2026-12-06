@@ -173,7 +173,9 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     current=library_input
-    fragmentation = g.input(prefix + 'kapa_fragmentation', 'KAPA fragmentation conditions',
+    fragmentation = g.input(prefix + 'kapa_fragmentation',
+                            'KAPA fragmentation; later author protocol reports 3 minutes, '
+                            'original study fragmentation setting unassigned',
                             K.CONDITION, inferred=True, source=HYPERPREP_REFERENCE)
     fragmented = g.product(prefix + 'fragmented_rna', 'RNA fragments in the kit reference route',
                            K.MOLECULAR, inferred=True)

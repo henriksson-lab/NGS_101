@@ -150,3 +150,7 @@ Bartel Lab’s November 2010 protocol, Step 5d on p. 8, separates post-PCR ethan
 ### Checkpoint 3800 source follow-up
 
 The standard fetcher recovered the November 2010 protocol and publisher reprint after the missing public TLS intermediate was verified against the system trust store. The lab PDF gives AATGATACGGCGACCACCGA for the reverse PCR primer. The extra G in the earlier repository transcription had produced an artificial mismatch. The corrected primer pairs over its full 20-base length on the conditional forward daughter. Actual template copying, occupied sites in the native PCR pool, and final acquisition remain open. Both original documents print nine terminal Ts on the splint. [Lab protocol, p. 2](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2) [Author-mirrored journal reprint](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf)
+
+### Checkpoint 3820 source follow-up
+
+Step 5d in the recovered lab protocol separates HEPES neutralization, a 30 µL allocation to the G-25 column, frozen retention of the rest, and transfer of 10 µL desalted material into the production PCR. These are explicit material handoffs. Actual occupied sites in the native PCR population remain open. [November 2010 protocol, p. 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)

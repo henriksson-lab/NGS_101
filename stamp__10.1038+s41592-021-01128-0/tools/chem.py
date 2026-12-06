@@ -223,7 +223,19 @@ def graph_for_branch(branch='bulk_kapa'):
                 x = handoff(g, 'library', x, 'Remaining KAPA cDNA, adapter and library preparation',
                             product_kind=K.LIBRARY)
             else:
-                x = handoff(g, 'library', x, 'Source 500 ng RNA TruSeq Stranded mRNA preparation',
+                guide = 'Illumina TruSeq Stranded mRNA reference guide 1000000040498 v00, pp. 8–12'
+                captured = g.product('truseq_polya_rna', 'Poly(A)-selected RNA in the standard-kit comparator',
+                                     K.MOLECULAR, inferred=True, source=guide)
+                beads = g.input('truseq_polyt_beads', 'Comparator poly(T) magnetic beads', K.SELECTION,
+                                inferred=True, source=guide)
+                removed = g.product('truseq_uncaptured_rna', 'Material outside the retained poly(A) fraction',
+                                    K.WASTE)
+                g.react('truseq_capture', 'INFERRED — standard TruSeq enrichment before fragmentation',
+                        S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)),
+                        (captured, removed), source=guide)
+                g.discard(removed, 'Removed on the standard-kit comparator route.')
+                x = handoff(g, 'library', captured,
+                            'Source 500 ng RNA TruSeq Stranded mRNA preparation; comparator poly(A) entry shown',
                             product_kind=K.LIBRARY)
             g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
                 read_lengths={'Read 1': 100},

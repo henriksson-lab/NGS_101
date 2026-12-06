@@ -113,3 +113,7 @@ in Supplementary Table 3. The private page shows that adapter separately
 from the Mpx 01 example used in the workflow. The sample record does not
 identify the Genomic DNA Sequencing primer V2 sequence or its occupied site.
 [GSM985061 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)
+
+### Checkpoint 3820 source follow-up
+
+NCBI RunInfo matches the Mpx 03-associated yeast sample GSM985061 to SRX176616/SRR539265. It reports paired HiSeq 2000 with 202 mean deposited bases per spot. The publication assigns forward cDNA and reverse barcode roles. Per-mate instrument cycles and the Genomic DNA Sequencing primer V2 contact stay open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE40110)

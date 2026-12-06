@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PrimerExtension
 from restriction import RestrictionEnzyme
@@ -422,11 +422,21 @@ def protocol_graph():
                        'The two checked contacts apply to successive conditional copies. '
                        'The native template and product populations remain unresolved.'))
     deposit = 'E-MTAB-2937 study metadata, HEK293 STAU1 hiCLIP'
+    later = 'Sugimoto et al. 2017, nprot.2016.188 accepted version, steps 119 and 122–124'
+    g.annotate(SourceDiscrepancy(
+        'high_rnase_rt_primer', 'High- and low-RNase barcode assignments',
+        (SourceClaim('2015 accepted manuscript, Methods line 164',
+                     'High: ordered TATT (read AATA). Low: ordered AACC (read GGTT).'),
+         SourceClaim(later, 'High: read GGTT. Low: read AATA.')),
+        'The graph keeps the explicit 2015 high-RNase Rt15clip order.',
+        'Both sources specify the two barcode sequences, but disagree on their condition labels.',
+        'Native assignment of the condition to the deposited read bins remains unresolved.',
+    ))
     g.sequence(library, SequencingPlan(
-        acquired_roles=('Read 1',),
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
-                   'The manuscript reports MiSeq Reagent Kit v2 and 196 cycles; the study-level '
+                   'The manuscript reports MiSeq Reagent Kit v2 and 196 cycles. The later authors explicitly identify ERR605257 as the LUs27 196-base library; study-level '
                    'metadata lists HiSeq 2500. Exact instrument assignment, read mask, and '
                    'index layout remain open.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
@@ -458,6 +468,7 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     first, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
@@ -478,6 +489,7 @@ def render_page():
              'and the designed cut that reorders the retained Rt15clip sequence. '
              'The two conditional PCR views check successive P5Solexa and P3Solexa contacts. '
              'The study product population and exact read mask remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         info('The manuscript reports 196 cycles on MiSeq. The E-MTAB-2937 study metadata '
              'lists HiSeq 2500 and repeats both PCR primer orders. The submitted sample table '

@@ -112,3 +112,13 @@ The NovaSeq 2 × 150 acquisition in the published Methods is distinct from the k
 The 2020 KK8541 data sheet supplies HiFi HotStart ReadyMix separately from the library amplification primers. Both candidate PCR paths now retain that single ReadyMix allocation and its component roles. The authors’ later procedural publication cites KK8541 as an example. The exact stock used in the original deposited study remains open. [KAPA RNA HyperPrep guide](https://n-genetics.com/files/co/Documents/manual/kapa_13964.pdf)
 
 The example H2B input and H2B pulldown libraries map to SRR14267817 and SRR14267821, respectively. The matched RunInfo lists both as paired NovaSeq 6000 runs averaging 302 bases per spot. The study Methods report PE150. Native cycle masks and index layout remain open. [GSE172281](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE172281) · [RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA722745)
+
+## Scope of the later Halo-seq protocol
+
+The later author protocol reports a three-minute KAPA fragmentation in
+troubleshooting. Its Basic Protocol 6 leaves the enrichment strategy to
+the reader. The original paper specifies rRNA-depleted input, a KAPA
+RNA HyperPrep workflow and 14 PCR cycles. The later fragmentation
+setting is a reference condition, and the original kit revision,
+depletion workflow and occupied primer remain open.
+[Later author protocol, Basic Protocol 6 and Troubleshooting](https://pmc.ncbi.nlm.nih.gov/articles/PMC9097300/)

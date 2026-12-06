@@ -294,11 +294,16 @@ def protocol_graph():
             S.CLEANUP, ((release_mix, R.TEMPLATE), (spin, R.CONDITION)), (released, matrix))
     g.discard(matrix, 'Sedimented matrix; no stoichiometric prediction of DNA release')
     page = g.input("page_gel", "6% denaturing urea PAGE", K.SELECTION)
+    ladder = g.input("page_ladder", "Source 25-bp DNA ladder in a separate reference lane",
+                     K.CONDITION, source=SOURCE)
+    image = g.input("page_image", "Stained gel image printed at 1:1 scale for excision",
+                    K.CONDITION, source=SOURCE)
     gel_slice = g.product("page_slice", "Excised 120–300-base yeast cDNA band",
                           K.MOLECULAR, state=cdna)
     excluded = g.product("page_excluded", "Gel outside the excised band, including most free oligos", K.WASTE)
     g.react("page", "Excise the 120–300-base yeast cDNA band", S.SELECTION,
-            ((released, R.TEMPLATE), (page, R.SELECTION)), (gel_slice, excluded),
+            ((released, R.TEMPLATE), (page, R.SELECTION), (ladder, R.CONDITION),
+             (image, R.CONDITION)), (gel_slice, excluded),
             changes_molecule=False, source=SOURCE)
     g.discard(excluded, "Excluded during excision of the selected gel band")
     eluate = clean(g, "page_elution", gel_slice,
@@ -372,8 +377,8 @@ def protocol_graph():
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
         limitation='The main Methods report HiSeq 1500 single-end 100-base acquisition. '
-                   'The matched wild-type log-phase runs SRR1054315 and SRR1054316 '
-                   'report a mean deposited length of 101 bases. The supplemental '
+                   'All 13 GSE53461 runs report single-end HiSeq 1500 with 101 mean '
+                   'deposited bases per spot. The supplemental '
                    'workflow also describes a 150-base example. Exact primer and '
                    'index geometry remain open.'))
     g.declare_reviewed_scope((

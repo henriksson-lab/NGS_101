@@ -147,3 +147,13 @@ NCBI RunInfo links the published series GSE70485 to the HeLa mRNA IP and input r
 ### Checkpoint 3780 source follow-up
 
 Section 3.6.1 of the E7530 kit-family reference adds nuclease-free water to the completed ligation mixture before the AMPure step. The private workflow now carries that diluted preparation into the beads before enrichment. This follows the documented later comparator revision; the historical study’s preparation remains open. [NEB E7530 manual v10.1 §3.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf#page=24)
+
+## Successive primer contacts in the NEBNext reference
+
+The conditional USER-opened strand retains the two printed vendor adapter
+arms through cleanup. In that reference, the fixed indexed PCR arm
+pairs across the ligation-derived dA and opened READ2-side arm. The
+universal primer then pairs on the opposite end of the first copy. The
+study's selected adapter stock, index member and template occupancy
+remain open.
+[NEBNext Ultra RNA guide, §§3.5–3.7](https://www.neb.com/en-us/protocols/protocol-for-use-with-purified-mrna-or-ribosome-depleted-rna-e7530)

@@ -193,9 +193,11 @@ def graph_for_scope(footprints=False,aha_present=True):
     unresolved_kit = ('RiboLace module 2 original and study library geometry' if footprints
                       else 'SMART-Seq Stranded study oligo geometry and acquisition')
     g.add_source_item(SourceItem(
-        'pending', unresolved_kit + '; DBCO and sBlock originals and associated source figures',
-        'The named Takara kit guide supports the selected RNA-seq workup. Exact study oligos, '
-        'primer contacts and sample assignments remain open.'))
+        'pending', unresolved_kit + '; sBlock formulation and associated source figures',
+        'The named Takara kit guide supports the selected RNA-seq workup. Sigma 760749 matches '
+        'the published soluble DBCO-PEG4-biotin reagent. The v260220 AHA003-R manual identifies '
+        'sBlock RM8 but uses a bead-bound click route that differs from the study. Exact study '
+        'oligos, primer contacts, sample assignments and proprietary sBlock formulation remain open.'))
     return g
 
 def stranded_indexed_duplex(*, with_cleavage_products=False):

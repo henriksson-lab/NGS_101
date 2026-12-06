@@ -88,3 +88,7 @@ The published Online Methods name the KAPA Universal Quant Kit. The diagram dist
 The concentration estimate from KAPA qPCR informs pooling while the assayed aliquot remains on its analytical path. Published supplementary workbook MOESM360 reports genomic reverse-transcription-stop results, which do not establish native primer assignments.
 
 The historical KAPA technical data sheet lists an Illumina Universal configuration with separate primer premix and SYBR FAST mix. The schematic uses that stock structure conditionally on the analytical branch. Study configuration, native primer orders and occupied contacts remain open. [KAPA technical data sheet](https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_TDS.pdf)
+
+## Source follow-up
+
+The archival Oxford accepted manuscript, Online Methods pp. 12–13, separates extraction of the selected cDNA bands from cleanup and concentration with the RNA Clean & Concentrator kit. Both selected gel recoveries now reflect that order. The exact study kit revision, condition-specific index assignments and native acquisition layout remain open. [Oxford manuscript](https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c).

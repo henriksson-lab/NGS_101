@@ -162,8 +162,30 @@ def protocol_graph():
                           "C-tail window. "
                           "The actual 2015 tail chemistry and occupancy remain open.",
                           state=anchor_contact(selected)))
-    g.mark_terminal(Terminal(tail_product.id, Disposition.UNRESOLVED,
-                             "Conditional tail and anchor contact. Full native library and read geometry remain open."))
+    anchor_source = OLIGO_TABLE + ' Winz et al. (2017), Nature Protocols Supplementary Fig. 2d–e.'
+    anchor = g.input("anchor_pair", "Published AnchorA and complementary AnchorB support strand",
+                     MaterialKind.ADAPTER, state=anchor_contact(selected), source=anchor_source)
+    ligase = g.input("anchor_ligase", "cDNA anchor ligation activity; exact 2015 stock unresolved",
+                     MaterialKind.CATALYST, inferred=True, source=anchor_source)
+    product_view = Scene()
+    anchor_arm = Segment("AnchorA-derived region", ANCHOR_A, inferred=True)
+    product_view.strand("ligated reference", [*selected, anchor_arm], mod3="C3 spacer",
+                        label="INFERRED selected C-tailed cDNA and ligated AnchorA")
+    product_view.junction("ligated reference", selected[-1].name, anchor_arm.name)
+    anchored = g.product("anchored_cdna", "Representative anchored cDNA; other reaction products unresolved",
+                         MaterialKind.MOLECULAR, state=product_view, inferred=True)
+    g.react("attach_cdna_anchor", "INFERRED — attach AnchorA to a compatible cDNA tail",
+            StepKind.LIGATION,
+            ((tail_product,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),
+             (ligase,InputRole.CATALYST)), (anchored,),
+            geometry=AdapterLigationGeometry.known(
+                "splinted", anchor_contact(selected),
+                statement="AnchorB supplies the paired reference across the cDNA 3′ and AnchorA 5′ ends. "
+                          "The actual 2015 tail length, selection and sealing remain open."),
+            source=anchor_source)
+    g.mark_terminal(Terminal(anchored.id, Disposition.UNRESOLVED,
+                             "Conditional anchored product. Native library and read geometry remain open."))
+    g.declare_reviewed_scope((anchor.id,ligase.id,"attach_cdna_anchor"),anchor_source)
     g.declare_reviewed_scope(("captured", "adaptor", "ligase", "attach_adaptor", "rt_primer",
                               "rt_enzyme", "reverse_transcribe"), FIGURE + " " + OLIGO_TABLE)
     g.declare_reviewed_scope(("cdna_release_reagent", "release_cdna", "cdna_recovery_condition",
@@ -182,7 +204,7 @@ def render_page():
              "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
               "The conditional cDNA recovery and tailing use the later procedural reference. "
              "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "tailed_cdna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "anchored_cdna")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',
     ))

@@ -37,6 +37,14 @@
         "locations": "PMC1891346 Fig. 1 and Methods lines 210–220; cross-check against 2009 PMC2710428 Isolation of DNA.",
         "finding": "The predecessor confirms aqueous isolation. Its routine TE back-extraction, pooled aqueous phase and microarray LM-PCR remain scoped to the predecessor. The selected 2009 workflow instead uses its local sequence of two phenol/chloroform extractions and a final chloroform extraction."
       }
+    },
+    {
+      "id": "pfu_600670_rev_g0",
+      "role": "vendor",
+      "locator": "https://www.agilent.com/cs/library/usermanuals/public/600670.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Agilent document 600670-12 Rev G0, p. 1 Materials Provided and PCR Protocol. Later revision supports separate reagent roles as reference only; actual 2009 study formulation remains open."
     }
   ],
   "linked_information": {

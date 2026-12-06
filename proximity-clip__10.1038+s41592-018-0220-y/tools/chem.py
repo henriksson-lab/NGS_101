@@ -451,11 +451,19 @@ def protocol_graph():
     g.discard(rejects, 'Separated column workup fractions.')
     take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.LIBRARY,state=recovered.state,inferred=True);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.LIBRARY,state=recovered.state,inferred=True)
     g.react('pippin_allocate','AllocateactualPippinlibrarycontribution',S.SPLIT,((recovered,R.TEMPLATE),),(take,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Untransferredsourcepreparation'))
-    x = clean(g, 'pippin', take,
-              'Pippin Prep removes residual primers and linker dimers. Expected DNA sizes: '
-              '126 bp for linker-linker, 146–166 bp for the shorter footprint class, and '
-              '166–196 bp for the longer footprint class.',
-              kind=K.LIBRARY, state=recovered.state)
+    pippin_source = 'Published Supplementary Protocol materials and size selection; Sage Science CSD3010 Quick Guide'
+    cassette = g.input('pippin_condition', 'Sage Science CSD3010 3% agarose cassette', K.SELECTION,
+                       source=pippin_source)
+    x = g.product('pippin_kept', 'Selected footprint library recovered from cassette eluate',
+                  K.LIBRARY, state=recovered.state, inferred=True)
+    excluded = g.product('pippin_excluded', 'Material outside the collected size fraction', K.WASTE)
+    g.react('pippin', 'Recover the footprint-size library in the Pippin elution fraction',
+            S.SELECTION, ((take, R.TEMPLATE), (cassette, R.SELECTION)), (x, excluded),
+            source=pippin_source,
+            reason='Expected classes are linker-linker at 126 bp, shorter footprint library at '
+                   '146–166 bp, and longer footprint library at 166–196 bp. Actual programmed '
+                   'windows and recovery remain unassigned.')
+    g.discard(excluded, 'Physical material outside the collected cassette fraction.')
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
         limitation='The matched APEX2-NES footprint sample GSM2989391 has two single-end '
                    'HiSeq 3000 runs averaging 26 and 40 deposited bases per spot. The '
