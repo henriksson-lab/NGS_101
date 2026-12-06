@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import celseq as C
-from chemdraw import Construct,Scene,Segment,complement_segments,revcomp,feature,oligo
+from chemdraw import Construct,Scene,Segment,complement_segments,iupac_complement,revcomp,feature,oligo
 from dataclasses import replace
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
@@ -12,7 +12,17 @@ from pcr import PCRGeometry
 import seqprimers as sp
 
 def rc_parts(parts):
- return [role(p.name+" complementary copy",molecular_feature=p.feature) if p.is_role_token() else replace(p,name=p.name+" complementary copy",top=revcomp(p.top)) for p in reversed(parts)]
+ copied = []
+ for part in reversed(parts):
+  name = part.name + " complementary copy"
+  if part.is_role_token():
+   copied.append(role(name, molecular_feature=part.feature))
+  elif part.name == "V anchor":
+   copied.append(replace(part, name="Copied V anchor", top=iupac_complement(part.top),
+                         bottom=part.top, note="B (C, G or T) complements the source V anchor."))
+  else:
+   copied.append(replace(part, name=name, top=revcomp(part.top), bottom=None))
+ return copied
 def add_duplex(sc,key,parts,label,*,complement_label=None):
  sc.strand(key,parts,label=label)
  bottom=complement_segments(parts)
@@ -20,7 +30,7 @@ def add_duplex(sc,key,parts,label,*,complement_label=None):
 def rna_start(population="endogenous cellular RNA"):
  sc=Scene();sc.strand("original RNA",[role(population+"; polyadenylated physical RNA U")],label=population+" population")
  return sc
-def first_parts(): return [*rt_parts(),role("first-strand antisense transcript cDNA")]
+def first_parts(): return [*rt_parts(),role("transcript-derived DNA insert")]
 def rna_parts(coding_parts=None):
  parts = first_parts() if coding_parts is None else coding_parts
  t7 = next(i for i, part in enumerate(parts) if part.name == "T7 promoter")
@@ -30,10 +40,10 @@ def rna_parts(coding_parts=None):
  copied = [
   role("antisense RNA insert; physical U") if part.is_role_token() else
   replace(part, name="copied poly(U)" if part.name == "oligo-dT" else part.name,
-          top=part.top.replace("T", "U"))
+          top=part.top.replace("T", "U"), bottom=None)
   for part in parts[t7 + 1:]
  ]
- return [Segment("transcribed initial GGG", initial, "t7"), *copied]
+ return [Segment("T7-transcribed GGG; the next G is from RA5", initial, "t7"), *copied]
 def first_state(exo=False):
  sc=Scene();sc.strand("first cDNA",first_parts(),label="actual primer-extended single-stranded cDNA")
  sc.strand("ERCC cDNA", [role("independent ERCC-derived first-strand DNA bearing the well RT primer")],
@@ -44,7 +54,9 @@ def first_state(exo=False):
  sc.strand("primer products",[role("ExoI hydrolysed free-primer DNA; possible unreacted primers" if exo else "possible unincorporated RT primers")],label="independent primer population; hydrolysis is not physical removal")
  return sc
 def duplex_state():
- sc=Scene();add_duplex(sc,"T7 DNA template",first_parts(),"actual double-stranded cDNA including paired T7 promoter")
+ sc=Scene();add_duplex(sc,"T7 DNA template",first_parts(),
+                       "First-strand cDNA, T7 coding strand",
+                       complement_label="Second-strand cDNA, T7 template strand")
  sc.strand("ERCC duplexes", [role("Independent spike-in-derived promoter-bearing duplexes")],
            label="ERCC-derived DNA remains a separate population")
  sc.strand("RNA remnants",[role("original RNA/ERCC or RNA fragments; second-strand kit processing/recovery not fully assigned")],label="independent possible RNA lineage")
@@ -65,16 +77,19 @@ def ivt_state(stage="intact",dnase=False,*,recovered=False,template_state=None):
             label=rna_label+" aligned to the copied DNA interval; "+stage)
   dna_label = "Possible co-carried DNA duplex" if recovered else "Retained DNA duplex"
   add_duplex(sc,"original promoter DNA",template,
-             dna_label+", coding strand",
-             complement_label=dna_label+", T7 template strand")
+             dna_label+": first-strand cDNA, T7 coding strand",
+             complement_label=dna_label+": second-strand cDNA, T7 template strand")
  ercc = template_state.strands["ERCC duplexes"]
  if not dnase:
   sc.strand("ERCC template population", ercc.segs,
             label="Possible co-carried ERCC-derived DNA duplexes" if recovered else ercc.label)
  sc.strand("ERCC aRNA", [role("Separate ERCC-derived antisense RNA population")],
            label="ERCC-derived T7 transcripts" if stage == "intact" else "ERCC-derived aRNA fragments")
- sc.strand("prior RNA", [role("Possible original cellular and ERCC RNA or processing remnants")],
-           label="Prior populations; carryover unassigned")
+ prior_rna = template_state.strands["RNA remnants"]
+ sc.strand("prior RNA", prior_rna.segs, label="Prior RNA; carryover unassigned")
+ prior_primers = template_state.strands["primer remnants"]
+ sc.strand("prior primer products", prior_primers.segs,
+           label="Prior primer-derived material; carryover unassigned")
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
@@ -128,10 +143,15 @@ CAVEAT="This represents the original2012 protocol, including independent ERCC RN
 RT2_LABEL="actual single-stranded RTP-derived cDNA; native primer footprint unassigned"
 ADAPTER_MOD3="native RA3 terminal modification unassigned"
 INDEX=feature("cel_library_index","sample_index","unknown")
-def rt_parts(): return C.rt_primer_segments("CEL-Seq")
+def rt_parts():
+ return [
+  replace(part, bottom=iupac_complement(part.top), note="V represents one A, C or G; B is the complementary DNA ambiguity code.")
+  if part.name == "V anchor" else part
+  for part in C.rt_primer_segments("CEL-Seq")
+ ]
 def adapter_parts(): return [role("native RA3 RNA3′ adapter; sequence/modifications unassigned")]
 def rt2_head(): return [role("native RTP primer-derived end; full strand unassigned")]
-FINAL_LIBRARY=Construct([role("native RP1-derived end"),Segment("RA5 source handle",C.CEL1_RA5,"r1"),Segment("cell barcode","N"*8,"cbc",placeholder=True,feature=C.CELL_BARCODE),Segment("copied oligo(dT)","T"*24),Segment("source V anchor","V",placeholder=True),role("native tag insert"),role("RA3/RPIX-derived indexed end",molecular_feature=INDEX)],name="CEL-seq native library boundary")
+FINAL_LIBRARY=Construct([role("native RP1-derived end"),Segment("RA5 source handle",C.CEL1_RA5,"r1"),Segment("cell barcode","N"*8,"cbc",placeholder=True,feature=C.CELL_BARCODE),Segment("copied oligo(dT)","T"*24),Segment("source V anchor",C.ANCHOR,bottom=iupac_complement(C.ANCHOR),placeholder=True),role("native tag insert"),role("RA3/RPIX-derived indexed end",molecular_feature=INDEX)],name="CEL-seq native library boundary")
 SEQ_PRIMERS=()
 FINAL_CAPTION="Source-positive barcode8 and tag insert; native outer arms/index extent unassigned."
 SEQUENCING_ENDING="HiSeq2000 paired-end: Read1 at least15 bases, Read2 50; Illumina library barcode acquired when needed. Exact primer sites and selected index extent unassigned."

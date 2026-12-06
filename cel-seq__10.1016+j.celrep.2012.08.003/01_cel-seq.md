@@ -209,6 +209,12 @@ Segments of the RT primers, 5'→3':
 - The three G's at the end of the T7 promoter are the first transcribed bases, so each
   **aRNA begins** `GGGGUUCAGAG…` (CEL-Seq) or `GGGAGUUCUAC…` (CEL-Seq2). 🟡 (standard T7
   class III promoter, +1 = first G after `TATA`)
+- In the original CEL-Seq IVT panel, the first-strand cDNA is the 5′→3′ coding
+  strand, and the second-strand cDNA is the antiparallel T7 template. The released
+  RNA begins at the three promoter G bases, followed by the G of the RA5 arm.
+  The original primer's `V` denotes one of A, C or G. Its DNA complement is
+  `B` (C, G or T). Cellular/ERCC template remnants and primer-derived material
+  are separate possible co-carried populations.
 - **RP1 = `illumina.P5` + the first 21 nt of RA5** (`GTTCAGAGTTCTACAGTCCGA`); 50 nt.
   - On CEL-Seq aRNA-cDNA, all 21 of those bases pair.
   - On CEL-Seq2, the RT primer kept only the last 20 nt of RA5. RP1's 3'-terminal

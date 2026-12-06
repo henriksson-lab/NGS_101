@@ -27,4 +27,23 @@ c("the retained DNA in the IVT product carries the incoming cassette",
 c("ERCC template DNA is carried through independently of new ERCC RNA",
   (scene.strands["ERCC template population"].segs, scene.strands["ERCC aRNA"].partner),
   (incoming.strands["ERCC duplexes"].segs, None))
+complement = scene.strands["original promoter DNA complement"]
+c("the RNA and coding DNA run in the same direction, opposite the template DNA",
+  (rna.rev, coding.rev, complement.rev), (False, False, True))
+def anchor(strand, name):
+ return next(part.top for part in strand.segs if part.name == name)
+c("the copied RNA retains the V ambiguity and the DNA template shows its complement",
+  (anchor(rna, "V anchor"), anchor(coding, "V anchor"), anchor(complement, "V anchor'")),
+  ("V", "V", "B"))
+c("possible primer-derived carryover remains separate from the released RNA",
+  (scene.strands["prior primer products"].segs, scene.strands["prior primer products"].partner),
+  (incoming.strands["primer remnants"].segs, None))
+rt2 = graph.materials[graph.steps["library_reverse_transcription"].outputs[0]].state.strands["second RT cDNA"]
+c("second reverse transcription copies the RNA V as DNA B",
+  anchor(rt2, "Copied V anchor"), "B")
+final = graph.materials[graph.steps["library_pcr"].outputs[0]].state
+c("the displayed final duplex keeps V and its B complement",
+  (anchor(final.strands["expected PCR daughter"], "source V anchor"),
+   anchor(final.strands["expected PCR daughter complement"], "source V anchor'")),
+  ("V", "B"))
 c.report(exit_on_fail=True)
