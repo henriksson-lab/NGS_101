@@ -99,7 +99,7 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     heat = graph.input("inactivation_condition", "65 °C for 10 min", MaterialKind.CONDITION)
     product = graph.product(
         "inactivated_wga", "TruePrime-amplified genomic DNA after phi29 inactivation",
-        MaterialKind.QC, state=amplified.state)
+        MaterialKind.MOLECULAR, state=amplified.state)
     graph.react("inactivate", "Inactivate phi29 at 65 °C for 10 min",
                 StepKind.THERMAL_TREATMENT,
                 ((amplified, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
@@ -148,9 +148,24 @@ def protocol_graph() -> ProtocolGraph:
                 ((alkaline_strands[0],InputRole.TEMPLATE),(alkaline_strands[1],InputRole.TEMPLATE),
                  (neutralizer,InputRole.CONDITION)),(single,),changes_molecule=False,source=wga_source)
     amplified = add_amplification(graph, single, authority=wga_source, duration="3 h")
-    graph.mark_terminal(Terminal(
-        amplified.id, Disposition.QC,
-        "The Figure 4 WGA products were assessed by PicoGreen or gel analysis. Their remaining physical fate is unassigned."))
+    aliquot = graph.product("wga_qc_aliquot", "Analytical allocation of the purified-DNA WGA product",
+                            MaterialKind.QC)
+    retained = graph.product("wga_qc_remainder", "Remaining purified-DNA WGA stock",
+                             MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("allocate_wga_qc", "Allocate amplified DNA for quantification", StepKind.SPLIT,
+                ((amplified, InputRole.TEMPLATE),), (aliquot, retained),
+                changes_molecule=False, source=wga_source)
+    assay = graph.input("wga_picogreen", "Quant-iT PicoGreen dsDNA Assay Kit",
+                        MaterialKind.CONDITION, source=wga_source)
+    result = graph.product("wga_measured", "Measured dsDNA yield for the purified-DNA experiment",
+                           MaterialKind.QC)
+    graph.react("quantify_wga", "Quantify the amplified DNA by PicoGreen", StepKind.GENERIC,
+                ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
+                changes_molecule=False, source=wga_source)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC, "Analytical endpoint for this preparation."))
+    graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
+                                 "Remaining physical fate is unassigned for this experiment."))
+    graph.declare_reviewed_scope(("allocate_wga_qc", assay.id, "quantify_wga"), wga_source)
     supp = authority + " Supplementary Fig. 2 legend"
     ion_input = graph.input(
         "ion_input_dna", "1 ng, 1 pg or 1 fg purified Promega genomic DNA",

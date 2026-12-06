@@ -37,6 +37,21 @@
         "finding": "Supports the repaired blunt 5′ phosphate and 3′ hydroxyl termini for the named kit."
       },
       "pass_2": null
+    },
+    {
+      "id": "pfuultra_600850_premix_roles",
+      "role": "other",
+      "locator": "https://www.agilent.com/cs/library/usermanuals/public/600850.pdf#page=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Agilent PfuUltra II Hotstart PCR Master Mix manual, 600850-12 Rev. C",
+      "pass_1": {
+        "reviewer": "checkpoint_4000_source_reader",
+        "date": "2026-12-06",
+        "locations": "Printed p. 1, Materials Provided and Introduction; associated manuscript library Methods JATS 168",
+        "finding": "Agilent 600850 is a supplied master mixture of polymerase, dNTPs, magnesium and buffer. Both MINT-ChIP rounds use that product, with separate physical allocations."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

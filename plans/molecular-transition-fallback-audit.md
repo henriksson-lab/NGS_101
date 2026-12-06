@@ -2552,3 +2552,11 @@ For graphs already passing structural checks, inspect the rendered
 sequence step and the actual source obligation before considering
 publication. A conditional reference should name the selected precursor,
 the check it supports and the remaining native assignment.
+
+### Checkpoint 4020 source priorities
+
+Prioritize protocols with a known unread document that can settle the
+specific sequence or precursor named by the publication verifier.
+Record which inspected section resolves that issue. For visible-sequence
+failures, inspect the reaction output as well as primer and final-library
+panels to tell a missing source fact from a rendering omission.

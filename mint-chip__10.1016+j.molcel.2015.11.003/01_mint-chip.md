@@ -155,3 +155,7 @@ Published Library construction Methods state that libraries were quantified with
 ### Checkpoint 3880 source follow-up
 
 The defining T7-adapter ligation Methods state that the adapter is annealed and stored in frozen aliquots, then supplied as a measured contribution to the end-repair and ligation reaction. The graph now separates the selected adapter aliquot from the reserve while preserving the printed Table S2 index example and C3 block. The published per-assay index allocation and native sequencing contacts remain open. [Library construction Methods and Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/)
+
+### Checkpoint 4000 source follow-up
+
+Agilent 600850 is a formulated PCR master mix. The polymerase, nucleotides and buffer now enter each of the two MINT-ChIP PCRs as components of its separate allocation. The individual concentrations and native primer contacts remain open. [Agilent 600850 manual](https://www.agilent.com/cs/library/usermanuals/public/600850.pdf#page=1)

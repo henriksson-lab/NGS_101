@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import dA_tailed_scene, repair_and_dA_tail
 import illumina as il
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
@@ -53,10 +54,19 @@ def cleanup(g,key,x,label,*,state=None):
 def assay(g, key, template, label):
     kept = g.product(key + '_0', 'Retained preparation after assay allocation', K.MOLECULAR,
                      state=template.state)
-    aliquot = g.product(key + '_1', label, K.QC)
+    aliquot = g.product(key + '_aliquot', label, K.MOLECULAR, state=template.state)
+    assay_source = 'Published RIMS-seq library preparation, PMC8565308 Methods line 120'
     g.react(key, 'Allocate a separate TapeStation assay aliquot', S.SPLIT,
-            ((template, R.TEMPLATE),), (kept, aliquot))
-    g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Assayed material remains separate from the library.'))
+            ((template, R.TEMPLATE),), (kept, aliquot), source=assay_source,
+            changes_molecule=False)
+    screen = g.input(key + '_assay', 'Agilent TapeStation High Sensitivity DNA1000',
+                     K.CONDITION, source=assay_source)
+    result = g.product(key + '_1', 'Amplified library size profile', K.QC)
+    g.react(key + '_measure', 'Observe the library size distribution on TapeStation',
+            S.GENERIC, ((aliquot, R.ANALYTE), (screen, R.CONDITION)), (result,),
+            source=assay_source, changes_molecule=False)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical size profile.'))
+    g.declare_reviewed_scope((key, screen.id, key + '_measure'), assay_source)
     return kept
 
 def pcr(g,key,x,label,primers):
@@ -77,12 +87,28 @@ def protocol_graph():
            state=Scene.duplex(motif, label='Local Dcm context reported in K-12; genomic coordinate unspecified'),
            primary=True)
  x=op(g,'sonication',x,'Source CovarisS2 in50ul1xTE,nominal200bp insert setting; actual distribution not predicted',S.FRAGMENTATION,'Source mechanical fragmentation conditions')
- x=op(g,'historical_preligation',x,'Source NEBNextUltraII E7645 historical manufacturer preparative steps; exact state/formulation/version before ligation unassembled')
+ end_source = 'NEB E7645 manual v6.1_5/20, Figure 1 and NEBNext End Prep'
+ end_enzyme = g.input('end_prep_enzyme', 'Ultra II End Prep Enzyme Mix', K.CATALYST,
+                      inferred=True, source=end_source)
+ end_buffer = g.input('end_prep_buffer', 'Ultra II End Prep Reaction Buffer', K.CONDITION,
+                      inferred=True, source=end_source)
+ fragment = Construct([Segment('Genomic fragment', 'N' * 12,
+                               placeholder=True, inferred=True)])
+ ends = dA_tailed_scene(repair_and_dA_tail(fragment, inferred=True),
+                        label='INFERRED — end-repaired, dA-tailed duplex')
+ prepared = g.product('historical_preligation_product', 'Prepared genomic DNA ends',
+                      K.MOLECULAR, state=ends, inferred=True, source=end_source)
+ g.react('historical_preligation', 'INFERRED kit reference — repair, phosphorylate and dA-tail DNA',
+         S.END_REPAIR, ((x, R.TEMPLATE), (end_enzyme, R.CATALYST), (end_buffer, R.CONDITION)),
+         (prepared,), source=end_source)
+ g.declare_reviewed_scope(('end_prep_enzyme', 'end_prep_buffer', 'historical_preligation'),
+                          end_source)
+ x = prepared
  adapter=g.input('loop_adapter','Source regular UNMETHYLATED loop-shaped adapter; exact sequence/end geometry and USER substrate positions unassembled',K.ADAPTER)
  enzyme=g.input('ligation_reagents','Historical kit ligation enzyme/reagents, exact identities and conditions not assembled from selected main',K.CATALYST)
  y=g.product('adapter_ligation_product','Source ligated/unligated DNA, free unmethylated-loop adapter and all reaction companions',K.MOLECULAR)
  from adapter_ligation import AdapterLigationGeometry
- g.react('adapter_ligation','Source standard unmethylated-loop adapter ligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('Historical source geometry unassembled; source disclosure not audited'),),'Historical kit version, literal oligos/ends and exact sealed junctions not assembled; no source absence assertion or current kit substitution.'))
+ g.react('adapter_ligation','Source standard unmethylated-loop adapter ligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, unknown('Historical adapter geometry unassembled')),'Historical kit version, literal oligos/ends and exact sealed junctions not assembled; no source absence assertion or current kit substitution.'))
  x=op(g,'user',y,'Source included USER treatment BEFORE alkaline exposure; exact adapter cleavage/end inventory unassembled',S.DIGESTION,'Source kit USER reagent; not a second post-deamination removal of newly formed genomic U')
  x=op(g,'limited_deamination',x,'Selected source add1MNaOHpH13stock to0.1Mfinal,60C3h; limitedm5C→T/C→U and other original/damaged classes retained, no perfect conversion prediction',S.CHEMICAL_CONVERSION,'Source NaOH and heat; no invented enzyme-mediated conversion')
  x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')

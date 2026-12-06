@@ -142,7 +142,28 @@ def protocol_graph():
         if arm=='restrictive':ins.append(nt(arm+'_datp','Sourceadditional2ul10mMdATP'))
         op(arm+'_rt','INFERRED — selected full-length cDNA with '+arm+' nucleotides',
            S.REVERSE_TRANSCRIPTION,ins,state=copied_reference())
-        qc=g.product(arm+'_qc','Source1ulcDNAforanalyticalqPCR',K.MOLECULAR);pc=g.product(arm+'_pcr_input','Source10ulcDNAforproductionPCR',K.MOLECULAR,state=x.state,inferred=True);rem=g.product(arm+'_cdna_remainder','UntransferredRTstock remainder; actualvolumeunassigned',K.MOLECULAR);g.react(arm+'_cdna_split','Source1ulQC/10ulPCRallocations',S.SPLIT,((x,R.TEMPLATE),),(qc,pc,rem));g.mark_terminal(Terminal(qc.id,Disposition.QC,'AnalyticalqPCRnotreturnedtolibrary.'));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock.'));x=pc
+        qc_source = 'Published Nm-Mut-seq Extended Protocol MOESM2, Day 3 §2'
+        aliquot = g.product(arm + '_qc_input', '1 µL cDNA for analytical qPCR',
+                            K.MOLECULAR, state=x.state)
+        pc = g.product(arm+'_pcr_input','Source 10 µL cDNA for production PCR',
+                       K.MOLECULAR,state=x.state,inferred=True)
+        rem = g.product(arm+'_cdna_remainder','Untransferred RT stock remainder',K.MOLECULAR)
+        g.react(arm + '_cdna_split','Separate the QC and production aliquots',S.SPLIT,
+                ((x,R.TEMPLATE),),(aliquot,pc,rem),source=qc_source)
+        g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferred stock.'))
+        forward = g.input(arm + '_qc_forward', 'SR forward primer for qPCR', K.OLIGO,
+                          state=Construct([Segment('SR PCR forward primer',SR_PCR)]),source=qc_source)
+        reverse = g.input(arm + '_qc_reverse', 'Indexed primer for qPCR; specific index unresolved',
+                          K.OLIGO,source=qc_source)
+        mix = g.input(arm + '_qc_master','Roche FastStart SYBR Master Mix',K.CATALYST,source=qc_source)
+        measured = g.product(arm + '_qc','Analytical qPCR products and library quality assessment',K.QC)
+        g.react(arm + '_measure_qpcr','Inspect the library with analytical qPCR and the melt program',
+                S.PCR, ((aliquot,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                        (mix,R.CATALYST)),(measured,),source=qc_source,
+                geometry=PCRGeometry.unavailable(aliquot.state,reason='Native indexed contact and complete assay products remain open.'))
+        g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+        g.declare_reviewed_scope((forward.id,reverse.id,mix.id,arm + '_measure_qpcr'),qc_source)
+        x = pc
         mix=g.input(arm+'_longamp','Source12.5ul2xLongAmpTaqbulkstock',K.MOLECULAR);e=g.product(arm+'_pcr_enzyme','SamebulkLongAmpTaqcatalystcomponent',K.CATALYST);n=g.product(arm+'_pcr_nt','Samebulk molecular nucleotide substrate component',K.MOLECULAR);b=g.product(arm+'_pcr_buffer','Samebulkbuffercomponent',K.CONDITION);g.react(arm+'_pcr_components','Representoneactualbulkaddition,notthreeindependentstocks',S.GENERIC,((mix,R.TEMPLATE),),(e,n,b),changes_molecule=False)
         op(arm+'_pcr','Source.625uleachSR/indexprimer+14.38ulPCRmix; prose15cyclespermissive/21restrictive versus adjacentchart12–15 retained',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),inp(arm+'_sr','Source SR forward primer from Supplementary Table S11',K.OLIGO,R.STRUCTURAL,
             state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'))
@@ -167,6 +188,10 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'ligate5_product')),
         *(workflow_panel(workflow_from_protocol_graph(
             graph, arm + '_pcr_product', stop_steps={'rt_split'}))
+          for arm in ('permissive', 'restrictive')),
+        '<h2>Analytical qPCR</h2>',
+        *(workflow_panel(workflow_from_protocol_graph(
+            graph, arm + '_qc', stop_steps={arm + '_cdna_split'}))
           for arm in ('permissive', 'restrictive')),
         panel(sr_pcr_extension_view().rows(),
               caption='INFERRED — SR forward primer on the copied 5′ adapter of a representative full-length cDNA'),

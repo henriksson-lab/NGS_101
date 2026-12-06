@@ -284,8 +284,47 @@ def protocol_graph():
         x.state,
         reason='The selected A-to-B strand carries the B-side PE-PCR 2 site. '
         'The reciprocal primer needs a complementary copy. Insert conversion and complete products remain unresolved.'), source=LAB_PROTOCOL)
-    x=opaque(g,'finish',amplified,'Unreviewed continuation to acquisition; cleanup/QC/pooling, if any, unassigned')
-    g.sequence(x,SequencingPlan(limitation='PublishedSI establishes actual Illumina paired-end/inline barcodes, not complete run chemistry or cycle count. Native strand identity is inferred computationally; read merging/concatenating with10Ns does not create a physical DNA molecule.'))
+    # The source recipe pools the selected PCR with three independent like reactions.
+    peers = g.input('peer_pcr_products', 'Products of the other three species-pool PCR reactions',
+                    K.MOLECULAR, source=LAB_PROTOCOL)
+    amplified_pool = g.product('replicate_pcr_pool', 'Per-species pool of PCR products', K.MOLECULAR)
+    g.react('pool_replicate_pcr', 'Pool the four per-species PCR products', S.POOL,
+            ((amplified, R.TEMPLATE), (peers, R.TEMPLATE)), (amplified_pool,), source=LAB_PROTOCOL)
+    concentration = g.product('qubit_fraction', 'Post-PCR aliquot for Qubit dsDNA HS', K.MOLECULAR)
+    size_sample = g.product('bioanalyzer_fraction', 'Post-PCR aliquot for Bioanalyzer', K.MOLECULAR)
+    reserve = g.product('species_library', 'Retained species library for the sequencing pool',
+                         K.LIBRARY)
+    g.react('allocate_library_qc', 'Take separate concentration and library size samples', S.SPLIT,
+            ((amplified_pool, R.TEMPLATE),), (reserve, concentration, size_sample),
+            changes_molecule=False, source=LAB_PROTOCOL)
+    outcomes = []
+    for key, sample, method, label in (
+        ('qubit', concentration, 'Qubit dsDNA HS assay', 'Measured species-library concentration'),
+        ('bioanalyzer', size_sample, 'Bioanalyzer High Sensitivity DNA chip', 'Size and dimer assessment'),
+    ):
+        assay = g.input(key + '_assay', method, K.CONDITION, source=LAB_PROTOCOL)
+        result = g.product(key + '_result', label, K.CONDITION)
+        g.react(key + '_measure', 'Measure ' + label.lower(), S.GENERIC,
+                ((sample, R.ANALYTE), (assay, R.CONDITION)), (result,),
+                changes_molecule=False, source=LAB_PROTOCOL)
+        outcomes.append((result, R.CONDITION))
+    other_libraries = g.input('other_libraries', 'Other qualified species libraries', K.LIBRARY,
+                              source=LAB_PROTOCOL)
+    sequencing_pool = g.product('sequencing_pool', 'Final pooled epiGBS libraries', K.LIBRARY)
+    g.react('pool_sequencing_libraries', 'Combine qualified species pools for final sequencing',
+            S.POOL, ((reserve, R.TEMPLATE), (other_libraries, R.TEMPLATE), *outcomes),
+            (sequencing_pool,), source=LAB_PROTOCOL)
+    g.declare_reviewed_scope(
+        (peers.id, 'pool_replicate_pcr', 'allocate_library_qc', 'qubit_assay', 'qubit_measure',
+         'bioanalyzer_assay', 'bioanalyzer_measure', 'other_libraries',
+         'pool_sequencing_libraries', sequencing_pool.id),
+        LAB_PROTOCOL + ', steps 15–20; optional nano-run feedback outside this graph',
+    )
+    g.sequence(sequencing_pool, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published companion specifies paired-end HiSeq 2500 using HiSeq v4 '
+                   'reagents. Exact read cycles and native sequencing primer occupancy remain open. '
+                   'Optional nano-run feedback is outside the selected final-library route.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and adapter generator original','No GBS constructor imported; source SI explicitly attributes adapter design, with child B barcode/methylation/nick repair retained locally. All detailed allocation, formulation, full covalent products, QC and run originals remain unreviewed, not confirmed absent.'))
     return g
 

@@ -145,8 +145,10 @@ def protocol_graph():
         (excised,))
     blunting = graph.input("blunting_enzymes", "T4 PNK and T4 DNA polymerase (added to step 1 mix)",
                            MaterialKind.CATALYST)
-    fill_mix = graph.input("atp_dntps", "0.8 mM ATP and 0.5 mM each dNTP, 37°C 30 min",
-                           MaterialKind.CONDITION)
+    fill_atp = graph.input("fill_atp", "ATP contribution to the step 2 reaction",
+                           MaterialKind.MOLECULAR)
+    fill_dntps = graph.input("fill_dntps", "dNTP mix contribution to the step 2 reaction",
+                             MaterialKind.MOLECULAR)
     blunt = graph.product(
         "blunt_dna", "blunt repaired duplex with restricted fill-in",
         MaterialKind.MOLECULAR,
@@ -154,8 +156,8 @@ def protocol_graph():
             role("restricted fill-in"), role("remaining nicks"))))
     graph.react("blunt_ends", "Step 2: blunt ends and fill remaining short gaps/overhangs", StepKind.END_REPAIR,
                 ((excised, InputRole.TEMPLATE), (blunting, InputRole.CATALYST),
-                 (fill_mix, InputRole.CONDITION)),
-                (blunt,))
+                 (fill_atp, InputRole.STRUCTURAL), (fill_dntps, InputRole.STRUCTURAL)),
+                (blunt,), source=source + ", Duplex-Repair steps 1–3")
     nick_ligase = graph.input("nick_ligase", "HiFi Taq DNA ligase + buffer (added to step 2 mix), 35→65°C over 45 min",
                               MaterialKind.CATALYST)
     sealed = graph.product(
@@ -304,7 +306,7 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
         limitation="HiSeq 2500 rapid run (100 bp paired-end) or HiSeq X (151 bp paired-end) is reported, but custom adapter and sequencing-primer bases are unavailable, so read starts and UMI cycles are not derived."))
     graph.declare_reviewed_scope((
-        "damaged_dna", "lesion_enzymes", "lesion_excision", "blunting_enzymes", "atp_dntps",
+        "damaged_dna", "lesion_enzymes", "lesion_excision", "blunting_enzymes", "fill_atp", "fill_dntps",
         "blunt_ends", "nick_ligase", "seal_nicks", "restricted_tailing_enzyme",
         "datp_only", "restricted_a_tail", "duplex_umi_adapters", "adapter_ligase", "deadenylase", "ligation_peg",
         "adapter_ligation", "pcr_forward", "pcr_reverse", "pcr_polymerase", "amplified_library",

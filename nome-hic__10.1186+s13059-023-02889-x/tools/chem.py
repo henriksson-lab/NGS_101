@@ -384,8 +384,22 @@ def protocol_graph():
                     K.OLIGO,state=scene('first family','[exact primer/index geometry unassigned]'))
     reverse=g.input('index_pcr_primer_r','Truncated TruSeq-compatible primer family, opposite end',
                     K.OLIGO,state=scene('opposite family','[exact primer/index geometry unassigned]'))
-    polymerase=g.input('index_pcr_reagent','KAPA HiFi Uracil+ ReadyMix KK2801',K.CATALYST)
-    magnesium=g.input('index_pcr_magnesium','Additional MgCl2 in the published PCR mix',K.CONDITION)
+    kapa_source = 'Roche KAPA KR0413 v6.19, Product Description and Protocol, pp. 1–4'
+    readymix = g.input('index_pcr_reagent', 'One KAPA HiFi Uracil+ ReadyMix KK2801 stock',
+                       K.MOLECULAR, source=pcr_source)
+    polymerase = g.product('index_pcr_polymerase', 'Uracil-tolerant polymerase in the ReadyMix',
+                           K.CATALYST, inferred=True, source=kapa_source)
+    nucleotides = g.product('index_pcr_nucleotides', 'dATP, dCTP, dGTP and dTTP in the ReadyMix',
+                            K.MOLECULAR, inferred=True, source=kapa_source)
+    buffer = g.product('index_pcr_buffer', 'ReadyMix buffer with magnesium', K.CONDITION,
+                       inferred=True, source=kapa_source)
+    g.react('index_pcr_components', 'Identify the co-present components of the same ReadyMix',
+            S.GENERIC, ((readymix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
+            source=kapa_source, changes_molecule=False)
+    magnesium=g.input('index_pcr_magnesium',
+                      'Study reports 2.5 mM MgCl₂; independent supplement unassigned',
+                      K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope(('index_pcr_components',), kapa_source)
     copied=Scene()
     copied.strand('dna copy',[role('first primer-defined end; sequence and index placement unassigned'),
                              role('contact-derived DNA copy; converted-parent signal encoded as DNA'),
@@ -397,7 +411,8 @@ def protocol_graph():
                         K.LIBRARY,state=copied)
     g.react('index_pcr','Source 10–15-cycle truncated TruSeq-compatible indexing PCR',
             S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                   (polymerase,R.CATALYST),(magnesium,R.CONDITION)),(amplified,),
+                   (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),
+                   (buffer,R.CONDITION),(magnesium,R.CONDITION)),(amplified,),
             geometry=PCRGeometry.unavailable(
                 dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
                                  'stubby and truncated primer sequences and landing footprints remain open.'))

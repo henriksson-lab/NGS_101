@@ -146,18 +146,21 @@ def protocol_graph():
  concentration_assay = g.input('library_quantification', 'Quantify library fragment concentration by CFX Connect qPCR',
                                MaterialKind.CONDITION)
  retained_libraries = []
+ guide = "KAPA Hyper Prep KR0961 v2.15, workflow and §§2–4"
  for key,template,is_carrier in (('input',inp,False),('pulldown',recovered,True)):
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
   repaired=g.product(key+'_repaired','blunt-ended '+key+' DNA',MaterialKind.MOLECULAR,state=dna_state(key+' blunt',is_carrier))
   g.react(key+'_end_repair','Blunt-end source DNA',StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(repaired,))
   core=Construct([Segment(key+' end-repaired genomic body', 'XXXX', placeholder=True,
                           note='Representative paired region; original biotin may remain')],name=key+' body')
-  da=EndPreparedDuplex(core,five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
-  tail_state=dA_tailed_scene(da,label='source3′A;5′status unassigned')
+  da = EndPreparedDuplex(core, five_prime_phosphate=True, three_prime_overhang='A',
+                         overhang_inferred=True)
+  tail_state = dA_tailed_scene(da, label='INFERRED — kit-reference 5′ phosphates and two 3′ dA tails')
   if is_carrier:tail_state.strand('glycogen',[role('independent glycogen carrier; retention through endprep/ligation unassigned')],label='carbohydrate polymer; never a DNA segment')
-  tailed=g.product(key+'_tailed','3′A-tailed '+key+' DNA;5′chemistry unassigned',MaterialKind.MOLECULAR,state=tail_state)
-  g.react(key+'_a_tail','Add source3′A tails',StepKind.TAILING,((repaired,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(tailed,))
-  guide = "KAPA Hyper Prep KR0961 v2.15, workflow and §§2–4"
+  tailed = g.product(key+'_tailed', 'A-tailed '+key+' DNA with kit-reference terminal geometry',
+                     MaterialKind.MOLECULAR, state=tail_state, inferred=True, source=guide)
+  g.react(key+'_a_tail', 'Add source 3′ dA tails to the end-repaired DNA', StepKind.TAILING,
+          ((repaired,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(tailed,),source=guide)
   stock=Scene()
   stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
                                             molecular_feature=SAMPLE_INDEX)])

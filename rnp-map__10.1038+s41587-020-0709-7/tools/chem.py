@@ -19,11 +19,34 @@ SOURCE = ("Weidmann et al., doi:10.1038/s41587-020-0709-7, Methods, "
 
 def protocol_graph():
     graph = ProtocolGraph("RNP-MaP", authority=SOURCE, representation="published_instance")
-    first = graph.input(
-        "buffer_exchanged_cdna", "Buffer-exchanged products of randomly primed MaP RT", MaterialKind.MOLECULAR,
-        state=molecule("First-strand cDNA preparation", (role("randomly primed cDNA in the recovered mixture"),)),
-        primary=True,
-    )
+    exchange_source = ('Weidmann et al. published RNP-MaP Methods, MaP reverse transcription '
+                       'and Second-strand synthesis')
+    rt = graph.input("random_rt_preparation", "Randomly primed MaP RT products from cytoplasmic RNA",
+                     MaterialKind.MOLECULAR, primary=True, source=exchange_source,
+                     state=molecule("First-strand cDNA preparation",
+                                    (role("randomly primed cDNA in the RT reaction"),)))
+    heat = graph.input("map_rt_heat", "70 °C for 10 minutes", MaterialKind.CONDITION,
+                       source=exchange_source)
+    stopped = graph.product("heat_stopped_cdna", "Heat-inactivated MaP RT preparation",
+                            MaterialKind.MOLECULAR, state=rt.state)
+    graph.react("stop_rt", "Heat-inactivate the MaP reverse transcriptase",
+                StepKind.THERMAL_TREATMENT, ((rt,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+                (stopped,), source=exchange_source)
+    column = graph.input("map_rt_exchange_column", "Illustra G-50 MicroSpin column",
+                         MaterialKind.SELECTION, source=exchange_source)
+    te = graph.input("map_rt_te", "TE buffer, 10 mM Tris-HCl pH 8.0 and 1 mM EDTA",
+                     MaterialKind.CONDITION, source=exchange_source)
+    first = graph.product("buffer_exchanged_cdna", "TE-exchanged MaP RT products",
+                          MaterialKind.MOLECULAR, state=rt.state)
+    remainder = graph.product("map_exchange_remainder", "Other column fractions",
+                              MaterialKind.MOLECULAR)
+    graph.react("exchange_map_rt", "Buffer-exchange the reverse-transcription product into TE",
+                StepKind.CLEANUP, ((stopped,InputRole.TEMPLATE),(column,InputRole.SELECTION),
+                                   (te,InputRole.CONDITION)), (first,remainder),
+                source=exchange_source)
+    graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                 "Column components outside the recovered cDNA remain unassigned."))
+    graph.declare_reviewed_scope((rt.id,heat.id,"stop_rt",column.id,te.id,"exchange_map_rt"),exchange_source)
     enzymes = graph.input("second_strand_mix", "NEBNext Second Strand Synthesis Enzyme Mix", MaterialKind.CATALYST)
     buffer = graph.input("second_strand_buffer", "Second Strand Synthesis Reaction Buffer", MaterialKind.CONDITION)
     duplex_state = molecule("Duplex DNA preparation", (role("double-stranded cDNA and shorter products"),))

@@ -70,3 +70,13 @@ ordered adapter strands, loading provider, conditions and PCR contacts
 remain open.
 [FOODIE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11670102/) ·
 [NanoStrand-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11231365/)
+
+## Size-selection column before sequencing allocation
+
+The published bulk Library amplification Methods specify Select-a-Size
+DNA Clean & Concentrator to select above 200 bp.
+[Zymo D4080 manual, Single Size Selection, pp. 3–4](https://files.zymoresearch.com/protocols/_d4080_select-a-size_dna_clean_concentrator.pdf)
+describes column retention, washing and elution. The conditional kit
+view carries the selected bulk library through those operations and
+then allocates the eluate for sequencing. Exact recovery, kit revision
+and source primer contacts remain open.

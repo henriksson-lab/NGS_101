@@ -48,3 +48,13 @@ This is inferred from the kit workflow. Exact historical tail bases,
 lengths, adapters, primer contacts, index reads and the study’s
 trimming interval remain open. No reads were sampled.
 [IDT technical note](https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/technical-report/tail-trimming-for-better-data-technical-note.pdf#page=3)
+
+## Separate xGen library operations before indexing
+
+The [IDT xGen Methyl-Seq DNA Library Prep Kit, Figure 1](https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-methyl-seq-dna-library-prep-kit-protocol.pdf#page=6)
+separates Adaptase tailing plus R2 attachment, complementary strand
+extension, and addition of R1 to the copied strand. The private
+K-12 analytical library graph follows those three stages separately.
+The figure establishes the kit-family order without identifying the
+historical study's oligos, exact contacts or product distributions.
+The input is already converted.

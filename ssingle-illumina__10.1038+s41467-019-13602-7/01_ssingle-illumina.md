@@ -145,3 +145,7 @@ cleanup. The study-specific PCR assembly and acquisition remain open.
 The final Illumina library Methods (PMC6925131, “Library construction”) specify Qubit 3.0 with dsDNA HS before transfer to Novogene. The graph distinguishes the Qubit tube’s assayed DNA and dye from the recorded concentration, with both separate from the retained sequencing stock.
 
 The model depicts the known terminal base of each representative TdT-generated tract next to its eventual cap. The rest of each tail stays symbolic. The actual length, retained subpopulations and full primer landing remain open.
+
+### Checkpoint 4000 source follow-up
+
+The published library Methods distinguish the initial denaturation, two initiation cycles with different annealing temperatures, and the following 30 bulk cycles. The graph supplies their program separately from the Tiangen Taq enzyme and keeps one PCR with both anchored primers. Exact first-cycle template ends and native primer occupancy remain open. [Published Methods, Library construction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)

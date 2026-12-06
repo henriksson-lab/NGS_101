@@ -17,7 +17,10 @@ class B:
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
+        yy = tuple(self.g.product(key + '_' + name, txt,
+                                  K.QC if disp is Disposition.QC else K.MOLECULAR)
+                   for name, txt, disp in branches)
+        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), yy)
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
@@ -27,20 +30,24 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
 
 from pcr import PCRGeometry
-def adapted_precursor():
-    """Regional library precursor based on the vendor's xGen Methyl-Seq workflow."""
+def adapted_precursor(stage='r1'):
+    """Regional library precursor from the IDT workflow, with unknown oligo orders."""
     s = Scene()
     s.strand('parent', [
         Segment('bisulfite-treated original', '[converted DNA; U positions unassigned]', placeholder=True),
         Segment('Adaptase tail', '[variable low-complexity tail]', placeholder=True, inferred=True),
         Segment('3′ stubby R2 adapter', '[R2 adapter]', placeholder=True, inferred=True),
     ], label='INFERRED adapted parent strand')
-    s.strand('copy', [
-        Segment('copied R2 region', '[R2 primer region]', placeholder=True, inferred=True),
-        Segment('copied Adaptase tail', '[tail complement]', placeholder=True, inferred=True),
-        Segment('converted-DNA copy', '[uracil-free DNA copy]', placeholder=True, inferred=True),
-        Segment('3′ stubby R1 adapter', '[R1 adapter]', placeholder=True, inferred=True),
-    ], label='INFERRED complementary library strand')
+    if stage != 'r2':
+        copied = [
+            Segment('copied R2 region', '[R2 primer region]', placeholder=True, inferred=True),
+            Segment('copied Adaptase tail', '[tail complement]', placeholder=True, inferred=True),
+            Segment('converted-DNA copy', '[uracil-free DNA copy]', placeholder=True, inferred=True),
+        ]
+        if stage == 'r1':
+            copied.append(Segment('3′ stubby R1 adapter', '[R1 adapter]',
+                                  placeholder=True, inferred=True))
+        s.strand('copy', copied, label='INFERRED complementary library strand')
     return s
 
 def protocol_graph():
@@ -87,7 +94,33 @@ def protocol_graph():
     b.clean('dna_column_wash', 'INFERRED — wash bound IP DNA on the Monarch column')
     b.clean('dna_cleanup', 'Recover IP DNA in source 20 µl EB (10 mM Tris, pH 8.5)')
     b.split('library_input','Source10ulof20ulIPDNAselectedforlibrary',[('selected','Source10ullibraryinput',None),('rest','SourceuntransferredIPDNAstock',Disposition.UNRESOLVED)])
-    b.op('adaptase','SourcehistoricalxGenMethylSeqAdaptaseenzymaticadapterattachment; NOsecondbisulfiteinferredfromkitname',S.MAGIC,(b.stock('adaptase_preparation','SourceactualhistoricalAdaptaseadapter/reactionmolecularpreparation; fullends/oligos/enzymesunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Adapter-bearing DNA with incomplete and unadapted classes',state=adapted_precursor())
+    xgen_source = 'IDT xGen Methyl-Seq DNA Library Prep Kit, Figure 1 and Perform extension'
+    r2 = b.stock('adaptase_preparation', 'R2 Stubby adapter contribution in the vendor Adaptase reaction',
+                 K.ADAPTER, R.STRUCTURAL, inferred=True, source=xgen_source)
+    b.op('adaptase', 'INFERRED kit reference — tail the original and attach the R2 adapter',
+         S.ADAPTER_ATTACHMENT, (r2,), state=adapted_precursor('r2'))
+    b.op('adaptase_extension', 'INFERRED kit reference — extend the complementary copy',
+         S.EXTENSION, (
+             b.stock('extension_oligo', 'Vendor extension primer; order unresolved',
+                     K.OLIGO, R.STRUCTURAL, inferred=True, source=xgen_source),
+             b.stock('extension_enzyme', 'Vendor extension enzyme', inferred=True,
+                     source=xgen_source),
+         ), state=adapted_precursor('copy'))
+    r1 = b.stock('r1_stubby', 'R1 Stubby adapter contribution', K.ADAPTER, R.STRUCTURAL,
+                 inferred=True, source=xgen_source)
+    b.op('ligate_r1', 'INFERRED kit reference — ligate R1 Stubby to the copied strand',
+         S.LIGATION, (
+             r1, b.stock('r1_ligase', 'Vendor R1 ligation enzyme', inferred=True,
+                          source=xgen_source),
+         ), geometry=AdapterLigationGeometry.unavailable(
+             'The matching kit diagram establishes the acceptor strand. '
+             'Exact covalent end geometry and study oligo orders remain open.', b.x.state),
+         state=adapted_precursor())
+    g.declare_reviewed_scope(
+        ('adaptase', 'adaptase_preparation', 'adaptase_extension', 'extension_oligo',
+         'extension_enzyme', 'ligate_r1', 'r1_stubby', 'r1_ligase'),
+        xgen_source + '; conditional reagent-family reference only',
+    )
     st=g.input('pcr_preparation','SourcehistoricalxGen16cyclepreparedPCRreaction',K.MOLECULAR);cat=g.product('pcr_catalyst','PCRcatalystcomponentofsamehistoricalreaction',K.CATALYST);nt=g.product('pcr_nt','PCRnucleotidesofsamepreparedreaction',K.MOLECULAR);f=g.product('pcr_f','SourcePCRforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_r','SourcePCRreverseprimercomponent, wholeorderingunassembled',K.OLIGO);g.react('pcr_components','RepresentonesourcepreparedPCRstock; no freshspecificenzyme/NTdoseinferred',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,f,r),changes_molecule=False)
     b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'))
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')

@@ -347,6 +347,9 @@ def protocol_graph():
     )
     alloc('qubit_qc','ActualQubitDNAHSaliquot; volumeunassigned',qc=True)
     alloc('fragment_qc','ActualFragmentAnalyzeraliquot; volumeunassigned',qc=True)
+    op('normalize_library', 'Normalize the cleaned library to the desired molarity',
+       kind=S.GENERIC, ports=(inp('normalization_condition', 'Source desired molarity and dilution volume unassigned'),),
+       state=x.state, changes_molecule=False, product='Molar-normalized library stock before pooling')
     alloc('pool_allocation','Actualmolar-normalizedlibrarycontribution; amountunassigned')
     others=g.input('other_finished_libraries','OtheractualQCpassednormalizedlibrarycontributions; exactcount/identities/amountsunassigned',K.MOLECULAR)
     phix=g.input('phix','Actual10percentPhiXspike-inlibrary; wholemoleculesunassembled',K.LIBRARY)

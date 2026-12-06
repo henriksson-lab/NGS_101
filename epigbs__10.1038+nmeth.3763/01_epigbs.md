@@ -111,3 +111,14 @@ and continues through the unresolved converted insert to the A adapter,
 preserving the barcode identities. The derived A arm receives primer A in
 the same view. This molecular example assumes extension reaches the end of
 the selected template. [Published article and supplements](https://doi.org/10.1038/nmeth.3763)
+
+## Per-species amplification pool and final library
+
+The original [Wagemaker epiGBS laboratory protocol, steps 15–20](https://www.researchsquare.com/article/nprot-4485/latest.pdf#page=3)
+describes four PCR reactions per species, pooling the products, Qubit
+and Bioanalyzer checks, and subsequent pooling for paired-end HiSeq 2500
+sequencing. Those products and assay results now replace the opaque
+post-PCR transition. The optional MiSeq nano-run used to guide
+rebalancing is separate from the graph’s final library route.
+The exact run cycles, ordered native sequencing primers and predecessor
+adapter-generation source remain open.

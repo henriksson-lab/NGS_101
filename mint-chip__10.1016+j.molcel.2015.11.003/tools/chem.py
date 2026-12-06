@@ -329,6 +329,18 @@ def protocol_graph():
         )), rt_reference)
         b.x = terminated
         b.clean(name+'_cdna','1× SPRI, retain cDNA above 100 bp',state=b.x.state)
+        pcr_mix_ports = {}
+        for round_number in (1, 2):
+            stem = f'{name}_pcrmix{round_number}'
+            stock = g.input(stem, 'Agilent 600850 PfuUltra II master mix aliquot', K.MOLECULAR)
+            catalyst = g.product(stem + '_catalyst', 'Polymerase from that aliquot', K.CATALYST)
+            nt = g.product(stem + '_nt', 'dNTPs from that aliquot', K.MOLECULAR)
+            buffer = g.product(stem + '_buffer', 'Magnesium-containing buffer from that aliquot', K.CONDITION)
+            g.react(stem + '_components', 'Identify the supplied PCR mix components', S.GENERIC,
+                    ((stock, R.TEMPLATE),), (catalyst, nt, buffer), changes_molecule=False,
+                    source='Agilent PfuUltra II Hotstart PCR Master Mix, catalog 600850, p. 1')
+            g.declare_reviewed_scope((stem + '_components',), 'Agilent 600850 manual p. 1')
+            pcr_mix_ports[round_number] = ((catalyst, R.CATALYST), (nt, R.STRUCTURAL), (buffer, R.CONDITION))
         pcr1_primers = []
         for key, sequence in (('for',TRUSEQ_READ1),('rev',TRUSEQ_READ2)):
             primer = Scene()
@@ -336,7 +348,7 @@ def protocol_graph():
             pcr1_primers.append(b.stock(name+'_pcr1_'+key,'Source 0.2 µM PCR1_'+key,
                                       K.OLIGO,R.STRUCTURAL,state=primer))
         b.op(name+'_pcr1','PCR1, up to 12 cycles (usually six)',
-             S.PCR,(b.stock(name+'_pcrmix1','Source PfuUltra II Fusion HS master mix'),*pcr1_primers),
+             S.PCR,(*pcr_mix_ports[1], *pcr1_primers),
              geometry=PCRGeometry.unavailable(
                  b.x.state,
                  reason='PCR1_for can contact a copied SBS3 arm if retained in the IVT RNA and copied by RT. '
@@ -363,7 +375,7 @@ def protocol_graph():
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
         ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
         b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
-            b.stock(name + '_pcrmix2', 'PfuUltra II Fusion HS master mix aliquot'),
+            *pcr_mix_ports[2],
             b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
                     K.OLIGO, R.STRUCTURAL, state=pcr2_forward),
             b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',

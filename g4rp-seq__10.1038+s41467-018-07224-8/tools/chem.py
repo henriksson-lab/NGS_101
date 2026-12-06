@@ -218,6 +218,16 @@ def protocol_graph():
                                       (rt, R.CATALYST)), (first,), source=first_reference)
     g.declare_reviewed_scope(("truseq_hexamers", "truseq_prime", "truseq_rt", "truseq_first_strand"),
                              first_reference)
+    stop_reference = ('Illumina TruSeq RNA v2 15026495 Rev. F p. 23 and '
+                      'TruSeq Stranded Total RNA 15031048 Rev. E, Synthesize First Strand cDNA')
+    heat = g.input('truseq_rt_heat_stop', 'Reference 70 °C for 15 minutes, then hold at 4 °C',
+                   K.CONDITION, inferred=True, source=stop_reference)
+    stopped = g.product('truseq_first_cdna_stopped', 'Reference heat-treated first-strand preparation',
+                        K.MOLECULAR, state=first.state, inferred=True)
+    g.react('truseq_stop_first_strand', 'INFERRED — heat-treat first-strand cDNA before second-strand synthesis',
+            S.THERMAL_TREATMENT, ((first,R.TEMPLATE),(heat,R.CONDITION)), (stopped,),
+            source=stop_reference)
+    g.declare_reviewed_scope((heat.id,'truseq_stop_first_strand'),stop_reference)
     insert_region = Segment('Unknown cDNA duplex interval', 'X' * 24, placeholder=True,
                             note='Sequence and length vary')
     insert = Construct([insert_region])
@@ -231,7 +241,7 @@ def protocol_graph():
     duplex = g.product('truseq_duplex_cdna', 'Representative second-strand cDNA duplex',
                        K.MOLECULAR, state=duplex_view, inferred=True)
     g.react('prepare_cdna', 'INFERRED — synthesize the complementary cDNA strand',
-            S.EXTENSION, ((first, R.TEMPLATE), (second, R.CATALYST), (kit, R.CONDITION)),
+            S.EXTENSION, ((stopped, R.TEMPLATE), (second, R.CATALYST), (kit, R.CONDITION)),
             (duplex,), source=duplex_reference,
             reason='Both guide routes replace the RNA template with cDNA. Second-strand nucleotide identity '
                    'and whether blunting is integrated or performed later depend on the exact edition.')

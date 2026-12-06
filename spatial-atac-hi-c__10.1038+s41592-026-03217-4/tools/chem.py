@@ -159,7 +159,17 @@ def protocol_graph():
     g.annotate(DetailView("pcr", "INFERRED — terminal primer contacts after the 72 °C hold",
                           reference.statement, state=reference.rows()))
     b.clean('pcr_clean','Source1xAMPure/elute50ulwater')
-    b.op('double_size','Sourceprinted0.55xthen0.15xAMPure double-size-selection',S.MAGIC,(b.stock('size_beads','ActualsourceAMPurestockallocations',K.SELECTION,R.SELECTION),),reason='Positive source double-size-selection; exactintermediatefraction/transfer schedule unassembled, notsilently interpreted as0.70xfinal.')
+    first_beads = g.input('first_size_beads', 'Source 0.55× AMPure bead contribution', K.SELECTION)
+    second_beads = g.input('second_size_beads', 'Source 0.15× AMPure bead contribution', K.SELECTION)
+    kept = g.product('double_size_product', 'Retained double-size-selected DNA library', K.MOLECULAR,
+                     state=b.x.state)
+    excluded = g.product('double_size_excluded', 'Material excluded across both selection fractions', K.WASTE)
+    g.react('double_size', 'Select the final library by the two reported AMPure ratios', S.SELECTION,
+            ((b.x, R.TEMPLATE), (first_beads, R.SELECTION), (second_beads, R.SELECTION)),
+            (kept, excluded), source='Published library Methods, PMC13645645 JATS line 279',
+            reason='The intermediate physical fraction and bead-transfer schedule remain unresolved.')
+    g.discard(excluded, 'Excluded by the two selections; exact boundaries and partition remain open.')
+    b.x = kept
     lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
                    'Read 2': 'After trimming and linker filtering, positions 23–30 and 61–68 supply '
                              'the barcode. Positions 118 onward supply the genomic output.'},

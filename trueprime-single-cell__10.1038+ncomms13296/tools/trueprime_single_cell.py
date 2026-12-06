@@ -158,16 +158,21 @@ def protocol_graph() -> ProtocolGraph:
                 (suspended,), source=preparation)
     medium = graph.input("cell_resuspension_medium", "Culture medium for resuspension",
                          MaterialKind.CONDITION)
-    washed = graph.product("washed_cell_suspension", "Pelleted and PBS-washed cells",
+    pellet = graph.product("cell_pellet", "Cell pellet after resuspension in medium and spinning down",
                            MaterialKind.BIOLOGICAL)
-    wash_waste = graph.product("cell_pellet_waste", "Removed culture medium and wash liquid",
-                               MaterialKind.WASTE)
-    graph.react("wash_detached_cells", "Resuspend in culture medium, pellet and wash with PBS",
-                StepKind.CLEANUP,
-                ((suspended, InputRole.TEMPLATE), (medium, InputRole.CONDITION),
-                 (pbs, InputRole.CONDITION)), (washed, wash_waste),
+    spent_medium = graph.product("removed_cell_medium", "Removed culture medium", MaterialKind.WASTE)
+    graph.react("pellet_detached_cells", "Resuspend in culture medium and pellet the cells",
+                StepKind.CLEANUP, ((suspended, InputRole.TEMPLATE), (medium, InputRole.CONDITION)),
+                (pellet, spent_medium), changes_molecule=False, source=preparation)
+    graph.discard(spent_medium, "The cell pellet is retained for the PBS wash.")
+    washed = graph.product("washed_cell_suspension", "PBS-washed cell suspension",
+                           MaterialKind.BIOLOGICAL)
+    wash_waste = graph.product("cell_pellet_waste", "Removed PBS wash liquid", MaterialKind.WASTE)
+    graph.react("wash_detached_cells", "Wash the recovered cells with PBS", StepKind.CLEANUP,
+                ((pellet, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)), (washed, wash_waste),
                 changes_molecule=False, source=preparation)
-    graph.discard(wash_waste, "Removed while the cell pellet is retained.")
+    graph.discard(wash_waste, "Removed while the cells are retained.")
+    graph.declare_reviewed_scope(("pellet_detached_cells",), preparation)
     diluted = graph.product("diluted_cells", "Counted, diluted cell suspension for dispensing",
                             MaterialKind.BIOLOGICAL)
     graph.react("prepare_cell_dilution", "Serially dilute in PBS, count cells and adjust the suspension",

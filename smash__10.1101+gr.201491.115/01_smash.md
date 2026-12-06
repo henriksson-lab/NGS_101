@@ -61,3 +61,7 @@ in this pass. No reads were sampled.
 ### Checkpoint 3900 source follow-up
 
 The original SRP069815 series distinguishes the eight human SSC HiSeq 2000 SMASH runs from the WGS controls and other runs. All eight SMASH entries are paired and report a mean of 93 deposited bases per spot. The published Methods report paired 101-base acquisition. The graph records the two source statements and leaves the deposition or processing difference unresolved. [Published SMASH Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4889966/) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP069815)
+
+### Checkpoint 4000 source follow-up
+
+The defining workup incubates the second bead mixture, removes the supernatant, and washes the retained beads twice before elution. The graph now carries that selected bead fraction through a separate wash and elution before library PCR. The precursor adapter orders and native junctions remain open. [Published SMASH Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4889966/)

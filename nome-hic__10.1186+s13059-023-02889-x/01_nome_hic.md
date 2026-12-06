@@ -132,3 +132,14 @@ The authors' published peer-review response states that converted DNA was assess
 ### Biotin positions within the filled contact
 
 The published Additional file 1 specifies biotin-dATP during DpnII fill-in. The selected closed-junction display now marks the computed fill-derived adenine separately on each strand. The model still leaves the surrounding contact sequence, exact biotin attachment chemistry and complete library adapter geometry open. [Defining supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/).
+
+## PCR ReadyMix and its magnesium condition
+
+Additional file 1 identifies KK2801 for DNA library amplification and
+reports 2.5 mM MgCl₂. [Roche technical data sheet KR0413, January 2019,
+pp. 1–4](https://rochesequencingstore.com/wp-content/uploads/2017/10/2800_2801_2802_KAPA-HiFi-HotStart-Uracil-With-ReadyMix-Kit.pdf)
+identifies its polymerase, DNA nucleotides and buffer, and lists 2.5 mM
+MgCl₂ at 1×. The graph identifies contributions of one stock and retains
+the published condition without assuming an additional magnesium dose or
+the specific kit lot. Native input primer contacts and other historical
+library components remain open.

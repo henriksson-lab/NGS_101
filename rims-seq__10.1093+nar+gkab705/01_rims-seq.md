@@ -56,3 +56,21 @@ dA. This checks a vendor reference junction. The article places E7337A
 under PCR, and the actual adapter lot and index primer assignment remain
 unresolved.
 [NEB E7335 revision 3.1, pp. 5 and 7–9](https://doczz.net/doc/7811747/manual-nebnext-multiplex-oligos-for-illumina--index-prime...)
+
+## TapeStation observation after library recovery
+
+The [RIMS-seq library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)
+place the High Sensitivity DNA1000 size observation after the final
+purification and before sequencing. The graph tracks the analytical
+aliquot into the measured profile and reserves the remaining physical
+library for loading. The actual profile, assay amount and native
+sequencing primer assignments remain unassigned.
+
+## Declared end-preparation handoff
+
+The defining Methods delegates all pre-USER steps to the named Ultra II
+E7645 kit. [NEB E7645 manual v6.1_5/20, Figure 1 and End Prep](https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)
+assigns end repair, phosphorylation and dA tailing to one preparation.
+The selected duplex keeps opposing dA termini as it enters ligation.
+This conditional reference leaves the original study revision and
+covalent adapter junction unresolved.

@@ -52,7 +52,27 @@ def protocol_graph():
     g=ProtocolGraph('uvCLAP — source His/streptavidin path with jointly amplified libraries',authority=SOURCE,representation='published_instance')
     x=g.input('cells','Source taggedRBP-expressing cells;tag installation/expression upstreamunassembled',K.BIOLOGICAL,primary=True)
     x=op(g,'uv',x,'Main UV-C~254nm printed0.15mJ/cm2; no silent unit conversion to0.15J/cm2')
-    x=op(g,'harvest_lysis',x,'Sourcepellet/snapfreeze/thaw/0.5mlHislysis/mildsonication; exactmixture inventory unassembled')
+    method_source = 'Published uvCLAP procedure, PMC5861125 JATS line 171, HEK293 His path'
+    spin = g.input('harvest_centrifugation', 'Source centrifugation before freezing',
+                   K.CONDITION, source=method_source)
+    pellet = g.product('crosslinked_cell_pellet', 'Pelleted UV-crosslinked HEK293 cells', K.BIOLOGICAL)
+    supernatant = g.product('harvest_supernatant', 'Separated pre-lysis supernatant', K.MOLECULAR)
+    g.react('harvest_cells', 'Pellet the crosslinked cells before storage', S.CLEANUP,
+            ((x,R.TEMPLATE),(spin,R.CONDITION)), (pellet,supernatant), source=method_source)
+    g.mark_terminal(Terminal(supernatant.id,Disposition.UNRESOLVED,'Outside the pelleted cell preparation.'))
+    storage = g.input('pellet_storage_condition','Snap-freeze in liquid nitrogen; hold at −80 °C',
+                      K.CONDITION,source=method_source)
+    stored = g.product('stored_cell_pellet','Pellet after the source storage hold',K.BIOLOGICAL)
+    g.react('store_pellet','Store the crosslinked pellet before extraction',S.GENERIC,
+            ((pellet,R.TEMPLATE),(storage,R.CONDITION)),(stored,),
+            changes_molecule=False,source=method_source)
+    lysis = g.input('his_lysis_buffer','PBS, NaCl, Triton X-100 and Tween-20 His pulldown buffer',
+                   K.CONDITION,source=method_source)
+    lysate = g.product('harvest_lysis_product','Thawed pellet lysate for His capture',K.MOLECULAR)
+    g.react('harvest_lysis','Thaw on ice, lyse in His buffer and mildly sonicate',S.EXTRACTION,
+            ((stored,R.TEMPLATE),(lysis,R.CONDITION)),(lysate,),source=method_source)
+    g.declare_reviewed_scope((spin.id,'harvest_cells',storage.id,'store_pellet',lysis.id,'harvest_lysis'),method_source)
+    x = lysate
     x=separate(g,'his_capture',x,'SourceHisTagDynabeads10min/lysisbufferwash;FLAG1h branch unselected')
     x=separate(g,'imidazole_release',x,'Source250mMimidazoleeluate retained; originalHisbeadmatrix separated')
     x=separate(g,'streptavidin',x,'SourceMyONEC1 secondcapture/highstringencySDS/NaCl/LiDS/LiCl washes;proteinbiotin is not DNAUMI')

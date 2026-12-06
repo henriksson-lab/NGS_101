@@ -109,13 +109,22 @@ def protocol_graph():
 
     fragmented = prep_step("fragment_rna", "Fragment control RNA", rna, StepKind.FRAGMENTATION,
                             (("buffer", "Fragmentation buffer", MaterialKind.CONDITION, InputRole.CONDITION),))
-    recovered = prep_step("recover_rna", "Recover RNA by ethanol precipitation", fragmented, StepKind.CLEANUP,
+    stop_source = SOURCE + "; Supplementary Methods, ICE-seq fragmentation and first-strand preparation"
+    stopped = prep_step("stop_fragmentation", "Add fragmentation stop solution and chill on ice",
+                        fragmented, StepKind.QUENCHING,
+                        (("solution", "Fragmentation stop solution from the published recipe",
+                          MaterialKind.CONDITION, InputRole.CONDITION),), authority=stop_source)
+    recovered = prep_step("recover_rna", "Recover RNA by ethanol precipitation", stopped, StepKind.CLEANUP,
                            (("ethanol", "Ethanol precipitation conditions", MaterialKind.CONDITION, InputRole.CONDITION),))
     first = prep_step("first_strand", "Reverse-transcribe the fragmented RNA", recovered,
                       StepKind.REVERSE_TRANSCRIPTION, (
                           ("primer", "Random primer", MaterialKind.OLIGO, InputRole.STRUCTURAL),
                           ("enzyme", "First-strand reverse transcriptase", MaterialKind.CATALYST, InputRole.CATALYST)))
-    second = prep_step("second_strand", "Synthesize second-strand cDNA", first, StepKind.EXTENSION, (
+    heated = prep_step("finish_first_strand", "Heat the first-strand reaction at 70 °C before second-strand reagents",
+                       first, StepKind.THERMAL_TREATMENT,
+                       (("heat", "70 °C for 15 minutes followed by 4 °C hold",
+                         MaterialKind.CONDITION,InputRole.CONDITION),), authority=stop_source)
+    second = prep_step("second_strand", "Synthesize second-strand cDNA", heated, StepKind.EXTENSION, (
         ("rnase_h", "RNase H", MaterialKind.CATALYST, InputRole.CATALYST),
         ("pol_i", "DNA polymerase I", MaterialKind.CATALYST, InputRole.CATALYST)))
     insert = Segment("Transcript-derived cDNA", "X" * 24, placeholder=True)

@@ -190,9 +190,21 @@ def protocol_graph():
                            'sample-specific cycle count remain unresolved.'),
        state=bulk_pcr_precursor(preamplified=True),
        product='Amplified duplexes and other retained PCR material')
-    clean('size_select','SourceZymoSelectaSizeDNACleanConcentrator retainabove200bp; recovery/carryoverunassigned',
+    size_source = 'Published FOODIE Methods line 294; Zymo D4080 Single Size Selection, pp. 3–4'
+    clean('size_bind', 'INFERRED kit reference — retain the selected >200 bp library on the column',
           state=x.state)
-    selected=g.product('loading_aliquot','Actualselectedloadingfraction; volumeunassigned',K.MOLECULAR);remaining=g.product('library_remainder','Untransferredpurifiedlibrarystock; actualfateunassigned',K.MOLECULAR)
+    clean('size_wash', 'INFERRED kit reference — wash the library retained on the column',
+          state=x.state)
+    clean('size_select', 'INFERRED kit reference — elute the size-selected library',
+          state=x.state)
+    g.declare_reviewed_scope(
+        ('size_bind_conditions', 'size_bind', 'size_wash_conditions', 'size_wash',
+         'size_select_conditions', 'size_select'), size_source,
+    )
+    selected=g.product('loading_aliquot','Actualselectedloadingfraction; volumeunassigned',
+                       K.MOLECULAR,state=x.state)
+    remaining=g.product('library_remainder','Untransferredpurifiedlibrarystock; actualfateunassigned',
+                        K.MOLECULAR,state=x.state)
     g.react('loading_split','Sourcephysicalsequencerloadingallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Sourceuntransferredstocknotautomaticallydiscardedorpooled.'));x=selected
     lib=g.product('library','SelectedfreshbulkFOODIEIlluminalibrary',K.LIBRARY);g.react('load','SourcebulkFOODIEordinary2x150PEreadout',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(

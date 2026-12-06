@@ -289,9 +289,11 @@ def protocol_graph():
     dna=cleanup(g,'c_tail_clean','Clean poly(C)-tailed DNA with two sample volumes of VAHTS beads; use all 15.2 µl eluate in PCR',stopped,stopped.state)
     forward=g.input('p5g10','source P5G10 primer; HN not an assigned UMI',K.OLIGO,state=molecule('P5G10',tuple(primer_parts('P5G10',P5G10))))
     reverse=g.input('p7t12','source P7T12 primer; VN anchoring, no UMI assignment',K.OLIGO,state=molecule('P7T12',tuple(primer_parts('P7T12',P7T12))))
-    taq=g.input('taq_pcr','Tiangen Taq; source initial3min94C,55Ccycle,37Cslow-ramp cycle,then30cycles94/72C',K.CATALYST)
+    taq=g.input('taq_pcr','Source Tiangen Taq DNA polymerase',K.CATALYST)
+    program=g.input('pcr_thermal_program','Initial 94 °C; 55 °C and 37 °C initiation cycles with slow ramp '
+                    'during the second cycle; then 30 bulk cycles',K.CONDITION)
     amplified=g.product('amplified','source libraryPCR products plus unassigned residual molecular classes',K.MOLECULAR,state=EndHistory('library'))
-    g.react('pcr','Source anchored-primer libraryPCR; full product assembly unresolved',S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),(g.input('pcr_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('pcr_buffer','Actual1xPCRbuffer',K.CONDITION),R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
+    g.react('pcr','Source anchored-primer libraryPCR; full product assembly unresolved',S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),(program,R.CONDITION),(g.input('pcr_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('pcr_buffer','Actual1xPCRbuffer',K.CONDITION),R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
         dna.state, reason='The source reports both primers and the cleaned capped polyC-tailed input. '
                           'Figure 1 supports a conditional local G10/polyC reference. The variable tail and genomic junctions leave full primer placement and '
                           'product assembly unresolved.'))

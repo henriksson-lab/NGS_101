@@ -119,3 +119,7 @@ study used the selected index or that every physical product has this
 geometry. Actual study primer occupancy, material recovery and exact
 pool composition remain unresolved.
 [Published RELACS article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
+
+### Checkpoint 4000 source follow-up
+
+Library pooling Methods place desired-molarity normalization after Qubit DNA HS and Fragment Analyzer quality control. The graph now gives that normalization its own material handoff before pooling and PhiX addition. Exact normalization concentration, buffer and aliquot volumes remain open. [Published Methods, Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)

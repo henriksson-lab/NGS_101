@@ -269,13 +269,13 @@ def protocol_graph():
                            "pcr_wash_buffer", "wash_pcr", "pcr_elution_buffer", "purify_pcr"),
                           qiaquick)
  gel_source = "Skene et al. (2010), Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing"
- gel = g.input("gel", "Gel for size selection in the cited Solexa preparation", M.SELECTION,
-               source=gel_source)
- selected = g.product("gel_slice", "Excised gel containing the selected library fraction",
-                      M.MOLECULAR, state=purified.state, source=gel_source)
+ gel = g.input("gel",  "Gel for size selection; cited Skene reference selects fragments above 200 bp including adapters",
+               M.SELECTION, source=gel_source, inferred=True)
+ selected = g.product("gel_slice",  "Excised gel containing the selected library fraction",
+                      M.MOLECULAR, state=purified.state, source=gel_source, inferred=True)
  excluded = g.product("gel_excluded", "Gel outside the excised slice", M.WASTE,
                       source=gel_source)
- g.react("gel_select", "Excise the library fraction after size separation", K.SELECTION,
+ g.react("gel_select",  "INFERRED — excise the library fraction using the cited Skene size reference", K.SELECTION,
          ((purified, I.TEMPLATE), (gel, I.SELECTION)), (selected, excluded),
          changes_molecule=False, source=gel_source)
  g.discard(excluded, "Only the selected slice enters extraction.")
@@ -308,5 +308,5 @@ def protocol_graph():
  g.add_source_item(SourceItem(
      "native_library_geometry", "Study-specific CAP library geometry and run configuration",
      "The cited Skene procedure and vendor oligo table support a conditional product. "
-     "Native adapter stock, occupied PCR sites and physical run settings remain unverified."))
+      "Native gel cutoff, adapter stock, occupied PCR sites and physical run settings remain unverified."))
  return g
