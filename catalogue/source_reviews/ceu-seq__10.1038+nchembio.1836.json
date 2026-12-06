@@ -113,6 +113,20 @@
   "conclusion": "Private partial model of selected probe chemistry and author-deposited cDNA opening. Exact production oligos and complete full-text/source-version review remain open; no missing-information claim.",
   "bounded_checks": [
     {
+      "round": "post-7280",
+      "reviewer": "checkpoint_7280_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human CeU published library and occupied geometry hold",
+      "locations": "Li et al. 2015 publisher-formatted Online Methods author copy, printed DOI, Library construction lines 2065–2114; König et al. cited PMC3000544 iCLIP Methods and Fig. 1A",
+      "findings": "Update the hold to identify the unresolved occupied geometry. The defining library Methods were read independently and do identify local modifications and both PCR orders. A broader source review or promoted graph remains unsupported.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual occupied native PCR, sequencing primer and index geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-7200",
       "reviewer": "checkpoint_7200_source_reader",
       "date": "2026-12-06",

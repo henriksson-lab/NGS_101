@@ -143,8 +143,22 @@ class GelFraction:
         expected={'genomic DNA':'low-density loading boundary','RNA/cDNA hybrids':'high-density interface'}
         if self.population not in expected or self.position!=expected[self.population]:raise ValueError('Only the two source-described retention populations/positions are represented')
     def scene(self):
-        sc=Scene();sc.strand('population',[Segment(self.population,'[variable '+self.population+']',placeholder=True)],label=self.population+' at '+self.position)
-        sc.note('population','Source-declared enrichment/retention; no assertion of perfect separation or quantified diffusion')
+        sc = Scene()
+        top = Segment('Selected paired interval', 'X' * 12, placeholder=True,
+                      note='Schematic span; actual sequence and length are unassigned.')
+        if self.population == 'RNA/cDNA hybrids':
+            sc.strand('population', [top], label='First-strand cDNA at the ' + self.position)
+            sc.anneal('paired strand', [Segment('Complementary RNA interval', 'x' * 12,
+                                              placeholder=True)],
+                      to='population', pair=('Complementary RNA interval', top.name),
+                      label='RNA paired to the representative first-strand cDNA')
+        else:
+            sc.strand('population', [top], label='Genomic DNA at the ' + self.position)
+            partner, = complement_segments([top])
+            sc.anneal('paired strand', [partner], to='population',
+                      pair=(partner.name, top.name), label='Genomic DNA complement')
+        sc.note('population', 'Source-described enrichment. Exact termini, strand occupancy, '
+                'purity and recovery remain unassigned.')
         return sc
 G=GelFraction('genomic DNA','low-density loading boundary')
 C=GelFraction('RNA/cDNA hybrids','high-density interface')

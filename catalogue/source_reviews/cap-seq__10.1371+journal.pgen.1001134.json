@@ -167,6 +167,20 @@
   "conclusion": "The Skene supplement and legacy vendor orders support a conditional amplicon and full Read 1 contact; the native CAP adapter and loaded acquisition chemistry remain open.",
   "bounded_checks": [
     {
+      "round": "post-7280",
+      "reviewer": "checkpoint_7280_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native blood CAP adapter and occupied library publication hold",
+      "locations": "Illingworth et al. published PMC2944787 Methods lines 224–226; Skene et al. 2010 published Supplemental Experimental Procedures pp. 5–6, library preparation and Solexa sequencing",
+      "findings": "The defining sample ligates Solexa adapters before CAP enrichment. The delegated library protocol provides historical recipe scope but does not identify the actual native CAP adapter member or occupied primer contacts. Retain the graph hold.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual target-specific adapter, template contacts and matching acquisition settings."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-7200",
       "reviewer": "checkpoint_7200_source_reader",
       "date": "2026-12-06",

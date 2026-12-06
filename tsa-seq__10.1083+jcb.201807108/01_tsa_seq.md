@@ -80,7 +80,10 @@ Confirmed source biotin originals are not computational spatial barcodes, matche
 The defining library preparation Methods reports a high-sensitivity Bioanalyzer size check and a CFX Connect qPCR concentration measurement before pooling. The graph allocates analytical material separately for both matched libraries and carries their retained stocks to the sequencing pools. The source leaves these libraries’ pool and lane assignments open. The article's qPCR assay does not define the preceding library amplification oligos.
 
 The kit sheet KR0961 v2.15, “Adapter Design and Concentration” and “Library Amplification,” permits multiple adapter suppliers and user-supplied primer mixes. The checked originals still do not identify the study's adapter or ordered primer set. The matched SON condition 1 pulldown is GSM2157131, SRR3538917. The matching ENA run record identifies single-end HiSeq 2000 acquisition for this sample. Trimming and the matched input run remain unverified. No reads were sampled. The specific adapter and primer assignments therefore remain open.
-[Study sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131)
+The published Methods report 8–16 KAPA HiFi cycles. The SON condition 1
+pulldown record reports 8–15 cycles. The workflow retains the Methods
+range for the study and leaves the exact count for the deposited library
+unassigned. [Study sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131)
 [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131) · [ENA run record](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRR3538917&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model)
 
 Both library branches now show the kit guide's compatible 3′ dTMP adapter end next to the study's dA-tailed duplex and carry the recovered ligation preparation into PCR after the guide's physical cleanup. The actual adapter polymers, index placement and sealed junctions remain open. [KAPA Hyper Prep KR0961 v2.15 technical data sheet](https://www.encodeproject.org/documents/1bca5eae-b9ce-4df0-b401-612924dc53a4/@@download/attachment/03_KAPA_Hyper_Prep_Kit_KR0961-TDSv2.15_final_24%20rxn_Reddy_GGR.pdf)

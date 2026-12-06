@@ -11,7 +11,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round06",
         "date": "2026-10-29",
-        "locations": "Results50\u201362,70,78\u201388; Methods110\u2013122",
+        "locations": "Results50–62,70,78–88; Methods110–122",
         "finding": "Published main distinguishes pre/post-digestion, UDG/abasic/gap classes and amplification selection; detailed recipes assigned to Supplemental Methods."
       }
     },
@@ -58,11 +58,11 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Published-first bounded source pass; accepted-manuscript status preserved where applicable.",
-      "locations": "Results50\u201362,70,78\u201388; Methods110\u2013122",
+      "locations": "Results50–62,70,78–88; Methods110–122",
       "findings": "Published main distinguishes pre/post-digestion, UDG/abasic/gap classes and amplification selection; detailed recipes assigned to Supplemental Methods.",
       "deferred": [
         "Identify/read actual published Supplemental Methods and oligo table before assigning library polymers or reaction conditions.",
-        "Source-printed \u201cT4 endonuclease IV\u201d identity and exact uracil/AP/gap end chemistry.",
+        "Source-printed “T4 endonuclease IV” identity and exact uracil/AP/gap end chemistry.",
         "UVDE/photolyase branches, original direct links and independent review."
       ],
       "oligo_scraper": "Whole bundle scraper0hits; this is not evidence of unpublished oligos. Figure ZIP inventory contains figure files only.",
@@ -126,6 +126,18 @@
       ],
       "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
       "verification": "2 focused checks; private build and pairing lint; visible sequence passes; supplemental_methods graph gate open"
+    },
+    {
+      "round": "7280",
+      "reviewer": "audit_7280_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical route publication gate and exact original applicability",
+      "documents": 1,
+      "locations": "Published PMC4158761 Methods Strains and oligonucleotides; Genome Research identifying PDF p. 10 and gr.174052.114.DC1",
+      "findings": "Confirmed the exact published supplement route assigned for the native yeast library details. The publisher HTML and plausible direct attachment path did not expose a resolvable methods body. The exact supplemental methods and ordered oligos remain required. The paper’s overview is insufficient to close that source item.",
+      "deferred": [
+        "The exact supplemental methods and ordered oligos remain required. The paper’s overview is insufficient to close that source item."
+      ]
     }
   ],
   "integration_verification": {

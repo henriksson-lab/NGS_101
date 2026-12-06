@@ -321,7 +321,10 @@ def protocol_graph():
     for prefix in ('input_','minus_','plus_'):
         g.declare_reviewed_scope(tuple(prefix + k for k in LIBRARY_TARGETS), SOURCE)
     g.add_source_item(SourceItem('detailed_source_and_geometry', 'Published MethodsS1, prior IP original and complete RNA/cDNA/PCR/read geometry',
-                                'Actual cited originals/source-version applicability remain unresolved; no confirmed absence claimed.'))
+                                'Methods S1 is the detailed library source, NIHMS915125-supplement-2.pdf. '
+                                'The m1A immunoprecipitation separately follows Li et al. 2016, '
+                                'doi:10.1038/nchembio.2040. The associated manuscript alone '
+                                'does not establish the inherited steps or complete native geometry.'))
     return g
 
 

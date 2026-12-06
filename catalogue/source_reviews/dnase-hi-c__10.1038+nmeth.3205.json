@@ -189,6 +189,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "11 focused checks; private build and pairing lint; visible sequence passes; single assembly authority gate remains"
+    },
+    {
+      "round": "7280",
+      "reviewer": "audit_7280_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical route publication gate and exact original applicability",
+      "documents": 2,
+      "locations": "Published Nature Methods version of record whole-genome library amplification; Supplementary Table 23 sheet sequencing adaptors and primers (publisher-identical MOESM57)",
+      "findings": "The conditional universal-primer panel and example amplicon now derive from the first-copy reference on the same retained bead-bound fork, removing a separately reconstructed precursor. The source’s ordered oligos do not assign sample index member or occupancy on each native contact. Index acquisition and complete native assembly remain open.",
+      "deferred": [
+        "The source’s ordered oligos do not assign sample index member or occupancy on each native contact. Index acquisition and complete native assembly remain open."
+      ]
     }
   ],
   "integration_verification": {

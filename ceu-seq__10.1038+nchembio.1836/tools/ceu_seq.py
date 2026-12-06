@@ -48,10 +48,11 @@ def protocol_graph():
     adapted = prepare_linker_bearing_rna(g)
     add_linearization(g, add_cdna_preparation(g, adapted))
     g.add_source_item(SourceItem(
-        'defining_library_methods', 'Defining CeU-seq Methods and modified iCLIP assembly',
-        'Published Online Methods and GSM1554813 connect production enrichment and library construction. '
-        'The cited iCLIP supplement corroborates the local linker and primer orders. '
-        'Native PCR occupancy and sequencing primer and index geometry remain open.',
+        'defining_library_methods', 'Study-specific occupied PCR and sequencing geometry',
+        'The published Online Methods (Library construction) have been checked for the local '
+        'iCLIP modifications and both PCR primer orders. GSM1554813 supplies the study '
+        'library handoff. The local primer footprints use successive reference strands. '
+        'Native PCR occupancy and occupied sequencing primer and index geometry remain open.',
     ))
     return g
 

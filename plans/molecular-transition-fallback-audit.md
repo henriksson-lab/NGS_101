@@ -4270,3 +4270,13 @@ reports zero or one blocker, then check its source record and rendered
 reaction against the full site requirements. A graph may omit the
 specific dependency that caused the hold. Resolve it from evidence
 or record it explicitly before reconsidering catalogue status.
+
+### Checkpoint 7300 source priorities
+
+Continue the publication-hold review on native analytical libraries
+with a specific unresolved source or rendering check. Trace the
+hold back to the selected study input and identify the original that
+can resolve it. Where another workflow supplies a preparation, verify
+the actual versioned material and chemistry. Keep conditional
+reference sequences outside the native reaction unless their
+applicability is established.

@@ -82,6 +82,20 @@
   "conclusion": "Cappedsource-qualifiedmodelpass,notcompleteindependentreviewormissing-informationacceptance.",
   "bounded_checks": [
     {
+      "round": "post-7280",
+      "reviewer": "checkpoint_7280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human downstream physical library SI gate",
+      "locations": "Hu et al. published PMC5068337 main text Fig. 1 and Materials and Methods; exact PNAS and PMC pnas.1614430113.sapp.pdf routes checked",
+      "findings": "The defining main text sends the reader to the supplement. Both exact SI Appendix endpoints failed to provide inspectable material. The separate XR-seq route offers no source substitution.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Original SI Materials and Methods, adapter and downstream producer details."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6680",
       "reviewer": "checkpoint_6680_source_reader",
       "date": "2026-12-06",

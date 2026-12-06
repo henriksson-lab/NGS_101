@@ -5,7 +5,8 @@ from protocol_model import role
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 import seqprimers as sp
 TITLE='TSA-seq — distance mapping from a nuclear compartment'
 NOTES='01_tsa_seq.html'
@@ -242,6 +243,13 @@ def protocol_graph():
  g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
                                     read_lengths={'Read 1': REPORTED_READ_NT},
                                     limitation=SEQUENCING_UNAVAILABLE))
+ g.annotate(SourceDiscrepancy(
+     'pulldown_pcr', 'Reported KAPA HiFi amplification ranges',
+     (SourceClaim('Published JCB Methods, library preparation', '8–16 cycles'),
+      SourceClaim('GEO GSM2157131, SON condition 1 pulldown, Extraction protocol', '8–15 cycles')),
+     'The graph retains the published Methods range for the study workflow.',
+     'GSM2157131 describes a specific deposited library and reports a narrower preparation range.',
+     'The exact cycle count for the selected preparation remains unassigned.'))
  qc_scope = (
      'library_bioanalyzer', 'library_quantification', 'library_pool', 'pooled_library',
      'input_qa_allocate', 'input_size_assay', 'input_concentration_assay',

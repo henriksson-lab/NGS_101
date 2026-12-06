@@ -309,13 +309,28 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
-      "locations": "Defining Chen et al. PMC6219710, Library preparation, JATS line 260; KAPA Hyper Prep KR0961 v2.15, workflow end repair and A-tailing, extracted lines 137\u2013152.",
-      "findings": "Derive paired blunt geometry for the actual source input and pulldown paths, then carry each same duplex interval into the existing opposing dA tails. Glycogen remains an independent carrier species. Intermediate 5\u2032 groups are unassigned.",
+      "locations": "Defining Chen et al. PMC6219710, Library preparation, JATS line 260; KAPA Hyper Prep KR0961 v2.15, workflow end repair and A-tailing, extracted lines 137–152.",
+      "findings": "Derive paired blunt geometry for the actual source input and pulldown paths, then carry each same duplex interval into the existing opposing dA tails. Glycogen remains an independent carrier species. Intermediate 5′ groups are unassigned.",
       "deferred": [
         "Exact native adapter strand configuration and ligation/PCR junctions."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "round": "7280",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Reconcile graph publication diagnostics with visible molecular evidence for the selected native library.",
+      "locations": "Published JCB Methods, library preparation (PMC6219710 line 260); GEO GSM2157131 Extraction protocol; prior scoped KR0961 v2.15 kit comparison.",
+      "findings": "The paper gives 8–16 HiFi cycles and the selected sample record gives 8–15. Both report the native library route but neither supplies the ordered adapter or PCR oligo. The current drawing therefore lacks qualifying known bases in a visible molecular reaction.",
+      "deferred": [
+        "A contemporary ordering record or original source linking specific primers/adapters to the selected library.",
+        "Exact amplification count and capture-variant assignment."
+      ],
+      "verification": "Graph returns no publication diagnostic. The rebuilt private page fails the visible reaction sequence gate. Scoped source-review schema, build, and suite checked. Publication hold retained.",
+      "oligo_scraper": "Scanned the defining source bundle. No public sequencing reads sampled."
     }
   ],
   "checkpoint_6980_library_evidence": {

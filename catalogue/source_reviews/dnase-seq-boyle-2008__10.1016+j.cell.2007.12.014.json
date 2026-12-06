@@ -163,6 +163,18 @@
       ],
       "verification": "all 9 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7280",
+      "reviewer": "audit_7280_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical route publication gate and exact original applicability",
+      "documents": 2,
+      "locations": "Cell DOI-matched version of record Experimental Procedures p. 320; NIHMS106456 Supplemental Data identity at PMC2669738",
+      "findings": "Verified original publisher PII S0092867407016133 and the named NIHMS106456 supplement attachment at PMC. The associated library precursor remains DNA prepared for Solexa. PMC and the DOI-linked publisher download routes did not yield an inspectable supplement body. Native MmeI end geometry and full delegated workup remain required.",
+      "deferred": [
+        "PMC and the DOI-linked publisher download routes did not yield an inspectable supplement body. Native MmeI end geometry and full delegated workup remain required."
+      ]
     }
   ],
   "checkpoint_3420": {

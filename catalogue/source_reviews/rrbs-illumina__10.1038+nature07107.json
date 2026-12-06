@@ -118,6 +118,20 @@
       "inspection_scope": "Meissner et al. final Online Methods pp. 6–7; PfuTurbo Cx manual Materials Provided and PCR Protocol",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "qiagen_epitect_whole_bisulfitome_2008_distinct_kit",
+      "role": "vendor",
+      "locator": "https://www.qiagen.com/en-US/resources/download/KitHandbook/en-epitect-whole-bisulfitome-handbook",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Document covers a distinct product, starts with previously converted DNA and does not provide the Bisulphite Kit conversion referenced by the study.",
+      "pass_1": {
+        "reviewer": "audit_7280_publication",
+        "date": "2026-12-06",
+        "locations": "April 2008 dated pp. 10–14, including Appendix A",
+        "finding": "Pre-converted starting DNA and whole-bisulfitome amplification are distinct from the delegated EpiTect Bisulphite Kit conversion."
+      }
     }
   ],
   "linked_information": {
@@ -233,6 +247,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "7280",
+      "reviewer": "audit_7280_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical route publication gate and exact original applicability",
+      "documents": 2,
+      "locations": "Meissner et al. Nature 454 final Methods Summary p. 5; QIAGEN EpiTect Whole Bisulfitome Handbook 04/2008 pp. 10–14",
+      "findings": "Distinguished a newly inspected same-era vendor handbook for whole-bisulfitome amplification from the study’s named Bisulphite Kit conversion. No additional procedure imported. This comparator begins with already converted DNA. Exact relevant historical conversion and library stock revisions, and native sequencing-primer geometry remain open.",
+      "deferred": [
+        "This comparator begins with already converted DNA. Exact relevant historical conversion and library stock revisions, and native sequencing-primer geometry remain open."
+      ]
     }
   ],
   "checkpoint_5960_publication_check": {

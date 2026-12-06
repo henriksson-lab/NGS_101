@@ -494,13 +494,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Nature-associated PMC4376666 Methods lines 169\u2013174, recovered cDNA and amplification; final Nature Methods page access attempt.",
+      "locations": "Nature-associated PMC4376666 Methods lines 169–174, recovered cDNA and amplification; final Nature Methods page access attempt.",
       "findings": "The associated manuscript gives the native-library cDNA withdrawal from resuspended stock and the two named primers in one stock mixture. Those are already separate in the graph from the remainder and final-library readout. The final publisher Methods route did not give an independently inspectable final-version comparison.",
       "deferred": [
         "Version-of-record applicability to the exact downstream native library route, occupied primer contacts and executed read allocation."
       ],
       "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
       "verification": "13 focused checks; private build and pairing lint; visible sequence passes; unreviewed_final_vor graph gate open"
+    },
+    {
+      "round": "7280",
+      "reviewer": "audit_7280_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical route publication gate and exact original applicability",
+      "documents": 2,
+      "locations": "Publisher nature14280 article landing and Supplementary Information listing; PMC4376666 associated Methods lines 204–206",
+      "findings": "Verified DOI/version and the role of the publisher supplement listing. The associated native RNA library Methods distinguish the hiCLIP MiSeq acquisition from HiSeq comparator libraries. Publisher PDF redirects to the article landing without the detailed final method sections. Existing final-version and selected acquisition applicability hold remains.",
+      "deferred": [
+        "Publisher PDF redirects to the article landing without the detailed final method sections. Existing final-version and selected acquisition applicability hold remains."
+      ]
     }
   ],
   "integration_verification": {

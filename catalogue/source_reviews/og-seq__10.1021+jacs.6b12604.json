@@ -74,6 +74,20 @@
   "conclusion": "The publisher supplement is now read and represented. This preview passes the visible-sequence gate and has a source-bounded sequencing endpoint, but exact study-specific kit and adapter/read provenance remain open.",
   "bounded_checks": [
     {
+      "round": "post-7280",
+      "reviewer": "checkpoint_7280_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native mouse genomic analytical library Swift selection hold",
+      "locations": "Ding et al. ACS published Supporting Information 10.1021/jacs.6b12604.s001 pp. S2–S3 rows 123–135; Swift 1S Plus Illumina manual DL-IL1SP-12/48 pp. 5–11",
+      "findings": "The defining source delegates the library to the core facility and gives only the kit family and paired recipe. Vendor format alternatives cannot identify the actually selected module or assigned index.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual core facility indexing choice, occupied adapter and PCR/read contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6160",
       "reviewer": "checkpoint_6160_source_reader",
       "date": "2026-12-06",

@@ -354,12 +354,13 @@ def graph_for_control(control):
         limitation=acquisition_source + 'The published data processing assigns the UMI to '
                    'the first six Read 2 bases after adapter trimming. Exact cycles, index '
                    'acquisitions, historical primer orders and binding sites remain unresolved.'))
-    g.add_source_item(SourceItem('final_route', 'Final publication and study run verification',
-                                 'GEO GSM6463599 and SRA SRX17085463 corroborate the selected '
-                                 'HeLa FTO-minus replicate, its library construction and the '
-                                 'paired NovaSeq 6000 layout. Final article library Methods, '
-                                 'exact cycle and index acquisition, and occupied primer sites '
-                                 'still require review.'))
+    g.add_source_item(SourceItem(
+        'final_route', 'Production-library version and study-specific acquisition',
+        'The accepted manuscript gives the selected library-making procedure, and GEO GSM6463599 '
+        'and SRA SRX17085463 corroborate the HeLa FTO-minus replicate and paired NovaSeq 6000 '
+        'layout. The publisher version-of-record landing page was verified. Its equivalent '
+        'full library Methods, exact cycle and index acquisition, and occupied primer sites '
+        'remain open.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'cdna_ligation_incubation', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',

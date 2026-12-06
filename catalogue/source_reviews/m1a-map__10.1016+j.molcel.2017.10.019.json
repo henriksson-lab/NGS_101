@@ -42,8 +42,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Li2016a prior m1A-IP original, explicitly cited by Methods178; exact component/version applicability pending",
-      "scope": "IP recipe and specificity not imported without reading."
+      "locator": "https://www.nature.com/articles/nchembio.2040",
+      "scope": "Li et al. 2016a DOI 10.1038/nchembio.2040, explicitly cited in Methods line 178 for m1A immunoprecipitation. Publisher identity confirmed; inspectable Online Methods and exact inherited stocks remain unresolved."
     },
     {
       "locator": "VanNostrand2016 eCLIP original, directly cited by Methods180",
@@ -64,6 +64,20 @@
     "Directly cited prior originals and independent full source/linked-material reading."
   ],
   "bounded_checks": [
+    {
+      "round": "post-7280",
+      "reviewer": "checkpoint_7280_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native mammalian terminal library and linked IP original",
+      "locations": "Li et al. accepted PMC5722686 STAR Methods lines 176–180 and Methods S1 listing lines 324–332; PMC linked NIHMS915125-supplement-2.pdf; prior Li 2016a publisher identity 10.1038/nchembio.2040",
+      "findings": "Record the precise two procedural targets in the graph and checklist. The detailed Methods S1 download and prior IP full Online Methods remain inaccessible on tested routes.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete methods supplement, cited IP Online Methods, native PCR and sequencing geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
     {
       "round": "post-6820",
       "reviewer": "checkpoint_6820_source_reader",

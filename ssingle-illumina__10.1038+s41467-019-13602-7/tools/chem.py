@@ -293,17 +293,49 @@ def protocol_graph():
     forward=g.input('p5g10','source P5G10 primer; HN not an assigned UMI',K.OLIGO,state=molecule('P5G10',tuple(primer_parts('P5G10',P5G10))))
     reverse=g.input('p7t12','source P7T12 primer; VN anchoring, no UMI assignment',K.OLIGO,state=molecule('P7T12',tuple(primer_parts('P7T12',P7T12))))
     taq=g.input('taq_pcr','Source Tiangen Taq DNA polymerase',K.CATALYST)
-    program=g.input('pcr_thermal_program','Initial 94 °C; 55 °C and 37 °C initiation cycles with slow ramp '
-                    'during the second cycle; then 30 bulk cycles',K.CONDITION)
-    amplified=g.product('amplified','source libraryPCR products plus unassigned residual molecular classes',K.MOLECULAR,state=EndHistory('library'))
-    g.react('pcr','Source anchored-primer libraryPCR; full product assembly unresolved',S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),(program,R.CONDITION),(g.input('pcr_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('pcr_buffer','Actual1xPCRbuffer',K.CONDITION),R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
-        dna.state, reason='The source reports both primers and the cleaned capped polyC-tailed input. '
-                          'Figure 1 supports a conditional local G10/polyC reference. The variable tail and genomic junctions leave full primer placement and '
-                          'product assembly unresolved.'))
+    pcr_source = 'Published PMC6925131, Library construction, Methods line 223'
+    nts = g.input('pcr_nts', 'Deoxynucleotides in the assembled PCR', K.MOLECULAR)
+    buffer = g.input('pcr_buffer', 'Buffer in the assembled PCR', K.CONDITION)
+    supplies = ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),
+                (nts,R.STRUCTURAL),(buffer,R.CONDITION))
+    first_program = g.input('first_copy_program', 'Initial denaturation and first source copying cycle',
+                            K.CONDITION, source=pcr_source)
+    first_view = Scene()
+    first_view.strand('parent class', [role('C-tailed parent templates and retained reaction material')])
+    first_view.strand('candidate first copy', [
+        role('P5G10-initiated daughter; completion and exact junctions unresolved', inferred=True),
+    ], label='INFERRED — initial copy class')
+    first = g.product('first_pcr_copy_mix', 'PCR mixture after the first initiation cycle',
+                      K.MOLECULAR, state=first_view)
+    g.react('first_pcr_copy', 'Run the first initiation cycle on the cleaned C-tailed stock',
+            S.EXTENSION, ((dna,R.TEMPLATE), *supplies, (first_program,R.CONDITION)), (first,),
+            source=pcr_source)
+    second_program = g.input('second_copy_program', 'Second source initiation cycle with slow ramp',
+                             K.CONDITION, source=pcr_source)
+    second_view = Scene()
+    second_view.strand('template and copies', [
+        role('Retained templates and copies with variable junctions', inferred=True),
+    ], label='INFERRED — mixture after the second initiation cycle')
+    second = g.product('second_pcr_copy_mix', 'Same PCR preparation after the second initiation cycle',
+                       K.MOLECULAR, state=second_view)
+    g.react('second_pcr_copy', 'Run the second initiation cycle in the same PCR preparation',
+            S.EXTENSION, ((first,R.TEMPLATE), *supplies, (second_program,R.CONDITION)), (second,),
+            source=pcr_source)
+    program=g.input('pcr_thermal_program','Thirty bulk amplification cycles',K.CONDITION)
+    amplified=g.product('amplified','Source library PCR products plus unassigned residual classes',
+                        K.MOLECULAR,state=EndHistory('library'))
+    g.react('pcr','Continue bulk amplification after both initiation cycles', S.PCR,
+            ((second,R.TEMPLATE), *supplies, (program,R.CONDITION)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                second.state, reason='The stock follows both reported initiation cycles. Figure 1 '
+                                     'supports local tail contacts, but native occupancy and complete '
+                                     'product assembly remain unresolved.'), source=pcr_source)
+    g.declare_reviewed_scope(('first_copy_program','first_pcr_copy','second_copy_program',
+                              'second_pcr_copy'), pcr_source)
     g.annotate(DetailView(dna.id, 'INFERRED — local P5G10 contact on the recovered template',
                           'Figure 1 places the guanines within the variable polyC tail. The full '
                           'tail, 3′ cap and HN register are unresolved.', p5g10_contact()))
-    g.annotate(DetailView('pcr', 'INFERRED — conditional P7T12 contact after the first copy',
+    g.annotate(DetailView('second_pcr_copy', 'INFERRED — conditional P7T12 contact after the first copy',
                           'The dT12 tract pairs to a copied interval from the primer’s deoxy-T block. '
                           'The VN register and whole-library geometry remain open.', p7t12_contact()))
     library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)

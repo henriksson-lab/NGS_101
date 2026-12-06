@@ -109,19 +109,6 @@ def adapted_contact_scene(adapter, tailed=None):
     return scene
 
 
-def library_copying_reference(adapter, forward, reverse):
-    """Derive one compatible PCR copying path on the representative ligated fork."""
-    incoming = Construct(list(adapted_contact_scene(adapter).strands["top"].segs),
-                         name="Representative ligated fork strand")
-    first = PrimerExtension(
-        incoming, reverse, 21,
-        "Example A1 anneals to 21 terminal bases of Adaptor-Lo. The 5′ index does not pair here.")
-    second = PrimerExtension(
-        first.product("Representative A1 copy"), forward, len(ADAPTOR_HI),
-        "The universal primer pairs with the copied Adaptor-Hi sequence.")
-    return first, second
-
-
 def bridge(blocker=False):
     core=revcomp(BLOCK_BOTTOM)
     top=BLOCK_TOP if blocker else BIO_TOP
@@ -410,7 +397,6 @@ def protocol_graph():
     reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
     kapa = g.input('kapa', 'KAPA HiFi HotStart DNA polymerase',
                    K.CATALYST, source=SOURCE + " Whole-genome library amplification.")
-    copies = library_copying_reference(adapter.state, forward.state, reverse.state)
     retained = Construct(selected.state.strands['top'].segs,
                          name='Selected retained on-bead fork strand')
     first = PrimerExtension(
@@ -421,9 +407,13 @@ def protocol_graph():
     )
     g.annotate(DetailView(selected.id, "INFERRED — first contact on the retained fork",
                           first.statement, state=first.rows()))
+    second = PrimerExtension(
+        first.product("Representative A1 copy from the retained fork"), forward.state, len(ADAPTOR_HI),
+        "The universal primer pairs with the copied Adaptor-Hi sequence.",
+    )
     g.annotate(DetailView(selected.id, "INFERRED — universal primer on the copied fork",
-                          copies[1].statement, state=copies[1].rows()))
-    example = copies[-1].product('Selected copied contact with the example A1 index')
+                          second.statement, state=second.rows()))
+    example = second.product("Selected copied contact with the example A1 index")
     daughter = Scene.duplex(list(example), label='INFERRED — example A1 library duplex')
     daughter.note('top', 'Both arms come from the checked successive primer copies. '
                   'A1 is an example, and the study index and insert sequence are unassigned.')

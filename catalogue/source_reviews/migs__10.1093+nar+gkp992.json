@@ -149,13 +149,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining MiGS PMC2811030 library prep JATS line 48; named Illumina legacy ChIP kit guide 11257047 Rev. A, pp. 11\u201313 and previously scoped legacy oligo orders.",
+      "locations": "Defining MiGS PMC2811030 library prep JATS line 48; named Illumina legacy ChIP kit guide 11257047 Rev. A, pp. 11–13 and previously scoped legacy oligo orders.",
       "findings": "Check primer 2.1 using the actual retained regional donor-side strand carried through gel workup. Keep a separate conditional complete daughter for primer 1.1 and the sequencing contact.",
       "deferred": [
         "Opposite source ligated end and actual full PCR precursor occupancy."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "18 focused checks, private build and contact verification"
+    },
+    {
+      "round": "7280",
+      "reviewer": "audit_7280_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical route publication gate and exact original applicability",
+      "documents": 2,
+      "locations": "Published NAR PMC2811030 Library preparation and sequencing lines 46–48; Illumina 11257047 Rev A kit contents and library enrichment pp. 5 and 12–13",
+      "findings": "Verified the named preparation guide and distinguished the source native MBD-isolated stock from the manufacturer procedure and its sample-size recommendation. Publisher Methods do not identify the complete occupied library geometry or loaded primer. The date-compatible kit guide supports the conditional steps, with historical lot and exact study assignment open.",
+      "deferred": [
+        "Publisher Methods do not identify the complete occupied library geometry or loaded primer. The date-compatible kit guide supports the conditional steps, with historical lot and exact study assignment open."
+      ]
     }
   ],
   "conditional_legacy_full_copy_review": {

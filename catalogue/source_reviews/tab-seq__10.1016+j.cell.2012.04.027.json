@@ -226,13 +226,28 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
-      "locations": "Defining Yu et al. PMC3589129 Experimental Procedures; study authors\u2019 US9611510B2, H1 Library Generation, Google Patents lines 3136\u20133142.",
+      "locations": "Defining Yu et al. PMC3589129 Experimental Procedures; study authors’ US9611510B2, H1 Library Generation, Google Patents lines 3136–3142.",
       "findings": "The H1 library reference now renders the end-repaired and dA-tailed genomic and independent control duplex classes separately, retaining the conversion-state bases and leaving unassigned flanks as paired placeholders. The next modeled ligation consumes that A-tailed state.",
       "deferred": [
-        "Exact source methylated adapters, 5\u2032 modifications and PCR contacts remain open."
+        "Exact source methylated adapters, 5′ modifications and PCR contacts remain open."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check, private build and end-geometry inspection"
+    },
+    {
+      "round": "7280",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Reconcile graph publication diagnostics with visible molecular evidence for the selected native library.",
+      "locations": "Published Experimental Procedures, PMC3589129 lines 144–152; original Cell Figure 1; companion Step 25B and its cited vendor revision, scoped in the prior source review.",
+      "findings": "Figure 1 model-DNA sequences are validation controls. They do not establish sequence in a visible H1 library reaction. The public Illumina listing supplies only Rev B; the two original Cell supplemental PDFs and the cited Rev A remain inaccessible in this pass.",
+      "deferred": [
+        "Exact H1 adapter or PCR primer sequence and the actual reaction displaying it.",
+        "Original Cell supplementary procedures and exact 15021861 Rev A."
+      ],
+      "verification": "Graph returns no publication diagnostic. The rebuilt private page fails the visible reaction sequence gate. Scoped source-review schema, build, and suite checked. Publication hold retained.",
+      "oligo_scraper": "Scanned the defining source bundle. No public sequencing reads sampled."
     }
   ],
   "checkpoint_5580_scope": "Corrected a false linked-source requirement. Historical guide and defining Cell supplements remain unresolved."

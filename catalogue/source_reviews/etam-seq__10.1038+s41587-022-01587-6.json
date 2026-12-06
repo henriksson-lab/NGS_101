@@ -196,6 +196,20 @@
   "conclusion": "Private partial model extends through DNA adapter ligation. Transcriptome-wide PCR and read completion and version-of-record review remain open; the protocol is disabled.",
   "bounded_checks": [
     {
+      "round": "post-7280",
+      "reviewer": "checkpoint_7280_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native production cDNA library version and acquisition hold",
+      "locations": "Xiao et al. accepted PMC10625715 downstream library preparation lines 211–225; publisher Nature Biotechnology version-of-record landing page dated 2 Jan 2023 https://www.nature.com/articles/s41587-022-01587-6",
+      "findings": "Recorded publisher VOR identity separately from accepted manuscript procedural evidence. Final Methods did not render on the publisher route checked. Restrict changes to downstream analytical library evidence.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "VOR library procedure equivalence, historical finishing primers, physical acquisition cycles and indexes."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-04",
       "reviewer": "rna_round04_reader",
       "date": "2026-10-28",
