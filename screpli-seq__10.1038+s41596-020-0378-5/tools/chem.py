@@ -193,8 +193,8 @@ def protocol_graph():
                       (enzyme,I.CATALYST)), (wga,),
               geometry=PCRGeometry.unavailable(
                   pre.state, symmetric_species=True,
-                  reason="The named kit uses one universal primer for both ends of pre-amplified DNA. "
-                         "The exact primer bases and first-cycle sites remain unassigned."),
+                  reason="The SeqPlex pre-amplified material carries the kit-defined universal end regions. "
+                         "One universal primer species is used here. The exact ordered primer, occupied sites and native first-copy geometry remain open."),
               source=SEQPLEX_SOURCE + "; " + AUTHORITY)
         x=cleanup("wga_cleanup",wga,"1.7×AMPure XP;Steps26–32","wga")
         x=aliquot("digestion_input",x,"500–800ng (Step34)","wga")

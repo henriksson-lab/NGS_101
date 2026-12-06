@@ -1070,6 +1070,17 @@ check("checked named strands preserve unresolved whole PCR",
       [Status.ESTABLISHED, Status.ESTABLISHED, Status.UNRESOLVED])
 check("local PCR binding view retains both actual input strands",
       strand_binding.rows()[:len(strands.rows())], strands.rows())
+one_primer_geometry = replace(strand_binding, contacts=strand_binding.contacts[:1],
+                              symmetric_species=True)
+one_primer_product = strand_graph.product("single_primer_library", "library", MaterialKind.LIBRARY)
+check.raises("single-species local PCR rejects a second structural oligo",
+             lambda: strand_graph.react("single_primer", "Amplify", StepKind.PCR,
+                                        strand_ports, (one_primer_product,), geometry=one_primer_geometry))
+strand_graph.react("single_primer", "Amplify", StepKind.PCR, strand_ports[:2],
+                   (one_primer_product,), geometry=one_primer_geometry)
+check("one primer species supports one checked contact without resolving the opposite site",
+      [c.status for c in check_chemistry(strand_graph) if c.target == "single_primer"][:2],
+      [Status.ESTABLISHED, Status.UNRESOLVED])
 from circular import circularize_ssdna
 from pcr import CircularPrimerBinding
 

@@ -123,7 +123,7 @@ def primer_landings(lib: Construct | None = None):
 # role labels bound geometry rather than supplying a canonical kit shell.
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tail_only, dA_tailed_scene
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition)
 
 
@@ -182,18 +182,6 @@ def native_state(stage):
     return sc
 
 
-def first_suppression_copy(template: Scene) -> PrimerExtension:
-    second_strand = Construct(template.strands["second"].segs,
-                              name="Tagging-primer-extended DNA")
-    primer = Construct([seg("5′ G", SUPPRESSION_PRIMER[0]),
-                        seg("M annealing region", SUPPRESSION_PRIMER[1:])],
-                       name="5′-amine suppression primer")
-    return PrimerExtension(
-        second_strand, primer, len(M),
-        "The M region pairs to the second strand; the primer's 5′ G lies outside this first site.",
-    )
-
-
 def protocol_graph():
     source="https://doi.org/10.1186/gb-2013-14-4-r31; published WTA Methods/Table1/LIMprep; RNA-seq branch, not Quartz-Chip IVT"
     g=ProtocolGraph("Quartz-Seq native LIMprep",authority=source)
@@ -226,15 +214,31 @@ def protocol_graph():
              (datp, R.STRUCTURAL), (buffer, R.CONDITION)), (tailed,))
     aliquots=[tailed]
     tag=inp("tagging_primer","source M-dT23 tagging primer",M.OLIGO,Construct(tagging_primer()));pol=inp("wta_polymerase","MightyAmp DNA polymerase")
-    suppression_state=Scene();suppression_state.strand("primer",[seg("suppression primer",SUPPRESSION_PRIMER)],mod5="NH2")
-    suppression=inp("suppression_primer","5′NH2 suppression primer",M.OLIGO,suppression_state)
+    suppression_body = Construct([
+        seg("5′ terminal G", SUPPRESSION_PRIMER[0]),
+        seg("M annealing region", SUPPRESSION_PRIMER[1:]),
+    ], name="5′-amine suppression primer")
+    suppression_state = Scene()
+    suppression_state.strand("primer", suppression_body.segments, mod5="NH2")
+    suppression = g.input("suppression_primer", "5′NH2 suppression primer", M.OLIGO,
+                          state=suppression_state, chemical_state=suppression_body)
     amps=[]
     for n,aliquot in enumerate(aliquots,1):
         suffix="_"+str(n)
         second=prod("second"+suffix,"actual tagging-primer-extended second DNA plus first originals","second")
         g.react("second_strand"+suffix,"Tagging:98°C130s/40°C1min;68°C5min",K.EXTENSION,((aliquot,R.TEMPLATE),(tag,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
         amp=prod("wta"+suffix,"suppression-PCR daughters plus unresolved originals/byproducts","wta")
-        g.react("suppression_pcr"+suffix,"Suppression PCR21cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="The M interval pairs on the tagging-primer-extended strand. The same 5′-amine primer serves the amplification program; the opposite contact depends on a later copy. Mixed original templates, variable tails and short-product folding remain unresolved.",symmetric_species=True))
+        g.react(
+            "suppression_pcr"+suffix, "Suppression PCR with one 5′-amine primer (21 cycles at 98°C 10 s, 65°C 15 s and 68°C 5 min)",
+            K.PCR, ((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),
+            (amp,), geometry=StrandPCRGeometry(
+                second.state,
+                (PCRStrandContact("second", suppression.id, suppression_body,
+                                  len(suppression_body.segments[-1])),),
+                "The M interval pairs on the tagging-primer extension. The primer’s 5′ G and "
+                "amine lie outside that contact. The opposite contact depends on a later copy. "
+                "Mixed original templates and short-product folding remain unresolved.",
+                symmetric_species=True))
         amps.append(amp)
     current=cleanup("wta_cleanup","MinElute purification (source alternative:AMPureXP)",amps[0])
     allocation=inp("shear_input_mass", "Select 20 ng of purified amplified cDNA", M.CONDITION)

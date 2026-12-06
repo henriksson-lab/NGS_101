@@ -213,6 +213,20 @@
         "Precise transferred mass and retained stock for selected sample remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-8100",
+      "reviewer": "bounded-source-review-8120",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Original cDNA preamplification",
+      "locations": "Ramsköld et al., native library Methods; Clontech SMARTer follow-on manual PT5163-1.",
+      "findings": "The conditional IS-primer comparison uses the tracked switched cDNA reference and identifies the commercial sequence basis on the input labels.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Historical study reagent and native occupancy remain unassigned."
+      ],
+      "verification": "Protocol suite, preview and pairing checks passed."
     }
   ]
 }

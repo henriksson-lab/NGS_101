@@ -1310,5 +1310,8 @@ A graph PCR declares two distinct structural oligo inputs, or one when the
 geometry identifies a single primer species used for both ends. Molecular
 reagents such as dNTPs and adapter stocks cannot satisfy the primer count.
 For an actual mixed stock, declare the co-present oligo contributions in
-an unchanged component view of that stock. The input check does not
-establish primer sequence, occupancy or the resulting product.
+an unchanged component view of that stock. A single-species reaction can
+have a verified local contact on an asymmetric input while the second
+contact depends on a later copy. Declare the primer once and keep the
+full PCR geometry unresolved. The input count alone establishes neither
+sequence, occupancy nor the resulting product.

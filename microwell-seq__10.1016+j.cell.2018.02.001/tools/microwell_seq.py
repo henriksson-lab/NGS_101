@@ -339,27 +339,44 @@ def protocol_graph() -> ProtocolGraph:
                    to="complementary retained bead interval",
                    pair=("paired P5 suffix", "copied P5 target"),
                    unpaired=("free P5 tail",))
-    graph.annotate(DetailView(
-        tagged.id, "INFERRED — P5 contact on the retained bead-end copy",
-        "The printed P5 suffix matches the SMART handle and first two seqA bases. "
-        "The opposite tagmentation boundary and occupied native register remain open.", state=binding))
     p7 = graph.input("p7_primer", "published N7xx indexed P7 primer (N701 drawn)",
                      MaterialKind.OLIGO, source="Han et al. 2018, Supplementary Table S2 N7xx",
                      state=p7_primer())
+    library_mix = graph.input("library_pcr_mix", "Selective library PCR mix",
+                                  MaterialKind.CATALYST, source=star)
+    filled_view = Scene()
+    copied = [seg("copied P5 target", revcomp(local_bead_contact), inferred=True)]
+    filled_view.strand("retained bead-end candidate", tagged.state.strands["bead-end fragment"].segs,
+                       label="Representative bead-end lineage after the opening hold")
+    filled_view.strand("candidate copied bead interval", copied,
+                       label="Local view of the opposite strand on the bead-end candidate")
+    filled_view.strand("other tagmented fragments", [
+        seg("off-target fragment context", "[ends unresolved]", placeholder=True),
+    ], label="Other source fragment classes in the same reaction")
+    filled = graph.product("extension_products", "Tagmented mixture after the initial PCR extension hold",
+                           MaterialKind.MOLECULAR, state=filled_view, inferred=True)
+    graph.react("initial_library_extension", "Initial 72 °C extension hold in the selected library PCR program",
+                StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                                     (p7, InputRole.STRUCTURAL), (library_mix, InputRole.CATALYST)),
+                (filled,), source=star)
     final = final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
     amplified = graph.product("indexed_mixture",
                               "Indexed PCR products with co-carried internal fragments and other products",
                               MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
-    library_mix = graph.input("library_pcr_mix", "Selective library PCR mix",
-                              MaterialKind.CATALYST, source=star)
     graph.react("library_pcr", "INFERRED — Select the bead end with P5 + N7xx and PCR-complete the library", StepKind.PCR,
-                ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (library_mix, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    tagged.state, reason="The bead-derived interval precedes PCR. Native Tn5 adapter assembly and complete primer footprints remain open."),
+                    filled.state, reason="The same prepared reaction and its initial extension products "
+                                         "enter the amplification cycles. The bead-end candidate gives a "
+                                         "local contact. Native gap-filled ends and the N7xx footprint remain open."),
                 source=inferred_source)
+    graph.annotate(DetailView(
+        "library_pcr", "INFERRED — P5 contact on the retained bead-end copy",
+        "The printed P5 suffix matches the SMART handle and first two seqA bases. "
+        "The opposite tagmentation boundary and occupied native register remain open.", state=binding))
     beads = graph.input("indexed_cleanup_beads", "AMPure XP for post-PCR cleanup",
                         MaterialKind.SELECTION, source=star)
     excluded = graph.product("indexed_cleanup_excluded", "Excluded size fractions from post-PCR cleanup",
@@ -400,5 +417,5 @@ def protocol_graph() -> ProtocolGraph:
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
         "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "allocate_wta",
         "pool_wta", "wta_cleanup_beads", "wta_cleanup", "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
-        "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "allocate_size_qc", "indexed_size_analyzer", "measure_size_qc", "library"), source)
+        "library_pcr_mix", "initial_library_extension", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "allocate_size_qc", "indexed_size_analyzer", "measure_size_qc", "library"), source)
     return graph.require_publishable()

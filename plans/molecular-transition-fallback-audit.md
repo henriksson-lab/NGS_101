@@ -4712,3 +4712,14 @@ PARIS native human readout and Ribose-seq as candidates. Keep contacts
 from historical kit examples conditional unless the exact study input
 qualifies. Continue the production PCR queue with newly reviewed
 protocols, including verified contacts on retained post-cleanup states.
+
+### Checkpoint 8120 single-primer production PCR
+
+Check published protocols in which one reported primer species amplifies
+both ends but the incoming strand or asymmetric founders support only a
+local contact. Begin with the original Quartz-seq M primer. Keep the
+single physical primer input, check its footprint on the retained strand,
+and leave the other contact and full product unresolved where needed.
+Tighten the graph invariant and cover it with a regression check if the
+named-strand geometry lacks this representation. Continue the production
+PCR queue alongside these cases.

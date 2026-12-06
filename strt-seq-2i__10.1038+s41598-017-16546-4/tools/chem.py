@@ -9,7 +9,7 @@ import strt as S
 import illumina as il
 from seqprimers import read_spec
 from chemdraw import Construct, Scene, Segment, complement_segments
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
@@ -54,9 +54,11 @@ def protocol_graph() -> ProtocolGraph:
     grafted = graph.product("well_indexed_cdna", "Well-indexed first copy with its source strand",
                             MaterialKind.MOLECULAR, state=paired_view, chemical_state=indexed_state)
     p1a_primer = PCRPrimer("DI-PCR-P1A", il.P5[:20])
+    p1a_construct = Construct([seg("DI-PCR-P1A", il.P5[:20])])
+    p1a_view = Scene()
+    p1a_view.strand("DI-PCR-P1A", list(p1a_construct), mod5="biotin")
     p1a = graph.input("p1a_primer", "DI-PCR-P1A", MaterialKind.OLIGO,
-                      state=Construct([seg("DI-PCR-P1A", il.P5[:20])]),
-                      chemical_state={"5prime": "biotin"})
+                      state=p1a_view, chemical_state=p1a_construct)
     dntp = graph.input("indexed_pcr_dntp", "Supplemental dNTPs in the indexed PCR mix",
                        MaterialKind.MOLECULAR, source=source + " Methods, indexed PCR")
     reagents = (
@@ -76,12 +78,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("indexed_pcr", "Amplify with P1A in the well-indexed primer mixture",
                 StepKind.PCR,
                 ((grafted, InputRole.TEMPLATE), *carried_reagents), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    grafted.state, reason="P1A contacts are checked on the well-index-grafted "
-                                          "reference. The well-index primer remains a distinct "
-                                          "structural oligo in the same PCR. The reference does not "
-                                          "establish a single-species reaction or the complete "
-                                          "amplification geometry for both supplied primers."),
+                geometry=StrandPCRGeometry(
+                    grafted.state, (PCRStrandContact(
+                        "indexed copy", "carried_p1a_primer", p1a_construct,
+                        len(p1a_construct),
+                    ),),
+                    "The matching P1A window is on the indexed founding copy. The well-index "
+                    "primer is a distinct species carried in the same PCR. The two P1A sites "
+                    "on the reference duplex do not establish the whole multi-primer geometry.",
+                ),
                 source=source + " Methods, Indexed PCR and extraction")
     graph.annotate(DetailView("indexed_pcr", "INFERRED — P1A contacts after well-index grafting",
                               "P1A can pair at both ends of this grafted cDNA reference. The "

@@ -159,7 +159,7 @@ def read1_layout() -> list[tuple[str, str]]:
 # role labels bound geometry rather than supplying a canonical kit shell.
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition)
 
 
@@ -283,15 +283,22 @@ def protocol_graph():
                                   M.MOLECULAR, state=tailed.state))
     g.react("split_four","Distribute45µl into four approximately11µl aliquots",K.SPLIT,((tailed,R.TEMPLATE),),tuple(aliquots),changes_molecule=False)
     tag=inp("tagging_primer","source M-dT23 tagging primer",M.OLIGO,Construct(tagging_primer()));pol=inp("wta_polymerase","MightyAmp DNA polymerase")
-    suppression_state=Scene();suppression_state.strand("primer",[seg("suppression primer",GM_PRIMER)],mod5="")
-    suppression=inp("suppression_primer","gM primer; no source amine modification assigned",M.OLIGO,suppression_state)
+    suppression_order = Construct([seg("gM suppression primer", GM_PRIMER)],
+                                  name="gM suppression primer")
+    suppression = inp("suppression_primer", "gM primer; no source amine modification assigned",
+                      M.OLIGO, suppression_order)
     amps=[]
     for n,aliquot in enumerate(aliquots,1):
         suffix="_"+str(n)
         second=prod("second"+suffix,"actual tagging-primer-extended second DNA plus first originals","second")
         g.react("second_strand"+suffix,"Tagging:98°C130s/40°C1min;0.2°C/s increment to68°C;68°C5min",K.EXTENSION,((aliquot,R.TEMPLATE),(tag,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
         amp=prod("wta"+suffix,"suppression-PCR daughters plus unresolved originals/byproducts","wta")
-        g.react("suppression_pcr"+suffix,"v3.2 suppression PCR, 9 cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual native second strands and first-strand originals enter single-species suppression PCR; variable tail and pan-like byproduct folding/geometry remain bounded.",symmetric_species=True))
+        g.react("suppression_pcr"+suffix,"v3.2 suppression PCR, 9 cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=StrandPCRGeometry(
+                    second.state,
+                    (PCRStrandContact("second", suppression.id, suppression_order, len(M)),),
+                    "The gM primer pairs at its M region on the tagging-primer extension. "
+                    "The first-strand originals, variable tail and byproduct folding remain "
+                    "separate features of the actual mixture.", symmetric_species=True))
         amps.append(amp)
     pooled_amp=prod("pooled_wta","pooled PCR mixtures from the representative column lineage","wta")
     g.react("pool_wta","Pool four PCR solutions from the representative column lineage",K.POOL,tuple((a,R.TEMPLATE) for a in amps),(pooled_amp,),changes_molecule=False)
@@ -328,7 +335,13 @@ def protocol_graph():
     fstate=Construct([seg("P5-gMac",P5_GMAC,note="source two3′-proximal phosphorothioate bonds; no extra nucleotide")]);f=inp("p5_gmac","P5-gMac_hybrid",M.OLIGO,fstate)
     r=inp("tpc2","TPC2 with terminal phosphorothioate bond",M.OLIGO,Construct([seg("TPC2",TPC2,note="source terminal phosphorothioate bond")]))
     libpol=inp("library_polymerase","KAPA HiFi ready mix");library=prod("amplified_library","native primer-selected library daughters plus unresolved originals","library",M.LIBRARY)
-    g.react("library_pcr","P5-gMac/TPC2 selective PCR8cycles;98°C45s initial denaturation",K.PCR,((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pcr_input.state,reason="The companion views verify the two sequential sites on a selected RT-end product. Other sheared endpoints and their fill products remain unresolved."))
+    g.react("library_pcr","P5-gMac/TPC2 selective PCR8cycles;98°C45s initial denaturation",K.PCR,((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=StrandPCRGeometry(
+                pcr_input.state,
+                (PCRStrandContact("native_ligated_opposite", f.id, fstate,
+                                  len(GM_PRIMER + "AC")),),
+                "P5-gMac contacts the internal gM–AC site of the selected cleaned, ligated "
+                "opposite strand. TPC2 binds the subsequent copied strand. Other sheared "
+                "endpoints and their fill products remain unresolved."))
     final=cleanup("library_cleanup","40µl AMPureXP per50µl PCR;20–30µl water",library)
     concentration = g.product("quanti_fluor_aliquot", "Library concentration sample", M.QC)
     sizing = g.product("agilent_sizing_aliquot", "Library sizing sample", M.QC)

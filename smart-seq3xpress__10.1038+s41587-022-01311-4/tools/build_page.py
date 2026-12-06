@@ -165,9 +165,14 @@ def index_pcr(graph, released, polymerase):
                (polymerase, InputRole.CATALYST), (buffer, InputRole.CONDITION),
                (dntps, InputRole.STRUCTURAL))
     precursor = Scene()
-    precursor.strand("gap_filled_fragments",
-                     [Segment("cDNA insert and unresolved pre-index ends",
-                              "[gap-filled tagmentation products]", placeholder=True)])
+    precursor.strand("terminal fragments", [
+        Segment("5′ cDNA and unresolved pre-index ends", "[TSO-bearing fragment class]",
+                placeholder=True, inferred=True),
+    ], label="Representative tag-retaining input after the extension hold")
+    precursor.strand("internal fragments", [
+        Segment("Internal cDNA and unresolved pre-index ends", "[internal cDNA fragment class]",
+                placeholder=True, inferred=True),
+    ], label="Independent internal fragment class in the same reaction")
     filled = graph.product("gap_filled", "Extension intermediate before index PCR",
                            MaterialKind.MOLECULAR, state=precursor)
     graph.react("gap_fill", "Initial extension hold in the assembled indexing PCR mixture",

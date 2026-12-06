@@ -58,3 +58,8 @@ molecular and acquisition example. The exact native sequencing primer
 contacts and index acquisition remain open. No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM967572) ·
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX160284)
+
+The commercial follow-on reference uses the same displayed switched
+strand as the production graph. The reference checks how the commercial
+IS primer would fit that handle. The historical reagent identity and
+native primer occupancy remain open.

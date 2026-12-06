@@ -423,6 +423,7 @@ class StrandPCRGeometry:
     contacts: tuple[PCRStrandContact, ...]
     statement: str
     template_id: str = ""
+    symmetric_species: bool = False
 
     availability = "strand_contacts"
 
@@ -471,6 +472,8 @@ class StrandPCRGeometry:
         primers = {port.material: graph.materials[port.material] for port in step.inputs
                    if port.role is InputRole.STRUCTURAL
                    and graph.materials[port.material].kind is MaterialKind.OLIGO}
+        if self.symmetric_species and len(primers) != 1:
+            raise ValueError("single-species PCR strand geometry requires exactly one primer input")
         for contact in self.contacts:
             primer = primers.get(contact.primer_id)
             if primer is None or not PrimerExtension.matches_reference(

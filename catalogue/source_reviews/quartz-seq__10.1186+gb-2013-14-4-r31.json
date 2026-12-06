@@ -258,6 +258,20 @@
         "Original-period product assignment and amplification primers remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-8100",
+      "reviewer": "bounded-source-review-8120",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native suppression PCR primer input",
+      "locations": "Sasagawa et al., WTA Methods and Table 1, tagging and aminated suppression primers.",
+      "findings": "The production graph checks the M interval on the actual tagging-primer extension and declares the one structural oligo once.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Opposite contact depends on a later copy. Full suppression and product-class occupancy remain unresolved."
+      ],
+      "verification": "Protocol suite, preview and pairing checks passed."
     }
   ]
 }

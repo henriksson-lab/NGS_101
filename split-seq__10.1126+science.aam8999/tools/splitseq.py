@@ -412,9 +412,14 @@ def graph_for(protocol: str):
         transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
         tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
         tagged_view = Scene()
-        tagged_view.strand("SPLiT-seq PCR precursor", [
-            Segment("tagmented barcoded cDNA", "[native strands and ends unresolved]", placeholder=True),
-        ])
+        tagged_view.strand("retained barcode-bearing candidate", [
+            Segment("barcoded cDNA fragment", "[native strand and terminal geometry unresolved]",
+                    placeholder=True, inferred=True),
+        ], label="Representative fragment class that can retain the cDNA barcodes")
+        tagged_view.strand("other fragment classes", [
+            Segment("Other cDNA fragments", "[barcodes and adapter geometry unresolved]",
+                    placeholder=True, inferred=True),
+        ], label="Independent co-carried tagmentation products")
         pcr_template=graph.product("tagged_cdna","tagmented three-barcode cDNA mixture",
                                    MaterialKind.MOLECULAR,state=tagged_view)
         graph.react("tagment","Tagment amplified barcoded cDNA",StepKind.TAGMENTATION,

@@ -1,5 +1,5 @@
 """Protocol-owned molecular declarations; source scope is deliberately bounded."""
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -55,21 +55,17 @@ def protocol_graph():
     first=g.product('first','first-strand cDNA',M.MOLECULAR,state=single('first cDNA',(*DT,role('reverse-transcribed RNA'),role('native untemplated cDNA 3-prime boundary'))))
     first.state.strand('retained_RNA',(role('independent source RNA template'),),label='RNA retained after RT; extent and hybrid geometry unassigned')
     g.react('reverse_transcription','Reverse-transcribe poly(A) RNA using the printed CDS primer',K.REVERSE_TRANSCRIPTION,((rna,I.TEMPLATE),(dt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
-    tso=g.input('tso','Native SMARTer II A commercial reagent',M.OLIGO,state=Construct(TSO))
+    tso=g.input('tso','Study template-switch reagent with commercial SMARTer II A sequence reference',M.OLIGO,state=Construct(TSO))
     switched_state=single('template-switched single strand',(*DT,role('reverse-transcribed RNA'),*COPIED_TSO))
     switched_state.strand('retained_RNA',(role('independent source RNA template'),),label='RNA beside switched cDNA; no covalent RNA-cDNA join')
     switched=g.product('switched','single-stranded template-switched cDNA',M.MOLECULAR,state=switched_state)
     g.react('template_switch','Copy the native template-switch oligo in the same RT',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
-    primers=g.input('preamp_primers','Native kit IS PCR primer',M.OLIGO,state=PREAMP_PRIMERS)
+    primers=g.input('preamp_primers','Study PCR primer with commercial IS sequence reference',M.OLIGO,state=PREAMP_PRIMERS)
     pol=g.input('preamp_polymerase','Native kit cDNA amplification polymerase',M.CATALYST)
     amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,state=duplex('amplified',AMPLIFIED))
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
-    switched_parts = switched.state.strands['molecule'].segs
-    conditional_strand = Construct((
-        *switched_parts[:-1],
-        Segment("Copied TSO spacer", revcomp(TSO_HANDLE[-2:]), inferred=True),
-        Segment("Copied IS site", revcomp(IS_PRIMER), inferred=True),
-    ))
+    conditional_strand = Construct(switched.state.strands['molecule'].segs,
+                                    name="Study switched strand with follow-on kit sequence reference")
     first_copy = PrimerExtension(conditional_strand, PREAMP_PRIMERS, len(IS_PRIMER),
                                  "Use the tracked CDS-origin strand and a conditional commercial TSO-end reference.")
     later_sites = PCRGeometry.symmetric(

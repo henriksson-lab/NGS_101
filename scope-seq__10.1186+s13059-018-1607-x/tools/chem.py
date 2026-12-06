@@ -263,8 +263,8 @@ def protocol_graph():
         b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,
              ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(primer,R.STRUCTURAL)),
              geometry=PCRGeometry.unavailable(
-                 templ.state, reason='The study adds one SMRTpcr primer species. '
-                                     'Both occupied sites and the complete product remain open.',
+                 templ.state, reason='Each regional PCR starts with the washed bead-bound first-strand preparation. '
+                                     'The study adds one SMRTpcr species; the full switch-derived sequence, both sites and the complete product remain open.',
                  symmetric_species=True))
         froms.append(b.x)
     rpool=g.product('region_pcr_pool','ActualselectedregiontwoPCRproductpool',K.MOLECULAR);g.react('region_pool','SourcepooltwoPCRproductsofSAMEregion',S.POOL,tuple((x,R.TEMPLATE)for x in froms),(rpool,));b.x=rpool;b.clean('region_spri','SourceSPRI.6:1')

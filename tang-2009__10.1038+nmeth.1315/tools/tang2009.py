@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, revcomp, complement_segments
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 UP1_HANDLE = "ATATGGATCCGGCGCGCCGTCGAC"
 UP2_HANDLE = "ATATCTCGAGGGCGCGCCGGATCC"
@@ -206,7 +206,17 @@ def protocol_graph():
     g.react("size_select","Excise150–200bp gel fraction",K.SELECTION,((ligated,R.TEMPLATE),(gel,R.SELECTION)),(selected,w));g.discard(w,"outside excised gel fraction")
     f=inp("lib_primer_1","Library PCR Primer1",M.OLIGO,Construct([Segment("primer1",LIBRARY_PCR_1)]));r=inp("lib_primer_2","Library PCR Primer2",M.OLIGO,Construct([Segment("primer2",LIBRARY_PCR_2)]))
     lib=prod("amplified_library","SOLiD daughters plus possibly co-carried native substrates","library",M.LIBRARY)
-    g.react("library_pcr","Amplify the selected library by PCR (8–10 cycles)",K.PCR,((selected,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(selected.state,reason="Actual ligated strands enter PCR; native nick/fill state and exact heterogeneous fragment boundaries remain unassigned."))
+    g.react("library_pcr", "Amplify the selected library by PCR (8–10 cycles)", K.PCR,
+            ((selected, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+             (pol, R.CATALYST)), (lib,), geometry=StrandPCRGeometry(
+                selected.state, (
+                    PCRStrandContact("opposite", f.id, f.state, len(f.state)),
+                    PCRStrandContact("top", r.id, r.state, len(r.state)),
+                ),
+                "The source table gives the P1/P2 adapter strands and the two library PCR "
+                "primers. These checks cover separate local matches on the retained adapter-bearing "
+                "strands. Native nick/fill topology and full heterogeneous product geometry remain open.",
+            ))
     qc = g.product("flashgel_aliquot", "PCR aliquot for FlashGel", M.QC)
     retained = g.product("library_after_flashgel", "PCR product retained for library purification",
                          M.LIBRARY, state=lib.state)

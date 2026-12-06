@@ -233,10 +233,9 @@ def protocol_graph():
                           (ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL),
                           (dntps,I.STRUCTURAL),(buffer,I.CONDITION)),
             (filled,), source=SOURCE)
-    pcr_input = filled
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
     internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=INTERNAL_LIBRARY)
-    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST),(dntps,I.STRUCTURAL),(buffer,I.CONDITION)),(lib,internal),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
+    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((filled,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST),(dntps,I.STRUCTURAL),(buffer,I.CONDITION)),(lib,internal),geometry=PCRGeometry.unavailable(filled.state,reason='Two retained tagmented classes enter the same indexing mixture after the initial extension. The tag-retaining and internal copies have distinct endpoint roles. Exact occupied native adapter ends and both index-primer contacts remain open.'))
     pool_state = Scene()
     pool_state.strand('retained_tso', list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
     pool_state.strand('internal', list(INTERNAL_LIBRARY), label=INTERNAL_LIBRARY.name)

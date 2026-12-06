@@ -498,3 +498,8 @@ The defining LIMprep Methods (PMC4054835, JATS line 260) specify
 The schematic now shows the mass selection before fragmentation
 and leaves the fate of any untransferred WTA stock unresolved.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC4054835/)
+
+The production PCR checks the M interval of the single 5′-amine
+suppression primer on the tagging-primer extension. The primer’s
+5′ G and amine lie outside that first contact. The opposite contact
+depends on a later copy, and product-class occupancy remains open.

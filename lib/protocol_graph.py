@@ -653,8 +653,8 @@ class ProtocolGraph:
                 raise ValueError(
                     f"PCR step {step.id!r} needs two distinct structural oligo inputs, "
                     "or one oligo declared as a symmetric primer species (lib/pcr.py: "
-                    "PCRGeometry.symmetric(...), or PCRGeometry.unavailable(..., "
-                    "symmetric_species=True) when the sites are not reported)")
+                    "PCRGeometry.symmetric(...), or set symmetric_species=True for "
+                    "unavailable geometry or checked local strand contacts)")
             if getattr(step.geometry, "availability", None) not in {
                     "exact", "regional", "single_contact", "strand_contacts", "unavailable"}:
                 raise ValueError(f"PCR step {step.id!r} has invalid geometry")

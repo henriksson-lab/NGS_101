@@ -296,9 +296,10 @@ def protocol_graph():
                            MaterialKind.MOLECULAR,state=released_state,inferred=True)
     spent=graph.product("spent_beads","streptavidin beads left after elution transfer",
                         MaterialKind.WASTE)
-    graph.react("release_cdna","INFERRED — heat-elute cDNA from the washed beads",
-                StepKind.STRAND_SEPARATION,
-                ((bead_cdna,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),(released,spent),
+    graph.react("release_cdna","INFERRED — recover the heat eluate from the washed beads",
+                StepKind.CLEANUP,
+                ((bead_cdna, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (released, spent), changes_molecule=False,
                 reason="Preprint Supplementary Experimental Procedures (media-6 lines 1618-1621) state only that cDNA was eluted in water at 90 °C for 10 min and transferred; both strands carry 5' biotin after on-chip PCR with the biotinylated primer, so neither the release mechanism nor the strand form of the eluate is stated. Published Supplemental Methods could not be retrieved.")
     graph.discard(spent,"eluate is transferred to a new plate; beads are not carried forward")
     c1_primer2=graph.input("c1_primer_2","C1-P2-PCR2 primer (biotin not stated in this step)",

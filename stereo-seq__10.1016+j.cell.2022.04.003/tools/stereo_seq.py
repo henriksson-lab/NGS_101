@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 
@@ -327,7 +327,6 @@ def protocol_graph():
                 placeholder=True),
         Segment("copied TSO DNA handle", revcomp(CDNA_PCR_PRIMER), inferred=True),
     ]
-    switch_reference = Construct(switch_parts, name="Inferred template-switched chip cDNA")
     switched_view = Scene()
     switched_view.strand("chip cDNA", switch_parts,
                          label="INFERRED — selected CID–MID cDNA with copied TSO handle")
@@ -356,21 +355,18 @@ def protocol_graph():
     g.discard(digest, "Removed by the wash; exact molecular composition remains open.")
     primer = g.input("cdna_primer", "Published cDNA PCR primer", MaterialKind.OLIGO,
                      state=Construct([Segment("cDNA PCR primer", CDNA_PCR_PRIMER)]))
-    primer_contact = PrimerExtension(
-        switch_reference, primer.state, len(CDNA_PCR_PRIMER),
-        "The published primer pairs to the copied TSO DNA handle on the selected chip cDNA. "
-        "Native chip occupancy and the opposite amplification contact remain unassigned.")
-    g.annotate(DetailView(processed.id, "INFERRED — local contact at the copied TSO handle",
-                          primer_contact.statement, state=primer_contact.rows()))
     kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix polymerase", MaterialKind.CATALYST)
     amplified = g.product("amplified", "Amplified spatial cDNA", MaterialKind.MOLECULAR)
     g.react("amplify", "Amplify with the cDNA PCR primer", StepKind.PCR,
             ((processed, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
              (kapa, InputRole.CATALYST)),
-            (amplified,), geometry=PCRGeometry.unavailable(
-                processed.state, symmetric_species=True,
-                reason="The source reports one cDNA PCR primer species. Its complete binding "
-                       "geometry on the chip-derived cDNA and subsequent copies remains unresolved."))
+            (amplified,), geometry=StrandPCRGeometry(
+                processed.state,
+                (PCRStrandContact("chip cDNA", primer.id, primer.state,
+                                  len(CDNA_PCR_PRIMER)),),
+                "The published primer pairs to the copied TSO DNA handle of the selected "
+                "washed chip cDNA. Native occupancy and contacts on subsequent copies "
+                "remain unresolved.", symmetric_species=True))
     qc = g.product("cdna_qc_aliquot", "Amplified cDNA aliquot for Qubit", MaterialKind.QC)
     stock = g.product("measured_cdna_stock", "Amplified cDNA stock after Qubit allocation",
                       MaterialKind.MOLECULAR)

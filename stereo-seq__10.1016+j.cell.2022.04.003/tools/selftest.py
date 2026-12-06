@@ -51,8 +51,9 @@ amplification = graph.steps["amplify"]
 check("cDNA amplification declares one shared primer stock",
       [port.material for port in amplification.inputs if port.role is model.InputRole.STRUCTURAL],
       ["cdna_primer"])
-check("cDNA amplification retains unresolved single-species geometry on the actual input",
+check("cDNA amplification checks one contact on the actual washed input",
       (amplification.geometry.availability, amplification.geometry.symmetric_species,
-       amplification.geometry.template is graph.materials["processed"].state),
-      ("unavailable", True, True))
+       amplification.geometry.template is graph.materials["processed"].state,
+       tuple(contact.strand for contact in amplification.geometry.contacts)),
+      ("strand_contacts", True, True, ("chip cDNA",)))
 check.report()

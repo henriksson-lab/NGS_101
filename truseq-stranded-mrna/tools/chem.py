@@ -230,7 +230,7 @@ def protocol_graph():
           ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)),
           (amplified, carryover),
           geometry=PCRGeometry.unavailable(pcr_input.state,
-              reason="The model has not assigned the ordered PPC strands or their exact sites on this ligated historical adapter. The v22 CD fork shows indices already in the ligated precursor."))
+              reason="The input is the recovered adapter-bearing TruSeq CD reference. Its indices were introduced during ligation. The ordered PPC strands and first contacts on the historical precursor remain unresolved."))
     cleaned = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library",
                       co_carried=(carryover,))
     quant_sample = product("quantification_sample", "Separate library aliquot for qPCR",
