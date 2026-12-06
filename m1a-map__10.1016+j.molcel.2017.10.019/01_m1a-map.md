@@ -87,3 +87,8 @@ calculated Read 2 starts with the ten-base barcode. The reference
 Read 1 primer matches the opposite end. The loaded run primers,
 sample index and exact index acquisition remain open.
 [Defining manuscript STAR Methods and read preprocessing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)
+
+The main Library Construction Methods purify all three amplified
+libraries on an 8% TBE gel before HiSeq X Ten acquisition. Each branch
+now retains its own duplex through selection and DNA recovery. Native
+cut limits and extraction conditions remain unassigned.

@@ -408,7 +408,15 @@ def protocol_graph():
     library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing", K.LIBRARY)
     g.react("allocate_adt_qc", "Allocate ADT library material for quantification and sequencing",
             S.SPLIT, ((adt, R.TEMPLATE),), (qc, library), changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Published SI permits Qubit, Bioanalyzer or qPCR."))
+    method = g.input('adt_quantification_method',
+                     'Published options: Qubit, Bioanalyzer or qPCR; method for selected aliquot unassigned',
+                     K.CONDITION, source=adt_workup_source)
+    result = g.product('adt_quantification_result', 'Recorded ADT library quantification', K.QC)
+    g.react('measure_adt_library', 'Quantify a separate aliquot of the recovered ADT library',
+            S.GENERIC, ((qc, R.TEMPLATE), (method, R.CONDITION)), (result,),
+            changes_molecule=False, source=adt_workup_source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from library loading.'))
+    g.declare_reviewed_scope((method.id, 'measure_adt_library'), adt_workup_source)
     end(g,library,'Source ADT NextSeq500/Novaseq6000; spatial address, UMI and antibody barcode are distinct. Full read-primer geometry remains unresolved.')
     return incomplete(g)
 def selftest():

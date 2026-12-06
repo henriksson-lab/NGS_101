@@ -172,3 +172,10 @@ This is one reference route. The cleanup used in the study and its RNA
 recovery remain unassigned.
 [Published G4RP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6226477/) ·
 [Illumina Ribo-Zero guide, pp. 14–15](https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf#page=14)
+
+The untreated input-control record names the TruSeq library family
+without specifying an edition. Both reviewed TruSeq guides use
+random-hexamer priming and first-strand synthesis. The private
+control branch shows these steps on its own recovered RNA as a
+guide-based reference. Exact input-specific reagents and finishing
+geometry remain unresolved.

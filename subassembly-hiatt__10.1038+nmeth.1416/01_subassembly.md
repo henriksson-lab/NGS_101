@@ -90,3 +90,10 @@ sequencing handoff. The intervening preparation for flow-cell loading
 remains unresolved. Full concatemer, breakpoint and run-primer geometry
 and related historical kit documentation also remain open. No reads were
 sampled in this pass.
+
+Published Supplementary Protocol 2, Steps 8d, 9 and 13, assigns
+separate contributions from the bulk metagenomic stock to tag pairing
+and concatemerization. The private graph records those allocations.
+It also separates Qubit measurement of the recovered A-tailed DNA
+from the measured stock entering breakpoint-adapter ligation.
+Untransferred stock remains open.

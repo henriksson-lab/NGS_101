@@ -121,5 +121,10 @@
     "verification": "9directfocusedPASS; noPAGE_FILE/build introduced; sourceguard0exact0failed5unknownexternaloligos; chemistry17steps18unresolved0contradictory. OriginalSI/RT-PCR-workup source gates remain.",
     "required_source_items_uncovered": true,
     "missing_information_claims": []
+  },
+  "checkpoint_3560": {
+    "source": "Published PNAS Figure 2B in PMC2688437 HTML text line 1138.",
+    "finding": "Added source scoped RNA Northern aliquot before production RNase processing. Original SI and Table S5 remain inaccessible via tried PMC and publisher routes.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

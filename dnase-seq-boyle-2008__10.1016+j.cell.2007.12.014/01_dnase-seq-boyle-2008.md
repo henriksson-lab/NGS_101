@@ -172,3 +172,5 @@ samples. The exact sample page and alternate Europe PMC supplemental
 export did not yield new source detail. No sequencing reads were sampled.
 
 [Official GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE8486)
+
+🟢 Cell p. 320 names the linker-I sequencing primer. The acquisition declaration checks its pairing on the same conditional amplicon shown in the schematic; exact native preparation and raw cycles remain unresolved.

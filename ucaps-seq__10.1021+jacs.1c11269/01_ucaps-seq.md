@@ -51,3 +51,5 @@ not recover an official run record tied to a specific instance of the
 representative library; no reads were sampled.
 
 [Author repository](https://github.com/Jyyin333/Ucaps-seq) · [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA728500)
+
+Published Supporting Information p. 11 specifies the Qubit dsDNA HS kit for measuring library concentration after DNA FragSelect XP cleanup. The graph follows the analytical sample separately from the retained paired-end sequencing library. The analytical volume and loading concentration are unassigned.

@@ -159,7 +159,9 @@ def protocol_graph():
     g.mark_terminal(Terminal(bulk_rest.id, Disposition.UNRESOLVED, 'Source remainder outside Step 8c.'))
     x = replicate_pcr('bulk_reamp', bulk_input, a, b, 8, 'Step 8c bulk real-time PCR')
     x = clean('bulk_cleanup', x, 'QIAquick purification after pooling')
-    main,pair,rem=split('readout_split',x,('Main concatemer preparation aliquot','Optional metagenomic TDRG merging aliquot','Unallocated amplified source material'))
+    main,pair,rem=split('readout_split',x,('25 µL of the recovered metagenomic stock for concatemerization',
+                                         '1 µL for the optional metagenomic TDRG merging reaction',
+                                         'Unallocated amplified source material'))
     g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source aliquot remainder not assigned a disposal fate.'))
     f1=reagent('f1','Source Illum_amp_f_Ad1',K.OLIGO,OLIGOS['f1']);f2=reagent('f2','Source Illum_amp_f_Ad2',K.OLIGO,OLIGOS['f2']);rm=reagent('merge_r','Source Illum_amp_r_Ad2',K.OLIGO,OLIGOS['merge_r']);rbp=reagent('rbp','Source Illum_amp_r',K.OLIGO,OLIGOS['rbp'])
     pair=pcr('merging_pcr',pair,f1,rm,'Optional8d iProofHF merging-library PCR;Ad1_seq/Ad2_seq36×36readout')
@@ -180,6 +182,24 @@ def protocol_graph():
     main=op('reshear',main,'Step10 Bioruptor fragmentation of concatemers',S.FRAGMENTATION,((shear,R.CONDITION),));main=clean('reshear_cleanup',main,'QIAquick purification')
     main=op('repair2',main,'Step11 End-It end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('repair2_cleanup',main,'QIAquick purification')
     main=op('atail2',main,'Step12 Taq3primeA tailing',S.TAILING,((taq,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('atail2_cleanup',main,'QIAquick purification')
+    quant_source = 'Published Supplementary Protocol 2, Step 13, printed pp. 26–27'
+    assay, retained = split('breakpoint_quant_allocation', main, (
+        'Separate A-tailed DNA sample for the Qubit assay', 'A-tailed DNA retained for ligation'))
+    kit = reagent('breakpoint_qubit_kit', 'Qubit with Quant-iT dsDNA HS kit', K.CONDITION)
+    measurement = g.product('breakpoint_dna_concentration', 'Measured A-tailed fragment concentration',
+                            K.CONDITION)
+    analytical = g.product('breakpoint_qubit_sample', 'Qubit analytical material', K.QC)
+    g.react('breakpoint_quant', 'Measure recovered A-tailed fragment concentration',
+            S.GENERIC, ((assay, R.TEMPLATE), (kit, R.CONDITION)), (analytical, measurement),
+            changes_molecule=False, source=quant_source)
+    g.mark_terminal(Terminal(analytical.id, Disposition.QC, 'Outside the ligation preparation.'))
+    main = g.product('breakpoint_ligation_input', '11 µL of the characterized metagenomic fragment stock',
+                     K.MOLECULAR)
+    remainder = g.product('breakpoint_ligation_remainder', 'Untransferred A-tailed DNA', K.MOLECULAR)
+    g.react('breakpoint_ligation_allocate', 'Allocate metagenomic DNA for breakpoint adapter ligation',
+            S.SPLIT, ((retained, R.TEMPLATE), (measurement, R.CONDITION)), (main, remainder),
+            source=quant_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The source does not assign a fate.'))
     bp=reagent('breakpoint_adapter','Illum_rev/Illum_rev_rc;source terminalPS bond andbottom5primeP',K.ADAPTER,state=AdapterMixture((SourceOligo('Illum_rev',BP,ps_after=(len(BP)-2,)),SourceOligo('Illum_rev_rc',revcomp(BP[:-1]),True)),(adapter_scene(BP,'breakpoint',True),)))
     main=op('breakpoint_ligation',main,'Step13 breakpoint-adjacent adaptor ligation',S.LIGATION,((bp,R.STRUCTURAL),(ligase,R.CATALYST)),AdapterLigationGeometry.known('cohesive',adapter_scene(BP,'breakpoint',True),statement='Published source calls T-tailed adapter;Table4 two oligos pair with a3primeT overhang. Full insert/junction unassembled.'),
             state=adapted_pool(('Breakpoint-adapter class', '[resheared concatemer interval]')))
@@ -214,6 +234,7 @@ REVIEWED_TARGETS = tuple("""
     concatemerize reshear reshear_cleanup_selection reshear_cleanup repair2
     repair2_cleanup_selection repair2_cleanup atail2 atail2_cleanup_selection atail2_cleanup
     breakpoint_adapter breakpoint_ligation breakpoint_cleanup_selection breakpoint_cleanup
+    breakpoint_quant_allocation breakpoint_qubit_kit breakpoint_quant breakpoint_ligation_allocate
     end_pcr_split
 """.split())
 # Fixed replicate counts from Steps 8c and 14; endpoint preparation from Steps 14–16.

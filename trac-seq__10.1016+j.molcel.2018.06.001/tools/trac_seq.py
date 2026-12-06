@@ -208,7 +208,14 @@ def inferred_library(g, rna):
                         source=LIBRARY_SOURCE, inferred=True)
     g.react('library_qc', 'Allocate purified library for size QC and sequencing', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (size_qc, final), source=LIBRARY_SOURCE)
-    g.mark_terminal(Terminal(size_qc.id, Disposition.QC, 'Analytical size assessment.'))
+    size_method = g.input('library_sizing_method', 'Bioanalyzer or ScreenTape sizing',
+                          K.CONDITION, source=LIBRARY_SOURCE)
+    size_profile = g.product('library_size_profile', 'Analytical size distribution of indexed DNA',
+                             K.QC, source=LIBRARY_SOURCE)
+    g.react('measure_library_size', 'Measure DNA size on the separate analytical aliquot',
+            S.GENERIC, ((size_qc, R.TEMPLATE), (size_method, R.CONDITION)), (size_profile,),
+            changes_molecule=False, source=LIBRARY_SOURCE)
+    g.mark_terminal(Terminal(size_profile.id, Disposition.QC, 'Separate analytical sizing result.'))
     g.sequence(final, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 75},
@@ -218,7 +225,8 @@ def inferred_library(g, rna):
         'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
         'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',
         'sr_pcr_primer', 'index_primer', 'pcr_enzyme', 'pcr',
-        'library_cleanup_reagent', 'library_cleanup', 'library_qc', 'library',
+        'library_cleanup_reagent', 'library_cleanup', 'library_qc', 'library_sizing_method',
+        'measure_library_size', 'library',
     ), LIBRARY_SOURCE + ' Component reference: ' + KIT_REFERENCE + '.')
 
 

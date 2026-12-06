@@ -123,3 +123,5 @@ the retained library as the single-end sequencing input. The illustrated
 index is a NEB vendor example. Actual study index assignments and
 sequencing-primer placement remain open.
 [Authors’ detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/)
+
+Steps 60–62 of the dataset-linked protocol distinguish the analytical library size measurement from the retained production library. Bioanalyzer or ScreenTape sizing yields its own analytical output. The method used for each archived sample is unassigned.

@@ -95,3 +95,5 @@ No reads were sampled.
 [GEO series GSE68953](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE68953)
 
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1029475)
+
+Additional file 1, “Directional RDIP-seq library preparation,” specifies separate 1 µL samples for Qubit concentration measurement and High Sensitivity DNA-chip visualization. The diagram shows the separate analytical results and the remaining 10 µL sequencing stock.

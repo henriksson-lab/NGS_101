@@ -69,3 +69,5 @@ primer’s 3′ end. The occupied transcript bases, copy length and
 template-switch state remain open. The view does not assign that
 component to a particular sequenced PBMC library.
 [Published article, Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC6378878/#F3)
+
+🟢 The published detailed protocol specifies the custom Read 1 primer. Its order matches the custom P5 hybrid suffix, supporting a conditional human poly(A) source-bead contact immediately upstream of the 12-base barcode and 8-base UMI. The actual duplex and distal NextSeq contact remain unresolved.

@@ -53,3 +53,8 @@ The v3.6 guide does not establish the study's exact stock or sealed
 junction, so native ligation geometry remains open.
 
 [Illumina v3.6 guide](https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf) · [Legacy PE adapter and primer orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+Both 300-bp preparations now pass from an excised gel slice through
+a separate QIAquick recovery. The defining Supplementary Methods describe
+QIAquick before PCR and repeat the same recovery after PCR. The first
+eluate feeds PCR. The second feeds library QC and acquisition.

@@ -113,3 +113,5 @@ unassigned. No sequence reads were requested.
 [Defining RAD-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/) ·
 [NCBI query for the cited accession](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=sra&term=SRA001825.1&retmode=json) ·
 [NCBI RunInfo locator](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRA001825.1)
+
+The defining Methods, “RAD library preparation,” place gel recovery of the 300–700 bp fraction before a separate dilution to 10 nM. The graph carries the conditional representative duplex through both steps, with historical dilution volume, solvent and acquisition configuration open.

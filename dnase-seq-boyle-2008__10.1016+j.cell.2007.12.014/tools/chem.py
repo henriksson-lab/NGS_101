@@ -282,10 +282,11 @@ def protocol_graph():
                       selected_band, selected_band.state, library=True)
     g.declare_reviewed_scope(('page_selection_gel', 'page_select'), page_source)
     g.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
                    + SEQUENCING_UNAVAILABLE,
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': '20 bp genomic tags used for alignment'}))
+        read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. The main text points to Figure S11 for the DNase offset analysis. The associated NIHMS106456 PDF and publisher attachment routes did not provide an inspectable body.'))
     return g

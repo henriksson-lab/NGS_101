@@ -279,11 +279,19 @@ def protocol_graph():
                     exchanged, exchanged.state)
     qubit = g.product('qubit_aliquot', 'Qubit concentration measurement aliquot', K.QC,
                       state=ready.state)
-    library_input = g.product('library_input', 'Measured complementary DNA for Swift preparation',
+    stock = g.product('qubit_stock', 'Complementary DNA stock after the Qubit assay allocation',
+                      K.MOLECULAR, state=ready.state)
+    g.react('allocate_qubit', 'Reserve a Qubit concentration measurement aliquot',
+            S.SPLIT, ((ready, R.TEMPLATE),), (qubit, stock))
+    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit measures final complementary DNA concentration.'))
+    library_input = g.product('library_input', 'Approximately 10 ng of complementary DNA for Swift preparation',
                               K.MOLECULAR, state=ready.state)
-    g.react('allocate_qubit', 'Measure recovered DNA concentration before library preparation',
-            S.SPLIT, ((ready, R.TEMPLATE),), (qubit, library_input))
-    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration assay.'))
+    remainder = g.product('library_input_remainder', 'Any stock remaining after the library allocation',
+                          K.MOLECULAR, state=ready.state)
+    g.react('allocate_library_input', 'Use the measured concentration to allocate approximately 10 ng',
+            S.SPLIT, ((stock, R.TEMPLATE),), (library_input, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Amount and subsequent fate of any remaining stock are unassigned.'))
     library = swift_library(g, library_input)
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                      read_lengths={'Read 1': 125, 'Read 2': 125}, limitation=READOUT))
@@ -293,7 +301,7 @@ def protocol_graph():
         'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
         'tag_cleanup_condition', 'tag_cleanup_step', 'beads', 'capture', 'naoh', 'release',
         'release_exchange_condition', 'release_exchange_step',
-        'release_cleanup_condition', 'release_cleanup_step', 'allocate_qubit',
+        'release_cleanup_condition', 'release_cleanup_step', 'allocate_qubit', 'allocate_library_input',
     ), g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
     g.add_source_item(SourceItem('supporting_information', 'Defining chemical/genomic recipe', SI_SOURCE))

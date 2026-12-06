@@ -12,9 +12,9 @@ from page import head,info
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
-def cleanup(g,key,x,label,procedure,state=None):
+def cleanup(g,key,x,label,procedure,state=None, *, kind=K.MOLECULAR):
     sel=g.input(key+'_selection',procedure,K.SELECTION)
-    kept=g.product(key+'_kept',label,K.MOLECULAR,state=state)
+    kept=g.product(key+'_kept',label,kind,state=state)
     waste=g.product(key+'_waste','Physically separated '+key+' rejects',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste))
     g.discard(waste,'Source-described physical separation; purity and quantitative recovery are not assumed')
@@ -70,7 +70,7 @@ XT_TARGETS = ('xt_atm', 'xt_atm_inventory', 'xt_transposase', 'xt_loaded_adapter
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
 TRANSCRIBED=(RANDOM_PRIMER,)
-ENDPOINTS = (('Genomic DNA library', 'genomic_loading'), ('Transcript-derived library', 'transcript_loading'))
+ENDPOINTS = (('Genomic DNA library', 'genomic_xt_cleanup_kept'), ('Transcript-derived library', 'transcript_xt_cleanup_kept'))
 
 
 def random_primer_segments():
@@ -130,7 +130,8 @@ def nextera_xt_library(g, branch, material):
                 extended.state, reason='Rev. E assigns the two primer families. Their orders '
                 'and productive contacts in this study remain unresolved.'))
     return cleanup(g, prefix + 'xt_cleanup', indexed, f'Cleaned {branch} Nextera XT library',
-                   'Post-PCR AMPure XP cleanup in Rev. E; branch-specific bead volumes unassigned')
+                   'Post-PCR AMPure XP cleanup in Rev. E; branch-specific bead volumes unassigned',
+                   kind=K.LIBRARY)
 
 
 @dataclass(frozen=True)
@@ -213,22 +214,15 @@ def protocol_graph():
     for branch, material in (('genomic', gcon), ('transcript', clean)):
         prepared = nextera_xt_library(g, branch, material)
         g.declare_reviewed_scope((branch + '_' + target for target in XT_TARGETS), XT_SOURCE)
-        loading = g.product(branch + '_loading', f'{branch.title()} sequencing contribution', K.LIBRARY)
-        remainder = g.product(branch + '_library_stock', 'Unassigned untransferred library stock',
-                              K.LIBRARY)
-        g.react(branch + '_load_allocate', 'Allocate the prepared library for sequencing',
-                S.SPLIT, ((prepared, R.TEMPLATE),), (loading, remainder))
-        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                                 'The original does not establish remaining amount or fate.'))
-        g.sequence(loading, SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2'),
+        g.sequence(prepared, SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2'),
             read_lengths={'Index 1': 8, 'Index 2': 8},
             limitation='Supplemental sequencing methods report MiSeq v3, at least 50 '
                        'Read 1 cycles and two 8-cycle index reads. Exact Read 1 count, '
                        'additional read layout and primer/index identities remain open.'))
 
     g.declare_reviewed_scope(REVIEWED + (
-        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', 'genomic_load_allocate',
-        'genomic_loading', 'transcript_load_allocate', 'transcript_loading'), SOURCE)
+        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water'
+    ), SOURCE)
     g.add_source_item(SourceItem(
         'native_smart_amplification',
         'Primer II A and first-copy geometry on the actual gel-recovered hybrid',

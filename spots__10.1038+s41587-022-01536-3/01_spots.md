@@ -108,3 +108,5 @@ carries the washed bead fraction into elution and the supernatant into
 quantification and sequencing. The private page also renders the declared
 Visium Rev B second-strand contact alongside its gene-expression workflow.
 [Published supplementary methods](https://www.nature.com/articles/s41587-022-01536-3)
+
+Supplementary Note 2, “FB Antibody Sequencing Library Amplification,” permits Qubit, Bioanalyzer or qPCR after final elution. The graph distinguishes the analytical material and its result from sequencing stock, leaving the choice among those assays unassigned.

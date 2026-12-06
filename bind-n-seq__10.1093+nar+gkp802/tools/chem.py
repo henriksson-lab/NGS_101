@@ -12,11 +12,13 @@ def operations(g):
         inputs=[(x,R.TEMPLATE)]
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
-        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
+        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',
+                    K.MOLECULAR,state=x.state if state is None else state)
         g.react(key,label,kind,inputs,(y,),changes_molecule=False);return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,
+                    state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -31,11 +33,12 @@ from dataclasses import dataclass,replace
 from protocol_graph import Terminal,Disposition
 
 def join(g,key,inputs,label,kind=S.BINDING):
-    y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR)
+    y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR,
+                state=inputs[0].state)
     g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),reason='Source-positive primer extension with named TaqPro Complete stock; complete primer/template and stock chemistry unassembled.' if kind is S.MAGIC else '');return y
 
 def split(g,key,x,labels):
-    out=[g.product(key+'_'+str(i+1),label,K.MOLECULAR) for i,label in enumerate(labels)]
+    out=[g.product(key+'_'+str(i+1),label,K.MOLECULAR,state=x.state) for i,label in enumerate(labels)]
     g.react(key,'Physical source allocation;amounts explicit only where inspected',S.SPLIT,((x,R.TEMPLATE),),tuple(out));return out
 
 def render_page():
@@ -61,12 +64,19 @@ class SourceTarget:
 def branch_graph(branch='resin'):
     if branch not in {'resin','gel'}:raise ValueError('Published resin or gel enrichment branch required')
     g=ProtocolGraph(TITLE+' ('+branch+')',authority=SOURCE);op,clean=operations(g)
-    dna=g.input('ss_template','Source synthetic93mer with2ntAAleader/3ntconditionbarcode/N21/Illumina flanks;fullsequenceunassembled',K.OLIGO,primary=True)
+    region = [
+        Segment('Primer A flank; local length unassigned', 'XXX...XXX', placeholder=True),
+        *SourceTarget().encoded_region(),
+        Segment('Primer B flank; local length unassigned', 'XXX...XXX', placeholder=True),
+    ]
+    single = Scene()
+    single.strand('template', region, label='Representative 93-base synthesis product')
+    dna=g.input('ss_template','Synthetic 93-mer with source leader, condition barcode and Illumina flanks',
+                K.OLIGO,state=single,primary=True)
     rp=g.input('extension_primer','Source reverse primer88µM;wholebodyunreviewed',K.OLIGO)
     supply = g.input('extension_supplies', 'Source TaqPro Complete extension mix',
                      K.CATALYST)
-    region = SourceTarget().encoded_region()
-    view = Scene.duplex(list(region), label='Selected paired leader, condition barcode and binding region')
+    view = Scene.duplex(region, label='Selected paired leader, condition barcode and binding region')
     x = g.product('second_strand_product', 'Duplex library and unextended reaction companions',
                   K.MOLECULAR, state=view)
     g.react('second_strand', 'Copy the synthetic single-stranded binding library',
@@ -82,7 +92,7 @@ def branch_graph(branch='resin'):
             suffix = '' if pass_number == 1 else '_repeat'
             y = g.product('eluate' + suffix,
                           'Transferred supernatant; protein–DNA association and resin carryover remain possible',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=x.state)
             residue = g.product('resin_residue' + suffix, 'Pelleted resin and retained material', K.WASTE)
             g.react('pellet_collect' + suffix,
                     f'Pellet resin and transfer the supernatant (pass {pass_number})',

@@ -224,6 +224,18 @@ def protocol_graph():
     lib=qc(g,'final_qubit',lib,'SourceQubitDNAHS final library measurement; aliquot unassigned')
     lib=qc(g,'final_bioanalyzer',lib,'SourceBioAnalyzer final library QC; aliquot unassigned')
     lib=aliquot(g,'loading',lib,'Selected actualNextSeq500 library contribution; loading/pooling amounts unassigned')
+    bead = source_bead()
+    read1_site = Segment('Copied custom Read 1 footprint', CUSTOM_READ1, inferred=True)
+    reference = Scene.duplex((read1_site, *bead.segments[2:4]),
+                             label='INFERRED — human poly(A) library barcode-end duplex')
+    read1_oligo = Segment('Source custom Read 1 primer', CUSTOM_READ1)
+    reference.anneal('read1', [read1_oligo], to='bottom',
+                     pair=(read1_oligo.name, read1_site.name + "'"))
+    g.annotate(DetailView(lib.id, 'INFERRED — custom Read 1 contact at the human barcode end',
+        'The source custom Read 1 order matches the suffix written by the custom P5 hybrid. '
+        'If that human poly(A)-derived bead end is retained and copied, the next 20 bases are '
+        'the 12-base cell barcode and 8-base UMI. The distal Nextera end stays unresolved.',
+        state=reference))
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. Primer landing and historical full-bead barcode/UMI widths remain deferred.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
@@ -232,7 +244,7 @@ def protocol_graph():
 
 def detail():
     sc=Scene();sc.strand('source_bead',list(source_bead()),label='PublishedMOESM3 bead classes; sourceJ12/N8 actual members unassigned')
-    return panel(sc.rows(),caption='Full source-provided bead baseclasses; T7,handle,J12cellbarcode,N8UMI,T30. Exact beadcoupling chemistry not assigned.')+panel(ligation_scene().rows(),caption='Source IgG splinted-ligation interface (partial terminal window)')+panel(sealed_window_scene().rows(),caption='Selected sealed IgG component; other actual pool members not yet assembled')+info('Source customRead1: '+CUSTOM_READ1+'; source P5hybrid: '+P5_HYBRID[:-2]+'*A*C. TSO DNAprefix '+TSO_DNA+' followed by rGrGrG. Fullfinalstrand and actual readlanding remain unimplemented; no unseen historicalNextera index/adapter assumed.')
+    return panel(sc.rows(),caption='Full source-provided bead baseclasses; T7,handle,J12cellbarcode,N8UMI,T30. Exact beadcoupling chemistry not assigned.')+panel(ligation_scene().rows(),caption='Source IgG splinted-ligation interface (partial terminal window)')+panel(sealed_window_scene().rows(),caption='Selected sealed IgG component; other actual pool members not yet assembled')+info('Source customRead1: '+CUSTOM_READ1+'; source P5hybrid: '+P5_HYBRID[:-2]+'*A*C. TSO DNAprefix '+TSO_DNA+' followed by rGrGrG. The human barcode-end view checks one conditional Read 1 footprint. Native occupancy and the distal Nextera end remain unassigned.')
 
 REVIEWED=('bead', 'custom', 'splint', 'ligase', 'ready', 'joined', 'heat', 'heated', 'bead_washes_selection', 'bead_washes_kept', 'bead_washes_waste', 'cells', 'tso', 'rt_enzyme', 'cdna', 'post_rt_washes_selection', 'post_rt_washes_kept', 'post_rt_washes_waste', 'exo', 'digested', 'post_exo_washes_selection', 'post_exo_washes_kept', 'post_exo_washes_waste', 'smart', 'polymerase', 'cdna_amplicons', 'cdna_cleanup_selection', 'cdna_cleanup_kept', 'cdna_cleanup_waste', 'transposase', 'loaded_adapters', 'tagged', 'index_pcr_forward', 'index_pcr_reverse', 'index_pcr_enzyme', 'index_pcr_product', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'anneal', 'ligation', 'inactivate', 'bead_washes', 'rt', 'post_rt_washes', 'exonuclease', 'post_exo_washes', 'cdna_pcr', 'cdna_cleanup', 'tagment', 'index_pcr', 'library_cleanup')
 def extra_checks(c,g):

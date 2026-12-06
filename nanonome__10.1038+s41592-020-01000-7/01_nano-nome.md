@@ -124,3 +124,5 @@ The model leaves carryover and recovery unquantified. The associated
 manuscript recommends large-orifice pipette tips from the proteinase K
 workup onward to limit unwanted fragmentation.
 [Associated manuscript, Nucleosome footprinting Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+The associated manuscript’s “Nanopore sequencing” Methods specify a first centrifugation through a Covaris G-tube and a second pass after the tube is inverted. The graph shows the two passes on the same material. The approximate 10 kb target applies after the second pass.

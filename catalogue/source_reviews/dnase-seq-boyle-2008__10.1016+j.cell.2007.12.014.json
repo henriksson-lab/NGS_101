@@ -112,5 +112,10 @@
     "deferred": "The original Supplemental Experimental Procedures remain unread and the publication gate stays active. No public sequencing reads were sampled."
   },
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_3560": {
+    "source": "Final Cell p. 320 Experimental Procedures, Boyle lab typeset PDF text 446–457; cross-checked associated PMC2669738.",
+    "finding": "Promoted the existing conditional primer contact from display-only to the private acquisition graph, without assigning raw cycle counts or waveform. Unread original supplement still blocks publication.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

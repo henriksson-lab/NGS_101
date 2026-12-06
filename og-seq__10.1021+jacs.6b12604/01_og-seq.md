@@ -88,7 +88,7 @@ Bio-Spin P-6 exchange before labeling. After alkaline strand release, it
 again separates Bio-Spin P-6 exchange from the final Zymo concentration.
 The graph now preserves the retained DNA and distinct physical reject
 fractions at each of these boundaries, then passes the concentrated
-complementary strand to the Qubit and library allocations. The Supporting Information specifies an Illumina HiSeq “125 cycle paired-end v 4” run and supports explicit Read 1 and Read 2 acquisition. Index acquisition and the exact Swift primer and adapter contacts remain unresolved. No public reads were sampled in this review.
+complementary strand through Qubit assay allocation and the subsequent concentration-based allocation of approximately 10 ng for library preparation. The fate of any remaining stock is unassigned. The Supporting Information specifies an Illumina HiSeq “125 cycle paired-end v 4” run and supports explicit Read 1 and Read 2 acquisition. Index acquisition and the exact Swift primer and adapter contacts remain unresolved. No public reads were sampled in this review.
 [Published Supporting Information, pp. S2–S3](https://ndownloader.figshare.com/files/7563712)
 
 ## Extension-assisted 5′ ligation

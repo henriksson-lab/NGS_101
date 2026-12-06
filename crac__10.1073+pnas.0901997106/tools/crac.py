@@ -149,9 +149,19 @@ def protocol_graph():
     g.react('release_tev', 'Release affinity-captured complexes by TEV cleavage',
             S.DEPROTEINIZATION, ((retained, R.TEMPLATE), (tev, R.CATALYST)), (prior,))
 
+    qc_source = 'Published CRAC Figure 2B, Northern analysis of Rrp9 preparations'
+    northern = g.product('tev_northern_aliquot', '2% TEV eluate for RNA extraction and Northern analysis',
+                         K.QC)
+    production = g.product('tev_production', 'TEV eluate retained for CRAC workup', K.MOLECULAR)
+    g.react('allocate_tev_northern', 'Separate the reported 2% analytical TEV-eluate aliquot',
+            S.SPLIT, ((prior, R.TEMPLATE),), (production, northern),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(northern.id, Disposition.QC,
+        'Figure 2B tracks U3 RNA in the TEV eluate; this analytical material is outside the production path.'))
+    g.declare_reviewed_scope(('allocate_tev_northern',), qc_source)
     rnase=g.input('rnases','Source RNaseA/T1 partial RNA digestion',K.CATALYST)
     dig=g.product('partial_digest','RNP-protected RNA fragments plus other cleaved/uncut RNA/protein material; no physical discard',K.MOLECULAR)
-    g.react('trim_rna','Source partial RNA digestion before denaturing nickel capture',S.DIGESTION,((prior,R.TEMPLATE),(rnase,R.CATALYST)),(dig,))
+    g.react('trim_rna','Source partial RNA digestion before denaturing nickel capture',S.DIGESTION,((production,R.TEMPLATE),(rnase,R.CATALYST)),(dig,))
     denaturant=g.input('guanidine','Actual6Mguanidine-HCl molecular denaturant; covalentRNA-crosslinks not broken by this declaration',K.MOLECULAR)
     denatured=g.product('denatured','Denatured mixture retains covalent protein–RNA classes; noncovalent particles disrupted, purity unassigned',K.MOLECULAR)
     g.react('denature','Source denaturing condition; no covalent crosslink breaking inferred',S.GENERIC,((dig,R.TEMPLATE),(denaturant,R.STRUCTURAL)),(denatured,),changes_molecule=False,reason='Known denaturing operation, with uncomputed conformation/mixture composition')

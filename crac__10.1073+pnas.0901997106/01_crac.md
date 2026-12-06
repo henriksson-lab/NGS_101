@@ -104,3 +104,5 @@ graph now follows the bead-bound complexes through the wash and accounts for
 the removed liquid separately. The wash formulation is still open. The
 current PMC attachment and Europe PMC supplement routes did not yield the SI
 body or Table S5 in this pass.
+
+🟢 Figure 2B reports a 2% TEV-eluate analytical sample for RNA extraction and Northern analysis of U3. The private workflow distinguishes that sample from the remaining production TEV fraction.

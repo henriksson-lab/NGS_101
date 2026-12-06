@@ -171,8 +171,17 @@ def protocol_graph():
     b=g.product('bioanalyzer_aliquot','Source1ul final eluate for Bioanalyzer',K.QC)
     seqstock=g.product('sequencing_stock','Source10ul final eluate reserved for sequencing contribution',K.MOLECULAR,state=x.state)
     g.react('final_allocations','Allocate source12ul eluate:1ulQubit/1ulBioanalyzer/10ulsequencing',S.SPLIT,((x,R.TEMPLATE),),(q,b,seqstock),changes_molecule=False)
-    g.mark_terminal(Terminal(q.id,Disposition.QC,'Independent source analytical aliquot.'))
-    g.mark_terminal(Terminal(b.id,Disposition.QC,'Independent source analytical aliquot.'))
+    for sample, instrument_name, result_label in (
+        (q, 'Qubit fluorometer', 'Final-library concentration measurement'),
+        (b, 'Bioanalyzer High Sensitivity DNA chip', 'Final-library size distribution'),
+    ):
+        instrument = inp(sample.id+'_instrument', instrument_name, K.CONDITION)
+        result = g.product(sample.id+'_result', result_label, K.QC)
+        g.react(sample.id+'_assay', 'Measure '+result_label.lower(), S.GENERIC,
+                ((sample, R.TEMPLATE), (instrument, R.CONDITION)), (result,),
+                changes_molecule=False, source=SOURCE)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical result.'))
+        g.declare_reviewed_scope((instrument.id, sample.id+'_assay'), SOURCE)
     load=g.product('loading_aliquot','Selected loading contribution from source10ul sequencing stock; amount/pool membership unassigned',K.MOLECULAR,state=x.state)
     rest=g.product('sequencing_remainder','Untransferred sequencing stock; amount unassigned',K.MOLECULAR,state=x.state)
     g.react('loading_selection','Select actual sequencing contribution; do not consume full stock by default',S.SPLIT,((seqstock,R.TEMPLATE),),(load,rest),changes_molecule=False)
@@ -222,7 +231,7 @@ def selftest():
     c('No automatic disposal at UNG output',g.steps['ung_heat'].inputs[0].material,'ung_out')
     c('Native hybrid copying is not imported ordinary first-strandRT',any(s.kind==S.REVERSE_TRANSCRIPTION for s in g.steps.values()),False)
     c('Only selected sequencing contribution reaches handoff',g.steps['library_handoff'].inputs[0].material,'loading_aliquot')
-    c('Analytical aliquots never reenter library workflow',any(i.material in ('qubit_aliquot','bioanalyzer_aliquot') for step in g.steps.values() for i in step.inputs),False)
+    c('Analytical aliquots never reenter library workflow',any(i.material in ('qubit_aliquot','bioanalyzer_aliquot') for step in g.steps.values() if not step.id.endswith('_assay') for i in step.inputs),False)
     c('Original historical geometry obligation remains uncovered','unreviewed_geometry' in g.source_coverage,False)
     folder=sources_root()/'rdip-seq__10.1186+s13072-015-0040-6'
     tables=folder/'s13072-015-0040-6_supp_13072_2015_40_MOESM2_ESM.xlsx.txt'

@@ -123,3 +123,14 @@ to the copied plate index. These are geometric checks on the assembled
 example. The actual well/plate pairing, exact modified released termini
 and sample-specific acquisition settings remain open. No reads were
 sampled.
+
+## Archive layout for the PKIS screen
+
+GSE100135 identifies GSM2671839 as the PKIS screen. NCBI RunInfo
+links it to SRX2929085 and lists runs SRR5705259 through SRR5705266
+as single-end NextSeq 500, with a mean of 78 deposited bases per
+spot for each run. The graph records the validated single-end role
+while leaving the physical cycle count and index mask open. No reads
+were downloaded or sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE100135) ·
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2929085)

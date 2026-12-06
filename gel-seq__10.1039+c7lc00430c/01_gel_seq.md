@@ -69,3 +69,5 @@ extension and into the 12 cycles with the same reagent inventory.
 The workflow leaves the occupied positions, exact extended ends
 and index members open. No reads were sampled.
 [Nextera XT Rev. E, pp. 12–13](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support)
+
+🟢 Gel-seq prepares different genomic and cDNA Nextera XT libraries from the recovered fractions. The two recovered indexed stocks feed their respective acquisition plans. Pooling, loading fractions and any untransferred remainders remain open.

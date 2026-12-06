@@ -126,7 +126,11 @@ def protocol_graph():
     p3=pcr(g,'phenotype_barcoding',aliquot(g,'phenotype_transfer',p2,'1µl nestedphenotype transfer'),
         'Same plate5+row5 barcode primer pool','Column5+phenotype common-handle primer pool','Cell-identified phenotype products','HotStarTaq;36cycles',geometry=p_geometry, extra_primers=pe_primers)
     pool=g.product('pooled','Equal-volume combined TCR and phenotype PCR products',K.MOLECULAR)
-    g.react('pool','Combine separate branch products',S.POOL,((t3,R.TEMPLATE),(p3,R.TEMPLATE)),(pool,))
+    tcr_share = aliquot(g, 'tcr_pool_transfer', t3, 'TCR aliquot for equal-volume pooling')
+    phenotype_share = aliquot(g, 'phenotype_pool_transfer', p3, 'Phenotype aliquot for equal-volume pooling')
+    g.react('pool', 'Combine equal-volume aliquots of separate branch products', S.POOL,
+            ((tcr_share, R.TEMPLATE), (phenotype_share, R.TEMPLATE)), (pool,))
+
     lib=clean(g,'gel',pool,'Pooled TCR/phenotype MiSeq library','1.2% agarose gel; excise350–380bp; QIAquick gel extraction',K.LIBRARY)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Source specifies MiSeq paired-end. Exact run-cycle allocation and final primer coordinates are deferred.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
@@ -138,7 +142,7 @@ def detail():
     for i,s in enumerate(barcode_components()):sc.strand(s.name,[s],label=s.name+' (identity component, not a complete strand)')
     return panel(sc.rows(),caption='Three source-defined components jointly identify a cell')
 
-REVIEWED=('cell', 'rt_forward', 'rt_reverse', 'rt_phenotype_forward', 'rt_phenotype_reverse', 'pe_primer_1', 'pe_primer_2', 'rt_enzyme', 'cdna', 'first', 'tcr_aliquot', 'phenotype_aliquot', 'first_remainder', 'tcr_nested_forward', 'tcr_nested_reverse', 'tcr_nested_enzyme', 'tcr_nested_product', 'phenotype_nested_forward', 'phenotype_nested_reverse', 'phenotype_nested_enzyme', 'phenotype_nested_product', 'tcr_transfer_selected', 'tcr_transfer_remainder', 'tcr_barcoding_forward', 'tcr_barcoding_reverse', 'tcr_barcoding_enzyme', 'tcr_barcoding_product', 'phenotype_transfer_selected', 'phenotype_transfer_remainder', 'phenotype_barcoding_forward', 'phenotype_barcoding_reverse', 'phenotype_barcoding_enzyme', 'phenotype_barcoding_product', 'pooled', 'gel_selection', 'gel_kept', 'gel_waste', 'rt', 'first_pcr', 'branch', 'tcr_nested', 'phenotype_nested', 'tcr_transfer', 'tcr_barcoding', 'phenotype_transfer', 'phenotype_barcoding', 'pool', 'gel')
+REVIEWED=('cell', 'rt_forward', 'rt_reverse', 'rt_phenotype_forward', 'rt_phenotype_reverse', 'pe_primer_1', 'pe_primer_2', 'rt_enzyme', 'cdna', 'first', 'tcr_aliquot', 'phenotype_aliquot', 'first_remainder', 'tcr_nested_forward', 'tcr_nested_reverse', 'tcr_nested_enzyme', 'tcr_nested_product', 'phenotype_nested_forward', 'phenotype_nested_reverse', 'phenotype_nested_enzyme', 'phenotype_nested_product', 'tcr_transfer_selected', 'tcr_transfer_remainder', 'tcr_barcoding_forward', 'tcr_barcoding_reverse', 'tcr_barcoding_enzyme', 'tcr_barcoding_product', 'phenotype_transfer_selected', 'phenotype_transfer_remainder', 'phenotype_barcoding_forward', 'phenotype_barcoding_reverse', 'phenotype_barcoding_enzyme', 'phenotype_barcoding_product', 'pooled', 'gel_selection', 'gel_kept', 'gel_waste', 'rt', 'first_pcr', 'branch', 'tcr_nested', 'phenotype_nested', 'tcr_transfer', 'tcr_barcoding', 'phenotype_transfer', 'phenotype_barcoding', 'tcr_pool_transfer', 'phenotype_pool_transfer', 'pool', 'gel')
 def extra_checks(c,g):
     from storage import sources_root
     source=sources_root()/Path(__file__).resolve().parents[1].name

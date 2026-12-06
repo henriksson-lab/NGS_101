@@ -333,6 +333,14 @@ def protocol_graph():
     full_copy = forward_copy.product('Conditional RRBS PCR strand with both primer-derived regions')
     full_duplex = Scene.duplex(
         list(full_copy), label='INFERRED — full legacy-primer reference duplex')
+    read1_reference = sp.custom(
+        'Read 1', 'Genome Analyzer genomic DNA sequencing primer', il.TRUSEQ_READ1,
+        'Illumina December 2008 Genome Analyzer oligonucleotide letter, p. 1',
+        min_anneal=len(il.TRUSEQ_READ1),
+    )
+    read1_landing = sp.locate(full_copy, read1_reference)
+    if read1_landing is None or 'Unknown genomic flank' not in read1_landing.reads_from:
+        raise ValueError('The Genome Analyzer reference primer must start reading the adjacent genomic flank')
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
@@ -341,7 +349,9 @@ def protocol_graph():
     g.annotate(DetailView(
         'final', 'INFERRED — reference duplex carried into the recovered size class',
         'The two successive primer copies establish the depicted adapter-arm order. '
-        'The library gel selects the study size class. Actual historical adapter stock and instrument primer contacts remain open.',
+        f'The Genome Analyzer comparator primer has a full {len(read1_reference.seq)}-base '
+        'contact and starts reading the adjacent genomic flank. The library gel selects the '
+        'study size class. Actual historical adapter stock and instrument primer remain open.',
         full_duplex,
     ))
     library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)

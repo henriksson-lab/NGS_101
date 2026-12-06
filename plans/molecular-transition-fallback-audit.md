@@ -2357,3 +2357,12 @@ a reachable original, such as a named attachment, a kit revision or
 a documented precursor. Check the original and the graph together
 before deciding whether the finding is resolved. Revisit inaccessible
 sources when there is a new retrieval route or original locator.
+
+### Checkpoint 3580 source priorities
+
+Prioritize remaining cases where a specific procedural original or a
+matching run record can settle a disputed model boundary. For acquisition
+checks, match the sample and named preparation before assigning a read
+layout. Record deposited read lengths separately from instrument cycle
+counts and preserve index and primer uncertainty when it remains.
+Complete the cited NGS methods review before attempting read analysis.

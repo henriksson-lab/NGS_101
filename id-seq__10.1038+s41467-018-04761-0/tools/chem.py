@@ -256,7 +256,14 @@ def protocol_graph():
     loading=g.product('loading','Actual NextSeq500 loading contribution; runendnumber/cyclesunassigned',K.LIBRARY,state=stock.state)
     rest=g.product('library_stock','Untransferredpreparedlibrary stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source sequencing allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Prepared library remainder'))
-    g.sequence(loading,SequencingPlan(acquisition='unspecified',limitation='SourceNextSeq500 and approximately185bp DNAproducts. Numberofacquiredreadends, cyclecounts/indexmask/fullprimerlanding unassembled; no scID-run inheritance.'))
+    g.sequence(loading, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Parse the UMI, antibody barcode and well barcode'},
+        limitation='The published PKIS screen used NextSeq 500. For GSM2671839, all eight '
+                   'runs in SRX2929085 list single-end data with a mean deposited length of '
+                   '78 bases. The exact instrument cycle mask, index acquisition and native '
+                   'sequencing-primer contacts remain open.',
+    ))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     g.declare_reviewed_scope((
         'production_forward', 'production_reverse', 'producer_pfu', 'producer_pcr',

@@ -150,3 +150,10 @@ production PCR and keeps the analyzed material outside the library.
 The study's selected count for each preparation remains unassigned.
 
 [Published Online Methods](https://courses.cs.duke.edu/spring13/compsci662/pdf/meissner.2008.pdf#page=6)
+
+The December 2008 Illumina Genome Analyzer letter identifies the genomic
+DNA sequencing primer. Its entire 33-base body has a unique contact on
+the conditional duplex, with extension into the adjacent genomic flank.
+The comparator does not establish which primer stock was loaded for the
+five study runs.
+[Illumina Genome Analyzer letter, p. 1](https://www.seqanswers.com/filedata/fetch?id=303216#page=1)

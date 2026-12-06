@@ -98,3 +98,10 @@ complete primer from the interval length. The original lab's linked
 read-parsing script was not recovered from its HTTPS locator in this pass.
 No sequencing reads were sampled.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)
+
+Figure 1 and the Binding reactions Methods define the input as a
+single-stranded 93-mer and its extension product as a duplex.
+The private schematic shows the same AA leader, published example
+condition barcode and randomized interval before and after extension.
+The paired interval remains visible through the physical workup.
+The Primer A and B orders and their individual lengths remain open.

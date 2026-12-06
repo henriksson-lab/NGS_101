@@ -208,7 +208,13 @@ def protocol_graph():
                       current, NOMePopulation('aqueous'))
     current = cleanup(g, 'ethanol', 'Recover genomic DNA by ethanol precipitation',
                       current, NOMePopulation('purified'))
-    current=op(g,'shear','Selected source G-tube approximately10kb:2–3µg,5000g1min/invert/repeat',S.FRAGMENTATION,current,NOMePopulation('sheared'),'sourceCovarisG-tube; optional20kb/Circulomics branch unassembled separately')
+    current = op(g, 'shear_first', 'Centrifuge the DNA through the G-tube for the first pass',
+                 S.FRAGMENTATION, current, NOMePopulation('sheared'),
+                 'Covaris G-tube; 2–3 µg genomic DNA at 5,000 × g for 1 minute')
+    current = op(g, 'shear', 'Invert the same G-tube and centrifuge for the second pass',
+                 S.FRAGMENTATION, current, NOMePopulation('sheared'),
+                 'Inverted G-tube at 5,000 × g for 1 minute; approximate 10 kb final target')
+
     end_guide = 'NEBNext Ultra II End Repair/dA-Tailing Module E7546 Guide v4.0_9/22'
     end_mix=g.input('end_prep_stock','NEBNext Ultra II end-preparation module',K.CATALYST)
     repaired=g.product('end_repaired','Representative repaired genomic DNA ends',
@@ -260,7 +266,7 @@ def protocol_graph():
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library',), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
-    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
+    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
     g.declare_reviewed_scope(
         ('library_wash_condition', 'library_wash_step', 'library_wash',
          'library_condition', 'library_step', 'library'),

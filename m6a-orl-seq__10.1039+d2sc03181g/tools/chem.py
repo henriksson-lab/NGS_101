@@ -218,9 +218,17 @@ def protocol_graph():
     cleanup('ba_rcc','SourceRCC after BA labeling')
     op('carrier','Sourceadd50ugYeasttRNA AFTERchemicaltreatments',S.POOL,(reagent('yeast_trna','Actual50ugYeasttRNA carrier, not sequenced-target identity',K.MOLECULAR,R.TEMPLATE),))
     beads=g.input('c1_beads','Actual25ulC1streptavidinbeads:two200ulNaOH100mM/NaCl50mMprewashes/twowaterwashes/resuspend100ulbindingmixture',K.SELECTION)
-    op('capture','SourceC1binding1h thenmagnet; bindingmixture10ulhighsaltbuffer+90ulwater',S.MAGIC,((beads,R.SELECTION),reagent('binding_conditions','SourceTris/EDTA/NaCl/Tweenbindingconditions')),
-       reason='Sourcebiotin-affinitybinding positive; whole occupiedbead/RNA classes unassembled.')
-    cleanup('bead_wash','Source three1ml highsaltwashes, retainbeads; unbound/washfractions physically removed')
+    captured = g.product('capture_product', 'C1 beads carrying affinity-bound RNA, with possible carryover',
+                         K.MOLECULAR)
+    unbound = g.product('capture_unbound', 'Nonretained binding fraction, with RNA occupancy unassigned',
+                        K.WASTE)
+    binding_conditions = reagent('binding_conditions', 'Source Tris/EDTA/NaCl/Tween binding conditions')
+    g.react('capture', 'Incubate with C1 streptavidin beads for one hour and retain the bead fraction',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION), binding_conditions),
+            (captured, unbound))
+    g.discard(unbound, 'Binding supernatant is excluded from the retained bead route.')
+    x = captured
+    cleanup('bead_wash', 'Wash retained beads three times with 1 ml high-salt buffer')
     # Consecutive releases consume the SAME residual bead fraction; supernatants pool later.
     eluate1=g.product('dtt_eluate1','Actualfirst50ulDTTsupernatant:Tm6Athiolated-adductRNA plus possiblecarryover',K.MOLECULAR,chemical_state=released_rna_descriptor())
     residual1=g.product('dtt_residual1','Residualbeads including biotin-side linker and incompletelyreleasedRNA classes',K.MOLECULAR)

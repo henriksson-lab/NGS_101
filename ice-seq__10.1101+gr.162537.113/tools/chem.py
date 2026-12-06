@@ -23,11 +23,23 @@ PE_PREP = "Illumina RNA-Seq PE Sample Prep Protocol v3.6, §§4–7; conditional
 
 def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECULAR):
     gel = graph.input(ident + "_gel", "2% agarose gel selection", MaterialKind.SELECTION)
-    selected = graph.product(ident + "_eluate", label, material_kind, state=template.state)
+    band = graph.product(ident + "_slice", "Excised 300-bp cDNA band in agarose",
+                         MaterialKind.MOLECULAR, state=template.state)
     separated = graph.product(ident + "_remainder", "Other gel fractions", MaterialKind.WASTE)
-    graph.react(ident, label, StepKind.SELECTION,
-                ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, separated))
-    graph.discard(separated, "Outside the recovered gel band.")
+    graph.react(ident, "Excise the 300-bp cDNA band", StepKind.SELECTION,
+                ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, separated),
+                source=SOURCE)
+    graph.discard(separated, "Outside the selected gel band.")
+    extraction = graph.input(ident + "_gel_kit", "QIAquick Gel Extraction Kit",
+                             MaterialKind.SELECTION, source=SOURCE)
+    selected = graph.product(ident + "_eluate", label, material_kind, state=band.state)
+    waste = graph.product(ident + "_gel_extraction_waste", "Excluded gel extraction fractions",
+                          MaterialKind.WASTE)
+    graph.react(ident + "_gel_recovery", label, StepKind.CLEANUP,
+                ((band, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
+                (selected, waste), source=SOURCE)
+    graph.discard(waste, "Physical QIAquick recovery rejects.")
+    graph.declare_reviewed_scope((extraction.id, ident + "_gel_recovery"), SOURCE)
     return selected
 
 

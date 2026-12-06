@@ -254,7 +254,21 @@ def protocol_graph():
                            reason="The source identifies the primer family. Its exact study members and occupied sites remain open."))
     library = cleanup("library_cleanup", "Recover purified library after DNA FragSelect XP cleanup",
                       amplified, retained_kind=K.LIBRARY, state=amplified.state)
-    graph.sequence(library, SequencingPlan(
+    concentration_source = 'Published uCAPS-seq Supporting Information, p. 11'
+    concentration_sample = graph.product('concentration_sample', 'Purified DNA sample for Qubit',
+                                         K.QC, state=library.state)
+    sequencing_stock = graph.product('sequencing_stock', 'Library retained for sequencing',
+                                     K.LIBRARY, state=library.state)
+    graph.react('allocate_concentration_sample', 'Allocate purified DNA for Qubit and sequencing',
+                S.SPLIT, ((library, R.TEMPLATE),), (concentration_sample, sequencing_stock),
+                changes_molecule=False, source=concentration_source)
+    kit = graph.input('qubit_hs', 'Qubit dsDNA HS assay kit', K.CONDITION, source=concentration_source)
+    measurement = graph.product('qubit_concentration', 'Analytical dsDNA concentration result', K.QC)
+    graph.react('measure_concentration', 'Measure concentration of the analytical DNA sample',
+                S.GENERIC, ((concentration_sample, R.TEMPLATE), (kit, R.CONDITION)),
+                (measurement,), changes_molecule=False, source=concentration_source)
+    graph.mark_terminal(Terminal(measurement.id, Disposition.QC, 'The analytical sample is separate from sequencing.'))
+    graph.sequence(sequencing_stock, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},
         limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The sample-index layout and exact primer sites remain open.",
     ))
@@ -266,7 +280,8 @@ def protocol_graph():
         "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
         "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
         "qc_pcr_reagents", "qc_forward", "qc_reverse", "amplify_ligation_qc", "qc_native_gel", "inspect_ligation_qc",
-        "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept",
+        "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept", "allocate_concentration_sample",
+        "qubit_hs", "measure_concentration", "sequencing_stock",
     ), AUTHORITY)
     graph.add_source_item(SourceItem(
         "complete_library", "Remaining library assembly and original-source review",
@@ -283,7 +298,7 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private schematic based on the ACS article and Supporting Information. '
              'The selected molecular views represent host DNA and the named oligo orders.'),
-        workflow_panel(workflow_from_protocol_graph(graph, "library_cleanup_kept")),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
         info('The reported paired-end run uses 150 bases per read. The analysis uses the strand-aware '
              'position adjacent to Read 1 to report the original dU site.'),
         f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '

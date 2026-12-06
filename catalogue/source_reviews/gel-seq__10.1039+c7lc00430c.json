@@ -109,5 +109,10 @@
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
-  "conclusion": "Private preview repaired. Published ESI recovered and confirms sequencing bounds. Historical Nextera XT Rev E remains required; no public promotion."
+  "conclusion": "Private preview repaired. Published ESI recovered and confirms sequencing bounds. Historical Nextera XT Rev E remains required; no public promotion.",
+  "checkpoint_3560": {
+    "source": "Published Lab Chip article institutional qt4120h56x PDF Experimental workflow text lines 232–242 and named Nextera XT Rev E post-PCR cleanup.",
+    "finding": "The physical post-PCR recovered stocks now feed both acquisition declarations directly. Unsupported additional loading splits are removed; the native SMART first-copy PCR gate remains.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

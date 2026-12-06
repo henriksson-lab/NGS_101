@@ -373,11 +373,28 @@ def protocol_graph():
             (input_depleted, excluded), source=input_source)
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                              'The excluded material and its disposition are unassigned.'))
+    input_hexamers = g.input('input_truseq_hexamers', 'Conditional random hexamer stock for input RNA',
+                             K.OLIGO, inferred=True, source=first_reference)
+    input_primed = g.product('input_truseq_primed', 'Representative primed input RNA fragment',
+                             K.MOLECULAR, state=truseq_first_strand(), inferred=True)
+    g.react('input_truseq_prime', 'INFERRED — prime the independently recovered input RNA',
+            S.HYBRIDIZATION, ((input_depleted, R.TEMPLATE), (input_hexamers, R.STRUCTURAL)),
+            (input_primed,), source=first_reference)
+    input_rt = g.input('input_truseq_rt', 'SuperScript II from the guide-reference input preparation',
+                       K.CATALYST, inferred=True, source=first_reference)
+    input_first_strand = g.product('input_truseq_first_cdna', 'Representative input cDNA and RNA template',
+                                   K.MOLECULAR, state=truseq_first_strand(copied=True), inferred=True)
+    g.react('input_truseq_first_strand', 'INFERRED — reverse-transcribe the primed input RNA',
+            S.REVERSE_TRANSCRIPTION, ((input_primed, R.TEMPLATE), (input_hexamers, R.STRUCTURAL),
+                                      (input_rt, R.CATALYST)),
+            (input_first_strand,), source=first_reference)
     input_library = g.product('input_library', 'Untreated input-control sequencing library', K.LIBRARY)
-    g.react('input_library_prep', 'Prepare the independent TruSeq input-control library',
-            S.MAGIC, ((input_depleted, R.TEMPLATE),), (input_library,), source=input_source,
-            reason='The sample identifies the kit family. The exact edition and the '
-                   'input-specific reactions and oligo contacts remain open.')
+    g.react('input_library_prep', 'Complete the independent TruSeq input-control library',
+            S.MAGIC, ((input_first_strand, R.TEMPLATE),), (input_library,), source=input_source,
+            reason='Both guide references support the depicted first-strand preparation. '
+                   'The exact edition and remaining input-specific reactions and oligo contacts remain open.')
+    g.declare_reviewed_scope(('input_truseq_hexamers', 'input_truseq_prime', 'input_truseq_rt',
+                              'input_truseq_first_strand'), first_reference)
     g.declare_reviewed_scope(('input_trizol', 'input_depletion', 'deplete_input_rna'), input_source)
     g.declare_reviewed_scope(('extract_input_rna', 'recover_input_rna'), input_workup)
     for output in (library, input_library):

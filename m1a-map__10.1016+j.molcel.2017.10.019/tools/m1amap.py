@@ -258,7 +258,16 @@ def protocol_graph():
                   adapted.state, reason='Incoming material is single-stranded. The separate '
                   'initial reverse-primer landing is exact; the forward primer lands after this copy. '
                   'The cycling program remains unassigned.'))
-        library = cleanup(key('library'), amplified, '8%TBE-gel recovered library', 'Source8%TBE-gel purification',kind=K.LIBRARY)
+        gel = inp(key('library_gel'), 'Source 8% TBE gel', K.SELECTION)
+        band = g.product(key('library_band'), 'Selected amplified DNA in the preparative gel',
+                         K.MOLECULAR, state=duplex)
+        excluded = g.product(key('library_off_band'), 'Gel regions outside the selected fraction', K.WASTE)
+        react(key('select_library_band'), 'Select the amplified library on an 8% TBE gel', S.SELECTION,
+              ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded))
+        g.discard(excluded, 'Gel regions outside the recovered library. The source cut limits are open.')
+        library = cleanup(key('library'), band, 'Recovered library DNA for sequencing',
+                          'Recover library DNA from the selected gel fraction', kind=K.LIBRARY,
+                          state=band.state)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
                                          limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. The standard Read 2 contact on the conditional duplex agrees with this barcode start. Actual run primer stocks and index acquisition remain unassembled.'))
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
@@ -270,7 +279,7 @@ def protocol_graph():
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()

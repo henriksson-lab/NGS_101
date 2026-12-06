@@ -89,3 +89,5 @@ derived terminal sequences and a symbolic interior. The phenotype
 aliquot carries this duplex into the nested reaction. The native
 first-round contact geometry, nested binding registers, full
 primer panel and final sequencing primer sites remain open.
+
+The published Online Methods combine equal volumes from the final TCR and phenotype PCRs before the 350–380 bp gel selection. The graph now draws separate contributions from the two post-PCR stocks. The source does not assign individual transfer volumes or the disposition of any untransferred material.
