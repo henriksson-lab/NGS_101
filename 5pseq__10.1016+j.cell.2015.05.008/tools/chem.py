@@ -209,7 +209,18 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(
              b.x.state, reason='The deposited sample names the two PCR inputs. '
              'Complete orders, index member and sites on the bead-bound precursor remain open.'))
-    b.clean('library_size_selection', 'HighPrep size selection for the 300–500 bp library')
+    size_source = 'Author-deposited S. cerevisiae GSM1541704 in GSE63120, extraction protocol'
+    beads = g.input('library_size_selection_condition', 'HighPrep beads for the 300–500 bp library',
+                    K.SELECTION, source=size_source)
+    retained = g.product('library_size_selection_kept', 'Recovered 300–500 bp library fraction',
+                         K.MOLECULAR, state=b.x.state)
+    excluded = g.product('library_size_selection_waste', 'Excluded HighPrep size-selection fractions', K.WASTE)
+    g.react('library_size_selection', 'Select the 300–500 bp library fraction', S.SELECTION,
+            ((b.x, R.TEMPLATE), (beads, R.SELECTION)), (retained, excluded),
+            changes_molecule=False, source=size_source)
+    g.discard(excluded, 'Physical size selection excludes the other fractions.')
+    g.declare_reviewed_scope((beads.id, 'library_size_selection'), size_source)
+    b.x = retained
     b.split('loading','ActualsourceIlluminasequencingloadingallocation, amountunassigned','Selectednative5PSeqloadingaliquot','Untransferredfinishednative5PSeqlibrarystock, amount/fateunassigned')
     lib=g.product('native_library','Source native5PSeqsequencinglibrary, fullmolecules/readgeometryunassembled',K.LIBRARY);g.react('library_load','Source Illumina acquisition; actualloadingallocationunassembled',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Native 5′P ligation, fragmentation and random RT followed by biotin-primed synthesis and capture. The deposited protocol reports both single-end and earlier paired-end routes. Exact run assignment remains open. Main141barcodecollapse and17ntstopoffset/3ntperiodicity arecomputational, notnewchemicaltreatments or28ntRPFproduction.'))
     def control_ends(cap_end, native_end):

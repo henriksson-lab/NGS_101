@@ -185,3 +185,5 @@ The model uses the verifier's defined read-use value, while the
 associated manuscript and sample metadata supply the reference and
 single-end context. The exact study adapter stock and loading primer
 remain open. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2896277/)
+
+The final PCR workup now separates electrophoretic resolution on preparative agarose from SYBR Green staining, band excision and recovery. The graph follows one of the source size fractions. [Published Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)

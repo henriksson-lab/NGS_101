@@ -130,3 +130,9 @@ pairing window and keeps the PCR arm and internal spacer outside it.
 The 2016 experiment's exact RT oligo, unoccupied primer workup and
 cDNA closure remain open.
 [Detailed protocol, steps 87–94](https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/553b8c83-68c0-4fa5-8fa2-f767092174bc/content)
+
+The cDNA-based depletion step and its quench now show both the
+probe-paired digestion-product class and the residual library cDNA
+class. The subsequent workup carries the recovered preparation into
+PCR. The source does not assign individual digest fragments or their
+recovery.

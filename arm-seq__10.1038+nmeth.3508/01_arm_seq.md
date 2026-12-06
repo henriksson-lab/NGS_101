@@ -125,3 +125,7 @@ through the heat-inactivation step. The preparation retains the RNA
 and other RT constituents. Their post-heating occupancy, the exact
 2015 kit edition and the PCR primer contacts remain unresolved.
 [NEBNext E7300S/L manual v1.2, pp. 5–6](https://www.yumpu.com/en/document/view/11511314/manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-)
+
+The E7300 guide takes the heat-inactivated reverse-transcription mixture
+directly into PCR. The diagram shows the retained cDNA and RNA in that
+mixture. The post-heating RNA–cDNA occupancy remains unassigned.

@@ -71,7 +71,7 @@ REVIEWED_SCOPE = (
         "t1_tris_wash_condition", "t1_resuspend", "t1_water",
     )),
     ("Methods 393: bead-bound PCR and cleanup", (
-        "pcr_stock", "pcr_components", "onbead_pcr", "postpcr_magnet",
+        "pcr_stock", "pcr_components", "onbead_pcr", "postpcr_magnetic_rack", "postpcr_magnet",
         "final_ampure", "final_ampure_condition",
     )),
     ("Methods 399: library loading and single-end sequencing", (
@@ -233,8 +233,10 @@ def protocol_graph():
                     K.MOLECULAR, state=copies)
     beads = g.product('pcr_beads', 'Magnet-retained bead residue; template carryover unassigned',
                       K.MOLECULAR, state=on_bead)
+    magnet = g.input('postpcr_magnetic_rack', 'Source magnetic rack for streptavidin bead removal',
+                     K.SELECTION)
     g.react('postpcr_magnet', 'Remove the beads and retain the PCR supernatant', S.SPLIT,
-            ((b.x, R.TEMPLATE),), (sup, beads), changes_molecule=False)
+            ((b.x, R.TEMPLATE), (magnet, R.SELECTION)), (sup, beads), changes_molecule=False)
     g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
                              'Bead residue is outside the recovered supernatant. '
                              'The fraction of original templates retained is unassigned.'))
@@ -242,7 +244,11 @@ def protocol_graph():
     b.clean('final_ampure','Purify the retained PCR supernatant',state=b.x.state)
     b.split('load_aliquot','Allocate a portion of the cleaned library for sequencing','qChOR loading aliquot','Remaining cleaned library stock')
     lib=g.product('library','Indexed qChOR H3K4me3 library',K.LIBRARY,state=b.x.state);g.react('load','Allocate the library for single-end sequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceHiSeq4000SE50/NextSeq500SE75; per-samplemachine/indexmask/wholeadapter/primerlandingunassembled. S2referencespeciescountsusedcomputationallyafteritsactualphysicalspike-in. PCRduplicateremovaldoesnotimplyUMIs. Directbiotin-dUTPchromatinpull-downbeforedecrosslinkingandotherhistone/timebranchesnotmerged.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='The published route acquired single-end inserts at 50 bp on HiSeq 4000 '
+                   'or 75 bp on NextSeq 500. The selected sample’s instrument, acquired cycle '
+                   'count, native primer contact and index acquisition remain open.'))
     g.add_source_item(SourceItem(
         'selected_route', 'The EdU-labeled qChOR H3K4me3 preparation through sequencing',
         AUTHORITY + ' Methods 381–399 and Supplementary Figures S1 and S2.',

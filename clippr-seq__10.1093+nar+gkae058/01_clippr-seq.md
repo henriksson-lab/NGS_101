@@ -75,3 +75,9 @@ helper adapters attach to fragment ends; the preparation does not ligate
 the RNA interaction partners to each other. The exact study kit edition,
 adapter contacts, index assignments and read-primer geometry remain open.
 [Collibri MAN0017583 Rev. D.0, pp. 13 and 21–29](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017583_Collibri_Stranded_RNA_Library_Prep_Kit_for_Illumina_UG.pdf#page=23)
+
+Both Collibri library paths are now visible in the step-by-step view.
+They show the named kit’s conditional first-strand cDNA, its recovery,
+and the indexed duplex class downstream of PCR. The diagram keeps
+the RNase R-treated and untreated inputs separate, and leaves their
+native adapter orders, primer contacts and index choices unresolved.

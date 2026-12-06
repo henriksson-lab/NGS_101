@@ -2687,3 +2687,13 @@ junction or change in topology. When the reaction graph already contains
 that evidence, correct its presentation at that step. Continue the
 exact-original lane for disabled entries where retrieval or review can
 resolve a specific publication blocker.
+
+### Checkpoint 4300 source priorities
+
+Prioritize continuity between a source-supported intermediate and the
+next visible reaction. Check that the reacting material is the same
+precursor the preceding step produced, including the relevant strand
+orientation, end structure or independent molecular contributors. Keep
+the immediate precursor in the geometry declaration. Carry the selected
+region through physical recovery and allocation where those operations
+leave it unchanged. Keep following exact originals for disabled entries.

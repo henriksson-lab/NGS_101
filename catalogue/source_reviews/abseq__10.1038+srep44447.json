@@ -65,6 +65,20 @@
       ],
       "verification": "Seven local checks and preview build pass; source-oligo guard across current pair checks8 strands with0 failures (six inputs lack exact states); duplex lint0 problems. Scoped chemistry across pair:0 contradictory,23 unresolved,0 established; no exact whole-amplicon relation claimed.",
       "oligo_scraper": "Ran source-bundle scraper; relevant oligo hits verified against article/supplement text. Logs under /tmp; not an absence determination."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4260",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Separate pre-SOE molecular contributors in the public droplet route",
+      "locations": "Shahi published PMC5349531 Results line 62, Fig. 1d and Droplet SOE-PCR Methods line 140",
+      "findings": "Keep the antibody identity and barcode-bearing components separate after merge, physical split and oil exchange. Set PCR geometry against the actual daughter precursor instead of an unrelated identity-only view. Expose both contributor views before their inferred linkage.",
+      "deferred": [
+        "Exact contributor orders and occupied primer sites",
+        "Native overlap and cell-barcode width discrepancy"
+      ],
+      "verification": "22 local checks, source guard, public build and pairing"
     }
   ],
   "linked_information": {

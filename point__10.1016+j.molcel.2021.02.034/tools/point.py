@@ -233,15 +233,23 @@ def seq_graph():
     g.react('kit_cdna_components', 'Identify synthesis, end-preparation and ligation contributions in the kit',
             S.GENERIC, ((kit, R.TEMPLATE),), (random_primer, rt_mix, second_mix, dutp_buffer, end_mix, end_buffer, ligation_mix, enhancer, user),
             changes_molecule=False, source=cdna_source)
+    rna_window = Segment('Unassigned RNA fragment window', 'N' * 12, placeholder=True)
+    first_window = Segment('First cDNA strand interval', 'N' * 12, placeholder=True)
+    first_view = Scene()
+    first_view.strand('RNA template', [rna_window])
+    first_view.anneal('first cDNA strand', [first_window], to='RNA template',
+                      pair=(first_window.name, rna_window.name))
+    first_view.note('first cDNA strand', 'Random primer sequence and individual landing sites are unassigned.')
     first = g.product('kit_first_cdna', 'RNA-derived first-strand cDNA preparation',
-                      K.MOLECULAR, inferred=True)
+                      K.MOLECULAR, state=first_view, inferred=True)
     g.react('kit_first_synthesis', 'INFERRED — make random-primed first-strand cDNA',
             S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (random_primer, R.STRUCTURAL),
                                       (rt_mix, R.CATALYST)), (first,), source=cdna_source)
     duplex = Scene()
-    duplex.strand('first cDNA strand', [Segment('cDNA interval', 'N' * 12, placeholder=True)])
-    duplex.anneal('marked second strand', [Segment('complementary interval', 'N' * 12, placeholder=True)],
-                  to='first cDNA strand', pair=('complementary interval', 'cDNA interval'))
+    duplex.strand('first cDNA strand', [first_window])
+    second_window = Segment('Complementary second cDNA strand interval', 'N' * 12, placeholder=True)
+    duplex.anneal('marked second strand', [second_window], to='first cDNA strand',
+                  pair=(second_window.name, first_window.name))
     duplex.note('marked second strand', 'dUTP is supplied for second-strand marking. '
                 'Individual positions and occupancy remain unassigned.')
     second = g.product('kit_second_cdna', 'Directional cDNA duplex preparation', K.MOLECULAR,

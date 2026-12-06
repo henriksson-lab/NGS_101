@@ -77,3 +77,6 @@ inputs. The published ChOR-seq method modifies the cited CuAAC
 protocol and specifies its own reagent concentrations.
 [Published ChOR-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6202308/),
 [Presolski et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3404492/)
+
+
+In the selected EdU qChOR route, the STAR Methods place a magnetic rack between on-bead PCR and AMPure cleanup of the supernatant. The graph shows the rack at separation and carries the PCR supernatant forward while retaining the bead residue as a separate outcome. The acquisition plan declares single-end Read 1 and leaves the selected instrument and cycle count open. [Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6202308/)

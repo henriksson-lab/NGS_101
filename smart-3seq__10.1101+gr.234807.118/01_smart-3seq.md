@@ -18,3 +18,8 @@
 ## Representative switched duplex
 
 Figure 1 and Supplemental File 2 support a 2S-derived region, the five-base UMI and representative GGG switch junction, a symbolic transcript interval and the copied 1S tract. The two published indexing primers land inward on this derived duplex. The 1S-side PCR footprint includes the first T of the 30-base 1S tract. The PCR product preserves the UMI and leaves the selected i7 value open. TapeStation and qPCR allocations are QC terminals separate from the retained sample. The NextSeq 500 reference-RNA run acquires 86 Read 1 bases and six i7 bases.
+
+The representative indexed library now stays visible through pre-SPRI
+pooling, cleanup, the separate qPCR aliquot and sequencing loading. This
+view follows one library through the mixture. The other indexed samples,
+PhiX stock and exact analytical qPCR contacts remain separate.

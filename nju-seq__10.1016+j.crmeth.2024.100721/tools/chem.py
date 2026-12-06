@@ -168,7 +168,18 @@ def protocol_graph():
         g.react(key('gel_recover'), 'Extract the library from the selected gel fraction', S.EXTRACTION,
                 ((excised, R.TEMPLATE), (extraction, R.CONDITION)), (start, matrix), source=SOURCE)
         g.discard(matrix, 'Matrix remaining after library extraction; residual DNA and recovery are unassigned.')
-        g.sequence(start,SequencingPlan(limitation='SourceIlluminaX-Ten;actualrun/read/indexcyclesunassigned. MgRtreatedTRandwithoutMgRNCareonepairedmethod,notextraprotocols.'))
+        sequencing_source = 'Published NJU-seq Library construction, PMC10985248 JATS 508'
+        sequencer = g.input(key('sequencer'), 'Source Illumina X-Ten acquisition context',
+                            K.CONDITION, source=sequencing_source)
+        loaded = g.product(key('loading'), f'Gel-recovered {arm.upper()} library sent for sequencing',
+                           K.LIBRARY, state=start.state)
+        g.react(key('submit'), 'Send the recovered library to Illumina X-Ten', S.GENERIC,
+                ((start, R.TEMPLATE), (sequencer, R.CONDITION)), (loaded,),
+                changes_molecule=False, source=sequencing_source)
+        g.declare_reviewed_scope((sequencer.id, key('submit'), loaded.id), sequencing_source)
+        g.sequence(loaded, SequencingPlan(
+            limitation='Published Illumina X-Ten submission. The acquired read lengths, '
+                       'index cycles and loaded primer geometry remain open.'))
     g.add_source_item(SourceItem('selected',SOURCE,'KnownpolyA-RNAtailorderingand5PNKsourcequalified;sealedend/readstatesunassembled.'));return _publication_coverage(g)
 
 def selftest():
@@ -243,10 +254,13 @@ def walkthrough():
     add('7 · RNA cleanup, then post-digestion 5′phosphorylation','phosphorylated',
         'INFERRED — recovered RNA end classes receive 5′phosphate',
         'RNA Clean & Concentrator5 recovery precedes the PNK reaction:39 µl RNA,5 µl10× T4PNK buffer,5 µl10 mM ATP and1 µl T4PNK3′phosphatase-minus. This step supplies5′phosphate; it does not establish or repair the earlier tail-ligation/MgR entry state and does not remove all3′phosphate ends.')
-    add('8 · Construct separate small-RNA DNA libraries; PAGE selection','library',
+    add('8 · Construct separate small-RNA DNA libraries','library',
         'INFERRED — actual kit output classes; whole library polymers unresolved',
-        'The Key Resources Table identifies the NEBNext Multiplex Small RNA Library Prep Set for Illumina as E7580. The 2018 NEB reference guide places 3′ adaptor ligation before SR RT primer annealing and 5′ adaptor ligation. Reverse transcription and indexing PCR follow. The E7580 guide calls for ATP-free RNA input. The paper adds ATP during PNK and leaves ATP removal before the kit unassigned. Exact oligos and occupied ends remain open. The source then says fragments smaller than50 nt are extracted from6% PAGE; insert-versus-whole-library interpretation is not normalized to a convenient invented size. No fluorescent analytical substrate or Nm-VAQ recipe is substituted.')
-    add('9 · Sequence the TR and NC library preparations','library',
+        'The Key Resources Table identifies the NEBNext Multiplex Small RNA Library Prep Set for Illumina as E7580. The 2018 NEB reference guide places 3′ adaptor ligation before SR RT primer annealing and 5′ adaptor ligation. Reverse transcription and indexing PCR follow. The E7580 guide calls for ATP-free RNA input. The paper adds ATP during PNK and leaves ATP removal before the kit unassigned. Exact oligos and occupied ends remain open.')
+    add('9 · Recover the TR and NC libraries separately from 6% PAGE','library',
+        'INFERRED — gel-recovered library classes remain separate',
+        'The source specifies fragments smaller than 50 nt without resolving whether this is insert or whole-library size. The recovered material proceeds to sequencing separately from the spent gel.')
+    add('10 · Submit the recovered TR and NC library preparations','library',
         'INFERRED — DNA libraries reach the reported Illumina X-Ten readout',
         'Actual read lengths, index masks, loaded primers and physical run grouping are unassigned. DNA read endpoints support RNA-end analysis; the Nm+1 accumulated endpoint is distinct from the Nm residue itself. Comparing TR and NC does not by itself prove a methylation fraction, perfect specificity or one unique library molecule.')
     return w

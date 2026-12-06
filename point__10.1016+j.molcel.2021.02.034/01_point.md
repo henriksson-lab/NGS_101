@@ -119,3 +119,8 @@ The original chromatin digest contains Turbo DNase, RiboLock and the stated dige
 ### End preparation and adapter handoff
 
 The historical E7760S guide, April 2017 v1.0 §§4.5–4.6, supplies both the End Prep Reaction Buffer and enzyme mix for the recovered cDNA duplex. The adapter comes from a separate oligo kit and is diluted before addition to the end-prepared DNA. USER is added directly to the ligation mixture before cleanup. The study names E7760S and its RNA fragmentation conditions. Its adapter set, applied dilution and index assignment remain unresolved.
+
+The conditional E7760S synthesis views now carry the same representative
+first cDNA strand from an RNA–DNA hybrid into the DNA duplex. The guide
+supplies dUTP for the complementary DNA strand. The model leaves random
+primer occupancy and individual dU positions unassigned.

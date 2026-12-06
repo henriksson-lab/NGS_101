@@ -138,6 +138,21 @@ def _bead_cleanup(graph, identifier, label, template, beads, kept, reason):
     return kept
 
 
+def _isoseq_first_copy(*, switched=False):
+    """Regional first copy with ordered regions and unassigned oligo sequences."""
+    scene = Scene()
+    regions = [
+        Segment("RT-primer-derived region", "[RT primer-derived region]", placeholder=True),
+        Segment("RNA-derived cDNA", "[copied RNA]", placeholder=True),
+    ]
+    if switched:
+        regions.append(Segment("Template-switch-derived 3′ handle", "[copied TSO]", placeholder=True))
+    scene.strand("first cDNA", regions, label="INFERRED — representative first-strand cDNA")
+    if switched:
+        scene.junction("first cDNA", regions[-2].name, regions[-1].name)
+    return scene
+
+
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     rna = graph.input("rna", "300 ng total RNA (RIN ≥7) containing poly(A) RNA",
@@ -149,7 +164,7 @@ def protocol_graph():
         "reverse_transcriptase", "Iso-Seq RT enzyme mix (template-switching reverse transcriptase)",
         MaterialKind.CATALYST)
     first = graph.product("first_strand", "full-length first-strand cDNA",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=_isoseq_first_copy(), inferred=True)
     graph.react("reverse_transcribe",
                 "Anneal RT primer mix (70 °C 5 min), reverse-transcribe 42 °C 45 min",
                 StepKind.REVERSE_TRANSCRIPTION,
@@ -158,16 +173,17 @@ def protocol_graph():
     tso = graph.input(
         "tso", "Iso-Seq Express TSO 2.0", MaterialKind.OLIGO,
         inferred=True, source=SOURCE + " (oligo bases unverified)")
+    switched = _isoseq_first_copy(switched=True)
     full_length = graph.product(
         "full_length_cdna", "full-length cDNA with terminal PCR handles",
-        MaterialKind.MOLECULAR)
+        MaterialKind.MOLECULAR, state=switched, inferred=True)
     graph.react("template_switch", "Add TSO 2.0 and template-switch 42 °C 15 min",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (full_length,))
     rt_beads = graph.input("rt_beads", "1.3X SMRTbell cleanup beads", MaterialKind.CONDITION)
     full_clean = graph.product("full_length_clean", "purified full-length cDNA",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=switched, inferred=True)
     _bead_cleanup(graph, "rt_cleanup", "Purify RT/template-switch reaction with 1.3X beads",
                   full_length, rt_beads, full_clean,
                   "103-238-700 Rev09 section 2.4: 29 µL elution buffer + 65 µL beads, 21 µL eluate.")
@@ -189,7 +205,7 @@ def protocol_graph():
                  (cdna_pcr_mix, InputRole.CATALYST)), (amplified,),
                 source=SOURCE + " (step 3.1: 98 °C 45 s; 10 × [98 °C 10 s, 60 °C 15 s, 72 °C 3 min]; 72 °C 5 min)",
                 geometry=PCRGeometry.unavailable(
-                    INSERTS[0], reason="The source names the cDNA amplification reagents. Primer-trimming references do not establish complete physical PCR oligos or their binding geometry in this declaration."))
+                    full_clean.state, reason="The source names the cDNA amplification reagents. Primer-trimming references do not establish complete physical PCR oligos or their binding geometry in this declaration."))
 
     cdna_beads = graph.input("cdna_beads", "0.9X (or 0.86X) SMRTbell cleanup beads",
                              MaterialKind.CONDITION)

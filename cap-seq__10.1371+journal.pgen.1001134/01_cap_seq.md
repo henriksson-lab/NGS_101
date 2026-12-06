@@ -167,3 +167,5 @@ The library PCR now carries the 10–12-cycle condition explicitly from
 the cited Skene supplement, “Library Preparation and Illumina Solexa
 Sequencing.” This is a cited-method reference. The CAP study-specific
 cycle setting, occupied adapter and run geometry remain open.
+
+The flow-cell preparation now proceeds to a separate Genome Analyzer acquisition step for the selected blood library. The instrument and single-end layout come from the matched experiment. The common run length and loaded oligo remain open. [SRX019589 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX019589)

@@ -10,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,K.BIOLOGICAL,primary=True)
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Source preparation; whole occupied molecules, conversion and side products unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Source preparation; whole occupied molecules, conversion and side products unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source boundary; detailed occupied molecules, molecular products and conversion unassembled. Not source-absence evidence.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -169,13 +169,20 @@ def protocol_graph():
     g.react('pdd_hybridize', 'INFERRED — regional 18S-1 pairing before cDNA degradation',
             S.HYBRIDIZATION, ((b.x, R.TEMPLATE), *probes), (hybridized,))
     b.x = hybridized
+    digestion = Scene()
+    digestion.strand('digested class', [Segment('Digestion fragments from a probe-paired region',
+                                               '[digestion fragments]', placeholder=True)])
+    digestion.strand('retained class', [Segment('Residual library cDNA',
+                                               '[residual cDNA]', placeholder=True)])
+    digestion.note('digested class', 'Fragment end sequences and completeness of cleavage are unassigned.')
     b.op('pdd', 'INFERRED mechanism — digest probe-paired cDNA with duplex-specific nuclease', S.DIGESTION,
          inputs=(b.stock('pdd_supplies', 'Duplex-specific nuclease inferred from the cited PDD methods; actual stock unresolved', K.CATALYST, R.CATALYST),),
+         state=digestion,
          product='PDD-treated cDNA mixture with digestion products and residual cDNA; physical recovery unassigned')
     stop = g.input('pdd_stop_solution', 'EDTA-based nuclease stop solution in the detailed protocol',
                    K.CONDITION, inferred=True)
     stopped = g.product('pdd_stopped', 'Quenched digest with cDNA and digestion products',
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, state=digestion, inferred=True)
     g.react('pdd_stop', 'INFERRED — stop the duplex-specific nuclease reaction', S.QUENCHING,
             ((b.x, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=PDD_RECOVERY_SOURCE)
     extraction = g.input('pdd_extraction', 'Organic extraction and centrifugation',

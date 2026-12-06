@@ -266,7 +266,17 @@ def protocol_graph():
     lib = g.product('library', 'Pool of qualified sequencing-library aliquots', K.LIBRARY)
     g.react('pool', 'Pool qualified library aliquots', S.POOL,
             ((x, R.TEMPLATE), (others, R.TEMPLATE)), (lib,))
-    g.sequence(lib, SequencingPlan(
+    acquisition_source = ('Published CLAPS-seq Methods, PMC8643665 line 121; '
+                          'matched HeLa GSE181312 RunInfo')
+    instrument = g.input('novaseq_acquisition', 'NovaSeq 6000 acquisition for the represented HeLa runs',
+                         K.CONDITION, source=acquisition_source)
+    submitted = g.product('acquired_library', 'Pooled HeLa library at NovaSeq acquisition',
+                          K.LIBRARY, state=lib.state)
+    g.react('submit_pool', 'Send the qualified HeLa pool to paired-end acquisition',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), acquisition_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published Methods specify Illumina HiSeq X or NovaSeq and paired-end '
                    'alignment. All ten HeLa GSE181312 records report paired NovaSeq 6000 and 300 mean '
@@ -290,7 +300,7 @@ GENOMIC_READS = (
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing['library']
+    plan = graph.sequencing['acquired_library']
     return '\n'.join((
         head('CLAPS-seq'),
         '<main class="wrap"><h1>CLAPS-seq</h1>',
@@ -298,7 +308,7 @@ def render_page():
         info('Private schematic of the genomic HeLa route. INFERRED — one extension stops before '
              'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
              'geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         read_spec_table(GENOMIC_READS, plan.limitation),
         '</main>',

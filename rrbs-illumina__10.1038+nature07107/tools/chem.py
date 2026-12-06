@@ -354,9 +354,16 @@ def protocol_graph():
     if read1_landing is None or 'Unknown genomic flank' not in read1_landing.reads_from:
         raise ValueError('The Genome Analyzer reference primer must start reading the adjacent genomic flank')
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
+    final_gel = g.input('final_nusieve_gel', '4% NuSieve 3:1 agarose preparative gel', K.SELECTION)
+    resolved = g.product('final_resolved_library', 'Amplified RRBS DNA separated on the preparative gel',
+                         K.MOLECULAR, state=purified.state)
+    g.react('run_final_preparative_gel', 'Resolve the purified PCR products on preparative agarose',
+            S.GENERIC, ((purified, R.TEMPLATE), (final_gel, R.SELECTION)), (resolved,),
+            changes_molecule=False, source='Published Online Methods, MspI RRBS library construction')
+    g.declare_reviewed_scope((final_gel.id, 'run_final_preparative_gel'), g.authority)
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
-    g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((purified,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
+    g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((resolved,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
     gel_slice = g.product('final_gel_slice', 'Excised slice from one reported size class',
                           K.MOLECULAR, state=stained.state)
     rest_of_gel = g.product('other_final_gel', 'Gel outside the selected slice', K.WASTE)

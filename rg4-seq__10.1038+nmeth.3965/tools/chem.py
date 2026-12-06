@@ -278,7 +278,16 @@ def graph_for_condition(condition='K+'):
     g.react("pcr","INFERRED — amplify the representative two-site DNA within the same PCR",
             S.PCR, ((duplex,R.TEMPLATE),(forward_remaining,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                     (polymerase,R.CATALYST)),(library,), geometry=geometry)
-    library=clean(g,"library_gel",library,"Recover the 150–500 bp agarose band with GeneJET",state=library.state,kind=K.LIBRARY)
+    agarose = g.input("library_agarose", "1.8% agarose library size selection", K.SELECTION)
+    selected_band = g.product("library_band", "Excised 150–500 bp library gel fraction",
+                              K.MOLECULAR, state=library.state)
+    rest = g.product("library_other_bands", "Material outside the excised interval", K.WASTE)
+    g.react("select_library_band", "Excise the 150–500 bp agarose interval", S.SELECTION,
+            ((library, R.TEMPLATE), (agarose, R.SELECTION)), (selected_band, rest),
+            changes_molecule=False)
+    g.discard(rest, "Outside the selected interval.")
+    library = clean(g, "library_gel", selected_band, "Recover the DNA with GeneJET",
+                    state=library.state, kind=K.LIBRARY)
     assay=g.product("qpcr_aliquot","Separate KAPA Universal Quant assay aliquot",K.QC,state=library.state)
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
@@ -335,7 +344,7 @@ def graph_for_condition(condition='K+'):
        "second_cdna_gel_reagent", "second_cdna_gel", "second_cdna_gel_extract_reagent",
        "second_cdna_gel_extract", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",
-       "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "qpcr_inventory", "quantify_library",
+       "library_agarose", "select_library_band", "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "qpcr_inventory", "quantify_library",
        "read_qpcr", "other_libraries", "pool", "sequencing_pool",
     ), SOURCE)
     if condition=="K++PDS":

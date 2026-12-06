@@ -132,17 +132,32 @@ def protocol_graph():
     b.aliquot('enriched_qubit','Actual Qubit RNAHS analytical allocation',qc=True)
     b.aliquot('library_rna','Actual enriched RNA allocation for NEBNext UltraII Directional library; amount unassigned')
     cdna_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.5–2.8; kit named in the published Key Resources Table'
+    rna_window = Segment('RNA-derived interval', 'N' * 24, placeholder=True)
+    first_window = Segment('First-strand cDNA interval', 'N' * 24, placeholder=True)
+    cDNA_hybrid = Scene()
+    cDNA_hybrid.strand('RNA template', [rna_window])
+    cDNA_hybrid.anneal('first cDNA strand', [first_window], to='RNA template',
+                      pair=(first_window.name, rna_window.name))
+    cDNA_hybrid.note('first cDNA strand', 'Regional RNA/cDNA duplex; random primer order and landing remain open.')
+    second_window = Segment('Complementary DNA interval', 'N' * 24, placeholder=True)
+    duplex = Scene()
+    duplex.strand('first cDNA strand', [first_window])
+    duplex.anneal('second cDNA strand', [second_window], to='first cDNA strand',
+                  pair=(second_window.name, first_window.name))
+    duplex.note('second cDNA strand', 'The second-strand reaction supplies dUTP. Individual positions remain open.')
     b.op('kit_first_strand', 'INFERRED — random-prime and reverse transcribe the enriched RNA',
          S.REVERSE_TRANSCRIPTION,
          inputs=(b.stock('kit_random_primers', 'NEBNext Random Primers', K.OLIGO),
                  b.stock('kit_rt_mix', 'First Strand Synthesis Enzyme Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_rt_conditions', 'Strand Specificity Reagent and first-strand synthesis conditions')),
-         product='Kit-reference RNA–cDNA preparation with residual primers and RNA', source=cdna_source)
+         product='Kit-reference RNA–cDNA preparation with residual primers and RNA',
+         state=cDNA_hybrid, source=cdna_source)
     b.op('kit_second_strand', 'INFERRED — synthesize the dUTP-marked second DNA strand',
          S.EXTENSION,
          inputs=(b.stock('kit_second_mix', 'Second Strand Synthesis Enzyme Mix', K.CATALYST, R.CATALYST),
                  b.stock('kit_second_buffer', 'Second Strand Synthesis Reaction Buffer with dUTP Mix')),
-         product='Directional cDNA duplex preparation with dU on the second DNA strand', source=cdna_source)
+         product='Directional cDNA duplex preparation with dU on the second DNA strand',
+         state=duplex, source=cdna_source)
     b.clean('kit_cdna_cleanup', 'INFERRED — recover the duplex cDNA eluate with SPRI beads')
     finish_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.9–2.13 and published Key Resources Table'
     tailed, joined = nebnext_join_views()

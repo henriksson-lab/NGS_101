@@ -322,13 +322,28 @@ def protocol_graph():
     heat = g.input('second_heat', '98°C2min then ice', MaterialKind.CONDITION)
     denatured = g.product('denatured', 'second-stage template/6NF annealing mixture', MaterialKind.MOLECULAR,
                           state=clean_first.state)
+    second_buffer = g.input('second_blue_buffer', 'Blue Buffer in the second-strand master mix',
+                            MaterialKind.CONDITION)
+    second_nt = g.input('second_dntps', 'dNTPs in the second-strand master mix',
+                        MaterialKind.MOLECULAR)
+    retained_primer = g.product('second_primed_6nf', '6NF already in the heated master mix',
+                                MaterialKind.OLIGO, state=six_nf_second.state)
+    retained_buffer = g.product('second_primed_buffer', 'Blue Buffer carried into extension',
+                                 MaterialKind.CONDITION)
+    retained_nt = g.product('second_primed_dntps', 'dNTPs carried into extension',
+                             MaterialKind.MOLECULAR)
     g.react('second_anneal', 'Second-stage6NF setup:98°C2min then ice', StepKind.THERMAL_TREATMENT,
             ((clean_first, InputRole.TEMPLATE), (six_nf_second, InputRole.STRUCTURAL),
-             (heat, InputRole.CONDITION)), (denatured,))
+             (second_buffer, InputRole.CONDITION), (second_nt, InputRole.STRUCTURAL),
+             (heat, InputRole.CONDITION)), (denatured, retained_primer, retained_buffer, retained_nt))
     klenow_second = g.input('klenow_second', 'second-stage Klenow', MaterialKind.CATALYST)
     second = g.product('second_copy', 'native second-stage copied DNA', MaterialKind.MOLECULAR, state=second_copy_state())
     g.react('second_synthesis', 'Second-stage Klenow synthesis:37°C90min', StepKind.EXTENSION,
-            ((denatured, InputRole.TEMPLATE), (klenow_second, InputRole.CATALYST)), (second,))
+            ((denatured, InputRole.TEMPLATE), (retained_primer, InputRole.STRUCTURAL),
+             (retained_nt, InputRole.STRUCTURAL), (retained_buffer, InputRole.CONDITION),
+             (klenow_second, InputRole.CATALYST)), (second,))
+    g.declare_reviewed_scope((second_buffer.id, second_nt.id),
+                             'Clark et al. Library preparation, PMC5823944 JATS 136')
     pre_pcr = g.product('dna_pre_pcr', '0.75×AMPure-recovered copied PCR precursor', MaterialKind.MOLECULAR, state=second.state)
     waste_second = g.product('waste_second', 'second0.75×AMPure non-retained fraction', MaterialKind.WASTE)
     g.react('clean_second', 'Purify second-stage copies0.75×AMPure', StepKind.CLEANUP,

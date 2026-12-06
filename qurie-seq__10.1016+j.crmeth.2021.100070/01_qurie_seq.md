@@ -122,3 +122,6 @@ distinct. The repeat windows represent local pairing. The purchased
 primer bodies, complete tail lengths, native template bodies, and
 product extents remain open.
 [Published QuRIE-seq STAR Methods](https://doi.org/10.1016/j.crmeth.2021.100070)
+
+
+Each library branch assembles its primer and dNTP mixture before heating and cooling. The graph carries those exact additions into reverse transcription after the PrimeScript reagents are added. The mRNA branch uses PE2-N6 and the protein branch uses the two reporter-directed primer families. Exact occupied native contacts remain open. [Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017125/)

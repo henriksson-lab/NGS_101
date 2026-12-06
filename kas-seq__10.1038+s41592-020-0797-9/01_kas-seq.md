@@ -149,3 +149,6 @@ kit and separately describes trimming, alignment and alignment
 extension. No reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE139420)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7059308%2CSRX7059309%2CSRX7059310%2CSRX7059311)
+
+
+The bulk supplementary procedure directs both the heated control and the transferred heat eluate to ice before library preparation. The graph shows that cooling for each preparation and carries each DNA population into its own reference Swift route. [Published article and Supplementary Protocol](https://doi.org/10.1038/s41592-020-0797-9)

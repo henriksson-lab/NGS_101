@@ -67,3 +67,5 @@ and the newly exposed monophosphate after TAP. The composite control
 retains pre-existing monophosphates through TAP. Both previews show
 representative end classes and leave recovery and later control-library
 geometry unresolved.
+
+The native yeast preparation now distinguishes post-PCR HighPrep size selection from a generic cleanup. A retained 300–500 bp class proceeds to the production aliquot, with excluded fractions remaining outside sequencing. [Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704)

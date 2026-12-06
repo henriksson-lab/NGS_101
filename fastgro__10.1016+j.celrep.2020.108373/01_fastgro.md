@@ -95,3 +95,8 @@ phases separately and follows the paper's ethanol precipitation.
 The vendor guide and export step 20 specify isopropanol instead.
 Actual precipitation solvent and phase-separation settings remain open.
 [Published fastGRO Methods](https://doi.org/10.1016/j.celrep.2020.108373) · [TRIzol LS user guide](https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf#page=2) · [Cited export](https://doi.org/10.17504/protocols.io.bbmgik3w)
+
+The conditional NEBNext synthesis views show the RNA–DNA hybrid and
+complementary DNA strand before end preparation. The guide supplies
+dUTP during second-strand synthesis. Random-primer occupancy and
+individual dU positions remain unassigned.

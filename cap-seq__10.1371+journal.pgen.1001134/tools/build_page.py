@@ -30,7 +30,7 @@ def render_private():
         f'<main class="wrap"><h1>{chem.TITLE}</h1>',
         f'<p><a href="{chem.NOTES}">Research notes</a></p>',
         info(chem.SOURCE), info(chem.CAVEAT),
-        workflow_panel(workflow_from_protocol_graph(graph, 'flowcell_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         first_read,
         info(chem.SEQUENCING_ENDING),
         '<h2>Deposited read lengths</h2><ul>' + deposited + '</ul>',

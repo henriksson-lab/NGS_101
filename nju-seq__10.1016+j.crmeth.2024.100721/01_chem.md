@@ -78,3 +78,6 @@ contact between the common SR PCR primer and the complement of the 5′ SR
 adapter. The public page shows that reference contact. The study's
 occupied sites, exact lot and indexed primer remain open.
 [NEB small-RNA kit-family manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=b5bb668e4a334d62afc95086500dfe5e)
+
+
+The library construction section describes recovery from 6% PAGE followed by submission to Illumina X-Ten. The diagram shows recovery and submission separately for the TR and NC library classes. It preserves the reported size-threshold ambiguity and leaves loaded primers and run layout open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10985248/)

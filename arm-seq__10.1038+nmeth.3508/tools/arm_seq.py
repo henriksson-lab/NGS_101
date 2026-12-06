@@ -159,10 +159,14 @@ def protocol_graph():
         rt_handoff = "NEB E7300S/L January 2013 manual v1.2, steps 14–15, pp. 5–6"
         heat = g.input(prefix + "kit_rt_heat", "Reference 70 °C heat-inactivation step",
                        MaterialKind.CONDITION, source=rt_handoff, inferred=True)
+        heated_view = Scene()
+        heated_view.strand("retained first cDNA", cdna_parts,
+                           label="INFERRED — first cDNA in the PCR input")
+        heated_view.strand("retained RNA", (ADAPTER_5, RNA, ADAPTER_3), mod3="NH2",
+                           label="INFERRED — source RNA remains in the same tube")
+        heated_view.note("retained RNA", "Post-heating RNA–cDNA pairing is unassigned.")
         heated = g.product(prefix + "kit_rt_inactivated", "cDNA and RNA in the same heated RT mixture",
-                           MaterialKind.MOLECULAR,
-                           state=molecule("PCR input cDNA class in the retained RT mixture", cdna_parts),
-                           inferred=True)
+                           MaterialKind.MOLECULAR, state=heated_view, inferred=True)
         g.react(prefix + "kit_inactivate_rt", "INFERRED — heat-inactivate RT before adding PCR reagents",
                 StepKind.THERMAL_TREATMENT, ((copied, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
                 (heated,), source=rt_handoff,

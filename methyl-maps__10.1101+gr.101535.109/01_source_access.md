@@ -91,3 +91,5 @@ The Applied Biosystems SOLiD 4 guide separates the library PCR primer ends and t
 ### SOLiD sequencing-slide handoff
 
 Applied Biosystems PN 4442357A, chapter 2, Deposit the beads and Install slide(s), distinguishes the aliquot transferred for deposition from remaining templated beads. The selected beads are deposited on the slide before it is installed in the instrument. The schematic marks this as a historical comparator. No study-specific guide revision, chamber type or loaded bead amount is assigned. [Applied Biosystems instrument guide](https://tools.thermofisher.com/content/sfs/manuals/4442357A.pdf#page=24)
+
+The SOLiD 3 Plus guide lists two ePCR primers, AmpliTaq Gold polymerase and P1 DNA beads. The conditional bead amplification now shows these distinct inputs. The historical study stocks, occupied contacts and detailed tether geometry remain open. [Applied Biosystems 4442695A, Appendix A Table 18](https://tools.thermofisher.com/content/sfs/manuals/4442695.pdf#page=90)

@@ -145,3 +145,9 @@ PCR. Their actual oligos and contacts remain open. Step 4.2.1 transfers
 23 µL from each finished reaction into the common pool. Master-mix
 overage and any PCR mixture left in the original tubes stay outside the pool.
 [PacBio 103-238-700 Rev09, sections 4.1–4.2](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-Kinnex-libraries-using-the-Kinnex-full-length-RNA-kit.pdf)
+
+The Rev09 first-strand synthesis and template-switch steps now show
+the RT-primer-derived region, copied transcript and terminal
+template-switch-derived handle on the same cDNA. Bead cleanup carries
+that representative first strand to Iso-Seq amplification. The
+ordered physical oligos and occupied PCR sites remain unassigned.

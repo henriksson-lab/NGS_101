@@ -48,6 +48,19 @@ def supplies(g,key,label):
     g.react(key+'_inventory','Copresent source supply classes; not physical separation or independently added doses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
     return enzyme,nts,buffer
 
+def barcode_component():
+    return Segment('unplaced cell barcode and priming flanks',
+                   '[random barcode and flanks]', placeholder=True,
+                   feature=feature('abseq.cell', 'cell_barcode', 'random'))
+
+
+def soe_contributors():
+    view = identity_components()
+    view.strand('cell barcode', [barcode_component()],
+                label='Independent clonal barcode class; strand order unresolved')
+    return view
+
+
 def linked_product_view():
     """Regional arrangement from Figure 1d for a selected CD3 product."""
     barcode = Segment('Cell barcode', 'NNNNNNNNNN', placeholder=True, inferred=True,
@@ -90,32 +103,42 @@ def protocol_graph():
         ((released,R.TEMPLATE),(heat,R.CONDITION)),(inactive,))
     barcode_template_view = Scene()
     barcode_template_view.strand(
-        'barcode template', [Segment('barcode template', '[random barcode and flanks]', placeholder=True)])
+        'barcode template', [barcode_component()])
     randomer=g.input('barcode_template','Actual dilute random cell-barcode templates with flanks; ~1 template per10 droplets, blank/multiple-template classes not quantified here',K.OLIGO,state=barcode_template_view,chemical_state={'unpositioned_identifier':feature('abseq.cell','cell_barcode','random',note='Source10mer versus8N notation unresolved; no exact width or full strand assigned')})
     barcode_forward=g.input('barcode_forward','Forward primer for clonal barcode amplification; exact sequence unassigned',K.OLIGO)
     barcode_reverse=g.input('barcode_reverse','Reverse primer for clonal barcode amplification; exact sequence unassigned',K.OLIGO)
     barcode_polymerase,barcode_nt,barcode_buffer=supplies(g,'barcode_polymerase','Actual barcode-PCR aggregate supplies; stock packaging/formulation unassigned')
-    barcode=g.product('clonal_barcode','Clonal barcode-containing droplet class within source emulsion; blank/other compartments remain unassembled',K.MOLECULAR)
+    barcode_view = Scene()
+    barcode_view.strand('clonal barcode', [barcode_component()],
+                        label='Cell-barcode contributor with unresolved flanks')
+    barcode = g.product('clonal_barcode', 'Clonal barcode-containing droplet class',
+                        K.MOLECULAR, state=barcode_view)
     g.react('barcode_pcr','Amplify dilute single barcode molecules in droplets',S.PCR,
         ((randomer,R.TEMPLATE),(barcode_forward,R.STRUCTURAL),(barcode_reverse,R.STRUCTURAL),(barcode_polymerase,R.CATALYST),(barcode_nt,R.STRUCTURAL),(barcode_buffer,R.CONDITION)),(barcode,),
         geometry=PCRGeometry.unavailable(randomer.state,reason='Shahi et al., Results and Figure 4a: a synthetic single-strand randomer is flanked by priming sequences. '
                 'Lan et al. (10.1038/ncomms11784), Methods, Barcode emulsion, uses a 15-base randomer and '
                 'its own flanking primer orders. Their identity in the Shahi reaction is unresolved.'))
-    pool=g.product('merged','Mother droplets after source electrocoalescence and mixing; productive lineage shown, occupancy/incorrect mergers unassembled',K.MOLECULAR)
+    merged_state = soe_contributors()
+    pool=g.product('merged','Mother droplets after source electrocoalescence and mixing; productive lineage shown, occupancy/incorrect mergers unassembled',
+                   K.MOLECULAR, state=merged_state)
     reagent,soe_nt,soe_buffer=supplies(g,'soe_reagents','Actual Platinum Multiplex PCR Master Mix allocation in source reagent droplets')
     tween=g.input('soe_tween','Actual 2% w/v Tween20 additive, separate from prepared master mix',K.MOLECULAR)
     peg=g.input('soe_peg','Actual 2% w/v PEG6000 additive, separate from prepared master mix',K.MOLECULAR)
     g.react('droplet_merge','Electrocoalesce one lysate and one clonal barcode droplet with PCR reagents',S.POOL,
         ((inactive,R.TEMPLATE),(barcode,R.TEMPLATE),(reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION),(tween,R.STRUCTURAL),(peg,R.STRUCTURAL)),(pool,))
-    daughters=tuple(g.product('daughter_'+str(i),'Actual equal daughter portion '+str(i)+' of mixed mother droplets; not a cloned PCR product',K.MOLECULAR)for i in range(1,5))
+    daughters = tuple(
+        g.product(f'daughter_{i}', f'Physical daughter portion {i} of the mixed mother droplet',
+                  K.MOLECULAR, state=pool.state)
+        for i in range(1, 5)
+    )
     g.react('split_four','Source physically splits mixed mother droplets into four equal PCR-stable portions BEFORE cycling',S.SPLIT,((pool,R.TEMPLATE),),daughters)
     exchange_source = ('Shahi et al., Published Methods, Droplet SOE-PCR and Droplet formation, '
                        'and Figure 4b for the daughters entering the PCR workflow')
     fc40 = g.input('soe_fc40_oil', 'FC40 fluorinated oil with PEG-PFPE surfactant',
                    K.CONDITION, source=exchange_source)
     exchanged = tuple(
-        g.product(f'cycled_input_{i}', f'Daughter {i} in the PCR oil phase', K.MOLECULAR)
-        for i in range(1, 5)
+        g.product(f'cycled_input_{i}', f'Daughter {i} in the PCR oil phase', K.MOLECULAR, state=daughter.state)
+        for i, daughter in enumerate(daughters, 1)
     )
     removed_oil = g.product('removed_carrier_oil', 'Former emulsion oil removed during exchange',
                             K.WASTE)
@@ -128,14 +151,15 @@ def protocol_graph():
     p7=g.input('p7','Source-written P7 primer',K.OLIGO,state=Construct([Segment('P7',P7_PRIMER)]))
     linked_daughters = []
     linked_view = linked_product_view()
+    tag_view = identity_components()
     for i, daughter in enumerate(exchanged, 1):
-        antibody_copy = g.product(f'soe_antibody_{i}', f'Antibody-tag contributor in daughter {i}', K.MOLECULAR)
-        barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR)
+        antibody_copy = g.product(f'soe_antibody_{i}', f'Antibody-tag contributor in daughter {i}', K.MOLECULAR, state=tag_view)
+        barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR, state=barcode_view)
         g.react(f'soe_{i}', f'Begin SOE-PCR within daughter {i}', S.PCR,
                 ((daughter,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
                  (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),
                 (antibody_copy, barcode_copy), geometry=PCRGeometry.unavailable(
-                    identity_components(), reason='Complete contributing strand orders and primer placements remain unresolved.'))
+                    daughter.state, reason='Complete contributing strand orders and primer placements remain unresolved.'))
         linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR,
                            state=linked_view, inferred=True)
         g.react(f'extend_soe_{i}', f'INFERRED — illustrate linked DNA after overlap extension in daughter {i}',

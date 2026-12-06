@@ -310,10 +310,23 @@ def protocol_graph():
     prime_nt=g.input('primescript_nt','Actual separate dNTP supply; source1uL10nM each perRT, printed wording retained',K.MOLECULAR)
     prime_buffer=g.input('primescript_buffer','Actual separate5xPrimeScriptbuffer stock,4uL perRT',K.CONDITION)
     prime_rnase=g.input('primescript_rnaseout','Actual separate RNaseOUTstock,1uL perRT',K.CATALYST)
+    preheat_source = 'Published QuRIE-seq STAR Methods, mRNA and Protein libraries preparation'
+    preheat = g.input('primescript_preheat', 'Source primer setup at 70 °C for 3 minutes, then cooling on ice',
+                      K.CONDITION, source=preheat_source)
+    rna_priming = g.product('rna_rt_setup', 'Fragmented RNA, PE2-N6 and dNTPs before RT',
+                            K.MOLECULAR, state=rna_fragment_clean.state)
+    rna_heated_primer = g.product('rna_heated_primer', 'PE2-N6 already in the RT preparation',
+                                   K.OLIGO, state=random.state)
+    rna_heated_nt = g.product('rna_heated_nt', 'dNTPs already in the RT preparation', K.MOLECULAR)
+    g.react('rna_preheat_rt', 'Heat the assembled RNA primer mixture and cool it on ice',
+            S.THERMAL_TREATMENT,
+            ((rna_fragment_clean, R.TEMPLATE), (random, R.STRUCTURAL),
+             (prime_nt, R.STRUCTURAL), (preheat, R.CONDITION)), (rna_priming, rna_heated_primer, rna_heated_nt),
+            changes_molecule=False, source=preheat_source)
     rna_cdna=g.product('rna_cdna','Random-primed cDNA from amplified RNA',K.MOLECULAR,
                        state=rna_rt_product())
     g.react('rna_rt','INFERRED random-tract length — RNA-branch RT retains the PE2-N6 arm',S.REVERSE_TRANSCRIPTION,
-        ((rna_fragment_clean,R.TEMPLATE),(random,R.STRUCTURAL),(prime,R.CATALYST),(prime_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(rna_cdna,))
+        ((rna_priming,R.TEMPLATE),(rna_heated_primer,R.STRUCTURAL),(prime,R.CATALYST),(rna_heated_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(rna_cdna,))
     rna_rt_clean=_cleanup(g,'rna_rt_cleanup',rna_cdna,'1.2× AMPure XP')
     rna_contribution=_branch_finish(g,'rna',rna_rt_clean,p1,p2)
     prot_t7,prot_nt,prot_buf=_inventory(g,'protein_ivt_reagent','Actual60uL proteinbranchHiScribeT7IVTmixture',(
@@ -327,6 +340,17 @@ def protocol_graph():
             ((protein_clean,R.TEMPLATE),),(backup,protein_rt_input))
     g.mark_terminal(Terminal(backup.id,Disposition.STORED,'Source explicitly stores half of the20µL eluate at−80°C'))
     specific=g.input('protein_rt_primers','PE2-NNNN-Next1 and PE2-NNNN-BioHash2; full designs unassigned',K.OLIGO)
+    protein_priming = g.product('protein_rt_setup', 'Reporter RNA, sequence-specific primers and dNTPs before RT',
+                                K.MOLECULAR, state=protein_rt_input.state)
+    protein_heated_primer = g.product('protein_heated_primer', 'Next1/BioHash2 primer mix already in the RT preparation',
+                                   K.OLIGO, state=specific.state)
+    protein_heated_nt = g.product('protein_heated_nt', 'dNTPs already in the RT preparation', K.MOLECULAR)
+    g.react('protein_preheat_rt', 'Heat the assembled reporter primer mixture and cool it on ice',
+            S.THERMAL_TREATMENT,
+            ((protein_rt_input, R.TEMPLATE), (specific, R.STRUCTURAL),
+             (prime_nt, R.STRUCTURAL), (preheat, R.CONDITION)), (protein_priming, protein_heated_primer, protein_heated_nt),
+            changes_molecule=False, source=preheat_source)
+    g.declare_reviewed_scope((preheat.id, 'rna_preheat_rt', 'protein_preheat_rt'), preheat_source)
     protein_first_strand = Scene()
     protein_first_strand.strand('Protein-branch cDNA', [
         Segment('RT primer-derived region', '[Next1 or BioHash2 RT primer]', placeholder=True),
@@ -335,7 +359,7 @@ def protocol_graph():
     protein_cdna=g.product('protein_cdna','Sequence-primed cDNA of amplified protein reporters',K.MOLECULAR,
                            state=protein_first_strand)
     g.react('protein_rt','Protein-branch sequence-specific RT',S.REVERSE_TRANSCRIPTION,
-            ((protein_rt_input,R.TEMPLATE),(specific,R.STRUCTURAL),(prime,R.CATALYST),(prime_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(protein_cdna,))
+            ((protein_priming,R.TEMPLATE),(protein_heated_primer,R.STRUCTURAL),(prime,R.CATALYST),(protein_heated_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(protein_cdna,))
     protein_rt_clean=_cleanup(g,'protein_rt_cleanup',protein_cdna,'1.5× AMPure XP')
     protein_contribution=_branch_finish(g,'protein',protein_rt_clean,p1,p2)
     pooled=g.product('pooled','Distinct selected RNA/protein libraries for source joint sequencing; sample multiplicity unassigned',K.LIBRARY)

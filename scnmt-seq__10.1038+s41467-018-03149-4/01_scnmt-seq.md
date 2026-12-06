@@ -61,3 +61,6 @@ and chill that mixture before adding Klenow. The schematic now follows the
 converted DNA through that elution and thermal setup into first-strand
 synthesis, with the primer and nucleotides carried from the same mix.
 The exact MagBead recovery chemistry and native 6NF contact remain open.
+
+
+The published Library preparation section adds 6NF, Blue Buffer and dNTPs before heating and cooling the second-strand master mix. Klenow enters afterward. The graph carries each prior contribution into extension in the same mixture. The occupied 6NF site and resulting complete duplex remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5823944/)

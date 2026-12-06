@@ -110,3 +110,6 @@ recovery step and preserves both indexed DNA classes. ChIP-DIP’s
 size window, extraction reagent and electrophoresis settings remain open.
 [Invitrogen G401002 certificate](https://documents.thermofisher.com/TFS-Assets/certificate/ISR/COA/COA_G401002_U291122-02_1.pdf) ·
 [E-Gel manual MAN0017050, pp. 44–45](https://www.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017050_egel_powersnapsystem_UG.pdf#page=45)
+
+
+The sequencing section of the published Supplementary Information gives asymmetric reads. The gel-recovered genomic and reporter DNA go to the same paired-end acquisition. Read 1 contributes genomic or antibody-ID sequence, and Read 2 supplies split-and-pool barcode tags. The displayed route uses the reported 300-cycle allocation. [Defining article and supplements](https://doi.org/10.1038/s41588-024-02000-5)

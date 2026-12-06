@@ -6,8 +6,8 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from chemdraw import (Scene,Segment,Construct,complement_segments,MolecularState,
-                     Workflow,workflow_panel)
+from chemdraw import (Scene,Segment,MolecularState,
+                     Workflow,workflow_panel,workflow_from_protocol_graph)
 from protocol_model import role,closed_circle
 
 def unknown_scene():
@@ -15,21 +15,21 @@ def unknown_scene():
 class T:
  def __init__(self,g,x):self.g=g;self.x=x
  def inp(self,k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(self.g.input(k,label,kind,**kw),role)
- def op(self,k,label,ports=(),kind=S.MAGIC,chemical_state=None,**kw):
-  y=self.g.product(k+'_product','Source preparation: '+label+'; whole occupied molecules/yield/sideproducts unassembled',K.MOLECULAR,chemical_state=chemical_state)
+ def op(self,k,label,ports=(),kind=S.MAGIC,chemical_state=None,state=None,**kw):
+  y=self.g.product(k+'_product','Source preparation: '+label+'; whole occupied molecules/yield/sideproducts unassembled',K.MOLECULAR,chemical_state=chemical_state,state=state)
   if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; detailed molecular products/occupancy unassembled, not source-absence evidence.')
   if kind==S.GENERIC:kw['changes_molecule']=False
   self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
  def clean(self,k,label,ports=()):
-  y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
+  y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR,state=self.x.state);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
   self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(k+'_condition',label),),(y,w));self.g.discard(w,'Actual excluded workup fraction; no invented molecular partition or complete purification');self.x=y;return y
  def aliquot(self,k,label,qc=False):
-  y=self.g.product(k+'_selected','Actual allocation: '+label,K.QC if qc else K.MOLECULAR);r=self.g.product(k+'_remainder','Untransferred source stock; actual amount/later fate unassigned',K.MOLECULAR)
+  y=self.g.product(k+'_selected','Actual allocation: '+label,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(k+'_remainder','Untransferred source stock; actual amount/later fate unassigned',K.MOLECULAR,state=self.x.state)
   self.g.react(k,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
   self.g.mark_terminal(Terminal(y.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else 'Untransferred stock not silently consumed/discarded'))
   self.x=r if qc else y;return y
  def library(self,k,label,platform,reads):
-  y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY)
+  y=self.g.product(k+'_library',label+'; whole library ends and primer landing unassigned',K.LIBRARY,state=self.x.state)
   self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
   self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads),read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
 
@@ -73,14 +73,25 @@ def _finish(g,x,prefix,ng):
       geometry=AdapterLigationGeometry.unavailable(
           'Guide shows directional end attachment. Actual stock and occupied junctions remain open.',
           unknown_scene()))
+ cdna = Scene()
+ cdna.strand('cDNA', [
+     role('helper-adapter-derived sequence, unassigned', inferred=True),
+     role('cDNA copy of a selected RNA interval', inferred=True),
+ ], label='INFERRED first-strand cDNA class')
  b.op(prefix + '_rt', 'INFERRED — reverse transcribe adapter-ligated RNA',
-      ((rt, R.CATALYST), (rt_primer, R.STRUCTURAL)), kind=S.REVERSE_TRANSCRIPTION, source=vendor)
+      ((rt, R.CATALYST), (rt_primer, R.STRUCTURAL)), kind=S.REVERSE_TRANSCRIPTION,
+      state=cdna, source=vendor)
  b.clean(prefix + '_cdna_cleanup', 'INFERRED — recover the first-strand preparation using beads',
          ports=((beads[1], R.SELECTION),))
+ indexed = Scene.duplex([
+     Segment('unassigned indexed library end', 'X' * 8, placeholder=True, inferred=True),
+     Segment('copied cDNA interval', 'X' * 24, placeholder=True, inferred=True),
+     Segment('opposite library end, order unassigned', 'X' * 8, placeholder=True, inferred=True),
+ ], label='INFERRED indexed cDNA duplex')
  b.op(prefix + '_library_finish', 'INFERRED — amplify and index the first-strand preparation',
       ((pcr_f, R.STRUCTURAL), (pcr_r, R.STRUCTURAL), (polymerase, R.CATALYST)),
-      kind=S.PCR, source=vendor,
-      geometry=PCRGeometry.unavailable(unknown_scene(), reason='Exact primer order, occupied contacts and study index are open.'))
+      kind=S.PCR, state=indexed, source=vendor,
+      geometry=PCRGeometry.unavailable(b.x.state, reason='Exact primer order, occupied contacts and study index are open.'))
  b.clean(prefix + '_pcr_cleanup', 'INFERRED — recover amplified cDNA after bead cleanup',
          ports=((beads[2], R.SELECTION),))
  g.declare_reviewed_scope(tuple(prefix + '_' + item for item in (
@@ -205,34 +216,26 @@ def polya_capture_scene():
 
 
 def rna_classes(kind):
- """Selected associated-RNA classes; not a literal circRNA or occupied duplex."""
+ """Draw representative RNA classes with unresolved native binding geometry."""
  sc=polya_capture_scene() if kind=='captured' else Scene()
- if kind in {'input','associated','released','control'}:
+ if kind in {'input','associated','released'}:
   sc.strand('mrna',[role('polyadenylated mRNA body',inferred=True),
                    role('poly(A) tail; length unassigned')],label='mRNA class')
- if kind not in {'library'}:
-  circle=closed_circle('Circular RNA class',
-      (role('circRNA body; sequence and backsplice coordinate unassembled',inferred=True),),
-      closure_label='pre-existing closed RNA backbone, not an AMT-induced ligation')
-  rows=sc.rows() if sc.strands else []
-  rows+=circle.rows()
-  if kind=='input':
-   sc.note('mrna','Candidate RNA association before AMT/UV; exact partner sequence and occupied interaction remain unassembled.')
-   rows=sc.rows()+circle.rows()
-  if kind in {'associated','captured'}:
-   sc.note('mrna','AMT-stabilized RNA duplex association; crosslink positions unassembled. No new phosphodiester partner junction.')
-   rows=sc.rows()+circle.rows()
-  if kind=='enriched':
-   rest=Scene();rest.strand('debris',[role('copresent RNaseR digestion products / resistant linear species',inferred=True)],label='Other RNA classes')
-   rows+=rest.rows()
-  return rows
- parts=[role('historical Collibri adapter / index end; whole order unassembled',inferred=True),
-        role('cDNA copied from the selected RNA fraction',inferred=True),
-        role('other library end; full kit geometry unassembled',inferred=True)]
- bottom=complement_segments(parts);sc.strand('dna',parts,label='INFERRED cDNA library')
- sc.anneal('other',bottom,to='dna',pair=(bottom[-1].name,parts[0].name),
-           unpaired=tuple(s.name for s in bottom),label='DNA complement class')
- return sc.rows()
+ if kind=='input':
+  sc.note('mrna','Candidate association before AMT/UV; exact partners and occupied sites remain open.')
+ if kind in {'associated','captured'}:
+  sc.note('mrna','AMT-stabilized RNA association; crosslink positions remain unassigned.')
+ circle=closed_circle('Circular RNA class',
+     (role('circRNA body; sequence and backsplice coordinate unassigned',inferred=True),),
+     closure_label='Pre-existing closed RNA backbone')
+ rows=sc.rows() if sc.strands else []
+ rows+=circle.rows()
+ if kind=='enriched':
+  rest=Scene()
+  rest.strand('debris',[role('RNase R digestion products and resistant linear species',inferred=True)],
+              label='Other RNA classes')
+  rows+=rest.rows()
+ return rows
 
 
 def molecular_walkthroughs():
@@ -250,16 +253,7 @@ def molecular_walkthroughs():
  treated=start('released','One half: CLiPPR RNaseR branch')
  step(treated,'5R · RNaseR treatment enriches circular RNA classes','enriched',
       'RNaseR acts on susceptible linear RNAs. Closed circles lack a normal free-end entry point, but the preparation is not a perfectly pure circle fraction: resistant linear RNAs and digestion products remain possible. No source circle sequence, RNaseR dose or perfect digestion endpoint is invented from the method name.')
- step(treated,'6R · Allocate 10 ng to Collibri stranded RNA library preparation','library',
-      'The output sequenced by Illumina is a cDNA library made from treated RNA. The reference guide primes reverse transcription after helper-adapter ligation and adds full indexed adapters during PCR. Exact study adapter and primer orders remain open. Residual/ribosomal/linear reads are not asserted absent.')
- step(treated,'7R · TapeStation QC; NextSeq550 single-end150','library',
-      'The treated branch supplies circRNA-candidate reads for backsplice-junction analysis. The reported read length is 150 bases; a complete library-primer landing map is not established by the region-level diagram.')
- control=start('control','Other half: untreated CLiPP mRNA-comparison branch')
- step(control,'5C · No RNaseR; allocate 25 ng to the same named Collibri kit','library',
-      'The paired control preserves poly(A)-captured RNA without the RNaseR enrichment. Its source input is 25 ng, not the treated branch’s 10 ng. The diagram does not claim that this fraction contains only mRNA or that every circRNA is absent.')
- step(control,'6C · TapeStation QC; separate NextSeq550 single-end150 library','library',
-      'CLiPP reads identify mRNA candidates. Computational sequence comparison with circRNAs, followed by the source validation experiments, proposes candidate partners. The two RNA partners are not physically encoded as one joined sequencing read, and the graph does not assert physical pooling of the two libraries.')
- return common,treated,control
+ return common,treated
 
 
 def render_page():
@@ -271,7 +265,13 @@ def render_page():
  caveat('<strong>Source-qualified preparation, with partial molecular detail.</strong> The published PDF supports the betaTC6 workflow below. The oligo-dT25 duplex shows only the inferred paired segment. Endogenous RNA sequences, occupied crosslinks and complete Collibri library molecules remain unassembled. The method enriches candidate associations; it does not establish exclusive direct binding or a covalently joined partner read.'),
  '<h2>Step by step: capture an association, then sequence two separate RNA fractions</h2>',
  '<p>These inferred molecular-class drawings distinguish an existing RNA circle, its mRNA association, oligo-dT selection, photoreversal and the two library branches. Unknown RNA sequences and kit arms remain bracketed. They explain source-supported molecular order, not fully validated occupied duplexes or biochemical yields.</p>',
- *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Shared capture and release: crosslinking is not partner ligation','CLiPPR: RNaseR enrichment then a cDNA library','CLiPP: untreated comparison, independently converted into a cDNA library'))),
+ *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),(
+     'Shared capture and release', 'CLiPPR RNase R enrichment'))),
+ *(workflow_panel(workflow_from_protocol_graph(g, prefix + '_library',
+                                              stop_steps={prefix + '_rna_input'}),
+                  caption=caption)
+   for prefix, caption in (('clippr', 'CLiPPR library from 10 ng RNase R-treated RNA'),
+                           ('clipp', 'CLiPP library from 25 ng untreated RNA'))),
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('AMT plus 365-nm UV','RNA-duplex crosslinking class; occupied sites and atom maps unassembled.'),('Oligo-dT magnetic support','Captures poly(A) RNA and associated crosslinked RNA. The support bears oligo-dT25; native tail length and hybrid occupancy remain unresolved.'),('RNase R','Circular-RNA enrichment; linear fragments and incompletely digested material are not assumed absent.'),('Collibri stranded RNA preparation','Actual kit oligo, catalyst and nucleotide inventory classes are retained; the guide supplies the staged preparation shown below. Exact study oligo orders and kit revision remain open.'))),
  '<h2>Read setup</h2><p>Illumina NextSeq 550, single-end 150 bases for each library. No physical pooling is asserted. Whole read-primer landing sites and index layout remain unassembled; candidate partners are inferred by comparing circRNA sequences with the CLiPP mRNA library and by validation.</p>',
  '<h2>Source wording and scope</h2><p>The abstract and Methods heading say “proximity ligation”; Figure 1 and the executed overview describe AMT crosslinking and photoreversal. This page models that physical capture without inventing a phosphodiester RNA–RNA join. Methods prints “254 nM”; Figure 1 and Results identify 254 nm UV. The page uses the figure wavelength interpretation and preserves both source values.</p><p>The PMC-hosted PDF visibly uses the published OUP/NAR2024 layout. Associated supplement index and TableS8 were checked for reagent roles; their validation, knockdown and reporter oligos are not assigned as sequencing adapters. The associated author manuscript is not used as a substitute for the inspected published chemistry. For the capture oligo see the <a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7490.pdf">NEBNext E7490 guide</a>, Section 1. Historical lot and full Collibri library geometry remain open.</p>',

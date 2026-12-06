@@ -227,22 +227,30 @@ def protocol_graph():
             S.SELECTION, ((b.x, R.TEMPLATE), (cassette, R.SELECTION)),
             (gel_slice, gel_excluded), source=EGEL)
     g.discard(gel_excluded, 'Gel regions outside the selected library fraction do not proceed.')
-    lib = g.product('joint_library', 'Indexed genomic and antibody-ID DNA recovered from agarose',
-                    K.LIBRARY, state=gel_slice.state)
+    recovered = g.product('library_gel_eluate', 'Indexed genomic and antibody-ID DNA recovered from agarose',
+                    K.MOLECULAR, state=gel_slice.state)
     residual = g.product('library_gel_residual', 'Remaining agarose and possible residual DNA',
                          K.MOLECULAR, source=EGEL, inferred=True)
     recovery = g.input('library_gel_recovery_conditions',
                        'Study gel extraction chemistry and conditions unresolved', K.CONDITION, source=EGEL)
     g.react('load', 'Recover the selected DNA from the gel slice for sequencing', S.EXTRACTION,
-            ((gel_slice, R.TEMPLATE), (recovery, R.CONDITION)), (lib, residual), source=EGEL,
+            ((gel_slice, R.TEMPLATE), (recovery, R.CONDITION)), (recovered, residual), source=EGEL,
             reason='The study reports gel purification. Its target size window remains open.')
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                              'The residual matrix lies outside the recovered library.'))
     g.declare_reviewed_scope(('library_gel_cassette', 'library_gel', 'library_gel_recovery_conditions', 'load'), EGEL)
+    sequencing_source = 'Published ChIP-DIP Supplementary Information, Sequencing'
+    run = g.input('joint_run_context', 'Source 300-cycle Illumina sequencing context',
+                  K.CONDITION, source=sequencing_source)
+    lib = g.product('joint_library', 'Recovered genomic and reporter libraries for the same run',
+                    K.LIBRARY, state=recovered.state)
+    g.react('submit_library', 'Submit both recovered DNA classes for paired sequencing',
+            S.GENERIC, ((recovered, R.TEMPLATE), (run, R.CONDITION)),
+            (lib,), source=sequencing_source, changes_molecule=False)
+    g.declare_reviewed_scope((run.id, 'submit_library'), sequencing_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 200},
-        read_uses={'Read 1': 'Identify DPM genomic or BPM antibody-ID molecules',
-                   'Read 2': 'Extract position-qualified split-and-pool barcode tags'},
+        read_uses={'Read 1': 'include', 'Read 2': 'extract'},
         limitation='Selected Supplementary Information 300-cycle Illumina run. '
         'Read 1 identifies genomic DNA or antibody-ID DNA; Read 2 carries the split-pool barcode. '
         'Exact sequencing primer sites and index acquisition remain open.'))

@@ -318,7 +318,16 @@ def protocol_graph():
          K.BINDING, ((lib, I.TEMPLATE), (cluster_loading, I.SELECTION)), (captured,),
          changes_molecule=False, source=gel_source)
  g.declare_reviewed_scope(("solexa_flowcell", "transfer_for_cluster_generation", captured.id), gel_source)
- g.sequence(captured, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
+ run_source = "Illingworth et al. Methods, PMC2944787 line 226, and human blood run SRX019589"
+ analyzer = g.input("genome_analyzer", "Illumina Genome Analyzer for the deposited blood library",
+                    M.CONDITION, source=run_source)
+ submitted = g.product("acquired_library", "CAP library entering single-end acquisition",
+                       M.LIBRARY, state=captured.state)
+ g.react("start_genome_analyzer", "Carry the flow-cell preparation into the deposited single-end run",
+         K.GENERIC, ((captured, I.TEMPLATE), (analyzer, I.CONDITION)), (submitted,),
+         changes_molecule=False, source=run_source)
+ g.declare_reviewed_scope((analyzer.id, "start_genome_analyzer", submitted.id), run_source)
+ g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope((
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",

@@ -254,7 +254,8 @@ def protocol_graph():
  fragmented=g.product('bulk_fragmented','sonicated biotinylated genomic fragments',K.MOLECULAR,state=bulk_dna.state)
  g.react('bulk_fragment','Sonicate1µg tagged DNA in100µL borate',S.FRAGMENTATION,((bulk_dna,R.TEMPLATE),(sonication,R.CONDITION)),(fragmented,))
  control,enriched=_capture(g,'bulk',fragmented,reserve='Reserve5µL of100µL input;95µL for enrichment',bead_volume=10)
- heat=g.input('bulk_heat','95C10min; immediately ice',K.CONDITION)
+ heat=g.input('bulk_heat','Source 95 °C heat treatment',K.CONDITION)
+ ice=g.input('bulk_heat_ice','Immediate chilling on ice after bulk heat treatment',K.CONDITION)
  for prefix,dna in [('bulk_input',control),('bulk_enriched',enriched)]:
   heated=g.product(prefix+'_heated','heat-treated DNA; reversible label removed',K.MOLECULAR,state=TaggedDNA('heat-deprotected DNA'))
   outputs=(heated,)
@@ -263,7 +264,13 @@ def protocol_graph():
    outputs+=(residual,)
   g.react(prefix+'_heat','Heat input or elute enriched DNA in 15 µl water at 95°C for 10 min; magnetically transfer actual eluate',S.THERMAL_TREATMENT,((dna,R.TEMPLATE),(heat,R.CONDITION)),outputs)
   if prefix=='bulk_enriched':g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual source beads excluded from actual eluate; composition/fate unassigned'))
-  _bulk_library(g,prefix,heated,'7–8' if prefix=='bulk_input' else '12–14')
+  cooled=g.product(prefix+'_cooled','Heat-recovered DNA after immediate chilling',
+                   K.MOLECULAR,state=heated.state)
+  g.react(prefix+'_chill','Chill the heat-treated DNA on ice',S.THERMAL_TREATMENT,
+          ((heated,R.TEMPLATE),(ice,R.CONDITION)),(cooled,),changes_molecule=False)
+  _bulk_library(g,prefix,cooled,'7–8' if prefix=='bulk_input' else '12–14')
+ g.declare_reviewed_scope(('bulk_heat_ice','bulk_input_chill','bulk_enriched_chill'),
+                          'Published KAS-seq Methods and Supplementary Protocol, bulk library preparation')
  tn5=g.input('low_tn5','Tagmentation DNA Enzyme15027865',K.CATALYST)
  buffer=g.input('low_tn5_buffer','Buffer15027866;37C30min;1.5/2/5µL enzyme for1000/5000/10000cells',K.CONDITION)
  adapters=g.input('low_loaded_adapters','loaded adapter polymers of source-named Tn5 reagent; historical identity unassembled',K.ADAPTER,state=molecule('unassembled loaded adapters',(role('exact loaded Tn5 adapter polymers unresolved'),)))

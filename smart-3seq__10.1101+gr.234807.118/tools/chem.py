@@ -21,13 +21,13 @@ class B:
     def clean(self, key, label, reagent, retained, discarded, *, selection=False):
         supply = (self.stock(key+'_condition', reagent, K.SELECTION, R.SELECTION)
                   if selection else self.cond(key+'_condition', reagent))
-        kept = self.g.product(key+'_kept', retained, K.MOLECULAR)
+        kept = self.g.product(key+'_kept', retained, K.MOLECULAR, state=self.x.state)
         waste = self.g.product(key+'_waste', discarded, K.WASTE)
         self.g.react(key, label, S.CLEANUP, ((self.x, R.TEMPLATE), supply), (kept, waste))
         self.g.discard(waste, 'Excluded workup fraction. Exact composition and recovery remain unassigned.')
         self.x = kept
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -42,7 +42,7 @@ class B:
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(
+        y=self.g.product(key,label,K.LIBRARY,state=self.x.state);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(
             limitation=plan, read_lengths={'Read 1': 86, 'Index 1 (i7)': 6},
             acquired_roles=('Read 1', 'Index 1 (i7)'),
             read_uses={'Read 1': 'include', 'Index 1 (i7)': 'demultiplex'},
@@ -149,7 +149,7 @@ def protocol_graph():
     b.pcr('pcr','Sourceadd2.5ul2uMeachP5/P7pair+12.5ul2xKAPA;25ultotal;cyclesdependonRNAandN;98C15s/60C30s/72C10s final72C60s',oligo(PCR_P5),p7_scene(),geometry=geometry,state=indexed_product(template),primer_chemicals={'f':{'source_ordering':SOURCE_ORDERINGS['P5'],'PS_bond_before_last_base':True},'r':{'source_ordering':SOURCE_ORDERINGS['P7'],'PS_bond_before_last_base':True}})
     # The source selects entire prepared PCR tubes for pre-SPRI pooling.
     other=g.input('other_indexed_pcr','ActualotherdistinctlyindexedPCRproducts prepared bysamepublishedbranch; number/inputamounts/indexchoices unassembled',K.MOLECULAR,primary=True)
-    pool=g.product('pre_spri_pool','ActualcombinedindexedPCRsamples beforeSPRI, N unassigned; not equimolarityassertion',K.MOLECULAR)
+    pool=g.product('pre_spri_pool','Combined indexed PCR samples; one representative library shown',K.MOLECULAR,state=b.x.state)
     g.react('pool','Sourceoption2combinecooledPCRsamples, eachdifferentindex',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));b.x=pool
     b.clean('spri1', 'Bind pooled PCR products and retain the magnetic pellet',
             '15 × N µL SPRI bead mix, 5 min at room temperature',
@@ -179,8 +179,8 @@ def protocol_graph():
     qpcr_source = ('Published Smart-3SEQ Methods, Library preparation and sequencing; '
                    'Quail et al. 2008 (10.1038/nmeth.1270), Quantification, p. 1009.')
     analytical = g.product('qpcr_selected', 'Separate library aliquot for dual-labeled probe qPCR',
-                           K.MOLECULAR)
-    retained = g.product('qpcr_remainder', 'Library stock retained for normalization', K.MOLECULAR)
+                           K.MOLECULAR, state=b.x.state)
+    retained = g.product('qpcr_remainder', 'Library stock retained for normalization', K.MOLECULAR, state=b.x.state)
     g.react('qpcr', 'Allocate a separate qPCR aliquot from the purified library', S.SPLIT,
             ((b.x, R.TEMPLATE),), (analytical, retained), source=qpcr_source)
     probe = g.input('qpcr_probe', 'Dual-labeled library quantification probe; exact stock unassigned',
@@ -199,20 +199,20 @@ def protocol_graph():
                     (qmix, R.CATALYST), (probe, R.STRUCTURAL)),
             (assay, measurement), source=qpcr_source,
             geometry=PCRGeometry.unavailable(
-                None, reason='The study names the dual-labeled probe assay. Study primer and probe '
+                analytical.state, reason='The study names the dual-labeled probe assay. Study primer and probe '
                              'orders, contacts and calibration implementation remain open.'))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is excluded from sequencing.'))
     b.x = retained
     peers=g.input('other_quantified_library_stocks','Other quantified library stocks for equimolar mixing',
                   K.MOLECULAR)
-    normalized_pool=g.product('equimolar_pool','Sequencing pool mixed according to qPCR measurements',
-                              K.MOLECULAR)
+    normalized_pool=g.product('equimolar_pool','Sequencing pool mixed according to qPCR measurements; one representative library shown',
+                              K.MOLECULAR, state=b.x.state)
     g.react('mix_quantified_libraries','Combine quantified library contributions at equimolar amounts',
             S.POOL,((b.x,R.TEMPLATE),(peers,R.TEMPLATE),(measurement,R.CONDITION)),(normalized_pool,),changes_molecule=False)
     b.x=normalized_pool
     b.aliquot('loading','Allocate material from the quantified sequencing pool','Actualsequencingpoolaliquot','Untransferredsourcepurifiedindexedpool')
     phix=g.input('phix','Actualsource1%PhiX174DNAcontrolsequencinglibrary, concentration/volumeunassigned',K.MOLECULAR)
-    mix=g.product('spiked_pool','ActualDNAlibrarysequencingmixture withPhiXcontrol',K.MOLECULAR)
+    mix=g.product('spiked_pool','Sequencing mixture with independent PhiX control; one library shown',K.MOLECULAR,state=b.x.state)
     g.react('spike','Sourcephysical1%PhiXcontroladdition tosequencingpreparation',S.GENERIC,((b.x,R.TEMPLATE),(phix,R.SPIKE_IN),b.cond('loading_buffer','Actualinstrumentloadingdilutionbuffer')),(mix,),changes_molecule=False);b.x=mix
     b.finish('library','SMART-3SEQselectedNextSeqreferenceRNApool','PublishedreferenceRNA NextSeq500R1=86/i7=6; first5R1basesUMI,next3G. Whole occupied primerlandings/TSjunctions andactualindices unassembled; LCM76/MiSeq169 not substituted.')
     g.add_source_item(SourceItem('source_scope','The1S whole source ordering has30terminalT after a33nttail (canonicalR2 minus itslastT); adding30T afterfullcanonicalR2 would introduceoneextraT.','Wholemodifiedsourcefixtures, no publicationerror asserted.'))

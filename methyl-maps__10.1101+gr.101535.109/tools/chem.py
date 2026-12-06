@@ -197,14 +197,24 @@ def protocol_graph():
     epcr = graph.input("solid_emulsion", "SOLiD emulsion PCR conditions, exact study scale unassigned",
                        MaterialKind.CONDITION)
     beads = graph.input("solid_p1_beads", "Guide-reference P1 DNA beads", MaterialKind.SELECTION)
+    primer_one = graph.input("solid_emulsion_primer_one", "Guide-reference ePCR primer 1",
+                             MaterialKind.OLIGO, inferred=True, source=bead_guide)
+    primer_two = graph.input("solid_emulsion_primer_two", "Guide-reference ePCR primer 2",
+                             MaterialKind.OLIGO, inferred=True, source=bead_guide)
+    polymerase = graph.input("solid_emulsion_polymerase", "Guide-reference AmpliTaq Gold DNA Polymerase",
+                             MaterialKind.CATALYST, inferred=True, source=bead_guide)
     emulsion = graph.product("solid_emulsion_product", "Emulsion with templated and untemplated beads",
                              MaterialKind.MOLECULAR)
     graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
-                StepKind.MAGIC, ((selected, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
-                                 (beads, InputRole.SELECTION)),
-                (emulsion,), reason="The guide comparison establishes the P1 bead role. "
-                                     "The study's historical ePCR stock and contact remain open.",
+                StepKind.PCR, ((selected, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
+                               (beads, InputRole.SELECTION), (primer_one, InputRole.STRUCTURAL),
+                               (primer_two, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (emulsion,), geometry=PCRGeometry.unavailable(
+                    selected.state, reason="The guide lists two ePCR primers and P1 DNA beads. "
+                    "The study's historical stock, native contacts and product occupancy remain open."),
                 source=bead_guide)
+    graph.declare_reviewed_scope((primer_one.id, primer_two.id, polymerase.id),
+                                 bead_guide + "; Appendix A Table 18")
     wash = graph.input("solid_bead_recovery", "Guide-reference emulsion break and bead wash",
                        MaterialKind.CONDITION)
     recovered = graph.product("solid_recovered_beads", "Recovered bead preparation",
@@ -256,7 +266,7 @@ def protocol_graph():
     graph.react("solid_deposit_beads", "INFERRED — deposit prepared beads onto the sequencing slide",
                 StepKind.GENERIC, ((chosen_beads, InputRole.TEMPLATE), (slide, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=deposition_source)
-    graph.declare_reviewed_scope(("solid_allocate_beads", "solid_slide", "solid_deposit_beads"),
+    graph.declare_reviewed_scope(("solid_allocate_beads", "solid_slide", "solid_deposit_beads", loaded.id),
                                  deposition_source)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":25, "Read 2":25},
