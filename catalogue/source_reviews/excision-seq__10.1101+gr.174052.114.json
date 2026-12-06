@@ -112,6 +112,20 @@
       ],
       "verification": "Protocol test, private build and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Final gr.174052.114 PDF, Methods Excision-seq library methods; attempted exact publisher supplemental landing.",
+      "findings": "The paper delegates material and oligo specifics to Supplemental Methods. The linked publisher supplemental endpoint did not return a readable body on recheck. Keep the existing source-positive library boundaries and avoid inferring historical adapter and primer assignments from the diagram.",
+      "deferred": [
+        "Exact publisher Supplemental Methods and oligos for the selected yeast assays."
+      ],
+      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+      "verification": "2 focused checks; private build and pairing lint; visible sequence passes; supplemental_methods graph gate open"
     }
   ],
   "integration_verification": {

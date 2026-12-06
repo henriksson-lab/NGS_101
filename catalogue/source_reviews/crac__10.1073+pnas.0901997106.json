@@ -82,6 +82,20 @@
   "conclusion": "Private process preview repaired. PNAS and current PMC supplementary attachment routes identified but the SI body and Table S5 remain unread. Solexa oligos and preparation still block publication.",
   "bounded_checks": [
     {
+      "round": "post-6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA library readout after recovery",
+      "locations": "PMC2688437 original Methods near lines 1211–1218 and exact 0901997106SI.pdf source search",
+      "findings": "Relevant evidence remains the original SI Text and Table S5. Indexed main-paper mirrors and later studies with changed adapters do not establish original Solexa chemistry.",
+      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+      "deferred": [
+        "unreviewed_original_si: exact original SI body and Table S5."
+      ],
+      "verification": "Suite (9), preview and gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-08",
       "reviewer": "rna_round08_reader",
       "date": "2026-10-29",

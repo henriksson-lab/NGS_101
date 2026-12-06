@@ -338,9 +338,30 @@ def protocol_graph():
                         state=duplex_view, inferred=True)
     g.react('allocate_qc', 'Allocate cleaned library for QC and sequencing', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (qubit, tape, library))
-    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit quantification.'))
-    g.mark_terminal(Terminal(tape.id, Disposition.QC, 'TapeStation size QC.'))
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    finishing_source = 'Garcia-Campos et al., STAR Methods, MAZTER-seq library preparation, p. e4'
+    qubit_instrument = g.input('qubit_instrument', 'Qubit fluorometer', K.CONDITION,
+                               source=finishing_source)
+    tape_instrument = g.input('tapestation_instrument', 'Agilent TapeStation', K.CONDITION,
+                              source=finishing_source)
+    measured = g.product('qubit_measured', 'Assayed Qubit material', K.QC)
+    sized = g.product('tapestation_measured', 'Assayed TapeStation material', K.QC)
+    g.react('measure_library_concentration', 'Quantify the analytical library aliquot',
+            S.GENERIC, ((qubit, R.TEMPLATE), (qubit_instrument, R.CONDITION)), (measured,),
+            changes_molecule=False, source=finishing_source)
+    g.react('measure_library_size', 'Measure the analytical library size distribution',
+            S.GENERIC, ((tape, R.TEMPLATE), (tape_instrument, R.CONDITION)), (sized,),
+            changes_molecule=False, source=finishing_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material stays outside sequencing.'))
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Sizing result has no stated production threshold.'))
+    nextseq = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=finishing_source)
+    loaded = g.product('submitted_library', 'Purified MAZTER-seq library submitted for sequencing',
+                       K.LIBRARY, state=library.state, inferred=True)
+    g.react('submit_library', 'Submit the reserved library to the NextSeq 500',
+            S.GENERIC, ((library, R.TEMPLATE), (nextseq, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=finishing_source)
+    g.declare_reviewed_scope(('qubit_instrument', 'tapestation_instrument', 'measure_library_concentration',
+                              'measure_library_size', 'nextseq', 'submit_library', loaded.id), finishing_source)
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         limitation='The published route used paired-end NextSeq 500 sequencing. The matched human '
                    'WT replicate GSM3723218 (SRR8903048) contains 84 mean deposited bases per spot. '
                    'Mate cycle counts, loaded primer stocks and index acquisition remain open.'))
@@ -404,7 +425,7 @@ def bias_control_panel():
 def render_page():
     graph = protocol_graph()
     duplex = graph.steps['pcr'].geometry.template
-    roles = graph.sequencing['library'].acquired_roles
+    roles = graph.sequencing['submitted_library'].acquired_roles
     read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
                          for primer in seqprimers.standard_primers(duplex, roles))
     read_reference = seqprimers.section(
@@ -414,6 +435,10 @@ def render_page():
               'remain open.', required_roles=roles, show_read_content=False,
     )
     from protocol_views import sequencing_limitation
+    qc_panels = ''.join(
+        workflow_panel(workflow_from_protocol_graph(
+            graph, endpoint, stop_steps=frozenset({'allocate_qc'})))
+        for endpoint in ('qubit_measured', 'tapestation_measured'))
     return ('<!doctype html><html lang="en">' + head('MAZTER-seq — source-limited model') +
             '<main class="wrap"><h1>MAZTER-seq — source-limited model</h1>' +
             info('Private incomplete model. One ACA event and the no-IP route are represented. '
@@ -422,8 +447,9 @@ def render_page():
                  'The Methods cite Table S7 and the matching workbook labels its worksheet TableS6. '
                  'The model derives a primer-bounded duplex. Exact sequencing contacts and run assignments remain open. '
                  '<a href="' + OLIGO_URL + '">Publisher workbook</a>.') +
-            workflow_panel(workflow_from_protocol_graph(graph, 'library')) + read_reference +
-            sequencing_limitation(graph.sequencing['library']) +
+            workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')) +
+            '<h2>Independent library quality checks</h2>' + qc_panels + read_reference +
+            sequencing_limitation(graph.sequencing['submitted_library']) +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
             '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a>.</p></main></html>')

@@ -425,6 +425,20 @@
       ],
       "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
       "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+    },
+    {
+      "round": "6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Nature-associated PMC4376666 Methods lines 169\u2013174, recovered cDNA and amplification; final Nature Methods page access attempt.",
+      "findings": "The associated manuscript gives the native-library cDNA withdrawal from resuspended stock and the two named primers in one stock mixture. Those are already separate in the graph from the remainder and final-library readout. The final publisher Methods route did not give an independently inspectable final-version comparison.",
+      "deferred": [
+        "Version-of-record applicability to the exact downstream native library route, occupied primer contacts and executed read allocation."
+      ],
+      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+      "verification": "13 focused checks; private build and pairing lint; visible sequence passes; unreviewed_final_vor graph gate open"
     }
   ],
   "integration_verification": {

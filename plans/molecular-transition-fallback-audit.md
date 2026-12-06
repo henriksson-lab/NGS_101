@@ -3708,3 +3708,13 @@ the actual retained state, trace the cited library operation and
 its visible sequence, then recheck the complete route and its
 publication gates. Record which required model or source obligation
 remains when the available evidence supports a partial repair.
+
+### Checkpoint 6180 source priorities
+
+Prioritize open publication items that name a specific original
+supplement, workbook, or product insert. Verify the cited revision
+and the operation it supplies before using it. Update molecular
+claims or acquisition fields when the original supports the change.
+Treat deposited read lengths, conditional example contacts and
+exact run cycles as separate evidence. Retain the publication
+block wherever a required part still lacks support.

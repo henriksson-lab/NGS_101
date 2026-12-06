@@ -497,6 +497,20 @@
         "Original Online Methods, complete run assignments and study index members. Keep disabled."
       ],
       "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+    },
+    {
+      "round": "6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Original Nature Methods nmeth.3965 published supplement MOESM355, Supplementary Notes and comparative scope.",
+      "findings": "The supplementary analytical comparisons do not supply a historical stock revision or assign primer contacts. Continued to distinguish defined original native RNA conditions from unrelated modern recipe revisions. Existing historical and replicate-assignment hold remains.",
+      "deferred": [
+        "Version-matched purification and other required historical kit guides, study-specific indexes, and physical run assignment."
+      ],
+      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+      "verification": "10 focused checks; private build and pairing lint; visible sequence passes; blocked_main source graph gate open"
     }
   ],
   "unlinked_page_adjudication": {

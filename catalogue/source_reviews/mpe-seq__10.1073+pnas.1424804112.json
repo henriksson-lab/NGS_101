@@ -85,6 +85,20 @@
       "scope": "Bounded conventional chromatin library handoff. No accepted absence claim.",
       "verification": "3 focused checks, private build and pairing passed",
       "oligo_scraper": "Cached bundle scrape returned zero hits in zero extractable files. No oligo sequences added."
+    },
+    {
+      "round": "6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Ishii et al., original published PMC4500276, Preparation of Sequencing Libraries and Sequencing and Mapping, lines 282\u2013296.",
+      "findings": "Separate physical agarose slice selection and recovery at both library size-selection stages. The pre-PCR fraction goes through QIAquick after SpeedVac concentration, while the post-PCR gel recovery uses MinElute. Record the reported 50 bases per end as a lower bound and preserve the separate computational truncation to 50 bases.",
+      "deferred": [
+        "Study-era End-It, TruSeq and qPCR specifics, exact contacts and visible verified sequence; reviewer has no local original source text for scraper."
+      ],
+      "oligo_scraper": "Attempted the local bundle scraper, but the MPE cache has a manifest and no source text. Verified the production steps in the original PMC article. No sequence absence inferred.",
+      "verification": "3 focused checks; private build and pairing lint; direct gel handoff and minimum-length checks; visible sequence and source graph gates open"
     }
   ],
   "checkpoint_6020": {

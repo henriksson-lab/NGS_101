@@ -187,6 +187,20 @@
         "Actual preparative NEB universal/index orders and sample index. Verifier preparative_primers."
       ],
       "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+    },
+    {
+      "round": "6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published Chemical Science ESI d2sc03181g \u00a710e\u2013g, pp. S21\u2013S22.",
+      "findings": "The ESI separates the analytical cDNA qPCR from the preparative cDNA transfer and directs that the measured result determine production cycles. The analytical primer list cannot establish the exact production universal and study index orders. Existing graph models the decision and separate prepared production stock.",
+      "deferred": [
+        "Exact study preparative primers and index orders, occupied primer/junction geometry and actual index acquisition."
+      ],
+      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+      "verification": "25 focused checks; private build and pairing lint; visible sequence passes; preparative_primers graph gate open"
     }
   ],
   "linked_information": {

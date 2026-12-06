@@ -183,5 +183,11 @@
     "gate": "unreviewed_original",
     "disposition": "Keep disabled.",
     "verification": "Private suite and build pass. 16 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  },
+  "checkpoint_6160_publication_check": {
+    "source_scope": "Boyle et al. Cell 132 published version, author-lab PDF, Results p. 313 and Supplemental Data notice; associated PMC2669738 and inaccessible candidate publisher supplement attachment.",
+    "assessment": "Clarified that the article traces Illumina and 454 to the same DNase I sample. The selected graph shows the Solexa context, which does not establish a shared platform-ready molecule or 454 finishing interface.",
+    "open": "unreviewed_original remains unaccounted for because the NIHMS Supplemental Data attachment remains inaccessible.",
+    "verification": "Private testing and render passed with 16 sequence-bearing states; ordinary publication gate remains open."
   }
 }

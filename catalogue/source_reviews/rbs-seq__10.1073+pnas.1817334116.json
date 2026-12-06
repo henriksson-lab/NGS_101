@@ -15,7 +15,12 @@
         "locations": "Pages 1–2, Components and First-Strand cDNA Synthesis",
         "finding": "Historical instructions for the named supplier reagent. The study invokes supplier instructions in targeted validation and separately specifies its barcode-bearing primer for the analytical RNA library. The study does not identify this exact printing."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_6160_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original vendor MAN0001342 pp. 1–2 (PDF text lines 0–57); published SI Appendix pp. 6–7 and main JATS line 119",
+        "finding": "The exact insert identifies the named reagent family. The selected transcriptome RT uses a barcoded Illumina primer and the separate validation uses random hexamers. This printing is a comparator; the study does not identify it as the actual historical revision."
+      }
     },
     {
       "id": "source_1",
@@ -319,6 +324,20 @@
   ],
   "conclusion": "Keep the private model disabled. The correction changes funding only. Historical transcriptome-wide library geometry and the remaining linked preparation sources are open.",
   "bounded_checks": [
+    {
+      "round": "post-6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Transcriptome RT historical insert applicability",
+      "locations": "Published SI appendix pp. 6–7; manufacturer MAN0001342 20 May 2010 pp. 1–2 and JATS line 119",
+      "findings": "Independently confirmed insert identity, reagent-family scope and the study’s different primers for its transcriptome and targeted validation branches.",
+      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+      "deferred": [
+        "superscript_ii_validation_reference and unreviewed_library_geometry: exact study printing, barcoded primer and historical library contacts."
+      ],
+      "verification": "Suite (13), preview and gate audit"
+    },
     {
       "round": "2026-10-29-ngs-expansion-08",
       "reviewer": "rna_round08_reader",

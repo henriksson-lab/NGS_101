@@ -313,6 +313,8 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
+                   'The final article reports that Illumina and 454 used the same DNase I sample. '
+                   'This pathway shows the Solexa context; the 454 finishing interface is unresolved. '
                    + SEQUENCING_UNAVAILABLE + ' The reported 20-base tags enter MUMmer alignment, '
                    'and only unique genomic placements are retained.',
         acquired_roles=('Read 1',),

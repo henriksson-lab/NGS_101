@@ -74,6 +74,20 @@
   "conclusion": "The publisher supplement is now read and represented. This preview passes the visible-sequence gate and has a source-bounded sequencing endpoint, but exact study-specific kit and adapter/read provenance remain open.",
   "bounded_checks": [
     {
+      "round": "post-6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "WT mouse genomic DNA core-facility library",
+      "locations": "PMC5440228 JATS line 32 and ACS supplement lines 127–134",
+      "findings": "The study identifies Swift Accel-NGS 1S Plus and the paired instrument setting. The existing kit-qualified preview already scopes the facility’s adapter route.",
+      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+      "deferred": [
+        "study_adapter_layout: actual Swift indexing stock, exact occupied PCR and sequencing contacts."
+      ],
+      "verification": "Suite (2), preview and gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "expansion_dna_round07",
       "date": "2026-10-29",

@@ -115,5 +115,11 @@
     "missing_information_claims": [],
     "implementation_scope": "Actual N3-dsDNA interface/conjugation/staining/release/wellcontributions/PCRstocks/perplatepool/QA/loading; literalcurator inventory replaces runtimeallnodecoverage. Plate25 referenceonly. Computedsource19bp anchor match+unpaired5primeT; actualmodifiedends/fullreadassembly unassigned."
   },
-  "conclusion": "Keep notes status. The cited producer now supports explicit blunt PCR and azido-dA tails for the 2018 reference family. Full released reporter and read assembly remain open."
+  "conclusion": "Keep notes status. The cited producer now supports explicit blunt PCR and azido-dA tails for the 2018 reference family. Full released reporter and read assembly remain open.",
+  "checkpoint_6160": {
+    "sources_checked": "PMC6008431 JATS Sample barcoding and sequencing library preparation, line 138; defining-bundle oligo scraper rerun.",
+    "corrections": "First digestion receives its own 1\u00d7 PFU buffer and the second digestion consumes its fresh 1 \u00b5L Exonuclease I addition after PCR2 cleanup.",
+    "deferred": "Full released reporter and historical native primer/cycle geometry remain unassembled.",
+    "verification": "13 checks and private build passed."
+  }
 }

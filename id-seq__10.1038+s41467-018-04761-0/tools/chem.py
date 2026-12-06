@@ -223,9 +223,11 @@ def protocol_graph():
     pool=g.product('pool','Pooled well products; one conditional component shown',K.MOLECULAR,state=branches[0].state)
     g.react('plate_pool','Pool well-specific PCR products per plate',S.POOL,tuple((x,R.TEMPLATE) for x in branches),(pool,))
     clean=cleanup(g,'first_column',pool,'Qiagen PCR purification column')
-    exo=g.input('exoi','ExonucleaseI',K.CATALYST)
+    exo=g.input('exoi','First Exonuclease I addition',K.CATALYST)
+    digest_buffer=g.input('exo_buffer','1× PFU buffer for first Exonuclease I treatment',K.CONDITION)
     dig=g.product('digested','Pooled DNA with primer digestion products still present',K.MOLECULAR,state=clean.state)
-    g.react('primer_digest','ExonucleaseI37C30min',S.DIGESTION,((clean,R.TEMPLATE),(exo,R.CATALYST)),(dig,))
+    g.react('primer_digest','Digest residual primers for 30 min at 37 °C',S.DIGESTION,
+            ((clean,R.TEMPLATE),(exo,R.CATALYST),(digest_buffer,R.CONDITION)),(dig,))
     heat=g.input('heat','80C20min inactivation',K.CONDITION)
     inactive=g.product('inactive','Heat-inactivated reaction; digestion products not physically discarded',K.MOLECULAR,state=dig.state)
     g.react('exo_inactivation','Heat-inactivate ExonucleaseI',S.THERMAL_TREATMENT,((dig,R.TEMPLATE),(heat,R.CONDITION)),(inactive,))
@@ -247,7 +249,9 @@ def protocol_graph():
                           plate_contact.statement, state=plate_contact.rows()))
     second=cleanup(g,'second_column',indexed,'Qiagen PCR purification after PCR2')
     finaldig=g.product('final_digest','Second ExonucleaseI reaction including digestion products',K.MOLECULAR,state=second.state)
-    g.react('final_primer_digest','ExonucleaseI45min',S.DIGESTION,((second,R.TEMPLATE),(exo,R.CATALYST)),(finaldig,))
+    final_exo=g.input('final_exoi','Fresh 1 µL Exonuclease I addition',K.CATALYST)
+    g.react('final_primer_digest','Digest residual primers for 45 min',S.DIGESTION,
+            ((second,R.TEMPLATE),(final_exo,R.CATALYST)),(finaldig,))
     selected=cleanup(g,'pkis_size_selection',finaldig,'PKIS branch only: Zymo selection for fragments greater than150bp')
     out=cleanup(g,'minelute',selected,'Final Qiagen MinElute purification')
     qa=g.product('final_qa','Actual source BioAnalyzer analytical allocation from10µl finalMinElute; amountunassigned',K.QC)
@@ -287,7 +291,7 @@ def protocol_graph():
 
 REVIEWED_TARGETS=tuple("""production_templates dbco_tco dna_environment dna_functionalize dna_functionalize_product antibody_family tetrazine_linker bbs antibody_functionalize antibody_functionalize_product conjugation_buffer conjugate conjugated quench_reagent quench_condition conjugate_quench conjugate_quench_product conjugate_pool conjugate_pool_product conjugate_affinity_selection conjugate_affinity conjugate_affinity_kept conjugate_affinity_waste conjugate_citrate neutralization_tris conjugate_neutralize conjugate_elute conjugate_eluate zeba_1_selection zeba_1 zeba_1_kept zeba_1_waste zeba_2_selection zeba_2 zeba_2_kept zeba_2_waste conjugate_qc_allocate conjugate_qc conjugate_stock cells pfa fix_condition fix fix_product cell_block_mix cell_block cell_block_product stain stained stain_wash_selection stain_wash stain_wash_kept stain_wash_waste well_array first_well other_wells
 a_dtt a_release_condition a_release a_released a_cell_residual a_release_allocate a_pcr_input a_release_stock b_dtt b_release_condition b_release b_released b_cell_residual b_release_allocate b_pcr_input b_release_stock
-forward pfu pcr1_nts pcr1_buffer_stock pcr1_buffer_inventory pcr1_buffer pcr1_bsa a_well_primer a_spike a_well_pcr a_barcoded b_well_primer b_spike b_well_pcr b_barcoded plate_pool pool first_column_selection first_column first_column_kept first_column_waste exoi primer_digest digested heat exo_inactivation inactive plate_pcr_allocate plate_pcr_input plate_pcr_stock plate_reverse pcr2_pfu pcr2_nts pcr2_buffer_stock pcr2_buffer_inventory pcr2_buffer pcr2_bsa plate_pcr indexed second_column_selection second_column second_column_kept second_column_waste final_primer_digest final_digest pkis_size_selection_selection pkis_size_selection pkis_size_selection_kept pkis_size_selection_waste minelute_selection minelute minelute_kept minelute_waste qa_allocate final_qa final_stock loading_allocate loading library_stock""".split())
+forward pfu pcr1_nts pcr1_buffer_stock pcr1_buffer_inventory pcr1_buffer pcr1_bsa a_well_primer a_spike a_well_pcr a_barcoded b_well_primer b_spike b_well_pcr b_barcoded plate_pool pool first_column_selection first_column first_column_kept first_column_waste exoi exo_buffer primer_digest digested heat exo_inactivation inactive plate_pcr_allocate plate_pcr_input plate_pcr_stock plate_reverse pcr2_pfu pcr2_nts pcr2_buffer_stock pcr2_buffer_inventory pcr2_buffer pcr2_bsa plate_pcr indexed second_column_selection second_column second_column_kept second_column_waste final_exoi final_primer_digest final_digest pkis_size_selection_selection pkis_size_selection pkis_size_selection_kept pkis_size_selection_waste minelute_selection minelute minelute_kept minelute_waste qa_allocate final_qa final_stock loading_allocate loading library_stock""".split())
 
 def production_binding_reference():
     # Source template's19ntanchor pairs19of20production-reverse bases; no manufactured-end identity is asserted.

@@ -187,5 +187,11 @@
     "source": "Adey et al., doi:10.1101/gr.178319.114, published supplement, CPT-seq HiSeq 6-read-run section, local extracted lines 409–417.",
     "finding": "The preview now names the six logical reads in the companion order and places the two dark intervals between their named index components.",
     "remaining": "Original HiSeq 2000 dark-cycle durations, Index 2 primer and original instrument operations remain open. No reads were sampled."
+  },
+  "checkpoint_6160": {
+    "sources_checked": "PMC4409979 JATS Cluster generation and sequencing, lines 128\u2013130; defining-bundle oligo scraper rerun.",
+    "corrections": "Track the source-specified 10 \u00b5L denaturation contribution from the 800 pM library; any untransferred volume has unresolved fate.",
+    "deferred": "Custom physical cycle recipe and full native indexed PCR assembly remain open.",
+    "verification": "34 checks and private build passed."
   }
 }

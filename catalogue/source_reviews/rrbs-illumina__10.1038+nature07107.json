@@ -241,5 +241,11 @@
     "gate": "unreviewed_original",
     "disposition": "Keep disabled.",
     "verification": "Private suite and build pass. 15 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  },
+  "checkpoint_6160_publication_check": {
+    "source_scope": "Meissner et al. Nature 454 final Online Methods pp. 5–6, confirmed against associated PMC2896277 line 116.",
+    "assessment": "Verified that final stained library slices remain size-class specific before 1G acquisition. The source confirms the Illumina kit family and methylated adapters, with no basis to transfer exact adapter stocks from later RRBS protocols.",
+    "open": "unreviewed_original remains unaccounted for. Exact historical kit/end/read-primer assignments remain open.",
+    "verification": "Private testing and render passed with 15 sequence-bearing states; ordinary publication gate remains open."
   }
 }

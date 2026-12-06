@@ -42,6 +42,19 @@ def cleanup(graph, key, material, *, selection="MinElute column"):
     return kept
 
 
+def recover_gel_slice(graph, key, material, recovery):
+    gel = graph.input(key + "_agarose", "2% agarose gel", MaterialKind.SELECTION)
+    band = graph.product(key + "_slice", "DNA-bearing 200–600 bp gel slice",
+                         MaterialKind.MOLECULAR, state=material.state)
+    excluded = graph.product(key + "_excluded", "Gel regions outside the selected interval",
+                             MaterialKind.WASTE)
+    graph.react(key + "_select", "Excise the approximately 200–600 bp gel region",
+                StepKind.SELECTION, ((material, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (band, excluded), changes_molecule=False)
+    graph.discard(excluded, "Excluded by the published gel-size selection.")
+    return cleanup(graph, key, band, selection=recovery)
+
+
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     source = graph.input("digested_dna", "Purified DNA from MPE-treated mouse chromatin",
@@ -88,8 +101,14 @@ def protocol_graph():
                 ((adapter_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
     purified = cleanup(graph, "post_ligation", ligated)
-    selected = cleanup(graph, "initial_gel", purified,
-                       selection="SpeedVac concentration and 200–600 bp agarose gel recovery")
+    concentrated = graph.product("concentrated_ligated_dna", "Concentrated adapter-ligated DNA",
+                                 MaterialKind.MOLECULAR, state=purified.state)
+    concentrator = graph.input("speedvac", "SpeedVac", MaterialKind.CONDITION)
+    graph.react("reduce_volume", "Reduce eluate volume before electrophoresis", StepKind.GENERIC,
+                ((purified, InputRole.TEMPLATE), (concentrator, InputRole.CONDITION)),
+                (concentrated,), changes_molecule=False)
+    selected = recover_gel_slice(graph, "initial_gel", concentrated,
+                                 "QIAquick columns and 50 µL Buffer EB")
     assay = graph.product("qpcr_aliquot", "Analytical material for qPCR concentration estimate",
                           MaterialKind.QC, state=selected.state)
     stock = graph.product("preparative_stock", "Recovered DNA stock for production PCR",
@@ -141,14 +160,23 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(pcr_input.state,
                     reason="The source specifies the TruSeq primer mix. Exact primer orders and native contacts remain open."))
     amplified_clean = cleanup(graph, "post_pcr", amplified)
-    gel_product = cleanup(graph, "final_gel", amplified_clean,
-                          selection="200–600 bp agarose gel recovery with MinElute columns")
+    gel_product = recover_gel_slice(graph, "final_gel", amplified_clean,
+                                    "MinElute columns and two 10 µL Buffer EB elutions")
     library = graph.product("library", "Standard MPE-seq sequencing library", MaterialKind.LIBRARY,
                             state=gel_product.state)
     graph.react("load", "Submit the recovered library for sequencing", StepKind.GENERIC,
                 ((gel_product, InputRole.TEMPLATE),), (library,), changes_molecule=False)
-    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-        limitation="Paired-end sequencing on Illumina HiSeq, at least 50 bases. Actual loaded primer geometry remains open."))
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",
+        limitation="Ishii et al., Sequencing and Mapping: paired-end HiSeq 2000/2500 reads "
+                   "with at least 50 bases per end. Alignment used the first 50 bases from each read. "
+                   "Actual read and index cycle masks and primer geometry remain open."))
+    graph.declare_reviewed_scope((
+        "speedvac", "reduce_volume", "initial_gel_agarose", "initial_gel_select",
+        "initial_gel_column", "initial_gel", "final_gel_agarose", "final_gel_select",
+        "final_gel_column", "final_gel", "load", "library",
+    ), SOURCE + ", published SI, Preparation of Sequencing Libraries and Sequencing and Mapping")
     graph.add_source_item(SourceItem(
         "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
         "Exact adapters, qPCR and PCR oligos and acquired read structure remain open.",

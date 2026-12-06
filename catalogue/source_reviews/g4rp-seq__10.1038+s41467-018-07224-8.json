@@ -297,5 +297,11 @@
     "locations": "Yang et al. published PMC6226477 Methods, Library preparation and analysis, JATS line 148 (bundle scraped). Illumina TruSeq RNA v2 15026495 Rev. F pp. 24–30 and Stranded Total RNA 15031048 Rev. E sections Synthesize Second Strand cDNA and Adenylate 3′ Ends.",
     "finding": "Typed second-strand cDNA synthesis and bead recovery replace an opaque duplex conversion; the separate end-repair operation and cleanup are explicitly scoped to the RNA v2 reference before dA tailing.",
     "gate": "unreviewed_kit remains the graph's uncovered source item. Study TruSeq and Ribo-Zero editions, Ribo-Zero recovery route, precise input-control preparation and native primer/read geometry cannot be closed from the checked originals."
+  },
+  "checkpoint_6160_publication_check": {
+    "source_scope": "Defining PMC6226477 Methods, Library preparation and analysis line 148 and published Supplementary Figure 7 scope; untreated MCF7 analytical path only.",
+    "assessment": "Confirmed the reported Ribo-Zero depletion followed by TruSeq RNA Library Prep for captured RNA. Supplementary Figure 7 addresses computational analysis. No transfer of kit mechanics from the independently extracted input branch.",
+    "open": "unreviewed_kit remains unaccounted for. Exact Ribo-Zero and TruSeq editions and resulting native library preparation remain open.",
+    "verification": "Private testing and render passed with 1 sequence-bearing states; ordinary publication gate remains open."
   }
 }

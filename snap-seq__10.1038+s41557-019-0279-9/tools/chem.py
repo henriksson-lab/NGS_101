@@ -421,7 +421,6 @@ def protocol_graph():
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        read_lengths={'Read 1': 75, 'Read 2': 75},
         read_uses={
             'Read 1': 'Trim 3′ adapters, discard residual 5′ P7 prefixes, and use filtered alignments for strand-specific AP-site tracks',
             'Read 2': 'Acquire with Read 1; the published strand-specific genomic tracks select Read 1',

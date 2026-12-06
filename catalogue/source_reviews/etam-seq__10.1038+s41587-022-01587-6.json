@@ -13,8 +13,8 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "JATS173\u2013195,203\u2013217,843\u2013845; refR14; cached source checks205/211",
-        "finding": "FTO-/FTO+/IVT target branches preserve selected RNAA\u2192I, complementary DNA C and reference-reportG separately. FTO-erased paths retain origin and residual populations remain unassigned; RNA template retained at RT."
+        "locations": "JATS173–195,203–217,843–845; refR14; cached source checks205/211",
+        "finding": "FTO-/FTO+/IVT target branches preserve selected RNAA→I, complementary DNA C and reference-reportG separately. FTO-erased paths retain origin and residual populations remain unassigned; RNA template retained at RT."
       },
       "pass_2": null
     },
@@ -29,7 +29,7 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "Publisher SI identity and actual Notes1\u20132 lines90\u2013128; remaining statistical notes/tables/panels uninspected",
+        "locations": "Publisher SI identity and actual Notes1–2 lines90–128; remaining statistical notes/tables/panels uninspected",
         "finding": "Inspected only stated sections; no complete panel/table or absence review."
       },
       "pass_2": null
@@ -109,7 +109,7 @@
       "pass_1": {
         "reviewer": "checkpoint_1320_source_reader",
         "date": "2026-12-04",
-        "locations": "Associated manuscript supplement Fig. 11 p. 28 and Tables 8\u201310 pp. 14\u201317, compared with JATS 189\u2013195 and 203\u2013211",
+        "locations": "Associated manuscript supplement Fig. 11 p. 28 and Tables 8–10 pp. 14–17, compared with JATS 189–195 and 203–211",
         "finding": "The FTO comparison concerns the transcriptome workflow. Table 10 adapter-installation oligos belong to probe RT-PCR and do not establish transcriptome PCR geometry."
       },
       "pass_2": null
@@ -120,7 +120,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9378555/",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact reference 14, DOI 10.1038/s41587-022-01243-z, JATS Methods 213\u2013215 and 221\u2013223 checked. Applicable library-strategy precedent; local SDS release, ligation recipe, controls and indexing differ.",
+      "reason": "Exact reference 14, DOI 10.1038/s41587-022-01243-z, JATS Methods 213–215 and 221–223 checked. Applicable library-strategy precedent; local SDS release, ligation recipe, controls and indexing differ.",
       "discovered_from": "article"
     },
     {
@@ -172,8 +172,8 @@
     "pass_1": {
       "reviewer": "rna_round04_reader",
       "date": "2026-10-28",
-      "locations": "JATS173\u2013195,203\u2013217,843\u2013845; refR14; cached source checks205/211; Publisher SI identity and actual Notes1\u20132 lines90\u2013128; remaining statistical notes/tables/panels uninspected",
-      "finding": "FTO-/FTO+/IVT target branches preserve selected RNAA\u2192I, complementary DNA C and reference-reportG separately. FTO-erased paths retain origin and residual populations remain unassigned; RNA template retained at RT."
+      "locations": "JATS173–195,203–217,843–845; refR14; cached source checks205/211; Publisher SI identity and actual Notes1–2 lines90–128; remaining statistical notes/tables/panels uninspected",
+      "finding": "FTO-/FTO+/IVT target branches preserve selected RNAA→I, complementary DNA C and reference-reportG separately. FTO-erased paths retain origin and residual populations remain unassigned; RNA template retained at RT."
     },
     "pass_2": null
   },
@@ -201,8 +201,8 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Defining original and available chemistry supplement first; no linked-source chasing; source versions distinct.",
-      "locations": "JATS173\u2013195,203\u2013217,843\u2013845; refR14; cached source checks205/211; Publisher SI identity and actual Notes1\u20132 lines90\u2013128; remaining statistical notes/tables/panels uninspected",
-      "findings": "FTO-/FTO+/IVT target branches preserve selected RNAA\u2192I, complementary DNA C and reference-reportG separately. FTO-erased paths retain origin and residual populations remain unassigned; RNA template retained at RT.",
+      "locations": "JATS173–195,203–217,843–845; refR14; cached source checks205/211; Publisher SI identity and actual Notes1–2 lines90–128; remaining statistical notes/tables/panels uninspected",
+      "findings": "FTO-/FTO+/IVT target branches preserve selected RNAA→I, complementary DNA C and reference-reportG separately. FTO-erased paths retain origin and residual populations remain unassigned; RNA template retained at RT.",
       "deferred": [
         "Final VOR comparison and remaining original supplement/statistical model review.",
         "Full IVT/spike-in material states, upstream preparation, exact cDNA-adapter/PCR/index/read geometry and run cycles."
@@ -213,10 +213,10 @@
       "reviewer": "visible_sequence_audit",
       "date": "2026-12-03",
       "documents": 3,
-      "locations": "Defining manuscript PMC10625715 JATS 203\u2013211, 275 and 831\u2013832; cited m6A-SAC-seq PMC9378555 NGS preparation 213\u2013215 and 221\u2013223; current NEB E6440 product description and product-identity table.",
-      "findings": "Verified RT adapter/primer sequence relation, cDNA elution, physical cleanup and adapter attachment. The local graph shows exact annealing, first-strand extension, separated cDNA eluate and residual fraction, and 5\u2032 adapter donor/3\u2032 cDNA acceptor. The historical vendor primer configurations and study-selected index members remain unverified.",
+      "locations": "Defining manuscript PMC10625715 JATS 203–211, 275 and 831–832; cited m6A-SAC-seq PMC9378555 NGS preparation 213–215 and 221–223; current NEB E6440 product description and product-identity table.",
+      "findings": "Verified RT adapter/primer sequence relation, cDNA elution, physical cleanup and adapter attachment. The local graph shows exact annealing, first-strand extension, separated cDNA eluate and residual fraction, and 5′ adapter donor/3′ cDNA acceptor. The historical vendor primer configurations and study-selected index members remain unverified.",
       "deferred": [
-        "Final version-of-record identity and full upstream eTAM-seq routes including IVT preparation, calibration spike-ins, distinct FTO+/FTO\u2212 and IVT preparations and individually replenished rounds.",
+        "Final version-of-record identity and full upstream eTAM-seq routes including IVT preparation, calibration spike-ins, distinct FTO+/FTO− and IVT preparations and individually replenished rounds.",
         "m1A-MAP, direct predecessor of the m6A-SAC-seq RNA library route (reference 53), for any necessary specification inherited by that route.",
         "Historical E6440S primer geometry, sample-index assignments and acquired reads; GSE201064 recorded."
       ],
@@ -256,16 +256,16 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_model_scope",
-    "source_scope": "Existing accepted-manuscript PMC10625715.xml.txt173\u2013217: spike-in mixture, IVT control preparation, biochemical assay distinction, actualNGSlibrary205\u2013211 and separate site-specific assay. Existing publisherMOESM1.pdf.txt90\u2013128 Notes1\u20132 only: temperature/freshenzyme and statisticalaccessibility assumption. Same2originals; no remainingSI/statisticaltable/workbook/mainVOR/predecessor or vendor opens. Whole VOR/AM equivalence not adopted.",
+    "source_scope": "Existing accepted-manuscript PMC10625715.xml.txt173–217: spike-in mixture, IVT control preparation, biochemical assay distinction, actualNGSlibrary205–211 and separate site-specific assay. Existing publisherMOESM1.pdf.txt90–128 Notes1–2 only: temperature/freshenzyme and statisticalaccessibility assumption. Same2originals; no remainingSI/statisticaltable/workbook/mainVOR/predecessor or vendor opens. Whole VOR/AM equivalence not adopted.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,
-    "blocker": "Current source-qualified graph starts with prepared bead-bound RNA and ends at an unresolved selected-site RNA\u2013cDNA hybrid. The actual upstream prepared RNA/adapters/spike-ins/control allocations and downstream cDNA release, ligation, PCR, cleanup and sequencing preparation are unmodeled. A sequencing label on the hybrid would fabricate actual library preparation.",
+    "blocker": "Current source-qualified graph starts with prepared bead-bound RNA and ends at an unresolved selected-site RNA–cDNA hybrid. The actual upstream prepared RNA/adapters/spike-ins/control allocations and downstream cDNA release, ligation, PCR, cleanup and sequencing preparation are unmodeled. A sequencing label on the hybrid would fabricate actual library preparation.",
     "positive_preparation_obligations": [
-      "Actual50ngpolyA target and25ngseparateIVTcontrol: oligo(dT)/RNaseH\u2192zincfragment70C5min/EDTA/PNK\u2192cleanup\u21922%massspike-ins\u2192actual20pmol5rApp/3BioDNAadapter/Rnl2KQ\u2192deadenylase THENRecJf. Prepared material has heterogeneoustarget andcalibration populations, not one idealmethylatedsite.",
+      "Actual50ngpolyA target and25ngseparateIVTcontrol: oligo(dT)/RNaseH→zincfragment70C5min/EDTA/PNK→cleanup→2%massspike-ins→actual20pmol5rApp/3BioDNAadapter/Rnl2KQ→deadenylase THENRecJf. Prepared material has heterogeneoustarget andcalibration populations, not one idealmethylatedsite.",
       "Targetadapterligatedstock split into actualFTO-minus andFTO-plus halves; IVTcontrol separatelyprepared, thenC1binding. IVT modificationfree target mustnot implycalibrationprobes areunmodified. Actual upstreamIVTtemplatefactory remains unassembled.",
       "FTOplus usesactualcofactor/BSA/inhibitor/buffer contributions andwashes. ThreeTadA treatments usefreshmixtures andactualsupernatantdrains between53C1h/two44C1hrounds. One catalystnode+caption doesnot inventory actualfreshmixtureallocation/fates.",
-      "RT actual2pmolprimer/MaximaH-minus/buffer/inhibitor; source doesnot explicitlygiveNGSRTdNTPdose here, so do not inventdose. Heat/SDSrelease actualeluate andresidualbeads\u2192DNAcleanup\u21925P/N6/C3adaptor/Rnl1ligation\u2192cleanup\u2192actualQ5preparedmastermix+E6440SUDIprimerinventory\u219210\u201311PCRcycles\u2192AMPure. Exact indexchoices/wholeprimers/readlanding remain unassembled.",
+      "RT actual2pmolprimer/MaximaH-minus/buffer/inhibitor; source doesnot explicitlygiveNGSRTdNTPdose here, so do not inventdose. Heat/SDSrelease actualeluate andresidualbeads→DNAcleanup→5P/N6/C3adaptor/Rnl1ligation→cleanup→actualQ5preparedmastermix+E6440SUDIprimerinventory→10–11PCRcycles→AMPure. Exact indexchoices/wholeprimers/readlanding remain unassembled.",
       "RNAI/complementaryDNA-C/referenceG distinctions remain correct; residualnativeA/resistantm6A andFTOconversionfractions stayunassigned. SourceN6identifierUMImeaning remains inferred, not metadata certainty. Actualsource sequence/readcycles unassigned in scoped pass."
     ],
     "normal_gate": [
@@ -276,15 +276,21 @@
     "missing_information_claims": []
   },
   "checkpoint_3540": {
-    "source": "Associated accepted manuscript PMC10625715 Methods \u201ceTAM-seq library preparation\u201d and \u201ceTAM-seq data pre-processing,\u201d XML text lines 211\u2013225; existing matched HeLa archive.",
+    "source": "Associated accepted manuscript PMC10625715 Methods “eTAM-seq library preparation” and “eTAM-seq data pre-processing,” XML text lines 211–225; existing matched HeLa archive.",
     "finding": "Added explicit source library PCR program and distinguished confirmed paired layout of matched HeLa run from unmatched branch acquisition. Final version of record and physical sequencing geometry still block publication.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   },
   "checkpoint_5960_publication_check": {
-    "scope": "Associated PMC10625715, eTAM-seq library preparation, lines 203\u2013211, downstream RT and library finish; published Reporting Summary and recorded official SRX17085463 metadata scope.",
+    "scope": "Associated PMC10625715, eTAM-seq library preparation, lines 203–211, downstream RT and library finish; published Reporting Summary and recorded official SRX17085463 metadata scope.",
     "finding": "The representative HeLa FTO-minus sample alone matches the stated paired archive record. Its 60/160 deposited spans do not resolve the run-cycle mask or E6440S primer geometry. Other control graphs no longer cite the FTO-minus accession as their instrument source.",
     "gate": "final_route",
     "disposition": "Keep disabled.",
     "verification": "Private suite and build pass. 12 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  },
+  "checkpoint_6160_publication_check": {
+    "source_scope": "Liu et al. associated PMC10625715 Methods, library finishing line 211; NEB E6440 official specification and certificate listings. Native RNA readout only.",
+    "assessment": "Located vendor links for historical lot documentation. The linked v1 specification and checked E6440S lot certificate were inaccessible in this pass; kept the two structural oligos on the one kit inventory and existing conditional contacts.",
+    "open": "final_route remains unaccounted for. Exact working E6440S documentation/selected well and final study run assignment remain open.",
+    "verification": "Private testing and render passed with 12 sequence-bearing states; ordinary publication gate remains open."
   }
 }

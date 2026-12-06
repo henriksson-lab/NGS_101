@@ -289,12 +289,22 @@ def protocol_graph():
     g.react('dilute_library', 'Dilute the retained library in RSB', S.GENERIC,
             ((for_sequence,R.TEMPLATE),(rsb,R.CONDITION)),(diluted,),
             changes_molecule=False,source=clustering_source)
-    naoh = g.input('clustering_naoh', 'Add 10 µL of 0.1 N NaOH to 10 µL of library for 5 min at room temperature',
+    denaturation_input = g.product('denaturation_input', '10 µL of the 800 pM library',
+                                   K.LIBRARY, state=diluted.state)
+    diluted_remainder = g.product('diluted_library_remainder',
+                                  'Any untransferred diluted library; total volume unspecified',
+                                  K.LIBRARY, state=diluted.state)
+    g.react('allocate_denaturation', 'Take 10 µL from the diluted library', S.SPLIT,
+            ((diluted,R.TEMPLATE),), (denaturation_input,diluted_remainder),
+            source=clustering_source)
+    g.mark_terminal(Terminal(diluted_remainder.id, Disposition.UNRESOLVED,
+                             'The source does not give the starting diluted volume or any remainder fate.'))
+    naoh = g.input('clustering_naoh', '10 µL of 0.1 N NaOH for 5 min at room temperature',
                    K.CONDITION, source=clustering_source)
     sense = g.product('denatured_sense', 'One strand class in the denatured library', K.MOLECULAR)
     antisense = g.product('denatured_antisense', 'Opposing strands in the same denatured library', K.MOLECULAR)
     g.react('denature_library', 'Denature the diluted library with NaOH', S.STRAND_SEPARATION,
-            ((diluted,R.TEMPLATE),(naoh,R.CONDITION)),(sense,antisense),source=clustering_source)
+            ((denaturation_input,R.TEMPLATE),(naoh,R.CONDITION)),(sense,antisense),source=clustering_source)
     ht1 = g.input('hybridization_buffer', '980 µL chilled HT1 hybridization buffer', K.CONDITION,
                   source=clustering_source)
     loading = g.product('clustering_input', 'Denatured library in loading buffer', K.LIBRARY)
@@ -322,7 +332,7 @@ def protocol_graph():
             S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),
                          (first_primer,R.STRUCTURAL),(cluster_conditions,R.CONDITION)),
             (clustered,),source=clustering_source)
-    g.declare_reviewed_scope(('clustering_rsb','dilute_library','clustering_naoh','denature_library',
+    g.declare_reviewed_scope(('clustering_rsb','dilute_library','allocate_denaturation','clustering_naoh','denature_library',
                               'hybridization_buffer','resuspend_library','strip_tube_allocation','allocate_clustering_strip','cluster_kit',
                               'cluster_read1_primer','cluster_conditions','generate_clusters'),clustering_source)
     g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,

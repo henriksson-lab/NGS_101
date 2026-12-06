@@ -197,6 +197,20 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Lin et al. accepted manuscript PMC6086580 Methods lines 351\u2013353, final library handoff and instrument.",
+      "findings": "The defining manuscript carries purified native-sample RNA into cDNA library construction and names NextSeq 500. The separately linked later procedure supports a conditional single-end 75-base readout, but the defining source does not establish historical library reaction/primer applicability. No upstream reagent design was reviewed.",
+      "deferred": [
+        "Version-of-record and study-linked library kit applicability, assigned index and exact production PCR geometry."
+      ],
+      "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
+      "verification": "5 focused checks; private build and pairing lint; visible sequence passes; authoritative source gate open"
     }
   ]
 }

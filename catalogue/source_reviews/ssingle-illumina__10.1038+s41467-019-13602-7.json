@@ -48,6 +48,20 @@
   "conclusion": "Keep notes status. Source-supported DNA preparation and PE150 handoff are now explicit, with the original remaining source and architecture obligation still open.",
   "bounded_checks": [
     {
+      "round": "post-6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human break-library PCR and provider handoff",
+      "locations": "PMC6925131 JATS Methods lines 223–229",
+      "findings": "The paper gives both ordered primers and expressly consumes the full cleaned poly(C)-tailed eluate; the modeled outsourcing boundary has source-reported PE150.",
+      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+      "deferred": [
+        "remaining_source_and_assembly: exact variable native junctions, primer register, product and study-specific run details."
+      ],
+      "verification": "Suite (12), preview and gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "expansion_dna_round07",
       "date": "2026-10-29",

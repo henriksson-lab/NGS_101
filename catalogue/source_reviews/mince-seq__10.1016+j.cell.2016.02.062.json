@@ -59,6 +59,20 @@
   "conclusion": "Private preview repaired with one inferred legacy PE adapter interval. The study supplement remains required and unread; retain notes-only status.",
   "bounded_checks": [
     {
+      "round": "post-6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Recovered pulse input and enrichment libraries",
+      "locations": "PMC4855302 Results line 1099; Cell published Supplementary Experimental Procedures Sequencing lines 20–25",
+      "findings": "The Results refer both library preparations to the 2011 fragment recovery route; the supplement separately applies the citation to base calling and processing. The existing inferred legacy library reference does not resolve study-specific primers.",
+      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+      "deferred": [
+        "library_geometry: Henikoff 2011 Experimental Procedures SI and study adapter, index and primer contacts."
+      ],
+      "verification": "Suite (10), preview and gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-13",
       "reviewer": "expansion_dna_round13",
       "date": "2026-10-29",

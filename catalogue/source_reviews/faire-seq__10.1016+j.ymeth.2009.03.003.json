@@ -184,5 +184,11 @@
     "finding": "Publisher preview and associated Methods identify the article and the cultured-cell scope. Complete publisher text and the separately identified one-page cultured-cell attachment were inaccessible through the tested publisher routes.",
     "disposition": "Keep disabled. The cultured-cell attachment and final route comparison are open.",
     "verification": "Private suite, build and pairing lint pass. Publication still fails."
+  },
+  "checkpoint_6160_publication_check": {
+    "source_scope": "Giresi and Lieb associated PMC2710428 Methods lines 44–46 and 99–103; exact Giresi et al. 2007 predecessor, Genome Research 17:877–885, Fig. 1.",
+    "assessment": "The reachable predecessor confirms the aqueous FAIRE product in its independent microarray route. It does not resolve the required 2009 one-page cultured-cell attachment or establish the selected library finishing recipe.",
+    "open": "unreviewed_original remains unaccounted for. Final cultured-cell supplement remains inaccessible.",
+    "verification": "Private testing and render passed with 14 sequence-bearing states; ordinary publication gate remains open."
   }
 }

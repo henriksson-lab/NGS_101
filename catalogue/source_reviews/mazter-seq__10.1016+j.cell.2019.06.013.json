@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "round05_coordinator",
         "date": "2026-10-28",
-        "locations": "Identity1\u201335; Results188\u2013219; limitations2755\u20132784; oligo referrals3148\u20133183; Methods3330\u20133376; bias-assay context3377\u20133386; read/efficiency3464\u20133486",
+        "locations": "Identity1–35; Results188–219; limitations2755–2784; oligo referrals3148–3183; Methods3330–3376; bias-assay context3377–3386; read/efficiency3464–3486",
         "finding": "Published no-IP route represented with selected ACA scission and uncut RNA retained; RNA/cDNA hybrid persists through ExoSAP; hydrolysis products persist until cleanup. TableS7 polymers/end geometry and full readout unassembled."
       },
       "pass_2": null
@@ -42,7 +42,7 @@
       "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Validated Elsevier mmc7 XLSX for the defining PII. Read TableS6 rows 2\u20136, Library Preparation, all five names, roles and printed orders against the STAR Methods e3\u2013e4 Table S7 citations. Worksheet and Methods numbering differ."
+      "inspection_scope": "Validated Elsevier mmc7 XLSX for the defining PII. Read TableS6 rows 2–6, Library Preparation, all five names, roles and printed orders against the STAR Methods e3–e4 Table S7 citations. Worksheet and Methods numbering differ."
     },
     {
       "id": "sra_hesc_wt_replicate3",
@@ -59,7 +59,7 @@
     "pass_1": {
       "reviewer": "round05_coordinator",
       "date": "2026-10-28",
-      "locations": "Identity1\u201335; Results188\u2013219; limitations2755\u20132784; oligo referrals3148\u20133183; Methods3330\u20133376; bias-assay context3377\u20133386; read/efficiency3464\u20133486",
+      "locations": "Identity1–35; Results188–219; limitations2755–2784; oligo referrals3148–3183; Methods3330–3376; bias-assay context3377–3386; read/efficiency3464–3486",
       "finding": "Published no-IP route represented with selected ACA scission and uncut RNA retained; RNA/cDNA hybrid persists through ExoSAP; hydrolysis products persist until cleanup. TableS7 polymers/end geometry and full readout unassembled."
     },
     "pass_2": null
@@ -68,10 +68,10 @@
   "pending_linked_targets": [
     {
       "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx",
-      "scope": "Sample-specific barcode assignments and non-library-control sections remain unreviewed. Library preparation rows 2\u20136 were reviewed."
+      "scope": "Sample-specific barcode assignments and non-library-control sections remain unreviewed. Library preparation rows 2–6 were reviewed."
     },
     {
-      "locator": "Imanishi et al.2017, Detection of N6-methyladenosine based on the methyl-sensitivity of MazF RNA endonuclease, Chem.Commun.53:12930\u201312933; defining article reference list",
+      "locator": "Imanishi et al.2017, Detection of N6-methyladenosine based on the methyl-sensitivity of MazF RNA endonuclease, Chem.Commun.53:12930–12933; defining article reference list",
       "scope": "Directly cited chemical predecessor, uninspected within cap."
     },
     {
@@ -96,7 +96,7 @@
       "date": "2026-10-28",
       "documents": 1,
       "scope": "Defining VOR with printed STAR Methods and integrated figure captions; exact original sections stated. No recursive source following.",
-      "locations": "Identity1\u201335; Results188\u2013219; limitations2755\u20132784; oligo referrals3148\u20133183; Methods3330\u20133376; bias-assay context3377\u20133386; read/efficiency3464\u20133486",
+      "locations": "Identity1–35; Results188–219; limitations2755–2784; oligo referrals3148–3183; Methods3330–3376; bias-assay context3377–3386; read/efficiency3464–3486",
       "findings": "Published no-IP route represented with selected ACA scission and uncut RNA retained; RNA/cDNA hybrid persists through ExoSAP; hydrolysis products persist until cleanup. TableS7 polymers/end geometry and full readout unassembled.",
       "deferred": [
         "TableS7 attachment identity and chemistry",
@@ -110,7 +110,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "One DOI-qualified institutional published PDF; not complete linked-source/absence review.",
-      "locations": "STAR Methods3330\u20133378: selected mRNA/MazF/barcoding/no-IP library, plus distinct IVT/IP context.",
+      "locations": "STAR Methods3330–3378: selected mRNA/MazF/barcoding/no-IP library, plus distinct IVT/IP context.",
       "findings": "Repeated TableS7 polymer referrals and actual SSIII/ExoSAP/alkali/cDNAadapter/PCR/QA/NextSeq route verified. Actual table_s7 requirement preserved.",
       "deferred": [
         "Identify and read actualTableS7 library/IVT oligos; original attachment identity remains unresolved.",
@@ -153,10 +153,16 @@
   },
   "blocking_condition": "The publisher workbook is verified and the five library orders are modeled. The active sequencing_geometry source gate remains because the study-native sequencing primer contacts, mate cycle allocation and separate index acquisition are unresolved.",
   "checkpoint_5960_publication_check": {
-    "scope": "Garcia-Campos et al. institutional version of record STAR Methods e3\u2013e4 and validated Elsevier mmc7 workbook, TableS6 rows 2\u20136.",
+    "scope": "Garcia-Campos et al. institutional version of record STAR Methods e3–e4 and validated Elsevier mmc7 workbook, TableS6 rows 2–6.",
     "finding": "The recovered TableS6 workbook supplies all five library oligo orders cited as Table S7 in the Methods. Exact native sequencer primer contacts, physical read-cycle allocation and separate index acquisition remain open.",
     "gate": "sequencing_geometry",
     "disposition": "Keep disabled.",
     "verification": "Private suite and build pass. 28 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  },
+  "checkpoint_6160_publication_check": {
+    "source_scope": "Garcia-Campos et al. published STAR Methods p. e4, native downstream library finishing, institutional PDF text lines 3374–3376.",
+    "assessment": "Added separate Qubit and TapeStation assay operations and the reserved post-cleanup library handoff into the named NextSeq 500. The source does not assign a physical sizing filter or QC-dependent production threshold.",
+    "open": "sequencing_geometry remains unaccounted for. Native sequencing primer contacts, per-mate cycles and index acquisition remain open.",
+    "verification": "Private testing and render passed with 29 sequence-bearing states; ordinary publication gate remains open."
   }
 }

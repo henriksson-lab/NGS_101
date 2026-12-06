@@ -70,6 +70,20 @@
   "conclusion": "Keep notes status. Source oligos now support both adapter ends and the source Methods support a sequencing handoff. Full version-of-record, kit, substrate, and run geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-6160",
+      "reviewer": "checkpoint_6160_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Deposited mate lengths and original library PCR",
+      "locations": "PMC6589398 JATS Methods lines 111–117; archived HeLa run metadata already recorded for ERR2777659–ERR2777662",
+      "findings": "Keep paired read roles and the 75-base deposited lengths in source prose. Remove unsupported assignment of 75 instrument cycles per mate.",
+      "oligo_scraper": "Bundle scraper run as a locator. Source statements checked in original text.",
+      "deferred": [
+        "vor_and_kit_assembly: exact selected kit and native PCR or sequencing footprints; original methods name two sequencer alternatives."
+      ],
+      "verification": "Suite (14), preview and gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "expansion_dna_round07",
       "date": "2026-10-29",
