@@ -107,6 +107,20 @@
   "conclusion": "The published defining article and published supplemental procedures and oligo orders are read. The exact study HiSeq 2500 cartridge revision and run primer stocks remain open. No absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7080",
+      "reviewer": "checkpoint_7080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native TAIL-seq first-strand cDNA into initial PCR copies",
+      "locations": "Chang et al. published Supplemental Experimental Procedures, TAIL-seq library preparation, text 1107–1118",
+      "findings": "Show original RNA as an independent population at RT and retain the current DNA template alongside the first PCR daughter. The source goes from RT into PCR without specifying a separate removal.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Hybrid persistence, selected later-cycle duplex occupancy and sample index member remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6860",
       "reviewer": "checkpoint_6860_source_reader",
       "date": "2026-12-06",

@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -45,10 +46,10 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, recovered_state=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
     kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR,
-                     state=x.state)
+                     state=x.state if recovered_state is None else recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -216,14 +217,23 @@ def branch(g, key, x):
         Segment('RT primer anchor', rt_bases[-2:], placeholder=True),
         Segment('Copied transcript and unassigned cap-side extent', '[cDNA]', placeholder=True),
     ])
-    x = op(g, 'rt_' + key + '_copy', x, 'Associated AM oligo-dT SSIII RT42/50/55C', S.REVERSE_TRANSCRIPTION, reagent='SuperScriptIII/dNTPs/DTT/RNase inhibitor', structural=(rt,), product='First-strand DNA plus original RNA/capping DNA/RNA oligo and unextended primers', state=cdna)
-    x = op(g, 'rnase_' + key, x, 'RNase cocktail and RNaseH37C30min', S.DIGESTION, reagent='Source RNase cocktail/RNaseH', product='cDNA plus RNA hydrolysates and DNA oligo/primer/reagent remnants', state=cdna)
-    x = clean(g, 'cdna_' + key, x, 'Source AMPure XP recovery')
+    rt_mixture = deepcopy(cdna)
+    rt_mixture.strand('original RNA', [Segment('Source RNA', '[original RNA]', placeholder=True)],
+                      label='Original RNA templates; hybrid extent unassigned')
+    x = op(g, 'rt_' + key + '_copy', x, 'Associated AM oligo-dT SSIII RT42/50/55C', S.REVERSE_TRANSCRIPTION, reagent='SuperScriptIII/dNTPs/DTT/RNase inhibitor', structural=(rt,), product='First-strand DNA plus original RNA/capping DNA/RNA oligo and unextended primers', state=rt_mixture)
+    digestion = deepcopy(cdna)
+    digestion.strand('RNA products', [Segment('RNA digestion products', '[RNA remnants]', placeholder=True)],
+                     label='RNA digestion products and possible residual RNA')
+    x = op(g, 'rnase_' + key, x, 'RNase cocktail and RNaseH37C30min', S.DIGESTION, reagent='Source RNase cocktail/RNaseH', product='cDNA plus RNA hydrolysates and DNA oligo/primer/reagent remnants', state=digestion)
+    recovery_view = deepcopy(cdna)
+    recovery_view.strand('RNA products', [Segment('Possible RNA carryover', '[possible RNA remnants]', placeholder=True)],
+                         label='Possible carryover after bead recovery; amount unassigned')
+    x = clean(g, 'cdna_' + key, x, 'Source AMPure XP recovery', recovered_state=recovery_view)
     bi = oligo(g, 'bio_' + key, 'Published Table2 internally biotinylated 5BioNotI_' + key, BIO_A if key == 'a' else BIO_B)
     amp = oligo(g, 'amp_' + key, 'Published Table2 3AmpNotI_' + key, AMP_A if key == 'a' else AMP_B)
     copied_cap = CappingOligo().dna_copy()
     reference_cdna = Construct([
-        *cdna.strands['First-strand cDNA'].segs[:2],
+        *x.state.strands['First-strand cDNA'].segs[:2],
         Segment('Copied native transcript', 'X' * 24, placeholder=True),
         Segment('Complete capping oligo copy', copied_cap, inferred=True),
     ], name='Representative full-length first-strand cDNA')

@@ -93,7 +93,7 @@ def protocol_graph():
     first=g.product('first','first-strand cDNA',M.MOLECULAR,state=single('first cDNA',(*DT,role('reverse-transcribed RNA'),role('native untemplated cDNA 3-prime boundary'))))
     first.state.strands['molecule'].mod5='/5Biosg/'
     first.state.strand('retained_RNA',(role('independent source RNA template'),),label='RNA retained after RT; extent and hybrid geometry unassigned')
-    g.react('reverse_transcription','Lyse at 72 C 10 min; RT 42 C 90 min, 10x(50 C 2 min/42 C 2 min), 85 C 5 min',K.REVERSE_TRANSCRIPTION,((rna,I.TEMPLATE),(dt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
+    g.react('reverse_transcription','Lyse at 72 C 10 min; RT 42 C 90 min and 10x(50 C 2 min/42 C 2 min)',K.REVERSE_TRANSCRIPTION,((rna,I.TEMPLATE),(dt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
     tso_state=Scene();tso_state.strand('TSO',TSO,mod5='/5Biosg/')
     tso=g.input('tso','5-prime biotinylated Smartseq3_N8_TSO with rGrGrG',M.OLIGO,state=tso_state)
     switched_state = single(SWITCHED.name, tuple(SWITCHED))
@@ -105,6 +105,17 @@ def protocol_graph():
     g.react('template_switch', 'Copy the native template-switch oligo in the same RT',
             K.TEMPLATE_SWITCHING, ((first, I.TEMPLATE), (tso, I.STRUCTURAL), (rt, I.CATALYST)),
             (switched, retained_rna))
+    heat_source = "Author Smart-seq3 protocol V.3, reverse transcription and preamplification, steps 5–7"
+    heat = g.input('rt_heat', '85 °C for 5 minutes at the end of RT', M.CONDITION, source=heat_source)
+    heated_cdna = g.product('heated_cdna', 'Switched cDNA in the heat-treated RT mixture', M.MOLECULAR,
+                            state=switched.state, chemical_state=switched.chemical_state)
+    heated_rna = g.product('heated_rna', 'Co-carried RNA-derived material after RT heat treatment',
+                           M.MOLECULAR,
+                           state=single('RNA-derived population', (role('RNA integrity and occupancy unassigned'),)))
+    g.react('rt_heat_treatment', 'Heat-treat the completed RT mixture before adding PCR mix',
+            K.THERMAL_TREATMENT, ((switched, I.TEMPLATE), (retained_rna, I.TEMPLATE), (heat, I.CONDITION)),
+            (heated_cdna, heated_rna), source=heat_source)
+    g.declare_reviewed_scope((heat.id, 'rt_heat_treatment'), heat_source)
     primers = g.input('preamp_primers', 'Phosphorothioate-protected Fwd PCR primer', M.OLIGO,
                       state=FORWARD_PRIMER)
     reverse_primer = g.input('preamp_reverse', 'Phosphorothioate-protected Rev PCR primer', M.OLIGO,
@@ -120,7 +131,7 @@ def protocol_graph():
                        state=first_pair.rows(),
                        chemical_state=FORWARD_COPY)
     g.react('preamp_copy_tso', 'Extend Fwd PCR from the copied TSO handle',
-            K.EXTENSION, ((switched, I.TEMPLATE), (primers, I.STRUCTURAL), (pol, I.CATALYST)),
+            K.EXTENSION, ((heated_cdna, I.TEMPLATE), (primers, I.STRUCTURAL), (pol, I.CATALYST)),
             (copied,), geometry=FIRST_COPY, source=SOURCE)
     paired = g.product('preamp_duplex', 'Representative double-stranded cDNA with both primer sites',
                        M.MOLECULAR, state=preamp_duplex(), chemical_state=REVERSE_COPY)
@@ -133,7 +144,7 @@ def protocol_graph():
                     state=paired.state)
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
     g.react('preamp', 'Amplify the duplex class in the same PCR program (0.5 µM Fwd, 0.1 µM Rev; input-dependent cycle count)',
-            K.PCR, ((paired, I.TEMPLATE), (retained_rna, I.TEMPLATE), (primers, I.STRUCTURAL),
+            K.PCR, ((paired, I.TEMPLATE), (heated_rna, I.TEMPLATE), (primers, I.STRUCTURAL),
                     (reverse_primer, I.STRUCTURAL), (pol, I.CATALYST)),
             (amp, residual_rna), geometry=PREAMP_GEOMETRY, source=SOURCE)
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))

@@ -196,8 +196,14 @@ def protocol_graph() -> ProtocolGraph:
         "SuperScript II RT (200 U), 1 M betaine, 6 mM MgCl2, 2.5 mM DTT, 1 mM dNTP, 42 °C 90 min "
         "on pooled beads; TE-SDS wash inactivates the RT",
         MaterialKind.CATALYST, source=star)
+    first_copy = Construct([*bead_oligo(), seg("transcript cDNA", "X" * 28, placeholder=True)],
+                           name="Bead-anchored first-strand cDNA")
+    first_view = Scene()
+    first_view.strand("cDNA", list(first_copy), label=first_copy.name, mod3="OH")
+    first_view.strand("RNA", [seg("Original RNA template; occupancy unassigned", "[RNA]",
+                                  placeholder=True)])
     first_strand = graph.product("first_strand", "bead-primed first-strand cDNA",
-                                 MaterialKind.MOLECULAR, state=rt_scene())
+                                 MaterialKind.MOLECULAR, state=first_view, chemical_state=first_copy)
     graph.react("reverse_transcription", "Capture microwell RNA and reverse-transcribe",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
@@ -209,7 +215,7 @@ def protocol_graph() -> ProtocolGraph:
                       state=Construct(tso_oligo(), name="Microwell-seq TSO"))
     tso_body = tso_oligo()
     switched_strand = Construct([
-        *bead_oligo(), seg("transcript cDNA", "X" * 28, placeholder=True),
+        *first_strand.chemical_state,
         seg("template-switch register", "X" * 4, placeholder=True, inferred=True),
         seg("copied TSO", revcomp("".join(part.top for part in tso_body[:-1])),
             "tso", inferred=True),
@@ -217,6 +223,8 @@ def protocol_graph() -> ProtocolGraph:
     switched_scene = Scene()
     switched_scene.strand("bead cDNA", list(switched_strand),
                           label="INFERRED — switched strand retained on the bead", mod3="OH")
+    switched_scene.strand("RNA", first_strand.state.strands["RNA"].segs,
+                          label="Possible original RNA before bead workup")
     switched = graph.product("switched_cdna", "SMART-handle-flanked cDNA",
                              MaterialKind.MOLECULAR, state=switched_scene, chemical_state=switched_strand, inferred=True)
     graph.react("template_switch", "INFERRED — copy the TSO at the first-strand cDNA 3′ end",
@@ -225,8 +233,12 @@ def protocol_graph() -> ProtocolGraph:
                  (reverse_transcriptase, InputRole.CATALYST)), (switched,))
     exonuclease = graph.input("exonuclease_i", "Exonuclease I (NEB) 1 U/µl, 37 °C 60 min",
                               MaterialKind.CATALYST, source=star)
-    trimmed = graph.product("exo_treated_cdna", "bead cDNA after Exo I",
-                            MaterialKind.MOLECULAR, state=switched.state, chemical_state=switched_strand)
+    trimmed_view = Scene()
+    trimmed_view.strand("cDNA", list(switched.chemical_state),
+                        label="Retained bead-anchored switched cDNA", mod3="OH")
+    trimmed = graph.product("exo_treated_cdna", "bead cDNA after Exo I and bead washes",
+                            MaterialKind.MOLECULAR, state=trimmed_view,
+                            chemical_state=switched.chemical_state)
     unused = graph.product("unused_bead_oligos", "digested bead oligos that captured no mRNA",
                            MaterialKind.WASTE, source=star)
     graph.react("exo_i", "Digest bead oligos that captured no mRNA", StepKind.DIGESTION,
@@ -241,7 +253,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST, source=star)
     primer_body = smart_primer.state
     initial_copy = PrimerExtension(
-        switched_strand, primer_body, len(rt.SMART_HANDLE),
+        trimmed.chemical_state, primer_body, len(rt.SMART_HANDLE),
         "The printed SMART primer first binds the TSO-derived cDNA end.", template_mod3="OH")
     daughter = initial_copy.product()
     complement = Construct(complement_segments(list(switched_strand)))

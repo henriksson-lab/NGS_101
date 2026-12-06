@@ -479,6 +479,20 @@
   "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
   "bounded_checks": [
     {
+      "round": "post-7080",
+      "reviewer": "checkpoint_7080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native first cDNA, RNA digestion and AMPure recovery",
+      "locations": "Pelechano et al. PMC3705217 associated manuscript Methods lines 245–263, delegated cDNA recovery setup",
+      "findings": "Show original RNA before RNase treatment, then separate digestion products from retained cDNA. Reference first PCR contact uses the retained prefix without extrapolating complete capping-oligo copying in the population.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The full capped-end copied extent, native primer occupancy and differences from the final source route remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7000",
       "reviewer": "checkpoint_7000_source_reader",
       "date": "2026-12-06",

@@ -167,13 +167,27 @@ def _miracl_graph(spec):
                  (rtase, InputRole.CATALYST)), (switched,), source=V2_GUIDE)
     gem_recovery = graph.input("gem_recovery", "GEM break and post-GEM-RT recovery",
                                MaterialKind.CONDITION, source=V2_GUIDE)
-    recovered_strand = Construct(switched_parts, name="Recovered switched cDNA")
-    recovered = graph.product("recovered_cdna", "pooled barcoded first strands",
-                              MaterialKind.MOLECULAR, state=switched.state,
-                              chemical_state=recovered_strand)
-    graph.react("recover_cdna", "Recover pooled barcoded cDNA from GEMs", StepKind.EXTRACTION,
+    cleanup_source = "10x CG00052 Rev D, §2.1, matched PN-120237 kit reference; study revision unassigned"
+    aqueous = graph.product("barcoded_aqueous", "Reference aqueous fraction from broken GEMs",
+                            MaterialKind.MOLECULAR, state=switched.state)
+    separated = graph.product("gem_oil", "Separated Recovery Agent and oil", MaterialKind.WASTE)
+    graph.react("recover_cdna", "Recover the aqueous fraction from broken GEMs",
+                StepKind.EXTRACTION,
                 ((switched, InputRole.TEMPLATE), (gem_recovery, InputRole.CONDITION)),
-                (recovered,), changes_molecule=False)
+                (aqueous, separated), changes_molecule=False, source=cleanup_source)
+    graph.discard(separated, "Excluded oil-rich fraction in the guide; residual carryover may remain.")
+    silane = graph.input("silane", "Reference MyOne Silane DNA cleanup beads",
+                         MaterialKind.SELECTION, source=cleanup_source)
+    recovered = graph.product("recovered_cdna", "Reference Silane eluate of barcoded first strands",
+                              MaterialKind.MOLECULAR, state=aqueous.state,
+                              chemical_state=Construct(switched_parts, name="Recovered switched cDNA"))
+    depleted = graph.product("silane_washes", "Excluded bead workup fractions", MaterialKind.WASTE)
+    graph.react("purify_gem_cdna", "INFERRED matched-kit workup — recover the first-strand DNA eluate",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
+                (recovered, depleted), changes_molecule=False, source=cleanup_source)
+    graph.discard(depleted, "Reference workup fractions with unassigned molecular composition.")
+    graph.declare_reviewed_scope((silane.id, "purify_gem_cdna"), cleanup_source)
+    recovered_strand = recovered.chemical_state
     cdna_f = graph.input("cdna_forward", "v2 cDNA forward primer", MaterialKind.OLIGO,
                          state=Construct([partial_r1]), inferred=True, source=V2_GUIDE)
     cdna_r = graph.input("cdna_reverse", "v2 cDNA reverse primer", MaterialKind.OLIGO,

@@ -259,6 +259,7 @@ def protocol_graph() -> ProtocolGraph:
                               name="Template-switched first-strand cDNA")
     switched_strand = Scene()
     switched_strand.strand("First-strand cDNA", list(native_strand))
+    switched_strand.note("First-strand cDNA", "Original RNA may co-enter the direct WTA mixture; hybrid extent is unassigned.")
     switched = graph.product("switched_cdna", "SMART-handle-flanked first-strand cDNA",
                              MaterialKind.MOLECULAR, state=switched_strand, chemical_state=native_strand, inferred=True,
                              source=unresolved)
@@ -281,6 +282,8 @@ def protocol_graph() -> ProtocolGraph:
     paired_scene.anneal(
         "copied", list(copied_strand), to="switched",
         pair=(wta_oligo.name, "Copied SMART handle"), label=copied_strand.name)
+    paired_scene.strand("original RNA", [Segment("Original RNA", "[original RNA]", placeholder=True)],
+                        label="Possible independent RNA carried into WTA")
     paired = graph.product("wta_paired_intermediate", "Representative duplex after the first WTA copy",
                            MaterialKind.MOLECULAR, state=paired_scene,
                            chemical_state=copied_strand)
@@ -294,7 +297,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((paired, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (wta,),
                 geometry=PCRGeometry.symmetric(
-                    native_strand, wta_oligo,
+                    paired.chemical_state, wta_oligo,
                     statement="The same source primer binds opposite SMART sites on the "
                     "first paired WTA intermediate. The 5′ bead spacer lies outside "
                     "the amplified interval."))

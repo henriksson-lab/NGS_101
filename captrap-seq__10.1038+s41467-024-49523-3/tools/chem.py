@@ -227,13 +227,16 @@ def protocol_graph():
             (captured, unbound))
     g.discard(unbound, "removed with the supernatant and three CapTrap washes")
     release_source = "Carbonell-Sala and Guigó, Protocol Exchange 10.21203/rs.3.pex-2646/v1, D.5"
+    single_strand = Scene()
+    single_strand.strand("cDNA", _dt_cdna_segments(), label="Selected first-strand cDNA",
+                         mod5="P")
     releases = []
     remaining_beads = captured
     for number in (1, 2):
         heat = g.input(f"release_heat_{number}", "Heat-release conditions in the cited protocol",
                        MaterialKind.CONDITION, source=release_source)
         recovered = g.product(f"released_supernatant_{number}", "cDNA-containing release supernatant",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=single_strand)
         bead_fraction = g.product(f"release_beads_{number}", "Remaining bead fraction", MaterialKind.MOLECULAR)
         step = f"heat_release_{number}"
         g.react(step, f"Heat-release cDNA and transfer supernatant {number}", StepKind.EXTRACTION,
@@ -245,26 +248,42 @@ def protocol_graph():
     g.mark_terminal(Terminal(remaining_beads.id, Disposition.UNRESOLVED,
                              "Beads after both transfers; residual cDNA and exact fate remain open."))
     released = g.product("pooled_releases", "Combined first- and second-release eluates",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=releases[0].state)
     g.react("pool_releases", "Combine both cDNA release supernatants", StepKind.POOL,
             tuple((fraction,InputRole.TEMPLATE) for fraction in releases),(released,),
             changes_molecule=False,source=release_source)
     release = g.input("release_digest", "RNase H and RNase ONE", MaterialKind.CATALYST,
                       source=release_source)
+    treated_view = Scene()
+    treated_view.strand("cDNA", released.state.strands["cDNA"].segs,
+                        label="Released first-strand DNA", mod5="P")
+    treated_view.strand("RNA products", [Segment("RNA digestion products", "[RNA fragments]",
+                                               placeholder=True)])
     treated = g.product("release_rnase_product", "Released cDNA and RNA digestion products",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=treated_view)
     g.react("release", "Digest RNA after pooling the two releases", StepKind.DIGESTION,
             ((released,InputRole.TEMPLATE),(release,InputRole.CATALYST)),(treated,),
             source=release_source)
     cleanup = g.input("release_beads", "AMPure DNA XP for post-RNase recovery", MaterialKind.SELECTION,
                       source=release_source)
-    single = g.product("released_cdna", "Recovered cap-selected single-strand cDNA", MaterialKind.MOLECULAR)
+    single = g.product("released_cdna", "Recovered cap-selected single-strand cDNA",
+                       MaterialKind.MOLECULAR, state=single_strand)
     depleted = g.product("release_waste", "Removed post-RNase cleanup fractions", MaterialKind.WASTE)
     g.react("release_cleanup", "Recover the first-strand cDNA after RNase digestion",
             StepKind.CLEANUP, ((treated,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),
             (single,depleted),source=release_source)
     g.discard(depleted, "Material physically removed during the bead workup.")
     g.declare_reviewed_scope(("pool_releases",cleanup.id,"release_cleanup"),release_source)
+    concentration_source = "Published Methods, CapTrap cDNA recovery, PMC11211341 line 216"
+    concentrated = g.product("concentrated_released_cdna", "Concentrated and resuspended first-strand DNA",
+                             MaterialKind.MOLECULAR, state=single.state)
+    vacuum = g.input("release_concentration", "SpeedVac and nuclease-free water for resuspension",
+                     MaterialKind.CONDITION, source=concentration_source)
+    g.react("concentrate_released_cdna", "Concentrate and resuspend the recovered first-strand cDNA",
+            StepKind.GENERIC, ((single, InputRole.TEMPLATE), (vacuum, InputRole.CONDITION)),
+            (concentrated,), changes_molecule=False, source=concentration_source)
+    g.declare_reviewed_scope((vacuum.id, "concentrate_released_cdna"), concentration_source)
+    single = concentrated
     linker5 = g.input("linker5", "5′ linker duplex (denatured 5 min 55 °C)", MaterialKind.ADAPTER,
                       state=(LINKER5_UPPER, LINKER5_LOWER))
     ligase = g.input("ligase", "Mighty Mix DNA ligase (4 h 30 °C or 16 h 16 °C)", MaterialKind.CATALYST)

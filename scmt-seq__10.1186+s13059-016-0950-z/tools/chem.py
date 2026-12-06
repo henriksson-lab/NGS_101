@@ -164,8 +164,10 @@ def protocol_graph():
             (rtp, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (copied,))
     tso = g.input('tso', 'Picelli 2014 Smart2-seq TSO reference', MaterialKind.OLIGO,
                   inferred=True, source=SMART_SOURCE)
+    reference = representative_switched_cdna()
     switched = g.product('switched', 'template-switched single-strand cDNA reaction',
-                         MaterialKind.MOLECULAR, state=rna_population('switched'))
+                         MaterialKind.MOLECULAR, state=rna_population('switched'),
+                         chemical_state=reference)
     g.react('template_switch', 'Template-switch nascent cDNA; inherited component sequence unassigned',
             StepKind.TEMPLATE_SWITCHING, ((copied, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
             (rt, InputRole.CATALYST)), (switched,))
@@ -173,12 +175,16 @@ def protocol_graph():
     ispcr = g.input('ispcr', 'Single ISPCR primer species from the cited workflow',
                     MaterialKind.OLIGO, state=ispcr_ref, inferred=True, source=SMART_SOURCE)
     pre_pol = g.input('pre_pol', 'Smart2-seq cDNA PCR polymerase', MaterialKind.CATALYST)
-    reference = representative_switched_cdna()
+    reference = switched.chemical_state
     seed = g.product('preamp_seed', reference.name, MaterialKind.MOLECULAR,
                      state=molecule(reference.name, tuple(reference)),
                      chemical_state=reference, inferred=True)
+    companions_view = Scene()
+    for name in ('cytoplasmic RNA', 'ERCC RNA spike-in', 'ERCC RNA spike-in cDNA'):
+        population = switched.state.strands[name]
+        companions_view.strand(name, population.segs, label=population.label)
     companions = g.product('preamp_companions', 'Co-carried RNA and other cDNA classes',
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=companions_view)
     g.react('preamp_classes', 'Track a switched cDNA class in the mixed preparation',
             StepKind.GENERIC, ((switched, InputRole.TEMPLATE),), (seed, companions),
             changes_molecule=False)

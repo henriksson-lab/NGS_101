@@ -32,6 +32,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7080",
+      "reviewer": "checkpoint_7080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA-library heat stop and actual first-cDNA transfer",
+      "locations": "Turchinovich et al. published PMC4179956 Materials and Methods line 162 and Figure 2A",
+      "findings": "Use the heat-stopped first-strand preparation as the source for both aliquot siblings and bind the selected first PCR reference to that same chemical state. Show the original RNA as a separate lineage in the RNA route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole native precursor composition and control-to-native occupancy remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6960",
       "reviewer": "checkpoint_6960_source_reader",
       "date": "2026-12-06",

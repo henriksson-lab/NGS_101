@@ -133,16 +133,24 @@ def ramda_library(g, pellet, clean):
                        (('programme', 'Reference denaturation program', K.CONDITION, R.CONDITION),))
     digested = stage('rna_gdna_digest', 'Digest genomic DNA in the lysate', S.DIGESTION, denatured,
                     (('enzyme', 'Reference gDNA Remover', K.CATALYST, R.CATALYST),))
+    first_strands = Scene()
+    first_strands.strand('cDNA', [role('Representative first-strand DNA copies; ends unassigned')])
+    first_strands.strand('RNA template', [role('Original cellular RNA and possible RNA fragments')],
+                         label='Co-present RNA; hybrid occupancy and processing remain open')
     cdna = stage('ramda_rt', 'Reverse-transcribe and amplify cDNA by RT-RamDA',
                  S.REVERSE_TRANSCRIPTION, digested,
                  (('primer', 'Reference RT-RamDA primer mix or optional human NSR mix; '
                              'selected formulation unassigned', K.OLIGO, R.STRUCTURAL),
-                  ('enzyme', 'Reference RT-RamDA enzyme mix', K.CATALYST, R.CATALYST)))
+                  ('enzyme', 'Reference RT-RamDA enzyme mix', K.CATALYST, R.CATALYST)),
+                 state=first_strands)
     region = Segment('cDNA duplex (symbolic length)', 'NNNNNNNN', placeholder=True)
+    double_strands = Scene.duplex([region], label='Representative cDNA duplex')
+    double_strands.strand('carryover', [role('Possible prior RNA and incomplete DNA products')],
+                          label='Exact processing and recovery remain unassigned')
     double = stage('ramda_second_strand', 'Synthesize second-strand cDNA', S.EXTENSION, cdna,
                    (('primer', 'Reference second-strand primer mix', K.OLIGO, R.STRUCTURAL),
                     ('enzyme', 'Reference second-strand synthesis enzyme', K.CATALYST, R.CATALYST)),
-                   state=Scene.duplex([region], label='Representative cDNA duplex'))
+                   state=double_strands)
     purified = clean('ramda_cdna_cleanup', double, 'INFERRED — purify double-stranded cDNA')
     atm = g.input('ramda_atm', 'Reference Nextera XT tagmentation reagent', K.MOLECULAR,
                   source=RAMDA_GUIDE)

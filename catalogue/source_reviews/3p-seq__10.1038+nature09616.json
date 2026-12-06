@@ -380,6 +380,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-7080",
+      "reviewer": "checkpoint_7080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native first-strand DNA, RNA hydrolysates, desalting and PCR input",
+      "locations": "Jan et al. cited Bartel Lab 3PSeqProtocol PDF, RT and Solexa library finishing, text 389–419",
+      "findings": "Keep hydrolysis-generated RNA remnants visible before desalting. Use actual neutralized and recovered parent states through allocated fractions into conditional PCR views.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Extent of 5′ adapter copying and RNA carryover through desalting remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6440",
       "reviewer": "checkpoint_6440_source_reader",
       "date": "2026-12-06",

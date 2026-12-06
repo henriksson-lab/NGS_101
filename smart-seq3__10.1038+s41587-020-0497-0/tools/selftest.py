@@ -21,9 +21,13 @@ if have(c,t):
  c('native protected reverse primer',p.REV[:-3]+p.REV[-3]+'*'+p.REV[-2]+'*'+p.REV[-1] in text,True)
 
 g = p.protocol_graph()
+heat = g.steps['rt_heat_treatment']
 first = g.steps['preamp_copy_tso']
 second = g.steps['preamp_copy_dt']
 pcr = g.steps['preamp']
+c('terminal RT heat treatment precedes the first PCR copy',
+  (heat.inputs[0].material, first.inputs[0].material, pcr.inputs[1].material),
+  (g.steps['template_switch'].outputs[0], heat.outputs[0], heat.outputs[1]))
 c('native forward primer pairs across all 19 TSO handle bases', first.geometry.anneal_nt, 19)
 c('the first copy supplies the second extension template', second.inputs[0].material, first.outputs[0])
 c('the second copy supplies the later asymmetric PCR template', pcr.inputs[0].material, second.outputs[0])

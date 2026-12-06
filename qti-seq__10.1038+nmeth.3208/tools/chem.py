@@ -21,10 +21,10 @@ class B:
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+    def clean(self,key,label,*,state=None):
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state if state is None else state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
-    def recover_dna_band(self, key, size, gel):
+    def recover_dna_band(self, key, size, gel, *, state=None):
         g = self.g
         selected = g.product(key + '_excised', f'Excised gel containing the {size} band',
                              K.MOLECULAR, state=self.x.state)
@@ -34,7 +34,7 @@ class B:
                 (selected, excluded), changes_molecule=False)
         g.discard(excluded, 'Gel outside the selected interval does not enter recovery.')
         self.x = selected
-        return self.clean(key, 'Recover DNA from the excised gel using NaCl/EDTA elution buffer')
+        return self.clean(key, 'Recover DNA from the excised gel using NaCl/EDTA elution buffer', state=state)
 
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y = self.g.product(key+'_selected', kept, K.QC if qc else K.MOLECULAR,
@@ -173,15 +173,24 @@ def protocol_graph():
     b.op('rt_prepare','Source.5mMdNTP/printed2.5mMRTprimer65C5min/ice5min',S.THERMAL_TREATMENT,((primer,R.STRUCTURAL),b.stock('rt_nt','Actualsource.5mMdNTP, perbase/totalconventionunassigned'),b.cond('rt_anneal','Literal2.5mMprimerretained; notsilentlyuMcorrected')))
     tmp=g.product('rt_template','Same-tubeRNAtail/templatecomponent',K.MOLECULAR);pr=g.product('retained_rt_primer','Same-tube retainedexternalMCA02primercomponent',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts})
     g.react('rt_components','Copresenttemplate andretainedexternalprimer, notphysicalfractions/freshaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
-    b.op('rt','SourceSSIII200U/RNaseOUT40U, vendorprogrammeunassembled',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Actual200USSIII'),b.cat('rt_inhib','Actual40URNaseOUT'),b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT')))
-    b.recover_dna_band('cdna_band', '100 nt', '10% denaturing TBE-urea polyacrylamide gel')
     primer_reference=SourceRTPrimer()
     cdna_parts=(Segment('5′ primer DNA',primer_reference.left),
                 role('printed Ø abasic residue; exact synthetic chemistry unassigned'),
                 Segment('3′ primer DNA',primer_reference.right[:-2]),
                 Segment('variable VN priming bases',primer_reference.right[-2:],placeholder=True),
                 role('RT extension; native sequence and length variable'))
-    circle=closed_circle('Representative QTI cDNA circle',cdna_parts,
+    rt_view = Scene()
+    rt_view.strand('new cDNA',cdna_parts,mod5='P',
+                   label='Representative first cDNA strand including the source primer')
+    rt_view.strand('RNA and free primer companions',[role('Original RNA and other RT material')],
+                   label='Separate possible material in the RT mixture')
+    b.op('rt','SourceSSIII200U/RNaseOUT40U, vendorprogrammeunassembled',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Actual200USSIII'),b.cat('rt_inhib','Actual40URNaseOUT'),b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT')),state=rt_view)
+    selected_view = Scene()
+    selected_view.strand('retained cDNA',rt_view.strands['new cDNA'].segs,mod5='P',
+                         label='Representative gel-recovered denatured first strand')
+    retained = b.recover_dna_band('cdna_band', '100 nt', '10% denaturing TBE-urea polyacrylamide gel',
+                                 state=selected_view)
+    circle=closed_circle('Representative QTI cDNA circle',retained.state.strands['retained cDNA'].segs,
                          closure_label='INFERRED — cDNA 3′ end joined to primer 5′ phosphate')
     b.op('circle','Circularize the recovered single-stranded cDNA with CircLigase II',
          S.CIRCULARIZATION,(b.cat('circligase','Source CircLigase II'),

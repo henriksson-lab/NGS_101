@@ -140,16 +140,33 @@ def protocol_graph():
                    "inhibitor; 1.5 h at 52 °C",MaterialKind.CATALYST)
     bead=graph.input("bead_oligo","bead-tethered barcode–UMI–oligo-dT capture oligo (RT primer)",
                      MaterialKind.OLIGO)
+    first_parts = [
+        Segment("TruSeq primer site", TRUSEQ_PCR),
+        Segment("First bead barcode", "J" * 8, placeholder=True, feature=SPATIAL),
+        Segment("Bead bridge", BEAD_BRIDGE),
+        Segment("Second bead barcode", "J" * 7, placeholder=True, feature=SPATIAL),
+        Segment("UMI", "N" * 8, placeholder=True, feature=UMI_FEATURE),
+        Segment("oligo-dT", "T" * 30),
+        Segment("Copied tissue RNA", "[transcript cDNA]", placeholder=True),
+    ]
+    first_view = Scene()
+    first_view.strand("bead cDNA", first_parts, label="Bead-associated first-strand cDNA")
+    first_view.strand("original RNA", [Segment("Original tissue RNA", "[RNA]", placeholder=True)])
     cdna=graph.product("cdna","bead-barcode- and UMI-bearing first-strand cDNA",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=first_view)
     graph.react("reverse_transcribe","Copy bead-captured tissue RNA from the bead oligo-dT",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((captured,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
     tso=graph.input("tso","Slide-seqV2 template-switch oligo "+TSO+" (50 µM, 10 µl in 200 µl RT)",
                     MaterialKind.OLIGO,source=SOURCE+" Supplementary Table 6")
+    switched_parts = [*cdna.state.strands["bead cDNA"].segs,
+                      Segment("Template-switch-derived end", "[TSO-derived end]", placeholder=True)]
+    switched_view = Scene()
+    switched_view.strand("bead cDNA", switched_parts, label="Selected template-switched cDNA")
+    switched_view.strand("original RNA", cdna.state.strands["original RNA"].segs)
     switched=graph.product("switched","template-switched spatial cDNA (where switching succeeded)",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=switched_view)
     graph.react("template_switch","Install the distal SMART handle in the same RT reaction",
                 StepKind.TEMPLATE_SWITCHING,
                 ((cdna,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
@@ -157,13 +174,14 @@ def protocol_graph():
     digest=graph.input("tissue_digestion","2× tissue digestion buffer (SDS, EDTA, proteinase K), "
                        "37 °C 30 min",MaterialKind.CATALYST)
     digested=graph.product("digested","bead cDNA in digested tissue/RT mixture",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=switched.state)
     graph.react("digest_tissue","Digest the tissue in the RT mixture",StepKind.DEPROTEINIZATION,
                 ((switched,InputRole.TEMPLATE),(digest,InputRole.CATALYST)),(digested,),
                 changes_molecule=False)
     wash1=graph.input("bead_washes","beads pipetted off, glass discarded; three wash-buffer "
                       "spins at 3000 RCF",MaterialKind.SELECTION)
-    washed=graph.product("washed","washed cDNA-bearing beads",MaterialKind.MOLECULAR)
+    washed=graph.product("washed","washed cDNA-bearing beads",MaterialKind.MOLECULAR,
+                         state=digested.state)
     wash_waste=graph.product("wash_waste","glass substrate, digested tissue and RT reagents",
                              MaterialKind.WASTE)
     graph.react("wash_beads","Release beads and wash by centrifugation",StepKind.CLEANUP,
@@ -171,15 +189,19 @@ def protocol_graph():
     graph.discard(wash_waste,"glass discarded and supernatants removed")
     exo=graph.input("exo_i","Exonuclease I (NEB M0568) in ExoI buffer, 37 °C 50 min, then three washes",
                     MaterialKind.CATALYST)
-    exo_beads=graph.product("exo_beads","ExoI-treated cDNA beads",MaterialKind.MOLECULAR)
+    exo_beads=graph.product("exo_beads","ExoI-treated cDNA beads",MaterialKind.MOLECULAR,
+                            state=washed.state)
     exo_waste=graph.product("exo_waste","ExoI digestion products and washes",MaterialKind.WASTE)
     graph.react("exo_digest","Treat beads with Exonuclease I",StepKind.DIGESTION,
                 ((washed,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(exo_beads,exo_waste))
     graph.discard(exo_waste,"removed in the three post-ExoI wash spins")
     naoh=graph.input("naoh","0.1 N NaOH, 5 min room temperature; quenched with wash buffer, three washes",
                      MaterialKind.CONDITION)
+    first_strand_only = Scene()
+    first_strand_only.strand("bead cDNA", exo_beads.state.strands["bead cDNA"].segs,
+                             label="Retained bead-bound first-strand DNA")
     ss_beads=graph.product("ss_beads","bead-bound single-stranded first-strand cDNA",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=first_strand_only)
     released=graph.product("released","released RNA template and non-covalently paired strands",
                            MaterialKind.WASTE)
     graph.react("denature","Denature with NaOH and wash",StepKind.STRAND_SEPARATION,

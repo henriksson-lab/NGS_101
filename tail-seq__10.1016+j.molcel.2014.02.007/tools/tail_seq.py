@@ -216,20 +216,28 @@ def protocol_graph():
                 ((dual, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
                 (primed, carried), source=SI)
     first_copy, second_copy = pcr_first_copies()
-    cdna=graph.product("cdna","TAIL-seq first-strand cDNA",MaterialKind.MOLECULAR,
-                       state=_single_strand(first_copy.template),chemical_state=first_copy.template)
+    first_view = _single_strand(first_copy.template)
+    first_view.note("copy", "The original RNA template is independent; post-RT hybrid extent is unassigned.")
+    cdna=graph.product("cdna","TAIL-seq first-strand cDNA and possible retained RNA",MaterialKind.MOLECULAR,
+                       state=first_view,chemical_state=first_copy.template)
     graph.react("reverse_transcribe","Reverse-transcribe from the 3′-adapter RT primer",StepKind.REVERSE_TRANSCRIPTION,((primed,InputRole.TEMPLATE),(carried,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,),source=SI)
     fwd=graph.input("pcr_forward","PCR primer (forward)",MaterialKind.OLIGO,state=first_copy.primer,source=SI)
     rev=graph.input("pcr_reverse","PCR primer (reverse) 2, a representative of the nine indexed primers (per-sample member not stated)",MaterialKind.OLIGO,state=second_copy.primer,source=SI)
     pol=graph.input("pcr_polymerase","Phusion DNA polymerase (Thermo F-530L; cycles not stated)",MaterialKind.CATALYST,source=SI)
-    copied = graph.product("forward_copy","first PCR copy from forward primer",MaterialKind.MOLECULAR,
-                           state=_single_strand(second_copy.template),chemical_state=second_copy.template)
+    copied_view = _single_strand(second_copy.template)
+    copied_view.note("copy", "The first cDNA template is not consumed by copying.")
+    copied = graph.product("forward_copy","First PCR copy from forward primer and co-present templates",
+                           MaterialKind.MOLECULAR,
+                           state=copied_view,chemical_state=second_copy.template)
     graph.react("pcr_first_copy","Within indexing PCR, extend the forward primer on first-strand cDNA",
                 StepKind.EXTENSION,((cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                 (pol,InputRole.CATALYST)),(copied,),geometry=first_copy,source=SI)
     reverse_copy = second_copy.product("Indexed reverse PCR copy")
+    indexed_view = _single_strand(reverse_copy)
+    indexed_view.strand("forward PCR copy", list(copied.chemical_state),
+                        label="Co-present forward-copy DNA template; duplex occupancy unassigned")
     indexed = graph.product("reverse_copy",reverse_copy.name,MaterialKind.MOLECULAR,
-                            state=_single_strand(reverse_copy),chemical_state=reverse_copy)
+                            state=indexed_view,chemical_state=reverse_copy)
     graph.react("pcr_second_copy","Within indexing PCR, extend the indexed reverse primer on the first copy",
                 StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(rev,InputRole.STRUCTURAL),
                 (pol,InputRole.CATALYST)),(indexed,),geometry=second_copy,source=SI)

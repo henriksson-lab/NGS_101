@@ -1,5 +1,5 @@
 """RAISIN2020 plate route: native particle/RNA populations and actual PCR inputs."""
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp
+from chemdraw import Construct,MolecularState,Scene,Segment,feature,oligo,revcomp
 from protocol_model import role,molecule
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from assembly_geometry import pcr_product
@@ -37,6 +37,15 @@ def cdna_scene(*,switched=True):
  if switched:sc.note('cDNA','Source locked3rG/rG/+G template is not covalently attached; copied handle is a derived representative, native terminal-C variation unassigned.')
  return sc
 
+def same_tube_cdna(view, *, switched=False):
+ sc=Scene()
+ sc.strand('RNA companions',[role('Original RNA and possible DNA/RNA hybrids')],
+           label='Separate RNA populations; native survival and pairing are unassigned')
+ if switched:
+  sc.strand('TSO companions',[role('Possible unused or copied-from TSO; recovery unassigned')])
+ return MolecularState('Selected cDNA and companion material', (*view.rows(),*sc.rows()))
+
+
 def particle_scene():
  sc=Scene()
  for k,label in (('nucleus','intact nucleus'),('ribosomes','nucleus-associated roughER/ribosome population'),('RNA','associated poly(A) RNA population')):sc.strand(k,[role(label)],label=label)
@@ -71,27 +80,29 @@ def protocol_graph():
  g.react('rna_cleanup','Purify RNA from lysed RAISIN wells',StepKind.CLEANUP,((lysate,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(rna,washes));g.discard(washes,'Source bead/supernatant removal, not retention of intact nuclei as RT substrate.')
  primer=g.input('rt_primer','source SMART anchored oligo-dT',MaterialKind.OLIGO,state=Construct(rt_parts(),name='source RT primer'))
  rt=g.input('reverse_transcriptase','MaximaHMinus EP0753; selected source replacement',MaterialKind.CATALYST)
- first=g.product('first_strand','first-strand RAISIN cDNA target',MaterialKind.MOLECULAR,state=cdna_scene(switched=False))
- residual=g.product('rt_rna','RNA templates after copying',MaterialKind.MOLECULAR,state=rna.state)
- g.react('reverse_transcribe','Oligo-dT reverse-transcribe purified RNA',StepKind.REVERSE_TRANSCRIPTION,((rna,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Reverse transcription does not consume RNA. Template recovery/removal after this target-copying boundary is not reconstructed.'))
+ first=g.product('first_strand','first-strand RAISIN cDNA target in the RT mixture',
+                 MaterialKind.MOLECULAR,state=same_tube_cdna(cdna_scene(switched=False)))
+ g.react('reverse_transcribe','Oligo-dT reverse-transcribe purified RNA',StepKind.REVERSE_TRANSCRIPTION,
+         ((rna,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
  tso=g.input('locked_tso','source locked SMART TSO; rGrG+G physical3′end',MaterialKind.OLIGO,state=RAISIN_LOCKED_TSO)
  native=Construct(cdna_parts(),name='Representative switched RAISIN cDNA')
  switched=g.product('switched','representative template-switched ssDNA target',
-                    MaterialKind.MOLECULAR,state=cdna_scene(),chemical_state=native,
+                    MaterialKind.MOLECULAR,state=same_tube_cdna(cdna_scene(),switched=True),chemical_state=native,
                     inferred=True)
- remaining_tso=g.product('remaining_tso','TSO molecules after copying',MaterialKind.MOLECULAR,state=RAISIN_LOCKED_TSO)
- g.react('template_switch','INFERRED — template-switch copy within same RT incubation',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,remaining_tso));g.mark_terminal(Terminal(remaining_tso.id,Disposition.UNRESOLVED,'TSO is a separate template reagent; copying does not join the oligo covalently or establish physical disposal.'))
+ g.react('template_switch','INFERRED — template-switch copy within same RT incubation',
+         StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
+                                      (rt,InputRole.CATALYST)),(switched,))
  body=Construct([Segment('SMART PCR primer',RAISIN_PCR_PRIMER)],name='Source SMART PCR primer')
  stock=g.input('preamp_primer','Single source SMART cDNA PCR primer stock',MaterialKind.OLIGO,state=body)
  kapa=g.input('preamp_polymerase','KAPA HiFi HotStart ReadyMix; source 21-cycle program',MaterialKind.CATALYST)
- first_copy=PrimerExtension(native,body,len(RAISIN_PCR_PRIMER),
+ first_copy=PrimerExtension(switched.chemical_state,body,len(RAISIN_PCR_PRIMER),
      'The primer first binds the copied TSO site on the native switched single strand.',
      template_mod3='OH')
  second=first_copy.product('First complementary SMART copy')
  paired_view=Scene.duplex(list(native),label='Paired intermediate within SMART amplification',
                           unpaired=tuple(s.name+"'" for s in native if s.is_role_token()))
  paired=g.product('paired_preamp','Representative paired intermediate',MaterialKind.MOLECULAR,
-                  state=paired_view,chemical_state=second,inferred=True)
+                  state=same_tube_cdna(paired_view,switched=True),chemical_state=second,inferred=True)
  g.react('preamp_first_copy','INFERRED representative first copy within the source PCR',
          StepKind.EXTENSION,((switched,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),
          (kapa,InputRole.CATALYST)),(paired,),geometry=first_copy)

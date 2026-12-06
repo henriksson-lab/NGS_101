@@ -36,18 +36,23 @@ class RiboseState:
  junction_2prime_phosphate:bool=False
  linear_debris:bool=False
  tpt1_carryover:bool=False
+ possible_carryover:bool=False
+ reference:tuple=CIRCLE_REFERENCE
  def __post_init__(self):
   if self.topology not in {'linear','circle'}:raise ValueError('unknown Ribose topology')
   if self.topology=='linear' and self.junction_2prime_phosphate:raise ValueError('unclosed fragment cannot have a ligation-junction phosphate')
  def rows(self):
   if self.topology=='circle':
-   rows=circle_rows(CIRCLE_REFERENCE,'AtRNL junction; '+('residual2-primeP' if self.junction_2prime_phosphate else '2-primeP removed by Tpt1'))
+   rows=circle_rows(self.reference,'AtRNL junction; '+('residual2-primeP' if self.junction_2prime_phosphate else '2-primeP removed by Tpt1'))
    if self.linear_debris:rows.extend(molecule('digestion products still in tube',(role('T5-generated linear DNA digestion fragments; not covalently incorporated in circle'),)).rows())
    if self.tpt1_carryover:
     rows.extend(molecule('soluble reaction material',
                          (role('NAD-derived products and residual reagents'),)).rows())
+   if self.possible_carryover:
+    rows.extend(molecule('Possible retained companion material',
+                         (role('Residual linear DNA or soluble remnants; recovery unassigned'),)).rows())
    return rows
-  sc=Scene();sc.strand('linear',list(CIRCLE_REFERENCE),label='INFERRED — rNMP-bearing linear reference',mod5='5Phos',mod3=self.terminal_chemistry)
+  sc=Scene();sc.strand('linear',list(self.reference),label='INFERRED — rNMP-bearing linear reference',mod5='5Phos',mod3=self.terminal_chemistry)
   sc.note('linear','Compatible rNMP end classes are distinct from nonproductive3-primeP and other linear backgrounds; exact fractions unassigned.')
   return sc.rows()
 FINAL_LIBRARY=Construct((role('PCR2-derived end; circular amplification assembly unassigned'),Segment('eight UMI cycles','N'*8,'umi',placeholder=True,feature=UMI),role('captured rNMP and upstream DNA, reported as reverse-complement sequence'),Segment('selected sample index',INDEXES[0],'cbc',feature=INDEX),role('PCR1-derived opposite end; exact strand assembly unassigned')),name='Ribose library roles; printed index1 example')
@@ -65,10 +70,10 @@ def adapter_scene():
  sc.ligation_end('long','terminal T',kind='cohesive',polarity='3-prime',owner='adapter')
  return sc
 
-def pcr2_circle_site():
+def pcr2_circle_site(reference=CIRCLE_REFERENCE):
     """Check PCR.2 pairing on a local arc of the established circle order."""
     footprint = PCR2_CIRCLE_FOOTPRINT
-    umi, adapter, _, rnmp = CIRCLE_REFERENCE
+    umi, adapter, _, rnmp = reference
     site = Segment("Adaptor.L binding interval", adapter.top[:footprint], "r1", inferred=True)
     tail = Segment("PCR.2 5′ tail", PCR2[:-footprint], "p5")
     arm = Segment("PCR.2 3′ arm", PCR2[-footprint:], "r1")
@@ -81,9 +86,9 @@ def pcr2_circle_site():
     return scene
 
 
-def primer_copy_references():
+def primer_copy_references(reference=CIRCLE_REFERENCE):
     """Connect the printed contacts on a conditional, single-traversal window."""
-    umi, adapter, _, _ = CIRCLE_REFERENCE
+    umi, adapter, _, _ = reference
     footprint = PCR2_CIRCLE_FOOTPRINT
     # Open a display window at the edge of the PCR.2 contact. Its end
     # bounds the drawing rather than fixing where the circular copy stops.
@@ -172,17 +177,19 @@ def protocol_graph():
  dephos=g.product('dephosphorylated','Reaction containing circles with the junction phosphate removed',
                   K.MOLECULAR,state=RiboseState('circle','closed',False,True,True))
  g.react('remove_2prime_phosphate','Tpt1 removes residual junction 2′ phosphate',S.CHEMICAL_CONVERSION,((digested,R.TEMPLATE),(tpt,R.CATALYST),(nad,R.STRUCTURAL)),(dephos,))
- current=clean('circle_cleanup',dephos,'AMPure purification after Tpt1; remove digestion fragments in discarded fractions',retained_state=RiboseState('circle','closed',False))
+ current=clean('circle_cleanup',dephos,'Recover the circle preparation after Tpt1 cleanup',
+               retained_state=RiboseState('circle','closed',possible_carryover=True,
+                                          reference=dephos.state.reference))
  p1=g.input('pcr1','PCR.1.Index1 example; four source index choices',K.OLIGO,state=Construct([Segment('P7',il.P7),Segment('Index1',INDEXES[0],'cbc',feature=INDEX),Segment('PCR1 arm',PCR1_ARM)]))
  p2=g.input('pcr2','PCR.2',K.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
  polymerase=g.input('polymerase','source alternative:Phusion or EconoTaq',K.CATALYST)
  amplified=g.product('amplified','circle-derived PCR library',K.MOLECULAR,state=FINAL_LIBRARY)
  g.react('pcr','Amplify with PCR.1 and PCR.2',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state, reason='PCR starts from single-stranded circles. A checked copy reference connects the primer contacts within one modeled traversal. Actual extension lengths and occupied sites remain unresolved.'))
- pcr2_extension, pcr1_extension = primer_copy_references()
- g.annotate(DetailView('pcr', 'INFERRED — PCR.2 contact on the retained circle',
+ pcr2_extension, pcr1_extension = primer_copy_references(current.state.reference)
+ g.annotate(DetailView(current.id, 'INFERRED — PCR.2 contact on the retained circle',
                        'The local arc checks primer binding on the selected circle. '
                        'The native circle sequence and occupied primer register remain open.',
-                       state=pcr2_circle_site()))
+                       state=pcr2_circle_site(current.state.reference)))
  g.annotate(DetailView('pcr', 'INFERRED — PCR.2 copies across the capture junction',
                        pcr2_extension.statement, state=pcr2_extension.rows()))
  g.annotate(DetailView('pcr', 'INFERRED — PCR.1 binds the conditional PCR.2 copy',

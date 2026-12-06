@@ -178,6 +178,12 @@ def native_state(stage):
         parts=list(first_strand())
         if stage=="tail":parts += [role("TdT tail","variable 3′ poly(dA); no fixed tail length assigned")]
         sc.strand("first",parts,label="actual first-strand DNA")
+        if stage == "tail":
+            sc.strand("rna_products", [role("RNA after RNase H", "RNA hydrolysates and possible residual RNA")],
+                      label="RNA-derived products retained in the tailing mixture; extent unassigned")
+        else:
+            sc.strand("source_rna", [role("original RNA", "independent original RNA templates")],
+                      label="Original cellular and spike-in RNA; hybrid extent unassigned")
     elif stage=="second":
         # First cycle has tagging M, not the extra5′G introduced by suppression primer.
         parts=list(wta_amplicon())
@@ -272,7 +278,9 @@ def protocol_graph():
     g.react("tail_and_rnase_h","TdT plus RNaseH in one source mixture:37°C75s;65°C10min",K.TAILING,((current,R.TEMPLATE),(tdt,R.CATALYST),(rnase,R.CATALYST),(datp,R.CONDITION)),(tailed,))
     # Source physically distributes45µl into four approximately11µl reactions.
     aliquots=[]
-    for n in range(4):aliquots.append(prod("aliquot_"+str(n+1),"one of four physical TdT-mixture aliquots","tail"))
+    for n in range(4):
+        aliquots.append(g.product("aliquot_"+str(n+1), "One of four physical TdT-mixture aliquots",
+                                  M.MOLECULAR, state=tailed.state))
     g.react("split_four","Distribute45µl into four approximately11µl aliquots",K.SPLIT,((tailed,R.TEMPLATE),),tuple(aliquots),changes_molecule=False)
     tag=inp("tagging_primer","source M-dT23 tagging primer",M.OLIGO,Construct(tagging_primer()));pol=inp("wta_polymerase","MightyAmp DNA polymerase")
     suppression_state=Scene();suppression_state.strand("primer",[seg("suppression primer",GM_PRIMER)],mod5="")

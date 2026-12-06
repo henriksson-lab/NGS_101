@@ -326,6 +326,12 @@ def protocol_graph():
     first_strand = Scene()
     first_strand.strand("First-strand cDNA", short_copy,
                         label="INFERRED — representative cDNA extended into the RNA insert")
+    first_strand.strand("RNA products", [Segment("Treated RNA", "[RNA hydrolysis products]", placeholder=True)],
+                        label="Co-present RNA hydrolysis products; extent unassigned")
+    recovered_strand = Scene()
+    recovered_strand.strand("First-strand cDNA", first_strand.strands["First-strand cDNA"].segs,
+                            label="INFERRED — representative cDNA after G-25 recovery")
+    recovered_strand.note("First-strand cDNA", "RNA product carryover through desalting remains unassigned.")
     retained_rt = Scene()
     retained_rt.strand("RNA template", [five_prime, *rna_regions, adapter_body], mod3="C3 spacer")
     retained_rt.strand("cDNA", short_copy,
@@ -361,20 +367,20 @@ def protocol_graph():
                      S.QUENCHING, reagent="Source HEPES pH 7",
                      product="Neutralized cDNA mixture with hydrolysis products", state=x.state)
     for_desalting = g.product("finishing_desalt_input", "30 µL selected for G-25 desalting",
-                              K.MOLECULAR, state=first_strand, inferred=True)
+                              K.MOLECULAR, state=neutralized.state, inferred=True)
     frozen = g.product("finishing_rt_frozen", "Remainder of the neutralized RT mixture",
-                       K.MOLECULAR, state=first_strand, inferred=True)
+                       K.MOLECULAR, state=neutralized.state, inferred=True)
     g.react("finishing_desalt_allocate", "Allocate the G-25 input and freeze the rest",
             S.SPLIT, ((neutralized, R.TEMPLATE),), (for_desalting, frozen), source=finishing_source)
     g.mark_terminal(Terminal(frozen.id, Disposition.STORED, "Frozen remainder outside this PCR."))
     desalted = clean(g, "finishing_workup", for_desalting, "Desalt the selected RT material on G-25",
-                     state=first_strand)
+                     state=recovered_strand)
     x = g.product("finishing_pcr_aliquot", "10 µL desalted RT preparation for selected PCR",
-                  K.MOLECULAR, state=first_strand, inferred=True)
+                  K.MOLECULAR, state=desalted.state, inferred=True)
     excess = g.product("finishing_desalted_remainder", "Other desalted RT material",
-                       K.MOLECULAR, state=first_strand, inferred=True)
+                       K.MOLECULAR, state=desalted.state, inferred=True)
     g.react("finishing_pcr_allocate", "Select the reported desalted PCR input",
-            S.SPLIT, ((desalted, R.TEMPLATE),), (x, excess), source=finishing_source)
+            S.SPLIT, ((desalted, R.TEMPLATE),), (x, excess), source=finishing_source, changes_molecule=False)
     g.mark_terminal(Terminal(excess.id, Disposition.UNRESOLVED, "Remainder fate unassigned."))
     forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
     forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])

@@ -224,12 +224,13 @@ def protocol_graph():
                               (rt_anneal_conditions, R.CONDITION)), (primed, carried_rtp))
     rt_enzyme = g.input('rt_reagent', 'SuperScript III reverse transcriptase', K.CATALYST)
     dntps = g.input('rt_dntps', 'Source RT dNTP mix', K.MOLECULAR)
-    copying = PrimerExtension(adapted, rtp, len(ra3),
+    copying = PrimerExtension(primed.chemical_state, carried_rtp.chemical_state, len(ra3),
                                'The vendor-derived RTP 3′ end covers the full RA3 sequence.')
     copied = copying.product('Selected first-strand DNA')
     rt_view = Scene()
     rt_view.strand('cDNA', list(copied), label=copied.name)
-    rt_view.strand('original RNA', list(adapted), label='Original target RNA retained in reaction')
+    rt_view.strand('original RNA', list(primed.chemical_state),
+                   label='Original target RNA in the first-strand mixture; hybrid occupancy unassigned')
     cdna = g.product('rt_product', 'First-strand reaction preparation', K.MOLECULAR,
                      state=rt_view, chemical_state=copied)
     g.react('rt', 'INFERRED — extend the RA3-bound TruSeq RTP',
@@ -261,8 +262,9 @@ def protocol_graph():
         if part.is_role_token() else replace(part, inferred=True)
         for part in daughter
     ], label='Conditional kit-reference indexed DNA')
-    duplex.note('top', 'One representative amplicon class. Other PCR and RT components '
-                        'are outside this molecular view.')
+    duplex.note('top', 'One representative amplicon class.')
+    duplex.strand('co-present RNA lineages', [role('Possible original adapter-bearing RNA and fragments')],
+                  label='RNA fate remains open during amplification')
     x=op(g,'pcr',x,'INFERRED product — amplify the selected cDNA for 11–15 cycles',S.PCR,
          reagent='37.5 µL of PCR mixture containing TruSeq PML',
          structural=(forward,reverse),state=duplex)

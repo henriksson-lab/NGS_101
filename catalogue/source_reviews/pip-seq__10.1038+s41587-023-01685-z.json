@@ -121,6 +121,20 @@
   "conclusion": "First original-source reading only. Linked-source coverage and an independent second reading are required before any absence can be accepted.",
   "bounded_checks": [
     {
+      "round": "post-7080",
+      "reviewer": "checkpoint_7080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cDNA and original RNA in direct WTA",
+      "locations": "Delley et al. published PMC10635830 Methods PDF text 2048–2070, native analytical RT and WTA",
+      "findings": "The original RNA remains an independent possible population at the direct RT-to-WTA handoff. Exact symmetric WTA geometry refers to the actual paired first-copy chemical state rather than a detached reference.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No transcript-specific RT occupancy, RNA persistence, or physical bead fraction identity is inferred."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6800",
       "reviewer": "checkpoint_6800_source_reader",
       "date": "2026-12-06",

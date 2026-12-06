@@ -18,6 +18,7 @@ from page import head, info
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
+from protocol_model import molecule, role
 from protocol_views import (OligoEntry, OligoSection, PrimerBindingSection,
                             WorkflowSection, assemble_page)
 
@@ -132,13 +133,16 @@ def protocol_graph() -> ProtocolGraph:
                                name="Template-switched antisense cDNA")
     switched_view = Scene()
     switched_view.strand("switched cDNA", list(switched_strand))
+    carried_rna = role("Original RNA template population; hybrid occupancy unassigned")
     switched = graph.product("switched", "template-switched full-length cDNA",
                              MaterialKind.MOLECULAR, state=switched_view, chemical_state=switched_strand)
+    retained_rna = graph.product("retained_rt_rna", "RNA remains in the unpurified RT mixture",
+                                 MaterialKind.MOLECULAR, state=molecule("Source RNA", [carried_rna]))
     switch_label = TEMPLATE_SWITCH_CAPTION
     graph.react("template_switch", switch_label,
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
-                 (reverse_transcriptase, InputRole.CATALYST)), (switched,))
+                 (reverse_transcriptase, InputRole.CATALYST)), (switched, retained_rna))
 
     rt_source = "Picelli et al. (2013), Online Methods, Reverse transcription and PCR preamplification"
     inactivation_heat = graph.input("rt_inactivation_heat", "70 °C heat treatment for 15 minutes",
@@ -147,10 +151,13 @@ def protocol_graph() -> ProtocolGraph:
                                    "Template-switched cDNA in the heat-inactivated RT mixture",
                                    MaterialKind.MOLECULAR, state=switched.state,
                                    chemical_state=switched.chemical_state)
+    heated_rna = graph.product("heated_rt_rna", "Co-carried RNA after RT heat treatment",
+                               MaterialKind.MOLECULAR, state=retained_rna.state)
     graph.react("inactivate_rt", "Heat-inactivate reverse transcriptase before preamplification",
                 StepKind.THERMAL_TREATMENT,
-                ((switched, InputRole.TEMPLATE), (inactivation_heat, InputRole.CONDITION)),
-                (inactivated_rt,), changes_molecule=False, source=rt_source)
+                ((switched, InputRole.TEMPLATE), (retained_rna, InputRole.TEMPLATE),
+                 (inactivation_heat, InputRole.CONDITION)),
+                (inactivated_rt, heated_rna), changes_molecule=False, source=rt_source)
     graph.declare_reviewed_scope(("rt_inactivation_heat", "inactivate_rt"), rt_source)
 
     preamp_polymerase = graph.input(
@@ -160,7 +167,7 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.CATALYST)
     ispcr = graph.input("ispcr", "ISPCR primer (1 ul of 10 uM; Online Methods) at both cDNA ends",
                         MaterialKind.OLIGO, state=Construct([Segment("ISPCR", ISPCR)]))
-    first_extension = PrimerExtension(switched_strand, ispcr.state, len(ISPCR),
+    first_extension = PrimerExtension(inactivated_rt.chemical_state, ispcr.state, len(ISPCR),
                                       "ISPCR extends the copied TSO handle on first-strand cDNA.")
     first_duplex = first_extension.product("Representative first ISPCR copy")
     paired_view = Scene()
@@ -179,15 +186,21 @@ def protocol_graph() -> ProtocolGraph:
         first_duplex, PCRPrimer("ISPCR", rt.SMART_HANDLE),
         statement=("The source-defined SMART handle occurs in opposite orientations "
                    "at the two cDNA ends, so one ISPCR reagent supplies both inward sites."))
-    preamp_inputs = ((initial_copy, InputRole.TEMPLATE),
+    preamp_inputs = ((initial_copy, InputRole.TEMPLATE), (heated_rna, InputRole.TEMPLATE),
                      (ispcr, InputRole.STRUCTURAL),
                      (preamp_polymerase, InputRole.CATALYST))
     primer_reviewed = ["ispcr"]
     preamplified = graph.product("preamplified", "amplified full-length cDNA",
                                  MaterialKind.MOLECULAR, state=preamp_template)
+    residual_rna = graph.product("rna_after_preamp", "RNA-derived material after PCR",
+                                 MaterialKind.MOLECULAR,
+                                 state=molecule("Possible RNA or thermal fragments",
+                                                [role("RNA-derived material; integrity unassigned")]))
     graph.react("preamp", ("PCR-amplify full-length cDNA without bead purification "
                            "after RT"), StepKind.PCR,
-                preamp_inputs, (preamplified,), geometry=preamp_geometry)
+                preamp_inputs, (preamplified, residual_rna), geometry=preamp_geometry)
+    graph.mark_terminal(Terminal(residual_rna.id, Disposition.UNRESOLVED,
+                                 "cDNA preamplification does not establish physical RNA removal."))
     preamp_beads = graph.input("preamp_beads", "AMPure XP beads 1:1; elution in 15 ul EB",
                                MaterialKind.SELECTION)
     amplified = graph.product("amplified", "AMPure-purified full-length cDNA",

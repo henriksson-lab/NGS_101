@@ -263,12 +263,17 @@ def seq_graph():
             S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (random_primer, R.STRUCTURAL),
                                       (rt_mix, R.CATALYST)), (first,), source=cdna_source)
     duplex = Scene()
-    duplex.strand('first cDNA strand', [first_window])
+    kept_first = first.state.strands['first cDNA strand']
+    duplex.strand('first cDNA strand', kept_first.segs,
+                  label='First cDNA strand retained into second-strand synthesis')
     second_window = Segment('Complementary second cDNA strand interval', 'N' * 12, placeholder=True)
     duplex.anneal('marked second strand', [second_window], to='first cDNA strand',
                   pair=(second_window.name, first_window.name))
     duplex.note('marked second strand', 'dUTP is supplied for second-strand marking. '
                 'Individual positions and occupancy remain unassigned.')
+    duplex.strand('RNA processing remnants', [
+        role('Possible RNA fragments or residual RNA after second-strand synthesis'),
+    ], label='Separate population; exact carryover unassigned')
     second = g.product('kit_second_cdna', 'Directional cDNA duplex preparation', K.MOLECULAR,
                        state=duplex, inferred=True)
     g.react('kit_second_synthesis', 'INFERRED — synthesize the dUTP-marked second strand',
@@ -277,7 +282,7 @@ def seq_graph():
     beads = g.input('cdna_cleanup_beads', 'Kit-reference cDNA cleanup beads',
                     K.SELECTION, inferred=True)
     recovered = g.product('kit_recovered_cdna', 'Recovered directional cDNA duplex',
-                          K.MOLECULAR, state=duplex, inferred=True)
+                          K.MOLECULAR, state=second.state, inferred=True)
     cdna_rejects = g.product('cdna_cleanup_rejects', 'Separated pre-end-preparation cleanup fractions',
                              K.WASTE)
     g.react('kit_cdna_cleanup', 'INFERRED — recover the second-strand cDNA eluate',
@@ -288,7 +293,8 @@ def seq_graph():
         'kit_random_primers', 'kit_rt_mix', 'kit_second_mix', 'kit_dutp', 'kit_cdna_components',
         'kit_first_synthesis', 'kit_second_synthesis', 'cdna_cleanup_beads', 'kit_cdna_cleanup',
     ), cdna_source)
-    end_insert = Construct([Segment("directional cDNA interior", "N" * 24, placeholder=True)])
+    end_insert = Construct(recovered.state.strands['first cDNA strand'].segs,
+                           name="Representative first cDNA interval retained through cleanup")
     tailed = dA_tailed_scene(EndPreparedDuplex(end_insert, overhang_inferred=True),
                              label="INFERRED end-prepared directional cDNA")
     tailed.note("bottom", "The dUTP-marked second strand is retained. Individual dU positions are unresolved.")

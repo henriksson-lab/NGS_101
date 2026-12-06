@@ -4176,3 +4176,12 @@ recovered cDNA, its paired RNA, or a terminal feature. Inspect the cited
 source for the operation that exposes or retains each population.
 Keep verified contact, possible off-products and unresolved recovery
 visible at their respective steps.
+
+### Checkpoint 7100 source priorities
+
+Review native DNA end processing before adapter ligation. Trace the
+recovered DNA through repair, A-tailing, or phosphorylation into the
+next reaction. Show source-established strand geometry and terminal
+bases with a symbolic interior where needed. Keep vendor reference
+geometry conditional when the study kit revision or selected variant
+is unresolved. Verify that the ligation consumes the depicted end.

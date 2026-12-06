@@ -317,17 +317,21 @@ def _clean(g,key,template,label,state=None):
 
 
 def _cdna_first_copies(g, mixed, p7, rnap, enzyme):
-    native = _switched_cdna()
+    native = Construct(mixed.state.strands["rna"].segs,
+                       name="Representative switched cDNA retained on the beads")
     seed = g.product("cdna_seed", native.name, MaterialKind.MOLECULAR,
                      state=molecule(native.name, tuple(native)), chemical_state=native,
                      inferred=True)
     companions = g.product("cdna_companions", "Co-carried RNA and other cDNA classes",
-                           MaterialKind.MOLECULAR, state=_captured_rna())
+                           MaterialKind.MOLECULAR, state=molecule("Companion molecules after STE wash",
+                               (role("Possible retained native RNA or RNA/cDNA hybrids"),
+                                role("Possible other cDNA classes; exact bead association unassigned"))))
     g.react("cdna_classes", "Track the selected cDNA strand and its companions in the same mix",
             StepKind.GENERIC, ((mixed, InputRole.TEMPLATE),), (seed, companions),
             changes_molecule=False)
-    first = PrimerExtension(native, rnap.state, len(rnap.state),
-                            "The printed RNA PCR primer lands on the inferred switched handle.")
+    first = PrimerExtension(seed.chemical_state, rnap.state, len(rnap.state),
+                            "The printed RNA PCR primer lands on the inferred switched handle "
+                            "carried in the STE-washed bead preparation.")
     first_reference = first.product("Representative first copy carrying the P7 site")
     copied = g.product("cdna_first_copy", first_reference.name, MaterialKind.MOLECULAR,
                        state=molecule(first_reference.name, tuple(first_reference)),

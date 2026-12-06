@@ -134,6 +134,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-7080",
+      "reviewer": "checkpoint_7080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native v3.2 RT, RNase H/TdT workup, and four initial copying aliquots",
+      "locations": "Sasagawa et al. published PMC5845169 Methods v3.2 whole-transcript amplification, lines 234–240",
+      "findings": "Show separate original RNA and RNA-derived tailing remnants. Carry the actual tailing-material state into the four physical aliquots rather than re-instantiating it per aliquot.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Distribution of RNase-treated remnants, panhandle products and occupied symmetric sites remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6940",
       "reviewer": "checkpoint_6940_source_reader",
       "date": "2026-12-06",

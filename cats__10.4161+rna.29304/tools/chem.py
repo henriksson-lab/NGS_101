@@ -245,8 +245,11 @@ def graph_for_template(template,rt_aliquot=1):
           (conditions, R.CONDITION)), (y, retained))
  reference = switched_reference()
  tso=g.input('tso','Source later1ul10uM5primeBiotinTSO8; three3primeRNAguanosines; no5primeblockedbiotintemplate added',K.OLIGO,state=blocked_tso())
+ switched_state = strand_scene(reference)
+ if template == 'RNA':
+  switched_state.note('cDNA', 'Independent original RNA may accompany the aliquot; hybrid and persistence are unresolved.')
  x=g.product('ts_product','Template-switched and unswitched first-copy DNA plus original templates, oligos, enzyme and other products',
-             K.MOLECULAR,state=strand_scene(reference),chemical_state=reference)
+             K.MOLECULAR,state=switched_state,chemical_state=reference)
  g.react('switch', 'Add TSO and incubate for another 15 minutes at 42 °C',
          S.TEMPLATE_SWITCHING, ((y,R.TEMPLATE),(tso,R.STRUCTURAL),(retained,R.CATALYST)), (x,))
  rt_source = 'Published CATS Materials and Methods, optimized library preparation (PMC4179956 XML text line 162)'
@@ -257,13 +260,14 @@ def graph_for_template(template,rt_aliquot=1):
          ((x, R.TEMPLATE), (stop_heat, R.CONDITION)), (stopped,),
          source=rt_source, changes_molecule=False)
  used = g.product('rt_transfer_0', f'Source {rt_aliquot} µl RT product to PCR',
-                  K.MOLECULAR, state=strand_scene(reference), chemical_state=reference)
- rest = g.product('rt_transfer_1', 'Untransferred RT stock', K.MOLECULAR)
+                  K.MOLECULAR, state=stopped.state, chemical_state=stopped.chemical_state)
+ rest = g.product('rt_transfer_1', 'Untransferred RT stock', K.MOLECULAR,
+                  state=stopped.state, chemical_state=stopped.chemical_state)
  g.react('rt_transfer', 'Transfer the source RT aliquot to PCR', S.SPLIT,
-         ((stopped, R.TEMPLATE),), (used, rest))
+         ((stopped, R.TEMPLATE),), (used, rest), changes_molecule=False, source=rt_source)
  g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                           'Untransferred RT stock volume and fate are open.'))
- x=pcr(g, used, reference, template)
+ x=pcr(g, used, used.chemical_state, template)
  column_source = 'CATS published Methods line 162; QIAquick Spin Handbook 03/2008, pp. 19–20'
  binding = g.input('column_buffer_pb', 'Kit-reference Buffer PB', K.CONDITION,
                    source=column_source, inferred=True)
