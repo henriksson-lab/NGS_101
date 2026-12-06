@@ -61,7 +61,11 @@ def finish(g, x, label, limitation):
                                   'The cytoplasmically enriched HeLa sample GSM1316812 independently '
                                   'identifies Genome Analyzer II and lists separate raw and normalized '
                                   'tail-imaging intensity files.'))
-    g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical exact kit, substrate and sequencing geometry',
+        'The source establishes the 36-cycle Genome Analyzer II insert read and separate '
+        'tail imaging on the same flow cell. Exact cluster substrate, historical kit lot '
+        'and native primer occupancy remain unresolved.'))
     return g
 
 SOURCE = ('Published Nature 508, 66–71 (2014), Methods “PAL-seq” and Figure 1a; '

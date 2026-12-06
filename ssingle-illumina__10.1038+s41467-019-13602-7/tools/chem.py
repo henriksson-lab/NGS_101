@@ -231,8 +231,13 @@ def protocol_graph():
     stopped=step(g,'quench','Source prints1.375Mglycine5min; no concentration correction invented',S.QUENCHING,fixed,'source glycine quench',K.CONDITION,R.CONDITION,fixed.state)
     nuclei=cleanup(g,'nuclei','Cell collection/PBSwash;PIPES/KCl/NP40lysis;MNase-buffer nuclear washes',stopped,stopped.state)
     nuclei = million_nucleus_aliquot(g, 'sds_aliquot', nuclei, 'SDS permeabilization')
-    permeabilized=step(g,'sds','Cell-line0.3%SDS37C1h then1.8%Triton5min',S.PERMEABILIZATION,nuclei,'source cell-line permeabilization conditions',K.CONDITION,R.CONDITION,nuclei.state)
-    nuclei=cleanup(g,'sds_clean','Collect nuclei and twoMNase-buffer washes',permeabilized,permeabilized.state)
+    permeabilized = step(g, 'sds', 'Permeabilize the selected cell-line nuclei in 0.3% SDS at 37 °C for 1 h',
+                         S.PERMEABILIZATION, nuclei, 'SDS', K.CONDITION, R.CONDITION, nuclei.state)
+    triton_treated = step(g, 'sds_triton', 'Add Triton X-100 to 1.8% and incubate for 5 min at room temperature',
+                          S.QUENCHING, permeabilized, 'Triton X-100', K.CONDITION, R.CONDITION,
+                          permeabilized.state)
+    nuclei = cleanup(g, 'sds_clean', 'Collect the treated nuclei and wash twice with MNase buffer',
+                     triton_treated, triton_treated.state)
     control = g.product('hmw_nuclei', 'Parallel nuclei for no-MNase HMW DNA preparation',
                         K.MOLECULAR, state=nuclei.state)
     production = g.product('production_nuclei', 'Nuclei for the selected MNase preparation',
@@ -298,7 +303,10 @@ def protocol_graph():
     buffer = g.input('pcr_buffer', 'Buffer in the assembled PCR', K.CONDITION)
     supplies = ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),
                 (nts,R.STRUCTURAL),(buffer,R.CONDITION))
-    first_program = g.input('first_copy_program', 'Initial denaturation and first source copying cycle',
+    denatured_pcr = step(g, 'pcr_initial_denaturation', 'Denature the assembled PCR at 94 °C for 3 min',
+                         S.THERMAL_TREATMENT, dna, 'Initial PCR heat program',
+                         K.CONDITION, R.CONDITION, dna.state, extra=supplies)
+    first_program = g.input('first_copy_program', 'First source copying cycle',
                             K.CONDITION, source=pcr_source)
     first_view = Scene()
     first_view.strand('parent class', [role('C-tailed parent templates and retained reaction material')])
@@ -312,8 +320,8 @@ def protocol_graph():
                     'It does not establish that all first copies reach this interval.')
     first = g.product('first_pcr_copy_mix', 'PCR mixture after the first initiation cycle',
                       K.MOLECULAR, state=first_view)
-    g.react('first_pcr_copy', 'Run the first initiation cycle on the cleaned C-tailed stock',
-            S.EXTENSION, ((dna,R.TEMPLATE), *supplies, (first_program,R.CONDITION)), (first,),
+    g.react('first_pcr_copy', 'Run the first initiation cycle after initial denaturation',
+            S.EXTENSION, ((denatured_pcr,R.TEMPLATE), *supplies, (first_program,R.CONDITION)), (first,),
             source=pcr_source)
     second_program = g.input('second_copy_program', 'Second source initiation cycle with slow ramp',
                              K.CONDITION, source=pcr_source)
@@ -342,7 +350,8 @@ def protocol_graph():
                 second.state, reason='The stock follows both reported initiation cycles. Figure 1 '
                                      'supports local tail contacts, but native occupancy and complete '
                                      'product assembly remain unresolved.'), source=pcr_source)
-    g.declare_reviewed_scope(('first_copy_program','first_pcr_copy','second_copy_program',
+    g.declare_reviewed_scope(('pcr_initial_denaturation_reagent','pcr_initial_denaturation',
+                              'first_copy_program','first_pcr_copy','second_copy_program',
                               'second_pcr_copy'), pcr_source)
     g.annotate(DetailView(dna.id, 'INFERRED — local P5G10 contact on the recovered template',
                           'Figure 1 places the guanines within the variable polyC tail. The full '
@@ -393,7 +402,7 @@ def protocol_graph():
                    '140 bases in mate 1 and 138 in mate 2. The published G/T filtering tracts '
                    'were uncommon at the start of those sampled archive records. The trimming '
                    'stage, physical primers and native assembly remain open. No index acquisition is assigned for the selected run.'))
-    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr_thermal_program','pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_triton_reagent','sds_triton','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr_thermal_program','pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dna_allocate','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_assay_binding','library_qa_instrument','library_measure','library_qa','library_stock','library_provider_transfer','library_loading'),g.authority)
     g.declare_reviewed_scope((
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',

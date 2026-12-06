@@ -167,7 +167,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         "human_small_rna_source_completion",
         "Human small-RNA upstream preparation and historical library assembly",
-        "The selected library component starts from recovered human RNA. Historical kit revision, "
+        "The selected library component starts from recovered human RNA. The HeLa treated small-RNA sample metadata identifies a study replicate. Historical kit revision, "
         "sample index members and exact run geometry remain open."))
     return g
 

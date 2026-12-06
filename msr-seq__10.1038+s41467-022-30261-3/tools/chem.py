@@ -180,8 +180,11 @@ def protocol_graph():
     b.op('neutralize','SourceNaOAc4.8to180mM',S.QUENCHING,(b.cond('sodium_acetate','Actualneutralizationconditions'),));b.clean('deacyl_clean','Selectsourceethanolprecipitation/water, spincolumnalternativeoutsidetrace')
     cho=source_oligo(b,'cho','cho')
     b.op('first_ligate','Source50ulRnl1/CHO1uM/16C12+h RNA3primebarcoding',S.LIGATION,((cho,R.STRUCTURAL),b.cat('first_rnl1','Actual1UulT4RNAligaseI'),b.stock('first_atp','Actual50uMATP'),b.cond('first_lig_conditions','Sourcebuffer/15percentPEG/1mMcobalt/5percentDMSO')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('cho'),statement='CHO 5′ phosphate on rA. Internal biotin-dT and terminal rU/3′ phosphate remain on the ligated strand.'),product='Ligation preparation with selected RNA–CHO adduct, free CHO and other products',state=selected_capture_scene(phosphorylated=True))
-    b.op('dilute','Actualequalvolumewater beforecapture',S.GENERIC,(b.cond('dilute_water','Source50ulwater for50ulreaction'),))
-    bound=g.product('capture_bound','ActualCHO/RNAassociatedC1beads, residualfreeCHOmayalsobecaptured',K.MOLECULAR);free=g.product('capture_supernatant','Actualremovedcapture supernatant',K.WASTE)
+    b.op('dilute', 'Dilute the RNA–CHO ligation preparation before capture', S.GENERIC,
+         (b.cond('dilute_water','Source equal volume of water'),), state=b.x.state)
+    bound = g.product('capture_bound', 'Retained C1 bead fraction with the represented RNA–CHO adduct',
+                      K.MOLECULAR, state=b.x.state)
+    free = g.product('capture_supernatant', 'Removed liquid with unassigned carryover', K.WASTE)
     g.react('capture','SourceC1RT15min/1.2capacityratio;12ulper50pmolexample',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','ActualsourceC1beadallocation',K.SELECTION,R.SELECTION)),(bound,free));g.discard(free,'Actualsourceunboundfractionremoved; no complete RNAcaptureclaim.');b.x=bound;b.clean('capture_wash','Sourcehighsalt1MNaCl/20mMTris7.4 thenlowsalt100mMNaCl/20mMTris7.4')
     b.aliquot('pool_aliquot','Selectedsourcebarcodedbeadcontribution, amountunassigned')
     others=g.input('other_barcoded_bead_aliquots','Otherindividuallybarcoded/captured/washedsourcebeadcontributions; actualsamplecount/CHOorders/amountsunassigned',K.MOLECULAR)

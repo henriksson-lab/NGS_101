@@ -250,7 +250,7 @@ def graph_for_mode(mode='single_cell_mnase'):
                 adjusted.state, reason='The study kit revision, primer members and full cDNA ends '
                                        'remain open. The guide supports the depicted stock roles.'),
             source=pcr_source)
-    qc_source = 'Published Ribo-ITP Methods, library preparation paragraph'
+    qc_source = 'Published Ribo-ITP Methods, Library preparation, PMC10307641 JATS line 248'
     aliquot = g.product('qc_library_sample', 'Library aliquot for Bioanalyzer dilution',
                         K.MOLECULAR, state=x.state)
     xkeep = g.product('production_library', 'Retained production library', K.LIBRARY, state=x.state)
@@ -280,7 +280,8 @@ def graph_for_mode(mode='single_cell_mnase'):
                               state=peer_state, source=qc_source)
     x = g.product('pooled_library', 'Pool of the retained production library and selected peers',
                   K.LIBRARY, state=(*xkeep.state.rows(), *other_libraries.state.rows()))
-    g.react('pool', 'Use target peak concentration estimates to pool production libraries', S.POOL,
+    g.react('pool', 'Pool production libraries using the measured peaks for approximately equimolar representation',
+            S.POOL,
             ((xkeep, R.TEMPLATE), (other_libraries, R.TEMPLATE), (estimate, R.CONDITION)),
             (x,), source=qc_source)
     g.declare_reviewed_scope((

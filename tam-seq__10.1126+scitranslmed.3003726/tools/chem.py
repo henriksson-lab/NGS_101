@@ -49,7 +49,7 @@ def pcr(g,key,x,label,pair_labels,*,state=None,primers=None,primer_states=(None,
  return product
 
 def library(g,x,label,limitation):
- y=g.product('library',label,K.LIBRARY);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(acquired_roles=("Read 1", "Index 1 (i7)"),
+ y=g.product('library',label,K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(acquired_roles=("Read 1", "Index 1 (i7)"),
                                           read_lengths={"Read 1": 100, "Index 1 (i7)": 10},
                                           limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
 
@@ -81,7 +81,8 @@ def barcode_primer(orientation='forward',indexed=False):
 def tagged_amplicon():
  return Construct([
      Segment('CS1 tag',CS1),
-     Segment('variable genomic target','[variable genomic target]',placeholder=True),
+     Segment('variable genomic target','XXXXXXXX',placeholder=True,
+             note='Paired schematic interval; length and target bases vary.'),
      Segment('opposite CS2 tag',revcomp(CS2)),
  ],name='Selected CS1/CS2-tagged duplex')
 
@@ -139,8 +140,12 @@ def protocol_graph():
   ys[-1]=qc(g,'bioanalyzer_'+name,ys[-1],'Source prepool Agilent2100 Bioanalyzer assay aliquot; expectedinsert~180bp')
  orientation_states = Scene()
  for orientation, product in zip(('forward', 'reverse'), ys):
-  orientation_states.strand(orientation, product.state.segments,
-                            label=f'Independent {orientation} barcode-PCR product')
+  segments = product.state.segments
+  anchor = segments[0].name
+  label = f'Conditional {orientation} FLD0001 library duplex'
+  orientation_states.strand(orientation, segments, label=label)
+  orientation_states.anneal(orientation+' complement', complement_segments(segments),
+                            to=orientation, pair=(anchor+"'", anchor), label=label)
  pooled=g.product('orientation_pool','Both source read orientations physically pooled',
                   K.MOLECULAR,state=orientation_states)
  g.react('pool_orientations','Pool both independently barcoded products',S.POOL,
@@ -208,5 +213,8 @@ def selftest():
  src=Source(sources_root()/'tam-seq__10.1126+scitranslmed.3003726'/'source_pdf_1ef17b49d5c4fba54e01.pdf.txt','ExactPTABoriginal2012paper+SI;TableS1/S2originalp26rendered')
  if have(c,src,label='PublishedSI'):
   t=src.path.read_text();c('WholeliteralCSandPEbodiesverified',all(v in t for v in (CS1,CS2,PE1,PE2,INDEX)),True);c('PublishedSIidentityverified','10.1126/scitranslmed.3003726' in t and 'Published 30 May 2012' in t,True)
+ c('Both library orientations remain paired after cleanup and QC',
+   tuple(g.materials['library'].state.strands),
+   ('forward', 'forward complement', 'reverse', 'reverse complement'))
  c.report()
 if __name__=='__main__':selftest()

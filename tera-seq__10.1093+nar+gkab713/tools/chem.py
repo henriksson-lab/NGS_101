@@ -292,9 +292,16 @@ def deplete_abundant_rnas(g, rna):
     g.react('depletion_hybridize', 'Anneal biotinylated DNA probes to target RNAs',
             S.HYBRIDIZATION, ((rna, R.TEMPLATE), (probes, R.STRUCTURAL)), (hybridized,),
             source=source)
-    depleted = affinity(g, 'deplete', hybridized, 'Remove probe-associated material with '
-                    'streptavidin magnetic beads', retained='Retained unbound RNA, including '
-                    'polyadenylated and nonpolyadenylated molecules; carryover may remain')
+    beads = g.input('deplete_beads', 'Streptavidin magnetic beads', K.SELECTION, source=source)
+    depleted = g.product('deplete_kept', 'Retained liquid RNA fraction after subtraction',
+                         K.MOLECULAR, state=rna.state)
+    removed = g.product('deplete_removed', 'Separated bead fraction with captured hybrids',
+                        K.WASTE, state=local_duplex)
+    g.react('deplete', 'Separate the bead-associated hybrids and retain the RNA eluate',
+            S.AFFINITY_CAPTURE, ((hybridized,R.TEMPLATE),(beads,R.SELECTION)),
+            (depleted,removed), source=source)
+    g.discard(removed, 'The captured hybrid class belongs to the removed bead fraction. '
+                       'Incomplete subtraction and carryover remain possible.')
     g.declare_reviewed_scope(('depletion_probes','depletion_hybridize','deplete_beads','deplete'),
                              source)
     return depleted

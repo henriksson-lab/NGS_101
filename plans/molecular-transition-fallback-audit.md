@@ -5182,3 +5182,12 @@ Prioritize linked operations on the same material where the originals
 establish order and retained products. Where chemistry remains opaque,
 keep the boundary at the smallest source-supported interval and verify the
 downstream handoff from the actual retained state.
+
+### Checkpoint 9080 resolve blockers behind sequence-bearing disabled previews
+
+Start with disabled previews that already show sequence in a reaction and
+have no source block reported by the presentation inventory. Rebuild the
+individual page and inspect its graph and original-source obligations.
+Prioritize cases where an available original can resolve the blocking
+handoff or sequencing endpoint. A visible sequence is one requirement.
+Evaluate the remaining publication checks before restoring a listing.

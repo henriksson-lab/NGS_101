@@ -111,8 +111,10 @@ def protocol_graph():
     depletion_source = 'Published DRAP3R library preparation, PMC12775064 PDF lines 781–786'
     depletion_stock = b.stock('ribominus_stock', 'Invitrogen RiboMinus Transcriptome Isolation Kit',
                               K.SELECTION, R.SELECTION, source=depletion_source)
+    depleted_rna = Scene()
+    depleted_rna.strand('RNA', [Segment('retained native RNA', '[RNA]', placeholder=True)])
     depleted = g.product('ribominus_product', 'Retained poly(A)- and rRNA-depleted RNA fraction',
-                         K.MOLECULAR, source=depletion_source)
+                         K.MOLECULAR, state=depleted_rna, source=depletion_source)
     excluded = g.product('ribominus_excluded', 'Material excluded by the rRNA depletion',
                          K.WASTE, source=depletion_source)
     g.react('ribominus', 'Retain the RNA fraction after RiboMinus depletion', S.SELECTION,
@@ -122,8 +124,10 @@ def protocol_graph():
     b.x = depleted
     b.clean('depleted_precip','SourceethanolprecipitateafterrRNAdepletion')
     assay_source = 'Published DRAP3R library preparation, PMC12775064 JATS line 204'
-    assay_input = g.product('qubit_selected', 'Post-depletion RNA aliquot for Qubit', K.QC)
-    library_stock = g.product('qubit_remainder', 'Remaining poly(A)- and rRNA-depleted RNA stock', K.MOLECULAR)
+    assay_input = g.product('qubit_selected', 'Post-depletion RNA aliquot for Qubit',
+                            K.QC, state=b.x.state)
+    library_stock = g.product('qubit_remainder', 'Remaining poly(A)- and rRNA-depleted RNA stock',
+                              K.MOLECULAR, state=b.x.state)
     g.react('qubit', 'Allocate RNA for concentration measurement', S.SPLIT,
             ((b.x,R.TEMPLATE),), (assay_input,library_stock), source=assay_source)
     fluorometer = g.input('qubit_instrument', 'Qubit fluorometer; assay kit unassigned',

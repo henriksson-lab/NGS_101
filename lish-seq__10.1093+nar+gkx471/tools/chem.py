@@ -182,7 +182,7 @@ def protocol_graph():
                    'index cycle mask, primer landing and pre-amplification geometry remain open. '
                    'Reporter mismatch filtering is computational.'))
 
-    g.add_source_item(SourceItem('discrepancy','PublishedTableS1hRPS19_2 righttail equals printedTableS3OF; opposed preamp orientation unresolved. No silently corrected source primer.',AUTHORITY));return g
+    g.add_source_item(SourceItem('discrepancy','Table S1 hRPS19_2 right-probe tail equals the Table S3 OF sequence. Figure S4 depicts opposite-facing amplification. Distinct recovered reporter and unknown preamplification product states remain necessary.',AUTHORITY));return g
 
 
 

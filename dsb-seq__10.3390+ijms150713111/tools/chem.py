@@ -56,7 +56,15 @@ def protocol_graph():
     b.op('control_tail','Source negative-label tailing: substituteTTP forbiotin16dUTP',S.TAILING,(b.stock('control_tdt','SourcecontrolTdT24000U',K.CATALYST,R.CATALYST),b.stock('control_dctp','Sourcecontrol0.5mMdCTP',K.MOLECULAR,R.STRUCTURAL),b.stock('control_ttp','SourceTTP substitutesbiotin16dUTP, exactsourceorderingretained',K.MOLECULAR,R.STRUCTURAL),b.cond('control_conditions','Source same3mlTdTbuffer37C30min exceptlabelsubstitution')),
        product='Unlabelled tailing mixture; complete end distribution remains unassigned')
     b.op('control_workup','Source negative-label selection/recovery control; exact downstream processing/quantification allocation unassembled',S.MAGIC,(b.stock('control_preparation','Actual source parallelworkup/selectionpreparation; internalstocks/fractionsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='SourceResults2.2/Fig2 define a negative control of labeling andselection, but complete processing/terminalS1 allocation ofcontrol material unassembled.')
-    g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceFig2 recovered-controlDNAquantification; not silently a productionsequencinglibrary.'));b.x=production
+    control_source = 'Published DSB-seq Figure 3 and Methods §3.4'
+    measured = g.product('control_measured', 'Assayed negative-label recovery control', K.QC)
+    g.react('control_measure', 'Quantify DNA recovered from the negative-label control',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (measured,), changes_molecule=False,
+            source=control_source,
+            reason='Figure 3 reports recovered DNA normalized to cell count. The assay stock is unassigned.')
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical control.'))
+    g.declare_reviewed_scope(('control_measure',), control_source)
+    b.x=production
     b.op('tdt','Source500ugDNA/3mlRochebuffer/24000UTdT37C30min',S.TAILING,(b.stock('tdt_enzyme','SourceTdT24000U',K.CATALYST,R.CATALYST),b.stock('dctp','Source0.5mMdCTP tailing substrate',K.MOLECULAR,R.STRUCTURAL),b.stock('biotin_dutp','Source0.02mMBiotin16dUTP covalenttail label',K.MOLECULAR,R.STRUCTURAL),b.cond('tdt_conditions','Source3mlRocheTdTbuffer37C30min')),
        product='Source biotin-nucleotide-containing3tails plus unreactedDNA/freeNTPs; no quantitative DSB specificity/yield claim')
     b.op('tdt_stop','SourceEDTA20mM stop',S.QUENCHING,(b.cond('edta','Source20mMfinalEDTA'),))
@@ -144,7 +152,7 @@ def selftest():
     c('LibraryrepairfollowsS1',g.steps['end_repair'].inputs[0].material,'s1_clean_kept')
     c('PCRusesactualselectedband',g.steps['pcr'].inputs[0].material,'pre_pcr_gel_kept')
     c('ControlisactualindependentDNA',g.steps['control_tail'].inputs[0].material,'control_dna')
-    c('Controlisnotproductionreads',g.terminals['control_workup_product'].disposition,Disposition.QC)
+    c('Controlisnotproductionreads',g.terminals['control_measured'].disposition,Disposition.QC)
     c('Sourceunitnotnormalized',LITERAL_TE_ML,200)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'ijms150713111_PMC4139894.xml.txt'
     if have(c,Source(p,'https://doi.org/10.3390/ijms150713111')):

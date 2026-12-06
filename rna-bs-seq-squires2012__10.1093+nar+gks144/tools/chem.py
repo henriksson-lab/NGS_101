@@ -213,8 +213,9 @@ def protocol_graph():
         "open", "Study-specific adapter and bead workflow",
         "Squires et al. 2012, p. 5025, enters kit adapter hybridization with already "
         "fragmented bisulfite-converted RNA after decapping, kinase treatment and workup. "
-        "Rev. F supports the reference continuation. The actual adapter mix and "
-        "historical kit revision remain unassigned."))
+        "PN 4409491 Rev. F, printed pp. 19–20 and Appendix A, provides the conditional PCR "
+        "continuation and sends the user to PN 4407421 for bead preparation. The actual "
+        "adapter mix, study-era revision and occupied primer sites remain unassigned."))
     return graph
 
 

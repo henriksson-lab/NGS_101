@@ -145,13 +145,18 @@ def protocol_graph():
     residual=g.product('final_pellet','residual bead-associated material after R elution',K.MOLECULAR,state=downstream_state('possible residual DNA/blocker/adduct material; final disposal not source-resolved'))
     g.react('r_release','Formamide release from residual pellet after L',S.STRAND_SEPARATION,((washed,R.TEMPLATE),(formamide,R.CONDITION)),(right,residual))
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Do not assume complete elution or disposal of residual material.'))
-    right=cleanup(g,'r_elution_cleanup','R-source Zymo column purification',right,right.state)
+    right=cleanup(g,'r_elution_cleanup','Recover the formamide eluate on a Zymo-Spin IC column',right,right.state)
     primer=g.input('rhp5','source5amine/rG/3C3 blocked rhP5',K.OLIGO,state=rhp5_scene(),chemical_state=rhp5_chemistry())
     enzyme=g.input('r_extension_enzymes','ThermostableRNaseH2 and Q5; main temperature program',K.CATALYST)
     extension_nt=g.input('r_extension_dntps','Source Rextension1ul dNTPs,300uMfinal; per-base/total conventionunassigned',K.MOLECULAR)
     extension=g.product('r_extended','rhP5/RNaseH2/Q5 products and cleaved primer remnants',K.MOLECULAR,state=mixture(('extension products',(role('source R-primer extension DNA; activated primer-end identity unassembled'),)),('reaction remnants',(role('RNaseH2-cleaved blocked-primer remnants and residual templates; retained until column workup'),))))
     g.react('r_activation_extension','rhP5 RNase H2 activation and Q5 primer extension',S.MAGIC,((right,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),(extension_nt,R.STRUCTURAL)),(extension,),reason='Main Methods specify a combined RNase H2 and Q5 reaction. The local activation products are conditional on a compatible bound duplex, and actual R-extension end geometry remains unresolved.')
-    right=cleanup(g,'r_extension_cleanup','R-source Zymo column after primer extension',extension,downstream_state('recovered R-extension DNA; remnant carryover unquantified'))
+    right=cleanup(g,'r_extension_cleanup','Recover R-extension DNA on a Zymo-Spin IC column after extension',
+                  extension,downstream_state('recovered R-extension DNA; remnant carryover unquantified'))
+    g.declare_reviewed_scope((
+        'r_elution_cleanup_condition', 'r_elution_cleanup_step',
+        'r_extension_cleanup_condition', 'r_extension_cleanup_step',
+    ), 'Published R-library Methods, PMC13443447 PDF lines 316–340.')
     right=source_ligation(g,'r_p7','R-P7 Instant Sticky-End ligase25Covernight',right,p7_scene())
     right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
     right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',

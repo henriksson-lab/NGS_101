@@ -62,6 +62,18 @@
       ],
       "verification": "all 11 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "scope": "Native plasma DNA library pooling and downstream transfer",
+      "locations": "Defining published exhibit, Supplementary Methods p. 3 Quantification and clean up of DNA library, Table S2 and Fig. S1",
+      "findings": "The selected Table S2 arrangement yields two conditional library orientations. The graph preserves them as separate duplex classes through pooling, bead cleanup, analytical allocation and submission.",
+      "deferred": [
+        "Actual PE1/PE2 placement and cycle discrepancy, target-specific primer geometry, and historical GAIIx run instructions."
+      ],
+      "round": "checkpoint-9080",
+      "reviewer": "checkpoint-9080-root",
+      "date": "2026-12-06",
+      "documents": 1
     }
   ],
   "linked_information": {

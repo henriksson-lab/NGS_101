@@ -279,7 +279,7 @@ def protocol_graph():
                    'also specify NextSeq 500 paired reads, averaging 149 and 150 deposited bases '
                    'per spot respectively. Exact loaded Tn5 strands, primer placement, '
                    'loading allocation and index cycles remain open.'))
-    g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','Bothretained; intendedconcentrationunassignedwithoutnormalization/publicationerrorclaim.'))
+    g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','The Methods place both EDTA concentrations in one formulation. The reaction and recovered supernatant are identified independently of which concentration was intended.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     g.cover_source_item(SourceCoverage('universal_wrap', 'modelled', 'universal_i5'))
     return g

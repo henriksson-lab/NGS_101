@@ -92,6 +92,8 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     conditions=g.input('tagment_conditions','Source37C3minwithoutshaking attenuated' if attenuated else 'Source37C30min low-input; genomic1ng/1.5ulcontrolnotinherited',K.CONDITION)
     y=g.product('tagged','Tn5-fragmentedDNA plusunreactednativecircles/linearDNA/adaptors/sourcecompanions;9bpduplicationnotcompleteuntilcopying',K.MOLECULAR)
     g.react('tagment','Actualsource0.5ulXT loadedstock tagmentation',S.TAGMENTATION,((x,R.TEMPLATE),(adapters,R.STRUCTURAL),(enzyme,R.CATALYST),(other,R.STRUCTURAL),(conditions,R.CONDITION)),(y,))
+    g.declare_reviewed_scope(('nextera', 'tagment_parts', 'tagment_conditions', 'tagment'),
+                             'Published low-input Nextera preparation and Figure 1B, PMC5633380')
     supplies=g.input('pcr_supplies','AggregateactualsourceXT-PCRpreparation supplies; originalkit/polymer/primer/dosesunreviewed, stockcount/packagingunassigned',K.MOLECULAR)
     pol=g.product('pcr_polymerase','ActualsourcePCRpolymerasefunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualsourcePCRnucleotides; dose/identityconventionunassembled',K.MOLECULAR);f=g.product('pcr_f','ActualsourceforwardPCRprimerclass, wholebodyunreviewed',K.OLIGO);r=g.product('pcr_r','ActualsourcereversePCRprimerclass, wholebodyunreviewed',K.OLIGO);buf=g.product('pcr_conditions','ActualsourcePCRconditions, originalrunprogramunreviewed',K.CONDITION)
     g.react('pcr_parts','ActualonePCRpreparationfunctionalcomponents, notnewextra stocks',S.GENERIC,((supplies,R.TEMPLATE),),(pol,nt,f,r,buf),changes_molecule=False)

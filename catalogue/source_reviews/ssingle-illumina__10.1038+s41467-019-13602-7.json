@@ -116,6 +116,18 @@
       ],
       "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
       "verification": "12 protocol checks, private page build, visible sequence assertion, pairing lint and source-review validation."
+    },
+    {
+      "scope": "Native K562 nuclei preparation and first library copying cycle",
+      "locations": "Defining published PMC6925131, Optional SDS permeabilization and Library construction, JATS lines 207 and 223",
+      "findings": "Separate the Triton treatment from preceding SDS permeabilization and carry the treated nuclei to MNase-buffer washing. Represent initial PCR denaturation before the two initiation cycles on the same reaction stock.",
+      "deferred": [
+        "Mixed-sugar template register, complete native PCR endpoints, observed archive trimming and run configuration."
+      ],
+      "round": "checkpoint-9080",
+      "reviewer": "checkpoint-9080-root",
+      "date": "2026-12-06",
+      "documents": 1
     }
   ],
   "unlinked_page_adjudication": {

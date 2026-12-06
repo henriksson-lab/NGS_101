@@ -25,6 +25,23 @@ class B:
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
+    def qubit(self, key, label, production_label, reagent):
+        source = 'Published CC-seq DNA library preparation and PCR Methods, PMC6813358'
+        production = self.g.product(key + '_production', production_label, K.MOLECULAR,
+                                    state=self.x.state)
+        qc = self.g.product(key + '_qc', '2 µL Qubit analytical aliquot', K.QC, state=self.x.state)
+        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (production, qc),
+                     changes_molecule=False, source=source)
+        self.x = production
+        instrument = self.g.input(key + '_instrument', reagent,
+                                  K.CONDITION, source=source)
+        measured = self.g.product(key + '_measured', 'Assayed Qubit aliquot', K.QC)
+        self.g.react(key + '_measure', 'Measure DNA concentration in the analytical aliquot',
+                     S.GENERIC, ((qc, R.TEMPLATE), (instrument, R.CONDITION)),
+                     (measured,), changes_molecule=False, source=source)
+        self.g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside production.'))
+        self.g.declare_reviewed_scope((key, instrument.id, key + '_measure'), source)
+
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
     def capture(self,key,label,inputs):
@@ -98,6 +115,11 @@ def render_page():
              'Table 5 adapters. The opposite partner-strand terminus and its P5 ligation '
              'geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>DNA concentration measurements</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'qubit1_measured', stop_steps={'qubit1'})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'qubit2_measured', stop_steps={'qubit2'})),
         '<h2>Library molarity assessment</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'bioanalyzer_measured', stop_steps={'bioanalyzer'})),
@@ -135,7 +157,8 @@ def protocol_graph():
     b.op('proteinase','Source1mg/mlPK30min60C',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),))
     b.op('carrier','Source.2mg/mlglycogen/200mMNaOAc/1.41mlethanol−80Covernight',S.GENERIC,(b.stock('glycogen','Sourcephysicalglycogencarrier',K.MOLECULAR,R.STRUCTURAL),b.cond('precip_conditions','Sourceethanol/acetate/temperature')))
     b.clean('precipitate','Source20,000g1h4C/1.5ml70percentethanol/airdry10min/resuspend52ulTris')
-    b.split('qubit1','Source52ul=50ulproduction+2ulQubit',[('production','Source50ulproduction',None),('qc','Source2ulQubit',Disposition.QC)])
+    b.qubit('qubit1', 'Withdraw 2 µL from the 52 µL recovered stock', '50 µL end-prep input',
+            'Qubit with High Sensitivity reagents')
     # A single opaque source kitpreparation contributes molecular and catalytic components; no extra fresh doses inferred.
     st=g.input('kit_stock','HistoricalUltraII endprep/ligation preparation; actualcomposition/aliquotsunassembled',K.MOLECULAR);cat=g.product('kit_endprep_enzyme','Endprep catalyst component of source preparedreaction',K.CATALYST);nt=g.product('kit_nucleotides','Source endprep nucleotide component includingdATP; actualamountsunassembled',K.MOLECULAR);lg=g.product('kit_ligase','Ligase component allocated fromsource preparation',K.CATALYST);g.react('kit_components','Represent components ofsource preparation, not separateinventedstock additions',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,lg),changes_molecule=False)
     sheared_end = Scene()
@@ -159,7 +182,8 @@ def protocol_graph():
     b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,end(5),statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT end. Its proposed contact is conditional; native Top2-side end geometry and the sealed junction remain open.'),
          state=sealed_p7_reference(sheared_end, after_p5=True))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
-    b.split('qubit2','Source17ul=15ulPCR+2ulQubit',[('production','Source15ulPCRtemplate',None),('qc','Source2ulQubit',Disposition.QC)])
+    b.qubit('qubit2', 'Withdraw 2 µL from the 17 µL P5-ligated stock', '15 µL PCR input',
+            'Qubit; assay kit unassigned')
     pcr_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, p. 7; historical study formulation unresolved'
     master_mix = g.input('pcr_master_mix', 'Ultra II PCR master mix; exact historical stock open',
                          K.MOLECULAR, source=pcr_source)
@@ -205,7 +229,7 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     import re
-    c=Check();g=protocol_graph();c('P7 before unmask',g.steps['tdp2'].inputs[0].material,'p7_clean_kept');c('No secondendprep',g.steps['ligate_p5'].inputs[0].material,'tdp2_clean_kept');c('Qubitactualaliquot',g.terminals['qubit1_qc'].disposition,Disposition.QC);c('Qubitnotwholeproduction',g.steps['endprep'].inputs[0].material,'qubit1_production');c('SecondQubitnotPCR',g.steps['pcr'].inputs[0].material,'qubit2_production');c('Silicaunretainedopen',g.terminals['silica_unbound'].disposition,Disposition.UNRESOLVED);c('Actualcolumnpool',g.steps['elution_pool'].kind,S.POOL);c('OthercolumneluatesderivefromsameinitialDNA',g.steps['peer_silica'].inputs[0].material,'column_aliquot_others')
+    c=Check();g=protocol_graph();c('P7 before unmask',g.steps['tdp2'].inputs[0].material,'p7_clean_kept');c('No secondendprep',g.steps['ligate_p5'].inputs[0].material,'tdp2_clean_kept');c('Qubitactualaliquot',g.terminals['qubit1_measured'].disposition,Disposition.QC);c('Qubitnotwholeproduction',g.steps['endprep'].inputs[0].material,'qubit1_production');c('SecondQubitnotPCR',g.steps['pcr'].inputs[0].material,'qubit2_production');c('Silicaunretainedopen',g.terminals['silica_unbound'].disposition,Disposition.UNRESOLVED);c('Actualcolumnpool',g.steps['elution_pool'].kind,S.POOL);c('OthercolumneluatesderivefromsameinitialDNA',g.steps['peer_silica'].inputs[0].material,'column_aliquot_others')
     c('P5wholeupper',P5TOP,'ACACTCTTTCCCTACACGACGCTCTTCCGATCT');c('P5wholelowerinclinvT',P5BOTTOM,'GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTT');c('P7wholeupperinclinvT',P7TOP,'GATCGGAAGAGCACACGTCTGAACTCCAGTCACT');c('P7wholelower',P7BOTTOM,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
     c('Invertedbaseinventoryretained',sum(len(z.top)for z in adapter(7).strands['top'].segs),len(P7TOP));c('Privatepartial',bool(g.publication_problems()),True)
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-019-12802-5_supp_41467_2019_12802_MOESM1_ESM.pdf.txt'

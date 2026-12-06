@@ -497,7 +497,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('unreviewed_original', 'Exact historical kit applicability remains open',
                                  'The study names the historical kit families. The period guides support '
                                  'their reference products and workup. Exact study stock revisions and '
-                                 'complete template and run-primer assignments remain unresolved.'))
+                                 'complete template and run-primer assignments remain unresolved. The PfuTurbo Cx manual applies to analytical cycle selection and does not resolve the production kit stock.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel','loading','loading_selected')
