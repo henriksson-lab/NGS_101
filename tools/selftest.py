@@ -313,6 +313,10 @@ branch_graph.react("prep_b", "Prepare second aliquot", StepKind.FRAGMENTATION,
                    ((branch_sample, InputRole.TEMPLATE), (branch_condition, InputRole.CONDITION)), (branch_b,))
 branch_library = branch_graph.product("library", "pooled library", MaterialKind.LIBRARY,
                                       state=branch_a.state)
+check.raises("pool rejects two references to one template material",
+             lambda: branch_graph.react("repeat_template", "Pool one template twice", StepKind.POOL,
+                                        ((branch_a, InputRole.TEMPLATE), (branch_a, InputRole.TEMPLATE)),
+                                        (branch_library,)))
 branch_graph.react("pool", "Pool preparations", StepKind.POOL,
                    ((branch_a, InputRole.TEMPLATE), (branch_b, InputRole.TEMPLATE)), (branch_library,))
 branch_graph.sequence(branch_library, SequencingPlan(limitation="Test endpoint; primer sites unresolved"))

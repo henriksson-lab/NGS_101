@@ -91,3 +91,12 @@ The actual transcript sequence and fraction recovered remain open.
 The released cDNA enters PCR as a single strand. The graph now shows
 rampage_F creating the template for rampage_R within the same PCR.
 Both contacts are then checked on the representative paired library.
+
+The published Methods distinguish the final Bioanalyzer size check from
+qPCR quantification. The schematic allocates separate analytical
+aliquots and applies the qPCR concentration result to the retained
+production library. The 10 nM adjustment is a reference target from
+the detailed protocol. The defining study does not report its exact
+production dilution or qPCR oligo orders.
+[Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3530677/)
+· [Detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372803/)

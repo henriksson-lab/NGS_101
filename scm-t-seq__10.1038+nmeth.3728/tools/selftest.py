@@ -13,4 +13,8 @@ if have(c,s):
  c('inherited modified TSO matches cited2015 original',p.TSO_WRITTEN in text,True)
  c('inherited capture primer matches originalT30VN shorthand',p.SMART_HANDLE+p.CAPTURE_LINKER+'T30VN' in text,True)
  c('inherited ISPCR matches original written primer',"5'-"+p.ISPCR+"-3'" in text,True)
-c.report()
+graph = p.protocol_graph()
+c("Lane pooling consumes the recovered selected library once plus independent libraries",
+  tuple(port.material for port in graph.steps["pool_scbs_libraries"].inputs),
+  ("dna_final_library", "peer_scbs_libraries"))
+c.report(exit_on_fail=True)

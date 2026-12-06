@@ -360,20 +360,25 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("pool_libraries", "Pool independently indexed libraries for sequencing",
                 StepKind.POOL, ((library, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False, source=acquisition_source)
-    phix = graph.input("phix_control", "PhiX sequencing control library",
+    phix = graph.input("phix_control", "Independent PhiX control library at the reported 15% spike-in",
                        MaterialKind.MOLECULAR, source=acquisition_source)
     instrument = graph.input("nextseq_2000", "Illumina NextSeq 2000",
                              MaterialKind.CONDITION, source=acquisition_source)
-    mix = graph.product("loaded_pool", "Pooled PIP-seq libraries with independent PhiX control",
+    mix = graph.product("pool_with_phix", "Pooled PIP-seq libraries with independent PhiX control",
                         MaterialKind.LIBRARY, state=pool.state)
-    graph.react("load_library_pool", "Present the library pool with PhiX for acquisition",
-                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN),
-                                   (instrument, InputRole.CONDITION)),
+    graph.react("add_phix", "Mix the selected library pool with the reported PhiX control",
+                StepKind.POOL, ((pool, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
                 (mix,), changes_molecule=False, source=acquisition_source)
+    loaded = graph.product("loaded_pool", "Library mixture submitted to NextSeq 2000",
+                           MaterialKind.LIBRARY, state=mix.state)
+    graph.react("load_library_pool", "Submit the mixed library pool for acquisition",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((other_libraries.id, "pool_libraries", pool.id, phix.id,
-                                  instrument.id, "load_library_pool", mix.id), acquisition_source)
-    graph.sequence(mix, SequencingPlan(
-        library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
+                                  "add_phix", mix.id, instrument.id, "load_library_pool",
+                                  loaded.id), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
+        library=loaded.state, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"},
         limitation="Exact cell-barcode cycle boundaries remain unavailable while the prototype barcode blocks and splints remain unassigned."))

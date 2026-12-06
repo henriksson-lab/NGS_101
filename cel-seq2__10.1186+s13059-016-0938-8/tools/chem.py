@@ -246,23 +246,22 @@ def protocol_graph() -> ProtocolGraph:
                 (duplex,))
     note("second_strand_enzymes", "second_strand")
 
-    peers = graph.input("peer_wells", "barcoded duplex cDNA from the other cells of one IVT",
-                        MaterialKind.MOLECULAR,
-                        state=C.double_stranded_cdna(protocol, design))
-    pooled = graph.product("pooled", "pooled well-barcoded duplex cDNA",
-                           MaterialKind.MOLECULAR,
-                           state=C.double_stranded_cdna(protocol, design))
-    graph.react("pool", "Pool cells that go to the same IVT", StepKind.POOL,
+    pool_scope = source + "; Additional file 4, second-strand synthesis and cDNA cleanup"
+    peers = graph.input("peer_wells", "Independently barcoded duplex cDNA from other wells assigned to this IVT",
+                        MaterialKind.MOLECULAR, source=pool_scope)
+    pooled = graph.product("pooled", "Pooled well-barcoded duplex cDNA (one represented well)",
+                           MaterialKind.MOLECULAR, state=duplex.state)
+    graph.react("pool", "Pool the separately barcoded wells assigned to one IVT", StepKind.POOL,
                 ((duplex, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
-                (pooled,), changes_molecule=False)
-    note("peer_wells", "pool")
+                (pooled,), changes_molecule=False, source=pool_scope)
+    graph.declare_reviewed_scope(("peer_wells", "pool"), pool_scope)
 
     ampure = graph.input("cdna_ampure",
                          "AMPure XP beads plus 20% PEG8000/2.5 M NaCl bead buffer",
                          MaterialKind.SELECTION)
     clean_duplex = graph.product("clean_duplex", "Pooled duplex cDNA resuspended with the cleanup beads",
                                  MaterialKind.MOLECULAR,
-                                 state=C.double_stranded_cdna(protocol, design))
+                                 state=pooled.state)
     cdna_sup = graph.product("cdna_cleanup_supernatant",
                              "bead supernatant and 80% ethanol washes",
                              MaterialKind.WASTE)

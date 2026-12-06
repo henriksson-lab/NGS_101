@@ -300,23 +300,25 @@ def protocol_graph():
                 ((first_recovered, InputRole.TEMPLATE), (spri3, InputRole.SELECTION)), (library, pcr_waste))
     graph.discard(pcr_waste, "removed with the bead supernatants")
     pool_qc = graph.product("indexed_pool_qc", "Qubit or TapeStation quantification material",
-                            MaterialKind.QC)
+                            MaterialKind.QC, state=library.state)
     retained = graph.product("quantified_indexed_pool", "Indexed pool retained after quantification",
-                             MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+                             MaterialKind.LIBRARY,state=library.state,inferred=True)
     graph.react("quantify_indexed_pool", "Reserve material to quantify the indexed pool",
                 StepKind.SPLIT,((library,InputRole.TEMPLATE),),(pool_qc,retained),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(pool_qc.id,Disposition.QC,"Measured by Qubit or TapeStation."))
-    peers = graph.input("other_indexed_pools", "Other quantified dual-indexed scSPLAT pools",
-                        MaterialKind.LIBRARY)
+    peers = graph.input("other_indexed_pools",
+                        "Independently amplified and quantified dual-indexed scSPLAT pools",
+                        MaterialKind.LIBRARY, source=src)
     combined = graph.product("combined_indexed_pools", "Combined dual-indexed scSPLAT pools",
-                             MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+                             MaterialKind.LIBRARY,state=retained.state,inferred=True)
     graph.react("combine_indexed_pools", "Combine the quantified indexed pools",StepKind.POOL,
                 ((retained,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(combined,),
                 changes_molecule=False)
-    qpcr = graph.product("final_qpcr_sample", "qPCR concentration sample",MaterialKind.QC)
+    qpcr = graph.product("final_qpcr_sample", "qPCR concentration sample",
+                         MaterialKind.QC, state=combined.state)
     sequencing_pool = graph.product("sequencing_pool", "Combined scSPLAT pool retained for sequencing",
-                                    MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+                                    MaterialKind.LIBRARY,state=combined.state,inferred=True)
     graph.react("quantify_sequencing_pool", "Reserve material for final qPCR quantification",
                 StepKind.SPLIT,((combined,InputRole.TEMPLATE),),(qpcr,sequencing_pool),
                 changes_molecule=False)
@@ -342,7 +344,7 @@ def protocol_graph():
                 (lane,), changes_molecule=False, source=lane_source)
     graph.declare_reviewed_scope((companion.id, "pool_k562_batch1_lane", lane.id), lane_source)
     graph.sequence(lane, SequencingPlan(
-        library=FINAL_LIBRARY, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
+        library=lane.state, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
         # The study reports PE150. The primer map includes physical dual-index
         # sites, but the executed lane index acquisition mask remains open.
         read_lengths={"Read 1": 150, "Read 2": 150},

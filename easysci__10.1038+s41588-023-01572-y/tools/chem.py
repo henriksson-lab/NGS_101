@@ -282,17 +282,23 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((quenched, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (filled,))
-    indexed = graph.product("indexed_well", "One PCR-well-indexed library reaction",
+    indexed_plate = graph.product("indexed_plate", "Independent PCR-well-indexed EasySci RNA preparations",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Index and amplify in the same PCR for 12–15 cycles", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (indexed,),
+                 (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (indexed_plate,),
                 geometry=PCRGeometry.exact(
                     filled.state, P5_PRIMER, P7_PRIMER,
                     statement="The source Universal P5 and indexed P7 primers bind the "
                               "representative filled P5/ME-B substrate."))
-    peers = graph.input("other_indexed_wells", "Other indexed wells from the same preparation",
-                        MaterialKind.MOLECULAR)
+    indexed = graph.product("indexed_well", "Representative indexed reaction before plate pooling",
+                            MaterialKind.MOLECULAR, state=indexed_plate.state)
+    peers = graph.product("other_indexed_wells", "Other independently indexed reactions on the plate",
+                          MaterialKind.MOLECULAR)
+    graph.react("collect_library_wells", "Collect independent indexed wells for the reported plate pool",
+                StepKind.SPLIT, ((indexed_plate, InputRole.TEMPLATE),), (indexed, peers),
+                changes_molecule=False, source=source + ", step 63")
+    graph.declare_reviewed_scope(("collect_library_wells",), source + ", steps 61–63")
     pooled = graph.product("pooled_wells", "Combined PCR-well stock", MaterialKind.MOLECULAR,
                            state=indexed.state)
     graph.react("pool_wells", "Pool indexed product from all wells", StepKind.POOL,

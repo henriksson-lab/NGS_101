@@ -83,6 +83,20 @@
   "conclusion": "Main article and supplements are available but full chemistry sections and Smart-seq2 predecessor not yet checked twice.",
   "bounded_checks": [
     {
+      "round": "post-6800",
+      "reviewer": "checkpoint_6800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native scRCAT-seq capture library QC and multiplexing",
+      "locations": "Published PMC7555861 Figure 1a legend line 71 and Library construction Methods line 149",
+      "findings": "Keep both co-resident captured molecular classes on the analytical draw and note the provenance of separate indexed peers. The TES read view is a representative class within the loaded mixture.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual Nextera occupancy and index acquisition remain open."
+      ],
+      "verification": "Scoped suite and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -264,6 +264,20 @@
   "conclusion": "The claimed missing TIME-seq Tn5/primer sequences are resolved by publisher Table 5. Review remains blocked on two PMC manuscript adjunct links (methods and Table 1) whose equivalence to the publisher versions is not yet independently established; no absence is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6800",
+      "reviewer": "checkpoint_6800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native selected DNA after separate pool quality assessment",
+      "locations": "Published PMC11332592 Methods line 201, post-PCR cleanup, TapeStation and sequencing pool",
+      "findings": "Carry indexed material into the QC sample and assessed endpoint and reference the retained sequencing state in the acquisition plan.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other independently prepared pool identities and loading allocation remain open."
+      ],
+      "verification": "3 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
       "date": "2026-10-17",

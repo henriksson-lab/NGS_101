@@ -229,10 +229,24 @@ def protocol_graph():
         g.react('pcr_components_'+branch,'OneactualsourcePCRmixcomponents, noextrafreshstockadditions',S.GENERIC,((mix,R.TEMPLATE),),(cat,nt,buf),changes_molecule=False)
         lib=g.product('amp_'+branch,'Source'+branch+'PCRDNApreparation;originaltemplates/adductDNA/remnantsnotassumedabsent',K.MOLECULAR,state=pop('PCRcopiedDNA plusoriginaltemplates; modification-dependentcopyclasses unquantified'))
         g.react('pcr_'+branch,'SourceNEBNextindexedPCRafterTELPadaptation',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),(lib,),geometry=PCRGeometry.unavailable(current.state,reason='WholeTELP/adapter/primerassemblyunreviewed; no perfectcopyoractualindexvalueinferred.'))
-        qa=g.product('bioanalyzer_'+branch,'Actual Agilent2100Bioanalyzer analyticalallocation; amountunassigned',K.QC);retained=g.product('checked_'+branch,'Source libraryremaining afteranalyticalallocation',K.MOLECULAR)
-        g.react('qa_'+branch,'Source Agilent2100Bioanalyzer libraryQC allocation',S.SPLIT,((lib,R.TEMPLATE),),(qa,retained));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual sourceanalyticalQA, notwholelibrarytransformation.'))
-        loaded=g.product('library_'+branch,'Actual selectedsourcePCR-DNA loadingcontribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder_'+branch,'Untransferred library stock; fateunassigned',K.MOLECULAR)
-        g.react('load_'+branch,'Actual selectedHiSeq2500contribution, noentirestockconsumptionassumption',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
+        finish_source = 'Published fC-CET library preparation Methods, PMC4626315 lines 127–131'
+        qa = g.product('bioanalyzer_'+branch, 'Agilent 2100 Bioanalyzer aliquot',
+                       K.QC, state=lib.state, source=finish_source)
+        retained = g.product('checked_'+branch, 'Library stock outside the analytical allocation',
+                             K.LIBRARY, state=lib.state)
+        g.react('qa_'+branch, 'Separate the Bioanalyzer aliquot from retained library stock',
+                S.SPLIT, ((lib, R.TEMPLATE),), (qa, retained),
+                changes_molecule=False, source=finish_source)
+        g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Analytical material outside sequencing.'))
+        loaded = g.product('library_'+branch, 'Selected library contribution for acquisition',
+                           K.LIBRARY, state=retained.state, source=finish_source)
+        remaining = g.product('loading_remainder_'+branch, 'Untransferred library stock',
+                              K.LIBRARY, state=retained.state)
+        g.react('load_'+branch, 'Allocate the selected sequencing library stock',
+                S.SPLIT, ((retained, R.TEMPLATE),), (loaded, remaining),
+                changes_molecule=False, source=finish_source)
+        g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred source DNA stock.'))
+        g.declare_reviewed_scope(('qa_'+branch, 'load_'+branch, loaded.id), finish_source)
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
             limitation='GSE66144 contains single-end HiSeq 2500 runs for the genome-wide '
                        'mESC libraries, with 151 mean deposited bases per spot. '

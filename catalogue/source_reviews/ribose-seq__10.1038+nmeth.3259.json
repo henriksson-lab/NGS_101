@@ -85,6 +85,20 @@
   "conclusion": "Eligible for source-qualified public preparation page; representation published_instance is scoped to the declared preparation and role-level classes. Whole-library architecture and the explicitly named source/model questions remain unresolved. No complete chemistry claim or accepted absence conclusion.",
   "bounded_checks": [
     {
+      "round": "post-6800",
+      "reviewer": "checkpoint_6800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native indexed DNA from selected stock to equimolar pool",
+      "locations": "Associated published PMC4686381 Library construction and sequencing line 113",
+      "findings": "Track the actual selected aliquot state through equimolar mixing, normalization and loading.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete pool membership, physical volume and exact primer landing remain open."
+      ],
+      "verification": "14 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-28-expansion-pair2",
       "reviewer": "expansion_dna_pair2",
       "date": "2026-10-28",

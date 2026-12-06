@@ -389,33 +389,43 @@ def protocol_graph():
                 (library, rejected), changes_molecule=False, source=size_source)
     graph.discard(rejected, "Second supernatant and washes leave the preparation.")
     graph.declare_reviewed_scope(("size_select_upper", lower.id), size_source)
-    qc_source = "Batut and Gingeras detailed RAMPAGE protocol, final QC, PMC4372803 JATS lines 720–724"
-    qc_aliquot = graph.product("final_qc_aliquot", "Analytical DNA aliquot and its serial dilutions",
+    qc_source = ("Batut et al. 2012, Library preparation and sequencing; "
+                 "Batut and Gingeras detailed protocol, final QC, PMC4372803 JATS lines 720–724")
+    qc_aliquot = graph.product("final_qc_aliquot", "Bioanalyzer aliquot and its serial dilutions",
                               MaterialKind.QC, state=library.state)
+    qpcr_aliquot = graph.product("final_qpcr_aliquot", "Separate aliquot for library qPCR",
+                                MaterialKind.QC, state=library.state)
     retained = graph.product("sequence_stock", "Production RAMPAGE library", MaterialKind.LIBRARY,
                              state=library.state)
-    graph.react("allocate_final_qc", "Allocate a separate final-library QC aliquot",
-                StepKind.SPLIT, ((library,InputRole.TEMPLATE),),(qc_aliquot,retained),
+    graph.react("allocate_final_qc", "Reserve analytical aliquots and retain the production library",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc_aliquot, qpcr_aliquot, retained),
                 changes_molecule=False, source=qc_source)
     chip = graph.input("qc_chip", "Agilent Bioanalyzer High Sensitivity DNA chip",
                       MaterialKind.CONDITION, source=qc_source)
     measured = graph.product("final_qc_measured", "Assayed library size and preliminary concentration",
-                             MaterialKind.QC, state=library.state)
-    estimate = graph.product("preliminary_concentration", "Preliminary concentration estimate",
-                             MaterialKind.CONDITION)
-    graph.react("measure_final_library", "Assess undiluted, tenfold and hundredfold analytical samples",
+                             MaterialKind.QC, state=qc_aliquot.state)
+    graph.react("measure_final_library", "Assess undiluted, tenfold and hundredfold Bioanalyzer aliquots",
                 StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
-                (measured, estimate), changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate QC material."))
+                (measured,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate Bioanalyzer material."))
+    quantification = graph.input("library_qpcr_assay", "Library qPCR assay (oligo orders unassigned)",
+                                 MaterialKind.CONDITION, source=qc_source)
+    assayed = graph.product("final_qpcr_measured", "Consumed library qPCR aliquot", MaterialKind.QC)
+    estimate = graph.product("qpcr_concentration", "Library concentration reported by qPCR",
+                             MaterialKind.CONDITION)
+    graph.react("quantify_library", "Measure library concentration by qPCR",
+                StepKind.GENERIC, ((qpcr_aliquot, InputRole.TEMPLATE), (quantification, InputRole.CONDITION)),
+                (assayed, estimate), changes_molecule=False, source=qc_source,
+                reason="The defining article names qPCR. Assay oligo orders and calibration details are unassigned.")
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Separate analytical qPCR reaction."))
     graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_final_library",
-                                  retained.id, estimate.id), qc_source)
-    stock = graph.product("normalized_library", "RAMPAGE production stock adjusted to 10 nM",
+                                  quantification.id, "quantify_library", retained.id, estimate.id), qc_source)
+    stock = graph.product("normalized_library", "Production library at the reference 10 nM target",
                           MaterialKind.LIBRARY, state=retained.state)
-    graph.react("normalize_library", "Adjust the retained production stock to 10 nM",
+    graph.react("normalize_library", "INFERRED — adjust the retained library to the reference 10 nM target",
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
                 (stock,), changes_molecule=False, source=qc_source,
-                reason="The protocol calls the Bioanalyzer estimate preliminary. "
-                     "The exact production dilution and any additional measurement are unassigned.")
+                reason="The detailed protocol gives the 10 nM target. The study does not report its exact production dilution.")
     acquisition_source = ("Batut et al. 2012, Library preparation and sequencing; "
                           "Batut and Gingeras detailed protocol, PMC4372803 JATS lines 726–734.")
     instrument = graph.input("hiseq", "Illumina HiSeq, defining study 2 × 101 branch",
@@ -427,7 +437,7 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope(("normalize_library", stock.id), qc_source)
     graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), acquisition_source)
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
+    graph.sequence(loaded, SequencingPlan(library=loaded.state,
                                            primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1", "Read 2"),
                                            read_lengths=READ_LENGTHS,

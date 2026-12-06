@@ -104,16 +104,39 @@ def protocol_graph():
     f1=g.input('reading_primer','source reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=FORWARD1)
     r1=g.input('nonreading_primer','source non-reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=REVERSE1)
     pol=g.input('polymerase','Expand Long Template Polymerase mix',MaterialKind.CATALYST)
-    amp=g.product('first_amplicon','One first-PCR mixture, including possible self-ligation and undigested-neighbor products',MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
-    g.react('inverse_pcr','INFERRED — outward viewpoint PCR',StepKind.PCR,((ready,InputRole.TEMPLATE),(f1,InputRole.STRUCTURAL),(r1,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(circle_parts,reason='Figure 2 establishes the outward orientation. Table 3 gives one demultiplexing primer sequence per example; a matched non-reading oligo and both physical circle landings are unassigned.'))
-    other = g.input('other_first_pcrs', 'Other first-PCR reaction products from the same sample',
-                    MaterialKind.MOLECULAR)
+    first_pcr_source = g.authority + ", Section 5.2, Step 1, typical four-reaction preparation"
+    aliquots = [
+        g.product(f'first_pcr_template_{number}', f'200 ng of purified 4C template for first PCR {number}',
+                  MaterialKind.MOLECULAR, state=ready.state, inferred=ready.inferred)
+        for number in range(1, 5)
+    ]
+    unallocated = g.product('first_pcr_template_remainder', 'Source template outside the four selected aliquots',
+                            MaterialKind.MOLECULAR, state=ready.state)
+    g.react('allocate_inverse_pcrs', 'Allocate four independent first-PCR templates', StepKind.SPLIT,
+            ((ready, InputRole.TEMPLATE),), (*aliquots, unallocated), source=first_pcr_source)
+    g.mark_terminal(Terminal(unallocated.id, Disposition.UNRESOLVED, 'Amount and later use are unassigned.'))
+    g.declare_reviewed_scope(('allocate_inverse_pcrs',), first_pcr_source)
+    amplicons = []
+    geometry = PCRGeometry.unavailable(
+        circle_parts, reason='Figure 2 establishes outward orientation. Table 3 gives one '
+        'demultiplexing primer per example; matched non-reading order and occupied landings remain unassigned.')
+    for number, template in enumerate(aliquots, 1):
+        suffix = '' if number == 1 else f'_{number}'
+        product = g.product('first_amplicon' + suffix, f'First-PCR mixture {number}',
+                            MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+        amplicons.append(product)
+        step = 'inverse_pcr' + suffix
+        g.react(step, f'INFERRED — outward viewpoint PCR {number}', StepKind.PCR,
+                ((template, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
+                 (r1, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (product,),
+                geometry=geometry, source=first_pcr_source)
+        g.declare_reviewed_scope((step,), first_pcr_source)
     pooled = g.product('first_pcr_pool', 'Physical pool of first-PCR products',
                        MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
     g.react('pool_first_pcr', 'Pool all completed first-PCR reactions', StepKind.POOL,
-            ((amp, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)), (pooled,),
-            changes_molecule=False)
-    g.declare_reviewed_scope((other.id, 'pool_first_pcr'), g.authority)
+            tuple((product, InputRole.TEMPLATE) for product in amplicons), (pooled,),
+            changes_molecule=False, source=first_pcr_source)
+    g.declare_reviewed_scope(('pool_first_pcr',), first_pcr_source)
     # A branch through the representative target class within the actual pool.
     # The source split allocates material by volume, not by product identity.
     cleanup_aliquot = g.product('first_pcr_cleanup_aliquot', '50 μL first-PCR pool aliquot',
@@ -138,5 +161,5 @@ def protocol_graph():
     cw=g.product('final_wash','column flow-through/washes',MaterialKind.WASTE)
     g.react('purify_library','Purify completed library',StepKind.CLEANUP,((lib,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(out,cw));g.discard(cw,'Source second-PCR purification discards column flow-through/washes.')
     g.sequence(out,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(('fixed_chromatin','primary_restriction','primary_digest','ligase','proximity_ligation','crosslink_reversal','reverse_crosslinks','template_cleanup','purify_3c','secondary_restriction','secondary_digest','secondary_heat_inactivation','inactivate_secondary','recircularize','purify_circle','reading_primer','nonreading_primer','polymerase','inverse_pcr','allocate_first_pcr','ampure','cleanup_first_pcr','forward2','reverse2','second_pcr','library','final_cleanup','purify_library','purified_library'),g.authority)
+    g.declare_reviewed_scope(('fixed_chromatin','primary_restriction','primary_digest','ligase','proximity_ligation','crosslink_reversal','reverse_crosslinks','template_cleanup','purify_3c','secondary_restriction','secondary_digest','secondary_heat_inactivation','inactivate_secondary','recircularize','purify_circle','reading_primer','nonreading_primer','polymerase','allocate_first_pcr','ampure','cleanup_first_pcr','forward2','reverse2','second_pcr','library','final_cleanup','purify_library','purified_library'),g.authority)
     return g.require_publishable()

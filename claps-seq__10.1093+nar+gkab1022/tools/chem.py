@@ -284,8 +284,17 @@ def protocol_graph():
         'extends beyond that footprint. The historical primer pair remains open.',
         index_primer_contact(first_copy, dual_index=True),
     ))
+    qualification = g.input('pool_eligibility', 'Published qualified-library criterion; threshold and assay open',
+                            K.CONDITION, source=qc_source)
+    qualified = g.product('qualified_library_stock', 'Amplified production library eligible for the reported pool',
+                          K.LIBRARY, state=x.state)
+    g.react('qualify_library_stock', 'Identify the amplified library stock eligible for pooling', S.GENERIC,
+            ((x, R.TEMPLATE), (qualification, R.CONDITION)), (qualified,),
+            changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope((qualification.id, 'qualify_library_stock'), qc_source)
+    x = qualified
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
-    others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)
+    others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.LIBRARY, source=qc_source)
     lib = g.product('library', 'Pool of qualified sequencing-library aliquots', K.LIBRARY)
     g.react('pool', 'Pool qualified library aliquots', S.POOL,
             ((x, R.TEMPLATE), (others, R.TEMPLATE)), (lib,))

@@ -88,3 +88,10 @@ together, along with carried free primers.
 
 
 CEL-Seq2 Additional file 4, reverse transcription and second-strand reaction. The copied RNA interval pairs with the first cDNA in the intermediate view. The primer-derived T7 end remains unpaired there and gains its complement in the following DNA synthesis.
+
+The manual procedure pools independently barcoded wells after
+second-strand synthesis. The schematic follows one well's duplex
+through the pool into the bead cleanup and IVT. The other contributing
+wells retain their independent lineage and their barcode identities
+remain unassigned in this view.
+[Additional file 4, second-strand synthesis and cDNA cleanup](https://doi.org/10.1186/s13059-016-0938-8)

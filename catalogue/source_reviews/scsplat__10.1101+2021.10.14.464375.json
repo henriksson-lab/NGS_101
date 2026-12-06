@@ -197,6 +197,20 @@
   "conclusion": "Published Methods names ss2b while Table S1 prints ss1b; earlier SPLAT source has not yet resolved the identity.",
   "bounded_checks": [
     {
+      "round": "post-6800",
+      "reviewer": "checkpoint_6800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Independently quantified dual-index pools and final pool qPCR",
+      "locations": "Published VOR PMC8986790 Methods line 131, final indexed library recovery, quantification and sequencing",
+      "findings": "Carry selected indexed library state through the pre-pool assay allocation, the combined-pool qPCR allocation and the retained lane stock. Distinguish independently quantified pools from those assay draws.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical pool membership, study index members and executed index acquisition remain open."
+      ],
+      "verification": "3 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

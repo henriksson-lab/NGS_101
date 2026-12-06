@@ -40,7 +40,13 @@ def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def qc(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after assay allocation; exact fraction unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate source diagnostic material; not returned to preparation.'));return y
+ retained = g.product(key+'_0', 'Retained indexed libraries for capture pooling',
+                      K.MOLECULAR, state=x.state)
+ aliquot = g.product(key+'_1', label, K.QC, state=x.state)
+ g.react(key, 'Allocate material for the separate library QC assays', S.SPLIT,
+         ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
+ g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Diagnostic material stays outside capture pooling.'))
+ return retained
 
 def pcr(g,key,x,label,pair_labels,*,postcapture=False):
     primers = tuple(g.input(key+'_p'+str(i), primer, K.OLIGO)

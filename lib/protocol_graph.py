@@ -777,6 +777,9 @@ class ProtocolGraph:
         elif step.kind is StepKind.POOL:
             if roles.count(InputRole.TEMPLATE) < 2 or n != 1:
                 raise ValueError("pool needs at least two templates and exactly one output")
+            templates = [port.material for port in step.inputs if port.role is InputRole.TEMPLATE]
+            if len(set(templates)) != len(templates):
+                raise ValueError("pool repeats a template material; allocate distinct aliquots first")
         elif step.kind is StepKind.CLEANUP:
             need(InputRole.TEMPLATE, "needs material to clean")
             if n < 2:

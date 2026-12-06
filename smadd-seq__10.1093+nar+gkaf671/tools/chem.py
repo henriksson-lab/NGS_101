@@ -18,7 +18,12 @@ class B:
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
+        yy = tuple(self.g.product(key + '_' + name, txt,
+                                  K.QC if disposition is Disposition.QC else K.MOLECULAR,
+                                  state=self.x.state)
+                   for name, txt, disposition in branches)
+        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), yy,
+                     changes_molecule=False)
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy

@@ -121,6 +121,20 @@
   "conclusion": "First original-source reading only. Linked-source coverage and an independent second reading are required before any absence can be accepted.",
   "bounded_checks": [
     {
+      "round": "post-6800",
+      "reviewer": "checkpoint_6800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native indexed library plus separately supplied PhiX control",
+      "locations": "Published PMC10635830 Methods line 267",
+      "findings": "Make control addition a distinct physical mixture before loading. Preserve the reported 15% spike-in wording and the selected pool state through NextSeq handoff.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other indexed library and control lot identities and the physical loading contribution remain open."
+      ],
+      "verification": "3 scoped checks and built preview."
+    },
+    {
       "round": "post-6320",
       "reviewer": "checkpoint_6320_source_reader",
       "date": "2026-12-06",

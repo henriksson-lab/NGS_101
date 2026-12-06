@@ -357,14 +357,16 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
                 (cleaned_pcr, spri_waste), changes_molecule=False)
     graph.discard(spri_waste, "primers and reaction components not retained by 1.8× SPRI")
-    assay = graph.product("tapestation_qc", "TapeStation analytical material", MaterialKind.QC)
+    assay = graph.product("tapestation_qc", "TapeStation analytical material",
+                          MaterialKind.QC, state=cleaned_pcr.state)
     retained = graph.product("checked_indexed_pool", "Indexed pool retained after QC allocation",
                              MaterialKind.MOLECULAR, state=cleaned_pcr.state)
     graph.react("allocate_pool_qc", "Reserve material for TapeStation size and yield checks", StepKind.SPLIT,
                 ((cleaned_pcr, InputRole.TEMPLATE),), (assay, retained), changes_molecule=False)
     tapestation = graph.input("tapestation", "Agilent TapeStation with D1000 or High Sensitivity D1000 ScreenTape",
                               MaterialKind.CONDITION)
-    measured = graph.product("tapestation_measured", "Assayed size and yield aliquot", MaterialKind.QC)
+    measured = graph.product("tapestation_measured", "Assayed size and yield aliquot",
+                             MaterialKind.QC, state=assay.state)
     graph.react("measure_pool_qc", "Measure library fragment size and yield",
                 StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (tapestation, InputRole.CONDITION)),
                 (measured,), changes_molecule=False)
@@ -377,7 +379,7 @@ def protocol_graph():
                 ((retained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (final,),
                 changes_molecule=False)
     graph.sequence(final, SequencingPlan(
-        library, tuple(primers), tuple(p.role for p in primers),
+        final.state, tuple(primers), tuple(p.role for p in primers),
         {"Read 1": 145, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 5},
         {"Read 1": "include", "Index 1 (i7)": "demultiplex",
          "Index 2 (i5)": "demultiplex", "Read 2": "extract"}))

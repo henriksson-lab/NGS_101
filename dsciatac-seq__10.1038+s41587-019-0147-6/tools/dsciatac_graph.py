@@ -81,8 +81,17 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,), source=WELLS)
-    other_wells = graph.input("other_tagmented_wells", "Tagmented cells from the other indexed wells",
-                              MaterialKind.MOLECULAR, source=WELLS)
+    peer_nuclei = graph.input("other_indexed_well_cells", "Separate cell aliquots in the other wells",
+                              MaterialKind.BIOLOGICAL, source=WELLS, primary=True)
+    peer_transposomes = graph.input("other_well_transposomes", "Index-specific Tn5 preparations for other wells",
+                                    MaterialKind.ADAPTER, source=WELLS)
+    other_wells = graph.product("other_tagmented_wells", "Independently tagmented cells in the other wells",
+                                MaterialKind.MOLECULAR, source=WELLS)
+    graph.react("tagment_other_wells", "Tagment the other wells independently with their own indexes",
+                StepKind.TAGMENTATION,
+                ((peer_nuclei, InputRole.TEMPLATE), (peer_transposomes, InputRole.STRUCTURAL),
+                 (tn5, InputRole.CATALYST)), (other_wells,), source=WELLS)
+    graph.declare_reviewed_scope((peer_nuclei.id, peer_transposomes.id, "tagment_other_wells"), WELLS)
     pool = graph.product("unwashed_cell_pool", "Combined Tn5-barcoded cells before washing",
                          MaterialKind.MOLECULAR, source=WELLS)
     graph.react("pool_indexed_wells", "Pool cells from the separately tagmented wells",

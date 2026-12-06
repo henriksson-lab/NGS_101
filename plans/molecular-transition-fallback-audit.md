@@ -4029,3 +4029,14 @@ the graph needs separate material identities. Add a focused regression
 for this distinction and run the existing graph builders to find
 affected protocols. Fix any repeated stock references from the original
 workup before continuing to the next unresolved handoffs.
+
+### Checkpoint 6820 source priorities
+
+Prioritize disabled schematics that already display an evidence-backed
+sequence and report one remaining publication item. Read the underlying
+item because one inventory label can cover several missing sources or
+steps. Close an item only when its required original and every relevant
+delegated method support the resulting graph and visible reaction steps.
+Start with CAP-seq and MAZTER-seq. For branches that remain blocked,
+document which original or molecule still prevents release and what the
+sources inspected in this round establish.

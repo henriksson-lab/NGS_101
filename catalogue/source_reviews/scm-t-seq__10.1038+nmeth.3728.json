@@ -169,6 +169,20 @@
   "conclusion": "Independent defining-paper and source-supplement passes found an observed first-strand primer concatemer off-product and corrected swapped predecessor citations. Two independent readings of G&T original Online Methods establish the AC TSO and modified bead capture primer used to correct the scM&T model; two readings of the scBS original establish that branch. G&T S1, Smallwood's binary supplement and the historical Nextera XT guide remain unread, so no missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6800",
+      "reviewer": "checkpoint_6800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native scBS-seq multiplexed lane library",
+      "locations": "Associated published PMC4770512 Results line 69 and library sequencing Methods lines 86–88",
+      "findings": "Recover a single selected purified library with co-carried non-genomic DNA and combine it with independently purified wells. Expose both classes without treating them as independently loaded materials.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual index assignments, composition and origin of the non-genomic DNA remain open."
+      ],
+      "verification": "4 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

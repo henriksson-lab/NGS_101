@@ -251,18 +251,28 @@ def protocol_graph():
         statement='PE1.0 lands at the inherited oligo1-derived end of the paired copy. '
                   'The opposite region derives from oligo2; no selected iPCRTag strand is assigned.'))
     final_beads=g.input('dna_final_beads','inherited scBS0.8×AMPure post-PCR recovery; exact2016 native-class recovery unassigned',MaterialKind.SELECTION)
-    final_dna=g.product('dna_final_library','source recovered methylome library pool target class',MaterialKind.LIBRARY,state=DNA)
-    final_contam=g.product('dna_final_contamination','co-recovered sequenced primer-derived class; no asserted complete removal',MaterialKind.LIBRARY,state=contam.state)
+    final_dna = g.product('dna_final_library',
+                          'Purified methylome library carrying graph-represented target and primer-derived DNA',
+                          MaterialKind.LIBRARY, state=dna_lib.state)
     final_waste=g.product('dna_final_waste','physically removed post-PCR bead supernatant/washes',MaterialKind.WASTE)
-    g.react('dna_final_cleanup','Recover coexisting library classes through source bead purification',StepKind.CLEANUP,((dna_lib,InputRole.TEMPLATE),(contam,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(final_dna,final_contam,final_waste),changes_molecule=False)
+    g.react('dna_final_cleanup','Recover coexisting library classes through source bead purification',StepKind.CLEANUP,((dna_lib,InputRole.TEMPLATE),(contam,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(final_dna,final_waste),changes_molecule=False)
     g.discard(final_waste,'Bead supernatant/washes physically removed; this is not a claim that all primer-derived species were excluded.')
-    peers=g.input('peer_scbs_libraries','Other purified scBS-seq libraries for the lane',MaterialKind.LIBRARY)
-    pool=g.product('dna_sequencing_pool','Multiplexed scBS-seq lane pool containing target and primer-derived DNA',
-                   MaterialKind.LIBRARY,state=DNA)
+    g.annotate(DetailView(
+        'dna_final_library', 'Sequenced non-genomic DNA in the same recovered library',
+        'The selected library retains the target DNA and co-recovered primer-derived DNA. '
+        'The assembly and class-specific recovery of the primer-derived material remain unassigned.',
+        state=contam.state,
+    ))
+    peers = g.input('peer_scbs_libraries',
+                    'Other independently purified scBS-seq well libraries (16–20 libraries per lane total)',
+                    MaterialKind.LIBRARY, source=bisulfite_source)
+    pool = g.product('dna_sequencing_pool',
+                     'Multiplexed scBS-seq lane pool containing target and primer-derived DNA',
+                     MaterialKind.LIBRARY, state=final_dna.state)
     g.react('pool_scbs_libraries','Combine purified scBS-seq libraries for lane sequencing',StepKind.POOL,
-            ((final_dna,InputRole.TEMPLATE),(final_contam,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
+            ((final_dna,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
             (pool,),changes_molecule=False)
-    g.sequence(pool,SequencingPlan(library=DNA,acquired_roles=('Read 1','Read 2'),
+    g.sequence(pool,SequencingPlan(library=pool.state,acquired_roles=('Read 1','Read 2'),
                read_lengths={'Read 1':125,'Read 2':125},
                limitation=SEQUENCING_UNAVAILABLE+' The schematic represents the target class. '
                'Primer-derived products enter the same sequencing pool; their structures remain unresolved.'))
@@ -276,4 +286,4 @@ def protocol_graph():
                              'Exact study revision and scaled reagent quantities remain open.')
     return g.require_publishable()
 
-REVIEWED=('lysate','bead_capture','separate','rt_primer','rt','rna_rt','tso','rna_switch','ispcr','rna_preamplification_polymerase','rna_preamp_pcr','rna_preamp_cleanup_selection','rna_preamp_cleanup','xt_transposome','xt_tn5','rna_tagment','xt_forward','xt_reverse','xt_polymerase','rna_index_pcr','rna_library','dna_recovery_selection','dna_recovery','bisulfite','dna_bisulfite','dna_oligo1','dna_klenow','dna_first_synthesis','dna_exoi','dna_exonuclease','dna_first_cleanup_selection','dna_first_cleanup','dna_oligo2','dna_second_synthesis','dna_extra_cleanup_selection','dna_extra_cleanup','dna_pe1','dna_ipcrtag','dna_pcr_polymerase','dna_pcr','dna_library','primer_derived_library','dna_final_beads','dna_final_cleanup','dna_final_library','dna_final_contamination','peer_scbs_libraries','pool_scbs_libraries','dna_sequencing_pool')
+REVIEWED=('lysate','bead_capture','separate','rt_primer','rt','rna_rt','tso','rna_switch','ispcr','rna_preamplification_polymerase','rna_preamp_pcr','rna_preamp_cleanup_selection','rna_preamp_cleanup','xt_transposome','xt_tn5','rna_tagment','xt_forward','xt_reverse','xt_polymerase','rna_index_pcr','rna_library','dna_recovery_selection','dna_recovery','bisulfite','dna_bisulfite','dna_oligo1','dna_klenow','dna_first_synthesis','dna_exoi','dna_exonuclease','dna_first_cleanup_selection','dna_first_cleanup','dna_oligo2','dna_second_synthesis','dna_extra_cleanup_selection','dna_extra_cleanup','dna_pe1','dna_ipcrtag','dna_pcr_polymerase','dna_pcr','dna_library','primer_derived_library','dna_final_beads','dna_final_cleanup','dna_final_library','peer_scbs_libraries','pool_scbs_libraries','dna_sequencing_pool')

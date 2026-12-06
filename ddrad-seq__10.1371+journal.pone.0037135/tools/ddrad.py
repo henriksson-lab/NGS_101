@@ -213,12 +213,22 @@ def protocol_graph():
     graph.react("ligate","Ligate end-selective P1 and P2 adapters",StepKind.LIGATION,
                 ((compatible,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),geometry=adapter_geometry())
-    other=graph.input("other_ligations","Other independently ligated sample preparations",
-                      MaterialKind.MOLECULAR,primary=True)
+    workup_source = SOURCE + ", Supporting Protocol S1, Adapter ligation step 4 and Pooling"
+    heat_program = graph.input("ligase_heat_stop", "Post-ligation heat inactivation and return to room temperature",
+                               MaterialKind.CONDITION, source=workup_source)
+    stopped = graph.product("stopped_ligation", "Representative individual ligation after heat inactivation",
+                            MaterialKind.MOLECULAR, state=ligated.state)
+    graph.react("stop_ligase", "Heat-inactivate the ligase in the indexed sample before pooling",
+                StepKind.THERMAL_TREATMENT,
+                ((ligated, InputRole.TEMPLATE), (heat_program, InputRole.CONDITION)),
+                (stopped,), changes_molecule=False, source=workup_source)
+    graph.declare_reviewed_scope((heat_program.id, "stop_ligase"), workup_source)
+    other=graph.input("other_ligations","Distinct indexed per-sample ligations after the same heat stop",
+                      MaterialKind.MOLECULAR,primary=True,source=workup_source)
     pooled=graph.product("pooled","Combined independently barcoded ligation preparations",
                          MaterialKind.MOLECULAR,state=ligated.state)
     graph.react("pool","Pool independently barcoded ligation preparations",StepKind.POOL,
-                ((ligated,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,))
+                ((stopped,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,))
     beads=graph.input("pool_beads","AMPure XP for the pooled ligations",MaterialKind.SELECTION)
     cleaned=graph.product("pool_cleaned","Recovered pool containing adapter-ligated fragments",
                           MaterialKind.MOLECULAR,state=pooled.state)

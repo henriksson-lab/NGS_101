@@ -23,8 +23,13 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
     y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
-    a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
+    analytical = g.product(key+'_analytical', label, K.QC, state=x.state)
+    retained = g.product(key+'_kept', 'Recovered library stock for tagmentation',
+                         K.MOLECULAR, state=x.state)
+    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (analytical, retained),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(analytical.id, Disposition.QC, 'Analytical material outside tagmentation.'))
+    return retained
 TITLE='Constellation-Seq: selected published Drop-seq library branch'
 AUTHORITY='Published mainPMC7900351 Results91/97/111; transparentMethods mmc1 lines761–813; published TableS2 mmc3 CDS52 whole orderings. The Drop-seq reference supplies the conditional SMART PCR continuation.'
 HANDLE='TATCAACGCAGAGT'

@@ -191,13 +191,22 @@ def protocol_graph():
             changes_molecule=False, source=library_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
 
-    lib = g.product('library', 'Selected sc-rDSeq library for NovaSeq acquisition', K.LIBRARY)
+    selected = g.product('loading_selected', 'Selected sc-rDSeq library for NovaSeq acquisition',
+                         K.LIBRARY, state=production.state, source=library_source)
     remainder = g.product('loading_remainder', 'Library outside the selected loading', K.LIBRARY)
     g.react('loading', 'Allocate the selected library for NovaSeq acquisition', S.SPLIT,
-            ((production, R.TEMPLATE),), (lib, remainder), source=library_source)
+            ((production, R.TEMPLATE),), (selected, remainder), source=library_source)
+    nova = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
+                   source=library_source)
+    lib = g.product('library', 'Retained sc-rDSeq library at acquisition', K.LIBRARY,
+                    state=selected.state, source=library_source)
+    g.react('submit_library', 'Submit the selected sc-rDSeq library to NovaSeq',
+            S.GENERIC, ((selected, R.TEMPLATE), (nova, R.CONDITION)), (lib,),
+            changes_molecule=False, source=library_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Untransferred library volume and fate are unassigned.'))
-    g.declare_reviewed_scope(('library_qc', 'd1000_screentape', 'library_qc_measure', 'loading'),
+    g.declare_reviewed_scope(('library_qc', 'd1000_screentape', 'library_qc_measure', 'loading',
+                              selected.id, nova.id, 'submit_library', lib.id),
                              library_source)
     g.sequence(lib,SequencingPlan(acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Read 1 contains the cell-barcode and UMI intervals per raw data filtering Methods; exact cycle spans and primer landings remain open; rRNAalignmentfilter/dedup/trimmingcomputational.'))
     g.declare_reviewed_scope(('fragment_reagent','fragment_arna','fragment_conditions',

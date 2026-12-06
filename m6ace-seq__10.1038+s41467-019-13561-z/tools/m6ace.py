@@ -276,8 +276,21 @@ def protocol_graph():
         forward=g.input(prefix+'pcr_forward','Actual historical TruSeq forward primer functional class; whole order unassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual historical TruSeq reverse primer functional class; whole order/index member unassembled',K.OLIGO)
         c.op('pcr','Actual 14-cycle library PCR',S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(c.x.state,reason='The post-RT preparation retains a conditional productive cDNA core and original adapter-bearing RNA. Historical TruSeq primer orders, occupied contacts and product geometry remain open.'))
         c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',(c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),))
-        load=g.product(prefix+'loading','Actual NextSeq PE75 loading contribution; amountunassigned',K.LIBRARY);rest=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',K.LIBRARY)
-        g.react(prefix+'loading_allocate','Allocateactualsequencingcontribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source prepared library stock; noinventedQCaliquot'))
+        loading_source = 'Published m6ACE-seq Methods, PMC6904561 line 170, separate input and enriched libraries'
+        aliquot = g.product(prefix + 'loading_aliquot', 'Selected cleaned library contribution for acquisition',
+                            K.LIBRARY)
+        rest = g.product(prefix + 'library_stock', 'Untransferred prepared library stock; amount and fate unassigned',
+                         K.LIBRARY)
+        g.react(prefix + 'loading_allocate', 'Allocate the selected sequencing contribution', S.SPLIT,
+                ((c.x, R.TEMPLATE),), (aliquot, rest))
+        g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Fate of stock outside acquisition is unassigned.'))
+        platform = g.input(prefix + 'nextseq', 'Illumina NextSeq, paired-end 75-base acquisition',
+                           K.CONDITION, source=loading_source)
+        load = g.product(prefix + 'loading', 'Cleaned library contribution at NextSeq acquisition', K.LIBRARY)
+        g.react(prefix + 'submit_library', 'Submit this separately prepared library to NextSeq',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (platform, R.CONDITION)), (load,),
+                changes_molecule=False, source=loading_source)
+        g.declare_reviewed_scope((platform.id, prefix + 'submit_library'), loading_source)
         g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='NextSeq PE75. Register then trim the first eight bases of Read 1 as the N7B UMI. Trim a complementary UMI in Read 2 when present. The published reporting summary describes filtering PCR duplicates using both aligned coordinates and UMI. Full primer landing, index cycles and whole molecules remain unresolved.'))
     g.declare_reviewed_scope(COMMON_SCOPE,SOURCE)
     for prefix in ('input_','enriched_'):g.declare_reviewed_scope(tuple(prefix+k for k in BRANCH_SCOPE),SOURCE)

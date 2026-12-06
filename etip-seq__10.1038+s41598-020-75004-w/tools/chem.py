@@ -100,8 +100,11 @@ class Builder:
         y=self.g.product(key+'_kept','Actual retained workup fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_excluded','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(key+'_conditions',label),),(y,w));self.g.discard(w,'Source workup fraction excluded, not quantitative molecular purity.');self.x=y
     def allocate(self,key,label,selected,rest,qc=False):
-        a=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(a,r))
+        a = self.g.product(key+'_selected', selected, K.QC if qc else K.MOLECULAR,
+                           state=self.x.state)
+        r = self.g.product(key+'_remainder', rest, K.MOLECULAR, state=self.x.state)
+        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (a, r),
+                     changes_molecule=False)
         self.g.mark_terminal(Terminal(a.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,selected if qc else rest));self.x=r if qc else a;return self.x
     def components(self,key,label,items):
         stock=self.g.input(key,label,K.MOLECULAR);out=[];ports=[]
@@ -243,7 +246,9 @@ def preparation_graph(branch='b'):
         ab=g.input('adaptor_bottom','Sourcewholebottomoligo; notabarcodeorUMI',K.OLIGO,state=strand_scene('bottom'),chemical_state={'source_ordering':SOURCE_ORDERS['bottom'],'backbone':'DNA','five_prime_ordered_modification':'unassigned'})
         ad=g.product('adaptor_duplex','Actualequimolarboil5min/slowcoolDNAadaptorstock; nucleotidelocalgeometryknown',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_anneal','Sourceequimolaroligosboilingwater5min/slowcoolRT',S.BINDING,((at,R.TEMPLATE),(ab,R.STRUCTURAL),b.inp('anneal_conditions','Actualsourceannealprogramme')),(ad,))
-        aq=g.product('adaptor_qc','ActualPAGEannealingQCaliquot',K.MOLECULAR);used=g.product('adaptor_ligation_stock','Source1.5uMadaptorligationallocation; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy());rest=g.product('adaptor_remainder','Actualuntransferredadaptorstock; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
+        aq = g.product('adaptor_qc', 'Analytical PAGE aliquot of the annealed adapter stock',
+                       K.QC, state=ad.state)
+        used=g.product('adaptor_ligation_stock','Source1.5uMadaptorligationallocation; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy());rest=g.product('adaptor_remainder','Actualuntransferredadaptorstock; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_allocations','ActualPAGEQC/adaptorligationallocation/remainder, amountsunassigned',S.SPLIT,((ad,R.TEMPLATE),),(aq,used,rest));g.mark_terminal(Terminal(aq.id,Disposition.QC,'ActualsourcePAGEannealingcheck'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noinventedadaptorstockvolume'))
         joined_insert = adaptor_scene('joining', phosphorylated=False)
         joined_insert.note('bottom',
