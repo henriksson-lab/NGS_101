@@ -35,12 +35,11 @@ def restriction_scene():
   sc.overhang(key,key+'5′GATC',polarity='5-prime',owner='substrate',text='DpnII5′GATC')
  return sc
 
-def adapted_scene():
- insert = list(contact_product())
+def adapted_scene(tailed):
+ *insert, tail = tailed.strands["top"].segs
  left = role("native adapter end A; protection unassigned")
  right = role("native indexed adapter end B", molecular_feature=INDEX)
  donor = Segment("adapter-derived dT", "T", inferred=True)
- tail = Segment("insert-derived dA", "A")
  sc = Scene()
  sc.strand("adapted contact", [left, donor, *insert, tail, right],
            label="Representative ligated original contact strand")
@@ -126,10 +125,16 @@ def protocol_graph():
  x=op('da_tail','Add3′dA ends',K.TAILING,x,((tail,R.CATALYST),),tailed);x=wash('tail_wash','TWB washes and QuickLigation buffer exchange',x)
  split=inp('control_split','optional10/40 split to conventionalHiC versus bisulfiteHiC; different adapterindexes');selected=out('bisulfite_aliquot','retained bisulfite aliquot',x.state);ctrl=out('normal_hic_control','optional normalHiC aliquot',x.state)
  g.react('control_partition','Optional physical10/40 control split',K.PARTITION,((x,R.TEMPLATE),(split,R.CONDITION)),(selected,ctrl));g.mark_terminal(Terminal(ctrl.id,Disposition.STORED,'Optional normalHiC control branch outside selected bulk methylation library; not destroyed.'))
- ad=inp('adapter','native indexed Illumina adapter; exact strands/protection unassigned',M.ADAPTER);al=inp('adapter_ligase','DNAQuickLigase RT15min',M.CATALYST)
- x=op('adapter_ligation','INFERRED — ligate compatible adapters before conversion',K.LIGATION,selected,((ad,R.STRUCTURAL),(al,R.CATALYST)),adapted_scene(),reported_adapter_end('Bulk Methyl-HiC indexed adapter', kind='cohesive',
-     polarity='3-prime', terminal_sequence='T', substrate_scenes=(selected.state,), inferred=True,
-     statement='INFERRED — the bulk protocol ligates indexed Illumina adapters to dA-tailed DNA. The compatible 3′ dT is inferred; bulk adapter arms and protection remain unresolved.'))
+ adapter_geometry = reported_adapter_end(
+     'Bulk Methyl-HiC indexed adapter', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', substrate_scenes=(selected.state,), inferred=True,
+     statement='INFERRED — the bulk protocol ligates indexed Illumina adapters to dA-tailed DNA. '
+               'The compatible 3′ dT, adapter arms and protection remain source-limited.')
+ ad=inp('adapter','Native indexed Illumina adapter; exact strands and protection unassigned',
+        M.ADAPTER,state=adapter_geometry.scenes[0])
+ al=inp('adapter_ligase','DNAQuickLigase RT15min',M.CATALYST)
+ x=op('adapter_ligation','INFERRED — ligate compatible adapters before conversion',K.LIGATION,
+      selected,((ad,R.STRUCTURAL),(al,R.CATALYST)),adapted_scene(selected.state),adapter_geometry)
  x=wash('adapter_wash','TWB washes/Tris resuspension20µl',x)
  lam=inp('lambda','0.5%same-adapter-ligated unmethylated lambda; independent molecules',M.MOLECULAR);bs=inp('bisulfite','EZDNA Methylation-Gold kit native conversion',M.CONDITION)
  x=op('convert','Bisulfite-convert on beads with lambda spike',K.CHEMICAL_CONVERSION,x,((lam,R.SPIKE_IN),(bs,R.CONDITION)),converted_scene())

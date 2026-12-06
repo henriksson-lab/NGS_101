@@ -193,8 +193,15 @@ def protocol_graph():
     dna=graph.input("genomic_dna","genomic DNA",MaterialKind.MOLECULAR,primary=True)
     ecori=graph.input("ecori","EcoRI-HF",MaterialKind.CATALYST)
     mspi=graph.input("mspi","MspI",MaterialKind.CATALYST)
+    digest_ends = Scene()
+    for enzyme in (ECORI, MSPI):
+        overhang = Segment(f"{enzyme.name} cut-derived overhang", enzyme.overhang)
+        digest_ends.strand(enzyme.name, (overhang,), mod5="phosphate",
+                           label=f"{enzyme.name} cohesive recipient end, local view")
+        digest_ends.ligation_end(enzyme.name, overhang.name, kind="cohesive",
+                                polarity="5-prime", owner="substrate")
     compatible=graph.product("compatible","double-digest fragments, including unlike- and same-enzyme ends",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=digest_ends)
     graph.react("double_digest","Digest genomic DNA with EcoRI-HF and MspI",
                 StepKind.DIGESTION,
                 ((dna,InputRole.TEMPLATE),(ecori,InputRole.CATALYST),

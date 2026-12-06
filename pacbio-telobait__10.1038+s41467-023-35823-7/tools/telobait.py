@@ -126,7 +126,7 @@ def protocol_graph():
     tagged=graph.product("tagged_telomeres","Ligation mixture containing telobait-tagged and untagged DNA",
                          MaterialKind.MOLECULAR,state=TELOBAIT_LIGATED)
     terminal_geometry=AdapterLigationGeometry.known(
-        "cohesive",TELOBAIT_REAGENT,
+        "cohesive", trimmed.state, bait.state,
         statement=("Supplementary Data 2 and Fig. S2a: the R oligo's 3-prime C-rich phase "
                    "arm anneals to the G-rich overhang, and ligase joins the G-rich 3-prime "
                    "end to the 5-prime phosphate of F01."))

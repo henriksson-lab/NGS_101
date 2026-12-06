@@ -60,3 +60,10 @@ RNA HS (Q32855) before allocating up to 100 ng to KAPA RNA HyperPrep.
 The graph separates the analytical sample from the retained RNA and uses
 the measurement to guide input allocation. The actual aliquot volume and
 unused RNA mass remain unassigned.
+
+## Retained cDNA ends at RNA-library adapter ligation
+
+The conditional KAPA RNA HyperPrep view now carries both cDNA strands
+and their terminal dA bases into the adapter-bearing duplex. The
+kit-compatible dT contacts are paired at opposite ends. The LABS
+adapter orders and index assignment remain open.

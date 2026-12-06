@@ -164,20 +164,13 @@ def _oligo(name: str, seq: str) -> Construct:
     return Construct([seg(name, seq)], name=name)
 
 
-def rna_ligation_state(*, adapted=False):
-    """Selected linker-reactive RNA or its locally sealed product."""
+def rna_ligation_state():
+    """Selected linker-reactive RNA."""
     rna = seg("crosslinked target RNA", "R" * 36, placeholder=True)
-    parts = [rna]
-    if adapted:
-        parts.append(seg("ligated L3 linker", L3_LINKER, "r2", inferred=True))
     scene = Scene()
-    scene.strand("target", parts, label="Crosslinked target RNA",
-                 mod3="ddC (inferred 2017 linker)" if adapted else "OH")
-    if adapted:
-        scene.junction("target", rna.name, parts[-1].name, "inferred RNA–L3 phosphodiester junction")
-    else:
-        scene.ligation_end("target", rna.name, kind="single-strand", polarity="3-prime",
-                           owner="substrate", text="RNA 3′ OH")
+    scene.strand("target", [rna], label="Crosslinked target RNA", mod3="OH")
+    scene.ligation_end("target", rna.name, kind="single-strand", polarity="3-prime",
+                       owner="substrate", text="RNA 3′ OH")
     return scene
 
 
@@ -221,14 +214,21 @@ def protocol_graph():
                           MaterialKind.ADAPTER, inferred=True, source=OLIGO_SOURCE,
                           state=l3_donor_scene())
     ligase = graph.input("rna_ligase", "T4 RNA ligase (NEB), overnight", MaterialKind.CATALYST)
+    target = dephos.state.strands["target"].segs
+    donor = adapter.state.strands["L3"]
+    ligated_view = Scene()
+    ligated_view.strand("target", [*target, *donor.segs], mod3=donor.mod3 + " (inferred 2017 linker)",
+                        label="INFERRED — linker-bearing RNA in the 2017 reference")
+    ligated_view.junction("target", target[-1].name, donor.segs[0].name,
+                          "Conditional RNA–L3 phosphodiester junction")
     ligated = graph.product("adapter_ligated", "3′-L3-ligated crosslinked RNA",
-                            MaterialKind.MOLECULAR, state=rna_ligation_state(adapted=True), inferred=True, source=OLIGO_SOURCE)
+                            MaterialKind.MOLECULAR, state=ligated_view, inferred=True, source=OLIGO_SOURCE)
     graph.react("adapter_ligation", "INFERRED — ligate the pre-adenylated 3′ linker on beads",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "single-strand", l3_donor_scene(), dephos.state,
+                    "single-strand", adapter.state, dephos.state,
                     statement="INFERRED — Linder 2015 gives on-bead 3′ dephosphorylation "
                               "and linker ligation. Grozhik 2017 specifies the pre-adenylated "
                               "5′ L3 and 3′ ddC block used for this conditional model. "

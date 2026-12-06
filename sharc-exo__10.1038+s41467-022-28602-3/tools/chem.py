@@ -162,17 +162,20 @@ def graph_for_branch(branch='vivo',trim=True):
     g.declare_reviewed_scope(('decrosslink_borate', 'decrosslink_dilute', 'decrosslink'),
                              'Published SHARC-exo Methods, Reverse crosslinking.')
     x=clean(g,'debridge_recover',x,'Sourceethanol/GlycoBluerecovery')
-    x = op(g, 'adapter_heat', x, 'Heat the recovered RNA and snap-cool before adding the adapter',
-           S.THERMAL_TREATMENT, reagent='80 °C for 90 s, then ice',
-           product='Heated and cooled recovered RNA preparation')
     acceptor = Scene()
     insert = Segment('recovered RNA', '[exact insert and end occupancy unresolved]', placeholder=True)
     acceptor.strand('selected RNA end', [insert], mod3='OH')
+    acceptor.ligation_end('selected RNA end', insert.name, kind='single-strand',
+                          polarity='3-prime', owner='substrate')
+    x = op(g, 'adapter_heat', x, 'Heat the recovered RNA and snap-cool before adding the adapter',
+           S.THERMAL_TREATMENT, reagent='80 °C for 90 s, then ice',
+           product='Heated and cooled recovered RNA preparation', state=acceptor)
+    acceptor_parts = x.state.strands['selected RNA end'].segs
     a=g.input('ddc_adapter','Source/5rApp/AGATCGGAAGAGCGGTTCAG/3ddC/',K.ADAPTER,state=adapter())
     lig=g.input('adapter_rnl1','SourceT4RNAligase1RT3h',K.CATALYST)
     adapter_parts = a.state.strands['adapter'].segs
     ligated = Scene()
-    ligated.strand('adapted RNA', [insert, *adapter_parts], mod3='ddC:no3OH',
+    ligated.strand('adapted RNA', [*acceptor_parts, *adapter_parts], mod3='ddC:no3OH',
                    label='Representative RNA with its 3′ adapter joined')
     ligated.junction('adapted RNA', insert.name, adapter_parts[0].name,
                      text='RNA–adapter phosphodiester junction')
@@ -180,7 +183,7 @@ def graph_for_branch(branch='vivo',trim=True):
                 K.MOLECULAR,state=ligated)
     adapter_supplies=g.input('adapter_supplies','Actual2ulDMSO/5ulPEG8000/1ul0.1MDTT/1ulSuperaseIn; molecularinventory grouping, not premix',K.MOLECULAR)
     adapter_buffer=g.input('adapter_buffer','Actual2ul10xT4RNA ligase buffer',K.CONDITION)
-    g.react('adapter_ligate','SourceadenylatedddCadapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST),(adapter_supplies,R.STRUCTURAL),(adapter_buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.known('single-strand',acceptor,a.state,statement='Published Methods describe a 5′ preadenylated donor with 3′ ddC. The 3′ hydroxyl is shown for the selected RNA acceptor class.'))
+    g.react('adapter_ligate','SourceadenylatedddCadapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST),(adapter_supplies,R.STRUCTURAL),(adapter_buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.known('single-strand',x.state,a.state,statement='Published Methods describe a 5′ preadenylated donor with 3′ ddC. The 3′ hydroxyl is shown for the selected RNA acceptor class.'))
     dead_buffer=g.input('adapter_digest_buffer','Actual3ul10xRecJf buffer contribution',K.CONDITION)
     dead_inhibitor=g.input('adapter_digest_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     x=op(g,'free_adapter_digest',y,'Digest free adapter with RecJf and 5′ Deadenylase',S.DIGESTION,catalyst=True,reagent='Actual2ulRecJf and1ul5primeDeadenylase catalyst contributions; not a documented premix',additional=((dead_buffer,R.CONDITION),(dead_inhibitor,R.STRUCTURAL)),product='RNAplusadapterdigestionproducts/reagents; noidealperfectligationoradapterclearance',state=ligated)

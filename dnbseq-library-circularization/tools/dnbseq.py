@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
-from chemdraw import Construct, Row, Scene, circle_rows, feature, revcomp, strand_row
+from chemdraw import Construct, Row, Scene, circle_rows, complement_segments, feature, revcomp, strand_row
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
 from protocol_model import Drawing
 from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, MolecularRelation,
@@ -107,8 +107,11 @@ def protocol_graph():
     strand = graph.product("library_strand", LINEAR.name, MaterialKind.MOLECULAR,
                            state=linear_library_view(), chemical_state=LINEAR, inferred=True,
                            source=SOURCE + " (input-kit-specific adapter structure unresolved)")
-    opposite = graph.product("opposite_strand", "complementary library strand",
-                             MaterialKind.MOLECULAR)
+    complement = Scene()
+    complement.strand("opposite library strand", complement_segments(LINEAR.segments),
+                      label="INFERRED complement of the representative denatured strand")
+    opposite = graph.product("opposite_strand", "complementary library strand in the same tube",
+                             MaterialKind.MOLECULAR, state=complement, inferred=True)
     graph.react("denature", "INFERRED UDB view — denature the indexed duplex",
                 StepKind.STRAND_SEPARATION,
                 ((ds_library, InputRole.TEMPLATE), (denaturant, InputRole.CONDITION)),

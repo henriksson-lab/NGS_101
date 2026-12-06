@@ -67,7 +67,9 @@ def native_state(stage):
   r=role('original cellularRNA; physicalU; '+('NAI-N3 2′Oadducts remain nucleotide substituents' if stage!='raw' else 'nativefold/modifications unassigned'))
   parts=[r]
   if stage=='ligated':parts += [Segment('ligatedadapter',ADAPTER),Segment('terminalddC','C',note='originaladapter ddC physicalC;3′blocked')]
-  sc.strand('RNA',parts,mod3='ddC' if stage=='ligated' else '',label='originalRNA '+stage+'; biotin-clickedadducts' if stage in ('clicked','fragmented','repaired','ligated') else 'originalRNA '+stage)
+  sc.strand('RNA',parts,mod3='ddC' if stage=='ligated' else 'OH' if stage=='repaired' else '',label='originalRNA '+stage+'; biotin-clickedadducts' if stage in ('clicked','fragmented','repaired','ligated') else 'originalRNA '+stage)
+  if stage == 'repaired':
+   sc.ligation_end('RNA', r.name, kind='single-strand', polarity='3-prime', owner='substrate')
   sc.strand('otherRNA',[role('independent unmodified/unclickedRNA and possible otherinputpolymers; enrichment not pureclass')])
  elif stage in ('rt','released'):
   sc.strand('cDNA',[*rt_parts(),role('DNAcopyofRNA ending atRTstop; exactstopcoordinateunknown')],mod5='p',label='actual native interruptedssDNA; sourceRNAadduct/biotin not copied')
@@ -117,8 +119,18 @@ def protocol_graph():
  stop=inp('fragment_stop','sourcefragmentationstopsolution;ice');x=op('stop_fragment','Stop fragmentation',K.QUENCHING,x,((stop,I.CONDITION),),x.state);x=clean('fragment_cleanup','ZymoRNA C&C5;freeze-dry',x)
  repair=inp('end_repair','FastAP+T4PNK;37°C1h',M.CATALYST);x=op('repair','RepairRNA3′ends',K.END_REPAIR,x,((repair,I.CATALYST),),native_state('repaired'))
  ad=inp('adapter','sourceNAI-N3adapterApp plusphysical3′ddC',M.ADAPTER,adapter_state());lig=inp('t4_rnl1','sourceT4RNA ligase1 highconcentration;25°C3h',M.CATALYST)
- ligated=prod('ligated','RNA3′adapterligated originalRNA','ligated')
- g.react('ligate','Ligate RNA3′OH toadapter5′App',K.LIGATION,((x,I.TEMPLATE),(ad,I.STRUCTURAL),(lig,I.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('single-strand',adapter_state(),statement='Procedure26 explicitlyT4RNA ligase1; activatedadapter5′App andphysical3′ddC blocking.'))
+ acceptor=x.state.strands['RNA'].segs
+ donor=ad.state.strands['adapter']
+ ligated_view=Scene()
+ ligated_view.strand('adapter-ligated RNA', [*acceptor, *donor.segs], mod3=donor.mod3,
+                      label='Selected local ligation product')
+ ligated_view.junction('adapter-ligated RNA', acceptor[-1].name, donor.segs[0].name,
+                        'RNA 3′ hydroxyl to adapter 5′ end')
+ ligated_view.strand('other RNA', x.state.strands['otherRNA'].segs)
+ ligated_view.strand('reaction companions',
+                      [role('Unligated strands, free adapter and other possible reaction material')])
+ ligated=g.product('ligated','RNA3′adapterligated originalRNA',M.MOLECULAR,state=ligated_view)
+ g.react('ligate','Ligate RNA3′OH toadapter5′App',K.LIGATION,((x,I.TEMPLATE),(ad,I.STRUCTURAL),(lig,I.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('single-strand',x.state,ad.state,statement='Procedure26 explicitlyT4RNA ligase1; activatedadapter5′App andphysical3′ddC blocking.'))
  x=clean('ligation_cleanup','ZymoRNA C&C5;freeze-dry',ligated);x=clean('rna_page','DenaturingPAGE isolateadapterligatedRNA >~40nt; SpinX/Amiconelution',x);x=clean('rna_page_column','ZymoRNA C&C5;freeze-dry',x)
  rp=inp('rt_primer','source5′P RTprimer1; DDDNN/AACC/NNNN and twoiSp18',M.OLIGO,rt_primer());rt=inp('ssiii','SuperScriptIII;25°C3min42°C5min52°C30min',M.CATALYST)
  x=op('rt','Reverse-transcribe RNA beforestreptavidinenrichment',K.REVERSE_TRANSCRIPTION,x,((rp,I.STRUCTURAL),(rt,I.CATALYST)),native_state('rt'))

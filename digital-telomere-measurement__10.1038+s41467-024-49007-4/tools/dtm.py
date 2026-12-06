@@ -181,15 +181,16 @@ def _possible_residual(name, *, capture=False):
     return sc
 
 
-def _product_state(label, *, gap_filled=False, motor=False):
+def _product_state(label, *, gap_filled=False, motor=False, barcode=None):
     """Keep unassigned covalent structure, retained identity and mixture scope."""
     sc = Scene()
     sc.strand("captured end", [Segment("captured telomere assembly",
         "[capture/tether–telomere assembly: sealed nick unresolved]", placeholder=True,
         inferred=True)], label=label)
     sc.footer("Source-limited assembly: native G-rich and C-rich DNA, capture and tether; covalent connectivity is unassigned.", "captured end")
-    barcode = Segment("retained capture barcode (position unassigned)", CAPTURE_BARCODE, "cbc",
-        feature=feature("capture_sample", "sample_index", "whitelist", whitelist="Sanchez 2024 Supplementary Data 3"))
+    if barcode is None:
+        barcode = Segment("retained capture barcode (position unassigned)", CAPTURE_BARCODE, "cbc",
+            feature=feature("capture_sample", "sample_index", "whitelist", whitelist="Sanchez 2024 Supplementary Data 3"))
     sc.footer("Retained unplaced identifier metadata: capture_sample (source-exact capture barcode); no junction or coordinate is assigned.", "captured end")
     if gap_filled:
         sc.footer("Pol IV fills potential gaps; tract length and participating strand remain unassigned in this model.", "captured end")
@@ -295,7 +296,8 @@ def protocol_graph() -> ProtocolGraph:
             hybrid.state))
     polymerase = g.input("pol_iv", "4 U Sulfolobus DNA polymerase IV; ThermoPol, dNTPs, ATP in same tube", MaterialKind.CATALYST, source=METHODS)
     filled = g.product("gap_filled", "INFERRED — potential-gap-filled capture/telomere assembly",
-        MaterialKind.MOLECULAR, state=_product_state("post-Pol-IV DNA", gap_filled=True), inferred=True, source=METHODS)
+        MaterialKind.MOLECULAR, state=_product_state("post-Pol-IV DNA", gap_filled=True,
+                                             barcode=tagged.state.unplaced_segments[0]), inferred=True, source=METHODS)
     g.react("gap_fill", "INFERRED — fill potential gaps; tract unresolved (56 °C 2 min; 72 °C 15 min, 500 RPM)", StepKind.EXTENSION,
         ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,), source=METHODS)
     post_capture = _cleanup(g, filled, "capture_cleanup", "1.6×", "post-capture library, 60 µL ONT EB")
@@ -309,7 +311,8 @@ def protocol_graph() -> ProtocolGraph:
     motor_ligase = g.input("motor_ligase", "10 µL Quick T4 DNA ligase + 20 µL 5× Quick ligase buffer + 5 µL water",
         MaterialKind.CATALYST, source=METHODS)
     ligated = g.product("motor_ligated", "INFERRED — ONT adapter-ligated captured chromosome ends", MaterialKind.LIBRARY,
-        state=_product_state("ONT adapter-ligated DNA", gap_filled=True, motor=True), inferred=True, source=METHODS)
+        state=_product_state("ONT adapter-ligated DNA", gap_filled=True, motor=True,
+                             barcode=post_capture.state.unplaced_segments[0]), inferred=True, source=METHODS)
     g.react("ligate_motor", "INFERRED — ligate ONT adapter; assembly unresolved (complete post-capture eluate, RT 1 h)", StepKind.LIGATION,
         ((post_capture, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (motor_ligase, InputRole.CATALYST)),
         (ligated,), source=METHODS, geometry=AdapterLigationGeometry.unavailable(

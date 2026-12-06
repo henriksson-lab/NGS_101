@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 import seqprimers as sp
@@ -66,26 +66,31 @@ SEQUENCING_ENDING="GEO-linked SRA experiments SRX682016–SRX682019 declare sing
 def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed):
     """Keep source-named adapter identity and ligating end beside this protocol."""
     label = f'TruSeq RNA {position} adapter ({prefix.upper()})'
-    adapter = graph.input(prefix + '_adapter', label, MaterialKind.ADAPTER,
-                          state=drawn_molecule(label, (Segment(label, sequence, inferred=True),)))
+    donor = Segment(prefix.upper(), sequence, inferred=True)
+    donor_end = '5-prime' if position == '3-prime' else '3-prime'
+    donor_scene = Scene()
+    donor_scene.strand('adapter', [donor], label=label)
+    donor_scene.ligation_end('adapter', donor.name, kind='single-strand',
+                              polarity=donor_end, owner='adapter')
+    adapter = graph.input(prefix + '_adapter', label, MaterialKind.ADAPTER, state=donor_scene)
     ligase = graph.input(prefix + '_ligase', 'T4 RNA ligase I', MaterialKind.CATALYST)
-    end = '5-prime' if position == '3-prime' else '3-prime'
-    geometry = reported_adapter_end(
-        label, kind='single-strand', polarity=end, terminal_sequence=sequence,
-        statement=f'{KRUESI} names {label} and its ligation position; Illumina Rev C (2011) corroborates the component part number; {ILLUMINA} prints this sequence. Exact 2013 reagent-sequence continuity is unverified.')
+    precursor = template.state.strands['molecule']
     if position == '3-prime':
-        parts = (role('protected capped 5-prime end'), role('nascent RNA body'),
-                 Segment('RA3', sequence, inferred=True))
-        junctions = (('nascent RNA body', 'RA3', 'ligation'),)
+        parts = (*precursor.segs, donor)
+        junctions = ((precursor.segs[-1].name, donor.name, 'ligation'),)
     else:
-        parts = (Segment('RA5', sequence, inferred=True), role('nascent RNA body'),
-                 Segment('RA3', RA3, inferred=True))
-        junctions = (('RA5', 'nascent RNA body', 'ligation'),
-                     ('nascent RNA body', 'RA3', 'ligation'))
+        parts = (donor, *precursor.segs)
+        junctions = ((donor.name, precursor.segs[0].name, 'ligation'),
+                     (precursor.segs[-2].name, precursor.segs[-1].name, 'prior ligation'))
     product = graph.product(prefix + '_product', label + '-ligated RNA',
                             MaterialKind.MOLECULAR,
                             state=drawn_molecule(label + '-ligated RNA', parts,
                                                  junctions=junctions))
+    geometry = AdapterLigationGeometry.known(
+        'single-strand', template.state, adapter.state,
+        statement=f'{KRUESI} names {label} and its ligation position. Illumina Rev C (2011) '
+                  f'corroborates the component part number and {ILLUMINA} prints this sequence. '
+                  'Exact 2013 reagent-sequence continuity is unverified.')
     graph.react(prefix + '_ligation', 'INFERRED — ligate ' + label + ' using current kit-reference bases',
                 StepKind.LIGATION,
                 ((template, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -130,7 +135,14 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     # 1% sarkosyl, 5 min at 30 C; GRO-cap RNA is then NOT base-hydrolysed (p.22).
     label = graph.input('labelled_ntp', 'Br-UTP with ATP, GTP and limiting CTP (1% sarkosyl run-on, 5 min, 30 °C)', MaterialKind.MOLECULAR, source=KRUESI)
     polymerase = graph.input('engaged_polymerase', 'engaged endogenous RNA polymerase', MaterialKind.CATALYST)
-    runon = graph.product('runon_rna', 'affinity-labelled nuclear run-on RNA', MaterialKind.MOLECULAR, state=molecule('labelled run-on RNA', (role('capped nascent 5-prime end'), role('labelled run-on 3-prime end'))))
+    capped = role('capped nascent 5-prime end')
+    body = role('nascent RNA body')
+    runon_state = molecule('labelled run-on RNA', (capped, body))
+    runon_state.strands['molecule'].mod3 = 'OH'
+    runon_state.ligation_end('molecule', body.name, kind='single-strand',
+                             polarity='3-prime', owner='substrate')
+    runon = graph.product('runon_rna', 'affinity-labelled nuclear run-on RNA',
+                          MaterialKind.MOLECULAR, state=runon_state)
     graph.react('run_on', 'Extend engaged polymerases with ' + label_name, StepKind.RUN_ON, ((nuclei, InputRole.TEMPLATE), (label, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (runon,))
     capture_label = 'anti-deoxyBrU agarose beads (Santa Cruz sc-32323-ac)'  # Kruesi p.21 'Bead pre-wash'
     capture = graph.input('runon_capture', capture_label, MaterialKind.SELECTION)
@@ -158,7 +170,15 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     dephosphorylated = graph.product('dephosphorylated_rna', 'RNA after residual uncapped-end dephosphorylation', MaterialKind.MOLECULAR, state=terminator_selected.state)
     graph.react('dephosphorylate', 'Dephosphorylate residual uncapped 5-prime ends', StepKind.DEPHOSPHORYLATION, ((terminator_selected, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,), source=KRUESI)
     tap = graph.input('tap', 'tobacco acid pyrophosphatase', MaterialKind.CATALYST)
-    cap_selected = graph.product('cap_selected_rna', 'decapped nascent RNA with ligatable 5-prime monophosphate', MaterialKind.MOLECULAR, state=drawn_molecule('GRO-cap cap-selected RNA', (role('ligatable decapped 5-prime monophosphate'), role('nascent RNA body'), Segment('RA3', RA3, inferred=True)), junctions=(('nascent RNA body', 'RA3', 'ligation'),)))
+    body, ra3 = dephosphorylated.state.strands['molecule'].segs[-2:]
+    decapped = drawn_molecule('GRO-cap cap-selected RNA', (body, ra3),
+                              junctions=((body.name, ra3.name, 'ligation'),))
+    decapped.strands['molecule'].mod5 = 'P'
+    decapped.ligation_end('molecule', body.name, kind='single-strand',
+                          polarity='5-prime', owner='substrate')
+    cap_selected = graph.product('cap_selected_rna',
+                                 'decapped nascent RNA with ligatable 5-prime monophosphate',
+                                 MaterialKind.MOLECULAR, state=decapped)
     graph.react('decap', 'Decap protected RNA ends with TAP', StepKind.CHEMICAL_CONVERSION, ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected,))
     reviewed.extend(('second_capture', 'enrich_after_ra3', 'terminator',
                      'terminator_digest', 'phosphatase', 'dephosphorylate',

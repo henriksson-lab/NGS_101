@@ -37,32 +37,49 @@ def unknown_scene():
 RNA_KIT = "Roche KAPA RNA HyperPrep Technical Data Sheet, June 2023, KK8541, steps 2–9"
 
 
-def rna_library_duplex(*, tailed=False, adapters=False):
-    """Draw the two cDNA chemical classes without assigning adapter sequences."""
-    first = Segment("representative first-strand cDNA", "X" * 36, placeholder=True)
-    marked = Segment("representative dUTP-marked second strand", "x" * 36, placeholder=True)
+def rna_library_duplex(*, prior=None, tailed=False, adapters=False):
+    """Retain the two cDNA strands and the compatible local end classes."""
+    if prior is None:
+        first = Segment("representative first-strand cDNA", "X" * 36, placeholder=True)
+        marked = Segment("representative dUTP-marked second strand", "x" * 36, placeholder=True)
+    else:
+        first = prior.strands["first strand"].segs[0]
+        marked = prior.strands["second strand"].segs[0]
     top = [first]
     bottom = [marked]
     if tailed:
         top.append(Segment("first-strand 3′ dA", "A", inferred=True))
         bottom.append(Segment("second-strand 3′ dA", "A", inferred=True))
     if adapters:
-        top = [role("adapter arm A", inferred=True), first, role("adapter arm B", inferred=True)]
-        bottom = [role("opposite adapter arm B", inferred=True), marked,
-                  role("opposite adapter arm A", inferred=True)]
+        first_tail = prior.strands["first strand"].segs[-1]
+        second_tail = prior.strands["second strand"].segs[-1]
+        top = [
+            role("adapter arm A", inferred=True),
+            Segment("Adapter-derived dT opposite the second-strand dA", "T", inferred=True),
+            first, first_tail, role("adapter arm B", inferred=True),
+        ]
+        bottom = [
+            role("opposite adapter arm B", inferred=True),
+            Segment("Adapter-derived dT opposite the first-strand dA", "T", inferred=True),
+            marked, second_tail, role("opposite adapter arm A", inferred=True),
+        ]
     scene = Scene()
     scene.strand("first strand", top, label="first-strand cDNA")
     scene.anneal("second strand", bottom, to="first strand", pair=(marked.name, first.name),
                  label="dUTP-marked second strand",
-                 unpaired=tuple(part.name for part in bottom if part.is_role_token()))
+                 unpaired=tuple(part.name for part in (*top, *bottom) if part.is_role_token()))
     if tailed:
         for strand in ("first", "second"):
             scene.ligation_end(f"{strand} strand", f"{strand}-strand 3′ dA",
                                polarity="3-prime", kind="cohesive", owner="substrate")
     if adapters:
-        scene.note("first strand", "PCR copies the first-strand cDNA. Adapter footprints and index sequences are unassigned.")
+        scene.junction("first strand", top[3].name, top[4].name, "Selected 3′ dA ligation boundary")
+        scene.junction("second strand", bottom[3].name, bottom[4].name, "Selected 3′ dA ligation boundary")
+        scene.note("first strand", "INFERRED local A:T junctions of the kit reference. "
+                   "Adapter footprints and index sequences are unassigned.")
         scene.note("second strand", "The dUTP-marked strand is suppressed by the kit amplification polymerase.")
     return scene
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -200,7 +217,7 @@ def protocol_graph():
     g.react('rna_second_strand', 'Copy the first cDNA strand in the shared second-strand and A-tailing mixture',
             S.EXTENSION, ((x,R.TEMPLATE),(finish_mix,R.CATALYST)), (duplex,), source=RNA_KIT)
     x = g.product('rna_second_and_atail_product', 'dA-tailed duplex with a dUTP-marked second strand',
-                  K.MOLECULAR, state=rna_library_duplex(tailed=True), source=RNA_KIT)
+                  K.MOLECULAR, state=rna_library_duplex(prior=duplex.state, tailed=True), source=RNA_KIT)
     g.react('rna_second_and_atail', 'Add terminal dA in the same reaction mixture',
             S.TAILING, ((duplex,R.TEMPLATE),(finish_mix,R.CATALYST)), (x,), source=RNA_KIT)
     adapter_end = molecule("compatible adapter end class", (role("unassigned adapter"), Segment("3′ dT", "T", inferred=True)))
@@ -209,7 +226,7 @@ def protocol_graph():
                     state=adapter_end,source=RNA_KIT)
     ligase=g.input('rna_adapter_ligase','KAPA DNA Ligase mix',K.CATALYST,source=RNA_KIT)
     adapted=g.product('rna_adapter_product','Adapter-ligated duplex with marked second strand',
-                      K.MOLECULAR,state=rna_library_duplex(adapters=True),source=RNA_KIT)
+                      K.MOLECULAR,state=rna_library_duplex(prior=x.state, adapters=True),source=RNA_KIT)
     g.react('rna_adapter_ligation','Ligate compatible 3′ dT adapters to the dA-tailed cDNA',
             S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
             geometry=AdapterLigationGeometry.known(

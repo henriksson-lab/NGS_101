@@ -7,6 +7,7 @@ assembled here from those passages; only the neutral phase algebra
 (``PhasedTelomereAdapter``) is imported from ``lib/telomere``.
 """
 from __future__ import annotations
+from copy import deepcopy
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -107,9 +108,9 @@ def _draw_distal_end(scene, *, tailed):
                  pair=(paired_site.name, site.name), mod5="phosphate")
 
 
-def _amii_contact_and_product():
+def _amii_contact_and_product(precursor=None):
     """Source Fig. 1A geometry with symbolic distal motor domains."""
-    ready = _s1_annealed_end()
+    ready = deepcopy(precursor) if precursor is not None else _s1_annealed_end()
     core, native = ready.strands["tagged chromosome"].segs
     splint_core, splint_extension = ready.strands["S1"].segs
     stem = Segment("AMII duplex window", "XXXXXX", placeholder=True)
@@ -179,7 +180,7 @@ def protocol_graph() -> ProtocolGraph:
     tagged = _heat_inactivate(g, tagged, "t4_ligase", "Heat-inactivate T4 DNA ligase before EcoRV digestion",
                               "65 °C for 10 min")
     ecorv=g.input("ecorv","80 U EcoRV-HF (NEB R3195)",MaterialKind.CATALYST)
-    cut_state = _ligated_telorette_end(telorette_geometry)
+    cut_state = deepcopy(tagged.state)
     _draw_distal_end(cut_state, tailed=False)
     cut=g.product("ecorv_cut","telorette-tagged DNA with distal blunt EcoRV ends",MaterialKind.MOLECULAR,state=cut_state)
     g.react("digest_ecorv","Cut genomic DNA with EcoRV-HF (37 °C for 30 min)",StepKind.DIGESTION,
@@ -204,7 +205,7 @@ def protocol_graph() -> ProtocolGraph:
                   source=METHODS+" The kit- and revision-specific AMII assembly remains open.")
     kit_ligase=g.input("motor_ligase","SQK-NBD111 sequencing-adapter ligation reagents",MaterialKind.CATALYST,inferred=True,
                        source=METHODS+" Reagent identity follows the kit instructions, which were not inspected.")
-    motor_geometry, motor_product = _amii_contact_and_product()
+    motor_geometry, motor_product = _amii_contact_and_product(clean2.state)
     library=g.product("library","Telo-seq nanopore library",MaterialKind.LIBRARY,state=motor_product)
     g.react("ligate_motor","INFERRED contact bases — ligate AMII via the S1 splint",StepKind.LIGATION,
             ((clean2,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(kit_ligase,InputRole.CATALYST)),(library,),

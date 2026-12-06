@@ -5092,3 +5092,12 @@ ordered strand. Trace that order to a physical reaction input and any
 verified local contact. Keep component inventories, conditional views
 and production states faithful to their source scope. Recheck both
 publication gates before changing status.
+
+### Checkpoint 8880 verify ligation-ready ends and their first retained products
+
+Start with cases where the originals identify the end modification or
+adapter donor but the graph jumps to a role-only product. Represent both
+physical contributors at the reported join, preserve unknown sequence
+and occupancy, and follow the source-supported product interval into
+recovery. Keep source-scoped reference joins distinct from native study
+assignments.

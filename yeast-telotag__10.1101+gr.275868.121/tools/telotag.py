@@ -129,7 +129,7 @@ def protocol_graph() -> ProtocolGraph:
                      MaterialKind.CATALYST, source=KIT_SOURCE)
     genomic_window = Construct([Segment("tagged genomic fragment", "X" * 24, placeholder=True)])
     end_prepared = dA_tailed_scene(
-        EndPreparedDuplex(genomic_window, overhang_inferred=True),
+        EndPreparedDuplex(genomic_window, five_prime_phosphate=None, overhang_inferred=True),
         label="Representative kit-prepared tagged DNA with opposing 3′ dA")
     prepared = g.product("kit_end_prepared", "End-prepared tagged genomic DNA",
                          MaterialKind.MOLECULAR, state=end_prepared, inferred=True)
@@ -156,7 +156,7 @@ def protocol_graph() -> ProtocolGraph:
     barcoded_view = Scene()
     barcoded_view.strand("native-barcoded gDNA", [
         Segment("left ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
-        Segment("TeloTag-labelled chromosome", "[tagged chromosome]", placeholder=True),
+        barcode_ready.state.strands["top"].segs[0],
         Segment("right ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
     ], label="Representative barcoded strand; ligation-facing ends unassigned")
     barcoded=g.product("barcoded","native-barcoded tagged gDNA (1 µg input)",MaterialKind.MOLECULAR,

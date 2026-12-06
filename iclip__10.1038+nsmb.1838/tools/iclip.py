@@ -203,14 +203,32 @@ def protocol_graph():
         return y
     rna=g.input('bound_rna','Actual post-IP RNase-I-trimmed hnRNP-C/RNA on Dynabeads; upstream UV/IP outside selected graph',K.MOLECULAR,primary=True,state=state('protein-bound source RNA'))
     sap=g.input('sap','Shrimp alkaline phosphatase0.1µl;37C10min',K.CATALYST)
-    oh=g.product('rna_3oh','Protein-associated RNA3OH target class',K.MOLECULAR,state=rna.state)
+    rna_region = Segment('Protein-associated RNA', 'N' * 24, placeholder=True,
+                         note='Schematic span; native occupied sequence is unknown')
+    reactive = Scene()
+    reactive.strand('RNA substrate', [rna_region], label='Selected RNA with 3′ hydroxyl',
+                    mod3='OH')
+    reactive.ligation_end('RNA substrate', rna_region.name, kind='single-strand',
+                          polarity='3-prime', owner='substrate')
+    oh=g.product('rna_3oh','Protein-associated RNA3OH target class',K.MOLECULAR,state=reactive)
     g.react('dephosphorylate','Remove RNA3prime phosphate',S.DEPHOSPHORYLATION,((rna,R.TEMPLATE),(sap,R.CATALYST)),(oh,))
     oh=clean('preligation_washes',oh,'2high-salt/PNK/RNA-ligase-buffer bead washes')
     l3=g.input('l3',L3_WRITTEN,K.ADAPTER,state=l3_scene(),chemical_state={'5prime':'phosphate','3prime':'Puromycin','sugars':'mixed U/T notation retained; complete sugar partition unassigned'})
     ligase=g.input('rna_ligase','Source RNA ligase0.25µl;15µlL3mix,16Covernight',K.CATALYST)
-    ligated=g.product('ligated_rna','Protein-bound RNA–L3 with adapter3Puromycin retained',K.MOLECULAR,state=state('RNA–L3 occupied product unassembled'))
-    sc=l3_scene();sc.strand('RNA substrate',[Segment('source RNA','[RNA]',placeholder=True,inferred=True)],label='RNA3OH class',mod3='OH');sc.ligation_end('RNA substrate','source RNA',kind='single-strand',polarity='3-prime',owner='substrate')
-    g.react('ligate_l3','Ligate L3 5P to RNA3OH',S.LIGATION,((oh,R.TEMPLATE),(l3,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('single-strand',sc,statement='Published L3 donor5P/3Puromycin and source RNA3OH class; full RNA sequence and sealed junction unassembled.'))
+    donor = l3.state.strands['RNA adapter']
+    joint = Scene()
+    joint.strand('RNA–L3', [*oh.state.strands['RNA substrate'].segs, *donor.segs],
+                 mod3=donor.mod3, label='Selected local ligation product')
+    joint.junction('RNA–L3', rna_region.name, donor.segs[0].name,
+                   'RNA 3′ hydroxyl to L3 5′ phosphate')
+    ligated = g.product('ligated_rna', 'Protein-bound RNA–L3 with adapter 3′ puromycin retained',
+                        K.MOLECULAR, state=joint)
+    g.react('ligate_l3', 'Ligate L3 5′ phosphate to the RNA 3′ hydroxyl', S.LIGATION,
+            ((oh,R.TEMPLATE),(l3,R.STRUCTURAL),(ligase,R.CATALYST)), (ligated,),
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', oh.state, l3.state,
+                statement='The source describes this local join with distal puromycin retained. '
+                          'Full RNA sequence, occupied fraction and reaction companions remain open.'))
     release=condition('bead_release_buffer','Source5µlNuPAGEbuffer,70C5min; collect magnetic eluate')
     released=g.product('released_complex','Actual released protein–RNA–L3 complexes',K.MOLECULAR,state=ligated.state)
     beads=g.product('bead_release_residual','Residual original bead-associated material; recovery unquantified',K.MOLECULAR)
@@ -218,7 +236,7 @@ def protocol_graph():
     membrane=clean('gel_membrane',released,'NuPAGE→nitrocellulose/film→actual two selected membrane bands')
     selected=split('membrane_fraction',membrane,'One actual selected membrane size fraction; other selected fraction retained separately')
     pk=g.input('proteinase_k','Source200µl2mg/mlPK55C30min then130µlPK/7Murea repeat; exact enzyme carryover unassigned',K.CATALYST)
-    recovered=g.product('recovered_rna','Peptide-bearing RNA–L3 after two source PK treatments',K.MOLECULAR,state=state('peptide-bearing RNA–L3'))
+    recovered=g.product('recovered_rna','Peptide-bearing RNA–L3 after two source PK treatments',K.MOLECULAR,state=selected.state)
     g.react('recover_rna','ProteinaseK then PK/urea on selected membrane fragment',S.DEPROTEINIZATION,((selected,R.TEMPLATE),(pk,R.CATALYST)),(recovered,))
     aqueous=clean('phenol_extract',recovered,'Source phenol/CHCl3 phase extraction; aqueous fraction recovered')
     aq450=split('aqueous450',aqueous,'Source450µl aqueous transfer before recentrifugation')

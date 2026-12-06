@@ -91,6 +91,19 @@
         "LABS-specific library adapter and index selection, PCR primer binding sites and cycles; remaining upstream vendor recipes."
       ],
       "verification": "16 local checks, temporary pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "8880",
+      "reviewer": "bounded-source-review-8880",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical library and first retained ligation product.",
+      "locations": "Published LABS Methods line 237 and Roche KAPA RNA HyperPrep KK8541 June 2023 guide, adapter design and construction.",
+      "findings": "Retain the same first and dUTP-marked second cDNA strands, and show both selected dA/dT contacts after adapter ligation.",
+      "deferred": [
+        "Actual LABS adapter orders, downstream sample indexes, and exact occupied PCR contacts."
+      ],
+      "verification": "Scoped self-test, preview and pairing."
     }
   ],
   "pending_linked_targets": [

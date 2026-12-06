@@ -310,25 +310,34 @@ def protocol_graph():
              product='Bead-associated preparation after dA tailing; selected duplex shown')
     dna = clean(g, 'tail_wash', dna, 'Wash the bead-associated, dA-tailed DNA twice',
                 state=tailed)
-    adapter_view = scene('methylated Stubby adapter', '[historical adapter strands unassigned]')
+    adapter_geometry = reported_adapter_end(
+        'Methylated Stubby adapter', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(dna.state,), inferred=True,
+        statement='The period xGen Stubby guide specifies TA ligation. This supports a '
+                  'candidate terminal dT opposite the shown dA. Exact ordered strands '
+                  'and seals on the study molecules remain open.')
     adapter = g.input('stubby_ligate_adapter',
                       'Truncated cytosine-methylated IDT X-gene Universal Stubby adapter',
-                      K.ADAPTER, state=adapter_view)
+                      K.ADAPTER, state=adapter_geometry.scenes[0])
     ligase = g.input('stubby_ligate_ligase', 'Quick Ligase', K.CATALYST)
     buffer = g.input('stubby_ligate_buffer', 'Quick Ligase buffer', K.CONDITION)
-    adapted_state = Scene.duplex(list(insert), label='Paired interval retained in the Stubby-associated class')
-    adapted_state.note('top', 'The native adapter strands and occupied junction remain unassigned.')
+    known_core, top_tail = dna.state.strands['top'].segs
+    opposite_core, opposite_tail = dna.state.strands['bottom'].segs
+    stubby_arm = role('Methylated Stubby adapter arm; ordered sequence unassigned', inferred=True)
+    adapted_state = Scene()
+    adapted_state.strand('top', [known_core, top_tail, stubby_arm],
+                         label='INFERRED — one adapter-bearing contact strand')
+    adapted_state.anneal('opposite', [opposite_core, opposite_tail], to='top',
+                          pair=(opposite_core.name, known_core.name),
+                          unpaired=(opposite_tail.name,), label='Opposite genomic strand in the local view')
+    adapted_state.junction('top', top_tail.name, stubby_arm.name,
+                            'Conditional seal to the compatible Stubby adapter')
+    adapted_state.note('opposite', 'Opposing adapter arm and actual seal occupancy are unassigned.')
     ligated = g.product('stubby_ligate_product', 'Stubby-ligated DNA and retained reaction companions',
                         K.MOLECULAR, state=adapted_state, inferred=True, source=endprep_source)
-    g.react('stubby_ligate', 'Ligate the methylated Stubby adapter to the prepared DNA',
+    g.react('stubby_ligate', 'INFERRED — ligate the methylated Stubby adapter to the prepared DNA',
             S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
-                         (buffer, R.CONDITION)), (ligated,),
-            geometry=reported_adapter_end(
-                'Methylated Stubby adapter', kind='cohesive', polarity='3-prime',
-                terminal_sequence='T', substrate_scenes=(dna.state,), inferred=True,
-                statement='The period xGen Stubby guide specifies TA ligation. This supports a '
-                          'candidate terminal dT opposite the shown dA. Exact adapter strands '
-                          'and the sealed study product remain open.'),
+                         (buffer, R.CONDITION)), (ligated,), geometry=adapter_geometry,
             source=endprep_source)
     dna = ligated
     g.declare_reviewed_scope(

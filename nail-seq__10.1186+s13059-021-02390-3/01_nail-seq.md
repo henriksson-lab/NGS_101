@@ -61,3 +61,10 @@ corresponding splint pool members remain unassigned.
 ### Sequential thymidine-analog incorporation
 
 The defining Methods distinguish EdU and BrdU exposures in released K562 cells, with an intervening wash. The preview now shows the successive populations of nascent DNA that carry the two thymidine analogs. Intracellular nucleotide pools, genomic positions and occupancy remain unresolved.
+
+## Bridge splint contacts on the selected retained strand
+
+Additional File 5 Table S4 gives a six-base terminal splint window on
+each bridge. The conditional two-ended product now pairs each window
+with the corresponding end of the captured strand. The genomic bases
+and actual splint species remain unassigned.

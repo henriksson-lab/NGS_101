@@ -219,15 +219,17 @@ def protocol_graph():
                 K.ADAPTER, state=adapter_view)
     cat = g.input("t4rnl1", "Source T4 RNA ligase 1", K.CATALYST)
     product_view = Scene()
-    product_view.strand("regional ligated RNA", [*rna_regions, adapter_body],
+    released_regions = x.state.strands["released RNA"].segs
+    donor_regions = a.state.strands["second_adapter"].segs
+    product_view.strand("regional ligated RNA", [*released_regions, *donor_regions],
                         mod5="OH", mod3="C3 spacer")
-    product_view.junction("regional ligated RNA", terminal_a.name, adapter_body.name)
+    product_view.junction("regional ligated RNA", released_regions[-1].name, donor_regions[0].name)
     y = g.product("second_ligated", "RNA with second adapter plus free adapter and other remnants",
                   K.MOLECULAR, state=product_view)
     g.react("second_ligation", "Ligate the preadenylated DNA adapter", S.LIGATION,
             ((x, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (y,),
             geometry=AdapterLigationGeometry.known(
-                "single-strand", ready, adapter_view,
+                "single-strand", x.state, a.state,
                 statement="The source ligates the 5′ preadenylated adapter to the released RNA. "
                           "The active RNA 3′ hydroxyl is drawn without assigning the residual A count."))
     gel_source = 'Jan et al., 3P-Seq Libraries, associated PMC3057491 PDF p. 7'
@@ -284,11 +286,13 @@ def protocol_graph():
                       K.ADAPTER, state=five_prime_view, source=finishing_source)
     ligase = g.input("finishing_five_prime_reagent", "T4 RNA ligase 1",
                      K.CATALYST, source=finishing_source)
+    retained_regions = pellet.state.strands["preadapted RNA"].segs
+    first_adapter_regions = adapter.state.strands["Solexa adapter"].segs
     two_adapter = Scene()
-    two_adapter.strand("template", [five_prime, *rna_regions, adapter_body],
+    two_adapter.strand("template", [*first_adapter_regions, *retained_regions],
                        label="Representative RNA flanked by the two source adapters", mod3="C3 spacer")
-    two_adapter.junction("template", five_prime.name, rna_body.name)
-    two_adapter.junction("template", terminal_a.name, adapter_body.name)
+    two_adapter.junction("template", first_adapter_regions[-1].name, retained_regions[0].name)
+    two_adapter.junction("template", retained_regions[-2].name, retained_regions[-1].name)
     joined = g.product("finishing_five_prime_product",
                        "RNA bearing both adapters and accompanying reaction material",
                        K.MOLECULAR, state=two_adapter)
@@ -297,7 +301,7 @@ def protocol_graph():
              (ligation_buffer, R.CONDITION)),
             (joined,), source=finishing_source,
             geometry=AdapterLigationGeometry.known(
-                "single-strand", phosphorylated, five_prime_view,
+                "single-strand", pellet.state, adapter.state,
                 statement="The adapter 3′ hydroxyl joins the phosphorylated RNA 5′ end. "
                           "The RNA already carries the DNA adapter at its 3′ end."))
     x = clean(g, "finishing_rna_gel", joined, "Gel-purify the doubly adapted RNA",

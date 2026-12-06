@@ -67,18 +67,29 @@ def tagging_footprint(*, first):
 
 
 
+def genomic_ssdna(label):
+    """Selected single strand with terminal windows for the six-base splints."""
+    view = Scene()
+    view.strand('genomic ssDNA', (
+        Segment('Genomic 5′ window', 'N' * 6, placeholder=True),
+        Segment('Unassigned genomic interior', 'X' * 24, placeholder=True),
+        Segment('Genomic 3′ window', 'N' * 6, placeholder=True),
+    ), label=label, mod5='p')
+    return view
+
+
 def double_ligated_reference(genomic, left_adapter, right_adapter):
-    """Trace the recovered strand and the supplied bridge cores through the two seals."""
+    """Trace the recovered strand and the compatible bridge members through both seals."""
     first_bridge = right_adapter.strands['up'].segs
     second_bridge = left_adapter.strands['up'].segs[0]
     left = Segment('Bridge-2 donor', second_bridge.top, inferred=True)
     view = Scene()
     view.strand('bridge-tagged DNA', (
-        left, genomic, *first_bridge,
+        left, *genomic, *first_bridge,
     ), label='INFERRED — ssDNA with both bridges sealed', mod3='NH2')
-    view.junction('bridge-tagged DNA', 'Bridge-2 donor', genomic.name,
+    view.junction('bridge-tagged DNA', 'Bridge-2 donor', genomic[0].name,
                   'Bridge-2 3′ OH to genomic 5′ P')
-    view.junction('bridge-tagged DNA', genomic.name, first_bridge[0].name,
+    view.junction('bridge-tagged DNA', genomic[-1].name, first_bridge[0].name,
                   'Genomic 3′ OH to Bridge-1 5′ P')
     for strand_name, adapter_state, joined_region in (
         ('Bridge-1-down', right_adapter, first_bridge[0]),
@@ -87,8 +98,8 @@ def double_ligated_reference(genomic, left_adapter, right_adapter):
         auxiliary = adapter_state.strands['down']
         view.anneal(strand_name, auxiliary.segs, to='bridge-tagged DNA',
                     pair=('paired core', joined_region.name), mod3=auxiliary.mod3,
-                    unpaired=('random splint',),
-                    label='Noncovalent bridge companion; random genomic register unresolved')
+                    label='INFERRED complementary six-base splint member')
+    view.note('bridge-tagged DNA', 'Terminal bases and the occupied splint members remain unassigned.')
     return view
 
 
@@ -151,9 +162,7 @@ def protocol_graph():
     g.react('pnk_components','Represent components of same actual source kinase stock, no duplicate fresh additions',S.GENERIC,((kinase_stock,R.TEMPLATE),),(kinase,kinase_rest),changes_molecule=False)
     b.op('pnk','Phosphorylate the denatured DNA with T4 PNK',S.PHOSPHORYLATION,((kinase,R.CATALYST),(kinase_rest,R.STRUCTURAL),b.cond('pnk_conditions','37C30min')),
         product='Source phosphorylated5P candidateDNA plus incompletelytreated DNA and remaining stocks; not quantitativeconversion')
-    brdu_dna = Scene()
-    brdu_dna.strand('BrdU DNA', [Segment('Genomic ssDNA', 'XXXXXXXX', placeholder=True)],
-                    label='Selected BrdU-bearing ssDNA on Protein G beads', mod5='p')
+    brdu_dna = genomic_ssdna('Selected BrdU-bearing ssDNA on Protein G beads')
     brdu = g.product('brdu_bound', 'Anti-BrdU bead-retained fraction', K.MOLECULAR, state=brdu_dna)
     sn = g.product('brdu_supernatant', 'Supernatant from the BrdU capture', K.MOLECULAR)
     g.react('brdu_capture', 'Enrich BrdU DNA with BU1/75 and Protein G beads', S.AFFINITY_CAPTURE,
@@ -163,9 +172,7 @@ def protocol_graph():
     b.x = sn
     b.op('supernatant_denature', 'Denature the BrdU-capture supernatant again', S.THERMAL_TREATMENT,
          (b.cond('sn_denaturation', 'Repeat denaturation; exact repeat program unresolved'),))
-    edu_dna = Scene()
-    edu_dna.strand('EdU DNA', [Segment('Genomic ssDNA', 'XXXXXXXX', placeholder=True)],
-                   label='Selected biotinylated EdU-bearing ssDNA on C1 beads', mod5='p')
+    edu_dna = genomic_ssdna('Selected biotinylated EdU-bearing ssDNA on C1 beads')
     edu = g.product('edu_bound', 'Streptavidin-retained fraction from the BrdU supernatant',
                     K.MOLECULAR, state=edu_dna)
     flow = g.product('c1_flowthrough', 'Nonretained C1 fraction', K.MOLECULAR)
@@ -185,7 +192,7 @@ def protocol_graph():
                                            'Simultaneous on-bead ligation at room temperature for at '
                                            'least 4 h, with 15% PEG 8000 and 1 µM of each bridge')),
              geometry=geometry, state=double_ligated_reference(
-                 next(iter(start.state.strands.values())).segs[0], left, right))
+                 start.state.strands['genomic ssDNA'].segs, left, right))
         b.clean(name+'_wash','Source carefullywashligatedDNA')
         stock=g.input(name+'_tagging_stock','ActualsourceP5/P7taggingpreparation perref70; whole chemistry/formulationunassembled',K.MOLECULAR)
         f=g.product(name+'_p5','Source fixedP5-I5 primer component fromsamepreparation',K.OLIGO,state=primer(P5_I5),chemical_state={'source_ordering':SOURCE_ORDERINGS['P5-I5']})
