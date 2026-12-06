@@ -174,14 +174,15 @@ def protocol_graph():
   waste=g.product(key+'_removed','physically removed supernatant/washes',M.WASTE)
   g.react(key,label,K.CLEANUP,((x,I.TEMPLATE),(beads,I.SELECTION)),(kept,waste),changes_molecule=False);g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.');return kept
  def pcr_ports(components):
-  return tuple(zip(components, (I.STRUCTURAL, I.STRUCTURAL, I.CATALYST)))
+  return tuple(zip(components, (I.STRUCTURAL, I.STRUCTURAL, I.CATALYST, I.CONDITION)))
  def carry_pcr_components(stage, location, components):
   carried = tuple(
       g.product(f'{stage}_{role}', f'{label} {location}', component.kind,
                 state=component.state, chemical_state=component.chemical_state,
                 inferred=component.inferred, source=SOURCE)
       for role, label, component in zip(
-          ('forward', 'reverse', 'mix'), ('Forward primer', 'Reverse primer', 'PCR mix'), components)
+          ('forward', 'reverse', 'mix', 'water'),
+          ('Forward primer', 'Reverse primer', 'PCR mix', 'Added water'), components)
   )
   return carried
  def amp(key,label,x,state,fwd,rev,pol,conditions=(),geometry=None):
@@ -276,7 +277,9 @@ def protocol_graph():
  open_hold=inp('rna_pcr_open_hold','Source 95 °C initial hold within the five-cycle PCR')
  opening=g.product('rna_denatured_reference','Representative denatured bead-bound PCR template',
                    M.MOLECULAR,state=Drawing(tuple(cdna.state.rows())),chemical_state=bound_reference)
- rna_components = (f, r, kapa)
+ rna_water=inp('rna_pcr_water','92.4 µL RNase-free water added to the on-bead PCR')
+ g.declare_reviewed_scope((rna_water.id,), 'Published Methods, cDNA library construction')
+ rna_components = (f, r, kapa, rna_water)
  opening_components = carry_pcr_components('rna_opening', 'after initial denaturation', rna_components)
  g.react('rna_pcr_open','Denature bead-bound cDNA within the source PCR',K.THERMAL_TREATMENT,
          ((cdna,I.TEMPLATE),(open_hold,I.CONDITION),*pcr_ports(rna_components)),
@@ -339,7 +342,8 @@ def protocol_graph():
   statement='The source primers bind the B-barcode ligation arm and copied TSO site '
             'of a representative paired daughter after bead removal.')
  cdna=amp('rna_more_pcr','Continue the existing PCR to the onset of the qPCR plateau',
-          monitored,rna_copies(free_template),*monitored_components,geometry=free_geometry)
+          monitored,rna_copies(free_template),*monitored_components[:3],
+          conditions=monitored_components[3:], geometry=free_geometry)
  cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)

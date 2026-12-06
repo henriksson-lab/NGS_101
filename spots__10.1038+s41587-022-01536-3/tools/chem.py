@@ -480,13 +480,19 @@ def protocol_graph():
     adt = clean("adt_pre_pcr_elution", adt,
                 "Resuspend beads in 45 µl water, magnetically clear and transfer the supernatant",
                 kept_label="45 µl bead-cleared ADT eluate for indexing PCR")
-    f=g.input('si_pcr','Published SI-PCR',K.OLIGO,state=Construct([Segment('SI-PCR',SI_PCR)]))
-    r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=rpi_example())
+    f=g.input('si_pcr','2.5 µl of SI-PCR primer',K.OLIGO,state=Construct([Segment('SI-PCR',SI_PCR)]))
+    r=g.input('rpi','2.5 µl of RPIx primer; published RPI_B1 shown as the example',
+              K.OLIGO,state=rpi_example())
     y=g.product('adt_pcr_product','ADT PCR population with a conditional indexed product',
                 K.MOLECULAR, state=adt_indexed_reference(), inferred=True)
     adt_workup_source = 'Published SPOTS Supplementary Note 2, FB Antibody Sequencing Library Amplification'
     mix = g.input("adt_amp_mix", "Source Amp Mix 2000047 (50 µl in the 100 µl reaction)",
-                  K.CATALYST, source=adt_workup_source)
+                  K.MOLECULAR, source=adt_workup_source)
+    polymerase = g.product("adt_amp_polymerase", "Polymerase in the supplied Amp Mix", K.CATALYST)
+    components = g.product("adt_amp_components", "Other components of the same Amp Mix", K.MOLECULAR)
+    g.react("adt_amp_inventory", "Identify co-present Amp Mix contributions", S.GENERIC,
+            ((mix, R.TEMPLATE),), (polymerase, components),
+            changes_molecule=False, source=adt_workup_source)
     program = g.input('adt_pcr_program', 'Published approximately 6–10-cycle ADT indexing program',
                       K.CONDITION, source=adt_workup_source)
     contact = adt_reverse_contact()
@@ -497,7 +503,8 @@ def protocol_graph():
     ))
     g.react("adt_pcr", "INFERRED — ADT indexing with the conditional CD4 product shown",
             S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (mix, R.CATALYST), (program, R.CONDITION)), (y,), source=adt_workup_source,
+                    (polymerase, R.CATALYST), (components, R.STRUCTURAL),
+                    (program, R.CONDITION)), (y,), source=adt_workup_source,
             geometry=PCRGeometry.unavailable(
                 adt.state, reason="The product view checks both extensions on a conditional CD4 reference "
                                   "using the Rev B capture handle. Native study occupancy remains unresolved."))

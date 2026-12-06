@@ -102,16 +102,24 @@ def protocol_graph():
     r=g.input('rt_reverse','TCR C-region primers, 0.3 µM each in the first reaction',K.OLIGO)
     phenotype_f=g.input('rt_phenotype_forward','Phenotype forward primers, 0.1 µM each',K.OLIGO)
     phenotype_r=g.input('rt_phenotype_reverse','Phenotype reverse primers, 0.1 µM each',K.OLIGO)
-    rt=g.input('rt_enzyme','Qiagen OneStep RT-PCR mix;50°C30min',K.CATALYST)
-    cdna=g.product('cdna','First-strand TCR and phenotype cDNA in original well',K.MOLECULAR)
-    g.react('rt','Reverse transcribe sorted-cell transcripts',S.REVERSE_TRANSCRIPTION,
-        ((cell,R.TEMPLATE),(r,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
+    rt=g.input('rt_enzyme','Qiagen OneStep RT-PCR enzyme mix',K.CATALYST)
+    cdna=g.product('cdna','First-strand TCR and phenotype cDNA in original well',K.MOLECULAR,
+                   state=unknown_template('unassigned cell transcript-derived cDNA'))
+    carried_primers = tuple(
+        g.product(primer.id+'_carried', primer.label+' carried into PCR in the same well', K.OLIGO)
+        for primer in (v,r,phenotype_f,phenotype_r)
+    )
+    carried_mix = g.product('rt_mix_carried','OneStep enzyme mix carried into PCR',K.CATALYST)
+    g.react('rt','Reverse transcribe sorted-cell transcripts in the assembled multiplex well',
+        S.REVERSE_TRANSCRIPTION, ((cell,R.TEMPLATE),(v,R.STRUCTURAL),(r,R.STRUCTURAL),
+                                  (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),
+                                  (rt,R.CATALYST)),(cdna,*carried_primers,carried_mix))
     first=g.product('first','Multiplex first-PCR products in original well',K.MOLECULAR,
                     state=gata3_first_product(), inferred=True)
     g.react('first_pcr','INFERRED — selected phenotyping product from the first multiplex PCR (25 cycles)',S.PCR,
-        ((cdna,R.TEMPLATE),(v,R.STRUCTURAL),(r,R.STRUCTURAL),
-         (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(first,),
-        geometry=PCRGeometry.unavailable(unknown_template('cell transcript targets'),reason='Multiplex target/primer-pool geometry is unassigned.'))
+        ((cdna,R.TEMPLATE),*((primer,R.STRUCTURAL) for primer in carried_primers),
+         (carried_mix,R.CATALYST)),(first,),
+        geometry=PCRGeometry.unavailable(cdna.state,reason='Multiplex target/primer-pool geometry is unassigned.'))
     tcr=g.product('tcr_aliquot','1 µL first-PCR aliquot for nested TCR PCR',
                   K.MOLECULAR,state=first.state,inferred=first.inferred)
     pheno=g.product('phenotype_aliquot','Separate1µl first-PCR aliquot for phenotype nestedPCR',

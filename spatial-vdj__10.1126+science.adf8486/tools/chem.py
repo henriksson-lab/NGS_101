@@ -184,8 +184,11 @@ def protocol_graph():
                             ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)))
     cycle = b.cond('postcapture_programme', 'Selected second experiment: 14 cycles with the reported programme. '
                    'The reaction contains 25 µL KAPA ReadyMix, 7.5 µL Visium cDNA primers and 17.5 µL sample plus water.')
+    water = b.cond('postcapture_sample_water', 'Milli-Q water in the 17.5 µL sample allocation; '
+                   'the source gives the combined volume only.')
+    g.declare_reviewed_scope(('postcapture_sample_water',), 'Final published Target enrichment Methods')
     b.op('postcapture', 'Amplify the recovered capture preparation for 14 cycles',
-         S.PCR, supplies + (cycle,), state=captured.state,
+         S.PCR, supplies + (water, cycle), state=captured.state,
          geometry=PCRGeometry.unavailable(captured.state, reason='The study specifies the primer mix '
                                          'and cycle count. Occupancy on the native captured molecular '
                                          'population and full product boundaries remain unassigned.'))

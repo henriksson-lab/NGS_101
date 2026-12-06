@@ -107,10 +107,13 @@ def protocol_graph():
     reverse = g.input('ga2_reverse', 'GA2seq RV primer', K.OLIGO)
     polymerase = g.input('kapa_hifi', 'KAPA HiFi polymerase', K.CATALYST)
     nucleotides = g.input('pcr_dntps', 'Protocol Exchange PCR dNTP mix', K.MOLECULAR)
+    buffer = g.input('pcr_buffer', 'Separate KAPA HF buffer addition', K.CONDITION)
+    water = g.input('pcr_water', 'Water added to the reported final PCR volume', K.CONDITION)
     amplified = g.product('amplified_dna', 'PCR-amplified DNA recovered from the chip', K.MOLECULAR)
     g.react('amplify', 'Amplify the chip eluate with the GA2seq primer pair', S.PCR,
             ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL)),
+             (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL),
+             (buffer, R.CONDITION), (water, R.CONDITION)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 eluate.state, reason='Table 6 gives the bait arms and the Cy5 primer. The GA2seq '
                             'primer orders, outer amplicon regions and exact contacts remain open.'))

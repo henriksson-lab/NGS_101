@@ -374,8 +374,11 @@ def protocol_graph():
                           MaterialKind.OLIGO, state=None,
                           source=NEB_SET1_SOURCE)
     polymerase = graph.input("library_polymerase",
-                             "Q5 DNA polymerase, 9–12 cycles (2016 Experimental Procedures)",
+                             "Q5 DNA polymerase (2016 Experimental Procedures)",
                              MaterialKind.CATALYST)
+    pcr_program = graph.input("library_pcr_program", "9–12 PCR cycles (2016 Experimental Procedures)",
+                              MaterialKind.CONDITION, source=SOURCE)
+    graph.declare_reviewed_scope((pcr_program.id,), SOURCE)
     library = graph.product("library_library", "SPLASH sequencing library",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     pcr_residual=graph.product('pcr_residual','native circular template strands and other PCR species; recovery unassigned',MaterialKind.MOLECULAR,state=circle.state)
@@ -384,7 +387,7 @@ def protocol_graph():
                 ((circle, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)),
+                 (polymerase, InputRole.CATALYST), (pcr_program, InputRole.CONDITION)),
                 (library,pcr_residual), geometry=PCRGeometry.unavailable(
                     circle.state,
                     reason="Actual modified circular ss-cDNA is the input. The references show "

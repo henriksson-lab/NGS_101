@@ -5401,3 +5401,10 @@ difference in the graph.
 Check the stock labels and preparation order in the study and its cited kit
 guide. Represent co-present components in the prepared mixture, and keep
 separately added indexed primers and study-specific spike-ins traceable.
+
+### Checkpoint 9660 trace informative intervals through PCR input workup
+
+Carry source-backed barcode or insert intervals from the prior state into
+the selected fragment class. Preserve the limits on native breakpoints and
+occupied primer contacts. Record guide or study reagent allocations at the
+stage where they enter.

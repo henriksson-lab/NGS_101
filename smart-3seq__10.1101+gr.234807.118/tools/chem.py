@@ -248,9 +248,14 @@ def protocol_graph():
                  K.OLIGO, source=qpcr_source)
     qmix = g.input('qpcr_polymerase', 'Analytical PCR enzyme; formulation unassigned',
                    K.CATALYST, source=qpcr_source)
+    qref = 'Quail et al. 2008 (10.1038/nmeth.1270), Supplementary Protocol 11; reference formulation.'
+    assay_conditions = g.input(
+        'qpcr_reference_additions', 'Reference assay uses buffer, separate magnesium, dNTPs, ROX and water',
+        K.CONDITION, inferred=True, source=qref)
+    g.declare_reviewed_scope((assay_conditions.id,), qref)
     g.react('measure_qpcr', 'Measure library concentration by dual-labeled probe qPCR',
             S.PCR, ((analytical, R.TEMPLATE), (qf, R.STRUCTURAL), (qr, R.STRUCTURAL),
-                    (qmix, R.CATALYST), (probe, R.STRUCTURAL)),
+                    (qmix, R.CATALYST), (probe, R.STRUCTURAL), (assay_conditions, R.CONDITION)),
             (assay, measurement), source=qpcr_source,
             geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The study names the dual-labeled probe assay. Study primer and probe '

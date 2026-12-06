@@ -313,6 +313,11 @@ def protocol_graph():
                         source="Supplementary Table 2; "+PROCEDURE+" Step 30")
     pcr_polymerase=graph.input("pcr_polymerase","AccuPrime Pfx DNA polymerase",
                                MaterialKind.CATALYST,source=PROCEDURE+" Step 30")
+    pcr_mix = graph.input("pcr_reaction_mix", "10× AccuPrime Pfx reaction mix, supplied separately",
+                          MaterialKind.MOLECULAR, source=PROCEDURE+" Step 30")
+    pcr_water = graph.input("pcr_water", "Nuclease-free water for indexing PCR",
+                            MaterialKind.CONDITION, source=PROCEDURE+" Step 30")
+    graph.declare_reviewed_scope((pcr_mix.id, pcr_water.id), PROCEDURE+" Step 30")
     graph.annotate(DetailView(
         production_stock.id, "Representative common arms on released copies",
         "Common arms are shown separately from the retained stock. Individual index members "
@@ -325,6 +330,7 @@ def protocol_graph():
                 StepKind.PCR,
                 ((production_stock,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST),
+                 (pcr_mix,InputRole.STRUCTURAL),(pcr_water,InputRole.CONDITION),
                  (cycle_choice,InputRole.CONDITION)),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     production_stock.state,reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),

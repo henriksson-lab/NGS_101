@@ -60,7 +60,15 @@ def protocol_graph():
     reverse = graph.input("cdna_reverse", "cDNA library indexing primer, reverse arm",
                           MaterialKind.OLIGO)
     q5 = graph.input("cdna_q5", "2× Q5 Hot-Start Master Mix (NEB M0494)",
-                     MaterialKind.CATALYST, source=SOURCE)
+                     MaterialKind.MOLECULAR, source=SOURCE)
+    polymerase = graph.product("cdna_q5_polymerase", "Polymerase in the Q5 Master Mix",
+                               MaterialKind.CATALYST)
+    components = graph.product("cdna_q5_components", "Other co-present Q5 Master Mix components",
+                               MaterialKind.MOLECULAR)
+    graph.react("cdna_q5_inventory", "Identify components of the same Q5 Master Mix",
+                StepKind.GENERIC, ((q5, InputRole.TEMPLATE),), (polymerase, components),
+                changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope(("cdna_q5_inventory",), SOURCE)
     amplified = graph.product("indexed_cdna", "PCR copies with indexed Illumina adapter arms",
                               MaterialKind.MOLECULAR,
                               state=molecule("Indexed molecules", (
@@ -71,7 +79,8 @@ def protocol_graph():
     graph.react("index_cdna", "Amplify the cleaned cDNA with indexed library primers",
                 StepKind.PCR,
                 ((purified, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (components, InputRole.STRUCTURAL)),
                 (amplified,),
                 geometry=PCRGeometry.unavailable(
                     purified.state, reason="Exact primer orders and contacts on the cDNA are unresolved."))

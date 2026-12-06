@@ -140,9 +140,21 @@ def protocol_graph():
                      state=UNIVERSAL_FORWARD_PCR,source="Cantsilieris et al. 2017, Note 8 (later protocol; 2013 Table S9 unavailable)",inferred=True)
  reverse=graph.input("indexed_reverse","indexed invariant-backbone reverse PCR primer",MaterialKind.OLIGO,
                      state=INDEXED_REVERSE_PCR,source="Cantsilieris et al. 2017, Note 8 (later protocol; 2013 Table S9 unavailable)",inferred=True)
- pcr_pol=graph.input("pcr_polymerase","Phusion Hot-Start II polymerase (2 U; SYBR green)",MaterialKind.CATALYST)
+ pcr_pol=graph.input("pcr_polymerase","Phusion Hot-Start II polymerase (2 U)",MaterialKind.CATALYST)
+ pcr_source = "Hiatt et al. 2013, Capture and PCR amplification Methods"
+ pcr_buffer = graph.input("capture_pcr_buffer", "Separately added Phusion HF buffer",
+                          MaterialKind.CONDITION, source=pcr_source)
+ pcr_dye = graph.input("capture_pcr_dye", "Separately added SYBR Green",
+                       MaterialKind.MOLECULAR, source=pcr_source)
+ pcr_dntps = graph.input("capture_pcr_dntps", "Separately added dNTP mixture",
+                         MaterialKind.MOLECULAR, source=pcr_source)
+ pcr_water = graph.input("capture_pcr_water", "Nuclease-free water to the reported final volume",
+                         MaterialKind.CONDITION, source=pcr_source)
+ graph.declare_reviewed_scope((pcr_buffer.id, pcr_dye.id, pcr_dntps.id, pcr_water.id), pcr_source)
  amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("amplify","Amplify one aliquot of the captured circles (50 µL reaction, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((pcr_template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
+ graph.react("amplify","Amplify one aliquot of the captured circles (50 µL reaction, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((pcr_template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
+     (pcr_buffer,InputRole.CONDITION),(pcr_dye,InputRole.STRUCTURAL),
+     (pcr_dntps,InputRole.STRUCTURAL),(pcr_water,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
      pcr_template.chemical_state,
      reason="PCR starts from the exonuclease-resistant single-stranded capture circle. "
             "Hiatt et al. Methods assigns common oligos to Table S9, whose original primer sites are unresolved."))

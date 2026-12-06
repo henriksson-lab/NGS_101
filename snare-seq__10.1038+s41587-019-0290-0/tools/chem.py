@@ -494,8 +494,15 @@ def protocol_graph() -> ProtocolGraph:
     mix_source = ("Macosko et al. Extended Experimental Procedures, cDNA library preparation; "
                   "Illumina Nextera XT guide 15031942 Rev C, PCR Amplification.")
     pcr_mix = graph.input("rna_xt_pcr_mix", "Nextera PCR Master Mix (NPM)",
-                          MaterialKind.CATALYST, source=mix_source)
-    graph.declare_reviewed_scope((pcr_mix.id,), mix_source)
+                          MaterialKind.MOLECULAR, source=mix_source)
+    rna_pcr_enzyme = graph.product("rna_xt_pcr_enzyme", "Polymerase activity in the supplied NPM",
+                                   MaterialKind.CATALYST, inferred=True)
+    rna_pcr_components = graph.product("rna_xt_pcr_components", "Other components of the same NPM",
+                                       MaterialKind.MOLECULAR, inferred=True)
+    graph.react("rna_xt_mix_inventory", "INFERRED — identify co-present NPM contributions",
+                StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),),
+                (rna_pcr_enzyme, rna_pcr_components), changes_molecule=False, source=mix_source)
+    graph.declare_reviewed_scope((pcr_mix.id, "rna_xt_mix_inventory"), mix_source)
     graph.annotate(Highlight(
         "rna_xt_pcr_mix", "Nextera XT master mix and the custom primer substitution",
         "Chen et al. cite the Drop-seq Nextera XT cDNA preparation. Macosko et al., "
@@ -509,7 +516,8 @@ def protocol_graph() -> ProtocolGraph:
              (Input(tagged.id, InputRole.TEMPLATE),
               Input("rna_finish_p5", InputRole.STRUCTURAL),
               Input("rna_finish_p7", InputRole.STRUCTURAL),
-              Input("rna_xt_pcr_mix", InputRole.CATALYST)), (rna_library,),
+              Input(rna_pcr_enzyme.id, InputRole.CATALYST),
+              Input(rna_pcr_components.id, InputRole.STRUCTURAL)), (rna_library,),
              geometry=PCRGeometry.unavailable(
                  tagged.state, reason="The companion view uses the cited Drop-seq reference. "
                  "The actual incoming fragment ends, first copies and study primer members "

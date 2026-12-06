@@ -236,6 +236,21 @@ def protocol_graph():
                 ((quenched, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION)),
                 (recovered, removed), source=ligation_workup_source)
     graph.discard(removed, "Excluded by the published post-ligation AMPure cleanup.")
+    pcr_source = "Published snapTotal-seq Methods, Sequencing library construction"
+    def pcr_aliquot(template, key, volume):
+        sample = graph.product(key, f"{volume} µL PCR template", MaterialKind.MOLECULAR,
+                               state=template.state)
+        remainder = graph.product(key + "_remainder", "Remaining template stock",
+                                  MaterialKind.MOLECULAR, state=template.state)
+        graph.react(key + "_allocate", f"Withdraw {volume} µL for PCR", StepKind.SPLIT,
+                    ((template, InputRole.TEMPLATE),), (sample, remainder),
+                    changes_molecule=False, source=pcr_source)
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     "The source does not assign the remaining stock."))
+        graph.declare_reviewed_scope((key + "_allocate",), pcr_source)
+        return sample
+
+    ligation_template = pcr_aliquot(recovered, "ligation_pcr_template", 6)
     adapter_pcr = graph.input("adapter_pcr_primer", "Adapter-PCR primer", MaterialKind.OLIGO,
                               state=ADAPTER_PCR)
     p5 = graph.input("p5_primer", "Illumina-P5 primer", MaterialKind.OLIGO,
@@ -244,7 +259,7 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR)
     graph.react("ligation_pcr", "Amplify ligation products: Adapter-PCR + Illumina-P5, 10 cycles",
                 StepKind.PCR,
-                ((recovered, InputRole.TEMPLATE), (adapter_pcr, InputRole.STRUCTURAL),
+                ((ligation_template, InputRole.TEMPLATE), (adapter_pcr, InputRole.STRUCTURAL),
                  (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (amplified_lib,),
                 geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The first PCR product ends remain unresolved; "
@@ -290,21 +305,35 @@ def protocol_graph():
     )
     enriched = graph.product("enriched_fragments", "undigested fragments re-amplified",
                              MaterialKind.MOLECULAR, state=enriched_state)
-    graph.react("enrichment_pcr", "Enrichment PCR: Adapter-DSC + Illumina-P5, 5 cycles, 1.2X AMPure",
+    enrichment_template = pcr_aliquot(normalized, "enrichment_pcr_template", 8)
+    graph.react("enrichment_pcr", "Enrichment PCR: Adapter-DSC + Illumina-P5, 5 cycles",
                 StepKind.PCR,
-                ((normalized, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),
+                ((enrichment_template, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),
                  (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (enriched,),
                 geometry=PCRGeometry.unavailable(
                     normalized.state, reason="Exact Adapter-DSC and P5 footprints on the normalized population remain open."))
+    enrichment_beads = graph.input("enrichment_beads", "1.2× AMPure XP for enrichment PCR cleanup",
+                                   MaterialKind.SELECTION, source=pcr_source)
+    purified_enriched = graph.product("purified_enriched_fragments", "Recovered enriched PCR product",
+                                      MaterialKind.MOLECULAR, state=enriched.state)
+    enrichment_excluded = graph.product("enrichment_excluded", "Off-bead cleanup fractions",
+                                       MaterialKind.WASTE)
+    graph.react("purify_enriched_fragments", "Purify enriched products before indexing",
+                StepKind.CLEANUP,
+                ((enriched, InputRole.TEMPLATE), (enrichment_beads, InputRole.SELECTION)),
+                (purified_enriched, enrichment_excluded), changes_molecule=False, source=pcr_source)
+    graph.discard(enrichment_excluded, "Excluded by the published post-enrichment AMPure cleanup.")
+    graph.declare_reviewed_scope((enrichment_beads.id, "purify_enriched_fragments"), pcr_source)
+    index_template = pcr_aliquot(purified_enriched, "library_pcr_template", 1)
     truseq_p7 = graph.input("p7_primer", "Truseq-P7 primer (8-nt i7 index)", MaterialKind.OLIGO,
                              state=TRUSEQ_P7_EXAMPLE)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Final PCR, standard option: Truseq-P7 + Illumina-P5, 5 cycles",
                 StepKind.PCR,
-                ((enriched, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((index_template, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (truseq_p7, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    enriched.state, reason="The terminal order and register of the native "
+                    index_template.state, reason="The terminal order and register of the native "
                     "DSN-surviving precursor remain unresolved. The named P7 primer adds "
                     "the i7 and P7 ends during this reaction."))
     p7_contact = "GTGTGCTCTTCCGATCT"

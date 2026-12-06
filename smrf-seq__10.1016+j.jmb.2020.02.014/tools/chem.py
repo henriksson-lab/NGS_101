@@ -210,9 +210,16 @@ def graph_for_branch(direct=False,enriched=False):
     current=cleanup(g,'bisulfite_recovery','Source kit sample recovery after desulfonation; detailed vendor operation unassembled',current,current.state)
     f=g.input('forward','source locus-specificTableS2forward primer, exact gated sequence unreviewed',K.OLIGO)
     r=g.input('reverse','source locus-specificTableS2reverse primer, exact gated sequence unreviewed',K.OLIGO)
-    enzyme=g.input('phusion_u','source PhusionU F555S;0.2mMdNTPs,0.8µMprimers,30–35cycles; optional1Mbetaine',K.CATALYST)
+    enzyme = g.input('phusion_u', 'Phusion U DNA polymerase (F555S)', K.CATALYST)
+    buffer = g.input('locus_pcr_buffer', 'Separate PCR buffer, 1× final', K.CONDITION)
+    dntps = g.input('locus_pcr_dntps', 'Separate dNTP addition', K.MOLECULAR)
+    water = g.input('locus_pcr_water', 'PCR-grade water to the reported final volume', K.CONDITION)
+    program = g.input('locus_pcr_program', '30–35 cycles with a locus-specific annealing temperature',
+                      K.CONDITION)
     amplified=g.product('amplified','source2–4kb locus amplicons plus original/carryover material',K.MOLECULAR,state=SMRFPopulation('amplified',control=not direct and not enriched))
-    g.react('pcr','Source uracil-tolerant PhusionU locusPCR; original DNA/RNA not physically erased',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state.scene(),
+    g.react('pcr','Source uracil-tolerant PhusionU locusPCR; original DNA/RNA not physically erased',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),
+            (buffer,R.CONDITION),(dntps,R.STRUCTURAL),(water,R.CONDITION),(program,R.CONDITION)),
+            (amplified,),geometry=PCRGeometry.unavailable(current.state.scene(),
                 reason='The recovered bisulfite-treated population is the locus-PCR precursor. Exact locus-specific primer landings remain unassigned.'))
     current=cleanup(g,'pcr_cleanup','Source1xAMPure after PCR',amplified,amplified.state)
     other=g.input('other_amplicons','source other nonoverlapping amplicons, less20products per run; equal amounts',K.MOLECULAR,state=population('independently prepared source target amplicons'))

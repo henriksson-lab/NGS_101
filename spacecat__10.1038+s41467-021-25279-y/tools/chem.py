@@ -212,10 +212,19 @@ def protocol_graph():
          ((used,R.TEMPLATE),(transposase,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,),source=SOURCE)
  forward = g.input('xt_forward','Nextera XT library PCR forward primer role',K.OLIGO)
  reverse = g.input('xt_reverse','Nextera XT library PCR reverse primer role',K.OLIGO)
- mix = g.input('xt_pcr_mix','Nextera XT library PCR reagent mix',K.CATALYST)
+ pcr_reference = 'Illumina Nextera XT 15031942 Rev. C, Library Amplification'
+ mix = g.input('xt_pcr_mix','Reference Nextera XT PCR Master Mix',K.MOLECULAR,
+               source=pcr_reference,inferred=True)
+ enzyme = g.product('xt_pcr_enzyme','Polymerase in the same PCR Master Mix',K.CATALYST,
+                    inferred=True)
+ components = g.product('xt_pcr_components','Other co-present PCR Master Mix components',
+                        K.MOLECULAR,inferred=True)
+ g.react('xt_pcr_inventory','INFERRED — identify PCR Master Mix contributions',
+         S.GENERIC,((mix,R.TEMPLATE),),(enzyme,components),changes_molecule=False,
+         source=pcr_reference)
  amplified = g.product('xt_indexed','Amplified Nextera XT library preparation',K.MOLECULAR)
  g.react('xt_index','Amplify the tagmented library',S.PCR,
-         ((tagged,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),
+         ((tagged,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(components,R.STRUCTURAL)),(amplified,),
          geometry=PCRGeometry.unavailable(
              tagged.state, reason='The study names Nextera XT tagmentation and its amplified final library. '
                     'The original primer orders, fragment ends and primer contacts remain open.'),

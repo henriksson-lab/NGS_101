@@ -242,13 +242,47 @@ def protocol_graph():
                 state=PCR_FWD_SLIDE_TAIL+"N"*8+PCR_FWD_SLIDE_ARM)
  p7=graph.input("p7_primer","indexed P7 PCR reverse primer",MaterialKind.OLIGO,
                 state=PCR_REV_TAIL+"N"*8+PCR_REV_ARM)
- polymerase=graph.input("polymerase","library PCR polymerase (Buenrostro 2015 ATAC-seq PCR, annealing changed to 65 °C)",MaterialKind.CATALYST)
+ pcr_source = "Slide-DNA-seq Supplementary Methods §1.5; Buenrostro et al. 2015, PCR Amplification"
+ mix=graph.input("polymerase","NEBNext High-Fidelity 2× PCR Master Mix in the cited method",
+                 MaterialKind.MOLECULAR,source=pcr_source,inferred=True)
+ polymerase=graph.product("library_pcr_enzyme","Polymerase in the PCR master mix",
+                          MaterialKind.CATALYST,inferred=True)
+ components=graph.product("library_pcr_components","Other contributions in the same PCR master mix",
+                           MaterialKind.MOLECULAR,inferred=True)
+ graph.react("library_mix_inventory","INFERRED — identify PCR master mix contributions",
+             StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(polymerase,components),
+             changes_molecule=False,source=pcr_source)
+ water=graph.input("library_pcr_water","Separately added PCR water in the cited ATAC-seq setup",
+                   MaterialKind.CONDITION,source=pcr_source,inferred=True)
+ extended=graph.product("spatial_pcr_extended","Recovered spatial DNA after the initial extension",
+                        MaterialKind.MOLECULAR,state=precursor.state,inferred=True)
+ carried_p5=graph.product("library_p5_carried","Indexed P5 primer carried in the same reaction",
+                           MaterialKind.OLIGO,state=p5.state)
+ carried_p7=graph.product("library_p7_carried","Indexed P7 primer carried in the same reaction",
+                           MaterialKind.OLIGO,state=p7.state)
+ carried_enzyme=graph.product("library_polymerase_carried","Polymerase carried in the same reaction",
+                               MaterialKind.CATALYST)
+ carried_components=graph.product("library_mix_carried","Master mix components carried in the same reaction",
+                                  MaterialKind.MOLECULAR,inferred=True)
+ carried_water=graph.product("library_water_carried","PCR water carried in the same reaction",
+                             MaterialKind.CONDITION,inferred=True)
+ graph.react("library_initial_extension","INFERRED — extend the recovered spatial DNA before cycling",
+             StepKind.EXTENSION,((precursor,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                                (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                                (components,InputRole.STRUCTURAL),(water,InputRole.CONDITION)),
+             (extended,carried_p5,carried_p7,carried_enzyme,carried_components,carried_water),source=pcr_source)
+ cycling=graph.input("library_pcr_cycling","Slide-DNA-seq PCR changes the annealing temperature to 65 °C",
+                     MaterialKind.CONDITION,source=pcr_source)
+ graph.declare_reviewed_scope((water.id, "library_mix_inventory", "library_initial_extension",cycling.id),pcr_source)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- graph.react("library_pcr","PCR-complete the spatial library",StepKind.PCR,
-             ((precursor,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
-              (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+ graph.react("library_pcr","PCR-complete the spatial library in the same reaction",
+             StepKind.PCR,
+             ((extended,InputRole.TEMPLATE),(carried_p5,InputRole.STRUCTURAL),
+              (carried_p7,InputRole.STRUCTURAL),(carried_enzyme,InputRole.CATALYST),
+              (carried_components,InputRole.STRUCTURAL),(carried_water,InputRole.CONDITION),
+              (cycling,InputRole.CONDITION)),(library,),
              geometry=PCRGeometry.unavailable(
-                 precursor.state,reason="Buenrostro 2015 supplies end extension before PCR, and the source changes the annealing temperature to 65 °C. Both primer sites on the partially copied custom transposition product remain unverified."))
+                 extended.state,reason="Both primer sites on the partially copied custom transposition product remain unverified."))
  finishing_source = source + " Supplementary Methods, final library cleanup and loading."
  beads=graph.input("final_ampure","0.9× AMPure XP",MaterialKind.SELECTION)
  eluate=graph.product("final_bead_eluate","Purified Slide-DNA-seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)

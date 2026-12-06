@@ -134,8 +134,10 @@ def protocol_graph():
  cdna=op("digest_tissue","Digest tissue before physical bead recovery",StepKind.DEPROTEINIZATION,((cdna,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),cdna.state)
  cdna=clean("recover_beads","Vigorouspipetting;removeglass;pellet/washbeads repeatedly thenwater",cdna)
  f=inp("pre_forward","TruseqhandlePCRprimer",MaterialKind.OLIGO,TRUSEQ_PCR_HANDLE);r=inp("pre_reverse","sourceSMARTPCRprimer",MaterialKind.OLIGO,SMART);p=inp("pre_pol","KAPAHiFiHotStart;4cycles65°C+9cycles67°C")
+ water=g.input("pre_pcr_water","Water added to the bead-library PCR mix",MaterialKind.CONDITION)
+ g.declare_reviewed_scope((water.id,),SOURCE)
  amp=out("preamp","native preamplified DNA plus possible originals",preamp_scene())
- g.react("pre_pcr","INFERRED SMART junction—amplify actual bead-bound ssDNA",StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason="Actual full-prefix beadssDNA provided; source printedTSO/SMART discrepancy leaves opposite-end/firstcycle geometry unresolved."))
+ g.react("pre_pcr","INFERRED SMART junction—amplify actual bead-bound ssDNA",StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST),(water,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason="Actual full-prefix beadssDNA provided; source printedTSO/SMART discrepancy leaves opposite-end/firstcycle geometry unresolved."))
  amp=clean("pre_cleanup","Recover preamplified cDNA by 0.6× AMPure cleanup",amp)
  pre_qc=out("preamp_bioanalyzer_sample","Bioanalyzer aliquot of purified preamplified cDNA",kind=MaterialKind.QC)
  retained=out("measured_preamp","Preamplified cDNA retained after measurement",amp.state)
@@ -156,10 +158,22 @@ def protocol_graph():
          (stopped,),changes_molecule=False,source="Illumina Nextera XT 15031942 Rev. C p. 24; exact study revision unassigned")
  tagged=stopped
  f=inp("library_forward","sourceTruseq5",MaterialKind.OLIGO,TRUSEQ5);r=inp("library_reverse","nativeN700indexprimer; exactmember/fullstrand unassigned",MaterialKind.OLIGO);p=inp("library_pol","native indexingPCR;72°C3min then12cycles55°Cannealing")
- tagged=op("initial_extension","Native72°C3min pre-cycle extension; completion geometry unassigned",StepKind.EXTENSION,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),tagged_scene())
+ extended=out("initial_extension_out","Tagged preparation after the pre-cycle extension",tagged.state)
+ carried_f=out("cycling_forward","Truseq5 primer carried in the same well",f.state,MaterialKind.OLIGO)
+ carried_r=out("cycling_reverse","N700 primer carried in the same well",r.state,MaterialKind.OLIGO)
+ carried_p=out("cycling_enzyme","Indexing polymerase carried in the same well",kind=MaterialKind.CATALYST)
+ g.react("initial_extension","Native 72 °C pre-cycle extension; fill geometry unassigned",
+         StepKind.EXTENSION,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
+                              (r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),
+         (extended,carried_f,carried_r,carried_p))
  final=tagged_scene();add_duplex(final,"expected library",list(FINAL_LIBRARY),"expected native daughter; prior populations retained")
  library=out("library","Slide-seq native indexed library",final,MaterialKind.LIBRARY)
- g.react("library_pcr","Amplify actual native tagged PCR precursor",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual native tagged population supplied; N700member and early-cycle adapter geometry remain unassigned, no finished library used as template."))
+ g.react("library_pcr","Amplify the extended preparation in the same well",StepKind.PCR,
+         ((extended,InputRole.TEMPLATE),(carried_f,InputRole.STRUCTURAL),
+          (carried_r,InputRole.STRUCTURAL),(carried_p,InputRole.CATALYST)),(library,),
+         geometry=PCRGeometry.unavailable(extended.state,reason="The same well carries the "
+             "extended tagged preparation and its reagents into cycling. The N700 member and "
+             "early-cycle adapter geometry remain unassigned."))
  g.annotate(DetailView("library_pcr","INFERRED — native bead-side Truseq5 binding",
      "The printed Truseq5 3′ arm pairs with the complement of the printed bead handle. The opposite N700 footprint and native complete paired substrate remain open.",
      state=library_forward_region()))

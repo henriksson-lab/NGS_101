@@ -455,11 +455,21 @@ def graph_for(protocol: str):
     if protocol=="SPLiT-seq":
         transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
         tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
+        parental_strand = Construct(amplified.state.strands["top"].segs)
+        first_identity, = (part for part in parental_strand if part.feature == UMI_FEATURE)
+        insert_window = barcoded_first_strand(protocol, 3).segments[-1].top
+        insert, = (part for part in parental_strand
+                   if part.placeholder and part.top == insert_window)
+        retained = parental_strand.slice(first_identity.name, insert.name)
         tagged_view = Scene()
         tagged_view.strand("retained barcode-bearing candidate", [
-            Segment("barcoded cDNA fragment", "[native strand and terminal geometry unresolved]",
-                    placeholder=True, inferred=True),
-        ], label="Representative fragment class that can retain the cDNA barcodes")
+            role("unassigned native tagmentation boundary", inferred=True),
+            *retained,
+            role("unassigned distal fragment boundary", inferred=True),
+        ], label="INFERRED — fragment class retaining the cDNA barcodes")
+        tagged_view.note("retained barcode-bearing candidate", "The insert window is schematic. "
+                         "The barcode and UMI intervals follow the representative amplified cDNA. "
+                         "The native tagmentation junctions and opposite strand remain open.")
         tagged_view.strand("other fragment classes", [
             Segment("Other cDNA fragments", "[barcodes and adapter geometry unresolved]",
                     placeholder=True, inferred=True),
