@@ -159,7 +159,8 @@ def protocol_graph():
             StepKind.CIRCULARIZATION, ((amplified, InputRole.TEMPLATE), (closure, InputRole.CATALYST)),
             (circle,), source=circle_source, geometry=CircularizationGeometry.unavailable(
                 'The source identifies single-stranded circles before DNB production. '
-                'Strand isolation, closure reagents, and the occupied ends remain unassigned.'))
+                'Drmanac 2010 supporting methods §1 describe separate strand selection and circle purification in the predecessor library. '
+                'The selected stLFR strand, closure reagents, and occupied ends remain unassigned.'))
     g.declare_reviewed_scope((closure.id,), circle_source)
     priming=g.input('dnb_primers','nativeDNB priming reagents; selectedbranch-compatible species unassigned',MaterialKind.OLIGO)
     dnb_enzyme=g.input('dnb_enzyme','reportedDNB amplification enzyme; identity unassigned',MaterialKind.CATALYST)

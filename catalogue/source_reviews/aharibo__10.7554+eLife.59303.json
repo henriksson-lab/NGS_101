@@ -51,30 +51,6 @@
       "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig2-data1-v2.xlsx"
     },
     {
-      "id": "source_5",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig2-data2.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-fig2-data2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig2-data2-v2.xlsx"
-    },
-    {
-      "id": "source_6",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig3-data2.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-fig3-data2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig3-data2-v2.xlsx"
-    },
-    {
       "id": "source_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig4-data3.xlsx",
@@ -231,12 +207,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig2-data2-v2.xlsx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig2-data2-v2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Published eLife v2 Figure 2 source-data 2 workbook; both AHARIBOnP comparison and Processing sheets, title and header rows",
+        "finding": "The spreadsheets report protein fold changes and peptide-signal processing inputs. They do not specify chemistry or reagents for the selected isolated RNA library."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig2sdata2: A table with AHA-mediated\u00a0RIBOsome isolation\u00a0(AHARIBO) differentially expressed "
+      "reason": "The spreadsheets report protein fold changes and peptide-signal processing inputs. They do not specify chemistry or reagents for the selected isolated RNA library.",
+      "inspection_scope": "Published eLife v2 Figure 2 source-data 2 workbook; both AHARIBOnP comparison and Processing sheets, title and header rows"
     },
     {
       "id": "source_19",
@@ -260,12 +242,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig3-data2-v2.xlsx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig3-data2-v2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Published eLife v2 Figure 3 source-data 2 workbook; headers of all four RNA/protein comparison sheets",
+        "finding": "The workbook compares derived differential expression and protein readouts across assays. It does not specify the recovered RNA library preparation."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig3sdata2: A table with RNA and protein differentially expressed genes\u00a0(DEGs) from AHARIBO-"
+      "reason": "The workbook compares derived differential expression and protein readouts across assays. It does not specify the recovered RNA library preparation.",
+      "inspection_scope": "Published eLife v2 Figure 3 source-data 2 workbook; headers of all four RNA/protein comparison sheets"
     },
     {
       "id": "source_21",

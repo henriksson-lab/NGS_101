@@ -176,10 +176,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM7_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM7_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM7–9 spreadsheets, Sheet1 headers",
+        "finding": "Sheet1 compares wild-type and control relative methylation levels and adjusted calls."
+      },
       "pass_2": null
     },
     {
@@ -187,10 +192,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM8_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM8_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM7–9 spreadsheets, Sheet1 headers",
+        "finding": "Sheet1 records relative methylation levels across sample mixtures."
+      },
       "pass_2": null
     },
     {
@@ -198,10 +208,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM9_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM9_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM7–9 spreadsheets, Sheet1 headers",
+        "finding": "Sheet1 records relative methylation and annotation in a separate wild-type/control comparison."
+      },
       "pass_2": null
     },
     {
@@ -302,6 +317,18 @@
       ],
       "verification": "all 17 checks passed; visible sequence gate passes; publication marker present",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "7800",
+      "reviewer": "audit_7800_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability and supplemental metadata",
+      "documents": 3,
+      "locations": "Published MOESM7–9 spreadsheets, Sheet1 headers",
+      "findings": "MOESM7 reports WT/control comparisons, MOESM8 sample-mixture comparisons, and MOESM9 WT/control comparisons for a separate experiment. Recorded as outcome tables without transferring control procedures.",
+      "deferred": [
+        "No native library change supported by these tables. Other supplements and independent dispositions remain open."
+      ]
     }
   ],
   "unlinked_page_implementation": {

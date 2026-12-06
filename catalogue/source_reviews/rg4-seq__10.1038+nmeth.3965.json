@@ -22,22 +22,36 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM352_ESM.xls.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM352_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM352 Sheet1 panels c, d and e",
+        "finding": "Category/percentage statistics for plotted motifs and their result comparisons."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Category/percentage statistics for plotted motifs and their result comparisons.",
+      "source_version": "Original published supplement",
+      "inspection_scope": "MOESM352 Sheet1 panels c, d and e"
     },
     {
       "id": "source_3",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM353_ESM.xls.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM353_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM353 Sheet1 panels b and d",
+        "finding": "Genomic-feature densities and plotted results; the workbook supplies no procedural handoff."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Genomic-feature densities and plotted results; the workbook supplies no procedural handoff.",
+      "source_version": "Original published supplement",
+      "inspection_scope": "MOESM353 Sheet1 panels b and d"
     },
     {
       "id": "source_4",
@@ -345,6 +359,20 @@
   ],
   "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
   "bounded_checks": [
+    {
+      "round": "post-7800",
+      "reviewer": "checkpoint_7800_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA result workbook provenance",
+      "locations": "Published MOESM352 and MOESM353 legacy XLS, Sheet1 cells rendered through xls2csv",
+      "findings": "Reclassified reviewed figure-source workbooks as result summaries, including motif-class enrichment and feature density; these do not supply library adapters or junctions",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study chemistry and remaining data/code scope"
+      ],
+      "verification": "Source audit and targeted graph verification"
+    },
     {
       "round": "post-7600",
       "reviewer": "checkpoint_7600_source_reader",

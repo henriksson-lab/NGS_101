@@ -81,18 +81,6 @@
       }
     },
     {
-      "id": "gam_tables",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Table_2.xlsx to _Table_5.xlsx (PMC Cloud originals; Table 1 is row gam_table1)",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "previous_locator": "PMC5366070 Supplementary Tables 1-5 (XLSX), listed on original PMC page",
-      "previous_state": "unavailable: Original supplementary workbooks not downloaded or checked for oligo tables.",
-      "reading_note": "Retrieved and validated; not yet read. The Guide describes Tables 2-5 as TAD triplets, published datasets, FISH probes and FISH distances; relevance is kept until two readers check them."
-    },
-    {
       "id": "wga4_guide",
       "role": "vendor",
       "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf",
@@ -135,6 +123,52 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "beagrie_full"
+    },
+    {
+      "id": "gam_table2",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Table_2.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Supplementary Table 2, original XLSX sheet and headers",
+        "finding": "TAD triplet coordinates and score."
+      }
+    },
+    {
+      "id": "gam_table3",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Table_3.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Supplementary Table 3, original XLSX sheet and headers",
+        "finding": "Comparison datasets, cell lines, assay categories and accession metadata."
+      }
+    },
+    {
+      "id": "gam_table4",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Table_4.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Supplementary Table 4, original XLSX sheet and headers",
+        "finding": "FISH probe labels, genomic locations and origin for validation."
+      }
+    },
+    {
+      "id": "gam_table5",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Table_5.xlsx",
+      "availability": "available",
+      "relevance": "relevant"
     }
   ],
   "linked_information": {
@@ -318,6 +352,18 @@
       ],
       "verification": "all 3 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7800",
+      "reviewer": "audit_7800_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability and supplemental metadata",
+      "documents": 3,
+      "locations": "Published PMC5366070 Supplementary Tables 2–4, sheet labels, data and headers",
+      "findings": "Tables 2 and 3 record genomic triplets and comparison dataset identifiers. Table 4 describes FISH probes, including positions and labels, from the validation experiment. Split the combined checklist entry into four original-document rows.",
+      "deferred": [
+        "Table 5 remains unread within the cap. FISH probe metadata does not assign a GAM library adapter. Independent dispositions remain open."
+      ]
     }
   ]
 }

@@ -72,11 +72,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM45_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM45_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Purine and SNP profiles around mapped RNA duplexes are downstream results.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM45 original Fig. 2 embedded raster panels a–b",
+        "finding": "Purine and SNP profiles around mapped RNA duplexes are downstream results."
+      },
+      "pass_2": null,
+      "source_version": "Original published supplement",
+      "inspection_scope": "MOESM45 original Fig. 2 embedded raster panels a–b"
     },
     {
       "id": "deferred_3",
@@ -305,6 +312,20 @@
   "conclusion": "The private hiCLIP graph records the scope of the thermochemical denaturation predecessor, the conditional Rt15clip footprint and proximal adapter copy, and distinct cDNA recovery before circularization. The final-version applicability and selected preparation and readout obligations remain open.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
+    {
+      "round": "post-7800",
+      "reviewer": "checkpoint_7800_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA-duplex analytical result figure",
+      "locations": "Published MOESM45 original PPT, embedded raster panels a–b",
+      "findings": "Recorded purine and SNP profiles around STAU1-target RNA duplexes as downstream results; no new oligo, chemistry or release contact derived",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "MOESM46/47 full figures and exact procedure/selected kit remain open"
+      ],
+      "verification": "Source audit and targeted graph verification"
+    },
     {
       "round": "post-7600",
       "reviewer": "checkpoint_7600_source_reader",

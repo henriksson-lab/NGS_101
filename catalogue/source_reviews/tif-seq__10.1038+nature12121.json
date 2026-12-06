@@ -103,36 +103,54 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM94_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM94_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM94 original Fig. 1 embedded raster panels a–d",
+        "finding": "Panel a shows the circle and a sequenced fragment retaining the former junction; panels b–d are downstream transcript-end results."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Original published supplement",
+      "reason": "Panel a shows the circle and a sequenced fragment retaining the former junction; panels b–d are downstream transcript-end results.",
+      "inspection_scope": "MOESM94 original Fig. 1 embedded raster panels a–d"
     },
     {
       "id": "source_10",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM95_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM95_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM95 original Fig. 2 embedded raster panels a–e",
+        "finding": "Transcript-isoform classes and genomic expression distributions are downstream outputs."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Original published supplement",
+      "reason": "Transcript-isoform classes and genomic expression distributions are downstream outputs.",
+      "inspection_scope": "MOESM95 original Fig. 2 embedded raster panels a–e"
     },
     {
       "id": "source_11",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM96_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM96_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM96 original Fig. 3 embedded raster panels a–e",
+        "finding": "Coding and uORF examples represent expression outputs and do not assign a physical library stage."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Original published supplement",
+      "reason": "Coding and uORF examples represent expression outputs and do not assign a physical library stage.",
+      "inspection_scope": "MOESM96 original Fig. 3 embedded raster panels a–e"
     },
     {
       "id": "source_12",
@@ -498,6 +516,20 @@
   ],
   "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
   "bounded_checks": [
+    {
+      "round": "post-7800",
+      "reviewer": "checkpoint_7800_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native yeast circle and selected junction fragment",
+      "locations": "Published MOESM94, 95 and 96 PPT embedded original rasters, Figs. 1–3",
+      "findings": "Attached Fig. 1a structural support to circle and retained former junction; classified expression and isoform result figures separately",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual complete selected sequencing fragment, historical kit/reagents and cycle/contact scope"
+      ],
+      "verification": "Source audit and targeted graph verification"
+    },
     {
       "round": "post-7600",
       "reviewer": "checkpoint_7600_source_reader",

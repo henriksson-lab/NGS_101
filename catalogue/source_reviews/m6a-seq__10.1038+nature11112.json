@@ -67,30 +67,45 @@
       "id": "moesm77",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-seq__10.1038+nature11112/nature11112_41586_2012_BFnature11112_MOESM77_ESM.ppt",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original PowerPoint binary exists locally. catppt and UTF-16 strings expose only the presentation template, not embedded slide image content; LibreOffice headless conversion produced no output in this sandbox. Visual source review remains pending, so this item is unreadable for the two-pass gate despite being downloaded.",
-      "pass_1": null,
+      "reason": "Rendered and inspected the original publisher PowerPoint slide, including embedded figures.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7800",
+        "date": "2026-12-06",
+        "locations": "MOESM77 single slide, panels a–c and printed DOI",
+        "finding": "Panel a shows the matched input-control branch before immunoprecipitation and random-primed cDNA library preparation. Panels b–c show analysis results. The drawing leaves library oligo and occupied primer identities open."
+      },
       "pass_2": null
     },
     {
       "id": "moesm78",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-seq__10.1038+nature11112/nature11112_41586_2012_BFnature11112_MOESM78_ESM.ppt",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original PowerPoint binary exists locally. catppt and UTF-16 strings expose only the presentation template, not embedded slide image content; LibreOffice headless conversion produced no output in this sandbox. Visual source review remains pending, so this item is unreadable for the two-pass gate despite being downloaded.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered and inspected the original publisher PowerPoint slide, including embedded figures.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7800",
+        "date": "2026-12-06",
+        "locations": "MOESM78 single slide, panels a–e and printed DOI",
+        "finding": "Plots show positional enrichment and transcript examples after library acquisition. They contain no procedure for the selected RNA library."
+      },
       "pass_2": null
     },
     {
       "id": "moesm79",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-seq__10.1038+nature11112/nature11112_41586_2012_BFnature11112_MOESM79_ESM.ppt",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original PowerPoint binary exists locally. catppt and UTF-16 strings expose only the presentation template, not embedded slide image content; LibreOffice headless conversion produced no output in this sandbox. Visual source review remains pending, so this item is unreadable for the two-pass gate despite being downloaded.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered and inspected the original publisher PowerPoint slide, including embedded figures.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7800",
+        "date": "2026-12-06",
+        "locations": "MOESM79 single slide, panels a–c and printed DOI",
+        "finding": "Plots compare human and mouse methylome signals after library acquisition. They contain no procedure for the selected RNA library."
+      },
       "pass_2": null
     },
     {

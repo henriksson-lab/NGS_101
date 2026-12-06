@@ -18,18 +18,6 @@
       "pass_2": null
     },
     {
-      "id": "source_1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM10_ESM.mov",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM10_ESM.mov",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM10_ESM.mov"
-    },
-    {
       "id": "source_2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM1_ESM.docx",
@@ -93,30 +81,6 @@
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
       "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM5_ESM.xlsx"
-    },
-    {
-      "id": "source_7",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM6_ESM.xlsx",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM6_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM6_ESM.xlsx"
-    },
-    {
-      "id": "source_8",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM7_ESM.xlsx",
-      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM7_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM7_ESM.xlsx"
     },
     {
       "id": "source_9",
@@ -210,12 +174,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM10_ESM.mov",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM10_ESM.mov",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original Supplementary Video 1 (MOESM10 MOV), representative frames across its 27-second duration, and corresponding JATS caption lines 386–388",
+        "finding": "The video shows fluorescent zones travelling along a marker demonstration channel. Its caption identifies DNA markers. The movie assesses upstream ITP transport and does not establish library stocks or preparation for the selected native footprints."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "The video shows fluorescent zones travelling along a marker demonstration channel. Its caption identifies DNA markers. The movie assesses upstream ITP transport and does not establish library stocks or preparation for the selected native footprints.",
+      "inspection_scope": "Original Supplementary Video 1 (MOESM10 MOV), representative frames across its 27-second duration, and corresponding JATS caption lines 386–388"
     },
     {
       "id": "source_16",
@@ -306,24 +276,36 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM6_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM6_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original MOESM6 workbook, Description and four translation-efficiency comparison sheet headings",
+        "finding": "This workbook reports functional enrichment among transcripts with changing translation efficiency. The results are outside the physical library scope."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "This workbook reports functional enrichment among transcripts with changing translation efficiency. The results are outside the physical library scope.",
+      "inspection_scope": "Original MOESM6 workbook, Description and four translation-efficiency comparison sheet headings"
     },
     {
       "id": "source_22",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM7_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM7_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original MOESM7 workbook, embedded OOXML sheet and shared-string headings from SupplementaryTable7",
+        "finding": "Consensus, foreground/background enrichment, transcript region, direction and developmental stage identify a motif-analysis table. Its motif values are not ordered oligos."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); not converted to text (21 MB: run tools/doctext.py on it if needed)"
+      "reason": "Consensus, foreground/background enrichment, transcript region, direction and developmental stage identify a motif-analysis table. Its motif values are not ordered oligos.",
+      "inspection_scope": "Original MOESM7 workbook, embedded OOXML sheet and shared-string headings from SupplementaryTable7"
     },
     {
       "id": "source_23",

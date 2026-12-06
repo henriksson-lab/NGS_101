@@ -96,9 +96,15 @@
       "id": "source_data_fig1",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/kas-seq__10.1038+s41592-020-0797-9/s41592-020-0797-9_41592_2020_797_MOESM4_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Fetched original identified by root as source-data figures; rendered chemistry/oligo information not independently inspected in this capped pass. No absence claim accepted."
+      "reason": "Fetched original identified by root as source-data figures; rendered chemistry/oligo information not independently inspected in this capped pass. No absence claim accepted.",
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM4 original PDF p. 1 source-data panels 1b, 1e, 1f",
+        "finding": "Inspected rendered panels. They contain plate, blot and gel images that underpin figure controls and furnish no downstream library stock assignment."
+      }
     },
     {
       "id": "keth_seq_synthesis_supplement",
@@ -193,6 +199,18 @@
         "Exact historical kit lot, selected index members, complete ligation and primer sites, and acquired run/index geometry. Low-input route remains separate. No public sequence reads sampled."
       ],
       "verification": "19 checks, public build and direct paired bulk route verification, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "7800",
+      "reviewer": "audit_7800_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability and supplemental metadata",
+      "documents": 1,
+      "locations": "Published MOESM4 original PDF p. 1 source-data panels 1b, 1e, 1f",
+      "findings": "Inspected rendered panels. They contain plate, blot and gel images that underpin figure controls and furnish no downstream library stock assignment.",
+      "deferred": [
+        "Exact cited Protocol Exchange v1 and corrected version-of-record method applicability remain open."
+      ]
     }
   ],
   "publication_preparation_recheck": {

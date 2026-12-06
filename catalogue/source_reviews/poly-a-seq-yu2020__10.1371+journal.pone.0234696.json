@@ -27,42 +27,6 @@
       "pass_2": null
     },
     {
-      "id": "source_2",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s001.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s001.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s001.xlsx",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_3",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s002.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s002.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s002.xlsx",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
-      "id": "source_4",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s003.xlsx",
-      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s003.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s003.xlsx",
-      "pass_1": null,
-      "pass_2": null
-    },
-    {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s004.xlsx",
@@ -179,11 +143,17 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s001.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s001.xlsx",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "PublishedS1Table",
-      "reason": "Selected positive scope only; no full original/linked or absence audit.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Mapping summary from the study analysis. It does not assign physical stocks, exact cycle masks or primers.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original PLOS Supplementary Table S1 workbook Sheet1, title and source columns only",
+        "finding": "Mapping summary from the study analysis. It does not assign physical stocks, exact cycle masks or primers."
+      },
+      "pass_2": null,
+      "inspection_scope": "Original PLOS Supplementary Table S1 workbook Sheet1, title and source columns only"
     },
     {
       "id": "source_14",
@@ -191,11 +161,17 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s002.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s002.xlsx",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "PublishedS2Table",
-      "reason": "Selected positive scope only; no full original/linked or absence audit.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Compilation of mapping statistics from previously released comparator studies, outside the selected native protocol.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original PLOS Supplementary Table S2 workbook Sheet1, title and source columns only",
+        "finding": "Compilation of mapping statistics from previously released comparator studies, outside the selected native protocol."
+      },
+      "pass_2": null,
+      "inspection_scope": "Original PLOS Supplementary Table S2 workbook Sheet1, title and source columns only"
     },
     {
       "id": "source_15",
@@ -203,16 +179,22 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s003.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s003.xlsx",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "source_version": "Published Yu et al. Supplementary Table S3, PMC7297374.1 copy",
-      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
+      "reason": "Poly(A)-bearing read summaries are downstream classification outputs and do not establish sequencing acquisition or physical oligos.",
       "pass_1": {
         "reviewer": "checkpoint_3660_source_reader",
         "date": "2026-12-06",
         "locations": "Sheet1 title, sample and read-count columns",
         "finding": "Post-sequencing poly(A)-read counts by sample; no study stock or sequencing primer geometry in this sheet."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original PLOS Supplementary Table S3 workbook Sheet1, title and source columns only",
+        "finding": "Poly(A)-bearing read summaries are downstream classification outputs and do not establish sequencing acquisition or physical oligos."
+      },
+      "inspection_scope": "Original PLOS Supplementary Table S3 workbook Sheet1, title and source columns only"
     },
     {
       "id": "source_16",

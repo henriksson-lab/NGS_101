@@ -85,25 +85,25 @@
       "id": "device_dwg_2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/find-seq__10.1038+s41596-024-01021-y/s41596-024-01021-y_41596_2024_1021_MOESM2_ESM.dwg",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisher DWG device drawing is on disk but no compatible first-pass viewer was used; disposition awaits visual/content check."
+      "reason": "Published original verified in manifest and present as AutoCAD 2018 format. No compatible local viewer identified. File contents have not been inspected."
     },
     {
       "id": "device_dwg_3",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/find-seq__10.1038+s41596-024-01021-y/s41596-024-01021-y_41596_2024_1021_MOESM3_ESM.dwg",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisher DWG device drawing is on disk but no compatible first-pass viewer was used; disposition awaits visual/content check."
+      "reason": "Published original verified in manifest and present as AutoCAD 2018 format. No compatible local viewer identified. File contents have not been inspected."
     },
     {
       "id": "device_dwg_4",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/find-seq__10.1038+s41596-024-01021-y/s41596-024-01021-y_41596_2024_1021_MOESM4_ESM.dwg",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisher DWG device drawing is on disk but no compatible first-pass viewer was used; disposition awaits visual/content check."
+      "reason": "Published original verified in manifest and present as AutoCAD 2018 format. No compatible local viewer identified. File contents have not been inspected."
     },
     {
       "id": "defining_2023",
@@ -216,6 +216,18 @@
       ],
       "scope": "Narrow implementation continuity correction only; no source/absence/status upgrade.",
       "verification": "FINDsuite3/page/chem0contradictions/pairing0/sourceguardpass; review schema checked after append."
+    },
+    {
+      "round": "7800",
+      "reviewer": "audit_7800_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability and supplemental metadata",
+      "documents": 3,
+      "locations": "Publisher manifest rows and local file signatures, MOESM2–4",
+      "findings": "Verified three publisher DWG files are locally present and identify as AutoCAD 2018 format. Corrected their dispositions to available, content unread.",
+      "deferred": [
+        "Device metadata only. No compatible local viewer was found and no drawing was interpreted."
+      ]
     }
   ]
 }

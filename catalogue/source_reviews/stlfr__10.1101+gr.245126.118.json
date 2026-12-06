@@ -142,10 +142,16 @@
     {
       "id": "circle_predecessor",
       "role": "predecessor",
-      "locator": "doi:10.1126/science.1181498, Drmanac2010",
-      "availability": "unavailable",
+      "locator": "https://arep.med.harvard.edu/Drmanac_som_2009.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual named circularization predecessor in defining article. Registered standard DOI fetch2026-10-16 returned no openfulltext; relevant original still unread. No scientific absence inferred."
+      "reason": "Original printed supporting material 1181498S for DOI 10.1126/science.1181498, mirrored at Harvard. Historical predecessor applies to the circle, DNB, and loading order, with distinct source-specific substrates.",
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6499310 Results line 138 and original Drmanac 1181498S supporting material §1 pp. 4–5",
+        "finding": "Recovered the directly delegated predecessor supplement. It documents strand selection before circle closure, elimination of noncircular DNA, and separate DNB generation. Classified these as historical context at the stLFR boundary. No match for the Drmanac strand-specific adapters or selected priming stock in the native BGISEQ-500 stLFR branch. Study-specific terms remain unresolved."
+      }
     },
     {
       "id": "final_figures",
@@ -345,6 +351,18 @@
         "Circle/DNB native sampling and source route remain outside this repair"
       ],
       "oligo_scraper": "Bundle scrape ran and returned 91 hits across 5 representations; verified matching components against the original ordered workbook."
+    },
+    {
+      "round": "7800",
+      "reviewer": "audit_7800_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability and supplemental metadata",
+      "documents": 2,
+      "locations": "Defining PMC6499310 Results line 138 and original Drmanac 1181498S supporting material §1 pp. 4–5",
+      "findings": "Recovered the directly delegated predecessor supplement. It documents strand selection before circle closure, elimination of noncircular DNA, and separate DNB generation. Classified these as historical context at the stLFR boundary.",
+      "deferred": [
+        "No match for the Drmanac strand-specific adapters or selected priming stock in the native BGISEQ-500 stLFR branch. Study-specific terms remain unresolved."
+      ]
     }
   ],
   "checkpoint_6340_renderer_check": {

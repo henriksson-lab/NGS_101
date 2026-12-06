@@ -38,7 +38,7 @@ The model uses the ordered workbook and its matching PCR1. The original manuscri
 
 🟡 The graph follows the selected published reactions and renders all declared waste products. Its reported adapter ends do not establish a complete base-resolved capture/branch junction. The actual washed branch-ligation population feeds PCR with unavailable native junction geometry. A source-primer-derived partial daughter reference is distinct from retained original molecules. Circularization is a bounded native-source step, followed by a separate DNB-extension step; neither a complete circular assembly nor its native priming chemistry is assigned.
 
-The final article cites [Drmanac 2010](https://doi.org/10.1126/science.1181498) for circularization. The standard fetch route did not retrieve that original. This is an actual outstanding precursor source, not evidence that circle information was unpublished. The source review also retains the original supplements, platform citations and relevant linked scope for further checking. No missing-information claim has been accepted.
+The final article cites [Drmanac 2010](https://doi.org/10.1126/science.1181498) for circularization. Its [supporting methods](https://arep.med.harvard.edu/Drmanac_som_2009.pdf), §1 pp. 4–5, separate strand selection, circle closure, removal of uncircularized DNA, and nanoball generation. The precursor describes a distinct adapter architecture. The strand selection method and exact closure and DNB priming reagents for the stLFR BGISEQ-500 branch remain unassigned.
 
 
 ## Bounded native migration (2026-10-18, batch07)

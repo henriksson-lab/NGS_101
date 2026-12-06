@@ -69,24 +69,36 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM19_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM19_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Original published supplement",
+      "reason": "Biochemical validation outputs for the selected RNA species are distinct from the native sequencing library procedure.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM19 original Fig. 3 embedded raster",
+        "finding": "Biochemical validation outputs for the selected RNA species are distinct from the native sequencing library procedure."
+      },
+      "pass_2": null,
+      "inspection_scope": "MOESM19 original Fig. 3 embedded raster"
     },
     {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM20_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM20_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Original published supplement",
+      "reason": "Source data underlying Figure 3 validation plots, without a selected sequencing preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM20 workbook Source Data Figure 3, A1:Q50",
+        "finding": "Source data underlying Figure 3 validation plots, without a selected sequencing preparation."
+      },
+      "pass_2": null,
+      "inspection_scope": "MOESM20 workbook Source Data Figure 3, A1:Q50"
     },
     {
       "id": "source_6",
@@ -105,12 +117,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM22_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM22_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Original published supplement",
+      "reason": "Quantitative validation source data and blank ancillary sheets; no selected library handoff.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM22 workbook Tabelle1 A1:J44 and empty Tabelle2/3",
+        "finding": "Quantitative validation source data and blank ancillary sheets; no selected library handoff."
+      },
+      "pass_2": null,
+      "inspection_scope": "MOESM22 workbook Tabelle1 A1:J44 and empty Tabelle2/3"
     },
     {
       "id": "source_8",
@@ -264,6 +282,20 @@
   ],
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Private first-adaptor/RT graph; central NAD preparation and the sequencing endpoint remain blocked.",
   "bounded_checks": [
+    {
+      "round": "post-7800",
+      "reviewer": "checkpoint_7800_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Separate validation outputs versus native analytical sequencing branch",
+      "locations": "Published MOESM19 original Fig. 3 raster; MOESM20 Figure 3 workbook; MOESM22 Fig. 4 workbook, one populated and two empty sheets",
+      "findings": "Separated biochemical and quantitative confirmation evidence from actual selected library preparation; no preparation recipe derived from validation outputs",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical library chemistry and other source obligations remain open"
+      ],
+      "verification": "Source audit and targeted graph verification"
+    },
     {
       "round": "post-7600",
       "reviewer": "checkpoint_7600_source_reader",

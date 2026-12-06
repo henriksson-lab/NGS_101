@@ -13,14 +13,14 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "JATS119\u2013125,191,209\u2013227; referenceR53",
+        "locations": "JATS119–125,191,209–227; referenceR53",
         "finding": "Three control branches preserve selected A/m6A/FTO-erased reaction origins through allylation/cyclization, with incomplete fractions unassigned. Publisher oligo inventory remains separate from manuscript graph applicability."
       },
       "pass_2": {
         "reviewer": "bounded-precursor-source-check-5320",
         "date": "2026-12-06",
-        "locations": "Published PMC9378555, cDNA 3\u2032-adapter ligation, library construction, purification and sequencing lines 221\u2013223",
-        "finding": "The 21 \u00b5L eluate is the source boundary. Distinct 1 \u00b5L analytical and 15 \u00b5L production allocations are specified; these do not assign all recovered volume. The library product enters PE150 acquisition after cleanup."
+        "locations": "Published PMC9378555, cDNA 3′-adapter ligation, library construction, purification and sequencing lines 221–223",
+        "finding": "The 21 µL eluate is the source boundary. Distinct 1 µL analytical and 15 µL production allocations are specified; these do not assign all recovered volume. The library product enters PE150 acquisition after cleanup."
       }
     },
     {
@@ -34,7 +34,7 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446\u2013551",
+        "locations": "Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446–551",
         "finding": "Inspected only stated sections; no complete panel/table or absence review."
       },
       "pass_2": {
@@ -249,7 +249,7 @@
       "pass_1": {
         "reviewer": "round-7140-original-scope",
         "date": "2026-12-06",
-        "locations": "Sheet1, row headings and day series (lines 1\u20133)",
+        "locations": "Sheet1, row headings and day series (lines 1–3)",
         "finding": "This gene-level expression and modification-site summary groups values by differentiation day and genomic region. It is not a procedure or library inventory."
       }
     },
@@ -258,10 +258,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM5_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM5_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM5–7 spreadsheets, sheet labels and headers",
+        "finding": "Sheet1 contains differential expression comparisons by timepoint."
+      },
       "pass_2": null
     },
     {
@@ -269,10 +274,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM6_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM6_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM5–7 spreadsheets, sheet labels and headers",
+        "finding": "Regional sheets report changes in expression and methylation by timepoint."
+      },
       "pass_2": null
     },
     {
@@ -280,10 +290,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM7_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM7_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7800_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published MOESM5–7 spreadsheets, sheet labels and headers",
+        "finding": "Sheet1 reports RBP dataset overlaps by timepoint and called methylation position."
+      },
       "pass_2": null
     },
     {
@@ -318,7 +333,7 @@
         "reviewer": "rna_library_curation",
         "date": "2026-12-03",
         "locations": "Accepted source PMC5722686, STAR Methods m1A-MAP library construction, cached JATS text line 180.",
-        "finding": "Shared library operation types but different 3\u2032 RNA linker and RT-primer sequences. No individual oligo inheritance shown. Citation to eCLIP concerns the predecessor and remains a later target only where needed."
+        "finding": "Shared library operation types but different 3′ RNA linker and RT-primer sequences. No individual oligo inheritance shown. Citation to eCLIP concerns the predecessor and remains a later target only where needed."
       },
       "pass_2": null
     },
@@ -332,8 +347,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Step 5d\u2013e, pp. 13\u201314; accepted defining manuscript library preparation, cached JATS text line 223.",
-        "finding": "Both describe distinct 1 \u00b5l analytical and 15 \u00b5l production aliquots. The later reference names Q5, a universal primer, an index primer and separate SYBR Green I, and uses the analytical trace to select production cycles. Its printed qPCR reagent amounts sum to 36.25 \u00b5l versus the table total of 25 \u00b5l, so exact quantities are unassigned. Native primer sequences, occupancy and study cycle counts remain open."
+        "locations": "Step 5d–e, pp. 13–14; accepted defining manuscript library preparation, cached JATS text line 223.",
+        "finding": "Both describe distinct 1 µl analytical and 15 µl production aliquots. The later reference names Q5, a universal primer, an index primer and separate SYBR Green I, and uses the analytical trace to select production cycles. Its printed qPCR reagent amounts sum to 36.25 µl versus the table total of 25 µl, so exact quantities are unassigned. Native primer sequences, occupancy and study cycle counts remain open."
       }
     }
   ],
@@ -342,7 +357,7 @@
     "pass_1": {
       "reviewer": "rna_round04_reader",
       "date": "2026-10-28",
-      "locations": "JATS119\u2013125,191,209\u2013227; referenceR53; Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446\u2013551",
+      "locations": "JATS119–125,191,209–227; referenceR53; Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446–551",
       "finding": "Three control branches preserve selected A/m6A/FTO-erased reaction origins through allylation/cyclization, with incomplete fractions unassigned. Publisher oligo inventory remains separate from manuscript graph applicability."
     },
     "pass_2": null
@@ -371,7 +386,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Defining original and available chemistry supplement first; no linked-source chasing; source versions distinct.",
-      "locations": "JATS119\u2013125,191,209\u2013227; referenceR53; Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446\u2013551",
+      "locations": "JATS119–125,191,209–227; referenceR53; Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446–551",
       "findings": "Three control branches preserve selected A/m6A/FTO-erased reaction origins through allylation/cyclization, with incomplete fractions unassigned. Publisher oligo inventory remains separate from manuscript graph applicability.",
       "deferred": [
         "Final VOR procedure and complete SI/version applicability; quantitative stoichiometry/calibration.",
@@ -398,7 +413,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Positive local review of adapter ligation and RT priming. No new method inheritance or public-read analysis.",
-      "locations": "Accepted Hu PMC9378555 Methods JATS 215 and 219; publisher MOESM1 Supplementary Table 1 PDF p. 29 (printed p. 28), RNA adapter and RT primer rows; extracted lines 525\u2013538. Defining source bundle scraper run.",
+      "locations": "Accepted Hu PMC9378555 Methods JATS 215 and 219; publisher MOESM1 Supplementary Table 1 PDF p. 29 (printed p. 28), RNA adapter and RT primer rows; extracted lines 525–538. Defining source bundle scraper run.",
       "findings": "The 21-base Table 1 RT primer spans the ligated RNA adapter DNA body and biotinylated terminal dT. The model shows the selected sealed RNA junction, retained C3 block and exact primer register through initial bead recovery.",
       "deferred": [
         "Actual transcript, study index and occupancy assignments",
@@ -426,13 +441,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
-      "locations": "Published-associated Nature Biotechnology main 223 and later author STAR Protocols 3 101677, step 5d\u2013e p. 14.",
+      "locations": "Published-associated Nature Biotechnology main 223 and later author STAR Protocols 3 101677, step 5d–e p. 14.",
       "findings": "The study reports a separate one-microlitre analytical qPCR withdrawal and production cDNA allocation. The later author protocol explicitly relates the analytical trace to the production cycle decision. Existing graph passes that result into production and ends spent analytical DNA at QC. Later instructions stay identified as such.",
       "deferred": [
         "Exact study cycle decisions and cycle count for a given sample, and volume discrepancy already documented."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "23 focused checks; build, pairing lint and source schema"
+    },
+    {
+      "round": "7800",
+      "reviewer": "audit_7800_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability and supplemental metadata",
+      "documents": 3,
+      "locations": "Published MOESM5–7 spreadsheets, sheet labels and headers",
+      "findings": "MOESM5 contains differential gene expression, MOESM6 regional methylation comparisons, and MOESM7 RBP overlap analysis. Recorded these as outcome tables.",
+      "deferred": [
+        "No transfer to native library chemistry supported. Other supplements and independent dispositions remain open."
+      ]
     }
   ],
   "local_validation": {
@@ -443,7 +470,7 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "page_ready",
-    "scope": "Bounded implementation after initial model-scope hold, using same two previously selected originals; no source expansion or full revision equivalence. Accepted mainMethods209\u2013227 and explicitly cited publisherTable1 components. No absence audit.",
+    "scope": "Bounded implementation after initial model-scope hold, using same two previously selected originals; no source expansion or full revision equivalence. Accepted mainMethods209–227 and explicitly cited publisherTable1 components. No absence audit.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,
@@ -460,18 +487,18 @@
       "ambiguity": "May instead mean six repeats after the separately described first20minround. Total remains source-interpretation limited; publicpage/note explicitly disclose, no publication-error claim.",
       "control_limit": "Input has noMjDim1/I2; FTOminus/plus independentlyprepared. No sharedlabelingstock or physicalcontrolpool."
     },
-    "repeat_inference_refinement": "All source-count-conditioned mixture stocks/components/labeling outputs and drain products are constructor-inferred; repeated inventory/labeling/drain process captions explicitly INFERRED \u2014 repeat convention. Preamble and7-vs8source interpretation caveat retained. Same21focusedchecks/all3normalgates/build pass after metadata-only refinement."
+    "repeat_inference_refinement": "All source-count-conditioned mixture stocks/components/labeling outputs and drain products are constructor-inferred; repeated inventory/labeling/drain process captions explicitly INFERRED — repeat convention. Preamble and7-vs8source interpretation caveat retained. Same21focusedchecks/all3normalgates/build pass after metadata-only refinement."
   },
   "unlinked_page_initial_model_hold": {
     "date": "2026-10-30",
     "result": "blocked_model_scope",
-    "source_scope": "Existing accepted-manuscript PMC9378555.xml.txt209\u2013227: threecontrols, actualupstreamRNA/adapter preparation, sevenlabelingrounds, iodine/quench, HIVRT/inputRTdistinction, RNaseH/elution, secondligation, actualqPCR/productionallocation andPE150. Existing publisherMOESM1.pdf.txt446\u2013485 selectedTable1probe/contexttext only; previously inspected originalTable1p29 modifiedadapter proof remains historical, not newly asserted original-image verification. Same2originals; no otherSI/workbooks/2013predecessor/laterprotocol/correction or finalVOR opens.",
+    "source_scope": "Existing accepted-manuscript PMC9378555.xml.txt209–227: threecontrols, actualupstreamRNA/adapter preparation, sevenlabelingrounds, iodine/quench, HIVRT/inputRTdistinction, RNaseH/elution, secondligation, actualqPCR/productionallocation andPE150. Existing publisherMOESM1.pdf.txt446–485 selectedTable1probe/contexttext only; previously inspected originalTable1p29 modifiedadapter proof remains historical, not newly asserted original-image verification. Same2originals; no otherSI/workbooks/2013predecessor/laterprotocol/correction or finalVOR opens.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,
     "blocker": "Current default source-qualified graph starts at prepared adapter-ligated bead-bound RNA and stops at washed covalent modified RNA before HIV RT. A true RNA-to-cDNA/adapter/PCR/QC/library path is absent from the model; adding a sequencing terminal to the chemical substrate would misrepresent source preparation.",
     "positive_preparation_obligations": [
-      "Actualsourceinput/FTO-minus/FTO-plus libraries are independentpreparations. Upstream30\u2013100ngpolyAor ribo-minusRNA, oligo(dT)/RNaseH/DNaseIcleanup, sonication~150nt/PNK,0.6%calibration, adapterligation/deadenylaseTHENRecJf, RTprimerannealing and15ulC1capture are materialstages, not erased bystartingpreparedinput.",
+      "Actualsourceinput/FTO-minus/FTO-plus libraries are independentpreparations. Upstream30–100ngpolyAor ribo-minusRNA, oligo(dT)/RNaseH/DNaseIcleanup, sonication~150nt/PNK,0.6%calibration, adapterligation/deadenylaseTHENRecJf, RTprimerannealing and15ulC1capture are materialstages, not erased bystartingpreparedinput.",
       "ActualMjDim1/allylicSAM/inhibitor/buffermixture first50C1h and SIXfresh20minrounds requireactualallocations/supernatantremoval ratherthan onefreshdose reused. SelectedreactedRNAadducts andresidualnative/backgroundpopulations staydistinguished. Iodine isphysicalreactant, not merelycondition; sourcequench printedNa2S2SO3 mustbe retained withqualification ratherthansilentlynormalized.",
       "ActualRTbuffer/dNTP/Mg/DTT/RNaseOUT/HIVRTcontributions,3hmodifiedversus1hinputRT enzymeallocation, postRTwash thenRNaseH,95C10min50ulheateluate/residualbeads, DNAcleanup10ulelution and Rnl1/ATP/PEGadaptorligation requirephysicalinventory/fates.",
       "Aftersecondcleanup21ulelution: source1ulqPCRanalyticalallocation,15ulproductionPCR andnominal5uluntransferredstock; preserve thosewithoutforcing21=16. ActualQ5mastermix same-stockenzyme/nucleotides/buffer andNEBNextprimerinventory,0.8xAMPure/load/stock remainunmodeled. SourcePE150HiSeqXTen isrunmetadata, not proofmodifiedRNAitselfisreadytosequence.",

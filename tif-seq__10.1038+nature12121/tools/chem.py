@@ -374,6 +374,11 @@ def protocol_graph():
            product='Junction-bearing biotin fragments and other physical DNA fragments',
            state=Drawing(tuple(junction_fragments + scene(
                'Other DNA', '[Other physical sonication products]').rows())))
+    g.declare_reviewed_scope(
+        ('circle', 'sonicate'),
+        'Published TIF-seq Fig. 1a (MOESM94) and Supplementary Information. '
+        'Fig. 1a shows circularized cDNA and the recovered library interval spanning '
+        'its former end-to-end junction. The sonication operation is specified by the supplement.')
     ampure = g.input('fragment_cleanup_beads', 'AMPure XP for recovery of fragmented circular cDNA',
                      K.SELECTION, source=SOURCE)
     retained = g.product('fragment_cleanup_bound', 'Bead-retained DNA fragment mixture',

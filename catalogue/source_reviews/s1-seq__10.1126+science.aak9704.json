@@ -24,9 +24,10 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5234563/bin/NIHMS841208-supplement-Supplemental_material.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
+      "reason": "Neither endpoint provided the original supplementary Methods. The main accepted manuscript remains the evidence for the 2017 native yeast library.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Exact NIHMS841208 Supplemental_material.pdf endpoint from PMC5234563 and the Science DOI supplemental delivery route"
     },
     {
       "id": "mimitou_keeney_2018_followup",
@@ -35,9 +36,15 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Mimitou and Keeney, Methods in Enzymology 601:309–330 (2018), doi:10.1016/bs.mie.2017.11.031",
-      "inspection_scope": "Defining Science associated manuscript Fig. 1A; 2018 same-author S1-seq chapter, sequencing and mapping discussion. The later chapter describes paired-end acquisition for later libraries and explicitly qualifies that choice by sample generation. Keep the defining 2017 mask, adapters and occupied primers open instead of inferring those details from the later library.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Mimitou and Keeney, Methods in Enzymology, Chapter 601, Library Preparation endpoint and sequencing note 6; DOI 10.1016/bs.mie.2017.11.031",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Mimitou and Keeney, Methods in Enzymology, Chapter 601, Library Preparation endpoint and sequencing note 6; DOI 10.1016/bs.mie.2017.11.031",
+        "finding": "The chapter gives a 50-base single-end instruction, and separately discusses paired-end sequencing for its latest libraries. Neither specifically identifies the 2017 run."
+      },
+      "pass_2": null,
+      "reason": "The chapter gives a 50-base single-end instruction, and separately discusses paired-end sequencing for its latest libraries. Neither specifically identifies the 2017 run."
     }
   ],
   "linked_information": {

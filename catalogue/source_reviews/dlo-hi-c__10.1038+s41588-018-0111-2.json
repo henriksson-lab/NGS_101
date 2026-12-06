@@ -9,9 +9,10 @@
       "original": "https://doi.org/10.1038/s41588-018-0111-2",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "journal article; no open full text found (publisher page only)",
+      "reason": "The original full Methods remain access-gated. Neither the publisher preview nor the institutional record resolves the selected protocol chemistry.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Nature Genetics publisher PDF and matching institutional JAX Mouseion record /stfb2018/102"
     },
     {
       "id": "published_si",
@@ -42,9 +43,10 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "Publishedpublisheridentity/abstract/figurepreviewonly",
-      "reason": "ActualHTMLdownload386835bytesvalidarticlepagebutonlyabstract/figurepreview;fullmainMethodsnotpresentintheservedpage. No fulltext chemistryread.",
+      "reason": "The valid HTML and the response to the PDF request expose the publisher preview, without full Methods. The JAX institutional record likewise gives citation and abstract without a downloadable methods copy.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Exact local publisher HTML preview (identity, abstract and supplement captions) and direct Nature Genetics PDF endpoint for DOI 10.1038/s41588-018-0111-2"
     },
     {
       "id": "hong_dlo_tool_native_acquisition",

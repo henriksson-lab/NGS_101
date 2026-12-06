@@ -222,12 +222,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM3_ESM.zip",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM3_ESM.zip",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Archive directory inspected. Embedded artwork still needs a compatible viewer.",
-      "pass_1": null,
+      "reason": "The decoded fragments depict small heterocyclic bases, nucleosides and comparative chemistry. They do not establish adapter strands, reaction order or stock applicability for the selected native RNA library. Full original graphical labels and page layout are outside this viewer’s scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_sources",
+        "date": "2026-12-06",
+        "locations": "Original publisher MOESM3 ZIP, embedded 2019-08-11903D-ChemDraw_SasChen.cdx; RDKit 2026.09.2 with verified CDX support, 19 decoded molecular fragments rendered and inspected",
+        "finding": "The decoded fragments depict small heterocyclic bases, nucleosides and comparative chemistry. They do not establish adapter strands, reaction order or stock applicability for the selected native RNA library. Full original graphical labels and page layout are outside this viewer’s scope."
+      },
       "pass_2": null,
-      "inspection_scope": "Exact publisher MOESM3 ZIP central-directory inspection. One named ChemDraw .cdx member; no inspectable library method text from the archive directory. No judgment about the unrendered artwork contents."
+      "inspection_scope": "Original publisher MOESM3 ZIP, embedded 2019-08-11903D-ChemDraw_SasChen.cdx; RDKit 2026.09.2 with verified CDX support, 19 decoded molecular fragments rendered and inspected"
     },
     {
       "id": "deferred_18",

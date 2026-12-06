@@ -41,33 +41,54 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM113_ESM.ppt.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM113_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM113 original Fig. 2 panels a–g",
+        "finding": "Methylation profiles, translation-start distributions and enrichment plots are downstream results."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Methylation profiles, translation-start distributions and enrichment plots are downstream results.",
+      "source_version": "Original published supplement",
+      "inspection_scope": "MOESM113 original Fig. 2 panels a–g"
     },
     {
       "id": "source_4",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM114_ESM.ppt.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM114_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM114 original Fig. 3 panels a–e",
+        "finding": "Result motif, GC-content and structure comparisons. The sequence logo depicts an observed biological context."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Result motif, GC-content and structure comparisons. The sequence logo depicts an observed biological context.",
+      "source_version": "Original published supplement",
+      "inspection_scope": "MOESM114 original Fig. 3 panels a–e"
     },
     {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM115_ESM.ppt.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM115_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7800_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM115 original Fig. 4 panels a–g",
+        "finding": "Mouse methylation, normalized transcript position and conservation profiles are derived results."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Mouse methylation, normalized transcript position and conservation profiles are derived results.",
+      "source_version": "Original published supplement",
+      "inspection_scope": "MOESM115 original Fig. 4 panels a–g"
     },
     {
       "id": "source_6",
@@ -320,6 +341,20 @@
   ],
   "conclusion": "Notes-only capped first source/implementation pass. No full chemical/readout/source completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
+    {
+      "round": "post-7800",
+      "reviewer": "checkpoint_7800_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native methylation result versus library preparation",
+      "locations": "Published MOESM113, 114, 115 embedded original raster figure panels",
+      "findings": "Reclassified inspected initiation profiles, structure/motif comparisons and interspecies conservation as results, without transferring plotted intervals to library construction",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final Methods and historical NEBNext Ultra kit contacts; other supplements remain open"
+      ],
+      "verification": "Source audit and targeted graph verification"
+    },
     {
       "round": "post-7600",
       "reviewer": "checkpoint_7600_source_reader",
