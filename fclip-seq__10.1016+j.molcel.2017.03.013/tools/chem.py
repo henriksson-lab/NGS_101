@@ -45,13 +45,20 @@ def prepare_library_rna(graph, transcript):
                     ((treated, InputRole.TEMPLATE), (phenol, InputRole.SELECTION)), (current, waste))
         graph.discard(waste, 'Separated extraction fractions; recovery remains unquantified.')
     gel = graph.input('initial_urea_page', '10% urea PAGE', MaterialKind.SELECTION)
-    selected = graph.product('size_selected_rna', 'End-treated 25–160 nt RNA fraction',
-                             MaterialKind.MOLECULAR, state=current.state)
+    band = graph.product('initial_rna_band', 'Excised 25–160 nt end-treated RNA band',
+                         MaterialKind.MOLECULAR, state=current.state)
     excluded = graph.product('initial_gel_reject', 'Material outside the retained gel fraction',
                              MaterialKind.WASTE)
-    graph.react('size_select_rna', 'Recover the 25–160 nt RNA fraction', StepKind.SELECTION,
-                ((current, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, excluded))
-    graph.discard(excluded, 'Gel material outside the retained interval.')
+    graph.react('size_select_rna', 'Excise the 25–160 nt RNA fraction', StepKind.SELECTION,
+                ((current, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, excluded))
+    graph.discard(excluded, 'Material outside the retained interval, including separated free ATP.')
+    selected = graph.product('size_selected_rna', 'Recovered end-treated RNA for 3′ adapter ligation',
+                             MaterialKind.MOLECULAR, state=band.state)
+    residue = graph.product('initial_gel_residue', 'Spent gel from the recovered band',
+                            MaterialKind.WASTE)
+    graph.react('recover_initial_rna', 'Recover RNA from the excised band', StepKind.CLEANUP,
+                ((band, InputRole.TEMPLATE),), (selected, residue))
+    graph.discard(residue, 'Excluded after gel recovery; residual RNA remains unquantified.')
     return selected
 
 
@@ -248,7 +255,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("purified_ip_rna", "dnase_enzyme", "dnase", "phenol_workup", "dnase_extract",
          "phosphatase_enzyme", "phosphatase", "phosphatase_extract", "kinase_enzyme", "kinase",
-         "kinase_extract", "initial_urea_page", "size_select_rna"),
+         "kinase_extract", "initial_urea_page", "size_select_rna", "recover_initial_rna"),
         "Authors' HEK293T replicate 1 preparation, GEO GSM2459873, Extraction protocol",
     )
     graph.add_source_item(SourceItem("defining_methods", "Complete oligo and library layout",

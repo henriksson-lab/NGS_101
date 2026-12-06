@@ -57,3 +57,13 @@ follows the local 5PSeq instructions. The precise adapter, relevant kit
 revision and exact primer ordering and placement remain open.
 [Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704)
 [3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+## Molecular state follow-up
+
+The associated manuscript Results, “Quantifying mRNA degradation
+intermediates,” distinguish the initially capped and monophosphorylated
+RNA classes. The 5′ cap control now shows the hydroxyl class after CIP
+and the newly exposed monophosphate after TAP. The composite control
+retains pre-existing monophosphates through TAP. Both previews show
+representative end classes and leave recovery and later control-library
+geometry unresolved.

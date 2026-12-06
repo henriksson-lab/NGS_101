@@ -104,3 +104,10 @@ with that supernatant. The recovered pool passes through a final
 column before NEBNext Ultra library preparation. The schematic
 keeps the digestion reagent and recovery by molecular class open.
 [DR-seq Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC4374170/)
+
+
+The original DNA Methods (PMC4374170 JATS line 76) name NEBNext Ultra
+for finishing the purified, depleted fragments. NEB E7370 v9.1_1/23 §1
+shows a distinct end preparation before adapter ligation. The graph uses
+that operation as a conditional comparator. The later guide does not
+establish the historical end geometry, adapter or occupied PCR sites.

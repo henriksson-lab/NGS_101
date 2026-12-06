@@ -236,14 +236,25 @@ def protocol_graph():
         pooled_scene.strand(prefix, list(library.state), label=prefix+' species in one physical pool')
     pool=g.product('pooled_libraries','equimolar pool of independent barcoded libraries',MaterialKind.MOLECULAR,state=pooled_scene)
     g.react('pool_libraries','Pool individually barcoded gel-selected libraries equimolarly',StepKind.POOL,tuple((library,InputRole.TEMPLATE) for _,library in library_species)+((pooling,InputRole.CONDITION),),(pool,),changes_molecule=False)
-    emulsion=g.input('solid_emulsion_pcr','source SOLiD emulsionPCR; native bead/primer geometry unassigned',MaterialKind.CONDITION)
+    bead_source = 'Applied Biosystems SOLiD 3 Templated Bead Preparation Guide PN 4407421B, chapter 2 and reagent inventory'
+    emulsion=g.input('solid_emulsion_pcr','SOLiD emulsion setup',MaterialKind.CONDITION)
+    primer_p1 = g.input('solid_epcr_p1', 'Guide-reference ePCR primer 1',
+                        MaterialKind.OLIGO, inferred=True, source=bead_source)
+    primer_p2 = g.input('solid_epcr_p2', 'Guide-reference ePCR primer 2',
+                        MaterialKind.OLIGO, inferred=True, source=bead_source)
+    dna_beads = g.input('solid_p1_beads', 'Guide-reference SOLiD P1 DNA beads',
+                        MaterialKind.MOLECULAR, inferred=True, source=bead_source)
+    polymerase = g.input('solid_epcr_polymerase', 'Guide-reference AmpliTaq Gold DNA polymerase',
+                         MaterialKind.CATALYST, inferred=True, source=bead_source)
     amplified_beads = g.product('solid_amplified_emulsion', 'Templated beads in the amplified emulsion',
                                 MaterialKind.MOLECULAR, state=pool.state, inferred=True)
-    g.react('solid_emulsion','Amplify the source pool in SOLiD emulsion PCR',StepKind.MAGIC,
-            ((pool,InputRole.TEMPLATE),(emulsion,InputRole.CONDITION)),(amplified_beads,),
-            reason='Published Supplementary Methods name emulsion PCR before SOLiD 3 sequencing. '
-                   'Native bead/primer occupancy and exact product geometry remain open.')
-    bead_source = 'Applied Biosystems SOLiD 3 Templated Bead Preparation Guide PN 4407421B, chapter 2'
+    g.react('solid_emulsion','Amplify the source pool in SOLiD emulsion PCR',StepKind.PCR,
+            ((pool,InputRole.TEMPLATE),(emulsion,InputRole.CONDITION),
+             (primer_p1,InputRole.STRUCTURAL),(primer_p2,InputRole.STRUCTURAL),
+             (dna_beads,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified_beads,),
+            geometry=PCRGeometry.unavailable(pool.state, reason='The platform guide names the two '
+                'ePCR primer roles and P1 DNA beads. Native occupancy and exact products remain open.'))
+    g.declare_reviewed_scope((primer_p1.id, primer_p2.id, dna_beads.id, polymerase.id), bead_source)
     separator = g.input('solid_emulsion_break_reagent', 'Guide-reference emulsion break and bead wash supplies',
                         MaterialKind.SELECTION, source=bead_source, inferred=True)
     sequenced = g.product('solid_library', 'Recovered templated bead library', MaterialKind.LIBRARY,

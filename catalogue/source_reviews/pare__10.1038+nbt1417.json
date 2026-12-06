@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "round18_source_reader",
         "date": "2026-10-29",
-        "locations": "Published supplement, SupplementaryFigure1 originalp1 rendered; caption65\u201372 and selectedFigure2 signature orientation overview80\u2013105. Remaining extensive data tables uninspected.",
+        "locations": "Published supplement, SupplementaryFigure1 originalp1 rendered; caption65–72 and selectedFigure2 signature orientation overview80–105. Remaining extensive data tables uninspected.",
         "finding": "Selected positive original reading only; no complete-publication or absence audit."
       },
       "pass_2": null,
@@ -37,7 +37,7 @@
       "locator": "https://www.academia.edu/23105146/Construction_of_Parallel_Analysis_of_RNA_Ends_PARE_libraries_for_the_study_of_cleaved_miRNA_targets_and_the_RNA_degradome",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Nature Protocols 4, pp. 356\u2013362, 10.1038/nprot.2009.8, author copy web excerpt",
+      "source_version": "Nature Protocols 4, pp. 356–362, 10.1038/nprot.2009.8, author copy web excerpt",
       "pass_1": {
         "reviewer": "checkpoint_3740_source_reader",
         "date": "2026-12-06",
@@ -52,7 +52,7 @@
     "pass_1": {
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",
-      "locations": "Published supplement, SupplementaryFigure1 originalp1 rendered; caption65\u201372 and selectedFigure2 signature orientation overview80\u2013105. Remaining extensive data tables uninspected.",
+      "locations": "Published supplement, SupplementaryFigure1 originalp1 rendered; caption65–72 and selectedFigure2 signature orientation overview80–105. Remaining extensive data tables uninspected.",
       "finding": "Actual linked targets and uninspected scope enumerated; no accepted absence claim."
     },
     "pass_2": null
@@ -79,7 +79,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Capped ten minutes/three originals, published first; exact selected scope only.",
-      "locations": "Published supplement, SupplementaryFigure1 originalp1 rendered; caption65\u201372 and selectedFigure2 signature orientation overview80\u2013105. Remaining extensive data tables uninspected.",
+      "locations": "Published supplement, SupplementaryFigure1 originalp1 rendered; caption65–72 and selectedFigure2 signature orientation overview80–105. Remaining extensive data tables uninspected.",
       "findings": "Physical substrates, modified oligos and separable product/companion fractions retained; chemical state distinguished from sequencing readout.",
       "deferred": [
         "https://doi.org/10.1038/nbt1417",
@@ -99,6 +99,20 @@
       "deferred": [
         "Defining 2008 full Methods unavailable and accessible 2009 material did not expose a reviewed oligo inventory. Exact original primer/adaptor orders and physical read layout remain unassigned. No raw read analysis."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4220",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "The defining Supplementary Figure 2 insert as a representative molecular tag",
+      "locations": "German 2008 published MOESM9 Supplementary Figures 1 and 2, extracted lines 65–85",
+      "findings": "Use the printed 20-base SBS signature in the local retained MmeI tag with the previously checked 20/18 register. Derive a compatible dinucleotide and keep the distal daughter excluded after gel selection.",
+      "deferred": [
+        "Study final PCR order, native primer contacts and exact read mask",
+        "Full defining Methods archive and later detailed oligo version"
+      ],
+      "verification": "Seven local checks, private build and pairing"
     }
   ]
 }

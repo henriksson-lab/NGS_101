@@ -405,7 +405,14 @@ def protocol_graph():
                           'Study lot identity and occupancy across the selected pool remain open.'))
     g.declare_reviewed_scope(('reference_pcr_heat','denature_reference','copy_reverse','copy_forward'),
                              OLIGO_SOURCE)
-    g.sequence(library, SequencingPlan(
+    acquisition_source = 'Giresi and Lieb, PMC2710428, High-throughput sequencing'
+    loaded = g.product('ga2_acquisition_library', 'Library in the reported Genome Analyzer II sequencing context',
+                       K.LIBRARY, state=library.state, inferred=True)
+    g.react('ga2_acquisition', 'Submit the recovered library for Genome Analyzer II sequencing',
+            S.GENERIC, ((library, R.TEMPLATE),), (loaded,), changes_molecule=False,
+            source=acquisition_source)
+    g.declare_reviewed_scope(('ga2_acquisition', loaded.id), acquisition_source)
+    g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36},
         acquired_roles=('Read 1',),

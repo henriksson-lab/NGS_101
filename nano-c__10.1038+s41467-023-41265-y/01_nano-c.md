@@ -79,3 +79,6 @@ describes 16 µL. The exact study guide revision and eluate recovery
 remain open.
 
 The native RNA loading reaction now explicitly consumes the reported FLO-MIN106 R9 flow cell. The published acquisition used a MinION MK 2.0 for 48–72 hours. Pore-entry and historical RNA002 adapter strands remain open. [Nano-C, Direct-RNA sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)
+
+
+The direct-RNA graph records the published acquisition interval as a run condition at the existing flow-cell handoff. This follows the library route described under Direct-RNA sequencing. Native adapter assignment and formation of the read-entry junction remain unassembled. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)

@@ -319,7 +319,14 @@ def protocol_graph():
                    'and primer loading are outside the resolved study handoff.')
     g.declare_reviewed_scope(('cluster_denaturant', 'denature_cluster_input', 'cluster_flow_cell', 'capture_library', 'cluster_conditions',
                               'generate_clusters'), cluster_reference)
-    g.sequence(clustered, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
+    acquisition_source = 'Kelly et al., NOMe-seq Methods and IMR90 GSM1001125 / SRX186031'
+    loaded = g.product('imr90_acquisition_library', 'Library in the reported HiSeq 2000 sequencing context',
+                       K.LIBRARY, state=clustered.state, inferred=True)
+    g.react('imr90_acquisition', 'Submit the recovered library for HiSeq 2000 sequencing',
+            S.GENERIC, ((clustered, R.TEMPLATE),), (loaded,), changes_molecule=False,
+            source=acquisition_source)
+    g.declare_reviewed_scope(('imr90_acquisition', loaded.id), acquisition_source)
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end runs SRR567398–SRR567410, whose reported average spot lengths are 95 or 105 bases. These archives leave the original cycle mask and primer assignments unresolved. GBM runs remain separate.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',

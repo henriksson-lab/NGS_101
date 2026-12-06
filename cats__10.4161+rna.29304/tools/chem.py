@@ -109,23 +109,37 @@ def pcr(g, precursor, reference):
     return product
 
 
-def finish(g,x,reference,limitation):
+def finish(g,x,reference,limitation,template):
  if sp.locate(reference, CUSTOM_PRIMER, min_anneal=len(CUSTOM_PRIMER.seq)) is None:
   raise ValueError('Figure S4 custom primer does not pair across the selected control library')
- lib=g.product('library','Source recovered sequencing preparation with selected control sequence',
-               K.LIBRARY,state=x.state,inferred=True)
- g.react('library_identity','Source recovered sequencing library',S.GENERIC,
-         ((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+ acquisition_source = ("Published CATS Results and Deep Sequencing, PMC4179956 XML lines "
+                       "102, 106 and 166, and Supplementary Figure 4 option 1")
+ peer = g.input('miseq_peer_library',
+                'R10 poly(A)-enriched RNA library' if template == 'RNA' else
+                'Circulating DNA library pool',
+                K.LIBRARY, source=acquisition_source)
+ pooled = g.product('miseq_pool', 'MiSeq loading pool showing its control contribution',
+                    K.LIBRARY, state=x.state, inferred=True)
+ g.react('pool_miseq', 'Combine the control library with its documented sequencing pool',
+         S.POOL, ((x,R.TEMPLATE),(peer,R.TEMPLATE)), (pooled,), changes_molecule=False,
+         source=acquisition_source)
+ lib=g.product('library','Control contribution to the MiSeq sequencing pool',
+               K.LIBRARY,state=pooled.state,inferred=True)
+ custom = g.input('miseq_custom_primer', 'Figure S4 custom sequencing primer',
+                  K.OLIGO, state=CUSTOM_SEQ, source=acquisition_source)
+ g.react('load_miseq','Load the denatured library and supply the custom MiSeq primer',S.GENERIC,
+         ((pooled,R.TEMPLATE),(custom,R.STRUCTURAL)),(lib,),changes_molecule=False,
+         source=acquisition_source)
  g.sequence(lib, SequencingPlan(
-     library=reference, primers=(CUSTOM_PRIMER,),
-     read_uses={'Read 1': 'Trim adapters and poly(A), then filter and align the retained reads'},
-     acquisition='unspecified', limitation=limitation))
+     library=reference, primers=(CUSTOM_PRIMER,), acquired_roles=('Read 1',),
+     read_uses={'Read 1': 'include'},
+     limitation=limitation))
+ g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, 'load_miseq', lib.id), acquisition_source)
  g.declare_reviewed_scope(
      ('column_condition', 'column', 'gel_condition', 'gel', 'gel_extraction_condition',
       'gel_extraction', 'bioanalyzer', 'high_sensitivity_chip', 'measure_bioanalyzer',
       'dilute_for_denaturation_stock', 'dilute_for_denaturation',
-      'loading_naoh', 'denature_load', 'loading_dilution', 'dilute_to_load',
-      'library_identity', 'library'),
+      'loading_naoh', 'denature_load', 'loading_dilution', 'dilute_to_load'),
      'Published CATS Materials and Methods, tissue/library preparation and Deep Sequencing; '
      'QIAquick Spin Handbook 03/2008 pp. 18–19 and PureLink Quick Gel Extraction March 2011.')
  g.declare_reviewed_scope(
@@ -136,9 +150,9 @@ def finish(g,x,reference,limitation):
      'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
      'Supplementary Figure 4. Selected known control and conditional primer-derived copy classes.')
  g.add_source_item(SourceItem(
-     'pending', 'Native substrate/adapter occupancy and study read acquisition',
+     'pending', 'Study-specific gel recovery and MiSeq run layout',
      'The selected control provides an exact conditional primer-to-product reference. The '
-     'native junction populations, exact gel size interval, and MiSeq cycle allocation remain open.'))
+     'gel size interval and allocation of the 77 overall run cycles remain open.'))
  return g
 
 from illumina import P5,P7,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
@@ -285,7 +299,7 @@ def graph_for_template(template,rt_aliquot=1):
  g.react('dilute_to_load', 'Dilute the denatured library shortly before MiSeq loading',
          S.GENERIC, (*((strand, R.TEMPLATE) for strand in strands), (dilution, R.CONDITION)), (x,),
          changes_molecule=False)
- return finish(g,x,reference,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
+ return finish(g,x,reference,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.', template)
 def protocol_graph():return graph_for_template('RNA')
 PAGE_FILE = 'cats.html'
 

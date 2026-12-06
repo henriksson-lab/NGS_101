@@ -273,10 +273,12 @@ def protocol_graph():
     flowcell_source = 'Published Nano-C Methods, Direct-RNA sequencing, PMC10497529 line 245'
     flowcell = g.input('minion_flowcell','FLO-MIN106 flow cell with R9 chemistry',K.CONDITION,
                        source=flowcell_source)
+    duration = g.input('minion_run_duration', 'Reported 48–72-hour acquisition window',
+                       K.CONDITION, source=flowcell_source)
     g.react('load','Load the native RNA library on a MinION MK 2.0 flow cell',
-            S.GENERIC,((x,R.TEMPLATE),(flowcell,R.CONDITION)),(lib,),
+            S.GENERIC,((x,R.TEMPLATE),(flowcell,R.CONDITION),(duration,R.CONDITION)),(lib,),
             changes_molecule=False,source=flowcell_source)
-    g.declare_reviewed_scope((flowcell.id,'load'),flowcell_source)
+    g.declare_reviewed_scope((flowcell.id,duration.id,'load'),flowcell_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},

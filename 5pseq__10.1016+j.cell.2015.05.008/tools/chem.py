@@ -212,11 +212,30 @@ def protocol_graph():
     b.clean('library_size_selection', 'HighPrep size selection for the 300–500 bp library')
     b.split('loading','ActualsourceIlluminasequencingloadingallocation, amountunassigned','Selectednative5PSeqloadingaliquot','Untransferredfinishednative5PSeqlibrarystock, amount/fateunassigned')
     lib=g.product('native_library','Source native5PSeqsequencinglibrary, fullmolecules/readgeometryunassembled',K.LIBRARY);g.react('library_load','Source Illumina acquisition; actualloadingallocationunassembled',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Native 5′P ligation, fragmentation and random RT followed by biotin-primed synthesis and capture. The deposited protocol reports both single-end and earlier paired-end routes. Exact run assignment remains open. Main141barcodecollapse and17ntstopoffset/3ntperiodicity arecomputational, notnewchemicaltreatments or28ntRPFproduction.'))
-    for name,cap_only in (('cap_control',True),('composite_control',False)):
-        b.x=g.input(name+'_rna','Actualseparate preparedRNAfor'+('5caponly'if cap_only else'5capplusnative5P')+' sourcecontrol; commonsamplestock/allocationrelationshipunassembled',K.MOLECULAR,primary=True)
-        if cap_only:b.op(name+'_cip','SourceCIP treatment removesexisting5primeP beforeTAP',S.MAGIC,(b.stock(name+'_cip_stock','ActualsourceCIPenzyme; fullrecipe/doseunassembled',K.CATALYST,R.CATALYST),),reason='Separate source5capcontrol; exactoccupiedRNAendclasses/productyieldunassembled, notCIPadditiontonativeproduction.')
-        b.op(name+'_tap','SourceTAP treatment '+('afterCIP for5capcontrol'if cap_only else'withoutCIP forcomposite5capplusnative5Pcontrol'),S.MAGIC,(b.stock(name+'_tap_stock','ActualsourceTAPenzyme; fullrecipe/doseunassembled',K.CATALYST,R.CATALYST),),reason='Actual sourcecontrol branch; completecap/5Pproducts/internalcleanup/libraryworkupunassembled. No controlRNA silentlymergedintonativeproduction.')
-        g.mark_terminal(Terminal(b.x.id,Disposition.UNRESOLVED,'Separate sourcecontrolpreparation; actualdownstream5endligation/libraryfinishing notinstantiatedhere.'))
+    def control_ends(cap_end, native_end):
+        view = Scene()
+        for key, label, end in (
+            ('capped', 'Initially capped RNA class', cap_end),
+            ('native', 'Initially monophosphorylated RNA class', native_end),
+        ):
+            view.strand(key, [Segment(label, '[RNA body]', placeholder=True)], mod5=end)
+        return view
+
+    control_source = 'Pelechano et al., PMC4461875 Results, Quantifying mRNA degradation intermediates'
+    for name, cap_only in (('cap_control', True), ('composite_control', False)):
+        b.x = g.input(name+'_rna', 'Independent 5′ end-control RNA', K.MOLECULAR,
+                      state=control_ends('cap', 'P'), primary=True, source=control_source)
+        if cap_only:
+            b.op(name+'_cip', 'Dephosphorylate the initially monophosphorylated class',
+                 S.CHEMICAL_CONVERSION, (b.stock(name+'_cip_stock', 'Source CIP'),),
+                 state=control_ends('cap', 'OH'), inferred=True)
+            g.declare_reviewed_scope((name+'_cip', name+'_cip_stock'), control_source)
+        b.op(name+'_tap', 'Remove the cap to expose a 5′ monophosphate',
+             S.CHEMICAL_CONVERSION, (b.stock(name+'_tap_stock', 'Source TAP'),),
+             state=control_ends('P', 'OH' if cap_only else 'P'), inferred=True)
+        g.declare_reviewed_scope((name+'_rna', name+'_tap', name+'_tap_stock'), control_source)
+        g.mark_terminal(Terminal(b.x.id, Disposition.UNRESOLVED,
+                                 'Separate control preparation. Its later library is outside this view.'))
     g.add_source_item(SourceItem('identifier_and_fate_scope','AssociatedAMFig1Acaption385DNA/RNAoligowithmolecularbarcode andmain141randombarcodecollapse establishmoleculeUMImeaning only.','Deposited oligo order and biotin-bearing primer are scoped to GSM1541704. The full study library geometry and original supplements remain open.'));return g
 
 
@@ -232,7 +251,11 @@ def render_page():
              'rP5_RND order contains eight variable RNA bases. Exact finishing oligos '
              'and acquisition remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</main>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Separate 5′ end controls</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'cap_control_tap_product')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'composite_control_tap_product')),
+        '</main>',
     ))
 
 def selftest():

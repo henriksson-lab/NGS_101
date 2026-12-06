@@ -228,6 +228,10 @@ def protocol_graph():
  polymerase = g.product("polymerase", "Phusion polymerase in the premix", M.CATALYST)
  nucleotides = g.product("pcr_nucleotides", "Nucleotides in the premix", M.MOLECULAR)
  conditions = g.product("pcr_conditions", "Buffer in the premix", M.CONDITION)
+ cycle_source = "Skene et al. (2010), Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing"
+ cycle_program = g.input("pcr_cycle_program", "Cited Skene reference: 10–12 cycles",
+                         M.CONDITION, source=cycle_source, inferred=True)
+ g.declare_reviewed_scope((cycle_program.id,), cycle_source)
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
@@ -239,7 +243,7 @@ def protocol_graph():
  g.react("library_pcr", "INFERRED product view — amplify the recovered adapter-ligated DNA", K.PCR,
          ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
           (polymerase, I.CATALYST), (nucleotides, I.STRUCTURAL),
-          (conditions, I.CONDITION)), (amplified,),
+          (conditions, I.CONDITION), (cycle_program, I.CONDITION)), (amplified,),
          geometry=PCRGeometry.unavailable(recovered.state,
                                           reason="The recovered CAP adapter DNA is the PCR template. "
                                                  "The conditional legacy PE primer views leave both "

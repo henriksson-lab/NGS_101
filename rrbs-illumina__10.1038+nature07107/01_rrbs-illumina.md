@@ -171,3 +171,11 @@ Genome Analyzer context recorded for GSM278888 and SRX000295.
 It keeps the 36-base single-end study read distinct from the separate
 historical comparator primer. Visible reaction sequence is available,
 but the exact historical kit applicability remains an open source item.
+
+## Molecular state follow-up
+
+The published MspI RRBS library preparation separates excision of an
+unstained preparative size fraction from recovery with an Easy Clean spin
+filter. The diagram now carries one of the two stated size classes through
+these distinct operations. Its original 2008 adapter stock and occupied
+primer sites remain unassigned.

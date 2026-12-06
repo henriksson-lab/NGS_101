@@ -169,3 +169,6 @@ The exact IMR90 GEO preparation lists Covaris fragmentation to about 150 bp and 
 ### IMR90 alignment and variant checking
 
 The original Sequence alignment and extraction of CG and GC methylation levels section applies MAQ bisulfite alignment on hg18, a mapping-quality filter and duplicate-start exclusion to IMR90. The bisulfite C/T strand contributes the conversion state. The genotype G strand contributes the variant check. The separate paired-end GBM pipeline is outside the selected branch. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3514679/)
+
+
+The selected IMR90 route now separates the reported single-end HiSeq 2000 acquisition from the conditional cBot cluster-generation reference. The deposited spot-length metadata still leave the original cycle mask and primer assignments unresolved. [IMR90 GSM1001125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1001125)

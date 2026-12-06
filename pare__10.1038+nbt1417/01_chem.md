@@ -49,3 +49,14 @@ The advance-online Methods' anchored dT18 primer now has an explicit local conta
 ### Checkpoint 3740 source follow-up
 
 The later German et al. protocol explicitly allocates an aliquot for estimating the final library concentration against a DNA mass ladder at Step 41. The same step lists SBS among several sequencing options. This corroborates the analytical allocation already shown from the 2008 Supplementary Figure 1. The source does not establish that the specific later comparison was used for GSM280227 or resolve its exact final PCR and sequencing contacts. [German et al. 2009, Step 41](https://www.academia.edu/23105146/Construction_of_Parallel_Analysis_of_RNA_Ends_PARE_libraries_for_the_study_of_cleaved_miRNA_targets_and_the_RNA_degradome)
+
+### Observed tag and inferred cohesive junction
+
+Published Supplementary Figure 2 prints a 20-base SBS signature for
+the At1g27370 example. The graph now uses that sequence for the
+representative retained MmeI tag. The split between the 18 paired bases
+and the 3′ dinucleotide overhang is inferred from the source-checked
+MmeI cleavage geometry. The displayed compatible adapter dinucleotide
+is derived from that overhang. The historical adapter body and PCR
+occupancy remain open. The distal MmeI product stays in the digest
+until gel selection and is absent from the retained ligation input.

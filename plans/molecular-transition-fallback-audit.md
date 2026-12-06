@@ -2666,3 +2666,13 @@ original. Account for a source item only after the graph shows the supported
 reaction or explicitly narrows the represented route with source evidence.
 Keep a record of both publication gates. A newly modelled handoff or an
 inferred vendor comparator alone does not settle a historical kit identity.
+
+### Checkpoint 4260 source priorities
+
+Prioritize publication blockers that already name a retrievable original,
+especially an exact kit revision or an identified methods supplement.
+Verify the printed document identity and applicable section before
+modelling an inherited operation. Keep the public fallback lane focused on
+reactions where new evidence can establish a substrate, a local contact
+or a physical product. A verified sequencing handoff can clarify a route
+while leaving the unresolved molecular step open.

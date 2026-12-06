@@ -99,3 +99,11 @@ into the anode cup, and ethanol precipitation recovers the RNA for
 adapter hybridization. The post-PCR native TBE gel is a separate
 size-selection step.
 [FragSeq article and supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3247016/)
+
+
+The published supplementary methods name emulsion PCR before SOLiD 3
+acquisition. The Applied Biosystems SOLiD 3 Templated Bead Preparation
+Guide PN 4407421B shows P1 DNA beads and two distinct ePCR primer roles.
+The graph types the amplification with those guide-reference roles.
+Study primer occupancy and the exact bead-bound product geometry remain
+unresolved. [SOLiD 3 guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/4407421b.pdf#page=19)

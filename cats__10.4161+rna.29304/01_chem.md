@@ -57,3 +57,14 @@ The published optimized-library Materials and Methods (PMC4179956 JATS line 162)
 ## Source follow-up
 
 The optimized-library Methods (PMC4179956 JATS line 162) name a single Qiagen Taq PCR master mix. Its enzyme, nucleotide and buffer contributions now feed the three representative copies and subsequent cycling within the same reaction. The native template population and index acquisition remain open.
+
+### Selected control sequencing pool
+
+The Results describe the cel-miR-39 RNA control sequenced with R10,
+and the DNA control with the circulating DNA libraries. The graph shows
+the selected control contribution entering its documented pool, then
+the MiSeq handoff with the custom primer from Supplementary Figure S4,
+option 1. Read 1 is declared for that primer. The split of the reported
+77 overall cycles and the exact gel size interval remain open. A search
+by article title, DOI and control name did not identify a matching
+public deposit for checking the read mask.

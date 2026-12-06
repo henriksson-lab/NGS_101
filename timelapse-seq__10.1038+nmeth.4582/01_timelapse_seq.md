@@ -70,3 +70,10 @@ to this modified workup. Recovery of either RNA class remains unquantified.
 ## K562 sequencing handoff
 
 The defining K562 methods identify the HiSeq 4000 paired-end run. The graph now shows the transfer from the conditional kit cleanup to that sequencing acquisition. The study-selected RNA fragmentation route and cluster-preparation chemistry remain unassigned.
+
+
+Both preparation options in the dated SMARTer Pico manual 112216
+(§V.B, options 1 and 2) add the SMART Pico Oligos Mix before heating.
+The graph separates that common step from the unresolved choice of
+fragmentation route, and the same oligo contribution is carried into
+reverse transcription. The study-selected option remains unresolved.

@@ -129,3 +129,9 @@ The cited Hafner et al. 2012 accepted manuscript, steps 64–67, separates ampli
 ## Replicate-specific 3′ adapter sequences
 
 The authors' GEO extraction protocol prints the unprefixed 3′ adapter for replicate 1 and the prefixed adapters for replicates 2–4. The default replicate 1 diagram carries the unprefixed adapter into ligation and reverse transcription. The other replicate models retain the reported pentamer and its copied complement. The record prints TCACT for both replicates 2 and 3, so those two entries are not assigned distinguishable sequences. Activation and terminal blocking remain inferred from the historical predecessor, and independent run cycles remain open. [Author-deposited preparation record, GSM2521598](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2521598).
+
+
+The source Methods (PMC5564215 JATS line 124) distinguish T4 PNK,
+the Tris–MgCl₂–DTT buffer, ATP, and the incubation. The PNK step now
+shows the buffer and incubation separately from the enzyme and phosphate
+donor. The historical transfer from the larger CIP reaction remains unresolved.

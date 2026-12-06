@@ -240,8 +240,14 @@ def protocol_graph():
     graph.mark_terminal(Terminal(pilot_qc.id, Disposition.QC, "Analytical check of the pilot preparation."))
     polymerase = graph.input("production_polymerase", "Production PCR polymerase",
                              MaterialKind.CATALYST)
+    # Both platform preparations consume the reported duplex cDNA. Their
+    # library-specific end manipulations are downstream of these allocations.
+    duplex_input = Scene.duplex(
+        [Segment("purified cDNA interval", "N" * 24, placeholder=True)],
+        label="Purified cDNA duplex; terminal sequence unassigned",
+    )
     amplified = graph.product("amplified_cdna", "Amplified double-stranded cDNA",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=duplex_input)
     graph.react("cdna_pcr", "Amplify the remaining cDNA using the optimized cycle count",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
@@ -256,7 +262,7 @@ def protocol_graph():
         cleanup = graph.input(f"cdna_beads_{i}", "VAHTS DNA Clean Beads (N411)",
                               MaterialKind.CONDITION)
         recovered = graph.product(f"recovered_cdna_{i}", "Recovered double-stranded cDNA",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=amplified.state)
         excluded = graph.product(f"excluded_cdna_{i}", "Excluded cleanup fraction",
                                  MaterialKind.WASTE)
         graph.react(f"cdna_cleanup_{i}", f"Purify double-stranded cDNA with beads, pass {i}",
@@ -266,7 +272,7 @@ def protocol_graph():
         graph.discard(excluded, "Excluded in source bead cleanup.")
         amplified = recovered
     nanopore = graph.product("minion_cdna", "100–200 fmol purified double-stranded cDNA for MinION library preparation",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=duplex_input)
     remainder = graph.product("unallocated_cdna", "Purified cDNA outside the selected allocation",
                               MaterialKind.MOLECULAR)
     graph.react("minion_allocation", "Select purified cDNA for MinION library preparation",
@@ -395,28 +401,16 @@ def protocol_graph():
          "ligase", "ligation_buffer", "ligation_peg", "ligation_rnaseout", "ligation_incubation",
          "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
     )
-    sequel_source = "Published Methods, Library construction and sequencing using Nanopore and PacBio"
-    sequel_input = graph.input("sequel_cdna", "Separate 1 µg double-stranded cDNA for Sequel II",
-                                MaterialKind.MOLECULAR, primary=True, source=sequel_source)
-    sequel_kit = graph.input("sequel_kit", "SMRTbell Template Prep Kit 1.0-SPv3",
-                              MaterialKind.CONDITION, source=sequel_source)
-    sequel_library = graph.product("sequel_library", "Separate Sequel II library preparation",
-                                    MaterialKind.LIBRARY)
-    graph.react("sequel_prepare", "Prepare the separate Sequel II library",
-                StepKind.MAGIC, ((sequel_input, InputRole.TEMPLATE), (sequel_kit, InputRole.CONDITION)),
-                (sequel_library,), source=sequel_source,
-                reason="The article names the kit and cDNA input. The exact kit workflow and "
-                       "library geometry remain under source review.")
-    graph.sequence(sequel_library, SequencingPlan(
-        limitation="The Methods identify the Sequel II System. Library topology and study loading remain open."))
-    graph.declare_reviewed_scope(("sequel_cdna", "sequel_kit", "sequel_prepare", "sequel_library"),
-                                 sequel_source)
     for item in OBLIGATIONS:
         graph.add_source_item(item)
     graph.cover_source_item(SourceCoverage(
         "nanopore", "modelled", "minion_loaded",
         "The named 2018 Lambda checklist supports end preparation, AMX ligation, cleanup and loading. "
         "The published study supplies cDNA input. Lot, exact wash alternative, and motor structure remain open."))
+    graph.cover_source_item(SourceCoverage(
+        "pacbio", "not applicable",
+        reason="The represented route ends at MinION loading. The study's separate "
+               "Sequel II library preparation is recorded in the research notes."))
     return graph
 
 
@@ -438,8 +432,6 @@ def render_page():
         "<h2>Pilot PCR and quality control</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation, cleanup and buffer priming before loading through the separate SpotON sample port. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
-        "<h2>Separate Sequel II preparation</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "sequel_library")),
         "</main>",
     ])
 
@@ -456,5 +448,5 @@ def selftest():
           graph.terminals["minion_loaded"].disposition, Disposition.SEQUENCING)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
     check("Unresolved delegated source obligations remain explicit",
-          set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "pacbio"})
+          set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq"})
     check.report()

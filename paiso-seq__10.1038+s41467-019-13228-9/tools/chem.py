@@ -119,7 +119,15 @@ def protocol_graph():
              (binding_mix,),changes_molecule=False)
  graph.declare_reviewed_scope((binding_buffer.id, binding_ethanol.id, 'prepare_rna_column'),
                               'Published PAIso-seq Methods, PMC6876564 JATS 144')
- released=clean('clean_rna','RNA Clean &Concentrator5;>200ntselection;6–8µlwater',binding_mix)
+ bound_rna=clean('clean_rna','Bind and wash the Zymo RNA Clean & Concentrator-5 column (>200 nt fraction)',binding_mix)
+ elution_water=inp('rna_elution_water','6–8 µL nuclease-free water',M.CONDITION)
+ released=graph.product('eluted_rna','End-extended RNA in the column eluate',M.MOLECULAR,state=bound_rna.state)
+ spent_column=graph.product('spent_rna_column','Column after elution',M.WASTE)
+ graph.react('elute_rna','Elute the washed column into nuclease-free water',K.CLEANUP,
+             ((bound_rna,I.TEMPLATE),(elution_water,I.CONDITION)),(released,spent_column),
+             changes_molecule=False)
+ graph.discard(spent_column,'The original carries the eluate forward.')
+ graph.declare_reviewed_scope((elution_water.id,'elute_rna'),SOURCE)
  rp=inp('rt_primer','TableS1RTprimer',M.OLIGO,Construct([seg('RTprimer',RT_PRIMER)]));rtase=inp('reverse_transcriptase','template-switchingRT; source sayssimilarlySmartseq2; exactpredecessorconditionsunread')
  first=prod('first','actualtail-inclusive firstssDNA plusoriginalRNA','first');graph.react('rt','Reverse-transcribe endextendedRNA withsourceRTprimer',K.REVERSE_TRANSCRIPTION,((released,I.TEMPLATE),(rp,I.STRUCTURAL),(rtase,I.CATALYST)),(first,))
  tso=inp('tso','original 2019 TSO with physical rGrG+G',M.OLIGO,tso_state())

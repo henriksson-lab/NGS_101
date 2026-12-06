@@ -170,9 +170,16 @@ def protocol_graph():
     qc_condition = g.input("qc_sampling", "aliquot for R-loop-positive versus R-loop-negative locus qPCR; volume unassigned", MaterialKind.CONDITION)
     bulk = g.product("bulk_cdna", "cDNA retained for library construction", MaterialKind.MOLECULAR, state=duplex.state)
     qc = g.product("qc_cdna", "cDNA enrichment QC aliquot", MaterialKind.QC, state=duplex.state)
-    g.react("sample_qc", "Check enrichment on newly synthesized cDNA", StepKind.SAMPLING,
+    g.react("sample_qc", "Reserve newly synthesized cDNA for enrichment QC", StepKind.SAMPLING,
             ((duplex, InputRole.TEMPLATE), (qc_condition, InputRole.CONDITION)), (bulk, qc), changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, "2016 locus-enrichment qPCR; molecular assay not reconstructed"))
+    assay = g.input("enrichment_qpcr", "Positive and negative locus qPCR assay reagents",
+                    MaterialKind.CONDITION, source=SOURCE)
+    enrichment = g.product("enrichment_measurement", "Measured locus comparison", MaterialKind.QC)
+    g.react("measure_enrichment", "Compare positive and negative loci by qPCR", StepKind.GENERIC,
+            ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+            (enrichment,), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(enrichment.id, Disposition.QC, "Locus-specific enrichment readout."))
+    g.declare_reviewed_scope((assay.id, "measure_enrichment"), SOURCE)
     sonication = g.input("sonication", "sonication to approximately 200 bp", MaterialKind.CONDITION)
     sheared = g.product("sheared_cdna", "sonicated marked cDNA", MaterialKind.MOLECULAR, state=duplex.state)
     g.react("fragment_cdna", "Sonicate cDNA before library construction", StepKind.FRAGMENTATION,

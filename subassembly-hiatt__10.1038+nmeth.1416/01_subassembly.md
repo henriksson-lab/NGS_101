@@ -97,3 +97,6 @@ and concatemerization. The private graph records those allocations.
 It also separates Qubit measurement of the recovered A-tailed DNA
 from the measured stock entering breakpoint-adapter ligation.
 Untransferred stock remains open.
+
+
+The two metagenomic sequencing branches show their distinct Table 4 tag-read oligos and the shared breakpoint-read oligo as separate inputs. Supplementary Protocol 2 step 16 assigns them to the reported paired-end run. The graph leaves occupied primer contacts on the native library unresolved. [Published article and supplement](https://doi.org/10.1038/nmeth.1416)

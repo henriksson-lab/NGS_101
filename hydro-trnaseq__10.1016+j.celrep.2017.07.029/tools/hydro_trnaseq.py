@@ -49,15 +49,18 @@ def graph_for_replicate(replicate):
     retained=g.product('cip_interface_residual','Other CIP-stage material, if any; allocation/partition/fate unassigned',MaterialKind.MOLECULAR)
     g.react('cip_pnk_interface','Source50µlCIP→20µlPNK preparation interface, not an inferred whole-stock transfer',StepKind.MAGIC,((treated,InputRole.TEMPLATE),),(prepared,retained),reason='Source names50µlCIP and20µlPNK reactions without assigning the intervening transfer/reconstitution here. No new cleanup/aliquot or negative volume is invented.')
     g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,'Unassembled source preparation interface, not known discard.'))
-    pnk=g.input('pnk','T4PNK37°C1h',MaterialKind.CATALYST)
+    pnk=g.input('pnk','T4 polynucleotide kinase',MaterialKind.CATALYST)
+    pnk_buffer=g.input('pnk_buffer','Source Tris–MgCl₂–DTT PNK buffer',MaterialKind.CONDITION)
+    pnk_incubation=g.input('pnk_incubation','Source PNK incubation at 37 °C for 1 hour',MaterialKind.CONDITION)
     atp=g.input('atp','Source1mMATP molecular phosphate-donor supply; stockvolume unassigned',MaterialKind.MOLECULAR)
     repaired=g.product('rephosphorylated','PNK-treated RNA-fragment mixture; no undeclared physical debris removal',MaterialKind.MOLECULAR)
     g.react('rephosphorylate','Rephosphorylate with T4PNK and ATP',StepKind.PHOSPHORYLATION,
-            ((prepared,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(atp,InputRole.STRUCTURAL)),(repaired,))
+            ((prepared,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(atp,InputRole.STRUCTURAL),
+             (pnk_buffer,InputRole.CONDITION),(pnk_incubation,InputRole.CONDITION)),(repaired,))
     inherited_library_trace(g,repaired,replicate)
     g.declare_reviewed_scope(('cip_pnk_interface',),SOURCE)
     g.declare_reviewed_scope(('total_rna','urea_page','size_enrich','rna_gel_elution','elute_enriched_rna','carbonate','hydrolyze',
-                             'cip','cip_buffer','cip_temperature','dephosphorylate','pnk','atp','rephosphorylate'),SOURCE)
+                             'cip','cip_buffer','cip_temperature','dephosphorylate','pnk','pnk_buffer','pnk_incubation','atp','rephosphorylate'),SOURCE)
     return g.require_publishable()
 
 def protocol_graph():

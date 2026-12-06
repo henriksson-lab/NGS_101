@@ -122,3 +122,10 @@ executing that command or guessing the missing module name.
 ## PAIso-seq library PCR handoff
 
 The 2019 Supplementary Table 1 orders place the PCR-primer sequence within both the RT-primer and TSO DNA tracts. The first PCR copy starts on the copied TSO site of the switched strand. The resulting duplex supports both inward-facing sites for the same PCR primer. The original Table 1 linker bases remain inside the amplified region, while the switch register and native RNA tail sequence stay symbolic. The two modeled primer uses belong to one physical addition. The published shorthand discrepancy and unresolved 2019 SMRTbell kit remain separate.
+
+
+The published library-construction Methods (PMC6876564 JATS line 144)
+describe loading and washing the Zymo column before adding nuclease-free
+water for elution. The graph preserves a washed, column-bound intermediate
+and carries the resulting eluate into reverse transcription. The later
+historical SMRTbell kit geometry stays unresolved.

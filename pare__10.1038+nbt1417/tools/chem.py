@@ -85,15 +85,19 @@ def native_first_cdna():
     return sc
 
 
+# Defining Supplementary Figure 2 reports this Arabidopsis SBS signature.
+SBS_TAG = 'TCTTCTGTCAACTACTTCGG'
+
+
 def _tag_core():
     return [
         Segment("Copied RNA-adapter region", "NNN...NNN", placeholder=True, inferred=True),
-        Segment("duplex part of retained tag", "N" * 18, placeholder=True, inferred=True),
+        Segment("duplex part of retained tag", SBS_TAG[:-2], inferred=True),
     ]
 
 
 def _tag_overhang():
-    return Segment("two-base 3′ tag overhang", "NN", placeholder=True, inferred=True)
+    return Segment("two-base 3′ tag overhang", SBS_TAG[-2:], inferred=True)
 
 
 def _mme_i_tag_scene():
@@ -122,7 +126,7 @@ def _tag_adapter_geometry():
                    polarity="3-prime", owner="substrate")
     sc.anneal("adapter", [
         Segment("3′ DNA adapter body", "NNN...NNN", placeholder=True, inferred=True),
-        Segment("compatible degenerate adapter end", "NN", placeholder=True, inferred=True),
+        Segment("compatible degenerate adapter end", revcomp(SBS_TAG[-2:]), inferred=True),
     ], to="tag", pair=("compatible degenerate adapter end", _tag_overhang().name),
         label="one compatible member of the 3′ DNA adapter pool")
     sc.ligation_end("adapter", "compatible degenerate adapter end", kind="cohesive",
@@ -130,7 +134,7 @@ def _tag_adapter_geometry():
     return AdapterLigationGeometry.known(
         "cohesive", sc,
         statement="A compatible 3′ dinucleotide overhang from the DNA adapter pool "
-                  "anneals to the MmeI tag overhang. The actual dinucleotide member remains unassigned.")
+                  "anneals to the inferred end of the published SBS example. The full stock order remains unassigned.")
 
 
 def _ligated_tag_scene():
@@ -138,7 +142,7 @@ def _ligated_tag_scene():
     overhang = _tag_overhang()
     sc = Scene.duplex([*_tag_core(), overhang, adapter], label="representative ligated tag")
     sc.junction("top", overhang.name, adapter.name, "3′ adapter junction")
-    sc.strand("other", [role("distal MmeI daughter and remaining ligation components")])
+    sc.strand("other", [role("unligated tag, excess adapters and remaining ligation components")])
     sc.blank("other")
     return sc
 
@@ -251,6 +255,11 @@ def protocol_graph():
         'pre_mme_i_gel_condition', 'pre_mme_i_gel', 'post_mme_i_gel_condition', 'post_mme_i_gel',
         'adapter_gel_condition', 'adapter_gel', 'page_condition', 'page', 'qc', 'qc_retained',
     ), SOURCE)
+    g.declare_reviewed_scope(
+        ('mme_i', 'mme_i_reagent', 'mme_i_enzyme', 'dna_adapter', 'dna_adapter_adapter',
+         'dna_adapter_reagent'),
+        'German et al. 2008 published Supplementary Figures 1 and 2; native MmeI '
+        'characterization PMC2582602 Figure 1. Regional register and compatible end only.')
     g.add_source_item(SourceItem('pending','Definingpublishedmainandactualdetailedlibrary/oligoreagentsources','Main Methods orders and published Supplementary Figure 1 checked. Actual final PCR and read primer geometry, and final-version comparison remain open.'))
     return g
 
@@ -264,6 +273,9 @@ def render_page():
         info('Private preview of the source library route. INFERRED — the displayed regional '
              'MmeI product follows the reported cleavage register. The adapter orders remain on the source review list, and '
              'full primer contacts remain open.'),
+        info("The 20-base SBS signature is printed in Supplementary Figure 2. "
+             "The N20/N18 end positions and compatible adapter dinucleotide are inferred "
+             "for this representative tag."),
         workflow_panel(workflow_from_protocol_graph(graph, 'qc_retained')),
         '</main></body></html>',
     ))

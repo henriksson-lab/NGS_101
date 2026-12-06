@@ -160,3 +160,10 @@ reported length variation within each run. The deposited lengths are
 separate from the original instrument cycle settings and loaded primer
 identity. No reads were sampled.
 [SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX019589)
+
+## Molecular state follow-up
+
+The library PCR now carries the 10–12-cycle condition explicitly from
+the cited Skene supplement, “Library Preparation and Illumina Solexa
+Sequencing.” This is a cited-method reference. The CAP study-specific
+cycle setting, occupied adapter and run geometry remain open.

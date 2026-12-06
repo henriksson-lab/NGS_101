@@ -114,10 +114,18 @@ def protocol_graph():
     graph.react('allocate_kit_input','Select the total-RNA aliquot for library preparation',StepKind.SPLIT,
                 ((ready,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
     graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced kit input."))
+    conditioning_source = "SMARTer Pico Input Mammalian manual 112216, §V.B options 1 and 2"
+    primer=graph.input('random_primer','conditional dated-kit N6/random primer mix; exact oligo unassigned',
+                       MaterialKind.OLIGO,inferred=True,source=conditioning_source)
+    setup=graph.product('kit_oligo_setup','RNA and added SMART Pico Oligos Mix before heating',
+                        MaterialKind.MOLECULAR,state=aliquot.state,inferred=True)
+    graph.react('add_kit_oligos','INFERRED — add the oligo mix before either heating option',StepKind.GENERIC,
+                ((aliquot,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),(setup,),
+                changes_molecule=False,source=conditioning_source)
+    graph.declare_reviewed_scope(('add_kit_oligos',), conditioning_source)
     conditioned=graph.product('conditioned_kit_input','kit-ready RNA; exact input conditioning unassigned',MaterialKind.MOLECULAR,state=ready.state,inferred=True)
     graph.react('kit_input_conditioning','INFERRED — study-specific kit input conditioning unassigned',StepKind.MAGIC,
-        ((aliquot,InputRole.TEMPLATE),),(conditioned,),reason='The dated manual offers fragmentation-dependent and no-fragmentation routes according to RNA integrity. The actual study revision/input choice is not assigned here.')
-    primer=graph.input('random_primer','conditional dated-kit N6/random primer mix; exact oligo unassigned',MaterialKind.OLIGO,inferred=True)
+        ((setup,InputRole.TEMPLATE),),(conditioned,),reason='The dated manual offers fragmentation-dependent and no-fragmentation routes according to RNA integrity. The actual study revision/input choice is not assigned here.')
     tso=graph.input('lnatso','conditional dated-kit LNA template-switch oligo mix; exact oligo unassigned',MaterialKind.OLIGO,inferred=True)
     rt=graph.input('rt','SMARTScribe RT in dated-kit implementation',MaterialKind.CATALYST,inferred=True)
     cdna=graph.product('cdna','INFERRED — random-primed/template-switched cDNA',MaterialKind.MOLECULAR,

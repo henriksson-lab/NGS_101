@@ -205,3 +205,13 @@ sequencing submission stated in the associated manuscript Methods
 (PMC10625715 JATS line 211). The visible RNA adapter and RT-primer
 sequence passes the presentation gate. Full published library Methods
 and the native historical order and occupancy remain unresolved.
+
+## Molecular state follow-up
+
+The accepted-manuscript library Methods give the cDNA adapter and RT-primer
+bodies and name E6440S. The private PCR output now carries the copied interval
+derived from the existing conditional standard-arm contacts, including the
+six-base molecular identifier. This leaves the historical ordered index
+primers, occupied study contacts and final Methods unresolved. The publisher
+article URL identifies the version of record but its detailed Methods were
+inaccessible in this pass.

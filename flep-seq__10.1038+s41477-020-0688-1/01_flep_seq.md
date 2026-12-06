@@ -152,3 +152,13 @@ The specific SMRTbell procedure and the older pilot PCR checklist
 remain open source items.
 [Defining Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7) ·
 [Iso-Seq Express checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf)
+
+## Molecular state follow-up
+
+The production PCR and both bead cleanups now carry a paired cDNA
+placeholder into the MinION aliquot. The graph is scoped
+to MinION. The study describes a separate 1 µg duplex cDNA allocation
+for Sequel II through the SMRTbell Template Prep Kit 1.0-SPv3. This
+secondary route remains in the notes pending its exact checklist. The
+shared source-cited PCR-cycle optimization and historical SMARTer kit
+assignments remain open.

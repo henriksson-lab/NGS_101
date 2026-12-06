@@ -110,3 +110,11 @@ identify the same sample and HiSeq 2500, with 151 archived bases per
 mate (zero length standard deviation). The lengths describe archived mates
 before the reported Cutadapt and downstream merge. Physical run mask and
 sequencing primer contacts remain open. No reads were sampled.
+
+## Molecular state follow-up
+
+The matched HEK293T GEO GSM2459873 extraction protocol states that
+the 25–160 nt RNA band is excised and then purified before the 3′ adapter
+ligation. The private trace now separates these physical operations
+and carries only the recovered fraction forward. The defining article
+Methods and native indexed-library geometry remain source obligations.

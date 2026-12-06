@@ -34,6 +34,20 @@
       ],
       "verification": "23focusedchecks(9CATS/8SeqScopeX/6SPACECAT)pass. Defaultsourceguard5exact0failed0exempt4unassembled across3graphs; explicitSeqScopeXproteinbranchsourceguard5exact0failed(sharedanchorcountedagain). Chemistry0established/52unresolved/0contradictory,notcompletevalidation.",
       "oligo_scraper": "MandatoryscrapersCATS31candidates/3textfiles(same-mainPDF/XML),SeqScopeX10/2,SPACECAT0/0sequence-positivefiles. Actualselectedsourceliteralsverified; zerohitsnotabsenceevidence."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4220",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected cel-miR-39 control acquisition",
+      "locations": "Turchinovich PMC4179956 XML lines 102, 106, 154–166 and published Supplementary Figures S4 (option 1) and S5",
+      "findings": "The RNA control is reported in the R10 pool, the DNA control in the circulating DNA pool. The selected contribution feeds the MiSeq alongside the printed custom primer; Read 1 declared. Article-title, DOI and control-name searches did not identify a matching sequence deposit.",
+      "deferred": [
+        "Exact gel interval and allocation of total 77 run cycles",
+        "Pool preparation timing and details"
+      ],
+      "verification": "Nine local checks, private build and pairing"
     }
   ],
   "linked_information": {

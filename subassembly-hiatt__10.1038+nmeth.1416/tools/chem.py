@@ -211,7 +211,19 @@ def protocol_graph():
         y=clean(key+'_pcr_cleanup',y,'QIAquick purification')
         y=clean(key+'_readout_size',y,'Step15 metagenomic300–450bp size selection')
         y=pcr(key+'_final_pcr',y,fp,rbp,'Step15 finalPCR for adequate sequencing material');y=clean(key+'_final_cleanup',y,'QIAquick purification',kind=K.LIBRARY)
-        g.sequence(y,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':76},limitation='Published SI16:20bp native tagRead1/76bp breakpointRead2;Ad1_seq orAd2_seq plusIllum_seq_r. Full final run geometry unassembled.'))
+        acquisition_source = 'Published Supplementary Protocol 2 step 16 and Supplementary Table 4'
+        tag_primer = g.input(key+'_tag_read_primer', 'Ad1_seq' if key=='ad1' else 'Ad2_seq',
+                             K.OLIGO, state=SEQ1 if key=='ad1' else SEQ2, source=acquisition_source)
+        breakpoint_primer = g.input(key+'_breakpoint_read_primer', 'Illum_seq_r',
+                                    K.OLIGO, state=SEQBP, source=acquisition_source)
+        loaded = g.product(key+'_paired_acquisition', 'Library with separate tag and breakpoint primer inputs',
+                           K.LIBRARY, state=y.state)
+        handoff = key+'_acquisition'
+        g.react(handoff, 'Submit size-selected library with the named paired-end sequencing primers',
+                S.GENERIC, ((y,R.TEMPLATE),(tag_primer,R.STRUCTURAL),(breakpoint_primer,R.STRUCTURAL)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((tag_primer.id,breakpoint_primer.id,handoff,loaded.id),acquisition_source)
+        g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':76},limitation='Published SI16:20bp native tagRead1/76bp breakpointRead2;Ad1_seq orAd2_seq plusIllum_seq_r. Full final run geometry unassembled.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS, SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full molecular/read geometry and remaining original scope',LIMIT));return g
 

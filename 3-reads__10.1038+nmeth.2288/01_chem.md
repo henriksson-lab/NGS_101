@@ -83,3 +83,6 @@ Ambion’s historical AM1922 manual fm_1922, §§II.E–F, documents separate wa
 ## Source follow-up
 
 Published Supplementary Table 1 gives the forward-labelled 5′ RNA adapter and the common reverse PCR primer. The last 21 bases of the primer match that RNA adapter in DNA notation. The forward branch now checks this contact on a conditional complementary cDNA copy. The actual RT primer assignment, full copied intermediate and opposing PCR contact remain open.
+
+
+The Ambion AM1922 manual §§II.E–F accounts for the initial magnetic kit workup in the graph. The reference keeps the original unbound supernatant pending a recovery check, uses two washes with each solution, and recovers and resuspends the enriched RNA before fragmentation. Exact study revision, publication-version comparison, and the RT and PCR geometry are still open. [Poly(A)Purist MAG manual](https://tools.thermofisher.com/content/sfs/manuals/fm_1922.pdf)

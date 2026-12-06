@@ -47,3 +47,10 @@ They are not molecular inputs to the 2016 graph. The later SE100 example is not 
 The 2016 supplemental methods and Table S1 remain inaccessible through the PubMed Central route. Exact 2016 adapter and PCR primer implementation, second-strand/UDG transformations and recovery, and GSE70189 run metadata remain open. No public sequencing reads were sampled, and no absence claim is made.
 
 The 2016 final BioAnalyzer aliquot now produces a separate measured library profile. The production library proceeds from retained stock. The original Supplemental Experimental Procedures remain open for the ordered end-construction steps and exact stock choices. [Sanz et al., DRIPc-seq Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC4955522/)
+
+
+The published experimental procedures (PMC4955522 JATS line 137)
+verify positive and negative loci by qPCR on newly synthesized cDNA
+before the bulk is sonicated. The analytical aliquot now feeds a separate
+qPCR measurement. The measured result does not consume or define the
+retained bulk DNA or its unresolved library ends.

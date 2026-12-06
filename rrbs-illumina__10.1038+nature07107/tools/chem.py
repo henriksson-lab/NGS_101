@@ -208,11 +208,20 @@ def protocol_graph():
                              cut, cut_end)
     digest_pellet = cleanup(g, 'digest_precipitate', 'Recover digested DNA by ethanol precipitation',
                             digest_aqueous, cut_end)
-    selected = cleanup(g, 'select',
-                       'Excise unstained preparative slices and recover DNA with Easy Clean spin filters',
-                       digest_pellet, cut_end)
-    selected = selected_stock(g, 'fraction_selection', selected,
-                              'Follow one size fraction (40–120 bp or 120–220 bp); both stay separate')
+    fraction_source = 'Meissner et al., published Online Methods, MspI RRBS library construction'
+    preparative_gel = g.input('preparative_gel', 'Unstained preparative size selection',
+                              K.SELECTION, source=fraction_source)
+    excised = g.product('preparative_slice', 'One selected slice: 40–120 bp or 120–220 bp',
+                        K.MOLECULAR, state=cut_end)
+    outside = g.product('preparative_gel_excluded', 'Material outside the illustrated slice',
+                         K.WASTE)
+    g.react('excise_preparative_slice', 'Excise one size fraction before spin-filter recovery',
+            S.SELECTION, ((digest_pellet, R.TEMPLATE), (preparative_gel, R.SELECTION)),
+            (excised, outside), changes_molecule=False, source=fraction_source)
+    g.discard(outside, 'Outside the illustrated preparation; the two size classes remain separate.')
+    selected = cleanup(g, 'select', 'Recover the selected DNA with Easy Clean spin filters',
+                       excised, cut_end)
+    g.declare_reviewed_scope((preparative_gel.id, 'excise_preparative_slice'), fraction_source)
     slice_aqueous = cleanup(g, 'slice_extract', 'Recover spin-filtered DNA after phenol extraction',
                             selected, cut_end)
     selected = cleanup(g, 'slice_precipitate', 'Recover the isolated size fraction by ethanol precipitation',
@@ -404,4 +413,4 @@ def protocol_graph():
                                  'complete template and run-primer assignments remain unresolved.'))
     return g
 
-ADDITIONAL_SOURCE_INVENTORY=('fraction_selection','repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel','loading','loading_selected')
+ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel','loading','loading_selected')

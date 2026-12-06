@@ -278,10 +278,16 @@ def graph_for_control(control):
             StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (q5, nucleotide, buffer),
             changes_molecule=False, source=Q5_SOURCE)
     g.declare_reviewed_scope((premix.id, 'pcr_master_mix_components', buffer.id), Q5_SOURCE)
-    product = Scene.duplex((Segment('amplified library region', 'XXXX', placeholder=True),),
-                           label='Representative PCR duplex; index and terminal sequences unassigned')
-    amplified = g.product('amplified', 'Indexed PCR preparation', MaterialKind.MOLECULAR,
-                          state=product)
+    references = pcr_arm_references()
+    copied = references[-1].product('Conditional copied interval')
+    body = tuple(
+        Segment('Unknown cDNA interval', 'N' * 24, placeholder=True, inferred=True)
+        if segment.placeholder and segment.feature is None else replace(segment, inferred=True)
+        for segment in copied
+    )
+    product = Scene.duplex(body, label='INFERRED — copied reference interval; index ends unassigned')
+    amplified = g.product('amplified', 'Indexed PCR preparation with one conditional copied interval',
+                          MaterialKind.MOLECULAR, state=product, inferred=True)
     cycle_program = g.input('library_cycle_program', 'Typically 10–11 cycles in the accepted manuscript',
                             MaterialKind.CONDITION)
     g.react('library_pcr', 'Amplify the cleaned adapter-ligated cDNA',
@@ -292,7 +298,7 @@ def graph_for_control(control):
             (amplified,),
             geometry=PCRGeometry.unavailable(
                 cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
-    for reference in pcr_arm_references():
+    for reference in references:
         g.annotate(DetailView('library_pcr', 'INFERRED — standard arm reference contact',
                               reference.statement + ' The historical E6440S primer order '
                               'and the study well assignment remain open.', state=reference.rows()))
@@ -334,7 +340,7 @@ def graph_for_control(control):
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',
               'pcr_q5', 'pcr_nucleotides', 'library_pcr',
-              'library_beads', 'library_cleanup', 'clean_library', 'submit_library']
+              'library_beads', 'library_cleanup', 'clean_library', 'submit_library', 'submitted_library']
     g.declare_reviewed_scope(scope,SOURCE)
     return g
 

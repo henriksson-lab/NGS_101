@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_model import role
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -180,22 +180,23 @@ def graph_for_direction(direction='reverse'):
     kit_beads = g.input('poly_a_reagent', 'Poly(A)Purist MAG oligo(dT)10–25 beads',
                         K.SELECTION)
     kit_bound = g.product('poly_a_bound', 'Bead-associated poly(A)-enriched RNA', K.MOLECULAR)
-    kit_unbound = g.product('poly_a_unbound', 'Excluded fraction from initial magnetic selection',
-                            K.WASTE)
+    kit_unbound = g.product('poly_a_unbound', 'Unbound supernatant held pending recovery check',
+                            K.MOLECULAR, inferred=True)
     g.react('poly_a', 'Select poly(A) RNA on the kit oligo(dT) beads', S.AFFINITY_CAPTURE,
             ((x, R.TEMPLATE), (kit_beads, R.SELECTION)), (kit_bound, kit_unbound))
-    g.discard(kit_unbound, 'Excluded by the initial poly(A) selection.')
+    g.mark_terminal(Terminal(kit_unbound.id, Disposition.UNRESOLVED,
+                             'The manual holds it until recovery is verified. Study fate is unassigned.'))
     kit_source = 'Ambion Poly(A)Purist MAG AM1922 manual fm_1922, §§II.E–F; study revision open'
     retained = kit_bound
-    for number in (1, 2):
-        wash = g.input(f'poly_a_wash_{number}', f'Reference wash solution {number}', K.CONDITION,
+    for number, solution in enumerate((1, 1, 2, 2), 1):
+        wash = g.input(f'poly_a_wash_{number}', f'Reference wash solution {solution}', K.CONDITION,
                        source=kit_source)
         washed = g.product(f'poly_a_washed_{number}', 'Washed bead-associated poly(A) RNA',
                            K.MOLECULAR, inferred=True)
         washes = g.product(f'poly_a_waste_{number}', 'Separated MAG wash fractions', K.WASTE,
                            inferred=True)
         step = f'wash_poly_a_{number}'
-        g.react(step, f'INFERRED — wash retained beads with solution {number}',
+        g.react(step, f'INFERRED — wash retained beads with solution {solution}',
                 S.CLEANUP, ((retained,R.TEMPLATE),(wash,R.CONDITION)), (washed,washes),
                 source=kit_source)
         g.discard(washes, 'Removed in the historical manufacturer reference.')
@@ -209,6 +210,24 @@ def graph_for_direction(direction='reverse'):
             ((retained,R.TEMPLATE),(recovery,R.CONDITION)),(x,residual),source=kit_source)
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                              'Exact study workup and remainder fates remain open.'))
+    precipitant = g.input('poly_a_precipitant', 'Reference ammonium acetate, glycogen and ethanol',
+                           K.CONDITION, source=kit_source)
+    precipitated = g.product('poly_a_precipitated', 'Recovered RNA pellet', K.MOLECULAR, inferred=True)
+    supernatant = g.product('poly_a_precipitate_supernatant', 'Separated precipitation supernatant',
+                            K.WASTE, inferred=True)
+    g.react('precipitate_poly_a', 'INFERRED — precipitate and recover the eluted RNA',
+            S.CLEANUP, ((x, R.TEMPLATE), (precipitant, R.CONDITION)),
+            (precipitated, supernatant), source=kit_source)
+    g.discard(supernatant, 'Removed during reference precipitation and pellet recovery.')
+    storage = g.input('poly_a_storage_solution', 'Reference THE RNA Storage Solution',
+                      K.CONDITION, source=kit_source)
+    x = g.product('poly_a_resuspended', 'Resuspended poly(A) RNA for fragmentation',
+                  K.MOLECULAR, inferred=True)
+    g.react('resuspend_poly_a', 'INFERRED — resuspend the enriched RNA before fragmentation',
+            S.GENERIC, ((precipitated, R.TEMPLATE), (storage, R.CONDITION)), (x,),
+            changes_molecule=False, source=kit_source)
+    g.declare_reviewed_scope((precipitant.id, 'precipitate_poly_a', storage.id, 'resuspend_poly_a'),
+                             kit_source)
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation70C5min',S.FRAGMENTATION,reagent='SourceRNAfragmentationbuffer',product='AllRNAfragments/shorttails/remnantsuntilsourcecaptureselection')
     oligo=CaptureOligo();a=g.input('capture_oligo','Source5biotin-DNA45T/RNA5Uchimera',K.OLIGO,state=oligo.scene(),chemical_state=oligo);beads=g.input('beads','SourceMyOnestreptavidinC1beads',K.SELECTION);coated=g.product('coated_beads','Sourcebiotin-oligoassociatedbeads;freeoligocarryoverunquantified',K.SELECTION)
     g.react('coat_beads','Sourcecaptureoligoboundthrough5biotin',S.BINDING,((a,R.TEMPLATE),(beads,R.SELECTION)),(coated,))
@@ -339,7 +358,8 @@ def graph_for_direction(direction='reverse'):
     g.add_source_item(SourceItem('pending_rt', 'Actual branch-specific RT and PCR geometry',
                                  'Published Supplementary Table 1; whole experimental assignments unresolved.'))
     g.add_source_item(SourceItem('kit_manual', 'Historical Poly(A)Purist MAG preparation instructions',
-                                 'PMC3560312 Methods, 3′READS: explicit manufacturer-protocol delegation.'))
+                                 'PMC3560312 Methods and AM1922 manufacturer manual §§II.E–F.'))
+    g.cover_source_item(SourceCoverage('kit_manual', 'modelled', 'resuspend_poly_a'))
     return g
 def protocol_graph():return graph_for_direction()
 def selftest():

@@ -414,11 +414,22 @@ def protocol_graph():
     indexes = g.input("genome_index_primer_supply", "Separate index-primer contribution for the selected cell",
                       MaterialKind.OLIGO, source=dna_methods)
     g.declare_reviewed_scope((indexes.id,), dna_methods)
+    end_reference = "NEBNext Ultra DNA Library Prep Kit for Illumina E7370 v9.1_1/23, §1, conditional guide reference"
+    end_mix = g.input("dna_end_prep_mix", "Guide-reference end preparation enzyme mix",
+                      MaterialKind.CATALYST, inferred=True, source=end_reference)
+    prepared_state = molecule("Guide-reference end-prepared fragment", (
+        role("Ad-2-depleted DNA interval; actual termini unassigned", inferred=True),))
+    prepared = g.product("dna_end_prepared", "Conditionally end-prepared Ad-2-depleted fragments",
+                         MaterialKind.MOLECULAR, state=prepared_state, inferred=True)
+    g.react("dna_end_prepare", "INFERRED — prepare fragment ends with the Ultra guide reaction",
+            StepKind.END_REPAIR, ((depleted, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+            (prepared,), source=end_reference)
+    g.declare_reviewed_scope((end_mix.id, "dna_end_prepare"), end_reference)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
-    g.react("dna_library_prep","Prepare indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
-        ((depleted,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
+    g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
+        ((prepared,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
          (indexes,InputRole.STRUCTURAL)),(dna_library,),
-        reason="The original names the historical kit; its lot-specific end preparation/adapter/index PCR sequence is not reconstructed, and no later kit revision or canonical duplex is substituted.")
+        reason="The original names the historical kit; the comparator end-preparation reaction is conditional and native adapter/index PCR remains unresolved, and no later kit revision or canonical duplex is substituted.")
     g.sequence(dna_library,SequencingPlan(library=DNA,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,
