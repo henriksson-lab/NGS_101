@@ -237,6 +237,17 @@
         "finding": "The HEK293 hiCLIP row is single layout, ERX562029/ERR605257. The iCLIP row is distinct. The file does not establish exact instrument or cycle mask."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_miseq_15034097_a",
+      "role": "vendor",
+      "locator": "https://content.ilabsolutions.com/wp-content/uploads/2013/04/V2_ReagentPrepGuide.pdf",
+      "source_version": "Illumina 15034097 Rev. A, July 2012",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining High-throughput DNA sequencing; Illumina MiSeq Reagent Kit v2 guide pp. 4–6",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -318,6 +329,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4880",
+      "reviewer": "checkpoint_4880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining High-throughput DNA sequencing; Illumina MiSeq Reagent Kit v2 guide pp. 4–6",
+      "findings": "MS-102-2002 is the MiSeq v2 300-cycle cartridge. Its nominal capacity leaves the reported 196 cycles and sample-specific read mask separate. The archive instrument discrepancy remains.",
+      "deferred": [
+        "Find run-specific custom primers or sample sheet and resolve the MiSeq versus HiSeq metadata for ERR605257."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "integration_verification": {

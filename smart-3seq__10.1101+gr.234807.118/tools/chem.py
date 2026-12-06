@@ -245,12 +245,23 @@ def protocol_graph():
                              'orders, contacts and calibration implementation remain open.'))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is excluded from sequencing.'))
     b.x = retained
-    peers=g.input('other_quantified_library_stocks','Other quantified library stocks for equimolar mixing',
-                  K.MOLECULAR)
+    pooling_source = ('Published Smart-3SEQ Methods, Library preparation and '
+                      'Library characterization and sequencing.')
+    peers = g.input('other_quantified_library_stocks',
+                    'Other independently quantified library contributions at the final mixing stage',
+                    K.MOLECULAR, source=pooling_source)
     normalized_pool=g.product('equimolar_pool','Sequencing pool mixed according to qPCR measurements; one representative library shown',
                               K.MOLECULAR, state=b.x.state)
-    g.react('mix_quantified_libraries','Combine quantified library contributions at equimolar amounts',
-            S.POOL,((b.x,R.TEMPLATE),(peers,R.TEMPLATE),(measurement,R.CONDITION)),(normalized_pool,),changes_molecule=False)
+    g.react('mix_quantified_libraries', 'Normalize the independently quantified contributions for sequencing',
+            S.POOL, ((b.x, R.TEMPLATE), (peers, R.TEMPLATE), (measurement, R.CONDITION)),
+            (normalized_pool,), changes_molecule=False, source=pooling_source)
+    g.add_source_item(SourceItem(
+        'two_pooling_stages',
+        'The reference-RNA preparations combine indexed PCR samples before SPRI cleanup. '
+        'Final equimolar mixing uses separately quantified contributions after cleanup.',
+        'Published Methods and Supplemental File 2, Option 2 and Quantification and validation. '
+        'The paper does not enumerate every contribution to the final sequencing pool.',
+    ))
     b.x=normalized_pool
     b.aliquot('loading','Allocate material from the quantified sequencing pool','Actualsequencingpoolaliquot','Untransferredsourcepurifiedindexedpool')
     phix=g.input('phix','Actualsource1%PhiX174DNAcontrolsequencinglibrary, concentration/volumeunassigned',K.MOLECULAR)
@@ -259,6 +270,7 @@ def protocol_graph():
     b.finish('library','SMART-3SEQselectedNextSeqreferenceRNApool','PublishedreferenceRNA NextSeq500R1=86/i7=6; first5R1basesUMI,next3G. Whole occupied primerlandings/TSjunctions andactualindices unassembled; LCM76/MiSeq169 not substituted.')
     g.add_source_item(SourceItem('source_scope','The1S whole source ordering has30terminalT after a33nttail (canonicalR2 minus itslastT); adding30T afterfullcanonicalR2 would introduceoneextraT.','Wholemodifiedsourcefixtures, no publicationerror asserted.'))
     g.cover_source_item(SourceCoverage('source_scope', 'modelled', 'first_primer'))
+    g.cover_source_item(SourceCoverage('two_pooling_stages', 'modelled', 'mix_quantified_libraries'))
     g.declare_reviewed_scope((
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
         'anneal_first','smartscribe','rt_inhib','tsrt_buffer','rt_first_copy','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',

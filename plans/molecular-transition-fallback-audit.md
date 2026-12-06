@@ -2996,3 +2996,12 @@ and the originals are available. Inspect the entries that still lack an
 independent pass, and review any reported procedural links before closing
 the audit. Preserve the existing review status when the source review is
 still incomplete.
+
+### Checkpoint 4900 source priorities
+
+Prioritize measured or selected aliquots whose purpose and source stage
+are explicitly documented. Check that the retained stock and analytical
+sample each have a visible fate. Where a single source uses conflicting
+step markers and QC descriptions, identify both locations and keep the
+precise handoff open until the route can be verified. Continue independent
+source passes for a lane with short checklists and available originals.

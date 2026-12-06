@@ -8,7 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5388417.1/PMC5388417.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedPMC5388417 Methods70/Fig1/RTprinciple,selectedMethod1withoutfragmentation."
+      "inspection_scope": "PublishedPMC5388417 Methods70/Fig1/RTprinciple,selectedMethod1withoutfragmentation.",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Published PMC5388417 JATS, 2OMe-seq library preparation #1 and reference 25, lines 68\u201372 and 354\u2013359.",
+        "finding": "Method 1 explicitly assigns CIRS-seq ancestry and a local reverse-transcription primer that carries one adapter-derived region. The named predecessor is relevant to scope but its chemistry is subject to local replacements."
+      }
     },
     {
       "id": "source2",
@@ -16,7 +22,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5388417.1/gkw810_supplementary_data.zip#nar-01760-r-2016-File006.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedsupplementFile006 Method2lines215\u2013277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1."
+      "inspection_scope": "PublishedsupplementFile006 Method2lines215\u2013277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Published supplementary PDF File006, 2OMe-seq library preparation #2 and NAI sections, text lines 178\u2013274.",
+        "finding": "NAI and fragmented-RNA workflows are separately specified alternatives with their own ordering. They do not determine the non-fragmented Method 1 ligation or native read mask."
+      }
     },
     {
       "id": "gse73065_hela_method1_runinfo",
@@ -32,6 +44,20 @@
         "finding": "The selected HeLa Method 1 high/low pair has four single-end NextSeq 500 deposits averaging 75 bases per spot. The submitted processing first trims five 5\u2032 bases and clips the Method 1 adapter."
       },
       "pass_2": null
+    },
+    {
+      "id": "cirs_supp",
+      "role": "linked_material",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art:10.1186%2Fs13059-014-0491-2/MediaObjects/13059_2014_491_MOESM1_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Original CIRS-seq publisher Additional file 1, PDF pp. 3\u20134, CIRS-seq library preparation.",
+        "finding": "CIRS-seq separately ligates its second adapter after end treatment and size selection. 2OMe-seq Method 1 introduces the corresponding adapter-derived region in its RT primer and supplies its own RNA removal and size-selection conditions. No transfer of predecessor operating conditions is needed."
+      }
     }
   ],
   "bounded_checks": [
@@ -125,5 +151,6 @@
         "repository_edits": false
       }
     }
-  }
+  },
+  "checkpoint_4880_scope": "The exact delegated supplementary original is recorded. Later vendor and run-mask sources and independent second passes remain open."
 }

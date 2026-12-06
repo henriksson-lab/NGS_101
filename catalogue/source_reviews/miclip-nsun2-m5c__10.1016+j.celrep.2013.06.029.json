@@ -47,6 +47,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Authoritative BamHI recognition and cut positions only. No vendor incubation, buffer or stock assigned from this documentation."
+    },
+    {
+      "id": "sugimoto_genome_biol_2012_r67",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/article/10.1186/gb-2012-13-8-r67",
+      "source_version": "Genome Biology 13:R67, published 2012",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -77,6 +88,20 @@
       ],
       "oligo_scraper": "Cached defining protocol bundle rescanned. Applied fixed sequence is derived from the explicitly named BamHI site; no workbook validation oligo was substituted.",
       "verification": "14 protocol checks, private render, sequence gate and pairing lint passed."
+    },
+    {
+      "round": "post-4880",
+      "reviewer": "checkpoint_4880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
+      "findings": "The cited iCLIP method distinguishes cDNA truncation-start and deletion-based evidence. This supports the distinction in analytical provenance, while the defining miCLIP article governs its positional assignment and library chemistry.",
+      "deferred": [
+        "Resolve study-specific linker/RT/PCR orders and read-cycle settings from their own chemistry originals."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

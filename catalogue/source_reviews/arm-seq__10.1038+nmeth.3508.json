@@ -14,10 +14,15 @@
       "pass_1": {
         "reviewer": "rna_first_capped_pass",
         "date": "2026-10-28",
-        "locations": "Abstract28\u201335; Introduction85\u2013108; Discussion272\u2013297; Methods315\u2013402; processing403\u2013426; differential458\u2013465",
+        "locations": "Abstract28–35; Introduction85–108; Discussion272–297; Methods315–402; processing403–426; differential458–465",
         "finding": "Wild-type AlkB/cofactors/time, matched control, MirVana selection, named NEBNext kit, insert selection and MiSeq paired-end."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "PMC4553111 defining Methods, Size selection and preparation of RNA sequencing libraries, JATS lines 103–107.",
+        "finding": "RNA size selection and historical named NEBNext workflow are followed by post-PCR library gel selection. BioAnalyzer measures a separate library dilution. The short instrument description does not specify the library kit lot or exact index stocks."
+      },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
       "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
     },
@@ -31,10 +36,15 @@
       "pass_1": {
         "reviewer": "rna_first_capped_pass",
         "date": "2026-10-28",
-        "locations": "Figure1caption1\u201313; Figures2\u20135captions15\u201365",
+        "locations": "Figure1caption1–13; Figures2–5captions15–65",
         "finding": "Substrate-specific blocks and incomplete demethylation; not nucleotide-complete library chemistry. Cached NIHMS DOC corresponding caption opening compared; duplicate content, not a fourth independent original."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM407 supplementary figures, pp. 1–3, text lines 1–86.",
+        "finding": "Yeast primer-extension figures measure site-specific stop effects on separate RNA analyses. Their assay oligos are not the sequencing kit index or ligation stocks."
+      },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
       "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
     },
@@ -51,7 +61,12 @@
         "locations": "First sheet heading and opening rows only",
         "finding": "Result table; remaining workbook not reviewed and not judged globally irrelevant."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM408, S. cerevisiae and Human cell lines worksheets, header and named treatment/control rows.",
+        "finding": "The workbook records mapped-read counts by RNA class and named conditions. It is an output summary, with no authority for physical kit component assignments within these sheets."
+      },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
       "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
     },
@@ -62,7 +77,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Agilent High Sensitivity DNA Kit Guide G2938-90321 Rev. B, 11/2013",
-      "inspection_scope": "Printed pp. 14\u201319 and 21\u201323: gel-dye chip, marker and separate ladder, sample loading, traces and spent chip. Supports components and handoff of the named assay. Study aliquot dilution and applied volumes remain open."
+      "inspection_scope": "Printed pp. 14–19 and 21–23: gel-dye chip, marker and separate ladder, sample loading, traces and spent chip. Supports components and handoff of the named assay. Study aliquot dilution and applied volumes remain open."
     }
   ],
   "deferred": [
@@ -87,7 +102,9 @@
       "scope": "Bounded repair of visible small-RNA library reactions.",
       "locations": "NEB E7300 guide v1.2 pp. 4–6; authors' detailed ARM-seq procedure sections 2.5 and 3.6; NEB E7300 guide v5.0 p. 18.",
       "findings": "Shows successive adapter ligation, primer annealing and reverse transcription, and indexing PCR. The 3′ adapter and RT-primer bodies are inferred study assignments.",
-      "deferred": ["Exact 2015 kit edition, 5′ adapter, PCR and index assignments, and acquired read cycles."],
+      "deferred": [
+        "Exact 2015 kit edition, 5′ adapter, PCR and index assignments, and acquired read cycles."
+      ],
       "verification": "The page builds, all 13 local checks pass, and the visible-sequence gate and pairing lint pass."
     },
     {
@@ -96,7 +113,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "Initial capped breadth-first pass; <=3 independent originals; not a complete source or absence review.",
-      "locations": "article: Abstract28\u201335; Introduction85\u2013108; Discussion272\u2013297; Methods315\u2013402; processing403\u2013426; differential458\u2013465; publisher_supplement: Figure1caption1\u201313; Figures2\u20135captions15\u201365; result_workbook: First sheet heading and opening rows only",
+      "locations": "article: Abstract28–35; Introduction85–108; Discussion272–297; Methods315–402; processing403–426; differential458–465; publisher_supplement: Figure1caption1–13; Figures2–5captions15–65; result_workbook: First sheet heading and opening rows only",
       "findings": "Wild-type AlkB/cofactors/time, matched control, MirVana selection, named NEBNext kit, insert selection and MiSeq paired-end.; Substrate-specific blocks and incomplete demethylation; not nucleotide-complete library chemistry. Cached NIHMS DOC corresponding caption opening compared; duplicate content, not a fourth independent original.; Result table; remaining workbook not reviewed and not judged globally irrelevant.",
       "deferred": [
         "Applicable historical NEBNext Small RNA Library Prep Kit for Illumina vendor guide; identity/revision unresolved, source target not an asserted unavailable document.",
@@ -111,11 +128,11 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "page_ready",
-    "source_scope": "nmeth.3508_PMC4553111.pdf.txt340\u2013402 humanRNAcohortcontext, actualAlkBreactionandstoragebuffercontrol, separateprimerextensionvalidationboundary, size-selectionandnamedkitlibrarypreparation/EGel/BioAnalyzer/MiSeqPE. PublishedMOESM407.pdf.txt1\u201313 Fig1caption partial/differentialAlkB substrateeffects only. Main is an associated author manuscript; whole final/AM equivalence not adopted. No historicalNEBmanual/currentkit/predecessor/resultworkbooksourceopens.",
+    "source_scope": "nmeth.3508_PMC4553111.pdf.txt340–402 humanRNAcohortcontext, actualAlkBreactionandstoragebuffercontrol, separateprimerextensionvalidationboundary, size-selectionandnamedkitlibrarypreparation/EGel/BioAnalyzer/MiSeqPE. PublishedMOESM407.pdf.txt1–13 Fig1caption partial/differentialAlkB substrateeffects only. Main is an associated author manuscript; whole final/AM equivalence not adopted. No historicalNEBmanual/currentkit/predecessor/resultworkbooksourceopens.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,
-    "findings": "Actual matched controls/cofactors,50\u219225\u219210\u21921\u00b5g stock trace, source-positive namedhistoricalkitDNAproducerinterface,gel/BioAnalyzerQA/loading/stockfates; innerkitchemistry explicitlyunassembled.",
+    "findings": "Actual matched controls/cofactors,50→25→10→1µg stock trace, source-positive namedhistoricalkitDNAproducerinterface,gel/BioAnalyzerQA/loading/stockfates; innerkitchemistry explicitlyunassembled.",
     "normal_gate": [],
     "verification": "13focusedPASS; normalgate/build/fullworkflow/completewrapper PASS; guard0exact0failed0exceptions0externaloligocandidates because historical kit internals remain opaque, not an exact-sequence validation; chemistry31steps31unresolved0contradictory; pairing0.",
     "missing_information_claims": []
@@ -124,5 +141,6 @@
     "locator": "Associated defining manuscript PMC4553111 JATS Methods, E-Gel and Illumina MiSeq paragraph line 107; Mapping of sequencing reads line 111",
     "finding": "Both acquired mates enter barcode/adapter trimming and pairing. A minimum 15-nt merged RNA insert is an analytical filter independent of the 18–120 nt equivalent gel-selection window.",
     "remaining": "Actual run lengths, barcode/index occupancy and kit revision remain open."
-  }
+  },
+  "checkpoint_4880_scope": "Historical NEBNext kit version, exact oligo stocks and linked primer-extension workbook remain open. The existing BioAnalyzer aliquot and retained MiSeq stock match the checked publication."
 }

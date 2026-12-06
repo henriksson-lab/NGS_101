@@ -16,6 +16,17 @@
         "finding": "Positivefullmainpreparation;MethodsRNA70–80vsFig1D100–120wordingdifferenceexplicit,notcorrected."
       },
       "pass_2": null
+    },
+    {
+      "id": "draycott_mie_2023",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.1016/bs.mie.2023.09.001",
+      "source_version": "Methods in Enzymology 692, 2023",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "2022 defining D-seq library preparation; author-hosted version of 2023 Methods in Enzymology §§3.4–3.9 and 4",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -48,6 +59,20 @@
       ],
       "scope": "Private regional PCR substrate only",
       "verification": "10 protocol checks, direct scene continuity and source schema passed"
+    },
+    {
+      "round": "post-4880",
+      "reviewer": "checkpoint_4880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "2022 defining D-seq library preparation; author-hosted version of 2023 Methods in Enzymology §§3.4–3.9 and 4",
+      "findings": "The later chapter treats 20-nt RNA size bins as options. Section 3.6 names SuperScript III for the described reverse transcription and SuperScript II in the following recipe line. The defining 2022 library retains its own Methods and figure size discrepancy and its explicit SuperScript III assignment.",
+      "deferred": [
+        "Resolve 2022 RNA and cDNA selection coordinates against the defining paper and determine the observed study-specific run layout from documentation."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "10 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {

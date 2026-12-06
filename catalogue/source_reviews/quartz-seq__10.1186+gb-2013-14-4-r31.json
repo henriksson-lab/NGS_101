@@ -189,6 +189,19 @@
       "deferred": [
         "Exact reagent version and acquired index-cycle count"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4880",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "library preparation comparison scope",
+      "locations": "Published PMC4054835 Methods 260–268 and existing source record",
+      "findings": "The separate random-primed total-RNA preparation serves as a comparison, while the selected native amplified cDNA follows its own library branch and retained stock.",
+      "deferred": [
+        "Exact study quantification draw and reserve amount remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

@@ -137,6 +137,20 @@
       ],
       "verification": "Normal local tests and build, duplex lint, source guard, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle. This scoped comparator closure adds no oligo order."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Methods S1, Steps 29–41 and 48–50, Note 6 and Section E, extracted lines 463–515, 613–621, 635–640 and 669–683",
+      "scope": "Physical sampling and pooling in the selected native measurement route.",
+      "findings": "Track sonication, capture-eluate and final sizing samples separately from retained library material. Identify the optional split of yeast DNA before the downstream route.",
+      "deferred": [
+        "The public page identifies the Section E description of distal ligation QC beside the Step 40 pre-ligation marker; independent review of cited predecessors."
+      ],
+      "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass makes no sequence edits."
     }
   ]
 }

@@ -200,6 +200,10 @@ def render_page():
              'Step 21 labels the first 13 Read 2 bases for its general tag interpretation. '
              'The study-specific processing rule distinguishes replicate positions from its UMI, '
              'and their exact coordinate mapping remains open.'),
+        info('XF2 v1 names NEBNext E7600. The vendor describes a combinatorial i5/i7 kit '
+             'that can also use one fixed i5 primer and acquire a single index read. '
+             'The article specifies a universal P5 and barcoded P3. The exact study stocks '
+             'and how its index read was configured remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         f'<p><a href="{CIRCLIGASE_GUIDE}">Lucigen CircLigase II manual</a></p>',
         '</main>',

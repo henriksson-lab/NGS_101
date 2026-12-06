@@ -180,6 +180,19 @@
         "Original historical second-strand formulation and RT2 landing remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4880",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "original library measurement scope",
+      "locations": "Published PMC4412462 and existing independently identified 2014 supplementary Methods record; compared 2019 steps 56–58",
+      "findings": "The 2019 method explicitly sizes and quantifies after its third QC draw. Keep this dedicated QC3 branch separate from the first generation, which already separates the documented final comparison measurements.",
+      "deferred": [
+        "2014 assay volumes and exact historical chemistry remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

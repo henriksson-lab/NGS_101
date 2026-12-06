@@ -28,6 +28,18 @@
         "locations": "Official SOFT lines 6\u201312 and 50\u201370, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
         "finding": "Denaturing PAGE recovers 3\u2032-ligated RNA, then 5\u2032 ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500."
       }
+    },
+    {
+      "id": "kim_methods_2019",
+      "role": "detailed_protocol",
+      "locator": "https://www.sciencedirect.com/science/article/pii/S1046202318300641",
+      "source_version": "Methods 152, pp. 3–11",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "2017 publisher Supplementary Table S5; 2019 publisher abstract and article identity",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The publisher exposes the 2019 abstract and excerpts but the full Methods and reagent tables were unavailable."
     }
   ],
   "bounded_checks": [
@@ -59,6 +71,20 @@
       ],
       "oligo_scraper": "Ran on external cache including the GEO conversion. Trimming strings not adopted as whole ordering oligos.",
       "verification": "4 focused tests, private build, pairing lint, docs and scope review. No exact input oligos were asserted."
+    },
+    {
+      "round": "post-4880",
+      "reviewer": "checkpoint_4880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "2017 publisher Supplementary Table S5; 2019 publisher abstract and article identity",
+      "findings": "The later same-author abstract corroborates ligation after elution and use of randomized adapters. It supplies no reciprocal proof of the exact 2017 RT/PCR stocks or HiSeq settings.",
+      "deferred": [
+        "Obtain the exact 2017 STAR Methods and the 2019 full Methods pp. 3–11; compare only the demonstrably applicable 2017 library steps."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "8 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

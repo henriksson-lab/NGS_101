@@ -474,7 +474,9 @@ def protocol_graph():
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
                    'In High-throughput DNA sequencing, the manuscript reports 196 cycles on '
-                   'MiSeq with reagent kit v2 MS-102-2002. Its separate 50-cycle HiSeq statement '
+                   'MiSeq with reagent kit v2 MS-102-2002. Illumina guide 15034097 Rev. A identifies '
+                   'this as the 300-cycle cartridge. The 196 cycles are the manuscript setting. '
+                   'Its separate 50-cycle HiSeq statement '
                    'covers ribosome profiling and mRNA-seq. The later authors identify ERR605257 '
                    'as the LUs27 196-base library, while the study-level archive metadata lists '
                    'HiSeq 2500. The associated Methods use positions 3–6 as the experimental '
@@ -534,7 +536,10 @@ def render_page():
              'The study product population and exact read mask remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'reference_recovered_library')),
-        info('The manuscript reports 196 cycles on MiSeq. The E-MTAB-2937 study metadata '
+        info('The manuscript reports 196 cycles on MiSeq with kit MS-102-2002. '
+             '<a href="https://content.ilabsolutions.com/wp-content/uploads/2013/04/V2_ReagentPrepGuide.pdf">'
+             'Illumina guide 15034097 Rev. A</a> identifies this as the 300-cycle cartridge. '
+             'The E-MTAB-2937 study metadata '
              'lists HiSeq 2500 and repeats both PCR primer orders. The submitted sample table '
              'identifies ERR605257 as the single-read hiCLIP deposit. The associated Methods '
              'use inline positions 3–6 for the experimental barcode and positions 1–2 and '

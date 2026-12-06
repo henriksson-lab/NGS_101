@@ -186,6 +186,19 @@
         "Exact sample-specific instrument selection and independent linked-source scope"
       ],
       "verification": "Protocol self-test, preview, source review schema and source guard pass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4880",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "v3.2 PCR aliquot and library QC",
+      "locations": "Published PMC5845169 Methods 250–252, Quartz-Seq family bundle",
+      "findings": "The ligation recovery is allocated to the documented 18 µL PCR input and an unresolved remainder. Independent Agilent sizing and QuantiFluor measurements follow final cleanup before acquisition.",
+      "deferred": [
+        "Actual sizing and concentration aliquot amounts and study index remain open."
+      ],
+      "verification": "10 source checks, graph lineage, page build, pairing lint and diff check; no reads sampled."
     }
   ]
 }

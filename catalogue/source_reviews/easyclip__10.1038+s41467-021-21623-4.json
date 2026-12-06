@@ -46,6 +46,18 @@
         "finding": "Positive inspectedpreparativescope only;fullmolecular/linkedsourceauditunresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "protocol_exchange_pex_1333_v1",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.21203/rs.3.pex-1333/v1",
+      "source_version": "Protocol Exchange v1, 2021",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "Published library creation and ref. 41; Supplementary Data 1 Other oligos",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The DOI resolver did not expose the protocol body; the earlier publisher article and cover-PDF attempts were also unsuccessful."
     }
   ],
   "linked_information": {
@@ -101,6 +113,20 @@
       ],
       "scope": "Private conditional binding intervals only",
       "verification": "9 local checks and 15 source oligos passed"
+    },
+    {
+      "round": "post-4880",
+      "reviewer": "checkpoint_4880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published library creation and ref. 41; Supplementary Data 1 Other oligos",
+      "findings": "The native endogenous library route explicitly delegates to Supplementary Data 1 and cites Protocol Exchange v1. The workbook still separates the azido L5 precursor and P6solexa stock.",
+      "deferred": [
+        "Open the exact Protocol Exchange v1 original before attempting full primer-register reconciliation."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "9 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_recheck": {

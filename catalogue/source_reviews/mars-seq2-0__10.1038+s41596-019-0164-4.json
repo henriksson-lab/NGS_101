@@ -212,6 +212,19 @@
         "Exact retained native molecular inventory and kit formulation remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4880",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "QC3, sizing and concentration",
+      "locations": "Published 2019 Nature Protocols steps 56–58, PDF text 1417–1450",
+      "findings": "Separate the QC3 sampling of transferred eluate from the next library concentration and size assessments. The existing graph retains the library for downstream normalization.",
+      "deferred": [
+        "Actual assay choices and individual experiment load fractions remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "checkpoint_3480": {

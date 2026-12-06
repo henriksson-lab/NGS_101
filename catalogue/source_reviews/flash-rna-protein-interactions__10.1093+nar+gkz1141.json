@@ -41,6 +41,28 @@
       "inspection_scope": "Version 1, 16 April 2019, protocol integer 22177. Pages 11–17, steps 9–21. Checked ligation, deprotection, PK, RT, RNase H, circularization, qPCR, production PCR and R2 tag layout.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7600_manual_v6",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf?rev=cb9607f8d9b9466a834ef3c206ff2600",
+      "source_version": "NEB E7600S version 6.0, June 2024",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "XF2 v1 steps 13/19; NEB E7600 pp. 1/5–7; Thermo Fisher MAN0001346 Rev. 3.0 pp. 1–2",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "thermo_man0001346_rev3",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIIIfirststrand_pps.pdf",
+      "source_version": "SuperScript III First-Strand Synthesis System 18080-051, MAN0001346 Rev. 3.0",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cover and p. 2, supplied versus other priming options. The XF2 protocol specifies its own self-priming library substrate.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -75,6 +97,20 @@
       ],
       "oligo_scraper": "Cached original source bundle scanned. Verified the example ordering in the article and 410a/b directly in Table S1 and v1 step 18.",
       "verification": "Protocol test, private build, sequence-step check, pairing lint, note build and source-review structural check."
+    },
+    {
+      "round": "post-4880",
+      "reviewer": "checkpoint_4880_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "XF2 v1 steps 13/19; NEB E7600 pp. 1/5–7; Thermo Fisher MAN0001346 Rev. 3.0 pp. 1–2",
+      "findings": "E7600 is a combinatorial i5/i7 primer set. Its current guide also allows one fixed i5 and one index read. These options do not identify the article’s separately named production primers or run. The SuperScript III manual allows distinct primer classes, while XF2 specifies self-priming through the source hairpin.",
+      "deferred": [
+        "Obtain a study-period E7600 revision and independently identified experimental production primers, indices and run settings."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "30 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

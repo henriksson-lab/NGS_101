@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Publishedmain381–399, selectedH3K4me3EdU/qChORpool-beforeclick protocol. ManifestCCBY/authormanuscriptFalse; samearticleheaderincombinedmmc2PDFonlyalternativepublishedrepresentation.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Published PMC6202308 JATS, ChOR-Seq, ChIP-Seq, and Replicated DNA Isolation, lines 387–399.",
+        "finding": "The selected source pools indexed time-point DNA before EdU click. On-bead PCR and magnetic separation precede recovery of the supernatant and AMPure cleanup. The main Methods cite the KAPA HyperPrep kit and the local adapter exception."
+      },
       "pass_2": null
     },
     {
@@ -19,7 +24,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSI1actualrenderedFigS1p2(timepoints/biotindUTPcontrast) andFigS2p3(Bioanalyzercaption); SItextglyphfailuresnotuncheckedsourcefacts.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Published mmc1 PDF p. 3 visually inspected, Figure S2E and caption.",
+        "finding": "The representative H3K4me3 ChOR-seq library has a displayed Bioanalyzer sizing profile. The panel does not assign that aliquot to a specific qChOR time-course pool or make an acceptance rule for sequencing."
+      },
       "pass_2": null
     },
     {
@@ -35,7 +45,21 @@
         "locations": "Figure 1 and Basic Protocol 1, Materials and reaction setup.",
         "finding": "Explains the role of ligand, aminoguanidine and reductant in the focal CuAAC. Local reagent amounts and order of workflow come from ChOR-seq."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Presolski, Hong and Finn 2011 original publisher PDF as mirrored at Jena Bioscience, Figure 1 and Basic Protocol 1, PDF pp. 2–3.",
+        "finding": "The donor chemistry explains the CuAAC catalyst/ligand system only. The exact local ChOR labeling, bead capture and indexing order are specified separately by the ChOR publication."
+      }
+    },
+    {
+      "id": "kapa_hyperprep_2016",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf",
+      "availability": "available",
+      "relevance": "relevant",
+      "source_version": "Manufacturer technical data sheet, effective June 2016",
+      "inspection_scope": "Previously scoped against the study’s Pentabase exception. Original remains deferred for this checkpoint."
     }
   ],
   "bounded_checks": [
@@ -97,5 +121,6 @@
     "scope": "Same two published originals only: mainPMC6202308 Methods381–399 and actualSI1 renderedFigS1p2/FigS2p3. Main is publishedCCBY, not author manuscript; no later ChOR/SCAR protocol or otheroriginals opened.",
     "findings": "Verified selectedH3K4me3T0EdU pulse, actualS2referencechromatin beforeChIP, BSA-preblocked bead capture, ChIPDNA purification/indexedligation before physicaltimecoursepool and200ngclick, actualbiotinTEGazide/Cu mixture, T1capture/onbeadPCR and postPCRsupernatant cleanup. Whole indexedadapter geometry remains unassembled while sourceknown substrate3A is drawn. DirectbiotindUTP/noS2control and parentalChIP routes remain separately qualified; no chemicalEdU-to-T or UMI inference. No critical implementation defect found.",
     "verification": "11focused checks independently rerunPASS. OriginalSIfigures independently viewed. No full molecular/source/absence audit."
-  }
+  },
+  "checkpoint_4880_scope": "The representative Bioanalyzer panel does not establish a measurement-derived loading condition. Historical KAPA/Pentabase identities and independent passes on the defining article and published supplement remain open."
 }

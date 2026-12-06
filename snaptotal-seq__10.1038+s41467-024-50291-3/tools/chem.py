@@ -13,8 +13,8 @@ from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
                      dA_tailed_scene, repair_and_dA_tail)
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 TITLE = "snapTotal-seq — single-cell total-RNA sequencing"
 NOTES = "01_snaptotal-seq.html"
@@ -224,6 +224,25 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     precursor.state, reason="The first PCR product ends remain unresolved; "
                     "Adapter-PCR anneals inside the Adapter-DSC handle."))
+    beads = graph.input("pre_dsn_ampure", "1.2× AMPure XP for post-PCR purification",
+                        MaterialKind.SELECTION)
+    dsn_stock = graph.product("purified_dsn_stock", "Purified amplified library stock",
+                              MaterialKind.MOLECULAR, state=amplified_lib.state)
+    excluded = graph.product("pre_dsn_excluded", "Post-PCR bead-cleanup excluded fractions",
+                             MaterialKind.WASTE)
+    graph.react("purify_before_dsn", "Purify PCR products before selecting DSN input",
+                StepKind.CLEANUP, ((amplified_lib, InputRole.TEMPLATE),
+                                   (beads, InputRole.SELECTION)), (dsn_stock, excluded))
+    graph.discard(excluded, "Excluded by the published post-PCR AMPure cleanup.")
+    dsn_draw = graph.product("dsn_input", "100 ng purified amplified product",
+                             MaterialKind.MOLECULAR, state=dsn_stock.state)
+    reserve = graph.product("dsn_reserve", "Any remaining amplified library stock",
+                            MaterialKind.MOLECULAR, state=dsn_stock.state)
+    graph.react("allocate_dsn", "Withdraw the documented 100 ng DSN input",
+                StepKind.SPLIT, ((dsn_stock, InputRole.TEMPLATE),),
+                (dsn_draw, reserve), changes_molecule=False)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "Residual quantity and fate are unassigned."))
     dsn = graph.input("dsn", "duplex-specific nuclease (Evrogen): 100 ng, 95 °C denature, "
                       "80 °C 3 h re-annealing, 80 °C 15 min", MaterialKind.CATALYST)
     normalized_view = Scene()
@@ -236,7 +255,7 @@ def protocol_graph():
                              MaterialKind.WASTE)
     graph.react("dsn_treatment", "Remove ribosomal reads with DSN, EDTA quench, 1.2X AMPure",
                 StepKind.DIGESTION,
-                ((amplified_lib, InputRole.TEMPLATE), (dsn, InputRole.CATALYST)),
+                ((dsn_draw, InputRole.TEMPLATE), (dsn, InputRole.CATALYST)),
                 (normalized, digested))
     graph.discard(digested, "DSN digests re-annealed duplexes; the products are purified with "
                   "1.2X AMPure XP beads (Methods)")
@@ -284,6 +303,6 @@ def protocol_graph():
         "template_switch", "gat27_primer", "gat27_allocation", "gotaq", "malbac_first_copy", "malbac_pcr",
         "barcode_dsc_primer", "polymerase", "barcode_conversion", "shearing_condition", "shear",
         "adapter_dsc", "enrich", "tailing_polymerase", "da_tail", "y_adapter", "ligase",
-        "adapter_ligation", "adapter_pcr_primer", "p5_primer", "ligation_pcr", "dsn",
+        "adapter_ligation", "adapter_pcr_primer", "p5_primer", "ligation_pcr", "pre_dsn_ampure", "purify_before_dsn", "allocate_dsn", "dsn",
         "dsn_treatment", "enrichment_pcr", "p7_primer", "library_pcr", "library"), src)
     return graph.require_publishable()

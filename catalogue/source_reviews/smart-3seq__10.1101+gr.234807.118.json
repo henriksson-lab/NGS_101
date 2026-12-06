@@ -49,6 +49,20 @@
       ],
       "scope": "Reference total-RNA option 2. No public sequencing reads sampled.",
       "verification": "Wrapper-free build, 11 checks including four orders, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published JATS Methods lines 138–142; Supplemental File 2 lines 22–26, 221–244, 400–417; Illumina 15042173 Rev A pp. 1 and 12",
+      "scope": "Physical sampling and pooling in the selected native measurement route.",
+      "findings": "Distinguish pooling indexed PCR products before cleanup from final mixing of independently quantified library contributions. The cited TruSeq guide concerns low-plex index color balance.",
+      "deferred": [
+        "Exact final pool membership and study-specific pooling guide revision; Rev A is a historical comparator only."
+      ],
+      "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass makes no sequence edits."
     }
   ],
   "linked_information": {

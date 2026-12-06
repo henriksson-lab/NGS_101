@@ -298,12 +298,39 @@ def protocol_graph():
     ligated=prod("ligated","native ligated precursor strands, not completed PCR product","ligated")
     g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive",truncated_adapter_scene(),statement="Source strand sequences give opposed adapter3′T / substrate3′A. Native variable-end ligation/fill extent is bounded independently from the eventual amplified endpoint."))
     current=cleanup("ligation_cleanup","18µl AMPureXP per22µl ligation;20µl water",ligated)
+    pcr_input = g.product("ligation_pcr_input", "18 µL of recovered adapter-ligated cDNA",
+                          M.MOLECULAR, state=current.state)
+    reserve = g.product("ligation_reserve", "Remaining ligated cDNA outside PCR",
+                        M.MOLECULAR, state=current.state)
+    g.react("allocate_ligation_pcr", "Draw the 18 µL indexing-PCR input", K.SPLIT,
+            ((current, R.TEMPLATE),), (pcr_input, reserve), changes_molecule=False)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             "The source does not assign a downstream use."))
     fstate=Construct([seg("P5-gMac",P5_GMAC,note="source two3′-proximal phosphorothioate bonds; no extra nucleotide")]);f=inp("p5_gmac","P5-gMac_hybrid",M.OLIGO,fstate)
     r=inp("tpc2","TPC2 with terminal phosphorothioate bond",M.OLIGO,Construct([seg("TPC2",TPC2,note="source terminal phosphorothioate bond")]))
     libpol=inp("library_polymerase","KAPA HiFi ready mix");library=prod("amplified_library","native primer-selected library daughters plus unresolved originals","library",M.LIBRARY)
-    g.react("library_pcr","P5-gMac/TPC2 selective PCR8cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="The companion views verify the two sequential sites on a selected RT-end product. Other sheared endpoints and their fill products remain unresolved."))
+    g.react("library_pcr","P5-gMac/TPC2 selective PCR8cycles;98°C45s initial denaturation",K.PCR,((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pcr_input.state,reason="The companion views verify the two sequential sites on a selected RT-end product. Other sheared endpoints and their fill products remain unresolved."))
     final=cleanup("library_cleanup","40µl AMPureXP per50µl PCR;20–30µl water",library)
-    g.sequence(final,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":23,"Index 1 (i7)":6,"Read 2":63},read_uses={"Read 1":"extract","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="The published Methods name NextSeq 500 and HiSeq 2500 without assigning an instrument to this representative v3.2 library. The selected mask is 23/6/63 with custom Read1DropQuartz. The v3.1 mask is 22/6/64–118. The cell barcode identifies the well, the eight-base UMI labels an original RNA-derived copy, and ERCC and cell RNA remain independent."))
+    concentration = g.product("quanti_fluor_aliquot", "Library concentration sample", M.QC)
+    sizing = g.product("agilent_sizing_aliquot", "Library sizing sample", M.QC)
+    retained = g.product("library_after_qc", "Library retained for sequencing",
+                         M.LIBRARY, state=final.state)
+    g.react("allocate_library_qc", "Withdraw separate aliquots for final library QC",
+            K.SPLIT, ((final, R.TEMPLATE),), (concentration, sizing, retained),
+            changes_molecule=False)
+    for identifier, sample, label in (
+        ("quantify", concentration, "QuantiFluor dsDNA concentration"),
+        ("size", sizing, "Agilent High Sensitivity DNA sizing"),
+    ):
+        assay = inp(identifier + "_assay", label, M.CONDITION)
+        result = g.product(identifier + "_result", label, M.QC)
+        g.react(identifier, label, K.GENERIC,
+                ((sample, R.TEMPLATE), (assay, R.CONDITION)), (result,),
+                changes_molecule=False, source=source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+        g.declare_reviewed_scope((assay.id, identifier), source)
+    g.declare_reviewed_scope(("allocate_ligation_pcr", "allocate_library_qc", retained.id), source)
+    g.sequence(retained,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":23,"Index 1 (i7)":6,"Read 2":63},read_uses={"Read 1":"extract","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="The published Methods name NextSeq 500 and HiSeq 2500 without assigning an instrument to this representative v3.2 library. The selected mask is 23/6/63 with custom Read1DropQuartz. The v3.1 mask is 22/6/64–118. The cell barcode identifies the well, the eight-base UMI labels an original RNA-derived copy, and ERCC and cell RNA remain independent."))
     reviewed=('endprep_mix','fragment_cleanup_medium','library_cleanup_medium','library_cleanup_retained','ligation_cleanup_medium','pooled_column_medium','rt','wta_ampure_medium','wta_column_medium','sample','rt_primer','reverse_transcription','peer_wells','pool_wells','allocate_columns','pooled_column','tdt','rnase_h','datp','tail_and_rnase_h','split_four','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','second_strand_2','suppression_pcr_2','second_strand_3','suppression_pcr_3','second_strand_4','suppression_pcr_4','pool_wta','wta_column','wta_ampure','covaris','fragment','fragment_cleanup','endprep','adapter','ligase','ligate','ligation_cleanup','p5_gmac','tpc2','library_polymerase','library_pcr','library_cleanup')
     g.declare_reviewed_scope(reviewed,source)
     return g.require_publishable()

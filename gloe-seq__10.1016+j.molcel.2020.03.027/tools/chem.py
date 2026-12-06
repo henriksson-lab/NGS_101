@@ -8,7 +8,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp, complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, MolecularRelation, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal
+from protocol_graph import Disposition, MolecularRelation, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal, Highlight
 from protocol_model import molecule, role
 PAGE_FILE='gloe-seq.html'
 TITLE='GLOE-Seq — capture native 3-prime hydroxyl ends before fragmentation'
@@ -79,6 +79,12 @@ def protocol_graph():
  heat=g.input('heat','95 C denaturation, ice quench; yeast y23 or mammalian m22',K.CONDITION)
  denatured=g.product('denatured','denatured DNA exposing native 3-prime ends',K.MOLECULAR,state=molecule('single-stranded substrate',(role('captured genomic strand ending in native 3-OH'),)))
  g.react('denature','Denature intact DNA before fragmentation',S.THERMAL_TREATMENT,((dna,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
+ g.annotate(Highlight(
+  'dna', 'Optional parallel yeast DNA preparations',
+  'Methods S1 Note 6 describes splitting a difficult-to-resuspend yeast DNA sample before RNase A '
+  'treatment and processing the two portions in parallel. The schematic follows one extracted DNA '
+  'input from the shared downstream library route. The source also offers a scaled single preparation.',
+ ))
  adapter=g.input('proximal_adapter','3899 biotinylated/5-phosphorylated adapter annealed with blocked 3898 splinter',K.ADAPTER,state=proximal_geometry().scenes[0])
  ligase=g.input('t4_ligase','T4 DNA ligase; source ligation program',K.CATALYST)
  ligated=g.product('ligated','native end covalently sealed to proximal adapter',K.MOLECULAR,state=CAPTURED)
@@ -87,7 +93,19 @@ def protocol_graph():
  fragmented=g.product('fragmented','adapter-bearing sonicated fragments',K.MOLECULAR,state=CAPTURED)
  untagged=g.product('untagged','sonicated fragments lacking captured proximal end',K.MOLECULAR,state=molecule('other sonication fragments',(role('DNA without proximal biotin tag'),)))
  g.react('fragment','Sonicate only after original-end ligation',S.FRAGMENTATION,((ligated,R.TEMPLATE),(sonic,R.CONDITION)),(fragmented,untagged))
- sources = ((fragmented, R.TEMPLATE), (untagged, R.TEMPLATE))
+ fragment_qc_source = 'Published GLOE-seq Methods S1, steps 29–30 and Section E, QC sample 1.'
+ fragment_qc=g.product('fragment_qc_aliquot','Analytical aliquot of the sonicated DNA mixture',K.QC)
+ retained_tagged=g.product('retained_tagged_fragments','Adapter-bearing sonicated DNA retained for cleanup',
+                           K.MOLECULAR,state=fragmented.state)
+ retained_untagged=g.product('retained_untagged_fragments','Untagged sonicated DNA retained for cleanup',
+                             K.MOLECULAR,state=untagged.state)
+ g.react('allocate_fragment_qc','Sample the sonicated mixture for fragment sizing',S.SPLIT,
+         ((fragmented,R.TEMPLATE),(untagged,R.TEMPLATE)),
+         (retained_tagged,retained_untagged,fragment_qc),changes_molecule=False,source=fragment_qc_source)
+ g.mark_terminal(Terminal(fragment_qc.id,Disposition.QC,'Independent fragment-size profile.'))
+ g.declare_reviewed_scope(('allocate_fragment_qc',retained_tagged.id,retained_untagged.id,fragment_qc.id),
+                          fragment_qc_source)
+ sources = ((retained_tagged, R.TEMPLATE), (retained_untagged, R.TEMPLATE))
  fragment_workup=[]
  for repeat in (1, 2):
   step=f'fragment_cleanup_{repeat}'
@@ -122,6 +140,14 @@ def protocol_graph():
  g.react('elute_capture', 'Collect the heated DNA eluate separately from the beads', S.EXTRACTION,
          ((washed, R.TEMPLATE), (elution, R.CONDITION)), (retained, spent))
  g.discard(spent, 'Methods S1 step 37 collects supernatant. The exact released biotin species remains unassigned.')
+ capture_qc_source = 'Published GLOE-seq Methods S1, steps 37–38 and Section E, QC sample 2.'
+ capture_qc=g.product('capture_qc_aliquot','Analytical aliquot of the capture eluate',K.QC)
+ retained_capture=g.product('retained_capture_eluate','Capture eluate retained for complementary-strand synthesis',
+                            K.MOLECULAR,state=retained.state)
+ g.react('allocate_capture_qc','Separate the capture quality-control and library samples',S.SPLIT,
+         ((retained,R.TEMPLATE),),(retained_capture,capture_qc),changes_molecule=False,source=capture_qc_source)
+ g.mark_terminal(Terminal(capture_qc.id,Disposition.QC,'Independent test of capture and removal of free adapter.'))
+ g.declare_reviewed_scope(('allocate_capture_qc',capture_qc.id,retained_capture.id),capture_qc_source)
  g.declare_reviewed_scope((
   *fragment_workup,
   'bound_fragments', 'capture_flowthrough', 'splint_wash_condition', 'wash_splint',
@@ -130,7 +156,7 @@ def protocol_graph():
  primer=g.input('second_primer','3790 complementary-strand primer',K.OLIGO,state=Construct([Segment('3790',SECOND)]))
  phusion=g.input('phusion','Phusion FLASH polymerase mix',K.CATALYST)
  duplex=g.product('duplex','INFERRED — complementary strand synthesized from 3790',K.MOLECULAR,state=Construct((Segment('3790',SECOND),role('reverse complement of genomic fragment')),name='INFERRED — complementary strand'),inferred=True)
- g.react('second_strand','INFERRED — complementary strand synthesis',S.EXTENSION,((retained,R.TEMPLATE),(primer,R.STRUCTURAL),(phusion,R.CATALYST)),(duplex,))
+ g.react('second_strand','INFERRED — complementary strand synthesis',S.EXTENSION,((retained_capture,R.TEMPLATE),(primer,R.STRUCTURAL),(phusion,R.CATALYST)),(duplex,))
  second_cleanup=g.input('second_cleanup_condition','AMPure beads and water elution; Methods S1 steps 39–40',K.SELECTION)
  clean_duplex=g.product('clean_duplex','Purified duplex released into water on the original AMPure bead suspension',
                         K.MOLECULAR,state=duplex.state,inferred=True)
@@ -144,6 +170,12 @@ def protocol_graph():
                                  K.MOLECULAR)
  g.react('take_polishing_input','Allocate eluate and original beads to end polishing',S.SPLIT,
          ((clean_duplex,R.TEMPLATE),),(polishing_input,other_bead_suspension))
+ g.annotate(Highlight(
+  'take_polishing_input', 'QC sample 3 has two source placements',
+  'Methods S1 Step 40 marks QC sample 3 before end polishing and distal-adapter ligation. '
+  'Section E also describes sample 3 as a check of distal-adapter ligation. '
+  'The schematic leaves the QC withdrawal point unresolved.',
+ ))
  g.mark_terminal(Terminal(other_bead_suspension.id,Disposition.UNRESOLVED,
                           'The source does not assign the detailed fate of the remainder of this suspension.'))
  endprep=g.input('endprep','NEBNext UltraII EndPrep; 20 C 30 min / 65 C 30 min',K.CATALYST)
@@ -202,12 +234,14 @@ def protocol_graph():
   g.discard(waste,'Methods S1 steps 48–49 separate the supernatant and washes.')
   final_workup.extend((step,ampure.id))
   recovered=eluate
+ qc_source = 'Published GLOE-seq Methods S1, steps 48–50 and Section E, QC sample 4.'
  qubit=g.product('qubit_qc','Qubit dsDNA concentration assay aliquot',K.QC)
+ sizing=g.product('final_sizing_sample','Separate aliquot for the final Bioanalyzer profile',K.QC)
  retained=g.product('retained_library','Amplified library retained for pooling',K.MOLECULAR,
                     state=FINAL_LIBRARY,inferred=True)
- g.react('allocate_qubit','Reserve a Qubit concentration assay aliquot',S.SPLIT,
-         ((recovered,R.TEMPLATE),),(retained,qubit),changes_molecule=False)
- qc_source = 'Published GLOE-seq Methods S1, step 50'
+ g.react('allocate_qubit','Sample the purified library for concentration and fragment sizing',S.SPLIT,
+         ((recovered,R.TEMPLATE),),(retained,qubit,sizing),changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Independent test for free adapters and adapter concatemers.'))
  instrument = g.input('qubit_instrument', 'Qubit fluorometer and dsDNA quantification reagents',
                       K.CONDITION, source=qc_source)
  assayed = g.product('qubit_assayed_material', 'Quantified analytical aliquot', K.QC)
@@ -222,7 +256,7 @@ def protocol_graph():
                    state=FINAL_LIBRARY,inferred=True)
  g.react('pool_libraries','Combine quantified libraries into the 4 nM sequencing pool',S.POOL,
          ((retained,R.TEMPLATE),(siblings,R.TEMPLATE),(concentration,R.CONDITION)),(library,),changes_molecule=False)
- g.declare_reviewed_scope((instrument.id,'measure_qubit'),qc_source)
+ g.declare_reviewed_scope((instrument.id,'measure_qubit',sizing.id),qc_source)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr',*final_workup,'allocate_qubit','other_libraries','pool_libraries','library'),g.authority)
  return g.require_publishable()

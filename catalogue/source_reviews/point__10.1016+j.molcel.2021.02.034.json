@@ -13,10 +13,15 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "JATS323\u2013325,405\u2013409,487\u2013503,515\u2013521; reference bib37",
+        "locations": "JATS323–325,405–409,487–503,515–521; reference bib37",
         "finding": "Published isolation and three kit branches inspected. Default seq prefix and alternative5/nano prefixes remain source-limited; direct-cDNA RNA precursor is distinct from native-RNA sequencing."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Published PMC8122139 JATS lines 487–503, POINT methodology and library prep.",
+        "finding": "The previous method supplies crude nuclear fractionation only. The updated POINT chromatin workup, analytical RNA TapeStation and three branch-specific library workflows are stated locally."
+      }
     },
     {
       "id": "chemistry_supplement",
@@ -29,10 +34,15 @@
       "pass_1": {
         "reviewer": "rna_round04_reader",
         "date": "2026-10-28",
-        "locations": "Supplement FigS1caption346\u2013373 and FigS5caption1303\u20131312; mmc2 opening identity and repeated primer hit only",
+        "locations": "Supplement FigS1caption346–373 and FigS5caption1303–1312; mmc2 opening identity and repeated primer hit only",
         "finding": "Inspected only stated sections; no complete panel/table or absence review."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Published mmc1 Figure S1 A–D and S5A captions, text lines 346–353 and 1303–1305.",
+        "finding": "Figure S1D is an analytical size comparison of input and two IP preparations. Figure S5A profiles a different, polyadenylated size-selected POINT-nano preparation. Neither supplies a sequencing acceptance threshold for the selected POINT-seq route."
+      }
     },
     {
       "id": "available_original_5",
@@ -43,7 +53,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Sousa-Lu\u00eds et al. 2021, combined article/SI mmc2 PDF, STAR Methods text lines 1655\u20131666."
+      "inspection_scope": "Sousa-Luís et al. 2021, combined article/SI mmc2 PDF, STAR Methods text lines 1655–1666."
     },
     {
       "id": "nojima_mnet_2016",
@@ -55,8 +65,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Procedure 8–12 document the crude nuclear pellet inherited at the POINT starting boundary. Procedure 13–16 were checked for applicability. POINT specifies its own modified downstream NUN conditions in STAR Methods line 489.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4880",
+        "date": "2026-12-06",
+        "locations": "Cited mNET-seq original 10.1038/nprot.2016.012, PMC5152764 JATS in the mNET-seq source bundle, Procedure 8–16 around text lines 321–349.",
+        "finding": "Steps 8–12 establish the predecessor crude nuclear fractionation and separate nuclear pellet. Steps 13–16 establish the unmodified NUN treatment for comparison. The modified POINT NUN2 treatment and later DNase branch are governed by the POINT publication."
+      },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7760_2017",
+      "role": "vendor",
+      "locator": "https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf",
+      "availability": "available",
+      "relevance": "relevant",
+      "source_version": "NEB E7760 guide v1.0, April 2017, as documented in the previous source comparison",
+      "inspection_scope": "Sections 4.3–4.8 and FAQ were reviewed previously. Original was not reopened in this three-document pass."
     }
   ],
   "linked_information": {
@@ -64,7 +88,7 @@
     "pass_1": {
       "reviewer": "rna_round04_reader",
       "date": "2026-10-28",
-      "locations": "JATS323\u2013325,405\u2013409,487\u2013503,515\u2013521; reference bib37; Supplement FigS1caption346\u2013373 and FigS5caption1303\u20131312; mmc2 opening identity and repeated primer hit only",
+      "locations": "JATS323–325,405–409,487–503,515–521; reference bib37; Supplement FigS1caption346–373 and FigS5caption1303–1312; mmc2 opening identity and repeated primer hit only",
       "finding": "Published isolation and three kit branches inspected. Default seq prefix and alternative5/nano prefixes remain source-limited; direct-cDNA RNA precursor is distinct from native-RNA sequencing."
     },
     "pass_2": null
@@ -83,7 +107,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Bounded repair of visible library reactions for the published human POINT-seq route.",
-      "locations": "Defining STAR Methods, period NEB E7760 guide v1.0 April 2017 sections 4.3\u20134.8 and FAQ, and cited Nojima 2016 mNET Procedure 8\u201316.",
+      "locations": "Defining STAR Methods, period NEB E7760 guide v1.0 April 2017 sections 4.3–4.8 and FAQ, and cited Nojima 2016 mNET Procedure 8–16.",
       "findings": "Shows the inferred regional adapter-derived Read 1 arm before and after PCR. Nojima supplies upstream nuclear fractionation only.",
       "deferred": [
         "Exact sample adapter set, first-copy geometry, and acquired sequencing cycles."
@@ -96,7 +120,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Defining original and available chemistry supplement first; no linked-source chasing; source versions distinct.",
-      "locations": "JATS323\u2013325,405\u2013409,487\u2013503,515\u2013521; reference bib37; Supplement FigS1caption346\u2013373 and FigS5caption1303\u20131312; mmc2 opening identity and repeated primer hit only",
+      "locations": "JATS323–325,405–409,487–503,515–521; reference bib37; Supplement FigS1caption346–373 and FigS5caption1303–1312; mmc2 opening identity and repeated primer hit only",
       "findings": "Published isolation and three kit branches inspected. Default seq prefix and alternative5/nano prefixes remain source-limited; direct-cDNA RNA precursor is distinct from native-RNA sequencing.",
       "deferred": [
         "Exact historical kit revisions, oligos and molecular library/read plans for E7760S,634836,SQK-DCS109.",
@@ -108,8 +132,8 @@
       "reviewer": "bounded-publication-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "Published defining main487\u2013503/resources405\u2013409; selected POINT-seq preparation from existing nuclear/chromatin boundary, kit internals unassembled. Not complete source/linked-source/absence review.",
-      "locations": "PMC8122139 resources405\u2013409 and STARMethods489\u2013503.",
+      "scope": "Published defining main487–503/resources405–409; selected POINT-seq preparation from existing nuclear/chromatin boundary, kit internals unassembled. Not complete source/linked-source/absence review.",
+      "locations": "PMC8122139 resources405–409 and STARMethods489–503.",
       "findings": "ActualNUN/capture/doubleDirectzol/freshDNase/RNA-QA/fragmentation/source-reportedPCR-DNA library/NovaSeq flow represented with explicit unknown historicalkit/read geometry. OtherPOINTbranches remain distinct RNA-prefix models. Literalindependentlyreviewed inventory, no requireditemremoved or sourcecoverage exclusions.",
       "deferred": [
         "Initial crude-nuclear isolation delegated to actualcitedmNET-seq original, outside selected boundary.",
@@ -125,7 +149,7 @@
       "date": "2026-12-05",
       "documents": 1,
       "scope": "Positive local check of the source-specific POINT-seq chromatin workup; viewed same published methods in JATS and combined PDF.",
-      "locations": "Published PMC8122139 STAR Methods JATS line 489; mmc2 PDF Methods lines 1652\u20131658. Source bundle scraped.",
+      "locations": "Published PMC8122139 STAR Methods JATS line 489; mmc2 PDF Methods lines 1652–1658. Source bundle scraped.",
       "findings": "Separate NUN1 resuspension, NUN2 treatment, chromatin spin and PBS wash. Distinguish the spin supernatant and wash liquid from the washed pellet delivered to initial DNase.",
       "deferred": [
         "Exact compositions and recovery of workup fractions",
@@ -181,5 +205,6 @@
   "e7335_physical_primer_reference_review": {
     "locator": "NEB E7335 Multiplex Oligos for Illumina manual, Set 1 table p. 5, Index 1 and Universal PCR Primer orders; POINT associated defining PMC8122139 JATS Methods line 493",
     "finding": "The conditional PCR references now show the physical vendor orders with explicit terminal phosphorothioate bonds, separately from the computed copy/primer contact views. The cited study kit family does not identify the actual 2021 primer stock or sample indexes."
-  }
+  },
+  "checkpoint_4880_scope": "The scoped predecessor ends at the provided crude nuclear or chromatin boundary in the public graph. POINT-era branch-specific vendor versions and source-qualified read geometry remain open."
 }
