@@ -101,6 +101,20 @@
   "conclusion": "The published x22 protocol and scoped vendor comparator have been checked. The selected reverse-index reagent and complete historical primer pair remain unresolved.",
   "bounded_checks": [
     {
+      "round": "post-7480",
+      "reviewer": "checkpoint_7480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mouse PBAT on-bead first-copy continuity",
+      "locations": "Guo et al. 2017 final PMC5539349 Methods line 153",
+      "findings": "Carried PE1.0, indexed reverse-primer supply and KAPA enzyme from the verified local first copy into continued amplification of the same washed bead preparation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete indexed reverse-primer oligo order and paired native geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-05",
       "reviewer": "root",
       "date": "2026-10-17",

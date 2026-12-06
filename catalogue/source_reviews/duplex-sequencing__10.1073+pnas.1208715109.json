@@ -243,6 +243,18 @@
       ],
       "scope": "Bounded adapter purification and PCR template allocation review.",
       "verification": "6 local checks, source guard 4 checked and 0 failed, page build and pairing passed"
+    },
+    {
+      "round": "7480",
+      "reviewer": "audit_7480_verified_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first-copy, template custody and local contacts",
+      "documents": 1,
+      "locations": "PMC3437896 published Methods, Sequencing Library Preparation",
+      "findings": "Verified the initial reverse-primer contact on a representative native Y-tag strand. Kept its computed first copy as a conditional detail because the actual PCR input is a recovered duplex with co-carried Y-tag classes. All native occupied contacts and sequencing index acquisition remain unresolved.",
+      "deferred": [
+        "All native occupied contacts and sequencing index acquisition remain unresolved."
+      ]
     }
   ],
   "checkpoint_6260_acquisition_check": {

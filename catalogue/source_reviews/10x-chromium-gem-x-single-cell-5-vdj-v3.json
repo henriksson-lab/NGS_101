@@ -146,6 +146,20 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions. Exact printed KAPA oligo orders checked in the cached manufacturer document.",
       "oligo_scraper": "Ran the owning bundle scraper. Checked both whole primer orders directly in the manufacturer data sheet."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7460",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "10x CG000734 Rev A reagent inventory, GEM overview and Appendix p. 111; CG000331 Rev E Appendix p. 72, PN-2000089.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Compute and show a conditional first PCR copy from the bead-derived end of the actual representative switched strand.",
+      "deferred": [
+        "The current RT Primer B sequence and opposite amplification contact remain open."
+      ],
+      "scope": "Bounded native analytical route and first-copy review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

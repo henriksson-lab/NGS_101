@@ -146,6 +146,20 @@
   "conclusion": "The published protocol and author technical procedure establish final QC and the no-index NextSeq run. The formerly unavailable Tanay landing is recovered. Its individual linked originals still require scope checks.",
   "bounded_checks": [
     {
+      "round": "post-7480",
+      "reviewer": "checkpoint_7480_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native enrichment PCR on selected RT2 product",
+      "locations": "Keren-Shaul et al. 2019 Nature Protocols Reagent setup line 689 and Steps 53–55 lines 1368–1376; authored protocols.io 7hkhj4w lines 1418–1425 and step 69–71 lines 2852–2871",
+      "findings": "Keeps both primer species from the prepared enrichment mix and single KAPA supply with the actual retained RT2 cDNA through both founding copies and continued PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Example cycles and stock allocation are source-qualified; residual species fractions remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6780",
       "reviewer": "checkpoint_6780_source_reader",
       "date": "2026-12-06",

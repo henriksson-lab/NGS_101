@@ -9,11 +9,11 @@ sys.path[:0] = [str(HERE.parents[1] / "10x-chromium-single-cell-5-vdj" / "tools"
 from dataclasses import replace
 
 from vdj_common import VDJChemistry
-from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import illumina
 import rt
 
@@ -208,6 +208,16 @@ def protocol_graph() -> ProtocolGraph:
     amplified=_source_pcr(g,"cdna_pcr",switched,CHEM.cdna_template(),reviewed,
                            label="Amplify full-length cDNA", geometry=cdna_pcr_geometry(switched.state),
                            primers=CDNA_PRIMERS)
+    forward = CDNA_PRIMERS[0]
+    reference = PrimerExtension(
+        Construct(switched.state.strands["molecule"].segs, name="Template-switched first strand"),
+        Construct([Segment(forward.name, forward.sequence, inferred=True)]),
+        len(forward.sequence),
+        "The catalog-linked PN-2000089 forward primer pairs to the copied gel-bead TSO end. "
+        "The opposite RT-primer-derived contact remains unassigned.",
+    )
+    g.annotate(DetailView("cdna_pcr", "INFERRED — first PCR copy at the bead-derived end",
+                          reference.statement, state=reference.rows()))
     outer=_source_pcr(g,"outer_vdj_pcr",amplified,CHEM.vdj_template(inner=True),reviewed,
                        label="Outer V(D)J PCR with Mix 1",geometry=CHEM.vdj_pcr(inner=False))
     inner=_source_pcr(g,"inner_vdj_pcr",outer,CHEM.vdj_amplicon(),reviewed,

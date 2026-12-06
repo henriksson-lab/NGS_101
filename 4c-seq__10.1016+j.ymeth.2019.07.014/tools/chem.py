@@ -154,7 +154,7 @@ def protocol_graph():
     f2=g.input('forward2','source universal second-PCR forward',MaterialKind.OLIGO,state=FORWARD2_OLIGO,inferred=True)
     r2=g.input('reverse2','source index 1–12 second-PCR reverse family',MaterialKind.OLIGO,state=REVERSE2,inferred=True)
     lib=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
-    geom=PCRGeometry.exact(FIRST_AMPLICON,PCRPrimer('second forward',FORWARD2,anneal_nt=len(READING_TAIL)),PCRPrimer('second reverse family',REVERSE2.top(),anneal_nt=20),statement='Source universal tails/Table 1; exact inward binding recomputed on locus-unassigned first amplicon, selected index unknown.')
+    geom=PCRGeometry.exact(ampclean.state,PCRPrimer('second forward',FORWARD2,anneal_nt=len(READING_TAIL)),PCRPrimer('second reverse family',REVERSE2.top(),anneal_nt=20),statement='Source universal tails/Table 1; exact inward binding recomputed on locus-unassigned first amplicon, selected index unknown.')
     g.react('second_pcr','INFERRED — source second PCR completes representative index 1–12 library',StepKind.PCR,((ampclean,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=geom)
     column=g.input('final_cleanup','source QIAquick PCR purification',MaterialKind.SELECTION)
     out=g.product('purified_library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)

@@ -197,6 +197,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks and build; pairing lint and source schema"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7460",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Moody et al. v2 Methods, native sc-end5-dT and sc-end5-rand preparation, text lines 347–354.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Declare separate starting RNA samples with a shared Chromium method condition. The comparison no longer appears as a physical RNA split.",
+      "deferred": [
+        "The initial 5′ kit primer orders and occupied amplification sites remain unassigned."
+      ],
+      "scope": "Bounded native analytical route and first-copy review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer."

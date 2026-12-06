@@ -439,13 +439,22 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((qpcr_product, InputRole.TEMPLATE),), (assessed, cycle_choice),
                 changes_molecule=False, source=hairpin_source)
     graph.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical material from the cycle-selection assay."))
+    prep_source = "Bell et al. eLife version 2, library PCR 2, Steps 24–25"
+    pcr2_mix = graph.product("pcr2_mix", "Off-bead PCR2 mixture prepared from the production aliquot",
+                             MaterialKind.MOLECULAR, state=production_aliquot.state)
+    graph.react("prepare_index_pcr2", "Assemble PCR2 from the retained PCR1 eluate and fresh reagents",
+                StepKind.GENERIC,
+                ((production_aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
+                (pcr2_mix,), changes_molecule=False, source=prep_source)
+    graph.declare_reviewed_scope(("prepare_index_pcr2",), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
                          state=_unknown_end_duplex("off-bead PCR2 product"))
     graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,
-                ((production_aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((pcr2_mix, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
                  (cycle_choice, InputRole.CONDITION)), (pcr2,),
-                geometry=PCRGeometry.unavailable(production_aliquot.state,
+                geometry=PCRGeometry.unavailable(pcr2_mix.state,
                     reason="Actual cleaned PCR1 production aliquot is the template; additional cycles are sample-specific and physical indexed primer members/end geometry remain unassigned."), source=hairpin_source)
     high_beads = graph.input("high_size_ampure", "Step26:0.5×AMPureXP (30µl beads per60µl PCRmix), RT5min", MaterialKind.SELECTION)
     upper_supernatant = graph.product("upper_size_supernatant", "Step26 first-bind supernatant, source-described0–500bp fraction", MaterialKind.MOLECULAR, state=pcr2.state)

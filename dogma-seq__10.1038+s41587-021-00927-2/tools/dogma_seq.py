@@ -393,13 +393,25 @@ def protocol_graph():
              (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry)
     reviewed.extend(("cdna_primer_stock", "cdna_primer_roles", "cdna_primers", "cdna_reverse", "cdna_polymerase", "amplify_cdna", "rna_fragmentation", "rna_fragment",
                      "rna_adapter", "rna_ligase", "rna_ligate"))
-    _endpoint(g, "rna", adapted, RNA, RNA_P, reviewed,
+    recovery_source = GUIDE + " §7.4–7.5"
+    rna_ligation_beads = g.input("rna_ligation_cleanup_beads", "Post-ligation SPRIselect",
+                                MaterialKind.SELECTION, source=recovery_source)
+    recovered_gex = g.product("rna_postligation_eluate", "Recovered adapter-ligated GEX DNA",
+                              MaterialKind.MOLECULAR, state=adapted.state, inferred=True)
+    removed_gex = g.product("rna_ligation_cleanup_waste", "Excluded post-ligation SPRI fractions",
+                            MaterialKind.WASTE)
+    g.react("recover_rna_ligation", "Purify adapter-ligated GEX DNA before sample indexing",
+            StepKind.CLEANUP, ((adapted, InputRole.TEMPLATE), (rna_ligation_beads, InputRole.SELECTION)),
+            (recovered_gex, removed_gex), changes_molecule=False, source=recovery_source)
+    g.discard(removed_gex, "Excluded by the guide's physical post-ligation cleanup.")
+    g.declare_reviewed_scope((rna_ligation_beads.id, "recover_rna_ligation"), recovery_source)
+    _endpoint(g, "rna", recovered_gex, RNA, RNA_P, reviewed,
               indexing_source=GUIDE + " §7.5 and p. 68",
               primer_stock="One Dual Index Kit TT Set A well, PN-1000215",
               forward_label="i5 indexing primer contribution from the TT Set A well",
               reverse_label="i7 indexing primer contribution from the same TT Set A well",
               catalyst_label="GEX Amp Mix PN-2000047/2000131",
-              geometry=PCRGeometry.unavailable(adapted.state, reason="CG000338 Rev A prints "
+              geometry=PCRGeometry.unavailable(recovered_gex.state, reason="CG000338 Rev A prints "
                   "the finished library and identifies the dual-index stock. Selected oligo "
                   "members and their first-cycle contacts remain unassigned."))
     _endpoint(g, "atac", atac, ATAC, ATAC_P, reviewed,

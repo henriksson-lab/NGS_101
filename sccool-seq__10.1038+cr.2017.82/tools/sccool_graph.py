@@ -120,17 +120,24 @@ def protocol_graph() -> ProtocolGraph:
                      label="new PE1.0-extended strand shown independently")
     seeded = graph.product("pe1_extended", "representative PE1.0 extension in the indexing PCR",
                            MaterialKind.MOLECULAR, state=pcr_input, chemical_state=copied, inferred=True)
+    carried_forward = graph.product("pe1_forward_carried", forward.label, forward.kind,
+                                    state=forward.state,inferred=True,source=forward.source)
+    carried_reverse = graph.product("indexed_reverse_carried", reverse.label, reverse.kind,
+                                    inferred=True,source=reverse.source)
+    carried_polymerase = graph.product("pcr_polymerase_carried", polymerase_pcr.label,
+                                       MaterialKind.CATALYST)
     graph.react("pe1_first_copy", "INFERRED local copy — PE1.0 extends within the indexing PCR",
                 StepKind.EXTENSION, ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                                     (reverse, InputRole.STRUCTURAL), (polymerase_pcr, InputRole.CATALYST)), (seeded,), geometry=opening)
+                                     (reverse, InputRole.STRUCTURAL), (polymerase_pcr, InputRole.CATALYST)),
+                (seeded,carried_forward,carried_reverse,carried_polymerase),geometry=opening)
 
     final = N.cool_library()
     amplified = graph.product("amplified", "amplified scCOOL-seq library",
                               MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react("indexed_pcr", "Continue the on-bead PCR within the main-article 13-cycle program",
                 StepKind.PCR,
-                ((seeded, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase_pcr, InputRole.CATALYST)),
+                ((seeded, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
+                 (carried_reverse, InputRole.STRUCTURAL), (carried_polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(seeded.state,
                     reason="The representative PE1.0 copy provides a local precursor. The exact NEB indexed primer and full paired geometry remain unresolved."))
     def recover_pcr_product(step_id, label, material, product_id, kind):

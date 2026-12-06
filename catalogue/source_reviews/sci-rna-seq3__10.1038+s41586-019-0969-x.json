@@ -363,6 +363,18 @@
       ],
       "scope": "Bounded USER/initial extension repair of the published 2019 implementation. The existing hairpin-order discrepancy and blocked full source-review status are preserved.",
       "verification": "Six focused checks, page build, pairing lint, source guard and source-review schema checked."
+    },
+    {
+      "round": "7480",
+      "reviewer": "audit_7480_verified_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first-copy, template custody and local contacts",
+      "documents": 1,
+      "locations": "PMC6434952 published Methods lines 184–190, tagmentation recovery through indexed per-well PCR",
+      "findings": "Confirmed the existing USER-opened recovered template, first hold, and source-indexed primers in the same well. Contact geometry remains on the selected filled product. Native off-product copying and occupied contacts remain unresolved.",
+      "deferred": [
+        "Native off-product copying and occupied contacts remain unresolved."
+      ]
     }
   ],
   "checkpoint_5080_scope": "Kept defining 2019 raw cycles and showed the computational adapter clipping boundary on the schematic.",

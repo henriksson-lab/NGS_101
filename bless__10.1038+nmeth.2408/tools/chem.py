@@ -347,8 +347,11 @@ def protocol_graph():
                           MaterialKind.ADAPTER, source=TRUSEQ_V2_GUIDE)
     ligase = graph.input("truseq_ligase", "TruSeq ligation mix",
                          MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
+    shell = Scene()
+    shell.strand("ligated material", [Segment("unresolved native precursor",
+                                             "[adapter-ligated BLESS DNA]", placeholder=True)])
     ligated = graph.product("truseq_ligated", "Adapter-ligated DNA with native adapter structure unresolved",
-                            MaterialKind.MOLECULAR, inferred=True, source=TRUSEQ_V2_GUIDE)
+                            MaterialKind.MOLECULAR, state=shell, inferred=True, source=TRUSEQ_V2_GUIDE)
     graph.react("truseq_ligate", "INFERRED — ligate TruSeq adapters to the BLESS insert",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -357,9 +360,17 @@ def protocol_graph():
                     "The guide specifies a complementary adapter 3′ dT. Complete supplied adapter "
                     "strand orders and the study-specific index member are unresolved.", tailed.state),
                 source=TRUSEQ_V2_GUIDE)
-    shell = Scene()
-    shell.strand("ligated material", [Segment("unresolved native precursor",
-                                             "[adapter-ligated BLESS DNA]", placeholder=True)])
+    cleanup = graph.input("truseq_ligation_cleanup_beads", "Guide-reference AMPure ligation cleanup",
+                          MaterialKind.SELECTION, source=TRUSEQ_V2_GUIDE, inferred=True)
+    recovered = graph.product("truseq_recovered_ligation", "Retained guide-reference ligation eluate",
+                              MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    excluded = graph.product("truseq_ligation_cleanup_waste", "Excluded ligation cleanup fractions",
+                             MaterialKind.WASTE)
+    graph.react("truseq_recover_ligation", "INFERRED — recover the ligated material before PCR",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (recovered, excluded), changes_molecule=False, source=TRUSEQ_V2_GUIDE)
+    graph.discard(excluded, "Excluded in the guide-reference recovery. Fragment classes are unassigned.")
+    graph.declare_reviewed_scope((cleanup.id, "truseq_recover_ligation"), TRUSEQ_V2_GUIDE)
     cocktail = graph.input("truseq_primers", "TruSeq PCR Primer Cocktail",
                            MaterialKind.MOLECULAR, source=TRUSEQ_V2_GUIDE)
     p5 = graph.product("truseq_p5_primer", "One end-specific component of the same cocktail",
@@ -375,10 +386,10 @@ def protocol_graph():
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
     graph.react("truseq_enrich", "INFERRED — representative kit PCR enrichment",
                 StepKind.PCR,
-                ((ligated, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    shell, reason="The guide describes PCR enrichment, but the BLESS paper does "
+                    recovered.state, reason="The guide describes PCR enrichment, but the BLESS paper does "
                     "not specify its use or cycles. The cocktail orders and actual first-cycle "
                     "contacts remain unresolved."), source=TRUSEQ_V2_GUIDE)
     graph.declare_reviewed_scope((

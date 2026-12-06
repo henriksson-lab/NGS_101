@@ -13,8 +13,11 @@ c("GEX ligation checks both cohesive 3′ ends",
   [(end.owner, end.polarity) for scene in ligation.geometry.scenes
    for end in scene.ligation_ends],
   [("adapter", "3-prime"), ("substrate", "3-prime")])
-c("GEX indexing uses the drawn ligated precursor",
-  g.steps["rna_pcr"].geometry.template is g.materials["rna_adapted"].state)
+gex_pcr = g.steps["rna_pcr"]
+c("GEX indexing consumes the recovered post-ligation eluate",
+  gex_pcr.inputs[0].material, "rna_postligation_eluate")
+c("GEX indexing geometry uses the retained precursor",
+  gex_pcr.geometry.template is g.materials["rna_postligation_eluate"].state)
 c("ADT amplification retains the precursor and primer identifier annotations",
   [claim.status for claim in check_graph(g)
    if claim.target == "adt_pcr" and claim.question == M.MolecularRelation.PCR_PRODUCT.value],

@@ -277,12 +277,6 @@ def protocol_graph():
  p5t=graph.input("p5_transposon_primer","P5 transposon primer",MaterialKind.OLIGO,state=p5_transposon_primer())
  p7t=graph.input("p7_transposon_bs_primer","P7 transposon BS primer (primes the converted bead site)",MaterialKind.OLIGO,state=p7_transposon_bs_primer())
  kapa=graph.input("kapa_uracil","KAPA HiFi HotStart Uracil+ ReadyMix with DMSO",MaterialKind.CATALYST)
- initial_p7 = graph.product("initial_p7", "P7 BS primer contributing to the first copy",
-                           MaterialKind.OLIGO,state=p7t.state)
- later_p7 = graph.product("later_p7", "Remaining P7 BS primer from the same addition",
-                         MaterialKind.OLIGO,state=p7t.state)
- graph.react("allocate_p7","Account for P7 BS primer contributions within one PCR",
-             StepKind.SPLIT,((p7t,InputRole.TEMPLATE),),(initial_p7,later_p7))
  extension = PrimerExtension(random_reference,p7t.state,len(CONVERTED_PCR_SITE_RC),
                              "The published P7 BS primer binds the converted bead-site "
                              "complement and adds the Read 2 arm.")
@@ -292,26 +286,45 @@ def protocol_graph():
  first_copy = graph.product("first_p7_copy",daughter.name,MaterialKind.MOLECULAR,
                            state=first_scene,chemical_state=daughter)
  graph.react("pre_pcr_first_copy","Extend the P7 BS primer within pre-PCR",
-             StepKind.EXTENSION,((ss_copy,InputRole.TEMPLATE),(initial_p7,InputRole.STRUCTURAL),
+             StepKind.EXTENSION,((ss_copy,InputRole.TEMPLATE),(p7t,InputRole.STRUCTURAL),
              (kapa,InputRole.CATALYST)),(first_copy,),geometry=extension)
  second = PrimerExtension(daughter,p5t.state,len(P5_TRANSPOSON_PRIMER),
                           "The P5 transposon primer can copy the first P7 BS product.")
- if second.product().top().upper() != Construct(pre_pcr_scene().strands["prePCR"].segs).top().upper():
+ second_daughter = second.product("First P5 transposon extension product")
+ if second_daughter.top().upper() != Construct(pre_pcr_scene().strands["prePCR"].segs).top().upper():
   raise ValueError("The first two copies do not reproduce the source-derived pre-PCR strand")
- pre=graph.product("pre_pcr_product","pre-PCR product (S5–ME … converted bead site–Read 2 arm)",MaterialKind.MOLECULAR,state=pre_pcr_scene())
- graph.react("pre_pcr","Complete the five-cycle pre-PCR program and 1× SPRIselect",StepKind.PCR,
-             ((first_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),(later_p7,InputRole.STRUCTURAL),
+ primer_source = "Published Drop-BS Methods, pre-PCR and Supplementary Figure 1"
+ paired_copy = graph.product("first_p5_copy", second_daughter.name,
+                             MaterialKind.MOLECULAR,state=pre_pcr_scene(),
+                             chemical_state=second_daughter)
+ graph.react("pre_pcr_second_copy","Extend the P5 primer on the first P7 copy",
+             StepKind.EXTENSION,((first_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),
+             (kapa,InputRole.CATALYST)),(paired_copy,),geometry=second,source=primer_source)
+ pre=graph.product("pre_pcr_product","Pre-PCR product before cleanup",
+                   MaterialKind.MOLECULAR,state=paired_copy.state)
+ graph.react("pre_pcr","Complete the five-cycle pre-PCR program in the same mixture",StepKind.PCR,
+             ((paired_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),(p7t,InputRole.STRUCTURAL),
               (kapa,InputRole.CATALYST)),(pre,),
-             geometry=PCRGeometry.unavailable(first_copy.state,reason="The initial P7 copy and next compatible P5 site are checked. Complete later duplex populations are unresolved."))
+             geometry=PCRGeometry.unavailable(paired_copy.state,
+                 reason="The representative P7 and P5 copies are checked separately. "
+                        "Complete native duplex populations remain unresolved."))
+ pre_beads = graph.input("pre_pcr_spri","Published 1× SPRIselect cleanup",MaterialKind.SELECTION)
+ pre_recovered = graph.product("pre_pcr_recovered","Recovered pre-PCR stock for indexing",
+                               MaterialKind.MOLECULAR,state=pre.state)
+ pre_waste = graph.product("pre_pcr_waste","Removed pre-PCR cleanup fractions",MaterialKind.WASTE)
+ graph.react("clean_pre_pcr","Recover and elute the pre-PCR product",StepKind.CLEANUP,
+             ((pre,InputRole.TEMPLATE),(pre_beads,InputRole.SELECTION)),
+             (pre_recovered,pre_waste),changes_molecule=False,source=primer_source)
+ graph.discard(pre_waste,"The Methods carry the recovered eluate into indexing.")
  i5=graph.input("i5_primer","N5XX primer family (i5 member not printed)",MaterialKind.OLIGO)
  i7=graph.input("i7_primer","Ad2.XX primer family (i7 member not printed)",MaterialKind.OLIGO)
  kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix with EvaGreen",MaterialKind.CATALYST)
  amplified=graph.product("indexed_library","indexed Drop-BS library before cleanup",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  graph.react("library_pcr","Index PCR with N5XX/Ad2.XX (qPCR-monitored)",StepKind.PCR,
-             ((pre,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
+             ((pre_recovered,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(kapa2,InputRole.CATALYST)),(amplified,),
              geometry=PCRGeometry.unavailable(
-                 pre.state,reason="Actual five-cycle pre-PCR product enters indexing; physical index members/widths and full native precursor geometry remain unassigned."))
+                 pre_recovered.state,reason="Actual five-cycle pre-PCR product enters indexing; physical index members/widths and full native precursor geometry remain unassigned."))
  final_clean=graph.input("final_spri","0.85× SPRIselect",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  small=graph.product("final_spri_loss","primers and short fragments not retained at 0.85×",MaterialKind.WASTE)
@@ -398,7 +411,7 @@ def protocol_graph():
      "recovery","recover_barcoded","bisulfite",
      "bisulfite_conversion","converted_dna","clean_converted_dna","bisulfite_waste",
      "random_primer","klenow","random_extension","original_converted_template","extended_dna","rp_cleanup","recover_random_extension","random_copy_heat","denature_random_copy","second_rp_cleanup","denature_cleanup","single_stranded_copy",
-     "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","allocate_p7","pre_pcr_first_copy","pre_pcr","pre_pcr_product",
+     "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","pre_pcr_first_copy","pre_pcr_second_copy","pre_pcr","pre_pcr_product","pre_pcr_spri","clean_pre_pcr",
      "i5_primer","i7_primer","kapa_uracil_index","library_pcr","indexed_library","final_spri","final_cleanup",
      "library","final_spri_loss"),source)
  return graph.require_publishable()

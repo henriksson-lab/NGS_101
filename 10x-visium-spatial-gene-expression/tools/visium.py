@@ -254,8 +254,32 @@ def protocol_graph():
     main=g.product("main_cdna","cDNA retained for production amplification",MaterialKind.MOLECULAR,state=cdna.state)
     qc=g.product("qpcr_aliquot","qPCR aliquot for Cq determination",MaterialKind.MOLECULAR,state=cdna.state)
     g.react("qpcr_sampling","Take the source qPCR aliquot",StepKind.SAMPLING,((cdna,InputRole.TEMPLATE),(aliquoting,InputRole.CONDITION)),(main,qc),changes_molecule=False)
-    wf=g.input("wta_forward","PN-2000089 cDNA forward",MaterialKind.OLIGO,state=printed("forward",("primer",CDNA_PCR_FORWARD)),source=SOURCE+" Appendix p70")
-    wr=g.input("wta_reverse","PN-2000089 cDNA reverse",MaterialKind.OLIGO,state=printed("reverse",("primer",CDNA_PCR_REVERSE)),source=SOURCE+" Appendix p70")
+    primer_source = SOURCE + " Steps 3.1–3.2 and Appendix p70"
+    primer_supply = g.input("cdna_primer_mix","PN-2000089 cDNA primer stock",
+                            MaterialKind.MOLECULAR,source=primer_source)
+    qc_primers = g.product("qc_cdna_primer_mix","cDNA primer mix contribution for analytical qPCR",
+                           MaterialKind.MOLECULAR)
+    wta_primers = g.product("wta_cdna_primer_mix","cDNA primer mix contribution for production",
+                            MaterialKind.MOLECULAR)
+    g.react("allocate_cdna_primers","Take separate contributions from the cDNA primer stock",
+            StepKind.SPLIT,((primer_supply,InputRole.TEMPLATE),),(qc_primers,wta_primers),
+            changes_molecule=False,source=primer_source)
+    wf_state = printed("forward",("primer",CDNA_PCR_FORWARD))
+    wr_state = printed("reverse",("primer",CDNA_PCR_REVERSE))
+    def cdna_primer_components(key, stock, label):
+        f = g.product(key+"_forward", "Forward cDNA primer in "+label,
+                      MaterialKind.OLIGO,state=wf_state)
+        r = g.product(key+"_reverse", "Reverse cDNA primer in "+label,
+                      MaterialKind.OLIGO,state=wr_state)
+        g.react(key+"_primer_components","Identify the two co-present primer species in "+label,
+                StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(f,r),
+                changes_molecule=False,source=primer_source)
+        return f,r
+
+    af,ar = cdna_primer_components("qc",qc_primers,"the analytical PCR")
+    wf,wr = cdna_primer_components("wta",wta_primers,"the production PCR")
+    g.declare_reviewed_scope((primer_supply.id,"allocate_cdna_primers","qc_primer_components",
+                              "wta_primer_components"),primer_source)
     first_copy = PrimerExtension(
         second_reference, wf.state, len(CDNA_PCR_FORWARD),
         "The printed forward primer has a full contact on the modeled released "
@@ -268,7 +292,7 @@ def protocol_graph():
                        source=SOURCE + " Step 3.1")
     qpcr_product = g.product("qpcr_product", "Amplified analytical aliquot", MaterialKind.MOLECULAR)
     g.react("qpcr_amplify", "Amplify the separate aliquot to measure Cq", StepKind.PCR,
-            ((qc, InputRole.TEMPLATE), (wf, InputRole.STRUCTURAL), (wr, InputRole.STRUCTURAL),
+            ((qc, InputRole.TEMPLATE), (af, InputRole.STRUCTURAL), (ar, InputRole.STRUCTURAL),
              (qpcr_mix, InputRole.CATALYST)), (qpcr_product,), source=SOURCE + " Step 3.1",
             geometry=PCRGeometry.unavailable(
                 qc.state, reason="The guide gives the same PN-2000089 primer mix for this assay. "

@@ -292,18 +292,30 @@ def protocol_graph():
  g.declare_reviewed_scope(("allocate_rt2", "enrichment_input", "enrichment_primers",
                            "enrichment_components"), enrichment_source)
  pol=inp("pcr_mix","KAPA HiFi; example 14 cycles, 2 at 57 °C and 12 at 65 °C")
- first=op("pcr_copy_rt1","Copy from the RT1-derived end within the enrichment PCR",
-          StepKind.EXTENSION,((enrichment_input,InputRole.TEMPLATE),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
-          tuple(rt2_state(P7_COPY).rows()),geometry=FIRST_COPY,chemical_state=P7_COPY)
- paired=op("pcr_copy_rt2","Copy from the newly available RT2-derived site in the same PCR",
-           StepKind.EXTENSION,((first,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
-           amplified_state(),geometry=SECOND_COPY,chemical_state=FINAL_LIBRARY)
+ def carry_enrichment_supplies(key, template, output, ports, geometry, label):
+  carried = tuple(
+      (out(key+"_"+material.id, material.label, material.state, material.kind), role_)
+      for material, role_ in ports
+  )
+  g.react(key,label,StepKind.EXTENSION,((template,InputRole.TEMPLATE),*ports),
+          (output,*(material for material,_ in carried)),
+          geometry=geometry,source=enrichment_source)
+  return carried
+ ports = ((f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))
+ first=out("pcr_copy_rt1_out","First copy from the RT1-derived site",
+           tuple(rt2_state(P7_COPY).rows()),chemical_state=P7_COPY)
+ ports=carry_enrichment_supplies("pcr_copy_rt1",enrichment_input,first,ports,FIRST_COPY,
+                                "Copy from the RT1-derived end within the enrichment PCR")
+ paired=out("pcr_copy_rt2_out","Paired amplicon after copying the RT2-derived site",
+            amplified_state(),chemical_state=FINAL_LIBRARY)
+ ports=carry_enrichment_supplies("pcr_copy_rt2",first,paired,ports,SECOND_COPY,
+                                "Copy from the newly available RT2-derived site in the same PCR")
  g.annotate(DetailView(paired.id,"Both enrichment primer sites",PCR_GEOMETRY.statement,
                        state=PCR_GEOMETRY.rows()))
  library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY,
              chemical_state=FINAL_LIBRARY)
  g.react("library_pcr","Amplify the representative duplex in the same enrichment PCR",StepKind.PCR,
-         ((paired,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+         ((paired,InputRole.TEMPLATE),*ports),
          (library,),geometry=PCR_GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
  if IS_MARS2:

@@ -353,9 +353,14 @@ def protocol_graph():
     g.declare_reviewed_scope((preheat.id, 'rna_preheat_rt', 'protein_preheat_rt'), preheat_source)
     protein_first_strand = Scene()
     protein_first_strand.strand('Protein-branch cDNA', [
-        Segment('RT primer-derived region', '[Next1 or BioHash2 RT primer]', placeholder=True),
+        Segment('PE2-derived 5′ region', '[shared PE2-derived region]', placeholder=True),
+        Segment('Four-N spacer in the source primer names', 'N' * 4, placeholder=True),
+        Segment('Reporter-selective 3′ RT arm', '[Next1 or BioHash2 arm]', placeholder=True),
         Segment('Copied reporter RNA', '[cDNA]', placeholder=True),
     ])
+    protein_first_strand.note('Protein-branch cDNA', 'The published Methods identify two '
+                              'PE2-NNNN reporter-specific RT primers. Their full ordered '
+                              'sequences and strand-specific PCR contacts remain open.')
     protein_cdna=g.product('protein_cdna','Sequence-primed cDNA of amplified protein reporters',K.MOLECULAR,
                            state=protein_first_strand)
     g.react('protein_rt','Protein-branch sequence-specific RT',S.REVERSE_TRANSCRIPTION,

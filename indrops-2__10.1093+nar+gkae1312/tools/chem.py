@@ -453,10 +453,14 @@ def protocol_graph() -> ProtocolGraph:
                      unpaired=tuple(part.name for part in first_copy if part.placeholder))
     copied = graph.product("ts_first_pcr_copy", "Representative first paired TS cDNA copy",
                            MaterialKind.MOLECULAR, state=copy_view, chemical_state=first_copy, inferred=True)
+    ts_forward = graph.product("ts_cdna_fwd_carried",fwd.label,fwd.kind,state=fwd.state)
+    ts_reverse = graph.product("ts_cdna_rev_carried",rev.label,rev.kind,state=rev.state)
+    ts_enzyme = graph.product("ts_kapa_carried",kapa2.label,kapa2.kind)
     step("ts_first_pcr_extension", "INFERRED — first cDNA REV copy within amplification",
          StepKind.EXTENSION,
-         ((recovered_ts, InputRole.TEMPLATE), (rev, InputRole.STRUCTURAL),
-          (kapa2, InputRole.CATALYST)), (copied,), geometry=founding)
+         ((recovered_ts, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+          (rev, InputRole.STRUCTURAL),(kapa2, InputRole.CATALYST)),
+         (copied,ts_forward,ts_reverse,ts_enzyme),geometry=founding)
     pcr_geometry = PCRGeometry.exact(
         copied.chemical_state, PCRPrimer("cDNA REV", TS_CDNA_REV, len(TS_CDNA_REV)),
         PCRPrimer("cDNA FWD", TS_CDNA_FWD, len(TS_CDNA_FWD)),
@@ -470,8 +474,8 @@ def protocol_graph() -> ProtocolGraph:
                               chemical_state=pcr_reference, inferred=True)
     step("ts_cdna_pcr", "Amplify the representative paired cDNA within the 14-cycle program",
          StepKind.PCR,
-         ((copied, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
-          (rev, InputRole.STRUCTURAL), (kapa2, InputRole.CATALYST)), (amplified,),
+         ((copied, InputRole.TEMPLATE), (ts_forward, InputRole.STRUCTURAL),
+          (ts_reverse, InputRole.STRUCTURAL), (ts_enzyme, InputRole.CATALYST)), (amplified,),
          geometry=pcr_geometry)
     cleanup_beads = inp("ts_cdna_cleanup_beads", "0.8× SPRIselect for amplified TS cDNA",
                         MaterialKind.SELECTION)

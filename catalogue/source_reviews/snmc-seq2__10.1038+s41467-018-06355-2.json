@@ -213,7 +213,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
-      "locations": "Luo et al. 2018 main Methods, PMC6147798 line 153, and published Supplementary Protocol steps 25\u201326.",
+      "locations": "Luo et al. 2018 main Methods, PMC6147798 line 153, and published Supplementary Protocol steps 25–26.",
       "findings": "The documented Qubit assay uses each completed column-pool eluate and supplies the normalization preceding final pooling. Carry the concentration result into the pooling step and keep the assayed aliquot as QC. Other column stocks retain separate provenance.",
       "deferred": [
         "Actual measured pool concentrations and individual contributions."
@@ -234,6 +234,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks and public build"
+    },
+    {
+      "round": "7480",
+      "reviewer": "audit_7480_verified_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first-copy, template custody and local contacts",
+      "documents": 1,
+      "locations": "PMC6147798 published Methods, snmC-seq2 library preparation",
+      "findings": "Confirmed that the selected first-copy view is conditional on successful copying through RP-H. The existing model gives the resulting P5 contact without assigning an exact native P7 site. Native P7 footprint and additional copy boundaries remain unassigned.",
+      "deferred": [
+        "Native P7 footprint and additional copy boundaries remain unassigned."
+      ]
     }
   ]
 }

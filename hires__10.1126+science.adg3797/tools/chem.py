@@ -181,8 +181,19 @@ def protocol_graph():
     rna_p7 = g.input('rna_p7', 'published RNA-P7 enrichment primer', MaterialKind.OLIGO, state=_oligo('RNA-P7', RNA_P7))
     i5 = g.input('i5', 'well-specific i5 UD index primer', MaterialKind.OLIGO, inferred=True, source=source + ' (index member bases unavailable)')
     pcr_pol = g.input('pcr_polymerase', 'KAPA HiFi polymerase, GC buffer', MaterialKind.CATALYST)
+    pcr_source = "Chen et al. Bio-protocol 4886, enrichment and indexing steps 9–14"
+    prepared = g.product('prepared_enrichment_mix', 'SDS-stopped DNA with the assembled i5/RNA-P7 mix',
+                         MaterialKind.MOLECULAR, state=tagged.state)
+    g.react('assemble_enrichment_mix', 'Add i5 and the RNA-P7 master mix to the retained well',
+            StepKind.GENERIC, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL),
+                               (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+            (prepared,), changes_molecule=False, source=pcr_source)
+    g.declare_reviewed_scope(('assemble_enrichment_mix',), pcr_source)
     extended = g.product('extended', 'actual72°Cinitial-extension mixture', MaterialKind.MOLECULAR, state=mixture('extended'))
-    g.react('initial_extension', 'Native72°C3min precycleextension', StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (extended,))
+    g.react('initial_extension', 'Run the pre-cycle extension in the assembled enrichment reaction',
+            StepKind.EXTENSION, ((prepared, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL),
+                                 (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+            (extended,), source=pcr_source)
     tagged = extended
     enriched = g.product('enriched', 'i5-extended products with RNA-P7-enriched cDNA reads', MaterialKind.MOLECULAR, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('enriched'))
     g.react('enrich_pcr', 'INFERRED — RNA-P7 landing during five-cycle RNA-P7/i5 enrichment', StepKind.PCR, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (enriched,), geometry=PCRGeometry.unavailable(tagged.state, reason='The regional RNA-P7 landing is shown on the transcript-derived class. The opposite i5 landing, exact TruePrep ends and complete amplicon boundaries remain unassigned.'))

@@ -136,6 +136,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-7480",
+      "reviewer": "checkpoint_7480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native tagging-extension input for initial suppression PCR",
+      "locations": "Sasagawa et al. 2013 published PMC4054835 Figure 1 and WTA discussion lines 82–100, and published oligo listing lines 216–227",
+      "findings": "Verified the local initial suppression-primer contact is displayed on the native tagging-primer extension, while the actual PCR tracks the unresolved mixed starting populations.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole population geometry and competing folded short products remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6300",
       "reviewer": "checkpoint_6300_source_reader",
       "date": "2026-12-06",

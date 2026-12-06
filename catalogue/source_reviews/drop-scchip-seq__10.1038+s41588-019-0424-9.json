@@ -225,6 +225,18 @@
         "Independent inspection of the R0547 product and reconstruction of the actual duplicated substrate from the original figures and stocks."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7480",
+      "reviewer": "audit_7480_verified_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first-copy, template custody and local contacts",
+      "documents": 1,
+      "locations": "Published Grosselin et al. PDF, Sequencing library preparation and sequencing lines 1940–1949",
+      "findings": "Confirmed separate purified IVT RNA and RNA-digested cDNA stages before the two computed SEQ5 contacts already modeled. The source does not identify the RNA digest catalyst or detailed residual material.",
+      "deferred": [
+        "The source does not identify the RNA digest catalyst or detailed residual material."
+      ]
     }
   ]
 }

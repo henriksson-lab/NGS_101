@@ -125,6 +125,20 @@
   "conclusion": "The official Rev F guide establishes the Visium construct. Two independent readers verified the original 10x TT Set A JSON with all 96 i7/i5 pairs; a chosen well remains experiment-specific. Official Space Ranger docs locate the 4,992-spot inclusion list and per-slide layout, but the actual bundle files and a run serial remain uninspected. No absence is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7480",
+      "reviewer": "checkpoint_7480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original Visium Rev F FF tissue cDNA amplification stock",
+      "locations": "10x CG000239 Rev F Steps 3.1–3.2 lines 3242–3281 and 3382–3420, Appendix lines 5014–5028",
+      "findings": "Allocates separate qPCR and production contributions from the same PN-2000089 stock and associates its printed component primers with each actual reaction.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The transferred strand orientation and consequently the first-copy interpretation remain conditional."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7120",
       "reviewer": "checkpoint_7120_source_reader",
       "date": "2026-12-06",

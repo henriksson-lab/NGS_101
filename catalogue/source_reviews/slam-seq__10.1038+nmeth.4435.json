@@ -173,6 +173,20 @@
   "conclusion": "The 2017 Protocol Exchange original establishes FWD catalog 015. The 2018 vendor trial manual supports the poly(A)/oligo(dT) pairing window used in the workflow. The exact 2017 manual revision, kit oligos, study index allocation and separate protocol tables remain open. No public sequencing reads analyzed and no absence claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-7480",
+      "reviewer": "checkpoint_7480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA QuantSeq FWD duplex entering library PCR",
+      "locations": "Herzog et al. 2017 PMC5712218 RNA library preparation line 138; existing source review identifies authored Protocol Exchange 10.1038/protex.2017.105 catalog 015",
+      "findings": "Verified the published article delegates QuantSeq library preparation to the manufacturer. The existing independently reviewed Protocol Exchange record establishes the FWD variant. Native first or terminal PCR footprints stay unresolved.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact period QuantSeq formulation, oligo orders and primer geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7060",
       "reviewer": "checkpoint_7060_source_reader",
       "date": "2026-12-06",

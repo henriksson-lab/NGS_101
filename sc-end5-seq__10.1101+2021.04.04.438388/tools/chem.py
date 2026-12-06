@@ -87,19 +87,15 @@ def protocol_graph() -> ProtocolGraph:
     final = FINAL_LIBRARY
     source = f"{d.citation}; doi:{d.doi}"
     graph = ProtocolGraph(d.title, authority=source)
-    rna = graph.input(
-        "single_cell_rna", "single-cell poly(A) and non-poly(A) RNA",
-        MaterialKind.BIOLOGICAL,
-        state=molecule("single-cell RNA in a 10x droplet", (
-            role("poly(A) and non-poly(A) RNA"),)), primary=True)
-    dt_rna = graph.product("dt_input", "RNA assigned to sc-end5-dT",
-                           MaterialKind.MOLECULAR, state=rna.state)
-    random_rna = graph.product("random_input", "RNA assigned to sc-end5-rand",
-                               MaterialKind.MOLECULAR, state=rna.state)
-    graph.react("split_priming_variants", "Separate oligo(dT) and random-hexamer variants",
-                StepKind.SPLIT, ((rna, InputRole.TEMPLATE),), (dt_rna, random_rna),
-                changes_molecule=False)
-    reviewed = ["single_cell_rna", "split_priming_variants"]
+    rna = molecule("single-cell RNA in a 10x droplet", (role("poly(A) and non-poly(A) RNA"),))
+    dt_rna = graph.input("dt_input", "Single-cell RNA for sc-end5-dT",
+                         MaterialKind.BIOLOGICAL, state=rna, primary=True)
+    random_rna = graph.input("random_input", "Single-cell RNA for sc-end5-rand",
+                             MaterialKind.BIOLOGICAL, state=rna, primary=True)
+    platform = graph.input("chromium_5prime_platform",
+                           "Chromium 5′ droplet workflow shared by the two preparations",
+                           MaterialKind.CONDITION, source=source + "; v2 Methods, native 5′ library construction")
+    reviewed = [dt_rna.id, random_rna.id, platform.id]
 
     def branch(prefix: str, template, primer_label: str, primer_bases: str, label: str):
         tail = primer_bases[len(RT_HANDLE):]
@@ -122,7 +118,7 @@ def protocol_graph() -> ProtocolGraph:
                     + " in droplets (53 °C, 45 min)",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((template, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-                     (rt, InputRole.CATALYST)), (first,))
+                     (rt, InputRole.CATALYST), (platform, InputRole.CONDITION)), (first,))
         bead_tso = graph.input(prefix + "_bead_tso", "cell-barcode/UMI gel-bead template-switch oligo",
                                MaterialKind.OLIGO)
         switched = graph.product(

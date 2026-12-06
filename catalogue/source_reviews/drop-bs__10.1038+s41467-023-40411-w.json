@@ -211,6 +211,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "7480",
+      "reviewer": "audit_7480_verified_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first-copy, template custody and local contacts",
+      "documents": 1,
+      "locations": "Published PMC10400590 Methods line 215, pre-PCR and transfer into indexing",
+      "findings": "Made the verified P5 copy on the first P7 daughter explicit. Both use the one pre-PCR mixture. The indexing reaction now receives the physical post-PCR bead eluate. Complete heterogeneous duplex orientations and actual indexing oligo species remain unresolved.",
+      "deferred": [
+        "Complete heterogeneous duplex orientations and actual indexing oligo species remain unresolved."
+      ]
     }
   ],
   "bisulfite_column_handoff_review": {

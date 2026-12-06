@@ -4358,3 +4358,11 @@ they produce. Check that the copied strand, subsequent primer input,
 and sequencing features correspond to that same precursor. When a
 kit or earlier method supplies the sequence, record the exact revision
 and the scope of any inferred continuity.
+
+### Checkpoint 7500 source priorities
+
+Review branches that compare preparation variants or route a
+production library through an analytical aliquot. Establish which
+inputs share a physical stock before declaring a split or pool.
+Check the source-defined material entering each endpoint, including
+aliquots, retained stock, and reactions that may share a kit name.

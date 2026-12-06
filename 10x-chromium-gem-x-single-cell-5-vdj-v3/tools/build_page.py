@@ -14,6 +14,8 @@ import seqprimers as sp
 from chemdraw import (MolecularState, Segment, Workflow, duplex_rows, oligo, panel,
                       protocol_graph_panels, workflow_panel)
 from page import head, info, table
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
 from vdj_common import VDJ_FORWARD
 from vdj_v3 import ADAPTER_CAVEAT, CHEM as C, RT_PRIMER_CAVEAT, protocol_graph
 
@@ -70,6 +72,7 @@ def render() -> str:
         info('Inferred region: ' + html.escape(ADAPTER_CAVEAT) +
              ' Its bases are styled as inferred in step 4 and the workflow.'),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Key oligos</h2><seq>',
         oligo("gel-bead barcoded TSO", C.gel_bead_segments()[:-1], three="rGrGrG-3'"),
         oligo("Poly-dT RT Primer B (inferred from v2 PN-2000007)", C.polydt_segments()),
