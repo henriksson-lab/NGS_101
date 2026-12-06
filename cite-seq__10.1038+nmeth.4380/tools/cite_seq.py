@@ -12,7 +12,6 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -240,18 +239,15 @@ def protocol_graph():
         return retained
 
     selected = gex_cleanup("gex_fragment_selection", "Select the adapter-ready transcript cDNA size class", ended)
-    adapter_geometry = v2.read2_adapter_end()
     adapter = g.input("gex_adapter", "Chromium v2 Adaptor Mix PN-220026", MaterialKind.ADAPTER,
-                      state=adapter_geometry.scenes[0], inferred=True, source=v2_source)
+                      state=v2.adapter_scene(), inferred=True, source=v2_source)
     enzyme = g.input("gex_ligase", "Chromium v2 DNA ligase", MaterialKind.CATALYST,
                      inferred=True, source=v2_source)
     ligated = g.product("gex_ligated", "Transcript cDNA after adaptor ligation", MaterialKind.MOLECULAR,
                         state=v2.pre_index_library(insert_nt=24), inferred=True, source=v2_source)
     g.react("gex_ligate", "INFERRED — ligate the versioned kit adapter stock", StepKind.LIGATION,
             ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
-            (ligated,), source=v2_source, geometry=AdapterLigationGeometry.known(
-                "cohesive", selected.state, *adapter_geometry.scenes,
-                statement=adapter_geometry.statement))
+            (ligated,), source=v2_source, geometry=v2.read2_adapter_end(selected.state, adapter.state))
     purified = gex_cleanup("gex_ligation_cleanup", "Recover adapter-bearing transcript cDNA", ligated)
     forward, reverse = v2.index_primers()
     primer = g.input("gex_si_pcr_primer", "Chromium v2 SI-PCR Primer PN-220111", MaterialKind.OLIGO,
