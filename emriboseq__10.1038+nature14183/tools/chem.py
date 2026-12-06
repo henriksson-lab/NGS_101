@@ -184,7 +184,9 @@ def protocol_graph():
  primer=g.input('primer_a','sourceprimerA',K.OLIGO,state=Construct([Segment('primerA',PRIMER_A)]))
  pol,flash_nt,flash_buffer=inventory(g,'phusion','Actual Phusion FLASH High-Fidelity PCR Master Mix for second-strand synthesis; amount unassigned','Nucleotides copresent in the same actual prepared Phusion FLASH stock')
  copied=g.product('copied','INFERRED — second-strand duplex',K.MOLECULAR,
-                  state=second_strand_scene(),inferred=True)
+                  state=second_strand_scene(),inferred=True,
+                  chemical_state={'original_strand_3prime':'A-top dideoxy block',
+                                  'new_strand_5prime':'primer A order defines the start'})
  g.react('second_strand','INFERRED — primerAsecondstrandsynthesis,nopre-sequencingPCRseries',S.EXTENSION,((current,R.TEMPLATE),(primer,R.STRUCTURAL),(pol,R.CATALYST),(flash_nt,R.STRUCTURAL),(flash_buffer,R.CONDITION)),(copied,))
  current=clean('gel',copied,'2% E-Gel EX 200–300bp selection')
  qc_source = 'PMC4374164 Methods, line 155'
@@ -207,6 +209,7 @@ def protocol_graph():
  library=g.product('ion_library','sourceIonemPCRsequencinglibrary',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
  g.react('emulsion_pcr','Ion Torrent OneTouch emulsion PCR after library QC',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(mix,R.CATALYST),(ion_nt,R.STRUCTURAL),(ion_buffer,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(
      current.state, reason='The size-selected duplex contains the captured strand and its primer-A-initiated complement. '
+     'Primer A defines the 5′ end of the new strand during the earlier single copy. '
      'The exact OneTouch primer polymers and bead-strand geometry remain unresolved.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
  g.declare_reviewed_scope(('dna','sonicate_reagent','sonicate_dna','sonicate','precipitate_sheared_dna_condition','precipitate_sheared_dna',
@@ -244,7 +247,9 @@ def selftest():
  c('Phusion NT comes from actual master-mix stock',g.steps['phusion_components'].inputs[0].material,'phusion')
  c('Second strand uses same-stock nucleotides',any(i.material=='phusion_nts'for i in g.steps['second_strand'].inputs),True)
  c('Original captured3prime block retained through cleanup',g.materials['release_cleanup_retained'].chemical_state,g.materials['captured'].chemical_state)
- c('Template3primeblock not propagated to copied DNA',g.materials['copied'].chemical_state,None)
+ copied_strands=g.materials['em_pcr_input_selected'].state.strands
+ c('Only the original strand retains its 3′ block through the OneTouch allocation',
+   (copied_strands['parent'].mod3,copied_strands['copy'].mod3),('dideoxy',''))
  c('Bioanalyzer allocation excluded from production',g.terminals['library_qc_measured'].disposition,Disposition.QC)
  c('PlatformPCR gets actual selected library portion',g.steps['emulsion_pcr'].inputs[0].material,'em_pcr_input_selected')
  c('OneTouch NT class is explicit',any(i.material=='ion_mix_nts'for i in g.steps['emulsion_pcr'].inputs),True)

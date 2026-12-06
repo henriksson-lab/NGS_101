@@ -4244,3 +4244,12 @@ for the other primer. Treat sequential primer extension and duplex
 amplification as separate model claims. Preserve uncertainty when
 the first copy crosses an unassigned boundary, modified base or
 non-nucleotide spacer.
+
+### Checkpoint 7240 source priorities
+
+Review native analytical routes that use a circular template before
+amplification or that release a linear product from a closed library.
+Trace the selected molecule through joining, cleanup and first copying.
+Check whether the source establishes strand topology, junction
+occupancy and the copied interval. Keep linear carryover and other
+possible molecules distinct through the actual physical workup.

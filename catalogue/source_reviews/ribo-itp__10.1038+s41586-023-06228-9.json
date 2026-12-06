@@ -610,6 +610,18 @@
         "Historical kit revision, primer orders and native read/assignment geometry. Keep disabled."
       ],
       "verification": "Private suite and direct graph verification, no local renderer, current gate and source-review schema"
+    },
+    {
+      "round": "7220",
+      "reviewer": "audit_7220_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+      "documents": 1,
+      "locations": "Nature Ribo-ITP published Methods library preparation paragraph; prior review of online Ribo-ITP v1 §4.10, D-Plex guide v2 steps 4.1–4.2 target",
+      "findings": "Confirmed the graph passes the selected RT aliquot directly into PCR and does not replace it with a final library representation. The initial cDNA strand and PCR product remain separate. Complete D-Plex primer body/TSO contacts and revision remain unassigned. Direct guide URL returned an access error in this pass.",
+      "deferred": [
+        "Complete D-Plex primer body/TSO contacts and revision remain unassigned. Direct guide URL returned an access error in this pass."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

@@ -120,10 +120,16 @@ def oligo_state(name,seq,amine=False):
 def dna_population(stage,converted=False,carrier=False,*,strand_label="physical converted strand; U before PCR"):
  sc=Scene()
  for name in ("nuclear genomic DNA","unmethylated lambda spike-in"):
-  for n in range(2 if converted else 1):sc.strand(name+str(n),[role(name+": "+stage)],label=strand_label if converted else name)
- if stage.startswith("PCR"):
-  for name in ("nuclear genomic DNA","unmethylated lambda spike-in"):
+  if stage.startswith("PCR"):
+   copied = Segment(name + " copied interval", "XXXX", placeholder=True)
+   sc.strand(name + " PCR product", [copied], label=stage)
+   complement = Segment(name + " complementary copy", "xxxx", placeholder=True)
+   sc.anneal(name + " PCR complement", [complement], to=name + " PCR product",
+             pair=(complement.name, copied.name))
    sc.strand(name+" carried originals",[role("carried converted U-bearing original "+name+"; native survival/recovery unassigned")],label="original templates are not assumed chemically erased by PCR")
+  else:
+   for n in range(2 if converted else 1):
+    sc.strand(name+str(n),[role(name+": "+stage)],label=strand_label if converted else name)
  if carrier:sc.strand("tRNA",[role("10ng tRNA carrier; source added during conversion-column recovery")],label="independent RNA carrier; later fate unassigned")
  return sc
 

@@ -191,6 +191,20 @@
   "conclusion": "Source-qualified notes and incomplete local graph only; no finished schematic, full source review or accepted absence claim.",
   "bounded_checks": [
     {
+      "round": "post-7220",
+      "reviewer": "checkpoint_7220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast circular cDNA depletion and PCR aliquot",
+      "locations": "Talkish et al. published PMC3988572 Methods lines 112–116, size selection, circularization, depletion, PCR",
+      "findings": "Preserve the retained circular chemical state on both physical portions of the PCR split. The existing conditional first-copy reverse footprint stays separate from the circle’s direct forward contact.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Corrected indexed primer family remains different from individual selected index, unknown complete first-copy ends."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-13",
       "reviewer": "rna_round13_reader",
       "date": "2026-10-29",

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Row, Scene, feature
+from chemdraw import Construct, Row, Scene, Segment, feature
 from protocol_model import role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -76,10 +76,21 @@ def sections():
     ]
 
 
-def pcr_input_scene(retained_parts, *, after_indac=False):
+def pcr_input_scene(retained_parts, *, after_indac=False, extended_probe=False):
     scene = Scene()
     scene.strand("retained cDNA", retained_parts,
                  label="INFERRED — retained strand before library PCR")
+    if extended_probe:
+        scene.strand("probe target", [
+            Segment("Unresolved adaptor site", "X" * 8, placeholder=True, inferred=True),
+            role("probe-targeted cDNA", inferred=True),
+        ], label="INFERRED — affected cDNA with a local adaptor duplex")
+        scene.anneal("extended probe", [
+            Segment("Complementary adaptor site", "x" * 8, placeholder=True, inferred=True),
+        ], to="probe target", pair=("Complementary adaptor site", "Unresolved adaptor site"),
+            label="INFERRED — adaptor-contact portion of the extended probe")
+        scene.note("extended probe", "Drawn span is schematic. Native sequence, length "
+                   "and full probe register remain unresolved.")
     if after_indac:
         scene.strand("probe target after cleavage", [
             role("remaining adapter-derived region", inferred=True),
@@ -329,7 +340,9 @@ def protocol_graph():
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     paired = graph.product('indac_duplex_adaptors', 'Probe extension makes the contacted '
                            'adaptor sites double-stranded in compatible targets',
-                           MaterialKind.MOLECULAR, state=primed.state, inferred=True, source=KIT_SOURCE)
+                           MaterialKind.MOLECULAR, state=pcr_input_scene(
+                               primed.state.strands["retained cDNA"].segs, extended_probe=True),
+                           inferred=True, source=KIT_SOURCE)
     graph.react('indac_extension', 'INFERRED — extend bound probes into adjacent adaptors',
                 StepKind.EXTENSION, ((primed, InputRole.TEMPLATE), (extender, InputRole.CATALYST)),
                 (paired,), source=KIT_SOURCE)

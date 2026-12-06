@@ -291,9 +291,10 @@ def protocol_graph_for(mode='nextseq'):
         duplex = Scene.duplex(reference, label="INFERRED — representative amplified cDNA duplex")
         amplified = g.product("pcr_product", "Amplified cDNA duplex class and PCR companions",
                               K.MOLECULAR, state=duplex, inferred=True)
-        g.react("pcr", "Amplify the purified cDNA (18 cycles)", S.PCR,
+        g.react("pcr", "Amplify the purified tagged first-strand cDNA (18 cycles)", S.PCR,
                 ((x, R.TEMPLATE), (mix, R.CATALYST), (fwd, R.STRUCTURAL), (rev, R.STRUCTURAL)),
                 (amplified,),
+                source="Yu et al. published PMC7297374, library preparation Methods line 79",
                 geometry=PCRGeometry.unavailable(
                     x.state,
                     reason=(f"{SCRIPTSEQ_SOURCE} establishes the tagged first-strand topology. "

@@ -3,7 +3,7 @@ from chemdraw import Construct,Scene,Segment,feature,revcomp
 from circular import circularize_ssdna,CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PrimerExtension
-from protocol_model import Drawing,molecule,role
+from protocol_model import molecule,role
 from protocol_graph import DetailView, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
 SOURCE_OLIGO_EXCEPTIONS={"adapter_precursor":"Published TableS4 and Methods394–400 write terminal /ddC/. The source scraper strips that modification without adding its physical C base, while this state correctly retains terminal dideoxy-C as a nucleotide. Local selftest directly verifies the complete source-written adapter including /ddC/ against original TableS4; no altered sequence is substituted."}
 TITLE='mim-tRNAseq — modification-induced misincorporation tRNA sequencing'
@@ -40,9 +40,9 @@ class CircleScene(Scene):
         super().__init__();self.strand('ss circle',list(CDNA),label='actual single-strand circle; iSp18 retained')
     def rows(self):return CLOSED.rows('covalently closed ss cDNA; physical iSp18 retained')
 
-def first_copy_reference():
+def first_copy_reference(circle=CLOSED):
     """The uninterrupted DNA tract of the native circle, starting after iSp18."""
-    parts=list(CDNA)
+    parts=list(circle.linear)
     spacer=next(i for i,part in enumerate(parts) if part.name.startswith('non-nucleotide iSp18'))
     return Construct([*parts[spacer+1:],*parts[:spacer]],
                      name='Circle copy path bounded by the iSp18 spacer')
@@ -116,12 +116,16 @@ def protocol_graph():
     enzyme=g.input('circligase','CircLigase;ATP/MgCl2/betaine,60°C3h;80°C10min',MaterialKind.CATALYST)
     circle=g.product('circular_cdna','ss full-length tRNA cDNA circle',MaterialKind.MOLECULAR,state=CircleScene(),chemical_state=CLOSED)
     g.react('circularize','Close5′phosphorylated cDNA intramolecularly',StepKind.CIRCULARIZATION,((sized,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published CircLigase closes RT-primer5′P to cDNA3′OH; physical iSp18 remains in the circle.'))
-    native=first_copy_reference()
     used=g.product('pcr_aliquot','one-fifth circle sample for PCR',MaterialKind.MOLECULAR,
-                   state=Drawing(tuple(circle.state.rows())),chemical_state=native)
-    rest=g.product('unused_circles','remaining four-fifths circle sample',MaterialKind.MOLECULAR,state=circle.state)
+                   state=circle.state, chemical_state=circle.chemical_state)
+    rest=g.product('unused_circles','remaining four-fifths circle sample',MaterialKind.MOLECULAR,state=circle.state, chemical_state=circle.chemical_state)
     aliquot_rule=g.input('circle_aliquot_rule','one-fifth circularization sample',MaterialKind.CONDITION)
-    g.react('sample_circles','Use one-fifth circularization reaction',StepKind.SAMPLING,((circle,InputRole.TEMPLATE),(aliquot_rule,InputRole.CONDITION)),(used,rest),changes_molecule=False);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source uses one-fifth; remaining sample handling unassigned.'))
+    sampling_source = 'Behrens et al. published PMC8062790, cDNA circularization and library construction PCR, line 410'
+    g.react('sample_circles', 'Use one-fifth of the circularization reaction directly in PCR',
+            StepKind.SAMPLING, ((circle, InputRole.TEMPLATE), (aliquot_rule, InputRole.CONDITION)),
+            (used, rest), changes_molecule=False, source=sampling_source)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'Source uses one-fifth; remaining sample handling unassigned.'))
     forward_body=Construct([Segment('Source forward primer',MIM_FORWARD)],
                            name='Source forward primer with 3′ phosphorothioate')
     f=g.input('library_forward','source forward; terminal phosphorothioate',MaterialKind.OLIGO,
@@ -135,6 +139,7 @@ def protocol_graph():
     pol=g.input('library_polymerase','KAPA HiFi GC buffer; source 5–6-cycle program',MaterialKind.CATALYST)
     reagents = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
                 (pol, InputRole.CATALYST))
+    native = first_copy_reference(used.chemical_state)
     extension=PrimerExtension(native,forward_body,21,
         'The forward site in the RT-left handle supports copying across the circle closure. '
         'The projection spans the uninterrupted DNA tract before iSp18; physical termination '
@@ -143,8 +148,12 @@ def protocol_graph():
     copy_scene=_single(first_product.name,list(first_product))
     copied=g.product('first_library_copy',first_product.name,MaterialKind.MOLECULAR,
                      state=copy_scene,chemical_state=first_product)
-    g.react('first_library_extension','Copy the uninterrupted DNA tract within the source PCR',
-            StepKind.EXTENSION,((used, InputRole.TEMPLATE), *reagents),(copied,),geometry=extension)
+    g.react('first_library_extension', 'INFERRED — Copy the uninterrupted DNA tract within the source PCR',
+            StepKind.EXTENSION, ((used, InputRole.TEMPLATE), *reagents), (copied,),
+            source=sampling_source)
+    g.annotate(DetailView(
+        'first_library_extension', 'INFERRED — first contact on the bounded circular template window',
+        extension.statement, state=extension.rows()))
     reverse_footprint=len(MIM_REVERSE[30:])
     indexed_extension=PrimerExtension(first_product,reverse_body,reverse_footprint,
         'The source reverse primer has a 22-base site inside the RT-right copy. '

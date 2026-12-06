@@ -443,6 +443,18 @@
         "Exact original Table S1 (NIHMS680477-supplement-6). The publisher PII route and PMC attachment remain inaccessible. Remaining historical figure scope is open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7220",
+      "reviewer": "audit_7220_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+      "documents": 2,
+      "locations": "Mayer 2015 Extended Experimental Procedures around PDF lines 1094–1101; Churchman and Weissman 2012 PCR setup and oligo table",
+      "findings": "The inherited reverse-primer contact now shows the actual native cDNA circle seal and the extension direction across it. No full-circle extension is assigned. The retained readout does not assign a reciprocal first copy through an iSp18 spacer or a native site for the selected 2015 forward primer.",
+      "deferred": [
+        "The retained readout does not assign a reciprocal first copy through an iSp18 spacer or a native site for the selected 2015 forward primer."
+      ]
     }
   ],
   "checkpoint_5480_scope": "Native human isolated RNA library readout. 2015 Table S1 retrieval still fails and exact sample-selected forward primer remains open."

@@ -173,6 +173,20 @@
   "conclusion": "Two readers covered the original article, all cached supplements, and independently excluded the InGex small-RNA/CircLigase TGIRT protocol as a different RT-initiation branch. Historical InGex TGIRT50 product documentation for the authors’ enzyme lot remains unavailable, so enzyme-dependent claims are blocked; no absence is accepted. The recovered TGIRT50-named vendor PDF is byte-identical to the already excluded TGIRT10 Small RNA/CircLigase protocol; the product-specific historical sheet is still unlocated.",
   "bounded_checks": [
     {
+      "round": "post-7220",
+      "reviewer": "checkpoint_7220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native tRNA circular aliquot versus modeled first-copy tract",
+      "locations": "Behrens et al. published PMC8062790 Methods cDNA circularization and library construction PCR, lines 408–410",
+      "findings": "Keep the physically sampled fifth and remainder as circular cDNA. Spacer-bounded linear path remains a separate computational reference for the first extension.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Polymerase fate at the spacer, barcode member and full occupied duplex."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

@@ -322,6 +322,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7220",
+      "reviewer": "checkpoint_7220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native tRNA circle to regional indexed product",
+      "locations": "Zheng et al. published PMC4624326 Online Methods, Template-switching reactions line 90, concluding paragraph",
+      "findings": "The defining paper amplifies recovered circles with the printed multiplex and barcode primer classes. Existing graph models a circle-derived copy and a subsequent indexed copy while distinguishing both from eventual amplicon geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual barcode identity, strand occupancy and complete circle traversal."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

@@ -132,7 +132,7 @@
       "pass_1": {
         "reviewer": "round16_source_reader",
         "date": "2026-10-29",
-        "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69\u201391/Methods137\u2013163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
+        "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69–91/Methods137–163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
         "finding": "Selectedpositiveoriginalscopeonly, notfull sourceaudit oracceptedabsence."
       },
       "pass_2": null,
@@ -145,7 +145,7 @@
     "pass_1": {
       "reviewer": "round16_source_reader",
       "date": "2026-10-29",
-      "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69\u201391/Methods137\u2013163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
+      "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69–91/Methods137–163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
       "finding": "Actualdirecttargets enumerated; deferatcap orrecordactualaccessbarrier. No absenceverdict."
     },
     "pass_2": null
@@ -180,7 +180,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Bounded10min/3originals, publishedfirst; acceptedmanuscriptlabelsexplicit, norecursivechase.",
-      "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69\u201391/Methods137\u2013163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
+      "locations": "AssociatedacceptedmanuscriptPMC4177037 overview69–91/Methods137–163/Fig1caption403; AMTversusFA/FA-DSGphysicalorder, probes andcDNAstop/readout. Finalpublishedapplicabilityunverified.",
       "findings": "Actualsourceaccess/positivechemistryscope recorded; RPF/RNA/cDNAandphysicalfractions separatewheremodelled.",
       "deferred": [
         "https://pmc.ncbi.nlm.nih.gov/articles/instance/4177037/bin/NIHMS625961-supplement-1.docx",
@@ -197,7 +197,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Capped local repair of the mouse long-probe production PCR precursor. No public sequencing reads sampled.",
-      "locations": "Version-of-record Cell PDF on authors\u2019 group site, printed p196 Probe Design and Generation; authors\u2019 RAPDNARNA.pdf 141018 protocol \u00a7\u00a73.1\u20133.2 printed pp7\u20139; associated manuscript PMC4177037 lines 139 and 145\u2013147 for original protocol link and agreeing probe dimensions.",
+      "locations": "Version-of-record Cell PDF on authors’ group site, printed p196 Probe Design and Generation; authors’ RAPDNARNA.pdf 141018 protocol §§3.1–3.2 printed pp7–9; associated manuscript PMC4177037 lines 139 and 145–147 for original protocol link and agreeing probe dimensions.",
       "findings": "Published final scope confirms selected amplification of oligos with 120-nt target complementarity. The contemporaneous author protocol defines 20-base tags at both ends of an ordered ssDNA oligo and separates enrichment PCR from T7-promoter addition. The actual probe-pool PCR input now shows the three regions of one antisense-oriented member. Source guide design tags are not assigned to a study-specific sequence or exact primer landing.",
       "deferred": [
         "Original published Table S5 amplification primer sequences and Table S4 probe inventory; publisher supplemental path still inaccessible from this pass",
@@ -205,6 +205,18 @@
         "RAP-RNA library stages, sample-specific reads and cited Engreitz 2013 probe precedent"
       ],
       "oligo_scraper": "Local bundle scraper ran and returned zero hits. The guide and version of record were read directly for the precursor arrangement."
+    },
+    {
+      "round": "7220",
+      "reviewer": "audit_7220_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+      "documents": 1,
+      "locations": "Associated original author manuscript PMC4177037 Probe Design and Generation lines 145–147 and selected native library boundary",
+      "findings": "Scoped the existing probe-production PCR fallback separately from amplification of the extracted RNA library. No procedure imported into the library boundary. Study-specific Table S5 probe tags and the final experimental procedures remain required. Defining DOI access did not resolve those attachments.",
+      "deferred": [
+        "Study-specific Table S5 probe tags and the final experimental procedures remain required. Defining DOI access did not resolve those attachments."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

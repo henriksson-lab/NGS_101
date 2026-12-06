@@ -79,10 +79,14 @@ def reverse_primer_region() -> Scene:
     if CIRCLE.sequence.count(site) != 1 or start + len(site) > len(RT_PRIMER_5):
         raise ValueError("NET-seq reverse primer must match one site in the RT primer tract")
     scene = Scene()
+    nascent_copy = tuple(CIRCLE.linear)[-1]
     scene.strand("circle tract", [
+        nascent_copy,
         Segment("closure-adjacent bases", RT_PRIMER_5[:start]),
         Segment("reverse-primer site", site),
-    ], label="RT primer tract in the closed cDNA")
+    ], label="Local view across the cDNA circle seal")
+    scene.junction("circle tract", nascent_copy.name, "closure-adjacent bases",
+                   "Circularized original cDNA ends")
     scene.anneal("reverse primer", [Segment("oNTI231", REVERSE_PCR)], to="circle tract",
                  pair=("oNTI231", "reverse-primer site"),
                  label="Inherited oNTI231 compatibility")
@@ -276,7 +280,7 @@ def protocol_graph():
         graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical measurement."))
         graph.declare_reviewed_scope((assay.id, key + "_measure"), qc_source)
     graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
-        "The 2012 oNTI231 sequence pairs with the 2015 RT primer tract. The selected 2015 forward primer and its footprint remain open.",
+        "The inherited oNTI231 pairs with the human RT primer tract and points across the circle seal. The cDNA supplies the template in that direction. A complete reciprocal copy through the internal spacers or a native site for the selected 2015 forward primer remains unassigned.",
         state=reverse_primer_region()))
     graph.annotate(Highlight("library_pcr", "Predecessor primers and background are version-specific",
         "The 2011 yeast precursor uses the same oLSC006 sequencing primer but reports a "

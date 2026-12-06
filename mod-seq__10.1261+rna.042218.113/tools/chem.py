@@ -285,8 +285,11 @@ def graph_for_control(control='dms'):
             drawing=kept.state, chemical_state=kept.chemical_state)
     pcr_input=g.product('pcr_input','1 µL of source circular cDNA preparation',K.MOLECULAR,state=x.state,
                         chemical_state=x.chemical_state)
-    remainder=g.product('pcr_remainder','Untransferred circular cDNA preparation',K.MOLECULAR)
-    g.react('allocate_pcr','Take a circular cDNA aliquot for PCR',S.SPLIT,((x,R.TEMPLATE),),(pcr_input,remainder))
+    remainder = g.product('pcr_remainder', 'Untransferred circular cDNA preparation',
+                          K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+    g.react('allocate_pcr', 'Take a 1 µL circular cDNA aliquot for PCR', S.SPLIT,
+            ((x, R.TEMPLATE),), (pcr_input, remainder), changes_molecule=False,
+            source='Talkish et al. published PMC3988572 Methods, lines 114–116')
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Outside the selected PCR aliquot.'))
     g.annotate(DetailView(pcr_input.id, 'Universal forward-primer contact on the circular cDNA',
                           'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '

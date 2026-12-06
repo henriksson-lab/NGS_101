@@ -165,7 +165,10 @@ def protocol_graph():
                  Segment('RPI common arm', TRUSEQ_SMALL_RNA_PCR_ARM))
     i_lib = amplify(operation, reagent, 'i', i_copy, SMALL_RNA,
                     'RP1 and an RPI member amplify cDNA and add the index', 'RP1', 'RPI family',
-                    forward_state=rp1, reverse_state=rpi)
+                    forward_state=rp1, reverse_state=rpi,
+                    limitation="The two conditional contacts are on successive molecules: "
+                    "RP1 on original cDNA and RPI on its reciprocal copy. Exact first-cycle "
+                    "occupancy and the selected index remain open.")
     reference = Construct(i_copy.state.strands['molecule'].segs,
                           name='Representative TruSeq I-RNA first strand')
     first = PrimerExtension(reference, Construct([Segment('RP1', RP1)]),
@@ -287,14 +290,15 @@ def protocol_graph():
 
 
 def amplify(operation, reagent, key, template, source, label, forward, reverse,
-            *, forward_state=None, reverse_state=None):
+            *, forward_state=None, reverse_state=None,
+            limitation="First-cycle primer placement and exact index member remain unassigned."):
     f = reagent(key + '_forward', forward, M.OLIGO, R.STRUCTURAL, state=forward_state, source=source)
     r = reagent(key + '_reverse', reverse, M.OLIGO, R.STRUCTURAL, state=reverse_state, source=source)
     pol = reagent(key + '_polymerase', 'Library PCR polymerase', M.CATALYST, R.CATALYST, source=source)
     return operation(key + '_pcr', label, K.PCR, template, f, r, pol, source=source,
                      state=strand('Amplified library', role('Library end'), role('cDNA insert'), role('Opposite library end')),
                      geometry=PCRGeometry.unavailable(
-                         template.state, reason='First-cycle primer placement and exact index member remain unassigned.'))
+                         template.state, reason=limitation))
 
 
 def render_page():

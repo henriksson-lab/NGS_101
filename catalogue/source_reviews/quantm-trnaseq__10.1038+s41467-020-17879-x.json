@@ -86,6 +86,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7220",
+      "reviewer": "checkpoint_7220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human ss-circular cDNA first- and later-copy reference",
+      "locations": "Pinkard et al. defining PMC7428014 Methods library preparation line 189 and Fig. 2e, reported circle and primer architecture",
+      "findings": "The existing graph already distinguishes the forward contact on the retained circle from the indexed contact on the conditional later copy. The native preparation does not establish full copied span or actual two-site duplex.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual full circle copy extent and complete occupied primer geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6880",
       "reviewer": "checkpoint_6880_source_reader",
       "date": "2026-12-06",

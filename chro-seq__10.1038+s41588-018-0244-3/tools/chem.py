@@ -226,7 +226,9 @@ def protocol_graph():
         role("nascent-RNA-derived cDNA"),
         role("study 5′ adapter-derived region"),
     ))
-    cdna = graph.product("cdna", "nascent-RNA-derived cDNA", MaterialKind.MOLECULAR,
+    cdna_view.note("molecule", "The view shows the first-strand contribution. RNA and RT "
+                   "oligo carryover at the Q5 input were not resolved.")
+    cdna = graph.product("cdna", "RT preparation containing nascent-RNA-derived first-strand cDNA", MaterialKind.MOLECULAR,
                          state=cdna_view, inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe adapter-ligated RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
@@ -254,7 +256,7 @@ def protocol_graph():
                  (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
                  (nucleotide_mix, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (final,),
                 geometry=PCRGeometry.unavailable(
-                    cdna.state, reason="The VRA3-complementary interval follows the inferred Jurkat "
+                    cdna.state, reason="Q5 consumes the first-strand cDNA preparation. The VRA3-complementary interval follows the inferred Jurkat "
                                        "adapter. The RT primer choice, other cDNA end and both PCR "
                                        "footprints remain open."),
                 source=source + "; " + Q5_REFERENCE)

@@ -429,6 +429,20 @@
   "conclusion": "Two independent original-source checks now cover the current2016PARIS route, its actualFlynn/Spitale inheritedsources, later2018version comparison, supplemental workbook scope, image-bearing publisher slides and linkedauthorsoftware. Source-led route/oligo corrections are implemented. Unassigned barcode members and incomplete circle/PCR reconstruction remain explicit model limits; no publication absence is asserted or accepted.",
   "bounded_checks": [
     {
+      "round": "post-7220",
+      "reviewer": "checkpoint_7220_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human selected adapter-route spacer-containing cDNA circle",
+      "locations": "Lu et al. published supplement mmc1 Step 3 lines 101–111; Flynn et al. icSHAPE protocol PMC4896316 circularization and qPCR Steps 58–60",
+      "findings": "Compute and show a conditional P5-Solexa 3′ contact on the RT body of the selected circle. The depiction is local and continues to leave the full polymerase path and P3 occupancy unresolved.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Length and geometry of the native first copy, full PCR termini, capture variant and acquisition."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6360",
       "reviewer": "checkpoint_6360_source_reader",
       "date": "2026-12-06",

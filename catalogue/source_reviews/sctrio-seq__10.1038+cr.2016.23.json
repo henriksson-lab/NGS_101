@@ -230,13 +230,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
-      "locations": "Defining Hou et al. PMC4783472, library QC and acquisition JATS line 158; preprocessing and copy-number analysis, lines 172\u2013182.",
+      "locations": "Defining Hou et al. PMC4783472, library QC and acquisition JATS line 158; preprocessing and copy-number analysis, lines 172–182.",
       "findings": "Tie both PE100 tables to their plans, show RNA and RRBS filtering separately, and identify simulated paired-end RRBS reads as coverage-analysis input while methylation and CNV observations share the physical RRBS ensemble.",
       "deferred": [
         "Native index cycles, selected index members and exact primer landing."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "7220",
+      "reviewer": "audit_7220_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+      "documents": 2,
+      "locations": "Hou et al. scTrio-seq published Methods; Guo et al. PMC3847781 Construction of single-cell RRBS sequencing libraries",
+      "findings": "The second PCR now takes a regional duplex class from the first PCR, alongside converted originals and possible carrier. The first PCR continues to take recovered single strands. The delegated library procedure identifies enzymes and round order without assigning the premethylated adapter and primer contacts. Its adjacent methylation-sensitive nested-PCR primers belong to a different assay.",
+      "deferred": [
+        "The delegated library procedure identifies enzymes and round order without assigning the premethylated adapter and primer contacts. Its adjacent methylation-sensitive nested-PCR primers belong to a different assay."
+      ]
     }
   ]
 }

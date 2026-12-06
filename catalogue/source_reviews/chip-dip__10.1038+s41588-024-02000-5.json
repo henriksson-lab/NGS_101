@@ -143,13 +143,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
-      "locations": "Published ChIP-DIP Supplementary Information MOESM1 Sequencing and Read Processing, extracted lines 530\u2013557.",
+      "locations": "Published ChIP-DIP Supplementary Information MOESM1 Sequencing and Read Processing, extracted lines 530–557.",
       "findings": "Keep 100/200 cycles on the selected 300-cycle preparation. Document the independent 50/150 NextSeq schedule and the distinct computational processing of genomic and antibody-ID molecules on Read 1 versus split-pool barcode extraction on Read 2.",
       "deferred": [
         "Exact native primer placement and physical index acquisition for the chosen multiplexed arm."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "11 focused checks and public build; pairing and oligo guards"
+    },
+    {
+      "round": "7220",
+      "reviewer": "audit_7220_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+      "documents": 2,
+      "locations": "Published MOESM1 antibody-ID oligo description and DNA isolation/PCR pp. 26 and 30; MOESM4 sheet Antibody-ID Oligo Sequence",
+      "findings": "Verified the terminal antibody-ID i5 region and spacer on the native tagged single strand, and the pooled input to PCR also contains separate genomic DNA. Existing qualified views retained. The source does not establish a primer contact across the entire annotated handle-plus-spacer or the full source-ordered i5 and i7 primer footprints in each class.",
+      "deferred": [
+        "The source does not establish a primer contact across the entire annotated handle-plus-spacer or the full source-ordered i5 and i7 primer footprints in each class."
+      ]
     }
   ],
   "linked_information": {

@@ -111,12 +111,13 @@ def protocol_graph():
         return g.product(mid, label, kind, state=drawing)
     def react(mid, label, kind, inputs, outputs, **kwargs):
         reviewed.append(mid); return g.react(mid, label, kind, inputs, outputs, **kwargs)
-    def cleanup(mid, template, label):
+    def cleanup(mid, template, label, *, co_carried=()):
         beads = reagent(mid + "_beads", "AMPure XP beads / wash and elution", MaterialKind.SELECTION)
         clean = product(mid + "_clean", label, drawing=template.state)
         waste = product(mid + "_waste", "nonretained supernatant and washes; composition unassigned", kind=MaterialKind.WASTE)
         react(mid, "AMPure purification: " + label, StepKind.CLEANUP,
-              ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (clean, waste))
+              ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
+               *((population, InputRole.TEMPLATE) for population in co_carried)), (clean, waste))
         g.discard(waste, "The source discards nonretained supernatants/washes and elutes retained material; exact excluded species and complete removal are unassigned.")
         return clean
 
@@ -222,11 +223,16 @@ def protocol_graph():
           changes_molecule=False)
     pmm = reagent("pmm", "PMM PCR Master Mix: polymerase does not incorporate past dUTP; 98 °C 30 s, cycles of 98 °C 10 s / 60 °C 30 s / 72 °C 30 s, 72 °C 5 min", MaterialKind.CATALYST)
     amplified = product("amplified", "PCR-enriched library", drawing=FINAL_LIBRARY)
+    carryover = product("pcr_carryover", "Possible original forked DNA and blocked extension products",
+                        drawing=state("Separate PCR populations",
+                                      "dUTP-bearing precursor and products that fail to copy past dUTP"))
     react("pcr", f"INFERRED — selectively enrich the CD reference in {PCR_CYCLES} PCR cycles", StepKind.PCR,
-          ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)), (amplified,),
+          ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)),
+          (amplified, carryover),
           geometry=PCRGeometry.unavailable(pcr_input.state,
               reason="The model has not assigned the ordered PPC strands or their exact sites on this ligated historical adapter. The v22 CD fork shows indices already in the ligated precursor."))
-    cleaned = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library")
+    cleaned = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library",
+                      co_carried=(carryover,))
     quant_sample = product("quantification_sample", "Separate library aliquot for qPCR",
                            drawing=cleaned.state, kind=MaterialKind.QC)
     size_sample = product("sizing_sample", "Separate aliquot for size and purity assessment",

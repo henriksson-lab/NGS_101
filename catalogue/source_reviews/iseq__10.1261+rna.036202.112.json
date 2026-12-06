@@ -215,6 +215,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks; private build and pairing lint; two source items block publication"
+    },
+    {
+      "round": "7220",
+      "reviewer": "audit_7220_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical asymmetric amplification inputs and retained first-copy evidence",
+      "documents": 2,
+      "locations": "RNA 19:257–267 defining publication Methods p. 266; TruSeq Small RNA 15004197 Rev. A RT, PCR and Appendix A",
+      "findings": "The I-RNA fallback now explicitly distinguishes the conditional RP1 contact on original cDNA from the RPI contact on the reciprocal copy. The B-RNA PCR keeps its own unresolved description. Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds.",
+      "deferred": [
+        "Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds."
+      ]
     }
   ],
   "linked_information": {

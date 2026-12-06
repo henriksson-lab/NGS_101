@@ -19,8 +19,10 @@ READ_SPECS = (sp.read_spec(
     'Read 1', 50, 'Selected human UHR 1 ng library, GSM967572, sequenced single-end on GAIIx. '
     'The published supplement also lists other libraries sequenced on MiSeq.', 'include'),)
 FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
-DT_SEQUENCE='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'VN'
-DT=(Segment('CDS primer',DT_SEQUENCE,placeholder=True),)
+CDS_HANDLE = 'AAGCAGTGGTATCAACGCAGAGTAC'
+DT = (Segment('CDS handle', CDS_HANDLE), Segment('CDS dT30', 'T' * 30),
+      Segment('CDS VN anchor', 'VN', placeholder=True, bottom='BN'))
+DT_SEQUENCE = ''.join(part.top for part in DT)
 # PT5163-1 documents the directly related commercial follow-on. The study
 # predates the kit, so its revealed bases are a source-qualified inference.
 TSO_HANDLE = 'AAGCAGTGGTATCAACGCAGAGTAC'
@@ -62,16 +64,14 @@ def protocol_graph():
     pol=g.input('preamp_polymerase','Native kit cDNA amplification polymerase',M.CATALYST)
     amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,state=duplex('amplified',AMPLIFIED))
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
+    switched_parts = switched.state.strands['molecule'].segs
     conditional_strand = Construct((
-        Segment("CDS handle", TSO_HANDLE),
-        Segment("Poly(T) and anchor", "T" * 30 + "VN", placeholder=True),
-        role("Reverse-transcribed RNA"),
-        COPIED_TSO[0],
+        *switched_parts[:-1],
         Segment("Copied TSO spacer", revcomp(TSO_HANDLE[-2:]), inferred=True),
         Segment("Copied IS site", revcomp(IS_PRIMER), inferred=True),
     ))
     first_copy = PrimerExtension(conditional_strand, PREAMP_PRIMERS, len(IS_PRIMER),
-                                 "Conditional IS primer extension on the commercial handle reference.")
+                                 "Use the tracked CDS-origin strand and a conditional commercial TSO-end reference.")
     later_sites = PCRGeometry.symmetric(
         first_copy.product("Representative paired handles"), PCRPrimer("IS primer", IS_PRIMER),
         statement="The opposite IS site becomes available only after the founding copy.")
