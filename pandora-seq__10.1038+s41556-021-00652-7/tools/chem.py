@@ -126,7 +126,12 @@ def protocol_graph():
  annealed.strand('RTprimer', [role('separate source RT primer; binding geometry unassigned')],
                  label='RNA-bound/free primer population unresolved')
  primed=g.product('primer_annealed','3′adapted RNA plus RT primer before5′ligation',MaterialKind.MOLECULAR,state=annealed)
- g.react('anneal_rt_primer','Add and anneal RT primer before5′adapter mix',StepKind.HYBRIDIZATION,((lig3,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(anneal,InputRole.CONDITION)),(primed,))
+ source_primer = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing, line 331.'
+ carried_primer=g.product('rt_primer_in_5_ligation','RT primer carried into the 5′ adapter reaction',
+                          MaterialKind.OLIGO,state=primer.state)
+ g.react('anneal_rt_primer','Add and anneal RT primer before 5′ adapter mix',StepKind.HYBRIDIZATION,
+         ((lig3,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(anneal,InputRole.CONDITION)),
+         (primed,carried_primer),source=source_primer)
  a5=g.input('five_adapter','E7330S 5′ SR adapter inferred from vendor catalogue number',
             MaterialKind.ADAPTER,state=sr5_donor(),inferred=True)
  l5=g.input('five_ligation_system','Source5′adapter mix;70°C2min,25°C1h',MaterialKind.CATALYST)
@@ -141,7 +146,12 @@ def protocol_graph():
  primer_view = primed.state.strands['RTprimer']
  adapted.strand('RTprimer', primer_view.segs, label=primer_view.label)
  dual=g.product('adapted_rna','two-adapter RNA/RT-primer population',MaterialKind.MOLECULAR,state=adapted)
- g.react('five_ligation','INFERRED adapter strands — ligate the 5′ adapter after RT-primer addition',StepKind.LIGATION,((primed,InputRole.TEMPLATE),(a5,InputRole.STRUCTURAL),(l5,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known(
+ rtp_for_rt=g.product('rt_primer_in_rt','RT primer remaining in the same reaction after 5′ ligation',
+                      MaterialKind.OLIGO,state=carried_primer.state)
+ g.react('five_ligation','INFERRED adapter strands — ligate the 5′ adapter after RT-primer addition',
+         StepKind.LIGATION,((primed,InputRole.TEMPLATE),(a5,InputRole.STRUCTURAL),
+                            (carried_primer,InputRole.STRUCTURAL),(l5,InputRole.CATALYST)),
+         (dual,rtp_for_rt),source=source_primer,geometry=AdapterLigationGeometry.known(
      'single-strand', primed.state, a5.state,
      statement='The matching 2025 E7330 manual supplies the RNA donor. Its 3′ OH joins '
                'the repaired small-RNA 5′ phosphate. The historical lot and RT-primer pairing '
@@ -151,7 +161,7 @@ def protocol_graph():
  cdna=g.product('first_strand','actual source first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)
  residual = g.product('rt_rna', 'RNA templates after RT', MaterialKind.MOLECULAR,
                       state=two_adapter_rna)
- g.react('reverse_transcribe','Reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
+ g.react('reverse_transcribe','Reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(rtp_for_rt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
  pcr_source = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing.'
  cocktail=g.input('pcr_primer_cocktail','Study PCR Primer Cocktail',MaterialKind.MOLECULAR,source=pcr_source)
  f=g.product('pcr_forward','Forward primer role in the supplied cocktail',MaterialKind.OLIGO)

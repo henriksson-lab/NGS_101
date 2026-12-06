@@ -230,10 +230,21 @@ def protocol_graph():
                                (ligase,InputRole.CATALYST)),(joined,),
             geometry=AdapterLigationGeometry.known('single-strand',state.scene(),
                          statement='Online Methods55 and63: activated adapter 5-prime end ligates RNA 3-prime OH.'))
+    removal_source = "Zarnegar et al. 2016, Online Methods, PMC5477425 line 63"
+    removal = g.input("post_ligation_magnet","Magnetic separation after the ligation",
+                      K.SELECTION,source=removal_source)
+    bead_rna = g.product("ligated_bead_rna","Bead-retained RNA–adapter complexes for gel workup",
+                         K.MOLECULAR,state=joined.state)
+    separated_ligation = g.product("removed_ligation_solution","Removed ligation solution",K.WASTE)
+    g.react("remove_ligation_solution","Remove the soluble ligation reaction and retain the beads",
+            S.CLEANUP,((joined,R.TEMPLATE),(removal,R.SELECTION)),
+            (bead_rna,separated_ligation),changes_molecule=False,source=removal_source)
+    g.discard(separated_ligation,"The bead-associated material continues to gel workup.")
+    g.declare_reviewed_scope((removal.id,"remove_ligation_solution"),removal_source)
     pk=g.input('proteinase_k','proteinase K / SDS recovery',MaterialKind.CATALYST)
     recovered=g.product('recovered_rna','gel/membrane-recovered peptide-bearing RNA–adapter',MaterialKind.MOLECULAR,state=joined.state)
     g.react('recover_rna','SDS-PAGE/nitrocellulose and proteinase K recovery/extraction',
-            StepKind.DEPROTEINIZATION,((joined,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(recovered,))
+            StepKind.DEPROTEINIZATION,((bead_rna,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(recovered,))
     recovered=qc('proteinase_qc',recovered,'Source1µlproteinase reaction dot-blot check')
     recovered=clean('rna_extraction',recovered,'Phenol/phase-lock plus two actual chloroform extractions; aqueous phase retained')
     lpa=g.input('linear_polyacrylamide','Source3µllinearpolyacrylamide carrier',K.MOLECULAR)

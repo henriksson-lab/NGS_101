@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import molecule, role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
+from protocol_graph import DetailView, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
 from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
 import seqprimers as sp
 
@@ -192,6 +192,8 @@ def protocol_graph():
  tail_view.strand("fragment", [fragment, tail], label="INFERRED dA-tailed fragment")
  tail_view.anneal("opposite strand", [fragment, tail], to="fragment",
                   pair=(fragment.name, fragment.name))
+ for strand in ("fragment", "opposite strand"):
+  tail_view.ligation_end(strand, tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
  tailed = g.product("ht_tailed", "TruSeq HT ligation-ready fragment class",
                     MaterialKind.MOLECULAR, state=tail_view, inferred=True)
  g.react("ht_tail", "INFERRED — add one 3′ dA to each end of the HT duplex",
@@ -200,8 +202,14 @@ def protocol_graph():
  index_inventory = Scene()
  for name, arm in (("i5", P5_ARM), ("i7", P7_ARM)):
   index_inventory.strand(name, arm, label="INFERRED F5C2 indexed arm reference")
+ adapter_view = Scene()
+ adapter_tip = Segment("TruSeq HT 3′ dT", "T", inferred=True)
+ adapter_view.strand("HT donor end", [role("ordered adapter strand unassigned"), adapter_tip],
+                     label="INFERRED donor terminal window from the period HT guide")
+ adapter_view.ligation_end("HT donor end", adapter_tip.name, kind="cohesive",
+                           polarity="3-prime", owner="adapter")
  indexes = g.input("ht_indexes", "HT indexed adapter stock for the F5C2 D702/D503 example",
-                   MaterialKind.ADAPTER, state=index_inventory)
+                   MaterialKind.ADAPTER, state=adapter_view)
  ligase = g.input("ht_kit", "TruSeq HT adapter ligation mix", MaterialKind.CATALYST, source=ht_guide)
  adapted_view = Scene.duplex([fragment], label="INFERRED duplex interior after HT ligation")
  adapted_view.note("top", "Adapter-bearing ends are outside this window. Native strand paths are unresolved.")
@@ -210,9 +218,14 @@ def protocol_graph():
  g.react("ht_ligate", "INFERRED — ligate indexed adapters to the prepared HT fragments",
          StepKind.LIGATION,
          ((tailed, InputRole.TEMPLATE), (indexes, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-         (adapted,), geometry=AdapterLigationGeometry.unavailable(
-             "The HT guide identifies the adapter family and prepared substrate. The occupied "
-             "study junctions remain unresolved.", tail_view, index_inventory))
+         (adapted,), geometry=AdapterLigationGeometry.known(
+             "cohesive", tail_view, adapter_view,
+             statement="The source names TruSeq DNA HT. Guide 15026486 Rev. C, High Sample p. 103, "
+                       "defines the compatible single 3′ dA/dT contact. The occupied study "
+                       "junctions and complete stock strands remain unresolved."))
+ g.annotate(DetailView("ht_ligate", "Separate F5C2 index-arm reference",
+                       "The selected index identities do not determine the ordered ligation donor strands.",
+                       state=index_inventory))
  beads = g.input("ht_cleanup_beads", "TruSeq HT post-ligation AMPure cleanup",
                  MaterialKind.SELECTION, source=ht_guide)
  recovered = g.product("ht_recovered", "Recovered adapter-bearing profile DNA",

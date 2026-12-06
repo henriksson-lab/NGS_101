@@ -161,6 +161,7 @@ def protocol_graph():
         decapped_view = Scene()
         decapped_view.strand("substrate", [insert, linker3],
                              label="TAP-treated 3′-linked RNA", mod5="P")
+        decapped_view.junction("substrate", insert.name, linker3.name, "retained 3′ linker junction")
         decapped_view.ligation_end("substrate", insert.name, kind="single-strand",
                                    polarity="5-prime", owner="substrate", text="5′ phosphate")
         decapped=product('decapped','TAP-treated linked RNA ready for 5-prime-linker ligation',scene=decapped_view)
@@ -186,13 +187,16 @@ def protocol_graph():
                 STANDARD_LINKER_5_CDNA))
         else:
             linker5_label = "Custom 5′ linker, ordered strand unassigned"
-            adapter5_view = molecule("Custom 5′ linker stock", (role("ordered strand and ends unassigned"),))
+            linker5 = role("Custom 5′ linker; ordered strand and ends unassigned")
+            adapter5_view = molecule("Custom 5′ linker stock", (linker5,))
             geometry5 = AdapterLigationGeometry.unavailable(
                 "GSM463301 specifies phosphatase followed by TAP before the custom 5′ linker. "
                 "The substrate 5′ phosphate is shown. The custom linker's ordered strand, end chemistry "
                 "and presentation remain open pending the defining supplement.",
                 decapped.state, adapter5_view)
-            linked = state("Custom two-linker RNA", "custom 5′ linker", "source RNA", "custom 3′ linker")
+            linked = molecule("Custom two-linker RNA", (linker5, insert, linker3),
+                              junctions=((linker5.name, insert.name, "5′ linker junction"),
+                                         (insert.name, linker3.name, "retained 3′ linker junction")))
             ligation_label = "Ligate the custom 5′ linker"
             cdna_state = state("Custom first-strand cDNA", "custom linker-derived tract",
                                "variable RNA-derived cDNA", "opposite linker-derived tract")

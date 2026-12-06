@@ -42,8 +42,12 @@ def protocol_graph():
                   state=rta_view, source=SOURCE)
     rcs = g.input("rcs", "RNA CS (RCS) control strand, optional (yeast enolase II)",
                   MaterialKind.MOLECULAR)
-    ligase = g.input("ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer, with murine RNase inhibitor",
+    ligase = g.input("ligase", "T4 DNA ligase (2M U/ml) for RTA ligation",
                      MaterialKind.CATALYST)
+    rta_buffer = g.input("rta_ligation_buffer", "NEBNext Quick Ligation Reaction Buffer for RTA",
+                         MaterialKind.CONDITION)
+    inhibitor = g.input("rta_rnase_inhibitor", "Murine RNase inhibitor for RTA ligation",
+                        MaterialKind.CONDITION)
     adapted = g.product("adapted", "RTA-ligated native RNA", MaterialKind.MOLECULAR,
                         state=molecule("regional native RNA–RTA product",
                                        (molecular_role("RNA body"), POLY_A_WINDOW,
@@ -52,7 +56,8 @@ def protocol_graph():
     g.react("ligate_rta", "Ligate RTA to the 3′ poly(A) end, with optional RNA control in the same reaction",
             StepKind.LIGATION,
             ((rna, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
-             (rcs, InputRole.SPIKE_IN), (ligase, InputRole.CATALYST)), (adapted,),
+             (rcs, InputRole.SPIKE_IN), (ligase, InputRole.CATALYST),
+             (rta_buffer, InputRole.CONDITION), (inhibitor, InputRole.CONDITION)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The vendor identifies the 3′ poly(A) target and supplied RTA. "
                 "The stock strands and occupied splint register remain open.", rna.state, rta.state))
@@ -94,14 +99,17 @@ def protocol_graph():
     rla_view = molecule("RNA004 RLA stock", (molecular_role("ordered strands and ends unassigned"),))
     adapter = g.input("sequencing_adapter", "RNA Ligation Adapter (RLA) sequencing adapter",
                       MaterialKind.ADAPTER, state=rla_view, source=SOURCE)
-    ligase2 = g.input("rla_ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer",
+    ligase2 = g.input("rla_ligase", "Fresh T4 DNA ligase (2M U/ml) for RLA ligation",
                       MaterialKind.CATALYST)
+    rla_buffer = g.input("rla_ligation_buffer", "Fresh NEBNext Quick Ligation Reaction Buffer for RLA",
+                         MaterialKind.CONDITION)
     ligated = g.product("ligated", "RLA-ligated RNA–cDNA hybrid", MaterialKind.MOLECULAR,
                         state=native_hybrid_view(rla_attached=True), inferred=True, source=SOURCE)
     g.react("ligate_rla", "Ligate RLA to the RNA–cDNA hybrid, 10 min room temperature",
             StepKind.LIGATION,
             ((rt_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase2, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
+             (ligase2, InputRole.CATALYST), (rla_buffer, InputRole.CONDITION)),
+            (ligated,), geometry=AdapterLigationGeometry.unavailable(
                  "The vendor adds RLA to the bead-purified RNA–cDNA preparation. "
                  "The receiving strand and sealed junction remain open.", rt_clean.state, adapter.state))
     beads = g.input("rla_beads", "RNAClean XP beads (16 µl), two 150 µl WSB washes, 13 µl REB elution",
@@ -157,8 +165,9 @@ def protocol_graph():
     g.sequence(loaded, motor_sequencing_plan(
         FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
         read_uses={"Nanopore strand": "include native RNA; stabilizing cDNA is not base-called"}))
-    g.declare_reviewed_scope(("rna", "rta", "rcs", "ligase", "ligate_rta", "rt_substrate", "rt", "rt_dntps",
+    g.declare_reviewed_scope(("rna", "rta", "rcs", "ligase", "rta_ligation_buffer", "rta_rnase_inhibitor",
+                              "ligate_rta", "rt_substrate", "rt", "rt_dntps",
                               "reverse_transcribe", "rt_beads", "rt_cleanup",
-                              "sequencing_adapter", "rla_ligase", "ligate_rla",
+                              "sequencing_adapter", "rla_ligase", "rla_ligation_buffer", "ligate_rla",
                               "rla_beads", "rla_cleanup", "library"), SOURCE)
     return g.require_publishable()

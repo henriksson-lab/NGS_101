@@ -143,6 +143,18 @@
         "Weber 2005 predecessor applicability and exact library adaptor/end structure",
         "Independent source relevance check for publisher workbook"
       ]
+    },
+    {
+      "round": "7540",
+      "reviewer": "audit_7540_termini_and_stocks",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical ligation, donor stock and physical recovery",
+      "documents": 1,
+      "locations": "Published PMC3319272 Experimental Procedures, DRIP and DRIVE sequencing library paragraph",
+      "findings": "Confirmed the positive order of sonication, size selection and barcoded adapter ligation on the pulled-down sample. Existing graph keeps donor and acceptor stocks independent. Exact adapter body and reactive ends, DNA-end processing, and RNA fate remain open.",
+      "deferred": [
+        "Exact adapter body and reactive ends, DNA-end processing, and RNA fate remain open."
+      ]
     }
   ]
 }

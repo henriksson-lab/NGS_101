@@ -298,8 +298,12 @@ def protocol_graph():
                                      (second_strand_mix, InputRole.CATALYST),
                                      (analogue, InputRole.STRUCTURAL)),
                 (duplex,), source=KIT_SOURCE)
+    donor = Scene()
+    donor.strand('adapter lineage', [role('kit-family analogue-bearing adapter strand', inferred=True)])
+    donor.strand('opposite lineage', [role('kit-family opposite adapter strand; reactive ends unknown',
+                                          inferred=True)])
     adapter = graph.input('adapter', 'Kit-family duplex adaptors with one analogue-bearing strand',
-                          MaterialKind.ADAPTER, inferred=True, source=KIT_SOURCE)
+                          MaterialKind.ADAPTER, state=donor, inferred=True, source=KIT_SOURCE)
     ligase = graph.input('adapter_ligase', 'Kit-family adaptor ligation enzyme',
                          MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     adapted_view = deepcopy(duplex.state)
@@ -313,7 +317,7 @@ def protocol_graph():
                                     (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The kit family ligates duplex adaptors. Exact study-era junction geometry '
-                    'and ligating ends remain unresolved.', duplex.state), source=KIT_SOURCE)
+                    'and ligating ends remain unresolved.', duplex.state, adapter.state), source=KIT_SOURCE)
     selector = graph.input('strand_selection_mix', 'Ovation strand-selection mix',
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     retained_parts = [

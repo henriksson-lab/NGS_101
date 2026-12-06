@@ -180,14 +180,14 @@ def _ont_stock_view() -> Scene:
     scene = Scene()
     scene.strand("motor adapter stock", [
         Segment("stock strand ends open", "[adapter strands and ends unassigned]", placeholder=True),
-    ], label="Kit-guide reference: LSK109 AMX or LSK110 AMX-F")
+    ], label="Kit-guide reference: LSK109 AMX")
     return scene
 
 
 def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.unavailable(
-        "The Long reads Methods identify SQK-LSK109 for hiPSC and 2-cell blastomere libraries "
-        "and SQK-LSK110 for mESC libraries. The dA ends represent the kit-family end-prep product. "
+        "The selected mouse two-cell blastomere branch uses SQK-LSK109. The dA ends "
+        "represent the compatible kit-family end-prep product. "
         "The study-specific preparation, receiving strand and sealed junction remain open.",
         amplicon, stock,
     )
@@ -366,7 +366,8 @@ def protocol_graph() -> ProtocolGraph:
                 ((families, InputRole.TEMPLATE), (pcr_beads, InputRole.SELECTION)),
                 (cleaned_families, pcr_waste))
     graph.discard(pcr_waste, "Removed during bead purification.")
-    ont_source = "Berrens et al., Long reads; ONT LSK109 amplicon and LSK110 gDNA kit-family guides"
+    ont_source = ("Berrens et al., Long reads, PMC7614850 line 207; "
+                  "ONT SQK-LSK109 Ligation sequencing amplicons, Adapter ligation and clean-up")
     ont_input = graph.product("ont_prep_input", "200 fmol selected for ONT library preparation",
                               MaterialKind.MOLECULAR, state=cleaned_families.state)
     reserve = graph.product("ont_prep_reserve", "Remaining purified family stock, if any",
@@ -386,7 +387,7 @@ def protocol_graph() -> ProtocolGraph:
                 (prepared_families,), source=ont_source)
     motor_ligase = graph.input("motor_ligase", "ONT kit-family Quick T4 DNA ligase",
                               MaterialKind.CATALYST, source=ont_source, inferred=True)
-    ont = graph.input("ont_adapter", "LSK109 AMX or LSK110 AMX-F motor adapter stock",
+    ont = graph.input("ont_adapter", "LSK109 Adapter Mix (AMX); ordered strands unassigned",
                       MaterialKind.ADAPTER, state=_ont_stock_view(), source=ont_source, inferred=True)
     adapted_families = graph.product("ont_adapted_families", "Motor-adapted cDNA preparation",
                                      MaterialKind.MOLECULAR, state=_ont_library_view(),
@@ -408,9 +409,9 @@ def protocol_graph() -> ProtocolGraph:
                 (library, waste), changes_molecule=False, source=ont_source)
     graph.discard(waste, "Separated post-ligation fractions. Wash-buffer choice and insert-size effects remain unassigned.")
     graph.sequence(library, SequencingPlan(
-        limitation="The Long reads Methods report MinION R9.4.1 flow cells, with SQK-LSK109 "
-                   "for human iPSCs and mouse two-cell blastomeres and SQK-LSK110 for mESCs. "
-                   "The exact motor-adapter bases are unassigned.",
+        limitation="This graph follows the mouse two-cell blastomere SQK-LSK109 library "
+                   "sequenced on a MinION R9.4.1 flow cell. SQK-LSK110 applies to the "
+                   "separate mESC route. Exact adapter bases and optional workups are unassigned.",
         acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "include"}))
     graph.declare_reviewed_scope((

@@ -152,6 +152,18 @@
       ],
       "scope": "Bounded deferred follow-up; defining supplement now read; capped pass, not full acceptance; no missing-information claim accepted.",
       "verification": "selftest 103 checks pass (incl. Table S3 14 rows and fig. S1A splints); page builds; pairing 0 problems; chemistry 2 established/0 conditional/8 unresolved/0 contradictory over 7 steps; source guard 1 exact checked (NB50 TeloTag), 0 failed, 6 splint strands exempted (fig. S1A prints 3'->5'), 0 inputs without exact states; Markdown built; audit --check pass"
+    },
+    {
+      "round": "7540",
+      "reviewer": "audit_7540_termini_and_stocks",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical ligation, donor stock and physical recovery",
+      "documents": 1,
+      "locations": "Published science.ado0431 Supplementary Methods p. 5, Nanopore library preparation",
+      "findings": "Added the explicit final elution before splitting the library for the initial and subsequent flow-cell loads. The historical motor donor’s terminal geometry and occupied junction remain unresolved.",
+      "deferred": [
+        "The historical motor donor’s terminal geometry and occupied junction remain unresolved."
+      ]
     }
   ]
 }

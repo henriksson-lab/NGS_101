@@ -119,6 +119,18 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "11 module checks, normal publication gate and HTML build, direct reactant inventory assertion and zero duplex lint."
+    },
+    {
+      "round": "7540",
+      "reviewer": "audit_7540_termini_and_stocks",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical ligation, donor stock and physical recovery",
+      "documents": 1,
+      "locations": "Published PMC6202308 STAR Methods and Key Resources Table, ChOR-seq library preparation and PentAdapters SKU 310",
+      "findings": "Separated the unassigned physical PentaBase donor stock from the conditional dA:dT contact illustration. The recovered prepared ChIP DNA retains its known acceptor geometry. The historical PentAdapter reactive end and full sealed product cannot be assigned from the named stock.",
+      "deferred": [
+        "The historical PentAdapter reactive end and full sealed product cannot be assigned from the named stock."
+      ]
     }
   ],
   "linked_information": {

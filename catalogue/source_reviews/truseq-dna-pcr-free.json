@@ -154,6 +154,18 @@
         "Exact selected adapter members, instrument configuration and acquisition remain run-specific."
       ],
       "verification": "2 focused tests, public build and zero chemistry contradictions."
+    },
+    {
+      "round": "7540",
+      "reviewer": "audit_7540_termini_and_stocks",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical ligation, donor stock and physical recovery",
+      "documents": 2,
+      "locations": "Illumina TruSeq DNA PCR-Free workflow guide 1000000039279 v00, ligation section; CD adapter sequence guide v22 pp. 79–80",
+      "findings": "Verified the source-positive 3′ dT donor and 3′ dA acceptor. Kept the marked v22 CD reference because the v00 chemistry alone does not specify three contiguous bases for a visible reaction. The older workflow guide cannot assign a particular CD kit lot or exact index pair.",
+      "deferred": [
+        "The older workflow guide cannot assign a particular CD kit lot or exact index pair."
+      ]
     }
   ],
   "checkpoint_6100_decision_check": {

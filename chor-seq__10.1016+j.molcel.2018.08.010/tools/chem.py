@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Row, Scene,Segment,complement_segments,feature,revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import P5,P7
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import Drawing
@@ -151,7 +151,13 @@ def protocol_graph():
          S.END_REPAIR, (end_prep,), state=tailed,
          product='End-repaired ChIP DNA with opposed 3′ dA tails')
     index = feature('chor.sample','sample_index','unknown')
+    donor = Scene()
+    donor.strand('PentAdapter stock', [
+        Segment('PentAdapters SKU 310; native bodies and ligating ends unassigned',
+                '[indexed adapter stock]', placeholder=True),
+    ])
     adapters=g.input('indexed_adapters','PentaBase indexed PentAdapters, SKU 310',K.ADAPTER,
+                     state=donor,
                      chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})
     ready = source_a_end()
     ready.anneal('indexed adapter end', [Segment('Pentabase adapter body', '[adapter]', placeholder=True),
@@ -162,8 +168,12 @@ def protocol_graph():
     geom = AdapterLigationGeometry.unavailable(
         'The source establishes the dA-tailed ChIP substrate. The companion dA:dT panel '
         'shows a conditional complementary end; the exact Pentabase donor is unresolved.',
-        b.x.state, ready)
+        b.x.state, donor)
     b.op('indexed_ligate','INFERRED contact — ligate the indexed Pentabase adapter',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','KAPA HyperPrep ligation enzyme component',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','1.25 µM indexed adapters, 20 °C for 60 min')),geometry=geom,state=indexed_fragment(index))
+    g.annotate(DetailView('indexed_ligate','INFERRED — compatible dA:dT contact',
+                          'The dA acceptor comes from the source-defined end-prep step. '
+                          'The complementary dT donor is conditional on the PentAdapter stock.',
+                          state=ready))
     b.clean('postligation', 'Recover ligated indexed DNA with AMPure XP beads',
             (b.stock('postligation_beads', 'Agencourt AMPure XP beads', K.SELECTION, R.SELECTION),),
             state=b.x.state)
@@ -311,6 +321,7 @@ def render_page():
               'The amplified copy shows inferred outer P5/P7 intervals based on the historical KAPA kit and '
              'the authors’ detailed ChOR workflow. The index position and the primer bodies remain open.' ),
         WorkflowSection("EdU-based qChOR preparation"),
+        AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Sequencing</h2>',
         '<p>The authors report 50-base single-end reads on HiSeq 4000 or 75-base '
         'single-end reads on NextSeq 500. Drosophila reads provide the normalization reference. '

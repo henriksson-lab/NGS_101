@@ -10,7 +10,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature
 from illumina import P5, P7
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as I, MaterialKind as M,
-                            ProtocolGraph, SequencingPlan, StepKind as K)
+                            ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition)
 
 TITLE = "PTA — primary template-directed whole-genome amplification"
 NOTES = "01_pta.html"
@@ -137,7 +137,28 @@ def protocol_graph():
     g.react("size_select", "INFERRED P5/P7 intervals — recover the 400–700-bp gel fraction", K.SELECTION,
             ((amplified_library,I.TEMPLATE),(gel,I.SELECTION)),(selected,rejected),changes_molecule=False)
     g.discard(rejected,"Physically outside recovered gel slice; no computational read filtering is represented as molecular disposal.")
-    g.sequence(selected, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING))
+    qc_source = "Gonzalez-Pena et al., published Methods, Library Preparation (PMC8214697, line 177)"
+    retained = g.product("sequencing_stock", "Recovered PTA library retained for NovaSeq",
+                         M.LIBRARY,state=selected.state)
+    qubit_sample = g.product("qubit_sample", "Separate analytical sample for Qubit", M.QC)
+    bioanalyzer_sample = g.product("bioanalyzer_sample", "Separate sample for Bioanalyzer", M.QC)
+    g.react("allocate_library_qc", "Withdraw samples for Qubit and Bioanalyzer assays",
+            K.SPLIT, ((selected,I.TEMPLATE),), (retained,qubit_sample,bioanalyzer_sample),
+            source=qc_source, changes_molecule=False)
+    for name, sample, method in (
+        ("qubit", qubit_sample, "Qubit dsDNA BR Kit"),
+        ("bioanalyzer", bioanalyzer_sample, "Agilent 2100 Bioanalyzer"),
+    ):
+        assay = g.input(name + "_assay", method, M.CONDITION, source=qc_source)
+        assessed = g.product(name + "_assessed", "Assayed " + method + " aliquot", M.QC)
+        step = "assess_" + name
+        g.react(step, "Assess the analytical aliquot with " + method, K.GENERIC,
+                ((sample,I.TEMPLATE),(assay,I.CONDITION)), (assessed,),
+                source=qc_source, changes_molecule=False)
+        g.mark_terminal(Terminal(assessed.id, Disposition.QC, "Outside the sequencing stock."))
+        g.declare_reviewed_scope((assay.id, step), qc_source)
+    g.declare_reviewed_scope(("allocate_library_qc", retained.id), qc_source)
+    g.sequence(retained, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(("genome","random_primer","phi29","terminators","pta_amplification",
                              "beads","cleanup","kapa","native_preparation","udi_adapters","ligase",
                              "adapter_ligation","pcr_forward","pcr_reverse","pcr_polymerase",

@@ -222,8 +222,14 @@ def protocol_graph():
                       MaterialKind.MOLECULAR,primary=True,source=workup_source)
     pooled=graph.product("pooled","Combined independently barcoded ligation preparations",
                          MaterialKind.MOLECULAR,state=ligated.state)
-    graph.react("pool","Pool independently barcoded ligation preparations",StepKind.POOL,
-                ((stopped,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,))
+    equal_input = graph.input("normalized_pool_goal",
+                             "Equal starting-DNA contribution per sample; equal volumes after standardization",
+                             MaterialKind.CONDITION,source=workup_source)
+    graph.react("pool","Combine contributions from independently barcoded ligation preparations",
+                StepKind.POOL,
+                ((stopped,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(equal_input,InputRole.CONDITION)),
+                (pooled,),changes_molecule=False,source=workup_source)
+    graph.declare_reviewed_scope((equal_input.id,),workup_source)
     beads=graph.input("pool_beads","AMPure XP for the pooled ligations",MaterialKind.SELECTION)
     cleaned=graph.product("pool_cleaned","Recovered pool containing adapter-ligated fragments",
                           MaterialKind.MOLECULAR,state=pooled.state)

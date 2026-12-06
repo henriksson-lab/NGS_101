@@ -286,15 +286,36 @@ def protocol_graph():
              (immobilized, wash_waste), source=bead_source)
  graph.discard(wash_waste, "Separated wash liquids before spatial barcoding.")
  even_odd, even_odd_product = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
- spatial_tags=graph.input("spatial_tags","Odd and Even spatial-tag plates (2.4 µl of 4.5 µM per well)",
-                          MaterialKind.ADAPTER)
- internal_tagged=graph.product("internal_spatial_tags","complexes carrying the two internal spatial tags",
-                               MaterialKind.MOLECULAR, state=odd_even_product)
- graph.react("spatial_tag_ligation","Add Odd and Even spatial tags in two on-bead split-pool ligations (60 min each; stop, pool, wash)",
-             StepKind.LIGATION,
-             ((immobilized,InputRole.TEMPLATE),(spatial_tags,InputRole.STRUCTURAL),
-              (ligase,InputRole.CATALYST)),(internal_tagged,),
-             geometry=AdapterLigationGeometry.known("cohesive", even_odd, odd_even, statement=_END_SOURCE))
+ spatial_source = PUBLISHED + ", Spatial barcoding, PMC11588347 lines 181–185"
+ current = immobilized
+ for slug, label, contact, product_view in (
+     ("odd", "Odd", even_odd, even_odd_product),
+     ("even", "Even", odd_even, odd_even_product),
+ ):
+  stock = graph.input(f"spatial_{slug}_plate", f"Separate {label} spatial-tag plate",
+                      MaterialKind.ADAPTER, source=spatial_source)
+  aliquot = graph.input(f"spatial_{slug}_ligase", f"Ligation mix dispensed for the {label} round",
+                        MaterialKind.CATALYST, source=spatial_source)
+  joined = graph.product(f"spatial_{slug}_tagged", f"Bead complexes after spatial {label} ligation",
+                         MaterialKind.MOLECULAR, state=product_view, inferred=True)
+  ligation_id = f"ligate_spatial_{slug}"
+  graph.react(ligation_id, f"Split and ligate the on-bead spatial {label} tags",
+              StepKind.LIGATION,
+              ((current,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),(aliquot,InputRole.CATALYST)),
+              (joined,), geometry=AdapterLigationGeometry.known("cohesive", contact, statement=_END_SOURCE),
+              source=spatial_source)
+  rinse = graph.input(f"spatial_{slug}_workup", "RLT2+ stop/rinse followed by M2 washes",
+                      MaterialKind.CONDITION, source=spatial_source)
+  kept = graph.product(f"spatial_{slug}_washed", f"Recombined and washed complexes after {label} ligation",
+                       MaterialKind.MOLECULAR, state=joined.state, inferred=True)
+  liquor = graph.product(f"spatial_{slug}_wash", "Magnetically separated wash liquid", MaterialKind.WASTE)
+  cleanup_id = f"cleanup_spatial_{slug}"
+  graph.react(cleanup_id, f"Stop, pool and wash the {label} ligation before the next plate",
+              StepKind.CLEANUP, ((joined,InputRole.TEMPLATE),(rinse,InputRole.CONDITION)),
+              (kept, liquor), source=spatial_source, changes_molecule=False)
+  graph.discard(liquor, "Separated from the retained bead complexes.")
+  current = kept
+ internal_tagged = current
  graph.annotate(DetailView(internal_tagged.id, "Selected local junctions for the two internal spatial tags",
                            "INFERRED — these strand windows follow the checked conserved overlaps.",
                            state=[*even_odd_product.rows(), Row(), *odd_even_product.rows()]))

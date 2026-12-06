@@ -81,16 +81,24 @@ def protocol_graph():
  hydro=op('hydrolyze','KOHhydrolysis0.3M55C2h',S.CHEMICAL_CONVERSION,dna,'0.3MKOH,55C2h',end_state('DNA5-OH and blocked3-phosphate classes after hydrolysis',rna=True))
  current=clean('ethanol',hydro,'ethanol precipitation',state=end_state('hydrolyzed DNA target class; RNA-removal completeness unassigned'))
  current=op('heat1','Heat85C3min',S.THERMAL_TREATMENT,current,'85C3min',current.state)
+ ready_end = Scene()
+ ready_end.strand('dna',[role('DNA downstream of hydrolysis')],label='Phosphorylated DNA target class',
+                  mod5='5Phos',mod3='hydrolysis phosphate class')
+ ready_end.ligation_end('dna','DNA downstream of hydrolysis',kind='single-strand',
+                        polarity='5-prime',owner='substrate')
  current=op('phosphorylate','Phosphorylate the target 5′ hydroxyl while retaining the 3′ phosphate class',
             S.PHOSPHORYLATION,current,'10 U 3′-phosphatase-minus T4 PNK at 37 °C for 30 minutes',
-            end_state('DNA5-P; hydrolysis3-phosphate class preserved'),rk=K.CATALYST,rr=R.CATALYST)
+            ready_end,rk=K.CATALYST,rr=R.CATALYST)
  current=op('inactivate_pnk','Heat-inactivate T4 PNK before bead recovery',S.THERMAL_TREATMENT,
             current,'65 °C for 20 minutes',current.state)
  g.declare_reviewed_scope(('inactivate_pnk_reagent','inactivate_pnk'),
                           'Published HydEn-seq Methods, phosphorylation and bead purification')
  current=clean('pnk_cleanup',current,'HighPrepPCRbeads')
  current=op('heat2','Heat85C3min beforeRNA-ligase capture',S.THERMAL_TREATMENT,current,'85C3min',current.state)
- a=g.input('arc140','ARC1405-amine/C6 adapter',K.ADAPTER,state=Construct([Segment('ARC140',A)]),chemical_state={'5_prime':'amino group via C6 linker; source /5AmMC6/','3_prime':'source unmodified DNA3OH interpretation'})
+ donor_scene=Scene()
+ donor_scene.strand('arc140',[Segment('ARC140',A)],label='ARC140 adapter',mod5='AmMC6')
+ donor_scene.ligation_end('arc140','ARC140',kind='single-strand',polarity='3-prime',owner='adapter')
+ a=g.input('arc140','ARC1405-amine/C6 adapter',K.ADAPTER,state=donor_scene,chemical_state={'5_prime':'amino group via C6 linker; source /5AmMC6/','3_prime':'source unmodified DNA3OH interpretation'})
  ligase=g.input('rna_ligase','10 U T4 RNA ligase',K.CATALYST)
  ligation_conditions = g.input('rna_ligation_conditions',
                                '25% PEG 8000 and 1 mM cobalt hexammine, overnight at room temperature',
@@ -105,7 +113,8 @@ def protocol_graph():
  joined=g.product('joined','ARC140-ligated target DNA',K.MOLECULAR,state=joined_state)
  g.react('capture','Ligate ARC140 to the phosphorylated DNA end',
          S.LIGATION, ((current, R.TEMPLATE), (a, R.STRUCTURAL), (ligase, R.CATALYST),
-                      (ligation_conditions, R.CONDITION)), (joined,), geometry=geometry())
+                      (ligation_conditions, R.CONDITION)), (joined,), geometry=AdapterLigationGeometry.known(
+                          "single-strand",current.state,a.state,statement=geometry().statement))
  g.declare_reviewed_scope(('rna_ligation_conditions',),
                           'Published HydEn-seq Methods and Supplementary Table 1, ARC140')
  current=clean('ligation_cleanup',joined,'HighPrepPCRbeads')

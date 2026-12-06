@@ -49,7 +49,7 @@ DEFINITION = SimpleNamespace(
         caveat="INFERRED — exact Accel-NGS Methyl-Seq adapter and sequencing-primer assignments remain unresolved in this model; Swift guide v2.0 supplies the staged Accel workflow and the fixed Set A P5 arm. The study revision and occupied intermediate ends are unassigned. The supplement publishes four spike-in QC primers, shown below; these assay conversion controls and do not construct the library. The main Methods specify single-end NextSeq 500 using a 150-cycle kit; the actual acquisition mask is unassigned. Deamination leaves U at original C/5mC positions; T is the PCR readout.")
 
 SWIFT_MANUAL = (
-    "Swift Accel-NGS Methyl-Seq DNA Library Kit v2.0, pp. 2 and 18–20; "
+    "Swift Accel-NGS Methyl-Seq DNA Library Kit v2.0, pp. 2, 11–12 and 18–20; "
     "catalogues 30024 and 36024; study revision unassigned"
 )
 
@@ -145,6 +145,18 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 StepKind.EXTENSION,
                 ((adapted, InputRole.TEMPLATE), (extension_primer, InputRole.STRUCTURAL),
                  (extension_enzyme, InputRole.CATALYST)), (extended,), source=SWIFT_MANUAL)
+    extension_beads = graph.input('post_extension_beads', 'Swift post-extension bead recovery',
+                                  MaterialKind.SELECTION, source=SWIFT_MANUAL)
+    recovered_extension = graph.product('post_extension_eluate', 'Recovered post-extension DNA eluate',
+                                        MaterialKind.MOLECULAR, state=extended.state)
+    extension_reject = graph.product('post_extension_reject', 'Removed post-extension fractions',
+                                      MaterialKind.WASTE)
+    graph.react('recover_extension_eluate', 'Recover the guide-reference DNA eluate before ligation',
+                StepKind.CLEANUP,
+                ((extended, InputRole.TEMPLATE), (extension_beads, InputRole.SELECTION)),
+                (recovered_extension, extension_reject), changes_molecule=False, source=SWIFT_MANUAL)
+    graph.discard(extension_reject, 'Removed during bead recovery. Class-specific carryover is unassigned.')
+    graph.declare_reviewed_scope((extension_beads.id, 'recover_extension_eluate'), SWIFT_MANUAL)
     adapter_view = Scene()
     adapter_view.strand('adapter 2 stock', [role('truncated adapter 2; native ends unassigned')])
     adapter2 = graph.input('adapter2', 'Truncated adapter 2', MaterialKind.ADAPTER,
@@ -158,11 +170,11 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                             MaterialKind.MOLECULAR, state=precursor)
     graph.react('bottom_strand_ligation', 'Ligate truncated adapter 2 to the copied strand',
                 StepKind.LIGATION,
-                ((extended, InputRole.TEMPLATE), (adapter2, InputRole.STRUCTURAL),
+                ((recovered_extension, InputRole.TEMPLATE), (adapter2, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The Swift guide gives the strand and stage but does not establish a native '
-                    'ligating register for these study molecules.', extended.state, adapter2.state),
+                    'ligating register for these study molecules.', recovered_extension.state, adapter2.state),
                 source=SWIFT_MANUAL)
     ligation_beads = graph.input('post_ligation_beads', 'Swift post-ligation bead cleanup',
                                  MaterialKind.SELECTION, source=SWIFT_MANUAL)

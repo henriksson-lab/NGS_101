@@ -118,7 +118,9 @@
       "scope": "Bounded repair of visible tag extension and nick sealing.",
       "locations": "Defining Figure 1A, Methods, and Table S5; ONT NBE_9065_v109 rev AP and archived rev V.",
       "findings": "Shows the published TeloTag through reciprocal fill-in and sealed nick. The poly(A) pairing extent and variable individual telomere sequence remain representative.",
-      "deferred": ["Exact historical ONT kit revision, barcode assignment, and physical motor geometry."],
+      "deferred": [
+        "Exact historical ONT kit revision, barcode assignment, and physical motor geometry."
+      ],
       "verification": "Normal page build, all 101 local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -137,6 +139,18 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 101 checks pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/7 unresolved/0 contradictory with native_barcode MAGIC warning; source guard 5 exact checked (TeloTag mix 1–5), 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "7540",
+      "reviewer": "audit_7540_termini_and_stocks",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical ligation, donor stock and physical recovery",
+      "documents": 1,
+      "locations": "Published PMC8997346 Methods, untargeted native TeloTag sequencing library preparation",
+      "findings": "Confirmed the historic EXP-NBD104 and SQK-LSK109 kit identities at the independently recovered and pooled native stock boundaries. Existing graph keeps the unassigned donor termini separate. Exact historical native barcode and motor stock ends remain open. No Cas9 route included.",
+      "deferred": [
+        "Exact historical native barcode and motor stock ends remain open. No Cas9 route included."
+      ]
     }
   ]
 }

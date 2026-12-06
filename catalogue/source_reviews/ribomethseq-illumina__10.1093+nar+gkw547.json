@@ -126,6 +126,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7540",
+      "reviewer": "checkpoint_7540_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native Illumina library adapter applicability",
+      "locations": "Marchand et al. final PMC5027498 Library preparation lines 72–74 and context line 104",
+      "findings": "Verified paper names E7330S or an Illumina equivalent, so displayed next-step adapter chemistry is limited to the E7330S kit reference. No direct ligation from the ancestral alternative was applied.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact 2016 kit revision and per-sample library kit assignment remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5280",
       "reviewer": "central_curation",
       "date": "2026-12-06",

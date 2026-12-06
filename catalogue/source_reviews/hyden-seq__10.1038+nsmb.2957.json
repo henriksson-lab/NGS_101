@@ -70,6 +70,20 @@
   "conclusion": "Source-qualified public partial schematic ready after bounded source-provenance and presentation fixes; exact unknown components and version limits retained. No complete chemistry or source-absence claim.",
   "bounded_checks": [
     {
+      "round": "post-7540",
+      "reviewer": "checkpoint_7540_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast hydrolysis class with ARC140 joining end",
+      "locations": "Clausen et al. published PMC4351163 HydEn-Seq protocol line 134 and Supplementary Table 1 ARC140 entry",
+      "findings": "Carried the source-qualified DNA 5′ phosphate and 3′ phosphate class through cleanup and the next heat step. The ligation geometry now references the actual recovered DNA and ARC140 adapter states.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native captured DNA sequence, completeness of hydrolysis and absent sample-specific junction context remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-28-expansion-round04",
       "reviewer": "expansion_dna_round04",
       "date": "2026-10-28",

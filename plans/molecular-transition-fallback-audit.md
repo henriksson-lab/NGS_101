@@ -4382,3 +4382,11 @@ recoverable from the defining source or an applicable kit guide.
 Check donor and acceptor stocks independently. Show the supported end
 or contact at the reaction and retain uncertainty for the full stock
 and sealed product where the evidence leaves them open.
+
+### Checkpoint 7560 source priorities
+
+Follow reported end chemistry through the next transformation and
+physical recovery. Where the source fixes strand orientation, a
+phosphate, or an overhang, carry that feature into the actual
+ligation-ready state. Keep unknown insert bases symbolic and retain
+separate states for closed junctions and unreacted ends.

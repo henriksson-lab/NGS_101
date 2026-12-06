@@ -342,12 +342,24 @@ def protocol_graph() -> ProtocolGraph:
     g.annotate(DetailView("ligate_motor", "INFERRED — local sealed ONT junctions",
         "The reference shows both joined strands at the same dA/dT contact. "
         "The full motor-bearing oligos remain unresolved.", state=joined_ref))
+    elution_source = PUBLISHED + " Supplementary Methods p. 5, Nanopore library preparation."
+    eluent = g.input("library_eluent", "40 µL Tris-Cl elution buffer",
+                     MaterialKind.CONDITION, source=elution_source)
+    eluate = g.product("recovered_nanopore_library", "Recovered tagged nanopore library",
+                       MaterialKind.LIBRARY,state=library.state)
+    residual = g.product("library_elution_residual", "Residual material outside the recovered eluate",
+                         MaterialKind.MOLECULAR)
+    g.react("recover_nanopore_library", "Recover the adapter-ligated DNA in the final eluate",
+            StepKind.EXTRACTION,((library, InputRole.TEMPLATE),(eluent, InputRole.CONDITION)),
+            (eluate,residual),changes_molecule=False,source=elution_source)
+    g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                             "The source does not assign residual recovery or later use."))
     initial = g.product("initial_library_load", "First of three diluted library portions",
                         MaterialKind.MOLECULAR, state=library.state)
     remaining = g.product("remaining_library_loads", "Two further portions for reload after washing",
                           MaterialKind.MOLECULAR, state=library.state)
     g.react("allocate_loads", "Allocate the initial library load and the two reload portions",
-            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (initial, remaining),
+            StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (initial, remaining),
             changes_molecule=False, source=PUBLISHED)
     g.mark_terminal(Terminal(remaining.id, Disposition.STORED,
                              "Reserved for subsequent loads after the reported flow-cell washes."))

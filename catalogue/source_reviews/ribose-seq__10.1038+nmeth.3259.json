@@ -85,6 +85,20 @@
   "conclusion": "Eligible for source-qualified public preparation page; representation published_instance is scoped to the declared preparation and role-level classes. Whole-library architecture and the explicitly named source/model questions remain unresolved. No complete chemistry claim or accepted absence conclusion.",
   "bounded_checks": [
     {
+      "round": "post-7540",
+      "reviewer": "checkpoint_7540_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native yeast genomic A-tailed fragment and adapter interface",
+      "locations": "Koh et al. published PMC4686381 Library construction line 109 and corrected 2019 Addendum Supplementary Table 8 lines 1017–1032",
+      "findings": "Verified original source specifies purified A-tailed fragments and preannealed dT adapter ends, while the corrected table preserves the short adapter block. The full occupied adapter/insert geometry remains separate from the local contact.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact partner ends, occupancy and relative capture of off-products remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6800",
       "reviewer": "checkpoint_6800_source_reader",
       "date": "2026-12-06",

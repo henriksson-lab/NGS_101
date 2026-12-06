@@ -505,6 +505,20 @@
         "Both original methods supplements remain unread after current exact link checks. Exact original study kit revision and acquired cycle counts remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7520",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Original study sample GSM463301 extraction protocol line 21, ordered 3′- and 5′-linker preparation.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Retain the reported 3′ junction through TAP and carry the same RNA and linker into the two-linker product. Mark the 5′ junction without guessing the custom linker order.",
+      "deferred": [
+        "The custom linker stock, exact end chemistry and occupied RT/PCR contacts remain open."
+      ],
+      "scope": "Bounded native analytical route and ligation stock review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

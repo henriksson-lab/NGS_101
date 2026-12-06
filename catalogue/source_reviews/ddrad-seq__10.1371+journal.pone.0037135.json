@@ -130,6 +130,20 @@
   "conclusion": "Defining article, all three publisher supplements, and the author-maintained detailed protocol have two located independent source checks. All generic adapter/barcode/index alternatives required for the modeled EcoRI/MspI method are published; GCATG and ATCACG are explicitly representative choices. No missing protocol-level chemistry is asserted.",
   "bounded_checks": [
     {
+      "round": "post-7540",
+      "reviewer": "checkpoint_7540_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native individual end-selective ligates supply the pooled stock",
+      "locations": "Peterson et al. published Supporting Protocol S1 Adapter Ligation and Pooling lines 71–84",
+      "findings": "Added the explicit pooling condition from the pre-ligation DNA standardization. The pooled material continues from individually barcoded and heat-stopped ligation contributions.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact selected volumes and number of contributions remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-05",
       "reviewer": "root",
       "date": "2026-10-17",

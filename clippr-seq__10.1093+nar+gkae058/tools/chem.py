@@ -51,7 +51,10 @@ def _finish(g,x,prefix,ng):
                      K.ADAPTER, state=unresolved_strand("Helper-adapter component; ends unassigned"), inferred=True)
  ligase = g.product(prefix + '_kit_ligase', 'Reference ligation enzyme mix', K.CATALYST, inferred=True)
  rt = g.product(prefix + '_kit_rt', 'Reference SuperScript IV RT mix', K.CATALYST, inferred=True)
- rt_primer = g.product(prefix + '_kit_rt_primer', 'RT primer shown in the reference schematic; stock unassigned', K.OLIGO, inferred=True)
+ ligation_buffer = g.product(prefix + '_kit_ligation_buffer', 'Reference ligation buffer',
+                             K.CONDITION, inferred=True)
+ rt_buffer = g.product(prefix + '_kit_rt_buffer', 'Reference RT buffer',
+                       K.CONDITION, inferred=True)
  index_mix = g.product(prefix + '_kit_index_mix', 'Reference Index Primer Mix', K.MOLECULAR, inferred=True)
  pcr_f = g.product(prefix + '_kit_pcr_f', 'Reference forward indexing primer', K.OLIGO, inferred=True)
  pcr_r = g.product(prefix + '_kit_pcr_r', 'Reference reverse indexing primer', K.OLIGO, inferred=True)
@@ -61,7 +64,7 @@ def _finish(g,x,prefix,ng):
  beads = [g.product(prefix + '_kit_' + fraction + '_beads', 'Reference cleanup bead allocation for ' + fraction,
                     K.SELECTION, inferred=True) for fraction in ('rna', 'cdna', 'pcr')]
  g.react(prefix+'_kit_components','Reference functional components of the named kit; actual formulations unassigned',
-         S.GENERIC,((stock,R.TEMPLATE),),(adapter, ligase, rt, rt_primer, index_mix, polymerase, rnase, *beads),
+         S.GENERIC,((stock,R.TEMPLATE),),(adapter, ligase, ligation_buffer, rt, rt_buffer, index_mix, polymerase, rnase, *beads),
          changes_molecule=False)
  g.react(prefix + '_index_primer_components', 'Reference forward and reverse roles of the same Index Primer Mix',
          S.GENERIC, ((index_mix, R.TEMPLATE),), (pcr_f, pcr_r), changes_molecule=False, source=vendor)
@@ -83,20 +86,30 @@ def _finish(g,x,prefix,ng):
      role('Helper-adaptor contribution; order open', inferred=True),
      role('Fragmented native RNA', inferred=True),
  ], label='INFERRED guide reference: ligated RNA before first-strand copying')
- b.op(prefix + '_helper_ligation', 'INFERRED — ligate helper adapters to the RNA ends',
-      ((carried_adapters, R.STRUCTURAL), (ligase, R.CATALYST)), kind=S.LIGATION,
-      source=vendor, state=ligated_rna,
-      geometry=AdapterLigationGeometry.unavailable(
-          'Guide shows directional end attachment. The kit inventory supplies reagents, '
-          'while the locally fragmented RNA is the substrate. Occupied junctions remain open.',
-          b.x.state, carried_adapters.state))
+ ligated = g.product(prefix + '_helper_ligation_product', 'Reference adapter-ligated RNA mixture',
+                     K.MOLECULAR, state=ligated_rna, inferred=True)
+ carried_primer = g.product(prefix + '_rt_priming_component',
+                            'RT priming component present in the retained mixture; identity unassigned',
+                            K.OLIGO, inferred=True)
+ g.react(prefix + '_helper_ligation', 'INFERRED — ligate helper adapters to the RNA ends',
+         S.LIGATION, ((b.x, R.TEMPLATE), (carried_adapters, R.STRUCTURAL),
+                      (ligation_buffer, R.CONDITION), (ligase, R.CATALYST)),
+         (ligated, carried_primer), source=vendor,
+         geometry=AdapterLigationGeometry.unavailable(
+             'Guide shows directional end attachment. The kit inventory supplies reagents, '
+             'while the locally fragmented RNA is the substrate. Occupied junctions remain open.',
+             b.x.state, carried_adapters.state))
+ b.x = ligated
  cdna = Scene()
  cdna.strand('cDNA', [
      role('helper-adapter-derived sequence, unassigned', inferred=True),
      role('cDNA copy of a selected RNA interval', inferred=True),
  ], label='INFERRED first-strand cDNA class')
- b.op(prefix + '_rt', 'INFERRED — reverse transcribe adapter-ligated RNA',
-      ((rt, R.CATALYST), (rt_primer, R.STRUCTURAL)), kind=S.REVERSE_TRANSCRIPTION,
+ b.op(prefix + '_rt', 'INFERRED — add RT mix to the retained adapter-ligated RNA mixture',
+      ((carried_primer, R.STRUCTURAL), (rt, R.CATALYST), (rt_buffer, R.CONDITION)),
+      kind=S.REVERSE_TRANSCRIPTION,
+      reason='The guide adds the RT enzyme and buffer to the existing ligation mixture. '
+             'The physically occupied priming oligo and register remain unresolved.',
       state=cdna, source=vendor)
  b.clean(prefix + '_cdna_cleanup', 'INFERRED — recover the first-strand preparation using beads',
          ports=((beads[1], R.SELECTION),))

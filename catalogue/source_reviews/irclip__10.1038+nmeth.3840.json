@@ -75,6 +75,20 @@
   "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",
   "bounded_checks": [
     {
+      "round": "post-7540",
+      "reviewer": "checkpoint_7540_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA adapter product retained on beads before gel workup",
+      "locations": "Zarnegar et al. final PMC5477425 Online Methods lines 61–67",
+      "findings": "Separated the soluble ligation reaction removed at the magnet from the bead-retained RNA–adapter complexes that enter gel workup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Composition of excluded ligation solution and recovery efficiency remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7240",
       "reviewer": "checkpoint_7240_source_reader",
       "date": "2026-12-06",

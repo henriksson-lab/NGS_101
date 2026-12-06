@@ -99,7 +99,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tt-seq__10.1126+science.aad9841/aad9841-Schwalb-SM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Supplementary Methods pp. 2\u20133, text lines 29\u201349, RNA-seq, spike-in preparation and sequencing data processing."
+      "inspection_scope": "Supplementary Methods pp. 2–3, text lines 29–49, RNA-seq, spike-in preparation and sequencing data processing."
     },
     {
       "id": "gse75792_runinfo_checkpoint3920",
@@ -111,7 +111,7 @@
         "reviewer": "checkpoint_3920_source_reader",
         "date": "2026-12-06",
         "locations": "GEO names these samples TT-seq replicates and RunInfo gives their six paired HiSeq 1500 records",
-        "finding": "The two selected K562 TT-seq replicates, GSM1967863 and GSM1967864, each have three paired HiSeq 1500 runs. SRR2981115\u2013SRR2981118 average 50 deposited bases per spot and SRR5243202\u2013SRR5243203 average 100. The nominal 50/6/50 run mask follows the published supplement. The archive fields leave the exact per-arm lengths and any processing difference open."
+        "finding": "The two selected K562 TT-seq replicates, GSM1967863 and GSM1967864, each have three paired HiSeq 1500 runs. SRR2981115–SRR2981118 average 50 deposited bases per spot and SRR5243202–SRR5243203 average 100. The nominal 50/6/50 run mask follows the published supplement. The archive fields leave the exact per-arm lengths and any processing difference open."
       },
       "pass_2": null
     },
@@ -320,6 +320,18 @@
         "Exact historical NuGEN instruction manual, study-selected SKU and adapter/index assignments."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7540",
+      "reviewer": "audit_7540_termini_and_stocks",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical ligation, donor stock and physical recovery",
+      "documents": 2,
+      "locations": "Published aad9841 Supplementary Methods, library preparation; cited NuGEN patent US20150299767A1, adaptor class descriptions",
+      "findings": "Added an independent kit-family donor stock view to the ligation. It shows the two inferred strand classes while the actual ligating ends and native junction remain unassigned. The broad patent scope cannot select the physical donor or reactive termini for the study-era kit.",
+      "deferred": [
+        "The broad patent scope cannot select the physical donor or reactive termini for the study-era kit."
+      ]
     }
   ],
   "pending_sources": [],

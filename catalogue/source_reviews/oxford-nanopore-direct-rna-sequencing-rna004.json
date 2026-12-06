@@ -146,6 +146,20 @@
       ],
       "scope": "Official RNA004 reagent evidence for standard kit library preparation. No source-absence finding or public-read analysis.",
       "verification": "The standard build, common suite (98 checks), direct visible-sequence gate, pairing lint and source-review schema passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7520",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "ONT SQK-RNA004 original web guide, Library preparation RTA and RLA reagent tables; cached extraction lines 636–665 and 809–845.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Identify ligase, buffer and inhibitor contributions in the RTA reaction and separate fresh ligase and buffer stocks in the RLA reaction on the recovered hybrid.",
+      "deferred": [
+        "The source establishes the native RNA end targeted by RTA. Exact stock strands and sealed RTA/RLA junctions remain open."
+      ],
+      "scope": "Bounded native analytical route and ligation stock review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_5340_scope": "Separate the analytical aliquot and remaining immediate-load library in the selected native standard method. No custom target shape used."

@@ -124,6 +124,20 @@
   "conclusion": "First pass located paper and current vendor sequences. Further supplement inspection and independent reader required; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-7540",
+      "reviewer": "checkpoint_7540_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native small-RNA library RT primer custody across ligations",
+      "locations": "Shi et al. final Small RNA library construction and deep sequencing line 331",
+      "findings": "Carries the primer added after 3′ ligation into 5′ ligation and reverse transcription without assigning another dose. The exact historical 3′ primer contact remains open.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact ordered historical 2021 adapter lot and RTP geometry remain unassigned; no treatment or perturbation branch was changed."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6880",
       "reviewer": "checkpoint_6880_source_reader",
       "date": "2026-12-06",
