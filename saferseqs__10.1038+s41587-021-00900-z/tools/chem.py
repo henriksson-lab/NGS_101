@@ -190,12 +190,15 @@ def _state(name: str, scene: Scene) -> MolecularState:
     return MolecularState(name, tuple(scene.rows()))
 
 
+LIBRARY_PRIMER_2 = "GACTGGAGTTCAGACGTGTGCTCTTCCGATCT"  # Supplementary Table 7
+
+
 def oligos():
     return (
         "3′ N14 Adapter Oligo #1: 5′-/5Phos/ATAAAACGACGGCNNNNNNNNNNNNNNAGATCGGAAGAGCACACGTCTGAACTCCAG*T*C/3SpC3/-3′",
         "3′ Adapter Oligo #2: 5′-GCCGUCGUUUUA/33dT/-3′",
         f"5′ Adapter / library amplification primer #1: 5′-{il.TRUSEQ_READ1}-3′",
-        "Library amplification primer #2: 5′-GACTGGAGTTCAGACGTGTGCTCTTCCGATCT-3′",
+        f"Library amplification primer #2: 5′-{LIBRARY_PRIMER_2}-3′",
         "Watson GSP1 anchor primer: 5′-GACTGGAGTTCAGACGT*G*T-3′",
         "Crick GSP1 anchor primer: 5′-ACACTCTTTCCCTACACG*A*C-3′",
         "Watson GSP2 primer shell: 5′-AATGATACGGCGACCACCGAGATCTACACXXXXXXXXCGACGTAAAACGACGGCCAGT[GSP2]-3′",
@@ -291,10 +294,13 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                 "end remains unresolved in this model.",
                 StepKind.NICK_SEALING,
                 ((copied, InputRole.TEMPLATE), (ligase5, InputRole.CATALYST)), (sealed,))
+    primer_source = authority + " Supplementary Table 7"
     lib_primer1 = graph.input("library_primer_1", "Library amplification primer #1 (2 µM)",
-                              MaterialKind.OLIGO, source=authority + " Supplementary Table 7")
+                              MaterialKind.OLIGO, source=primer_source,
+                              state=Construct([Segment("Library primer #1", il.TRUSEQ_READ1)]))
     lib_primer2 = graph.input("library_primer_2", "Library amplification primer #2 (2 µM)",
-                              MaterialKind.OLIGO, source=authority + " Supplementary Table 7")
+                              MaterialKind.OLIGO, source=primer_source,
+                              state=Construct([Segment("Library primer #2", LIBRARY_PRIMER_2)]))
     polymerase = graph.input("nested_polymerase", "NEBNext Ultra II Q5 Master Mix",
                              MaterialKind.CATALYST)
     amplified = graph.product("amplified_library", "redundant copies of both original strands",

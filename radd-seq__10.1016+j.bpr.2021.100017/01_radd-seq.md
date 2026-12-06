@@ -69,3 +69,10 @@ The named TruSeq Nano Rev. D guide distinguishes qualitative library sizing from
 ### Recovery of precleared DNA from tube 2
 
 Published Immunoprecipitation Methods distinguish incubation with Protein G in tube 2, magnetic separation, and physical transfer of the tube 2 supernatant onto the antibody-loaded beads in tube 1. The bead-associated and soluble fractions now separate at the magnetic step. The 500 µL input preparation still has an unresolved volume bridge from the preceding column. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8651515/)
+
+## Product of the LT adapter reference extensions
+
+The conditional TruSeq Nano LT adapter 1 view now shows the resulting
+daughter duplex after both reference extensions. It carries the example
+index and genomic interval into the product. The exact study adapter
+and occupied primer orders remain open.

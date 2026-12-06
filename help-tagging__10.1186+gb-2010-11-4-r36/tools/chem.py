@@ -7,7 +7,7 @@ from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_pane
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -214,7 +214,24 @@ def graph_for_channel(channel='hpaii'):
     x = transcribed
     x=cleanup(g,'rneasy',x,'SourceRNeasyRNAcleanup;exactDNA/RNA/remnantpartitionunassembled')
     primer=g.input('rt_primer','SourceSuperScriptIIIRTprimer;exactassignmentunreviewed,TableS9doesnotbyitselfestablishlanding',K.OLIGO);cat=g.input('ssiii','SourceSuperScriptIIIkit',K.CATALYST);y=g.product('cdna','First-strand cDNA plus original IVT RNA and reaction companions',K.MOLECULAR,state=first_cdna_reference());g.react('rt','SourceSuperScriptIIIfirststrandRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST)),(y,))
-    ps=g.input('primer_ps','SourceTableS9PSPCRprimer',K.OLIGO,state=source_oligo('ps').scene('ps'));pe=g.input('primer_pe','SourceTableS9PEPCRprimer',K.OLIGO,state=source_oligo('pe').scene('pe'));cat=g.input('pcr_enzyme','SourcePCRcatalyticcomponentidentityunreviewed',K.CATALYST);z=g.product('pcr_product','NewDNAcopiesplusoriginalcDNA/RNA/DNAcarryover/freeprimers and reactionremnants',K.MOLECULAR);g.react('pcr','Source96C2min,18cycles96C15s/72C15s,72C5min',S.PCR,((y,R.TEMPLATE),(ps,R.STRUCTURAL),(pe,R.STRUCTURAL),(cat,R.CATALYST)),(z,),geometry=PCRGeometry.unavailable(first_cdna_reference(show_pe=True), reason='The printed PE primer matches the copied AE interval of the representative cDNA. AS-side RT initiation, the opposite PCR contact, and complete amplicon remain open.'))
+    pcr_source = 'Published HELP-tagging Illumina library preparation and supplementary Table S9'
+    ps = g.input('primer_ps', 'Table S9 PS library PCR primer', K.OLIGO,
+                 state=Construct([Segment('PS primer', PS)], name='Table S9 PS'),
+                 source=pcr_source)
+    pe = g.input('primer_pe', 'Table S9 PE library PCR primer', K.OLIGO,
+                 state=Construct([Segment('PE primer', PE)], name='Table S9 PE'),
+                 source=pcr_source)
+    cat = g.input('pcr_enzyme', 'PCR catalyst identity unassigned', K.CATALYST)
+    z = g.product('pcr_product', 'New DNA copies and unresolved reaction companions',
+                  K.MOLECULAR)
+    g.react('pcr', 'Amplify the first-strand cDNA with the Table S9 primers', S.PCR,
+            ((y, R.TEMPLATE), (ps, R.STRUCTURAL), (pe, R.STRUCTURAL), (cat, R.CATALYST)),
+            (z,), geometry=StrandPCRGeometry(
+                y.state, (PCRStrandContact('cDNA', pe.id, pe.state, len(PE)),),
+                'On the selected first-strand cDNA class, PE matches the copied AE interval. '
+                'AS-side RT initiation, the opposite PCR contact and the full amplicon remain open.'),
+            source=pcr_source)
+    g.declare_reviewed_scope((ps.id, pe.id, 'pcr'), pcr_source)
     x=cleanup(g,'qiaquick',z,'SourceQIAquickPCRcleanup')
     run_source = 'Published HELP-tagging Bioinformatic analysis, PMC2884539 line 119'
     ga2x = g.input('ga2x', 'Illumina Genome Analyzer IIx', K.CONDITION, source=run_source)
@@ -225,9 +242,9 @@ def graph_for_channel(channel='hpaii'):
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((ga2x.id, 'identity', lib.id), run_source)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Reprocess the genomic tag interval after masking the reported adapter region'},
+        read_uses={'Read 1': 'include'},
         limitation='The published analysis initially uses 36-base single-end reads and realigns a '
-                   '27-base subsequence. The Methods identify four GA IIx lanes. '
+                   '27-base subsequence after masking adapter bases. The Methods identify four GA IIx lanes. '
                    'Exact instrument cycles, primer contacts and index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Historicalkit/end-repair/T7start/RT/fullPCR/readgeometry andotherSIsections','Definingpublishedmain+SIoligotable read;massivetabledata/otherprimer-validationinventoriesnotcompleteabsenceaudit. NoMSCCrecipeimport/default.'))
     return g

@@ -81,6 +81,19 @@
         "Upstream QIAquick and GenElute original review remains outside the local handoff scope"
       ],
       "verification": "17 local tests; direct handoff topology/state, chemistry, source guard, notes, schema, diff."
+    },
+    {
+      "round": "8860",
+      "reviewer": "bounded-source-review-8860",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native analytical library PCR local contact and conditional product.",
+      "locations": "Published RADD-seq library preparation Methods; Illumina TruSeq Nano DNA guide Rev. D and Illumina Adapter Sequences v22 p. 80 comparison.",
+      "findings": "Display the paired daughter derived from the two conditional canonical extensions on the vendor LT adapter 1 example.",
+      "deferred": [
+        "Exact RADD kit format and adapter member, primer cocktail orders and actual occupied study contacts."
+      ],
+      "verification": "Scoped self-test, preview and pairing."
     }
   ],
   "independent_implementation_recheck": {

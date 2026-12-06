@@ -12,13 +12,13 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 def scene(label):
  s=Scene();s.strand('material',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def indexed_fragment(label):
+def indexed_fragment(label, *, insert):
     """Regional library view with the fragment flanked by indexed adapter stock."""
     state = Scene()
     state.strand(
         "representative library", [
             Segment("left adapter region", "[TruSeq adapter arm]", placeholder=True),
-            Segment("plasma DNA fragment", "[plasma DNA]", placeholder=True),
+            insert,
             Segment("right adapter region", "[TruSeq adapter arm]", placeholder=True),
         ],
         label=label,
@@ -105,19 +105,20 @@ def graph_for_replicates(replicates):
               K.ADAPTER, state=geometry.scenes[0])
  ligase = g.input("ligase", "Source ligase reaction formulation unreviewed", K.CATALYST)
  y = g.product("ligated", "Ligated DNA, unligated DNA and reaction companions",
-               K.MOLECULAR, state=indexed_fragment("Representative adapter-flanked DNA"))
+               K.MOLECULAR, state=indexed_fragment("Representative adapter-flanked DNA",
+                                      insert=x.state.strands['top'].segs[0]))
  g.react("ligation", "INFERRED — complementary ends for the reported TruSeq ligation (16 h at 16 °C)",
          S.LIGATION, ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligase, R.CATALYST)),
          (y,), geometry=geometry, source=source)
  x=cleanup(g,'peg_selection',y,'Source single-step40ulPEGbuffer0.8Xsize selection')
  x=pcr(g,'pre_capture_pcr',x,'Source4–9cycles dependent on inputDNA,500nMbackboneprimers; exact choice unassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'))
  x=qc(g,'library_qc',x,'Separate sourceNanoDrop purity,KAPAqPCR concentration andBioanalyzerDNA1000 length assays; fractions unassigned')
- others=g.input('other_indexed','Independent source indexedlibraries; selectedpooltotal9–12unassigned',K.LIBRARY,primary=True);pool=g.product('capture_pool','Source9–12indexedlibrarypool; exactmembers/amountsunassigned',K.MOLECULAR,state=indexed_fragment('Representative indexed fragment in the multiplex capture pool'));g.react('pool_capture','Source9–12indexedlibraries co-captured',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
+ others=g.input('other_indexed','Independent source indexedlibraries; selectedpooltotal9–12unassigned',K.LIBRARY,primary=True);pool=g.product('capture_pool','Source9–12indexedlibrarypool; exactmembers/amountsunassigned',K.MOLECULAR,state=x.state);g.react('pool_capture','Source9–12indexedlibraries co-captured',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
  x=op(g,'hybrid_selection',pool,'Source custom biotinylatedDNASeqCapEZChoice selector hybridselection; historical kit protocol unreviewed',S.HYBRIDIZATION,'SourceRocheNimbleGenSeqCapEZChoice,hg19panel; exact probe/end/capturegeometryunassembled')
  x=cleanup(g,'capture_recovery',x,'Source hybrid-selection physical retained/unbound separation; exactworkupunassembled')
  branches=split(g,'post_capture_split',x,tuple('Source parallel50ulPCR'+str(i+1)+' input; exactfractionunassigned' for i in range(replicates)))
  ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'),postcapture=True) for i,t in enumerate(branches)]
- pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=x.state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)
+ pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=ys[0].state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)
  g.sequence(library, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
      limitation='Original CAPP-seq paired-end HiSeq 2000 acquisition. '

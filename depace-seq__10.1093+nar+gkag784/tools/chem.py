@@ -175,10 +175,11 @@ def downstream_state(label):
 def source_ligation(g,ident,label,template,adapter):
     donor=g.input(ident+'_adapter','Source adapter strands, fullassemblyunreviewed',K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if ident.endswith('p7') else {'scope':'SourceP5 modifiedstrandinventory; wholejunctionunassembled'})
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
+    g.declare_reviewed_scope((donor.id,), SOURCE + " Supplementary Information, adapter preparation and Table S1")
     if ident == "p5":
         state = p5_joined_view(template.state, donor.state)
         geometry = AdapterLigationGeometry.known(
-            "cohesive", template.state, adapter,
+            "cohesive", template.state, donor.state,
             statement="The prepared DNA has 5′ phosphates and 3′ dA overhangs. The printed "
                       "P5 duplex exposes a complementary dT and has a 5′-phosphorylated partner. "
                       "The diagram shows one compatible junction.")
@@ -188,7 +189,7 @@ def source_ligation(g,ident,label,template,adapter):
             'The released single-stranded DNA and the separately prepared P7 adapter enter this reaction. '
             'The fixed P7 interval pairs in the supplied adapter. Its occupied degenerate '
             'register, the substrate end and the sealed junction remain unresolved.',
-            template.state, adapter)
+            template.state, donor.state)
     out = g.product(ident + '_product', label, K.MOLECULAR, state=state,
                     inferred=ident == "p5")
     g.react(ident, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),

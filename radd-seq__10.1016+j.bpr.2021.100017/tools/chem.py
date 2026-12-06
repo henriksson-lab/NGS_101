@@ -284,6 +284,13 @@ def protocol_graph():
         "The kit's PCR Primer Cocktail compositions and study contacts remain open.",
         state=second_reference,
     ))
+    candidate = second_reference.product("Two-ended LT adapter 1 reference copy")
+    g.annotate(DetailView(
+        "nano_amplify", "INFERRED — duplex after both reference extensions",
+        "The selected DNA interval and example LT index are retained in this daughter duplex. "
+        "The study’s primer cocktail and adapter identity remain open.",
+        state=Scene.duplex(candidate.segments, label="INFERRED LT adapter 1 reference daughter"),
+    ))
     post_pcr_beads=g.input('nano_amplified_cleanup_beads','TruSeq Nano post-PCR purification beads',
                           K.SELECTION,source=KIT_GUIDE)
     library=g.product('library','Recovered sequencing library',K.LIBRARY,state=amplified.state,

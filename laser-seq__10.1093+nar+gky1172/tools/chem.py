@@ -286,8 +286,8 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     r=g.input('pcr_r','Source barcoded reverse-primer family Table S1; member unassigned',K.OLIGO,
               state=reverse_primer_family())
     supplies=g.input('pcr_supplies','ActualsourcePCRpreparation supplies; dose/stockcount/freshversusretainedcatalyst provenance unassembled, no borrowedpolymeraseidentity',K.MOLECULAR)
-    target=g.product('pcr_template','Same source circularcDNA/primer/reagentcontext; copresentfunctionsrepresentedseparately, notphysicalfractionation',K.MOLECULAR,state=out.state,chemical_state=circle)
-    f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=oligo_scene('forward',P5));r_retained=g.product('pcr_reverse','Same source reverse-primer family contribution',K.OLIGO,state=r.state)
+    target=g.product('pcr_template','Same source circularcDNA/primer/reagentcontext; copresentfunctionsrepresentedseparately, notphysicalfractionation',K.MOLECULAR,state=stopped.state,chemical_state=stopped.chemical_state)
+    f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=f.state);r_retained=g.product('pcr_reverse','Same source reverse-primer family contribution',K.OLIGO,state=r.state)
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((stopped,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
     amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.LIBRARY)
@@ -297,7 +297,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     g.annotate(DetailView(
         'pcr', 'INFERRED — oBZ287 contact on the circular template',
         'The Table S1 forward primer pairs locally on the original circle. The separate reverse view is conditional on copying across the ligation junction.',
-        state=circle.scene(forward_pcr=True)))
+        state=target.chemical_state.scene(forward_pcr=True)))
     reverse_contact = reverse_contact_on_copy(circle)
     g.annotate(DetailView(
         'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',

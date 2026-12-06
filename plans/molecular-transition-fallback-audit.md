@@ -5083,3 +5083,12 @@ the retained production strand and reagents separately. Add only the
 analytical operations established by that source, keeping unresolved
 analytical primer contacts and products explicit. Check that the ordinary
 production preview still tracks the selected molecule.
+
+### Checkpoint 8860 put verified oligos on the reactions that use them
+
+Review visible-sequence failures and unresolved ligation and PCR cases
+where the defining table or an applicable vendor original gives an
+ordered strand. Trace that order to a physical reaction input and any
+verified local contact. Keep component inventories, conditional views
+and production states faithful to their source scope. Recheck both
+publication gates before changing status.

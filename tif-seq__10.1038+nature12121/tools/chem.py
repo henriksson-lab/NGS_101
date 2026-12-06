@@ -244,12 +244,12 @@ def branch(g, key, x):
         first.product('Representative 5BioNotI extension'),
         Construct(list(amp.state.strands[amp.id].segs)), 18,
         'The 3′ end of 3AmpNotI pairs to the copied fixed portion of the matching RT primer.')
+    x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents',state=matched_amplicon(key))
     for label, extension in (('5BioNotI on capping-oligo copy', first),
                              ('3AmpNotI on subsequent copy', second)):
-        g.annotate(DetailView(x.id, f'INFERRED — Tube {key.upper()} {label}',
+        g.annotate(DetailView('pcr_' + key, f'INFERRED — Tube {key.upper()} {label}',
                               extension.statement + ' Occupancy in the actual pool remains unresolved.',
                               state=extension.rows()))
-    x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents',state=matched_amplicon(key))
     return clean(g, 'pcr_clean_' + key, x, 'Source AMPure XP recovery before aliquot pooling')
 
 def protocol_graph():

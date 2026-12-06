@@ -77,12 +77,13 @@ def rt_primer_state():
     return sc
 
 
-def rt_priming_scene():
+def rt_priming_scene(template, primer):
+    insert, adapter, block = template.strands["molecule"].segs
     sc = Scene()
-    sc.strand("RNA", [role("CMC-treated RNA fragment"),
-              Segment("full printed adapter including ddC base", PSEUDO_ADAPTER.top + PSEUDO_BLOCK.top)],
+    sc.strand("RNA", [insert, Segment("full printed adapter including ddC base",
+                                       adapter.top + block.top)],
               label="reported ligated RNA", mod3="ddC (blocked)")
-    sc.anneal("primer", rt_primer_parts(), to="RNA",
+    sc.anneal("primer", primer.strands["primer"].segs, to="RNA",
               pair=("RT 3′ DNA binding component", "full printed adapter including ddC base"),
               label="spacer-containing RT primer", mod5="phosphate")
     sc.arrow("primer", "AMV-RT extends toward the RNA stop")
@@ -237,5 +238,5 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView("rt", "Printed RT-primer landing",
         "Computed pairing includes the adapter's terminal ddC nucleotide. The two /iSp18/ "
         "regions are non-nucleotide spacers; the donor activation discrepancy remains unresolved.",
-        state=rt_priming_scene()))
+        state=rt_priming_scene(tagged.state, primer.state)))
     return graph.require_publishable()

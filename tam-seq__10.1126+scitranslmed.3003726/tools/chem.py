@@ -18,7 +18,7 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; exact chemical inven
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -137,7 +137,14 @@ def protocol_graph():
                 tuple('Source Table S2 '+primer.name for primer in primers),
                 state=indexed_reference(name), primers=primers, primer_states=primer_states))
   ys[-1]=qc(g,'bioanalyzer_'+name,ys[-1],'Source prepool Agilent2100 Bioanalyzer assay aliquot; expectedinsert~180bp')
- pooled=g.product('orientation_pool','Both source read orientations physically pooled',K.MOLECULAR);g.react('pool_orientations','Source all barcoded products pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,))
+ orientation_states = Scene()
+ for orientation, product in zip(('forward', 'reverse'), ys):
+  orientation_states.strand(orientation, product.state.segments,
+                            label=f'Independent {orientation} barcode-PCR product')
+ pooled=g.product('orientation_pool','Both source read orientations physically pooled',
+                  K.MOLECULAR,state=orientation_states)
+ g.react('pool_orientations','Pool both independently barcoded products',S.POOL,
+         tuple((y,R.TEMPLATE) for y in ys),(pooled,),changes_molecule=False)
  x=cleanup(g,'ampure',pooled,'SourceAMPureXP bead:amplicon1.8:1cleanup');x=qc(g,'pool_quantification',x,'Source pooled library Bioanalyzer quantification assay')
  return library(g,x,'Source two-orientation sample-indexed library pool; whole target-specific geometry unassembled','GAIIx SE100plus10base index read,customCS1/CS2 readprimers and reversecomplements forindex. Fixed sampleindex introduced aftertargetPCR,not moleculeUMI. Main10vsSI15barcodecycles andSIp3PE1vsTableS2/FigS1PE2placement unresolved;selectedSI15/TableS2 topology.')
 

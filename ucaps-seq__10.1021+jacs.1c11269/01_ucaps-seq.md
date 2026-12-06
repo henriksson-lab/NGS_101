@@ -57,3 +57,11 @@ Published Supporting Information p. 11 specifies the Qubit dsDNA HS kit for meas
 ### The paired alignment and the single-mate dU call
 
 Supporting Information, Data analysis, Ucaps-seq pre-analysis, aligns both reads to the human reference, requires proper unique pairs, and uses the Read 1 genomic boundary to place the dU call. The position is one nucleotide upstream of the alignment start on the positive strand or downstream of the alignment end on the negative strand. PRJNA728500 is the study deposit. The metadata endpoints did not establish the exact modeled run or its index cycles in this pass. [Published Supporting Information](https://pubs.acs.org/doi/suppl/10.1021/jacs.1c11269/suppl_file/ja1c11269_si_001.pdf)
+
+## Conditional universal PCR primer contact
+
+Table S1 gives the order of Ad2-F. The NEB single-index oligo manual,
+p. 5, gives the universal primer order and marks the terminal
+phosphorothioate bond. The reference shows this primer pairing to
+Ad2-F on the retained production strand. The study stock and the
+opposite contact remain unassigned.

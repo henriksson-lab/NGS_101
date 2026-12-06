@@ -180,9 +180,15 @@ def protocol_graph():
     first_product = graph.product('first_circle_copy', 'INFERRED — first PCR copy from the circle',
                                   MaterialKind.MOLECULAR, state=first_copy_scene,
                                   chemical_state=copy_reference, inferred=True)
+    pcr_reagents = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                    (polymerase, InputRole.CATALYST))
+    carried = tuple(
+        (graph.product(reagent.id + '_after_first_copy', reagent.label + ' retained in the PCR',
+                       reagent.kind, state=reagent.state), role)
+        for reagent, role in pcr_reagents)
     graph.react('first_copy', 'INFERRED — Copy across the circular junction within the source PCR',
-                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (first_product,), geometry=first_copy)
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pcr_reagents),
+                (first_product, *(reagent for reagent, _ in carried)), geometry=first_copy)
     reverse_copy = PrimerExtension(
         first_product.chemical_state, reverse.state, len(REVERSE_ANNEAL),
         'The published indexed reverse primer pairs locally to the opposite site created '
@@ -200,21 +206,25 @@ def protocol_graph():
     indexed = graph.product('first_index_copy', 'INFERRED — first copy carrying the sample index',
                             MaterialKind.MOLECULAR, state=paired,
                             chemical_state=indexed_strand, inferred=True)
+    continued = tuple(
+        (graph.product(reagent.id + '_after_index_copy', reagent.label,
+                       reagent.kind, state=reagent.state), role)
+        for reagent, role in carried)
     graph.react('first_index_extension', 'INFERRED — copy from the indexed primer in the same PCR',
-                StepKind.EXTENSION, ((first_product, InputRole.TEMPLATE),
-                (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (indexed,), geometry=reverse_copy)
+                StepKind.EXTENSION, ((first_product, InputRole.TEMPLATE), *carried),
+                (indexed, *(reagent for reagent, _ in continued)), geometry=reverse_copy)
+    retained_forward = continued[0][0]
+    retained_reverse = continued[1][0]
     library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react('pcr', 'Complete amplification within the source 12-cycle Phusion HF program',
                 StepKind.PCR,
                 ((indexed, InputRole.TEMPLATE), (recovered, InputRole.TEMPLATE),
-                 (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
+                 *continued), (library,),
                 geometry=StrandPCRGeometry(
                     indexed.state,
-                    (PCRStrandContact('indexed reverse copy', forward.id, forward.state,
+                    (PCRStrandContact('indexed reverse copy', retained_forward.id, retained_forward.state,
                                       len(forward_body)),
-                     PCRStrandContact('first forward copy', reverse.id, reverse.state,
+                     PCRStrandContact('first forward copy', retained_reverse.id, retained_reverse.state,
                                       len(REVERSE_ANNEAL))),
                     'The contacts are checked on the two copied strands. Original circles '
                     'remain a separate template input; later products and the selected index remain open.',

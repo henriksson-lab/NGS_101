@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Row, Segment, circle_rows, feature
+from chemdraw import Construct, Row, Scene, Segment, circle_rows, feature
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
@@ -112,8 +112,12 @@ def protocol_graph():
  hybrid=graph.product("hybrid","probe arms hybridized around one target gap",MaterialKind.MOLECULAR,state=dna.state)
  graph.react("hybridize","Hybridize both smMIP targeting arms (500 ng gDNA, 330 fmol probe, 1× Ampligase buffer; 98°C 3 min, 85°C 30 min, 60°C 60 min, 56°C 120 min)",StepKind.HYBRIDIZATION,((dna,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL)),(hybrid,))
  polymerase=graph.input("gap_polymerase","Phusion DNA polymerase (3.2 U) with dNTPs and betaine",MaterialKind.CATALYST)
+ filled_probe = capture_linear()
+ linear_state = Scene()
+ linear_state.strand("filled probe", filled_probe.segments,
+                     label="Gap-filled probe before ligation", mod5="phosphate", mod3="OH")
  filled=graph.product("filled","gap-filled smMIP capture intermediate",MaterialKind.MOLECULAR,
-                      chemical_state=capture_linear())
+                      state=linear_state, chemical_state=filled_probe)
  graph.react("gap_fill","Copy the 112-nt genomic target gap (combined gap-fill/ligation mix, 56°C 60 min then 72°C 20 min)",StepKind.EXTENSION,((hybrid,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
  ligase=graph.input("circle_ligase","Ampligase thermostable DNA ligase (5 U) with NAD+",MaterialKind.CATALYST)
  circle=graph.product("circle","closed smMIP capture circle",MaterialKind.MOLECULAR,

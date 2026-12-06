@@ -7,10 +7,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import P5_RC, P7, TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import (NEBNEXT_UNIVERSAL_PRIMER, P5_RC, P7, TRIM_SEEN_IN_READ1,
+                      TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2)
 from pcr import PCRGeometry
 from protocol_graph import (
-    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
+    AnnotationSlot, DetailView, Disposition, InputRole as R, MaterialKind as K, ProtocolGraph,
     SequencingPlan, SourceItem, StepKind as S, Terminal,
 )
 from protocol_model import molecule, role
@@ -29,6 +30,25 @@ SH = "NNGACTGGTTCCAATTGAAAGTGCTCTTCCG"
 INSERT = Segment("Genomic duplex interval", "N", placeholder=True)
 EXTENSION = role("Selected extension ending before the adduct", inferred=True)
 
+
+NEB_REFERENCE = ('https://www.neb.com/en/-/media/nebus/files/manuals/'
+                 'manuale7335_e7500_-e7710_e7730.pdf?rev=2e735fd18b544d46b36ee0e88353ef5c#page=5')
+
+
+def universal_primer_view(substrate):
+    """Place the later single-index reference primer on its local compatible contact."""
+    template = substrate.strands["product"]
+    donor = template.segs[-1]
+    end = Segment("Universal primer 3′ contact", NEBNEXT_UNIVERSAL_PRIMER[-len(donor.top):],
+                  inferred=True, note="Phosphorothioate bond before the terminal T")
+    arm = Segment("Universal primer 5′ tail", NEBNEXT_UNIVERSAL_PRIMER[:-len(donor.top)],
+                  inferred=True)
+    view = Scene()
+    view.strand("ligated copy", template.segs, mod3=template.mod3,
+                label="INFERRED selected Ad2-F-bearing strand")
+    view.anneal("reference primer", (arm, end), to="ligated copy", pair=(end.name, donor.name),
+                unpaired=(arm.name,), label="INFERRED NEBNext universal primer reference")
+    return view
 
 def ad1_duplex():
     core = AD1_F[:14]
@@ -283,6 +303,13 @@ def protocol_graph():
                         state=indexed_library_reference(productive.state),
                         geometry=PCRGeometry.unavailable(productive.state,
                            reason="The source identifies the primer family. Its exact study members and occupied sites remain open."))
+    graph.annotate(DetailView(
+        "pcr", "INFERRED — universal primer reference on retained Ad2-F",
+        "NEB single-index primer manual p. 5 and ACS Table S1 support this local contact "
+        "if the indicated universal primer family was used. Exact study stock and the "
+        "opposite PCR contact remain open.",
+        state=universal_primer_view(productive.state),
+    ))
     library = cleanup("library_cleanup", "Recover purified library after DNA FragSelect XP cleanup",
                       amplified, retained_kind=K.LIBRARY, state=amplified.state)
     concentration_source = 'Published uCAPS-seq Supporting Information, p. 11'
@@ -323,6 +350,7 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return "\n".join((
@@ -330,11 +358,13 @@ def render_page():
         info('Private schematic based on the ACS article and Supporting Information. '
              'The selected molecular views represent host DNA and the named oligo orders.'),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info('The reported paired-end run uses 150 bases per mate. In the human branch, both '
              'mates are aligned to hg19 and must form a proper pair. The retained Read 1 start '
              'on the positive strand or end on the negative strand places the reported dU '
              'one nucleotide beyond that alignment boundary.'),
         f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '
+        f'<a href="{NEB_REFERENCE}">NEB primer reference</a> · '
         '<a href="01_ucaps-seq.html">Research notes</a></p></main>',
     ))
 

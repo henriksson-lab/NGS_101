@@ -228,12 +228,18 @@ def protocol_graph():
     pcr_inputs = ((i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST),(water,R.CONDITION))
     extended=g.product('extended','INFERRED — extended A1/B1 example',
                        K.MOLECULAR,state=adapter_template(),inferred=True)
+    carried_inputs = tuple(
+        (g.product('carried_' + stock.id, stock.label + ' carried in the same well',
+                   stock.kind, state=stock.state), role)
+        for stock, role in pcr_inputs
+    )
     g.react('initial_extension','INFERRED — complete the adapter-bearing duplex in the initial extension',
-            S.EXTENSION,((released,R.TEMPLATE),*pcr_inputs),(extended,))
+            S.EXTENSION,((released,R.TEMPLATE),*pcr_inputs),
+            (extended, *(component for component, _ in carried_inputs)))
     amplified=g.product('amplified','PCR mixture with a conditional A/B product shown',K.MOLECULAR,
                         state=final_reference(),inferred=True)
     g.react('pcr','INFERRED — add physical-compartment PCR index pair',S.PCR,
-            ((extended,R.TEMPLATE),*pcr_inputs),(amplified,),
+            ((extended,R.TEMPLATE),*carried_inputs),(amplified,),
             geometry=PCRGeometry.exact(extended.state, FORWARD, REVERSE,
                 statement="Figure 3 and the corrected Table 4 specify the A/B connector order. "
                           "The 2012 Illumina FC-121-1012 letter gives both connector-binding primer "
@@ -458,8 +464,10 @@ def selftest():
             c('Source-assembled primer ' + member, index_primer_state(side).top(), expected)
     g=protocol_graph()
     c('SDS receives a physical-well aliquot, not the pre-dilution pool',g.steps['dissociate'].inputs[0].material,'aliquot')
-    c('Preloaded i7 is present during initial extension and PCR',
-      g._consumers['i7_blocker'], ['initial_extension', 'pcr'])
+    c('Preloaded i7 stays in the same well through extension and PCR',
+      (g._consumers['i7_blocker'], g.producer_of('carried_i7_blocker').id,
+       g._consumers['carried_i7_blocker']),
+      (['initial_extension'], 'initial_extension', ['pcr']))
     try:ContiguityState(True,'transposed').dissociate()
     except ValueError:rejected=True
     else:rejected=False

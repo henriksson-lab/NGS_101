@@ -195,20 +195,24 @@ def protocol_graph():
                 statement='The selected native RNA has a ligation-competent 5′ phosphate. '
                           'The printed RNA adapter contributes a 3′ hydroxyl.'))
     x = clean(g, 'rna_adapter_recovery', y, 'Recover ligated poly(A) RNA on oligo(dT) cellulose', state=y.state)
-    rt_primer = g.input('rt_primer', 'Published anchored oligo(dT) RT primer', K.OLIGO)
+    rt_d_t = Segment('Anchored RT primer dT region', 'T' * 18)
+    primer_parts = [role('Unassigned 5′ RT-primer arm', inferred=True), rt_d_t,
+                    Segment('Unassigned V anchor', 'V', placeholder=True, inferred=True)]
+    primer_view = Scene()
+    primer_view.strand('RT primer', primer_parts, label='Published dT18 with unresolved arm and anchor')
+    rt_primer = g.input('rt_primer', 'Published anchored oligo(dT) RT primer', K.OLIGO,
+                        state=primer_view, source=SOURCE)
     priming = Scene()
     tail = Segment('Selected poly(A) contact', 'A' * 18, inferred=True)
-    rt_d_t = Segment('Anchored RT primer dT region', 'T' * 18, inferred=True)
     priming.strand('mRNA', [role('Upstream terminal transcript base', inferred=True), tail,
                             role('Remaining poly(A) if present', inferred=True)])
-    priming.anneal('oligo(dT)', [role('Unassigned 5′ RT-primer arm', inferred=True), rt_d_t,
-                               Segment('Unassigned V anchor', 'V', placeholder=True, inferred=True)],
+    priming.anneal('oligo(dT)', primer_parts,
                    to='mRNA', pair=(rt_d_t.name, tail.name),
                    unpaired=('Unassigned 5′ RT-primer arm', 'Unassigned V anchor'))
     primed = g.product('primed_rna', 'Representative oligo(dT)-primed RNA',
                         K.MOLECULAR, state=priming, inferred=True)
     retained_primer = g.product('rt_primer_carried', 'Same anchored RT primer in the RNA preparation',
-                                 K.OLIGO, inferred=True)
+                                 K.OLIGO, state=rt_primer.state, inferred=True)
     g.react('prime_poly_a', 'INFERRED — position the anchored dT18 primer on the poly(A) tract',
             S.HYBRIDIZATION, ((x, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
             (primed, retained_primer), source=SOURCE)
