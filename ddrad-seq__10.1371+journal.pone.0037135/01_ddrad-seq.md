@@ -84,3 +84,7 @@ restriction-site remnants and both sample identifiers, and reconstruct
 the representative sequencing library. The fates of recovered same-end
 molecules remain open.
 [Published protocol and oligo workbook](https://doi.org/10.1371/journal.pone.0037135)
+
+## Library cleanup and analytical allocation
+
+Peterson et al., Analysis S1, PCR Amplification steps 3–4, specifies 1.5× AMPure XP cleanup of the combined completed PCRs, a 30–40 μL eluate and Bioanalyzer measurement of library molarity and size distribution. The graph keeps the cleaned DNA held for sequencing separate from the analytical sample. Secondary Qubit or qPCR quantification is a recommendation.

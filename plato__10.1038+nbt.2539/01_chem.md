@@ -39,3 +39,5 @@ seven-base barcode window. The custom Read 1 primer is
 The Online Methods confirm single-end 50-cycle acquisition. The exact
 barcode member, native read-primer footprint, directly cited RD backbone
 methods, and historical kit details remain open. The publication explicitly builds a Gateway-compatible vector from a ribosome-display backbone (SI OnlineMethods); this is a component-level inheritance claim, not evidence that an existing PhIP-Seq or modern ribosome-display recipe applies. No unverified catalogue ancestry edge is proposed. No missing-information or whole-protocol completion claim is made.
+
+The published Supplementary Online Methods specify Platinum SYBR Green qPCR SuperMix and a P5/P7_2 primer mixture for the 7500 Fast library measurement. The graph assigns the two primer roles to one analytical stock and retains the production library separately for the HiSeq pool. Native study amplicon contacts and stock primer occupancy remain open.

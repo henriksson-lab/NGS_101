@@ -28,7 +28,7 @@ DNA=Construct([role("NexteraXT WGA-library physical adapter/index architecture u
     molecular_feature=feature("gt_dna_sample_index","sample_index","unknown",note="Libraries individually barcoded per2015Methods"))],name="G&T2015 genome endpoint (bounded)")
 RNA_P=DNA_P=()
 FINAL_LIBRARIES=(("Transcriptome library",RNA,RNA_P,"2015 bead-captured RT/WTA and NexteraXT library; no later kit/index oligos substituted.","Historical NexteraXT physical read/index geometry remains unassigned."),
- ("Genome library",DNA,DNA_P,"2015 MDA/PicoPLEX WGA followed by NexteraXT library construction.","Historical NexteraXT physical read/index geometry remains unassigned."))
+ ("Genome library",DNA,DNA_P,"Selected 2015 GenomiPhi V2 MDA branch followed by Nextera XT library construction. PicoPLEX is a separate reported alternative.","Historical NexteraXT physical read/index geometry remains unassigned."))
 READ_SPECS={name:(sp.read_spec("Sequencing output",None,"amplified "+label+" insert; native priming and exact run layout unassigned","undetermined"),) for name,label in (("Transcriptome library","transcript"),("Genome library","genomic"))}
 SEQUENCING_UNAVAILABLE="2015 Methods use NexteraXT/HiSeq2500 fast mode or MiSeq; selected physical index members/lengths, acquired reads and cycle counts are unassigned. Deep-WGA and targeted SureSelect runs are separate source branches."
 
@@ -190,21 +190,33 @@ def protocol_graph():
     dwaste=g.product("dna_precipitation_waste","0.6×AMPure removed supernatant/washes",MaterialKind.WASTE)
     g.react("dna_precipitation","Precipitate retained genomicDNA with0.6×AMPure",StepKind.CLEANUP,((dna,InputRole.TEMPLATE),(dbeads,InputRole.SELECTION)),(dclean,dwaste),changes_molecule=False,source=source)
     g.discard(dwaste,"sourcebead precipitation removes liquidfractions; not rejection by sequence amplification")
-    wga_kit=g.input("wga_kit","GenomiPhiV2 MDA or PicoPLEX alternative kit; component-specific primer/enzyme recipes unassigned",MaterialKind.CONDITION)
+    wga_reference = ('GE GenomiPhi V2 25-6600-30WP Rev B (2006), kit principle; '
+                     'MacAulay et al. 2015, Genomic DNA precipitation and amplification')
+    wga_kit=g.input("wga_kit","GenomiPhi V2 mixture for the selected MDA branch",MaterialKind.MOLECULAR)
+    conditions = g.product("wga_conditions", "Conditions in the same WGA mixture", MaterialKind.CONDITION)
+    hexamers = g.product("wga_hexamers", "Random hexamer priming population", MaterialKind.OLIGO)
+    phi29 = g.product("wga_phi29", "Phi29 polymerase component", MaterialKind.CATALYST)
+    g.react("wga_inventory", "Identify the priming and polymerase roles in the GenomiPhi mixture",
+            StepKind.GENERIC, ((wga_kit, InputRole.TEMPLATE),), (conditions, hexamers, phi29),
+            changes_molecule=False, source=wga_reference)
+    g.declare_reviewed_scope(("wga_inventory",), wga_reference)
     wga_scope = source + "; Online Methods, Genomic DNA precipitation and amplification"
     wga_input = g.product("wga_input", "Bead eluate directly in the selected WGA reaction mixture",
                           MaterialKind.MOLECULAR, state=dclean.state)
     wga_residue = g.product("wga_elution_residue", "AMPure beads and any material outside the eluate",
                             MaterialKind.MOLECULAR)
     g.react("elute_genomic_dna", "Elute the genomic DNA directly into the selected WGA reaction mix",
-            StepKind.EXTRACTION, ((dclean, InputRole.TEMPLATE), (wga_kit, InputRole.CONDITION)),
+            StepKind.EXTRACTION, ((dclean, InputRole.TEMPLATE), (conditions, InputRole.CONDITION)),
             (wga_input, wga_residue), source=wga_scope)
     g.mark_terminal(Terminal(wga_residue.id, Disposition.UNRESOLVED,
                              "Material outside the transferred eluate; genomic carryover is unassigned."))
     g.declare_reviewed_scope(("elute_genomic_dna",), wga_scope)
-    wga=g.product("wga","whole-genome-amplified DNA from chosen kit",MaterialKind.MOLECULAR,state=molecule("WGA population",(role("genome-derived amplifiedDNA; kit-dependent branching/ends unassigned"),)))
-    g.react("amplify_dna","Amplify genomicDNA using chosen source WGAkit",StepKind.MAGIC, ((wga_input, InputRole.TEMPLATE),), (wga,),
-        reason="Source used both MDA and PicoPLEX alternatives. Native primer/enzyme and amplification architecture are not reconstructed as one interchangeable reaction.",source=source)
+    wga=g.product("wga","Whole-genome-amplified DNA from the selected MDA branch",MaterialKind.MOLECULAR,
+                  state=molecule("MDA population",(role("genome-derived amplified DNA; actual branch points and ends unassigned"),)))
+    g.react("amplify_dna","Extend random primers by Phi29 strand-displacement amplification",StepKind.EXTENSION,
+            ((wga_input, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL),
+             (phi29, InputRole.CATALYST)), (wga,), source=wga_reference)
+    g.declare_reviewed_scope(("amplify_dna",), wga_reference)
     wbeads=g.input("wga_cleanup_beads","1:1AMPure,25µlEB",MaterialKind.SELECTION)
     wclean=g.product("wga_clean","purified WGAproduct",MaterialKind.MOLECULAR,state=wga.state)
     wwaste=g.product("wga_cleanup_waste","WGAAMPure supernatant/washes",MaterialKind.WASTE)
@@ -274,5 +286,5 @@ def protocol_graph():
         "Illumina guide 15031942 Rev. C is a period reference. The study guide revision and "
         "exact adapter and index stocks remain open."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate is unassigned","The output tracks first-strandcDNA. Subsequent physicalRNA recovery/degradation is not assigned or called a discard."))
-    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","wash_rna_beads","tip_wash_buffer","rinse_separation_tips","pool_dna_fractions","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup"),source)
+    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","wash_rna_beads","tip_wash_buffer","rinse_separation_tips","pool_dna_fractions","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","wga_cleanup_beads","wga_cleanup"),source)
     return g.require_publishable()

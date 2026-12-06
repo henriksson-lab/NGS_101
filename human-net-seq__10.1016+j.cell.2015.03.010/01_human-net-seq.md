@@ -78,3 +78,7 @@ distributions. Neither figure supplies a step in the inherited cDNA
 depletion procedure. The 2015 Human NET-seq Table S1 remains the source
 needed to assign the study’s depletion probes.
 [Ingolia 2012 predecessor and supplemental figure captions](https://pmc.ncbi.nlm.nih.gov/articles/PMC3535016/)
+
+## Recovery of gel-selected PCR products
+
+The directly cited 2012 NET-seq protocol, *Purify DNA from gel*, steps 60–68, recovers DNA into the gel-soak liquid, filters out the matrix, then precipitates, washes and resuspends the DNA. The graph shows these as inherited workup operations before the 2015 Qubit and Bioanalyzer allocations. Exact fill volumes and separation efficiency remain unassigned for the 2015 experiment. [Churchman and Weissman 2012, doi:10.1002/0471142727.mb0414s98](https://doi.org/10.1002/0471142727.mb0414s98).

@@ -360,16 +360,23 @@ def protocol_graph():
                  (cycle_plan,InputRole.CONDITION)),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     native_pcr_state, reason="The companion views verify the successive attachments on the X1A strand; other native product classes remain outside this view."))
-    gel=graph.input("agarose_gel","agarose gel size selection",MaterialKind.SELECTION)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
-    gel_waste=graph.product("gel_waste","products outside the excised size range",
-                            MaterialKind.WASTE)
-    graph.react("size_select","Size-select the amplified library on agarose",
-                StepKind.SELECTION,
-                ((amplified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
-                (library,gel_waste),changes_molecule=False)
-    graph.discard(gel_waste,"gel region not excised; the excised range is not stated in the inspected Methods")
+    gel_source = 'Supplementary Protocol 1, agarose library size selection and gel extraction, lines 1236–1277'
+    gel=graph.input("agarose_gel","3% low-melting agarose for the 175–350 bp interval",MaterialKind.SELECTION)
+    gel_slice = graph.product("library_gel_slice", "Excised 175–350 bp library fraction",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    gel_waste=graph.product("gel_waste","Products outside the excised size range",MaterialKind.WASTE)
+    graph.react("size_select","Excise the 175–350 bp library interval from agarose",
+                StepKind.SELECTION, ((amplified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
+                (gel_slice,gel_waste),changes_molecule=False)
+    graph.discard(gel_waste,"Outside the interval specified in Supplementary Protocol 1.")
+    extraction = graph.input("minelute_gel", "Qiagen MinElute gel-extraction reagents", MaterialKind.CONDITION)
+    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=gel_slice.state)
+    spent_gel = graph.product("spent_library_gel", "Spent gel and extraction fractions", MaterialKind.WASTE)
+    graph.react("recover_library","Recover the selected DNA with MinElute",
+                StepKind.CLEANUP, ((gel_slice,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),
+                (library,spent_gel),source=gel_source)
+    graph.discard(spent_gel,"Outside the recovered sequencing library.")
+    graph.declare_reviewed_scope(("minelute_gel", "recover_library"), gel_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths=READ_LENGTHS))

@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_graph,workflow_panel
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 PAGE_FILE='chem.html'
@@ -46,7 +47,7 @@ class Operations:
     def qc(self,key,x,label):
         g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',K.MOLECULAR)
         z=g.product(key+'_assay',label,K.QC)
-        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,Disposition.QC,'Analytical aliquot does not become the sequencing substrate.');return y
+        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));return y,z
     def opaque(self,key,x,label):
         g=self.g;y=g.product(key+'_out',label,K.MOLECULAR)
         g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y
@@ -124,9 +125,28 @@ def protocol_graph():
     index=g.input('index','Source INDEX primer;7nt sample barcode,not moleculeUMI; Table 4 gives primer architecture; actual barcode member unassigned',K.OLIGO,chemical_state=SampleIndexInventory())
     x=o.join('pcr2',(x,index),'Source100ngfirstPCR+P5-PRDREV/INDEX,HerculaseII10cycles')
     x=o.clean('pcr2_column',x,'QIAquickPCRpurification of secondPCR')
-    x=o.qc('quantify',x,'Separate source7500Fast qPCR analytical aliquot,P5/P7_2; productionDNA retained')
+    x, assay = o.qc('quantify', x, 'Analytical aliquot of purified second PCR product')
+    qpcr_source = 'Published PLATO Supplementary Online Methods, p. 6'
+    primer_mix = g.input('quantify_primers', 'Source P5/P7_2 analytical primer mix', K.MOLECULAR)
+    primers = tuple(g.product('quantify_'+arm.lower(), arm+' contribution to the same analytical mix', K.OLIGO)
+                    for arm in ('P5', 'P7_2'))
+    g.react('quantify_primer_inventory', 'Identify the two priming roles in the analytical stock',
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), primers, changes_molecule=False, source=qpcr_source)
+    qpcr = g.input('quantify_supermix', 'Platinum SYBR Green qPCR SuperMix', K.CATALYST)
+    result = g.product('quantify_result', 'DNA and reagents in the analytical qPCR tube', K.QC)
+    concentration = g.product('quantify_concentration', 'Concentration estimate for library pooling', K.CONDITION)
+    g.react('quantify_measure', 'Quantify the released analytical aliquot on the 7500 Fast',
+            S.PCR, ((assay, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
+                    (qpcr, R.CATALYST)), (result, concentration), source=qpcr_source,
+            geometry=PCRGeometry.unavailable(assay.state, reason='Native second-PCR product '
+                                             'and occupied quantification sites remain open.'))
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays outside sequencing.'))
     others=g.input('other_libraries','Other source independently prepared/quantified secondPCR libraries; actual batch identities unassembled',K.MOLECULAR)
-    x=o.join('pool',(x,others),'Equal source secondPCR product amounts combined; samplebarcode,not moleculardeduplication')
+    pooled = g.product('pool_out', 'Multiplex pool of independently quantified libraries', K.LIBRARY)
+    g.react('pool', 'Combine separately quantified library contributions for sequencing', S.POOL,
+            ((x, R.TEMPLATE), (others, R.TEMPLATE), (concentration, R.CONDITION)),
+            (pooled,), changes_molecule=False)
+    x = pooled
     return finish(g,x,'PublishedHiSeq2000,multiplexSE50,customPRDREV-attB2-SP; Table 4 confirms the primer order; native full-strand landing remains unresolved.7ntsamplebarcodes assigned computationally,not additional chemical steps.')
 
 def selftest():

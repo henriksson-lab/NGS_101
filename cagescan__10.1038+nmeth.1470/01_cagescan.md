@@ -122,3 +122,7 @@ cycle followed by 20 amplification cycles and direct the production
 reaction to use the same program. The graph records those conditions
 on the four reactions without routing pilot products into production.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC2906222/)
+
+## Final-library analytical checks
+
+The associated manuscript’s Supplementary Methods, final CAGEscan PCR paragraph (NIHMS207200 supplement text lines 108–115), report a 1% agarose gel check of 5 μL from 30 μL of cleaned library and an ND-1000 spectrophotometer measurement. The exact aliquot used for spectrophotometry is open. The same paragraph specifies adjustment of the library to 10 nM before Genome Analyzer II sequencing at 10 pM final concentration. The graph records the stock adjustment and acquisition concentration without assigning dilution volumes or denaturant.

@@ -76,9 +76,32 @@ def protocol_graph_for(variant='yeast_combined'):
                 "The native commercial adapter and sealed junction remain unresolved.",
                 prepared, stock), source=guide)
     x = adapted
-    clean("kit_recovery", "INFERRED kit reference — AMPure recovery, ABB washes and ELB elution")
-    lib=g.product('library','Native DNA source library; full ONT adapter geometry unassembled',K.LIBRARY)
-    g.react('library_identity','Recovered source library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    beads = g.input('kit_recovery_beads', 'Reference AMPure XP beads', K.SELECTION,
+                    inferred=True, source=guide)
+    bound = g.product('kit_recovery_bound', 'Adapter-bearing DNA retained on reference cleanup beads',
+                      K.MOLECULAR, inferred=True)
+    excluded = g.product('kit_recovery_excluded', 'Separated prewash supernatant', K.WASTE)
+    g.react('kit_recovery_bind', 'INFERRED — bind adapted DNA and remove the supernatant', S.CLEANUP,
+            ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, excluded), source=guide)
+    g.discard(excluded, 'Separated in the same-kit control procedure.')
+    wash = g.input('kit_abb', 'Reference ABB buffer for two washes', K.CONDITION,
+                   inferred=True, source=guide)
+    washed = g.product('kit_washed', 'Washed bead fraction retaining adapted DNA', K.MOLECULAR,
+                       inferred=True)
+    washes = g.product('kit_wash_removed', 'Separated ABB wash fractions', K.WASTE)
+    g.react('kit_recovery_wash', 'INFERRED — wash the retained beads twice with ABB', S.CLEANUP,
+            ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, washes), source=guide)
+    g.discard(washes, 'Outside the retained reference bead fraction.')
+    eluent = g.input('kit_elb', 'Reference ELB elution buffer', K.CONDITION,
+                     inferred=True, source=guide)
+    lib = g.product('library', 'Recovered native DNA library; full adapter geometry open', K.LIBRARY,
+                    inferred=True)
+    spent = g.product('kit_recovery_spent', 'Reference bead pellet after library elution', K.WASTE)
+    g.react('kit_recovery_elute', 'INFERRED — recover the clear ELB eluate for sequencing', S.CLEANUP,
+            ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (lib, spent), source=guide)
+    g.discard(spent, 'Separated bead pellet outside the eluate.')
+    g.declare_reviewed_scope(('kit_recovery_beads', 'kit_recovery_bind', 'kit_abb',
+                              'kit_recovery_wash', 'kit_elb', 'kit_recovery_elute', 'library'), guide)
     g.sequence(lib,SequencingPlan(limitation='Source R9.4 MinION up to48h; native DNA direct readout. No PCR/bisulfite conversion imposed on the ONT route. Tombo/Albacore processing is computational, not physical loss. Modified base identities are not ordinary base substitutions.'))
     g.add_source_item(SourceItem('pending','Historical MagAttract and exact genomic SQK-LSK108 guide; remaining publication supplements','Published Methods and same-kit ONT control end preparation checked; full source inventory and exact product geometry remain open.'))
     return g

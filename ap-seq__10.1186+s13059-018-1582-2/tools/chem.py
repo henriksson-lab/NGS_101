@@ -113,9 +113,19 @@ def protocol_graph():
         dna=g.input(prefix+'_dna','independently prepared source genomicDNA for '+('OGG1-AP' if exposed else 'directAP'),K.MOLECULAR,state=DamageHistory('input'),primary=True)
         current=dna
         if exposed:
-            ogg=g.input('ogg_enzyme','source recombinantOGG1,0.1µg/µgDNA,NEBbuffer2/BSA37C1h',K.CATALYST)
+            ogg_source = 'Published Methods, OGG1 enrichment, PMC6284305 JATS line 179'
+            ogg = g.input('ogg_enzyme', 'Recombinant OGG1, NEB M0241L, 0.1 μg per μg DNA',
+                          K.CATALYST, source=ogg_source)
+            bsa = g.input('ogg_bsa', 'Bovine serum albumin added to the OGG1 reaction',
+                          K.MOLECULAR, source=ogg_source)
+            buffer_2 = g.input('ogg_buffer', 'NEB buffer 2; 37 °C for one hour',
+                               K.CONDITION, source=ogg_source)
             treated=g.product('ogg_treated','OGG1-treated genomicDNA and reaction products',K.MOLECULAR,state=DamageHistory('ogg1_products',True))
-            g.react('ogg_digest','Source OGG1 pretreatment before ARP labeling',S.DIGESTION,((dna,R.TEMPLATE),(ogg,R.CATALYST)),(treated,))
+            g.react('ogg_digest', 'Treat genomic DNA with OGG1 before ARP labeling',
+                    S.DIGESTION, ((dna, R.TEMPLATE), (ogg, R.CATALYST),
+                                  (bsa, R.STRUCTURAL), (buffer_2, R.CONDITION)),
+                    (treated,), source=ogg_source)
+            g.declare_reviewed_scope((bsa.id, buffer_2.id), ogg_source)
             current=cleanup(g,'ogg_clean','Source AMPure cleanup after OGG1 treatment',treated,DamageHistory('input',True))
             reviewed.extend(('ogg_enzyme','ogg_digest','ogg_clean_condition','ogg_clean_step'))
         tagged=g.product(prefix+'_tagged','source ARP-biotin conjugated genomicDNA classes',K.MOLECULAR,state=DamageHistory('tagged',exposed))

@@ -52,11 +52,23 @@ def clean(g, key, x, label):
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
-def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR)
-    assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
-    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
+def assess_rna_integrity(g, rna):
+    source = 'Published TIF-seq Supplementary Information, cap-ligation workflow'
+    kept = g.product('rna_integrity_kept', 'RNA retained for separate A and B preparations',
+                     K.MOLECULAR, state=rna.state)
+    assay = g.product('rna_integrity_aliquot', 'RNA allocated for the Bioanalyzer', K.QC)
+    g.react('rna_integrity', 'Allocate RNA for a separate integrity assessment', S.SPLIT,
+            ((rna, R.TEMPLATE),), (kept, assay), changes_molecule=False, source=source)
+    instrument = g.input('rna_integrity_instrument', 'Agilent RNA Bioanalyzer', K.CONDITION,
+                         source=source)
+    result = g.product('rna_integrity_result', 'RNA integrity assessment', K.QC)
+    g.react('rna_integrity_measure', 'Assess RNA integrity after cap-oligo ligation',
+            S.GENERIC, ((assay, R.TEMPLATE), (instrument, R.CONDITION)), (result,),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical result from the separate aliquot.'))
+    g.declare_reviewed_scope(('rna_integrity', 'rna_integrity_instrument',
+                              'rna_integrity_measure'), source)
+    return kept
 
 def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY)
@@ -225,7 +237,7 @@ def protocol_graph():
     cap = g.input('cap_oligo', 'Published Table2 dCdAdCdTdCdTrGrArGrCrArArUrArCrC', K.ADAPTER, state=cap_oligo.scene(), chemical_state=cap_oligo)
     x = cap_ligation(g, x, cap, cap_oligo)
     x = clean(g, 'rna_column', x, 'RNeasy column purification')
-    x = qc(g, 'rna_integrity', x, 'Source Bioanalyzer integrity assay')
+    x = assess_rna_integrity(g, x)
     a = g.product('aliquot_a', 'Separate RNA aliquot for A barcode branch', K.MOLECULAR)
     b = g.product('aliquot_b', 'Separate RNA aliquot for B barcode branch', K.MOLECULAR)
     g.react('split_barcodes', 'Physical RNA split before separate RT and PCR', S.SPLIT, ((x,R.TEMPLATE),),(a,b))

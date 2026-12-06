@@ -42,3 +42,5 @@ The exact genomic-guide revision, AMX strand order, ligation-facing
 ends and sealed native junction remain unresolved. No reads were sampled.
 [Defining SMAC-seq article](https://doi.org/10.1038/s41592-019-0730-2)
 [Historical SQK-LSK108 guide](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf#page=3)
+
+The SQK-LSK108 1D Lambda Control guide, “AMPure XP bead binding,” distinguishes the magnet-retained fraction, two ABB washes, and clear ELB eluate. The graph depicts those three operations as a same-kit comparator after the native DNA adapter stage. The study’s exact genomic-guide revision, formulation and adapter junction remain open.

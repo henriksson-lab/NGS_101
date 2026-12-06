@@ -32,7 +32,7 @@ Read: paper Online Methods (PMC4887338 JATS text line 123) and Figure 1a legend 
 - 🟢 Samples are run on a protein gel and transferred to nitrocellulose. The lane from the RBP band to 75 kDa above it is cut and proteinase K releases the RNA.
 - 🟢 AR17 is annealed (65 °C) and AffinityScript reverse-transcribes at 55 °C for 45 min. ExoSAP-IT removes excess oligonucleotide, NaOH at 70 °C hydrolyses RNA (HCl neutralises), and MyONE Silane beads clean the cDNA.
 - 🟢 rand103Tr3 (`/5Phos/N10…/3SpC3/`) is ligated by its 5′ phosphate to the cDNA 3′ end (Methods) with T4 RNA ligase 1 high concentration, PEG 8000 and DMSO overnight. The model previously drew the adapter at the cDNA 5′ end; this was a repository drawing error and is corrected.
-- 🟢 qPCR on a 1:10 dilution sets the cycle number; Q5 PCR uses 6 cycles at 68 °C annealing plus a Ct-derived number of two-step cycles, followed by agarose gel size selection (Methods). The excised size range is not given in the inspected passages.
+- 🟢 qPCR on a 1:10 dilution sets the cycle number; Q5 PCR uses 6 cycles at 68 °C annealing plus a Ct-derived number of two-step cycles, followed by agarose gel size selection (Methods). Supplementary Protocol 1 gives the 175–350 bp interval and separate MinElute gel recovery.
 - 🟢 Sequencing was HiSeq 2500 or 4000 paired-end, 50 nt with the N5 cDNA adapter or 55 nt with the N10 adapter (Methods). The model draws rand103Tr3 N10 and therefore records 2 × 55; index-read cycle counts are not stated.
 
 ## 5. Published discrepancies
@@ -44,7 +44,7 @@ Read: paper Online Methods (PMC4887338 JATS text line 123) and Figure 1a legend 
 
 - Which D5/D7 index pairs and which RNA adapter pairs were used for each published library (the author barcode lookup does not assign them).
 - The N5 version of the cDNA adapter cited in the Methods is not printed in Supplementary Protocol 1; not modelled.
-- Agarose size-selection range and acquired index-read cycles.
+- Acquired index-read cycles.
 - Predecessor iCLIP (König 2010, Huppertz 2014) and RNAtag-Seq (Shishkin 2015) methods were not re-read in this pass.
 
 ## Initial D701 and D501 copying
@@ -64,3 +64,7 @@ informs the production PCR cycle estimate. The PCR consumes the
 retained cDNA and that estimate, while the spent qPCR stays on the
 analytical branch.
 [Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC4887338/)
+
+## Preparative gel recovery
+
+Supplementary Protocol 1 separates excision of the 175–350 bp interval from recovery using the Qiagen MinElute gel extraction kit. The retained library comes from that eluate. Products outside the interval and spent extraction material remain separate. [Supplementary Protocol 1, agarose size selection and gel extraction](https://pmc-oa-opendata.s3.amazonaws.com/PMC4887338.1/NIHMS765516-supplement-2.pdf).

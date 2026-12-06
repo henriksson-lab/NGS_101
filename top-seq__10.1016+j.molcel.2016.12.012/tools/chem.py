@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -30,6 +30,22 @@ TO_TABLE='(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
 EP = 'TGTTACATCTGGTAGTCAGTCTCCAATAAATATAT'
 FUSION_A1 = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGCTAAGGTAACTGTTACATCTGGTAGTCAGTCTC'
 FUSION_A2 = 'CCTCTCTATGGGCAGTCGGTGATCACTCTTTCCCTACATGACACT'
+
+
+def tether_primer_contact():
+    shared_body = 'TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
+    target = revcomp(EP)
+    prefix, contact, suffix = shared_body.partition(target)
+    if not contact or suffix:
+        raise ValueError('The printed EP body must pair to the shared TO 3′ interval')
+    body = Segment('Shared TO pairing interval', contact)
+    primer = Segment('EP pairing interval', EP)
+    view = Scene()
+    view.strand('TO', [Segment('Unpaired TO upstream region', '[5′ tether region]', placeholder=True),
+                       Segment('Shared unpaired base', prefix), body])
+    view.anneal('EP', [primer], to='TO', pair=(primer.name, body.name),
+                label='EP order with LNA positions unassigned')
+    return view
 
 
 def top_pcr_contacts(*, show_primers=False):
@@ -87,6 +103,7 @@ PAGE_FILE = 'top-seq.html'
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     title = 'TOP-seq — private library schematic'
@@ -97,6 +114,7 @@ def render_page():
              'sequences. The sealed junction, competing TO sequences, exact modifications '
              'and full PCR and sequencing geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        *(render_annotations(graph, slot) for slot in AnnotationSlot),
         '</main>',
     ))
 
@@ -142,6 +160,13 @@ def protocol_graph():
     catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST);y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',K.MOLECULAR)
     g.react('tether','Source CuAAC45°C2.5or6h',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,))
     x=cleanup(g,'tether_clean',y,'Source diluteDMSO<1% thenZymoDNAcleanConcentrator25')
+    g.annotate(DetailView(
+        x.id, 'TO–EP contact common to both printed TO orders',
+        'The shared 3′ TO interval pairs to the printed EP base order. '
+        'The modified 5′ tether lies upstream of the contact. Native occupancy, '
+        'LNA positions, and the extension register on genomic DNA remain open.',
+        state=tether_primer_contact()))
+
     nt=g.input('top_nt','Actual source dNTP0.2mM contribution to50ul TOP reaction',K.MOLECULAR)
     ep=g.input('ep','SourceEP bodyTGTTACATCTGGTAGTCAGTCTCCAATAAATATAT with customLNA positions unassembled',K.OLIGO);pfu=g.input('pfu','SourcePfu5U',K.CATALYST);y=g.product('top_extension','Conditional EP-primed genomic DNA copies with original covalently tagged templates and reaction companions',K.MOLECULAR,state=top_pcr_contacts())
     g.react('top','SourcePfu/nonhomologous proximitypriming95°C1min65°C1min72°C1min',S.EXTENSION,((x,R.TEMPLATE),(ep,R.STRUCTURAL),(pfu,R.CATALYST),(nt,R.STRUCTURAL)),(y,))

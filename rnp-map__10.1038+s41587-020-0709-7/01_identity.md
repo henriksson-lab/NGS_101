@@ -18,3 +18,5 @@ Master Mix and two index primers to the entire neutralized reaction.
 The private model follows the recovered indexed library into the
 reported paired 300-base MiSeq run. Actual index and adapter orders
 and exact occupied sites remain unresolved.
+
+The final Methods, “Sequencing of MaP libraries,” specify Agilent 2100 Bioanalyzer size and purity verification of the randomly primed libraries. The graph allocates analytical material separately from the retained cytoplasmic library sent to MiSeq. The same Methods establish the preceding selected aliquot, neutralization, PCR, and final SPRI handoffs.

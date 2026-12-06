@@ -2395,3 +2395,13 @@ When a related method establishes a local contact, verify the pairing and
 label the reference in the diagram. Keep the study stock and any downstream
 steps open until their own evidence supports them. Record failed retrieval
 routes and the original's identity so the next round can try a new route.
+
+### Checkpoint 3660 source priorities
+
+Generate the open-source inventory with `tools/audit_protocol_sources.py
+--open-sources`. Start with disabled preparations where an available
+original can close a required source item or supply a sequence for a
+specific reaction. Check restored candidates against the normal publication
+and visible-sequence gates. Advance the source checklist as each original
+is read, and leave the exact blocker in the ledger when the evidence
+supports only a local repair.

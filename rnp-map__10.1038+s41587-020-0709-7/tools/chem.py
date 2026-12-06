@@ -84,11 +84,27 @@ def protocol_graph():
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
                                    (final_beads, InputRole.CONDITION)), (clean_library, excluded))
     graph.discard(excluded, "Excluded by the study cleanup.")
-    graph.sequence(clean_library, SequencingPlan(
+    qc = graph.product('sizing_aliquot', 'Analytical indexed DNA allocation', MaterialKind.QC)
+    production = graph.product('sequencing_library', 'Indexed cytoplasmic library retained for MiSeq',
+                               MaterialKind.LIBRARY)
+    graph.react('allocate_sizing', 'Allocate separately for Bioanalyzer sizing and sequencing',
+                StepKind.SPLIT, ((clean_library, InputRole.TEMPLATE),), (qc, production),
+                changes_molecule=False, source=SOURCE)
+    analyzer = graph.input('bioanalyzer', 'Agilent 2100 Bioanalyzer', MaterialKind.CONDITION)
+    measured = graph.product('sizing_result', 'Analytical library size and purity profile', MaterialKind.QC)
+    graph.react('measure_size', 'Verify fragment size distribution and purity', StepKind.GENERIC,
+                ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)), (measured,),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical result.'))
+    graph.sequence(production, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
         limitation="Total cytoplasmic RNA on MiSeq. Exact sequencing-primer landing remains open."))
     graph.declare_reviewed_scope(
-        ("buffer_exchanged_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex"),
+        ("buffer_exchanged_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex",
+         "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
+         "nt_buffer", "neutralize", "pcr_master", "forward_index", "reverse_index", "pcr",
+         "final_beads", "library_cleanup", "library", "allocate_sizing", "bioanalyzer",
+         "measure_size", "sequencing_library"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("nebnext", "Second-strand reagent mechanism and exact precursor geometry",
@@ -105,7 +121,7 @@ def render_page():
         '<p><a href="01_identity.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of the library handoff for mammalian total cytoplasmic RNA."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_library")),
         info("The study uses the selected duplex eluate for Nextera XT tagmentation. "
              "Targeted short-RNA amplicons and Xist/XIST capture use distinct library paths."),
         "</main>",
@@ -122,6 +138,6 @@ def selftest():
     check("The SPRI handoff consumes the second-strand reaction products",
           graph.steps["recover_duplex"].inputs[0].material, "duplex_cdna")
     check("Recovered library proceeds to acquisition",
-          graph.terminals["library"].disposition, Disposition.SEQUENCING)
+          graph.terminals["sequencing_library"].disposition, Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

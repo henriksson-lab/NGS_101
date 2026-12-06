@@ -87,3 +87,7 @@ that physical recovery. Actual index assignment, whole library population
 and sequencing-primer placement remain open.
 [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx)
 [Original HEK293T sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+
+## Recovery from the final acrylamide gel
+
+The authors' HEK293T replicate 1 extraction record describes purification of amplified cDNA from 6% acrylamide. The diagram distinguishes the selected band from the recovered sequencing stock, while leaving its exact size window and extraction conditions open. The record's PEAR minimum joined length is a processing threshold. The experiment-linked run-information routes did not establish actual read cycles in this pass. [GEO GSM2459873](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873).

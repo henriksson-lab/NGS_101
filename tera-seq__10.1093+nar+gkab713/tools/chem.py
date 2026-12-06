@@ -232,6 +232,31 @@ def affinity(g,key,x,label,*,retained):
     return k
 
 
+def capture_polya(g, rna):
+    source = ('Published TERA-Seq RNA preparation and reagent table (PMC8599856, '
+              'JATS lines 61 and 233); Thermo Fisher Dynabeads Oligo(dT)25, cat. 61002.')
+    oligo = Segment('Bead-bound oligo(dT)25', 'T' * 25)
+    stock = Scene()
+    stock.strand('capture DNA', [oligo], label='DNA covalently attached to the beads')
+    beads = g.input('polya_beads', 'Dynabeads Oligo(dT)25', K.SELECTION,
+                    state=stock, source=source)
+    tail = Segment('Representative poly(A) contact', 'A' * 25, inferred=True)
+    contact = Scene()
+    contact.strand('RNA', [Segment('RNA body and any upstream tail', 'X' * 16,
+                                   placeholder=True), tail], label='Captured polyadenylated RNA')
+    contact.anneal('capture DNA', [oligo], to='RNA', pair=(oligo.name, tail.name),
+                   label='Bead-bound DNA in a representative pairing register')
+    bound = g.product('polya_kept', 'Bead-associated poly(A) RNA preparation',
+                      K.MOLECULAR, state=contact)
+    liquid = g.product('polya_removed', 'Separated liquid fraction', K.WASTE)
+    g.react('polya', 'Capture polyadenylated RNA on Dynabeads Oligo(dT)25',
+            S.AFFINITY_CAPTURE, ((rna, R.TEMPLATE), (beads, R.SELECTION)),
+            (bound, liquid), source=source)
+    g.discard(liquid, 'Separated capture liquid; exact partition remains open.')
+    g.declare_reviewed_scope(('polya_beads', 'polya'), source)
+    return bound
+
+
 def deplete_abundant_rnas(g, rna):
     source = 'TERA-Seq RNA preparation and rRNA subtraction; cited Akron3 Methods (ref. 9)'
     probes = g.input('depletion_probes', 'Biotinylated antisense DNA probes for rRNA and '
@@ -265,7 +290,7 @@ def protocol_graph_for(mode='both'):
     if mode in {'tera3','both'}:
         x = deplete_abundant_rnas(g, x)
     else:
-        x=affinity(g,'polya',x,'Sourceoligo-dTDynabeadspolyAselection;kitcomponentunreviewed',retained='PolyA-associatedRNA/beadfractionwithnativecap/5P/5OHclassesandcarryover')
+        x = capture_polya(g, x)
     if mode=='cap':
         x=op(g,'cip',x,'OnbeadQuickCIPdephosphorylation',S.DEPHOSPHORYLATION,reagent='QuickCIP/historicalconditionsunreviewed',product='Noncappedaccessible5Pclassesdephosphorylated; cappedRNAandotherclassesretained')
         x=clean(g,'cip_wash',x,'ThreeWashingBufferB/oneThermopolwash')

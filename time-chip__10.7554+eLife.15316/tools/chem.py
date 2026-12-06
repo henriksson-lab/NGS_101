@@ -77,12 +77,20 @@ def protocol_graph():
  x=cleanup(g,'phenol_chloroform',eluted,'Sourcephenol/chloroformextraction')
  x=cleanup(g,'chloroform',x,'Sourcechloroformextraction')
  x=cleanup(g,'column',x,'SourceQiagenPCRpurificationcolumn')
- retained=g.product('quantified','RetainedpurifiedDNA',K.MOLECULAR);qc=g.product('picogreen_sample','SourcePicoGreenDNAquantificationmaterial; actualamountunassigned',K.QC)
- g.react('picogreen_allocation','SourcePicoGreenquantification; materialallocationnotassembled',S.SPLIT,((x,R.TEMPLATE),),(retained,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Separateassaymaterial; nosilentreturntoreaction.'))
+ retained = g.product('quantified', 'Purified DNA retained for library preparation', K.MOLECULAR)
+ qc = g.product('picogreen_sample', 'Purified DNA portion for PicoGreen', K.QC)
+ g.react('picogreen_allocation', 'Allocate DNA for PicoGreen quantification', S.SPLIT,
+         ((x, R.TEMPLATE),), (retained, qc), changes_molecule=False)
+ dye = g.input('picogreen_dye', 'Molecular Probes PicoGreen reagent', K.MOLECULAR)
+ measured = g.product('picogreen_result', 'Measured amount of recovered 0 h DNA', K.CONDITION)
+ assay = g.product('picogreen_assay', 'DNA and dye from the analytical portion', K.QC)
+ g.react('picogreen_measure', 'Quantify recovered DNA using PicoGreen', S.GENERIC,
+         ((qc, R.TEMPLATE), (dye, R.STRUCTURAL)), (measured, assay), changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material outside library preparation.'))
  stocks=[g.input('control_'+name.lower(),'SourceS5syntheticDNAcontrol'+name+'; listedstrand, partnerandendsunassigned',K.MOLECULAR,state=control_state(name))for name in CONTROLS]
  pool=g.product('control_pool','Source5controls equimolarstock',K.MOLECULAR);g.react('controls_pool','SourceS5equimolarcontrolmixture',S.POOL,tuple((v,R.TEMPLATE)for v in stocks),(pool,))
  spike=g.product('spike_aliquot','SourcecontrolDNAamount=0hrrecoveredDNA/10000, sameabsoluteamountforeachtimepoint',K.MOLECULAR);spikerest=g.product('spike_remainder','Untransferredcontrolstock',K.MOLECULAR)
- g.react('spike_allocation','SourcefixedcontrolDNAallocationperlibrary',S.SPLIT,((pool,R.TEMPLATE),),(spike,spikerest));g.mark_terminal(Terminal(spikerest.id,Disposition.UNRESOLVED,'Unusedstockamount/fateunassigned.'))
+ g.react('spike_allocation','SourcefixedcontrolDNAallocationperlibrary',S.SPLIT,((pool,R.TEMPLATE),(measured,R.CONDITION)),(spike,spikerest));g.mark_terminal(Terminal(spikerest.id,Disposition.UNRESOLVED,'Unusedstockamount/fateunassigned.'))
  bowman='Bowman et al. 2013, doi:10.1186/1471-2164-14-466, Methods: End preparation and adapter ligation; Library amplification by qPCR'
  insert=Construct([Segment('Selected ChIP DNA insert', 'X'*16, placeholder=True)])
  end_mix=g.input('bowman_end_mix','Bowman end-polishing preparation',K.CATALYST,source=bowman)

@@ -72,3 +72,7 @@ The streptavidin beads are washed in 1 M NaCl in TE, then suspended in 2 M NaCl 
 The named KK8504 kit data sheet supports a local product with paired dA/dT adapter contacts. The schematic now shows the corresponding regional ligation boundaries in each DNA library branch. The separately supplied adapter bodies, study index members and actual sealing remain unresolved. The printed M13 oligos apply to the synthetic control assay. [KAPA KR0961 v5.16, pp. 1–2 and 11](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf).
 
 🟢 KAPA Hyper Prep KR0961 v5.16 Step 3 specifies bead cleanup after ligation, before optional amplification or sequencing. The schematic now shows the recovered adapter-bearing fraction conditionally; the actual bead stock, ratios and study-specific amplification remain open.
+
+## OGG1 reaction inputs
+
+The published OGG1-enrichment Methods (PMC6284305 JATS line 179) name recombinant OGG1, bovine serum albumin and NEB buffer 2. The graph records BSA as a physical component of the reaction and buffer 2 as a separate condition. The subsequent AMPure recovery precedes ARP tagging. The study-specific KAPA sequencing-library assembly remains open.

@@ -135,3 +135,7 @@ eluate. The internal chemistry of the alternative WGA kits remains
 open. For both purified amplification products, the Methods specify
 a 1–5 ng Nextera XT input. Each branch now separates that contribution
 from material outside the selected input.
+
+## Selected GenomiPhi V2 genomic amplification
+
+The defining Methods identify GenomiPhi V2 and PicoPLEX as separate genomic amplification options. The schematic now selects the GenomiPhi V2 branch. The historical GE kit booklet identifies Phi29, random hexamers, and isothermal strand displacement. The reaction keeps primer and polymerase roles associated with the selected WGA mixture and leaves the sample's actual priming sites and product topology open. The PicoPLEX alternative remains in the study description. [GenomiPhi V2 booklet, 25-6600-30WP Rev B](https://gels.yilimart.com/Assets/Images/doc/file/25660030_INSTRUCTION_01.PDF).

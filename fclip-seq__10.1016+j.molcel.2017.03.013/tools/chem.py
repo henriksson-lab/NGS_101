@@ -180,12 +180,21 @@ def protocol_graph():
         graph.annotate(DetailView(target,"INFERRED — "+title,geometry.statement,
                                   state=geometry.rows()))
     library_gel = graph.input("library_gel", "6% acrylamide gel", MaterialKind.SELECTION)
-    library = graph.product("library_eluate", "Gel-purified cDNA library", MaterialKind.LIBRARY,
-                            state=amplified.state,inferred=True)
+    band = graph.product("selected_library_band", "Selected acrylamide band containing amplified cDNA",
+                         MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
     excluded = graph.product("nonselected_library_gel", "Separated library gel fractions", MaterialKind.WASTE)
-    graph.react("recover_library", "Recover amplified library from acrylamide", StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (library_gel, InputRole.SELECTION)), (library, excluded))
-    graph.discard(excluded, "Outside the recovered library fraction.")
+    graph.react("select_library_band", "Select the amplified cDNA fraction on acrylamide", StepKind.SELECTION,
+                ((amplified, InputRole.TEMPLATE), (library_gel, InputRole.SELECTION)), (band, excluded))
+    graph.discard(excluded, "Outside the selected library band.")
+    recovery = graph.input("library_gel_recovery", "Acrylamide library recovery conditions",
+                           MaterialKind.CONDITION)
+    library = graph.product("library_eluate", "Gel-purified cDNA library", MaterialKind.LIBRARY,
+                            state=band.state, inferred=True)
+    residue = graph.product("library_gel_residue", "Spent gel and unrecovered library fraction",
+                            MaterialKind.WASTE)
+    graph.react("recover_library", "Recover amplified cDNA from the selected gel band", StepKind.CLEANUP,
+                ((band, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (library, residue))
+    graph.discard(residue, "Outside the recovered sequencing library.")
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         limitation="GSM2459873 reports paired-end HiSeq 2500 sequencing. Physical library "
@@ -196,8 +205,15 @@ def protocol_graph():
         ("size_selected_rna", "three_prime_adapter", "truncated_kq", "attach_three_prime",
          "three_prime_mix", "urea_page", "recover_three_prime", "five_prime_adapter", "ligase", "attach_five_prime",
          "rt_primer", "reverse_transcriptase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "phusion",
-         "amplify_library", "library_gel", "recover_library", "library_eluate"),
+         "amplify_library", "library_gel", "select_library_band", "library_gel_recovery",
+         "recover_library", "library_eluate"),
         SOURCE,
+    )
+    graph.declare_reviewed_scope(
+        ("purified_ip_rna", "dnase_enzyme", "dnase", "phenol_workup", "dnase_extract",
+         "phosphatase_enzyme", "phosphatase", "phosphatase_extract", "kinase_enzyme", "kinase",
+         "kinase_extract", "initial_urea_page", "size_select_rna"),
+        "Authors' HEK293T replicate 1 preparation, GEO GSM2459873, Extraction protocol",
     )
     graph.add_source_item(SourceItem("defining_methods", "Complete oligo and library layout",
                                      "Defining publication Methods, occupied product geometry and study index assignments"))
@@ -232,8 +248,10 @@ def selftest():
     check("Reverse transcription consumes the dual-adapter RNA",
           graph.steps["reverse_transcribe"].inputs[0].material, "dual_adapter_rna")
     check("PCR uses the first-strand cDNA", graph.steps["amplify_library"].inputs[0].material, "cdna")
-    check("Gel recovery consumes the amplified library",
-          graph.steps["recover_library"].inputs[0].material, "amplified_cdna")
+    check("Gel selection consumes the amplified library",
+          graph.steps["select_library_band"].inputs[0].material, "amplified_cdna")
+    check("Gel recovery consumes the selected band",
+          graph.steps["recover_library"].inputs[0].material, "selected_library_band")
     check("Gel-purified library is the reported sequencing input",
           graph.terminals["library_eluate"].disposition, Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)

@@ -51,3 +51,5 @@ dyes from the cited recipe. Study-specific cycle count, primer
 orders, index and spike-in timing remain open. The linked publisher
 and PMC copies of Bowman's oligo supplement did not open in this pass.
 [Bowman et al. Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3711846/)
+
+The defining Methods report PicoGreen quantification after column purification and use the recovered 0 h DNA amount to set the spike-in quantity. The graph links that measurement to control allocation. The stage at which the synthetic controls join the library preparation remains unassigned.

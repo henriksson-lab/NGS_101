@@ -165,3 +165,5 @@ assayed aliquot and any stock outside loading separate. The study's
 exact loading mass, kit-to-library assignment and running mixture
 remain open.
 [Published TERA-seq Methods and discussion](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)
+
+The 5TERA paths use Thermo Fisher Dynabeads Oligo(dT)25 (61002), identified in the defining Methods and reagent table. The capture panel shows a representative poly(A) register with the bead-bound dT25. The native tail length, occupied register and historical instruction revision remain open. [Thermo Fisher product instructions](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0019067_DynabeadsOligo_dT25_PI.pdf)

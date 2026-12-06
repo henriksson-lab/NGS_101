@@ -215,8 +215,16 @@ def protocol_graph():
     library = graph.product("library", f"remaining CAGEscan sequencing library ({FINAL_REMAINDER_UL:g} µL before concentration adjustment)", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("sample_final", "Take the source agarose-gel check aliquot", StepKind.SAMPLING,
                 ((cleaned, InputRole.TEMPLATE), (final_sampling, InputRole.CONDITION)), (qc, library), changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "source 1% agarose-gel quality check; not preparative gel selection"))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES, limitation=SEQUENCING_UNAVAILABLE))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source 1% agarose-gel check. The methods also report ND-1000 spectrophotometry without identifying the spectrophotometer aliquot."))
+    concentration = graph.input("library_concentration_rule", "Adjust the checked library to 10 nM",
+                                MaterialKind.CONDITION)
+    adjusted = graph.product("adjusted_library", "CAGEscan library after concentration adjustment",
+                             MaterialKind.LIBRARY, state=library.state)
+    graph.react("adjust_library_concentration", "Adjust the production library to 10 nM",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+                (adjusted,), changes_molecule=False)
+    graph.sequence(adjusted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
+                   limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM."))
     graph.annotate(SourceDiscrepancy("semi_pcr", "Apparent primer concentration unit issue in the source",
                     (SourceClaim("Online Methods printed p.17, CAGEscan cDNA amplification", "100 mM semi-suppressive primers"),
                      SourceClaim("Online Methods printed p.17, adapter-PCR pilot", "200 mM final PCR primers; nearby dNTPs are printed as 200 µM")),
@@ -225,9 +233,9 @@ def protocol_graph():
                     "The intended primer concentrations are not resolved by this model."))
     graph.annotate(Highlight("semi_pcr", "Preferential amplification is not physical artifact removal",
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
-    graph.annotate(Highlight("library", "Published custom primers; unfinished molecular assembly",
+    graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",
                             "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; the forward register remains unresolved.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "library"]
+    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))
     for prefix in ("pilot_semi", "semi_pcr", "pilot_final", "adapter_pcr"):

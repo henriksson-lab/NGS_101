@@ -82,11 +82,20 @@ def protocol_graph():
     g.mark_terminal(Terminal(histones.id, Disposition.UNRESOLVED,
                              'Histones leave the surface-bound DNA; their later handling is unresolved.'))
     b.x = dna
+    user_ref = 'NEB USER enzyme M5505 mechanism, conditional comparator'
+    enzyme_stock = g.input('user_stock', 'Source USER enzyme preparation', K.MOLECULAR)
+    udg = g.product('user_udg', 'Uracil-DNA glycosylase activity of the same stock', K.CATALYST,
+                    inferred=True, source=user_ref)
+    lyase = g.product('user_lyase', 'Endonuclease VIII activity of the same stock', K.CATALYST,
+                      inferred=True, source=user_ref)
+    g.react('user_inventory', 'Represent the two catalytic roles of a single USER stock',
+            S.GENERIC, ((enzyme_stock, R.TEMPLATE),), (udg, lyase), changes_molecule=False,
+            source=user_ref)
     b.op('user', 'Digest the dU-containing, non-biotinylated adapter strand',
-         S.DIGESTION,
-         (b.stock('user_stock', 'Source USER enzyme preparation'),),
+         S.DIGESTION, ((udg, R.CATALYST), (lyase, R.CATALYST)),
          product='Surface-tethered DNA with an exposed primer site, with digestion products of unresolved fate',
          state=surface_dna_view('exposed'))
+    g.declare_reviewed_scope(('user_stock', 'user_inventory', 'user'), user_ref)
     primer=g.input('sequencing_primer','Actualsourcecomplementarysequencingprimer; wholebases/endlabelpositionsunassembled',K.MOLECULAR,chemical_state={'source_label':'Fig4A primerAlexa555 inbindingimage, covalentpositionunassigned'})
     b.op('primer_hybridize','SourceprimerannealstotheUSER-exposedadaptor site',S.HYBRIDIZATION,((primer,R.STRUCTURAL),b.cond('primer_conditions','Wholebindinggeometry/thermalprogrammeunassembled')),
          state=surface_dna_view('primed'))

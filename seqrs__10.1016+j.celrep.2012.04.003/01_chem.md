@@ -48,3 +48,5 @@ sample barcode. The complete oligo orders, which primer carries the
 barcode, and actual binding geometry on the duplex remain open pending
 Table S1 and verification against the final published preparation.
 [Associated author manuscript, Fig. 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC3375920/)
+
+The associated manuscript’s sequencing Methods identify Quant-iT PicoGreen measurements of the individually cleaned libraries as the basis for pooling. The graph follows the analytical sample and its concentration result separately from the production library. Specific round-to-lane assignments and the custom primer order remain open.

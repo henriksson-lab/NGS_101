@@ -72,3 +72,5 @@ with the A1 5′ phosphate and an adjacent A2 3′ T. That terminal T is
 compatible with the genomic 3′ dA tail. The graph now carries one
 annealed stock into ligation and leaves the sealed junction open.
 [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5291818/)
+
+The full printed EP base order pairs to the shared TO 3′ interval in both versions printed in the article. The private panel keeps the disputed TO 5′ end outside that contact and leaves the LNA assignments and genomic extension register open.

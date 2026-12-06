@@ -41,3 +41,7 @@ biotin position, cleavage coordinates or ordered oligo sequence is
 assigned. The complete Materials and Methods supplement and the exact
 single-molecule sequencing chemistry remain open.
 [Associated manuscript and Figure 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4904710/)
+
+Figure 4A identifies USER action on the non-biotinylated adapter strand after the histones are evicted. The graph distinguishes the glycosylase and Endonuclease VIII roles in the NEB M5505 reference formulation while keeping both in one preparation. The study stock catalog version, exact cleavage coordinates and fate of released fragments remain open.
+
+[NEB USER enzyme M5505](https://www.neb.com/en/products/m5505-user-enzyme)

@@ -106,3 +106,7 @@ reaction, library coverage, abundance balance or functional effect.
   pending. No confirmed-missing information is claimed.
 
 The original Kir2.1 sequencing route quantifies recovered genomic DNA before selecting the PCR input. The gel-recovered amplicons then supply a Qubit aliquot and a separate Nextera XT input. Additional file 6 identifies the two genomic PCR primer orders. Their actual occupied coordinates and native Nextera contacts remain open. [Published Methods and Additional file 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC9951526/).
+
+## QC of the indexed human Kir2.1 sequencing library
+
+The published Methods (PMC9951526 JATS line 161) specify 0.9× SPRISelect cleanup and separate Qubit HS and Agilent 2200 TapeStation measurements before pooling. The graph takes assay material and preserves the library sent to pooling. Assay volumes, assessment order and exact read cycles remain open.

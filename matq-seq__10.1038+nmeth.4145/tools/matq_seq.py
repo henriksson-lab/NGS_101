@@ -300,8 +300,13 @@ def protocol_graph():
             ((ligated, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
             (cleaned_ligation, cleanup_waste), changes_molecule=False)
     g.discard(cleanup_waste, "Discard bead-cleanup supernatant and washes")
-    f=g.input("library_forward","TruSeqPCR primer mix first binding role; species unassigned",MaterialKind.OLIGO)
-    r=g.input("library_reverse","same supplied primer mix opposite binding role; species unassigned",MaterialKind.OLIGO)
+    primer_mix = g.input("library_primer_mix", "Source TruSeq PCR primer mix", MaterialKind.MOLECULAR)
+    f = g.product("library_forward", "First binding role in the supplied primer mix", MaterialKind.OLIGO)
+    r = g.product("library_reverse", "Opposite binding role in the same supplied primer mix", MaterialKind.OLIGO)
+    g.react("library_primer_inventory", "Represent the two primer roles in the same TruSeq stock",
+            StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (f, r), changes_molecule=False)
+    g.declare_reviewed_scope(("library_primer_mix", "library_primer_inventory"),
+                             "Defining Online Methods, preparation of the MATQ-seq sequencing library")
     pol=g.input("library_polymerase","KAPAHiFi HotStart;5cycles from prior defining OnlineMethods review",MaterialKind.CATALYST)
     lib=g.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     g.react("library_pcr","INFERRED ends — amplify sequencing library for5cycles",StepKind.PCR,((cleaned_ligation,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(cleaned_ligation.state,reason="Actual adapter-ligated fragment is the input, with historical primer/end geometry unassigned."))
@@ -317,5 +322,5 @@ def protocol_graph():
         "Both versions use the printed GAT27 sequence and 24 cycles.",
         "The study-wide assignment of these program variants remains unassigned."
     ))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","conversion_input_mass","select_conversion_input","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_first_cut","first_size_supernatant","additional_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","conversion_input_mass","select_conversion_input","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_first_cut","first_size_supernatant","additional_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

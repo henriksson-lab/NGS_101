@@ -160,7 +160,10 @@ def protocol_graph():
     ), geometry=PCRGeometry.unavailable(
         precursor, reason='The Methods identify the primer roles and the 15 μL template aliquot. '
         'The exact primer sequences, paired positions and complete library remain unassembled.'))
-    b.clean('pcr_clean','Source50ulTrisdilution/AMPure84:100/elute30ul1mMTris8.1')
+    b.op('pcr_dilution', 'Dilute the amplified library with 50 μL of 10 mM Tris-HCl',
+         S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)
+    b.clean('pcr_clean', 'Isolate amplified DNA with AMPure XP at 84:100 beads to input '
+            'and elute in 30 μL of 1 mM Tris-HCl, pH 8.1')
     b.clean('size_select','SourceBluePippin200–600bpactualphysicalselection')
     b.split('bioanalyzer','SourceBioanalyzermolarityQC aliquot/remainingstock; volumesunassigned',[('production','Remainingproductionlibrary',None),('qc','ActualBioanalyzerQCaliquot',Disposition.QC)])
     return b.finish('PublishedsourceMiSeqv3PE75 orNextSeq500v2PE42; wholePCRprimers/index/readlandingunassembled. Narrowpartialcomponent, notcompleteCCvalidation.')

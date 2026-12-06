@@ -123,3 +123,7 @@ The published Online Methods retain the first AMPure supernatant after a
 (1.2× total), then discard the second supernatant. The recovered second
 bead fraction supplies the end-repaired fragments for dA tailing. The
 schematic preserves the blunt fragment ends through both selections.
+
+## Final amplification primer stock
+
+The final library workflow carries the two binding roles as contributions from the supplied TruSeq primer mix. Both roles enter the same amplification with KAPA HiFi. The exact kit revision, primer polymers and native occupied ends remain open. [Defining publication](https://doi.org/10.1038/nmeth.4145).

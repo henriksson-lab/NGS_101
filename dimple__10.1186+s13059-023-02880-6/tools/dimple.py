@@ -284,19 +284,21 @@ def protocol_graph():
             [(tagged, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL), (kit_pcr, R.CATALYST)], [indexed],
             geometry=PCRGeometry.unavailable(tagged.state,
                 reason="The source names Nextera XT and IDT for Illumina UD indexes, without an assigned exact kit/index product in this model. Adapter sequences, index lengths, PCR sites and fragment endpoints are not filled from another kit recipe."))
-    spri = g.input("spriselect", "source SPRISelect library selection", K.SELECTION)
+    spri = g.input("spriselect", "source SPRISelect library selection at a 0.9× beads-to-sample ratio", K.SELECTION)
     cleaned = g.product("cleaned_indexed", "selected indexed Kir2.1 fragment family", K.MOLECULAR, state=indexed.state)
     removed = g.product("library_waste", "unretained sequencing-library material", K.WASTE)
     g.react("select_library", "Select the indexed sequencing-library products", S.CLEANUP,
             [(indexed, R.TEMPLATE), (spri, R.SELECTION)], [cleaned, removed], changes_molecule=False,
             relations=(MolecularRelation.STRAND_ORDER,))
     g.discard(removed, "Unretained cleanup classes; fragment-size distributions, end-combination fates and coverage are not assigned from kit family names.")
-    assay = g.product("final_qc", "Qubit HS and TapeStation analytical material", K.QC)
+    qubit = g.product("final_qc", "Qubit HS analytical material", K.QC)
+    tapestation = g.product("final_tapestation", "Agilent 2200 TapeStation analytical material", K.QC)
     retained = g.product("checked_library", "Indexed library retained for pooling", K.MOLECULAR,
                          state=cleaned.state)
     g.react("allocate_final_qc", "Reserve material for Qubit and TapeStation checks", S.SPLIT,
-            [(cleaned, R.TEMPLATE)], [assay, retained], changes_molecule=False)
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, "Source analytical material."))
+            [(cleaned, R.TEMPLATE)], [qubit, tapestation, retained], changes_molecule=False)
+    for assay in (qubit, tapestation):
+        g.mark_terminal(Terminal(assay.id, Disposition.QC, "Source analytical material. Volume and assay order remain open."))
     peers = g.input("other_indexed_samples", "Other independently indexed and checked samples", K.MOLECULAR)
     ready = g.product("sequencing_library", "Sequencing pool with selected Kir2.1 fragment family shown",
                       K.LIBRARY, state=retained.state)

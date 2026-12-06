@@ -227,10 +227,29 @@ def protocol_graph():
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=pcr_p1_contact())
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
+    finish_source = 'Peterson et al., Analysis S1, PCR Amplification, steps 3–4'
+    cleanup_beads = graph.input("post_pcr_beads", "AMPure XP, 1.5× beads to sample",
+                               MaterialKind.SELECTION, source=finish_source)
+    cleaned_library = graph.product("cleaned_library", "Recovered library after PCR cleanup",
+                                   MaterialKind.MOLECULAR, state=library.state)
+    cleanup_waste = graph.product("post_pcr_waste", "Excluded PCR cleanup material", MaterialKind.WASTE)
+    graph.react("post_pcr_cleanup", "Clean the combined PCR products and elute in 30–40 μL",
+                StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+                (cleaned_library, cleanup_waste), source=finish_source, changes_molecule=False)
+    graph.discard(cleanup_waste, "Removed beads, washes and unretained material.")
+    qc = graph.product("bioanalyzer_qc", "Bioanalyzer molarity and size-profile aliquot", MaterialKind.QC)
+    ready = graph.product("checked_library", "Cleaned library retained after analytical allocation",
+                          MaterialKind.LIBRARY, state=cleaned_library.state)
+    graph.react("allocate_bioanalyzer", "Take material for Bioanalyzer library QC",
+                StepKind.SPLIT, ((cleaned_library, InputRole.TEMPLATE),), (qc, ready),
+                source=finish_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Input amount and chip model are unassigned."))
+    graph.declare_reviewed_scope(("post_pcr_beads", "post_pcr_cleanup", "allocate_bioanalyzer",
+                                  "checked_library"), finish_source)
+    graph.sequence(ready,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((
         "genomic_dna","ecori","mspi","double_digest","adapters","ligase",
         "ligate","other_ligations","pool","pool_beads","pool_cleanup","size_rule","size_select","pcr_forward","pcr_reverse",
-        "pcr_polymerase","library_pcr","library"),SOURCE)
+        "pcr_polymerase","library_pcr"),SOURCE)
     return graph.require_publishable()

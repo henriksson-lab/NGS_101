@@ -232,7 +232,16 @@ def inferred_library(g, rna):
 
 def protocol_graph():
     g=ProtocolGraph('TRAC-seq — reduction/aniline route with inferred library construction',authority=SOURCE,representation='published_instance')
-    prior=g.input('alkb_rna','Source WT/D135S-AlkB-treated smallRNA; upstream actual reactions/other-modification fractions unassembled',K.MOLECULAR,primary=True)
+    isolated = g.input('small_rna', 'Isolated small RNA for the selected TRAC preparation',
+                       K.MOLECULAR, primary=True)
+    wt = g.input('alkb_wt', 'Wild-type AlkB', K.CATALYST)
+    variant = g.input('alkb_d135s', 'D135S AlkB', K.CATALYST)
+    prior = g.product('alkb_rna', 'AlkB-treated small RNA preparation', K.MOLECULAR)
+    g.react('alkb_treatment', 'Treat isolated small RNA with both reported AlkB proteins',
+            S.CHEMICAL_CONVERSION, ((isolated, R.TEMPLATE), (wt, R.CATALYST),
+                                    (variant, R.CATALYST)), (prior,), source=SOURCE,
+            reason='The defining TRAC Methods assign both enzymes. Study-specific '
+                   'pretreatment formulation and site-level conversion remain unassigned.')
     hydride=g.input('hydride','0.1MNaBH4,30min on ice/in dark',K.CONDITION)
     carrier=g.input('free_m7gtp','1mM free m7GTP methylation carrier; separate from covalent RNA residues',K.MOLECULAR)
     reduced=g.product('reduced','Reduced RNA-site paths plus free carrier/reduction products and unreacted material; no residue deletion',K.MOLECULAR,chemical_state={'RNA_site':'reduction-treated selected m7G; detailed reduced/intermediate structure unassigned','free_carrier':'separate molecular population; not RNA incorporation'})
@@ -266,7 +275,7 @@ def protocol_graph():
     final = precipitate('second_precipitation', cleaved,
                         'Ethanol precipitation after aniline cleavage; other additives unspecified')
     inferred_library(g, final)
-    g.declare_reviewed_scope(['alkb_rna','hydride','free_m7gtp','reduce','first_precipitation_reagents','first_precipitation','aniline','cleave','second_precipitation_reagents','second_precipitation'],SOURCE)
+    g.declare_reviewed_scope(['small_rna','alkb_wt','alkb_d135s','alkb_treatment','hydride','free_m7gtp','reduce','first_precipitation_reagents','first_precipitation','aniline','cleave','second_precipitation_reagents','second_precipitation'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_full_chemistry','Remaining defining originals, Zueva cleavage predecessor, AlkB, historical kit and final read layout','Defining DOI10.1016/j.molcel.2018.06.001 and cited source methods'))
     return g
 

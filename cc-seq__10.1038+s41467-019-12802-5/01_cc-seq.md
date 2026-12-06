@@ -54,3 +54,7 @@ schematic carries that seal through AMPure recovery and TDP2 unmasking
 of the opposite end. The companion genomic strand and the precise
 P5 junction remain open.
 [Published CC-seq Methods and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
+
+## Post-PCR dilution before bead recovery
+
+The published CC-seq Methods (PMC6813358 JATS line 221) describe adding 50 μL of 10 mM Tris-HCl to completed PCR reactions before AMPure XP isolation. The graph separates this dilution from bead cleanup and elution. The historical primer geometry remains open.

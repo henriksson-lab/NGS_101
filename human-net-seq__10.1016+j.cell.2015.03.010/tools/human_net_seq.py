@@ -222,7 +222,7 @@ def protocol_graph():
     amplified=graph.product("amplified",
                             "PCR mixture with amplified NET-seq target and possible primer-derived products",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    selected_library=graph.product("selected_library","PAGE-recovered NET-seq library",
+    selected_library=graph.product("selected_library","Selected NET-seq library gel band",
                                    MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY, source=SOURCE+" (outer PCR arm unassigned)")
@@ -236,11 +236,32 @@ def protocol_graph():
     graph.react("select_library", "Excise the informative PCR band; avoid primer-carryover bands", StepKind.SELECTION,
                 ((amplified,InputRole.TEMPLATE),(final_gel,InputRole.SELECTION)), (selected_library,rejected_pcr))
     graph.discard(rejected_pcr, "The inherited 2012 procedure physically excludes primer-carryover and undesired PCR gel bands; no complete removal is assumed.")
+    gel_source = 'Churchman and Weissman 2012, Purify DNA from gel, steps 60–68'
+    gel_buffer = graph.input("final_gel_buffer", "Reference DNA soaking buffer and Spin-X filtration",
+                             MaterialKind.CONDITION)
+    gel_eluate = graph.product("final_gel_eluate", "DNA-containing liquid recovered from the gel",
+                               MaterialKind.MOLECULAR, state=selected_library.state)
+    matrix = graph.product("spent_final_gel", "Separated gel matrix and debris", MaterialKind.WASTE)
+    graph.react("recover_library_eluate", "INFERRED — recover the DNA-containing eluate from the gel",
+                StepKind.CLEANUP, ((selected_library, InputRole.TEMPLATE), (gel_buffer, InputRole.CONDITION)),
+                (gel_eluate, matrix), source=gel_source)
+    graph.discard(matrix, "The reference procedure filters out the gel matrix.")
+    recovery = graph.input("final_precipitation_conditions", "Reference isopropanol precipitation, ethanol wash and Tris",
+                           MaterialKind.CONDITION)
+    stock = graph.product("final_library_stock", "Recovered DNA resuspended for quality assessment",
+                          MaterialKind.MOLECULAR, state=gel_eluate.state)
+    wash = graph.product("final_library_wash", "Separated precipitation and wash liquids", MaterialKind.WASTE)
+    graph.react("recover_library_stock", "INFERRED — precipitate, wash and resuspend the recovered DNA",
+                StepKind.CLEANUP, ((gel_eluate, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (stock, wash), source=gel_source)
+    graph.discard(wash, "The reference procedure retains the resuspended pellet.")
+    graph.declare_reviewed_scope(("final_gel_buffer", "recover_library_eluate",
+                                  "final_precipitation_conditions", "recover_library_stock"), gel_source)
     qubit=graph.product("qubit_qc","Final library concentration measured by Qubit",MaterialKind.QC)
     bioanalyzer=graph.product("bioanalyzer_qc","Final library quality and size distribution by Bioanalyzer",
                               MaterialKind.QC)
     graph.react("allocate_final_qc","Reserve final library material for Qubit and Bioanalyzer",
-                StepKind.SPLIT,((selected_library,InputRole.TEMPLATE),),
+                StepKind.SPLIT,((stock,InputRole.TEMPLATE),),
                 (library,qubit,bioanalyzer),changes_molecule=False)
     graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Analytical quantification aliquot."))
     graph.mark_terminal(Terminal(bioanalyzer.id,Disposition.QC,"Analytical size and quality aliquot."))

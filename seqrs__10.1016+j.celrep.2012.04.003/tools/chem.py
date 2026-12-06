@@ -71,6 +71,7 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     x=g.input('dna_template','Source dsDNA/T7 template encoding N20 between source constant regions; full promoter/strand geometry unreviewed',K.OLIGO,primary=True)
     libraries=[]
+    concentration_results=[]
     for cycle in range(1,6):
         k='round'+str(cycle)
         x=op(k+'_ivt',x,'Source T7 transcription; initial input1µg dsDNA, later template allocation/workup unassembled','AmpliScribe T7-Flash; new RNA plus original DNA/reagents retained')
@@ -114,15 +115,25 @@ def protocol_graph():
         g.react(k+'_qc_allocate','Separate analytical electrophoresis purity assessment',S.SPLIT,((lib,R.TEMPLATE),),(kept,diagnostic));g.terminals[diagnostic.id]=Terminal(diagnostic.id,Disposition.QC,'Analytical material not automatically pooled as sequencing substrate.')
         lib=clean(k+'_library_clean',kept,'Source individual WizardSV Gel/PCRClean-Up purification')
         quantified=g.product(k+'_quantified_production','Source purified library retained separately from PicoGreen aliquot',K.MOLECULAR);quantity=g.product(k+'_picogreen','Separate source PicoGreen fluorescence quantification aliquot',K.QC)
-        g.react(k+'_quantify','Source concentration assessment after individual purification',S.SPLIT,((lib,R.TEMPLATE),),(quantified,quantity));g.terminals[quantity.id]=Terminal(quantity.id,Disposition.QC,'PicoGreen assay material not automatically pooled for sequencing.')
+        g.react(k+'_quantify', 'Allocate analytical and production material after column purification',
+                S.SPLIT, ((lib, R.TEMPLATE),), (quantified, quantity))
+        dye = g.input(k+'_picogreen_reagent', 'Quant-iT PicoGreen assay reagent', K.MOLECULAR)
+        measured = g.product(k+'_concentration', 'Measured DNA concentration for this library', K.CONDITION)
+        sampled = g.product(k+'_assayed_dna', 'DNA and dye in the analytical sample', K.QC)
+        g.react(k+'_measure_concentration', 'Measure DNA concentration for subsequent pooling',
+                S.BINDING, ((quantity, R.TEMPLATE), (dye, R.STRUCTURAL)), (sampled, measured),
+                changes_molecule=False, source=SOURCE)
+        g.mark_terminal(Terminal(sampled.id, Disposition.QC, 'Analytical material stays separate.'))
+        concentration_results.append(measured)
         libraries.append(quantified);x=onward
     g.terminals[x.id]=Terminal(x.id,Disposition.UNRESOLVED,'Remaining DNA after selected typical five-cycle workflow; further selection not assumed.')
     allocated=g.product('pool_inputs','Source barcoded production-library fractions assigned to this batch; exact round/sample membership and allocation unassembled',K.MOLECULAR)
     allocated_other=g.product('pool_inputs_other','Other allocated barcoded source-library fractions; count and round/sample identities unassigned',K.MOLECULAR)
     unallocated=g.product('unallocated_libraries','Other prepared round libraries/remainders outside this source pool; exact identities/amounts unassigned',K.MOLECULAR)
     g.react('batch_allocation','Unreviewed source round/sample-to-sequencing-batch allocation',S.MAGIC,tuple((x,R.TEMPLATE) for x in libraries),(allocated,allocated_other,unallocated),reason='Source samples multiple rounds and pools barcoded DNA, but selected main does not assign exact lane/batch membership. Do not force every prepared round into one pool.');g.terminals[unallocated.id]=Terminal(unallocated.id,Disposition.UNRESOLVED,'Unallocated library fractions retained independently; no forced discard or acquisition.')
-    pooled=g.product('pool_product','Approximately equal allocated barcoded DNA libraries; actual round/sample membership unassigned',K.MOLECULAR)
-    g.react('pool','Source concentration-guided multiplex pooling after unresolved batch allocation',S.POOL,((allocated,R.TEMPLATE),(allocated_other,R.TEMPLATE)),(pooled,))
+    pooled=g.product('pool_product','Approximately equal allocated barcoded DNA libraries; actual round/sample membership unassigned',K.LIBRARY)
+    g.react('pool','Source concentration-guided multiplex pooling after unresolved batch allocation',S.POOL,((allocated,R.TEMPLATE),(allocated_other,R.TEMPLATE),
+            *((result,R.CONDITION) for result in concentration_results)),(pooled,))
     end(g,pooled,'Associated source3pmol pool onIlluminaHiSeq2000 with custom primer; exact read cycles, index members/primer landing unreviewed. Random binding RNA sequences are not molecular identifiers.')
     return incomplete(g)
 def selftest():
