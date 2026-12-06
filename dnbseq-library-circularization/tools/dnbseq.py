@@ -177,8 +177,10 @@ def protocol_graph():
                 StepKind.EXTENSION,
                 ((pure_circle, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)), (dnb,))
     graph.sequence(dnb, SequencingPlan(
-        acquired_roles=("Sequencing output",),
-        limitation="The checked DNBSEQ manuals establish cPAS entry at the repeated adapter site but do not give the sequencing-primer bases; the separate primer reference guide remains unreviewed."))
+        acquisition="unspecified",
+        limitation="The circularization manual ends at purified ssCir. DNBSEQ instrument guides "
+                   "describe configurable template and barcode reads, with no run recipe specified "
+                   "for this kit example. The exact cPAS sequencing-primer sites remain unresolved."))
     graph.annotate(Highlight(
         "clean_circle", "The checked kit manual ends here",
         "Manual 7.0 (sections 3.1–3.4) covers denaturation, splint ligation, digestion, bead cleanup and Qubit ssDNA QC of the purified ssCir library, with a specified yield of at least 80 fmol. It contains no DNB, rolling-circle or sequencing-primer text; the steps drawn after this point describe the DNBSEQ platform rather than this kit, and their reagents and bases remain unverified here."))

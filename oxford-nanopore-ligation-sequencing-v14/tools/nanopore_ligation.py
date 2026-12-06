@@ -48,7 +48,8 @@ SEQ_PRIMERS = ()
 SEQUENCING_ENDING = "A motor-associated adapter captures DNA at a nanopore; no synthesis sequencing primer is used. Strand-entry polarity and read length remain molecule-dependent and unassigned here. Flow Cell Tether is supplied during flow-cell priming; no covalent DNA/tether connection is assigned."
 SOURCE = ('Commercial protocol: Oxford Nanopore '
           '<a href="https://nanoporetech.com/resources/technique/whole-genome-sequencing/document/genomic-dna-by-ligation-sqk-lsk114">GDE_9161_v114 Rev AC</a>; later DNA-component reference: <a href="https://nanoporetech.com/document/chemistry-technical-document">CHTD_500 v1 revAV, section15</a>.')
-MOTOR_LIMITATION = ("Nanopore sequencing is motor-driven; the full leader, motor "
+MOTOR_LIMITATION = ("Rev AC section 6 describes MinKNOW acquisition and basecalling of variable-length DNA strand signals. "
+                          "Nanopore sequencing is motor-driven; the full leader, motor "
                           "identity and exact motor-bearing strand remain unverified "
                           "in the inspected SQK-LSK114 sources.")
 

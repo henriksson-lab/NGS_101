@@ -3429,3 +3429,20 @@ same paths handle platform-specific acquisition roles. Trace any
 conflict to the selected source run before changing the displayed
 readout. Keep custom read specifications where they contain verified
 features or read uses that primer geometry cannot provide.
+
+The shared fallback now renders graph-declared roles, cycle counts
+and read uses for a single endpoint without exact primer geometry.
+It preserves platform-specific read names and the motor-driven nanopore
+description. With no declared acquisition it leaves handling undetermined.
+Custom protocol tables retain their verified sample-dependent fields.
+
+### Checkpoint 5740 source priorities
+
+Audit documented pages with multiple partial sequencing plans. Some
+report a common page-level read table, as PARS does for its two SOLiD
+libraries. Check whether each table applies to every represented endpoint.
+Where source-reported acquisition or analysis differs between endpoints,
+preserve the separate roles and uses. Keep source-supported common tables
+where the plans share the same run declaration. Review exact and partial
+plans together so that an endpoint never inherits a neighbouring run's
+readout.

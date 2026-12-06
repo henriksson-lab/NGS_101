@@ -150,6 +150,7 @@ def protocol_graph():
  lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste=g.product('final_offsize','postPCR fractions outside selected gel band',MaterialKind.WASTE)
  g.react('purify_library','PAGE-purify source amplified library',StepKind.SELECTION,((amp,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(lib,waste));g.discard(waste,'Outside physically excised postPCR gel band.')
- g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),limitation=SEQUENCING_ENDING))
+ g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),
+                             read_uses={'Read 1': 'include'}, limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(('total_rna','initial_page','initial_size_select','pnk','end_repair','pnk_recovery','recover_pnk','alkb','demethylate','alkb_recovery','recover_alkb','library_page','library_size_select','three_adapter','three_ligation_system','three_ligation','rt_primer','anneal_conditions','anneal_rt_primer','five_adapter','five_ligation_system','five_ligation','reverse_transcriptase','reverse_transcribe','pcr_forward','pcr_reverse','pcr_mix','library_pcr','final_page','purify_library','library'),SOURCE)
  return g.require_publishable()

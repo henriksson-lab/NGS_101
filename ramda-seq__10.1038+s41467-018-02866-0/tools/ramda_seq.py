@@ -26,7 +26,8 @@ FINAL_LIBRARY = Construct([
 SEQ_PRIMERS=()
 FINAL_CAPTION="INFERRED native XT end roles — standard plate RamDA library; barcode/index arrangements and physical primer sites unassigned."
 SEQUENCING_ENDING="Published standard plate libraries were pooled200fmol/well and sequenced single-read76cycles on NextSeq500. Exact physical read/index sites and index acquisition/cycles remain unassigned in this source scope."
-READ_SPECS=(sp.read_spec("Read 1",76,"cDNA fragment; physical entry site unassigned","include"),sp.read_spec("Index 1 (i7)","unassigned","Index acquisition/cycles unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","Index acquisition/cycles unassigned","undetermined"))
+READ_SPECS = (sp.read_spec("Read 1", 76, "cDNA fragment; physical entry site unassigned", "include"),)
+READ_SPECS_NOTE = "Index acquisition and cycle counts for the selected run remain unassigned."
 
 
 def oligos():
@@ -156,7 +157,8 @@ def protocol_graph():
         'allocate_multina','multina_kit','measure_multina','allocate_pool_contribution',
         'other_indexed_libraries','pool_libraries','allocate_pool_qc','sequencing_pool',
     ),qc_source)
-    g.sequence(retained_pool,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1':76},limitation=SEQUENCING_ENDING))
+    g.sequence(retained_pool,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1': 76},
+                                        read_uses={'Read 1': 'include'}, limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
     g.annotate(Highlight('index_pcr','Other source variants remain separate','Advanced plate uses14PCRcycles, altered gp32/incubation and second-strand conditions; C1 is a separate IFC method. Neither is merged into this standard13cycle recipe. The printed C1 gDNA-digestion130°C wording is outside this selected variant and remains a deferred original-PDF check.'))
     g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)

@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "dnbseq_g400_run_context_v5",
+      "role": "vendor",
+      "locator": "https://global-mgitech.com/wp-content/uploads/Documents/H-020-000415-00-DNBSEQ-G400-Genetic-Sequencer-User-Manual_English_IVDR_WH-2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "DNBSEQ-G400 Genetic Sequencer User Manual 5.0, H-020-000415-00",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5720",
+        "date": "2026-12-06",
+        "locations": "About the user manual and Sequencing Acquisition, p. 57 PDF",
+        "finding": "Instrument documentation distinguishes template Read 1 and Read 2 from barcode sequencing. This example instrument does not identify a run read mask or primer set for the generic circularization kit."
+      },
+      "pass_2": null
+    },
+    {
       "id": "circle_guide",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/dnbseq-library-circularization/SOP-013-B02-185-7.0-MGIEasy-Dual-Barcode-Circularization-Kit-User-Manual-2.pdf.txt",

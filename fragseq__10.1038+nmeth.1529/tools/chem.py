@@ -1,4 +1,6 @@
 """FragSeq owns its three RNA-end branches and historical SOLiD boundary."""
+import seqprimers as sp
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry
@@ -44,7 +46,11 @@ FINAL_LIBRARY = Construct([
     Segment("Kit P2-derived end", revcomp(P2_KIT_OUTER), inferred=True),
 ], name="FragSeq representative ABI-kit PCR product")
 SEQ_PRIMERS=()
-READ_LENGTHS={'Read 1':50}
+READ_SPECS = (sp.read_spec("Read 1", 50, "Captured RNA fragment; adapter-traversing reads "
+                           "can identify both fragment ends", "include"),)
+READ_SPECS_NOTE = ("The study reports 50-base SOLiD3 reads and individually PCR-barcoded "
+                   "libraries. Barcode acquisition, read entry and color-space cycle boundaries "
+                   "remain unassigned.")
 FINAL_CAPTION='Mapped RNA fragment termini define cutting scores; size selection and end-compatible ligation select which termini are represented.'
 SEQUENCING_INTRO='Published study uses ABI SOLiD3 and individually PCR-barcoded libraries.'
 SEQUENCING_ENDING='Only reads reaching the3′adapter establish both fragment ends; other reads establish the sampled5′end.'
@@ -266,7 +272,8 @@ def protocol_graph():
             (sequenced,phases), changes_molecule=False, source=bead_source)
     g.discard(phases, 'Separated in the same-platform guide reference.')
     g.declare_reviewed_scope((separator.id, 'break_solid_emulsion'), bead_source)
-    g.sequence(sequenced,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},limitation='Published SupplementaryMethods reports ABI SOLiD3 50bp reads. This states biological read length, not a reconstructed color-space ligation-cycle recipe or index acquisition. '+SEQUENCING_ENDING))
+    g.sequence(sequenced,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1': 50},
+                                       read_uses={'Read 1': 'include'}, limitation='Published SupplementaryMethods reports ABI SOLiD3 50bp reads. This states biological read length, not a reconstructed color-space ligation-cycle recipe or index acquisition. '+SEQUENCING_ENDING))
     reviewed.extend(('equimolar_pooling','pool_libraries','solid_emulsion_pcr','solid_emulsion','solid_library'))
     g.annotate(Highlight(
         "treated_pcr", "Physical kit primers and study filter discrepancy",

@@ -155,8 +155,9 @@ def _render_terminal_sequencing(m, graph, plans, parts, annotations):
             parts.append(sequencing_limitation(plan))
             parts.append(sp.unresolved_read_content_table(
                 state if isinstance(state, Construct) else None,
-                plan.limitation, read_lengths=plan.read_lengths if plan.acquired_roles else None,
-                acquired_roles=plan.acquired_roles or None))
+                plan.limitation, read_lengths=plan.read_lengths,
+                acquired_roles=plan.acquired_roles, declared_only=True,
+                read_uses=plan.read_uses))
             continue
         caption = next((captions[i] for i in ids if i in captions), None)
         if caption is None:
@@ -258,8 +259,17 @@ def _render_page_sequencing(m, graph, plans, parts, annotations):
         if specs:
             parts.append(sp.read_spec_table(specs, _read_specs_note(m, False)))
         elif getattr(m, "SEQUENCING_MECHANISM", "") == "nanopore_motor":
+            role = (plan.acquired_roles[0] if plan is not None and len(plan.acquired_roles) == 1
+                    else "Sequencing output")
             parts.append(sp.nanopore_read_content_table(
-                lib, getattr(m, "MOTOR_ADAPTER_NAME", "motor adapter")))
+                lib, getattr(m, "MOTOR_ADAPTER_NAME", "motor adapter"), role=role,
+                handling=plan.read_uses.get(role, "undetermined") if plan else "include"))
+        elif plan is not None and (plan.acquired_roles or plan.read_lengths
+                                   or plan.acquisition_unspecified):
+            parts.append(sp.unresolved_read_content_table(
+                lib, plan.limitation, read_lengths=plan.read_lengths,
+                acquired_roles=plan.acquired_roles, declared_only=True,
+                read_uses=plan.read_uses))
         else:
             parts.append(sp.unresolved_read_content_table(
                 lib, unavailable or "the exact sequencing-primer site is not represented",

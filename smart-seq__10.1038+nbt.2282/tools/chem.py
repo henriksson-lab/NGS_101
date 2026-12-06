@@ -16,7 +16,7 @@ SEQUENCING_UNAVAILABLE = "Native sequencing primer and index assignments remain 
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = "Illumina-compatible native cDNA library. Exact native sequencing geometry remains unassigned."
 READ_SPECS = (sp.read_spec(
-    'Read 1', '50', 'Selected human UHR 1 ng library, GSM967572, sequenced single-end on GAIIx. '
+    'Read 1', 50, 'Selected human UHR 1 ng library, GSM967572, sequenced single-end on GAIIx. '
     'The published supplement also lists other libraries sequenced on MiSeq.', 'include'),)
 FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
 DT_SEQUENCE='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'VN'
@@ -127,6 +127,7 @@ def protocol_graph():
                 'Study-specific adapter choice and primer contacts remain unvalidated.'))
     g.sequence(lib, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+        read_uses={"Read 1": "include"},
         limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for "
                    "the tagmented human UHR 1 ng sample HCT21007. GEO links GSM967572 to "
                    "SRX160284 and NCBI RunInfo reports one run, SRR522145, with SINGLE "

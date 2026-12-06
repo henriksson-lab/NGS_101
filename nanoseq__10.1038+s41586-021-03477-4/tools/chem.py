@@ -37,7 +37,15 @@ SOURCE='Abascal et al., <a href="https://doi.org/10.1038/s41586-021-03477-4">Nat
 SUMMARY="HpyCH4V fragmentation, modified dATP/ddBTP A-tailing, duplex-barcoded adapter ligation and a molecular bottleneck precede UDI PCR and duplex consensus analysis."
 CAVEAT="Selected HpyCH4V plus ddBTP route, without the optional diversity spacer. Complete historical xGen1080799 adapter strands, primer footprints and UDI index widths remain unassigned. The expected product shows primer-derived ends from the cited dried UDI families. Proposed nick-termination chemistry remains a candidate mechanism (SI Note4)."
 SEQUENCING="150bp paired-end HiSeq2500/HiSeqX/NovaSeq. Source read starts NNNTCA or NNNXTCA: 3 random barcode bases, optional spacer, adapter T and HpyCH4V CA. The no-spacer representative is drawn; index acquisition and cycles remain unassigned."
-READ_SPECS=(sp.read_spec("Read 1",150,"NNN barcode, adapter T, HpyCH4V CA then genomic sequence; optional spacer source alternative","extract_then_include"),sp.read_spec("Read 2",150,"Opposite duplex barcode and genomic end; optional spacer source alternative","extract_then_include"),sp.read_spec("Index 1 (i7)","unassigned","UDI index; acquired cycles unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","UDI index; acquired cycles unassigned","undetermined"))
+READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
+READ_SPECS = (
+    sp.read_spec("Read 1", READ_LENGTHS["Read 1"],
+                 "NNN barcode, adapter T, HpyCH4V CA then genomic sequence; optional spacer in the alternative route",
+                 "extract_then_include"),
+    sp.read_spec("Read 2", READ_LENGTHS["Read 2"],
+                 "Opposite duplex barcode and genomic end; optional spacer in the alternative route",
+                 "extract_then_include"),
+)
 
 
 def core_parts():
@@ -240,9 +248,10 @@ def protocol_graph():
                     "xGen adapter strands and the primer footprints on this ligated input remain open."))
     final = _cleanup(graph, "library", "two consecutive 0.7x AMPure clean-ups",
                      amplified, beads, FINAL, kind=MaterialKind.LIBRARY)
-    graph.sequence(final, SequencingPlan(library=FINAL, acquired_roles=("Read 1","Read 2"),limitation="Source-positive paired150 reads; exact native sequencing-primer sites remain unassigned."))
+    graph.sequence(final, SequencingPlan(library=FINAL, acquired_roles=("Read 1","Read 2"), read_lengths=READ_LENGTHS,
+        limitation="Paired 150-base reads are reported. UDI acquisition cycles and native primer landing sites remain unresolved."))
     graph.declare_reviewed_scope(("dna","ampure","bead_bound_cleanup","hpych4v","digest","fragments_clean_cleanup","klenow","datp_ddbtp","a_tail","duplex_adapters","ligase","ligate","ligated_clean_cleanup","kapa_qpcr","qpcr_dilution","sample_qpcr","nanoqpcr1","nanoqpcr2","qpcr","dilution_target","bottleneck","udi_forward","udi_reverse","q5","library_pcr","library_cleanup","library"),source)
     return graph.require_publishable()
 
 
-SPEC=SimpleNamespace(TITLE=TITLE,NOTES="01_nanoseq.html",SOURCE=SOURCE,SUMMARY=SUMMARY,CAVEAT=CAVEAT,FINAL_LIBRARY=FINAL,SEQ_PRIMERS=PRIMERS,READ_LENGTHS=None,ACQUIRED_ROLES=("Read 1","Read 2"),SHOW_READ_CONTENT=False,READ_SPECS=READ_SPECS,SEQUENCING_INTRO=SEQUENCING,SEQUENCING_ENDING=SEQUENCING,SEQUENCING_UNAVAILABLE="Native sequencing-primer geometry and UDI index acquisition remain unassigned.",FINAL_CAPTION="INFERRED — primer-derived production ends flank the source-reported HpyCH4V/barcode core.",oligos=nanoseq_oligos,protocol_graph=protocol_graph)
+SPEC=SimpleNamespace(TITLE=TITLE,NOTES="01_nanoseq.html",SOURCE=SOURCE,SUMMARY=SUMMARY,CAVEAT=CAVEAT,FINAL_LIBRARY=FINAL,SEQ_PRIMERS=PRIMERS,READ_LENGTHS=READ_LENGTHS,ACQUIRED_ROLES=("Read 1","Read 2"),SHOW_READ_CONTENT=False,READ_SPECS=READ_SPECS,SEQUENCING_INTRO=SEQUENCING,SEQUENCING_ENDING=SEQUENCING,SEQUENCING_UNAVAILABLE="Native sequencing-primer geometry and UDI index acquisition remain unassigned.",FINAL_CAPTION="INFERRED — primer-derived production ends flank the source-reported HpyCH4V/barcode core.",oligos=nanoseq_oligos,protocol_graph=protocol_graph)

@@ -58,10 +58,11 @@ SEQUENCING_ENDING = 'The original plasma libraries were sequenced with paired 10
 SEQUENCING_UNAVAILABLE = 'The loaded sequencing-primer oligos and selected index are not declared in this model. PCR-binding sites are known; this limitation is not a claim that all linked sources omit instrument-primer bases.'
 READ_SPECS = (
     sp.read_spec('Read 1', '100 HiSeq; 75 or 150 NextSeq', 'RNA-derived insert, source paired-end plasma libraries; no UMI is assigned to this original branch', 'include'),
-    sp.read_spec('Index 1 (i7)', None, 'sample index; selected sequence and width unassigned', 'demultiplex'),
-    sp.read_spec('Index 2 (i5)', 'not assigned', 'original S1 P5 has no i5 sample-index window; acquired technical cycles are not assigned', 'undetermined'),
     sp.read_spec('Read 2', '100 HiSeq; 75 or 150 NextSeq', 'opposite end of RNA-derived insert, source paired-end plasma libraries', 'include'),
 )
+READ_SPECS_NOTE = ("Supplemental Figure S1 places a sample index on the P7 side and shows no i5 "
+                   "sample-index window on P5. The selected index sequence and technical "
+                   "index acquisition are unassigned.")
 
 def oligos():
     return ('R2 RNA (Fig. S1; 3′ spacer) — 5′-' + R2_RNA_WRITTEN + '-3′',
@@ -182,6 +183,7 @@ def protocol_graph():
     graph.discard(pcr_waste, 'The physically separated PCR cleanup fractions are excluded.')
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation=SEQUENCING_ENDING + " " + SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

@@ -326,7 +326,7 @@ check.raises("an explicit path layout cannot hide a contributing branch reaction
 check.raises("an explicit path layout cannot omit the primary output",
              lambda: protocol_graph_panels(branch_graph, paths=(("a", ()), ("b", ()))))
 from types import SimpleNamespace
-from batch_page import _render_terminal_sequencing
+from batch_page import _render_page_sequencing, _render_terminal_sequencing
 mixed_graph = ProtocolGraph("mixed read plans", authority="test source")
 mixed_graph.input("known", "represented branch", MaterialKind.LIBRARY, state=known_insert_lib)
 mixed_graph.input("unknown", "unresolved branch", MaterialKind.LIBRARY)
@@ -346,8 +346,22 @@ check("mixed exact/unresolved plans retain both terminal sections and the local 
        "Branch-specific primer identity unresolved" in mixed_html), (True, True, True))
 unknown_section = mixed_html.split("Final sequencing library: unresolved branch", 1)[1]
 check("a mixed plan does not present length settings as proof of acquisition",
-      ("Sequencing output" in unknown_section, "not acquired" in unknown_section,
-       "127" in unknown_section), (True, False, False))
+      ("Sequencing output" in unknown_section, "Undetermined" in unknown_section,
+       "not acquired" in unknown_section, "127" in unknown_section), (True, True, False, False))
+single_parts = []
+_render_page_sequencing(
+    SimpleNamespace(TITLE="single read plan", SEQUENCING_ENDING="Source describes acquisition.",
+                    READ_LENGTHS={"Read 2": 127}),
+    mixed_graph,
+    [(["unknown"], SequencingPlan(acquired_roles=("Polymerase read",),
+                                  read_uses={"Polymerase read": "include"},
+                                  limitation="Read boundaries remain unassigned."))],
+    single_parts, lambda slot: None)
+single_html = "\n".join(single_parts)
+check("single-endpoint fallback retains a platform role from the graph",
+      ("<td>Polymerase read</td><td>unassigned</td>" in single_html,
+       "Yes — include in sequence analysis" in single_html,
+       "not acquired" in single_html, "127" in single_html), (True, True, False, False))
 
 from restriction import ECORI, MSPI  # noqa: E402
 check("cohesive ends are derived from cut coordinates",

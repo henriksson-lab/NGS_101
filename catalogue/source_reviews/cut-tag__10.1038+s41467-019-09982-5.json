@@ -33,6 +33,14 @@
           "locations": "Original JATS125–145",
           "finding": "Independent bulk universal-i5/unique-i7 and actual wnufdew detailed-method link confirmed."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5720",
+          "date": "2026-12-06",
+          "locations": "Published PMC6488672 bulk sequencing paragraph 148 and single-cell acquisition paragraph 156",
+          "finding": "The bulk protocol describes paired-end acquisition and an economical 25-by-25 example. The exact 25-8-8-25 schedule belongs to the single-cell route and does not establish exact bulk indexes."
+        }
       ]
     },
     {
@@ -393,5 +401,6 @@
     "source": "Published Nat Commun Methods PDF text 1192–1197 (bulk DNA sequencing and data processing) and 1264–1273 (single-cell sequencing).",
     "finding": "Separated the TapeStation size QC portion from bulk indexed library retained for pooling, and recorded paired-end insert acquisition. Bulk aliquot volume and cycle/index assignments remain unresolved; the separate single-cell plan does not establish them.",
     "scope": "Downstream bulk library handoff only. No public sequencing reads sampled."
-  }
+  },
+  "checkpoint_5720_scope": "Kept two acquired bulk mates and moved uncertain index cycles outside the read table. Did not inherit the single-cell run schedule."
 }

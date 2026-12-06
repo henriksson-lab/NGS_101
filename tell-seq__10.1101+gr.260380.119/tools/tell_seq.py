@@ -78,7 +78,8 @@ SEQUENCING_ENDING = (
     "The paper reports 2 × 146 paired-end reads, an 18-cycle Index 1 read and an "
     "8-cycle Index 2 read. The vendor Rev B guide specifies custom primers for "
     "Read 1, Read 2 and Index 1. Its custom Index 2 primer is platform-dependent: "
-    "NextSeq requires it for the multiplex index read; MiSeq and NovaSeq do not.")
+    "NextSeq requires it for the multiplex index read. MiSeq and NovaSeq use flow-cell P5. "
+    "The guide also allows omitting Index 2 for a single-sample run. The published run shown here acquired it.")
 
 SEQUENCING_UNAVAILABLE = (
     "The exact sequencing-primer footprints and the TELL-specific Read 1/Read 2 "

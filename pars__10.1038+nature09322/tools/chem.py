@@ -16,7 +16,7 @@ READ_LENGTHS=None
 SEQUENCING_INTRO='Both V1 and S1 libraries undergo source SOLiD emulsionPCR/bead deposition. SupplementaryMethods reports35–50bp sequences generated; analysis truncates to35bp. Index acquisition/color-space run-cycle allocation is unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='Native MixA sequencing entry/primer sites and instrument cycle chemistry are not reconstructed.'
-READ_SPECS=(sp.read_spec('Sequencing output','35–50bp generated;35bp used for mapping','nuclease-cleavage-defined RNA start; source2009 reverse-primer barcode6nt, selected member/acquisition unassigned; color-space cycle geometry unassigned','include'),)
+READ_SPECS=(sp.read_spec('Read 1','35–50bp generated;35bp used for mapping','nuclease-cleavage-defined RNA start; source2009 reverse-primer barcode6nt, selected member/acquisition unassigned; color-space cycle geometry unassigned','include'),)
 
 def endpoint(branch):
  return Construct([Segment('source common SOLiD P1 PCR end',P1),role(branch+' cleavage-defined DNA; insert geometry unassigned'),role('SOLiD P2 primer-derived end; six-base barcode location/member unassigned',molecular_feature=feature('pars_'+branch.lower()+'_index','sample_index','unknown'))],name=branch+' PARS source-limited SOLiD endpoint')
@@ -175,6 +175,9 @@ def protocol_graph():
           (deposited,), changes_molecule=False, source=acquisition_source)
   g.declare_reviewed_scope((bead_stock.id, prefix+'_solid_epcr', slide.id, prefix+'_solid_deposit',
                             lib.id), acquisition_source)
-  g.sequence(deposited,SequencingPlan(library=final,acquired_roles=('Read 1',),limitation=label+' branch. '+SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+  g.sequence(deposited, SequencingPlan(
+      library=final, acquired_roles=('Read 1',),
+      read_uses={'Read 1': 'Truncate the generated sequence to 35 bp before unique mapping.'},
+      limitation=label+' branch. '+SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('input',*selection_scope,'folded_rna_controls','add_control_rna','folding','refold','split','v1_nuclease','v1_digest','v1_alkaline','v1_fragment','v1_rna_page','v1_size_select','v1_mixa','v1_ligase','v1_ligate5','v1_phosphatase','v1_dephosphorylate','v1_second_mixa','v1_ligate3','v1_rt_primer','v1_array_script','v1_rt','v1_rnaseh','v1_remove_rna','v1_pcr_forward','v1_pcr_reverse','v1_polymerase','v1_pcr','v1_library','s1_nuclease','s1_digest','s1_alkaline','s1_fragment','s1_rna_page','s1_size_select','s1_mixa','s1_ligase','s1_ligate5','s1_phosphatase','s1_dephosphorylate','s1_second_mixa','s1_ligate3','s1_rt_primer','s1_array_script','s1_rt','s1_rnaseh','s1_remove_rna','s1_pcr_forward','s1_pcr_reverse','s1_polymerase','s1_pcr','s1_library'),SOURCE)
  return g.require_publishable()

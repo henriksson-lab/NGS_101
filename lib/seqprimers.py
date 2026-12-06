@@ -596,7 +596,9 @@ def read_spec_table(rows, note: str = "") -> str:
 
 
 def nanopore_read_content_table(lib: Construct | None,
-                                adapter_name: str = "motor adapter") -> str:
+                                adapter_name: str = "motor adapter", *,
+                                role: str = "Sequencing output",
+                                handling: str = "include") -> str:
     """Describe primer-free nanopore output without inventing a primer site.
 
     Nanopore libraries are metered through a pore by a motor-bearing adapter; treating
@@ -620,9 +622,9 @@ def nanopore_read_content_table(lib: Construct | None,
     if len(payloads) > 4:
         content += ", other library regions"
     return read_spec_table(
-        [read_spec("Sequencing output", None,
-                   f"One strand enters from the {adapter_name} end and reports {content}",
-                   "include")],
+        [ReadContent(role, "not fixed",
+                     f"One strand enters from the {adapter_name} end and reports {content}",
+                     READ_USES.get(handling, handling))],
         "Nanopore sequencing is motor-driven and does not use a synthesis sequencing primer.")
 
 
@@ -650,7 +652,8 @@ def ensure_read_content(page_html: str, reason: str) -> str:
 
 def unresolved_read_content_table(lib: Construct | None, reason: str,
                                   read_lengths: dict[str, int] | None = None,
-                                  acquired_roles=None) -> str:
+                                  acquired_roles=None, *, declared_only: bool = False,
+                                  read_uses=None) -> str:
     """Honest fallback when exact read-entry geometry is unavailable.
 
     When a final construct exists, content is summarized from structured molecular
@@ -658,7 +661,8 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
     sequence prevents a final construct may pass ``None``; they still receive an explicit
     generic sequencing-output row.  No cycle placement or read direction is invented.
     Protocols should replace this with :func:`read_spec_table` once a source establishes
-    their run layout.
+    their run layout. Graph callers set declared_only so that length settings
+    do not imply acquisition and unlisted reads remain unassigned.
     """
     technical_tags = {"p5", "p7", "s5", "s7", "me", "r1", "r2", "r3", "tso",
                       "cbc", "umi", "insert", "t7", "w1"}
@@ -689,8 +693,15 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
     else:
         use = "technical"
     read_lengths = read_lengths or {}
-    acquired = tuple(acquired_roles or read_lengths)
-    if acquired:
+    acquired = tuple(acquired_roles or (() if declared_only else read_lengths))
+    if acquired and declared_only:
+        read_uses = read_uses or {}
+        rows = []
+        for role in acquired:
+            handling = read_uses.get(role, "undetermined")
+            rows.append(ReadContent(role, str(read_lengths.get(role, "unassigned")),
+                                    summary, READ_USES.get(handling, handling)))
+    elif acquired:
         unknown = set(acquired) - set(ROLES)
         if unknown:
             raise ValueError(f"unknown acquired read roles: {', '.join(sorted(unknown))}")
@@ -700,7 +711,8 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
                     for role in ROLES if role not in acquired)
         rows.sort(key=lambda x: ROLES.index(x.read))
     else:
-        rows = [read_spec("Sequencing output", None, summary, use)]
+        rows = [read_spec("Sequencing output", None, summary,
+                          "undetermined" if declared_only else use)]
     return read_spec_table(rows, "Exact read placement is unresolved: " + reason)
 
 

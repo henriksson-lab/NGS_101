@@ -100,7 +100,13 @@ FINAL_LIBRARY=Construct([role("native RP1-derived end"),Segment("RA5 source hand
 SEQ_PRIMERS=()
 FINAL_CAPTION="Source-positive barcode8 and tag insert; native outer arms/index extent unassigned."
 SEQUENCING_ENDING="HiSeq2000 paired-end: Read1 at least15 bases, Read2 50; Illumina library barcode acquired when needed. Exact primer sites and selected index extent unassigned."
-READ_SPECS=(sp.read_spec("Read 1","at least15","8-base cell barcode then poly(T)","extract"),sp.read_spec("Read 2",50,"transcript3′tag","include"),sp.read_spec("Index 1 (i7)","when needed; length unassigned","RPIX library identity","demultiplex"))
+READ_SPECS = (
+    sp.read_spec("Read 1", "at least 15", "8-base cell barcode then poly(T)", "extract"),
+    sp.read_spec("Read 2", 50, "transcript 3′ tag", "include"),
+    sp.read_spec("Index 1 (i7)", None, "RPIX library identity; acquired when needed", "demultiplex"),
+)
+READ_SPECS_NOTE = ("The supplement describes an optional Illumina index read. "
+                   "Acquisition and cycle count for a specific run remain unassigned.")
 def oligos(): yield oligo("original CEL-seq RT primer",rt_parts())
 
 def protocol_graph():

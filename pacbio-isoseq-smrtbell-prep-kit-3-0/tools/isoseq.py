@@ -68,7 +68,8 @@ SEQUENCING_ENDING = "The Standard sequencing primer anneals within the hairpin a
 SEQUENCING_UNAVAILABLE = ("PacBio 102-359-000 Rev08 section 5 anneals the Standard sequencing "
                           "primer and names the SMRTbell adapter, but neither inspected procedure "
                           "prints their bases; the earlier Iso-Seq-specific 102-396-000 Rev07 "
-                          "SMRTbell section remains unread (404).")
+                          "SMRTbell section remains unread (404). The Iso-Seq training guide describes "
+                          "HiFi output derived by circular consensus from repeated polymerase passes.")
 FINAL_CAPTION = "The full-length cDNA is closed by two hairpins for repeated polymerase passes."
 TAILED_CDNA = dA_tailed_scene(
     EndPreparedDuplex(INSERT, five_prime_phosphate=False, three_prime_overhang="A"),
@@ -282,7 +283,7 @@ def protocol_graph():
                   bound, abc_beads, ready,
                   "Rev08 section 5 places bead cleanup after polymerase binding and before final loading dilution.")
     g.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Polymerase read",),
-        read_uses={"Polymerase read": "include HiFi consensus from repeated circuits"},
+        read_uses={"Polymerase read": "Yes — derive HiFi consensus from repeated polymerase passes"},
         limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("rna", "rt_primer", "annealing_water", "anneal_rt_primer", "rt", "reverse_transcribe", "tso",
                               "template_switch", "rt_beads", "rt_cleanup", "full_clean",

@@ -35,6 +35,14 @@
             "finding": "Independent confirmation of two sonications, insert PCR/purification before XhoI,2×75 and computational tag selection."
           }
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5720",
+          "date": "2026-12-06",
+          "locations": "Published article.xml.txt Sequencing library preparation line 135",
+          "finding": "The defining study reports 2 × 75-base HiSeq 2500/4000 acquisition for native i-BLESS and input DNA. The named historical kit and computation do not uniquely assign physical index reads."
+        }
       ]
     },
     {
@@ -329,5 +337,6 @@
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Eight checks, page build and pairing lint passed."
     }
-  ]
+  ],
+  "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes."
 }

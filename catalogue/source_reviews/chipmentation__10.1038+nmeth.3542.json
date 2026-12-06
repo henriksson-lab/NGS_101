@@ -139,6 +139,12 @@
           "date": "2026-12-06",
           "locations": "Author Supplementary Table 2 original, Sequencing Summary, K562 H3K4me1 rows 23–26",
           "finding": "The workbook separately reports single-read 50 and paired-end 100 acquisitions for K562 H3K4me1 entries. The depicted single-read example stays source-scoped and does not determine index cycles or establish a universal mask."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5720",
+          "date": "2026-12-06",
+          "locations": "Original Supplementary Table 2, Sequencing Summary rows 24 and 26",
+          "finding": "The selected K562 H3K4me1 replicate 1 single-read 50-base entry has a separate paired-end 100-base entry. These are distinct acquisition entries even though the same replicate designation appears."
         }
       ]
     },
@@ -296,5 +302,6 @@
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",
-  "checkpoint_5380_scope": "Independently verify downstream selected run example and source-specific paired alternatives. No historical kit transfer."
+  "checkpoint_5380_scope": "Independently verify downstream selected run example and source-specific paired alternatives. No historical kit transfer.",
+  "checkpoint_5720_scope": "Removed unassigned indexes from the selected acquired-read table. The other route and unresolved index cycles remain described in the page."
 }

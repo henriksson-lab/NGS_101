@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Local author_manuscript.pdf.txt lines 268-279 and cited Methods; scraper on local bundle",
         "finding": "Restriction fragmentation avoids end repair; non-A ddNTPs block nick extension during A-tailing; author manuscript points to Supplementary Notes 2-5 and Table 3 for adapter details."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5720",
+          "date": "2026-12-06",
+          "locations": "Associated author manuscript, library sequencing lines 1590–1591 and processing lines 1618–1622",
+          "finding": "The native HpyCH4V library has two 150-base reads and a three-base duplex-barcode contribution at each end. The optional spacer changes the processing diagram, not the identity of the acquired mates. UDI index cycles remain unspecified."
+        }
+      ]
     },
     {
       "id": "nature_supplement",
@@ -162,5 +170,6 @@
       ],
       "verification": "2 native checks, graph lineage, page build and pairing lint; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5720_scope": "Added both confirmed mate lengths to the plan and removed unresolved index cycles from the acquired-read table while retaining verified barcode handling."
 }

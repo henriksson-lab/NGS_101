@@ -61,13 +61,11 @@ FINAL_LIBRARY = Construct((role('universal i5-derived 5-prime region; configurat
     name='INFERRED — bulk CUT&Tag endpoint with source-allowed i7 family')
 FINAL_CAPTION = 'INFERRED — conditional A/B-derived endpoint with the cited Buenrostro i7 family. The exact universal i5-derived region, selected i7 member and loaded run primers are unassigned; no dual-variable-index bulk run is implied.'
 SEQ_PRIMERS = ()
-SEQUENCING_ENDING = 'The published article specifies paired-end Illumina sequencing and describes economical 25×25-base pooling. It does not assign one acquired run configuration to every experiment.'
+SEQUENCING_ENDING = 'The published bulk protocol specifies paired-end Illumina sequencing and gives 25 × 25 bases as an economical pooling example. The exact bulk cycle counts and index acquisition remain unassigned. The single-cell 25 × 8 × 8 × 25 run is a separate application.'
 SEQUENCING_UNAVAILABLE = 'Exact loaded run-primer oligos and universal-i5 architecture are not declared in this model; PCR-site and run-primer identities are kept separate.'
 READ_SPECS = (
-    sp.read_spec('Read 1', '25-base economical example; run-specific', 'target-proximal genomic DNA', 'include'),
-    sp.read_spec('Index 1 (i7)', '8 in represented candidate family', 'sample barcode; selected member and sample assignment unassigned', 'demultiplex'),
-    sp.read_spec('Index 2 (i5)', 'not assigned', 'universal i5 primer used across the represented bulk samples; exact configuration and acquired cycles unassigned', 'undetermined'),
-    sp.read_spec('Read 2', '25-base economical example; run-specific', 'opposite end of target-proximal genomic DNA', 'include'),
+    sp.read_spec('Read 1', 'run-specific', 'target-proximal genomic DNA', 'include'),
+    sp.read_spec('Read 2', 'run-specific', 'opposite end of target-proximal genomic DNA', 'include'),
 )
 
 def adapter_pool_scene():

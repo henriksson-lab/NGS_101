@@ -242,7 +242,8 @@ def protocol_graph():
                 StepKind.GENERIC,((loading,InputRole.TEMPLATE),(ga2_input,InputRole.CONDITION)),
                 (loaded,),changes_molecule=False)
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),
-                                          read_uses={"Read 1":"include"},limitation=SEQUENCING_ENDING))
+                                          read_lengths={"Read 1": 36}, read_uses={"Read 1": "include"},
+                                          limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("translated_mrna", "nuclease", "digest", "size_selection",
                                   "monosome_selection", "select_monosomes", "pnk", "dephosphorylate",
                                   "select", "tailing_enzyme", "adenylate", "polyadenylate",

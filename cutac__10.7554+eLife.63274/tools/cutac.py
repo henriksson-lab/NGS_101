@@ -58,13 +58,11 @@ FINAL_LIBRARY = Construct((Segment('P5', il.P5, 'p5', inferred=True),
     name='INFERRED — in-house A/B product with barcoded Buenrostro i5/i7')
 FINAL_CAPTION = 'INFERRED — conditional in-house A/B branch and permitted barcoded-i5/Buenrostro-i7 family. The source also allows universal i5 and commercial pAG–Tn5; no sample-specific primer assignment or commercial oligo identity is implied.'
 SEQ_PRIMERS = ()
-SEQUENCING_ENDING = 'The original article reports paired-end sequencing on an Illumina HiSeq2500 Turbo flow cell; acquired read/index cycles are unassigned in this model.'
+SEQUENCING_ENDING = 'The original article reports paired-end sequencing on an Illumina HiSeq2500 Turbo flow cell; read lengths and index acquisition are unassigned. The represented PCR primer family contains an 8-base i7 index and includes barcoded and universal i5 options.'
 SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved.'
 READ_SPECS = (
-    sp.read_spec('Read 1', 'run-specific', 'accessible genomic DNA', 'include'),
-    sp.read_spec('Index 1 (i7)', '8 in represented custom family', 'sample index; selected member unassigned', 'demultiplex'),
-    sp.read_spec('Index 2 (i5)', '8 in represented barcoded option', 'sample index in this conditional branch; universal-i5 alternative exists', 'demultiplex'),
-    sp.read_spec('Read 2', 'run-specific', 'opposite end of accessible genomic DNA', 'include'),
+    sp.read_spec('Read 1', 'not reported', 'accessible genomic DNA', 'include'),
+    sp.read_spec('Read 2', 'not reported', 'opposite end of accessible genomic DNA', 'include'),
 )
 
 def pcr_geometry():

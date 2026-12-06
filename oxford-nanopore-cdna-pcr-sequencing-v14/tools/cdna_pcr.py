@@ -290,7 +290,8 @@ def protocol_graph():
     g.react("attach", "Add 1 µl diluted RA to 50 fmol amplified cDNA (5 min RT)",
             StepKind.ADAPTER_ATTACHMENT,
             ((selected, InputRole.TEMPLATE), (rapid, InputRole.STRUCTURAL)), (library,))
-    limitation = ("Nanopore sequencing is motor-driven rather than primer-extended; "
+    limitation = ("Rev F section 7 describes MinKNOW acquisition and basecalling of variable-length "
+                  "amplified-cDNA strand signals. Nanopore sequencing is motor-driven; "
                   "the RA top strand is published, but the complete motor-bearing assembly "
                   "and its attachment chemistry to the cPRM tags remain unassigned in this bounded source/model scope.")
     loading_source = "ONT SQK-PCS114 Rev F, Priming and loading the MinION/GridION Flow Cell"

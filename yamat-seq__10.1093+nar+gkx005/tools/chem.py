@@ -22,10 +22,7 @@ SEQ_PRIMERS=()
 SEQUENCING_ENDING=('The defining experiment used 100-nt single-read HiSeq2500 sequencing after PhiX clustering. '
                     'The selected kit members, native index width and library sequencing-primer landing remain unassigned in this source pass.')
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1',100,'Source 100-nt single-read acquisition','include'),
- sp.read_spec('Read 2','not acquired','Source single-read sequencing','not_applicable'),
- sp.read_spec('Index 1 (i7)','unassigned','Native index acquisition allocation remains unassigned','undetermined'),
- sp.read_spec('Index 2 (i5)','unassigned','Native index acquisition allocation remains unassigned','undetermined'))
+READ_SPECS = (sp.read_spec('Read 1', 100, 'Source 100-nt single-read acquisition', 'include'),)
 ACQUIRED_ROLES=('Read 1',)
 READ_LENGTHS={'Read 1':100}
 Y3_SEQUENCE='GTATCCAGTTGGAATTCTCGGGTGCCAAGG'
@@ -222,7 +219,12 @@ def protocol_graph():
                      M.LIBRARY,state=library.state,inferred=True)
     g.react('transfer_to_hiseq','Hand off gel-purified library for HiSeq sequencing',K.GENERIC,
             ((library,R.TEMPLATE),(run,R.CONDITION)),(loaded,),changes_molecule=False)
-    g.sequence(loaded,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=ACQUIRED_ROLES,
+        read_lengths=READ_LENGTHS,
+        read_uses={'Read 1': 'include'},
+        limitation=SEQUENCING_ENDING,
+    ))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
                               'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','extract_page_slice','recover_page_slice','allocate_clone_check','strataclone','confirm_clone','hiseq_context','transfer_to_hiseq','sequencing_handoff'),SOURCE)
     return g.require_publishable()

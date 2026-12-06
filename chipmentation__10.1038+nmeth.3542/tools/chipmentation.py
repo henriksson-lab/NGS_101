@@ -82,7 +82,7 @@ FINAL_CAPTION='INFERRED — representative daughter with the common regions of t
 SEQUENCING_INTRO=(
     'The selected K562 H3K4me1 replicate 1 deposit, GSM1782725 / SRR2085879, reports '
     'a single 50-base HiSeq 2000 read. Supplementary Table 2 also lists a separate '
-    'paired-end entry for this replicate. Physical index acquisition remains unassigned. '
+    '100-base paired-end entry for this replicate. The selected run’s index acquisition remains unassigned. '
     'After trimming and alignment, the published analysis removes duplicate reads and shifts '
     'mapped read starts by +4 bases on the plus strand and −5 on the minus strand to '
     'estimate the transposition center.'
@@ -91,8 +91,6 @@ SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
 READ_SPECS=(
     sp.read_spec('Read 1',50,'Target-selected genomic insert in SRR2085879','include'),
-    sp.read_spec('Index 1 (i7)','unassigned','Native acquisition allocation unassigned','undetermined'),
-    sp.read_spec('Index 2 (i5)','unassigned','Native acquisition allocation unassigned','undetermined'),
 )
 TAG_MINUTES=10
 TAG_TEMP=37

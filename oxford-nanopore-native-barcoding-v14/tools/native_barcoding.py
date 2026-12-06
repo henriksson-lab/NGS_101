@@ -72,7 +72,9 @@ SEQUENCING_ENDING = ("A motor-associated Native Adapter captures DNA at a nanopo
                      "there is no synthesis sequencing primer. The selected sample barcode "
                      "is used for demultiplexing; read length and barcode-cycle placement "
                      "are not assigned by a short-read run recipe.")
-MOTOR_LIMITATION = ("Native Adapter DNA strands and barcode analysis contexts are published; "
+MOTOR_LIMITATION = ("Rev X describes basecalling genomic strand signals and demultiplexing with the "
+                    "SQK-NBD114.24 kit option. The inline barcode is part of the variable-length strand read. "
+                    "Native Adapter DNA strands and barcode analysis contexts are published; "
                     "the full motor-bearing assembly, native hook bases in the complete "
                     "barcode adapter, and strand-entry polarity remain unassigned in this scope.")
 END_PREP_PROGRAM = ((20,5),(65,5))
@@ -268,7 +270,8 @@ def protocol_graph():
             StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (buffer, InputRole.CONDITION),
                                (loading_medium, InputRole.CONDITION)), (loaded,), changes_molecule=False)
     g.sequence(loaded, SequencingPlan(
-        acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand":"include"},
+        acquired_roles=("Nanopore strand",),
+        read_uses={"Nanopore strand": "Yes — analyze genomic reads after inline barcode demultiplexing"},
         limitation=MOTOR_LIMITATION))
     g.declare_reviewed_scope(("dna", "dna_control", "repair_mix", "end_prep", "end_prep_beads",
                               "end_prep_cleanup", "equimolar_rule", "normalise",

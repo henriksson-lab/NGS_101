@@ -27,7 +27,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tell-seq__10.1101+gr.260380.119/PMC7370886_PMC7370886.xml.txt (Chen et al Genome Res 2020;30:898-909 doi:10.1101/gr.260380.119 PMC7370886; PDF PMC7370886_PMC7370886.pdf)",
       "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5720",
+        "date": "2026-12-06",
+        "locations": "Genome Research article PMC7370886, library construction Methods line 180",
+        "finding": "The published analytical acquisitions used two 146-base insert reads, an 18-cycle molecular-barcode Index 1 and an eight-cycle sample Index 2."
+      },
       "pass_2": null,
       "reason": "Fetched 2026-10-17 from PMC Cloud (CC BY-NC); read in the 2026-10-17-breadth-first-20 bounded check only, so no independent two-pass record yet.",
       "discovered_from": "author_preprint"
@@ -88,6 +93,12 @@
         "date": "2026-12-03",
         "locations": "pp. 4–7, library structure, custom sequencing-primer load and T-series multiplex primer table",
         "finding": "Index 2 carries the multiplex-primer sample index. Custom Read 1, Read 2, Index 1 and platform-dependent Index 2 reagent assignments are documented."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5720",
+        "date": "2026-12-06",
+        "locations": "UST C01K002 Rev. B sections 4–6 and appendix, printed pp. 5–7 and 9–10",
+        "finding": "MiSeq and NovaSeq use grafted P5 for Index 2, while a multiplexed NextSeq indexed acquisition requires its own custom primer. Single-sample runs may omit Index 2 in the vendor guidance."
       }
     }
   ],
@@ -147,5 +158,6 @@
       ],
       "verification": "Protocol suite, page, independent pairing lint, source guard, review schema and diff whitespace."
     }
-  ]
+  ],
+  "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route."
 }
