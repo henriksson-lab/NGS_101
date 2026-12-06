@@ -260,6 +260,10 @@ def protocol_graph():
                            'stock or state whether this PCR branch was used; both remain open.')
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
+                read_uses={
+                    'Read 1': 'Map paired mates, excluding pairs separated by more than 1 kb in the analysis.',
+                    'Read 2': 'Map paired mates, excluding pairs separated by more than 1 kb in the analysis.',
+                },
                 limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The paper does not map individual library branches to those runs. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))

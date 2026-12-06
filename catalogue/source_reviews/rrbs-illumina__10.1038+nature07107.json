@@ -219,6 +219,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5080",
+      "reviewer": "checkpoint_5080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Meissner Online Methods MspI RRBS library construction, final PDF p. 7; historical Illumina Genome Analyzer December 2008 oligo letter p. 1.",
+      "findings": "The analytical and preparative PCRs use the same reported temperature profile including initial and final holds. Model that program as one condition, keep the 18–24 cycle choice driven by the separate analytical result, and retain eight preparative aliquots.",
+      "deferred": [
+        "Exact study-era kit assignment, occupied converted template ends and full PCR and flow-cell read contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

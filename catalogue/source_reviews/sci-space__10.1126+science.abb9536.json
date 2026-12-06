@@ -244,6 +244,20 @@
         "Actual experimental RT primer lot and register distribution",
         "Exact section-hash tail and complete custom n7/PCR geometry"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5080",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Srivatsan et al. published PMC9118175 reference and code availability text 169 and 392–404; publisher supplement Pre-processing text 228–241; paper-linked author sci-Space GitHub README and repository overview.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical run, processing coordinates and template provenance.",
+      "findings": "The supplement gives the 18/10/10/52 instrument recipe and places index assignment before computational poly(A) trimming. Read 2 represents a transcript-derived cDNA or an independently amplified DNA hash. The model now describes the acquisition and later trimming boundary.",
+      "deferred": [
+        "Exact native primer entrances and clipping coordinates after preprocessing for each molecular class."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

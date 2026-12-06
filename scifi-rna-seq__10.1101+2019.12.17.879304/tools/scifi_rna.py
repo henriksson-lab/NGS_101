@@ -380,6 +380,7 @@ def protocol_graph() -> ProtocolGraph:
                                   "novaseq_pool"), qc_source)
     graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
+        limitation="Index 1 is used for sample demultiplexing when experiments are pooled. Read 2 cycles precede optional poly(A) trimming during alignment.",
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"include"}))
     graph.declare_reviewed_scope((

@@ -276,6 +276,20 @@
       ],
       "verification": "Graph/workflow checks, 4 source oligos, build and pairing",
       "oligo_scraper": "27 hits across seven files; large tables inspected directly"
+    },
+    {
+      "round": "2026-12-06-source-curation-5080",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Sziraki et al. published PMC10703679 Methods text 194–202 and 390; authors' paper-linked EasySci README Pre-processing and Running sections, lines 183–229.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical run, processing coordinates and template provenance.",
+      "findings": "The current README identifies demultiplexed files R1/R2/R3/I1 and calls itself a later updated pipeline. The paper describes barcode and adapter removal before poly(A)/quality trimming. The model corrects the cDNA read descriptions and retains the acquired 100/10/10/100 cycle lengths previously established by Supplementary Protocol 1.",
+      "deferred": [
+        "Exact publication-era script parameterization in the separate Zenodo archive and named loaded primer identities remain open."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

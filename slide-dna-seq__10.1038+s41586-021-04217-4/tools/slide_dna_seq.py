@@ -73,7 +73,25 @@ CAVEAT=("All four custom sequencing primers, the bead-oligo architecture and bot
         "sample-index members remain open.")
 FINAL_CAPTION="Representative captured genomic fragment with the two-block bead barcode and custom paired-end sequencing sites."
 READ_LENGTHS={"Read 1":57,"Read 2":57,"Index 1 (i7)":8,"Index 2 (i5)":44}
-SEQUENCING_INTRO="All four primers are the custom ones printed in Supplementary Table 1. Read 1 and Read 2 enter genomic DNA from opposite custom Tn5 ends; index 1 reads the i7 sample index off the PCR reverse arm, while index 2 is not a sample-index read at all — it primes at the bead-handle/Tn5 junction and runs back across the spatial barcode. Supplementary Methods §1.5 gives the slide-DNA-seq run as Read 1: 57 cycles, Read 2: 57 cycles, Index 1: 8 cycles and Index 2: 44 cycles, and 44 cycles is exactly what is needed to clear barcode block B, the 18-base bead linker and block A. The separate bulk WGS control uses a different 40/40/8/8 recipe and the bulk PCR forward primer."
+SPATIAL_BARCODE_CYCLES = ", ".join(
+    f"{span.cycle_start}–{span.cycle_end}"
+    for span in sp.feature_spans(FINAL_LIBRARY, SEQ_PRIMERS, READ_LENGTHS)
+    if span.read == "Index 2 (i5)" and span.feature.role == "spatial_barcode"
+)
+SPATIAL_PROCESSING = (
+    "The publication-era analysis archive treats its middle FASTQ, R2, as the barcode stream. "
+    "It extracts two seven-base blocks relative to the ACGCTGAAGA motif and appends the combined "
+    "spatial barcode to the R1 and R3 genomic-read headers before alignment."
+)
+SEQUENCING_INTRO = (
+    "All four custom sequencing primers are printed in Supplementary Table 1. Read 1 and Read 2 "
+    "enter genomic DNA from opposite custom Tn5 ends. Index 1 acquires the i7 sample index. "
+    "Index 2 reads the spatial barcode from the bead-handle/Tn5 junction. "
+    "Supplementary Methods §1.5 specifies 57, 57, 8 and 44 cycles for Read 1, Read 2, Index 1 and "
+    f"Index 2 respectively. In the represented molecule, the spatial blocks occupy Index 2 cycles "
+    f"{SPATIAL_BARCODE_CYCLES}. {SPATIAL_PROCESSING} "
+    "The bulk WGS control uses a separate 40/40/8/8 recipe and PCR forward primer."
+)
 SEQUENCING_UNAVAILABLE=""
 def oligos():
  yield oligo("Tn5 adapter 1",[Segment("custom handle + ME",T5,"me")],mods="5′ phosphate")
@@ -291,7 +309,8 @@ def protocol_graph():
      acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
      limitation="Published Supplementary Table 2 and the study portal identify the spatial DNA sample "
                 "series separately from slide-RNA-seq, snRNA-seq and scWGS. This acquisition applies to "
-                "the spatial DNA series. Sample metadata identify the series; primer geometry remains inferred.",
+                "the spatial DNA series. Sample metadata identify the series; primer geometry remains inferred. "
+                + SPATIAL_PROCESSING,
      read_lengths=READ_LENGTHS,
      read_uses={"Read 1":"include","Read 2":"include",
                 "Index 1 (i7)":"demultiplex","Index 2 (i5)":"extract"}))

@@ -280,7 +280,9 @@ def protocol_graph():
                       state=Construct((Segment('kit-family primer 1.1',PCR_FORWARD,inferred=True),)))
     reverse = g.input('reverse', 'Illumina genomic PCR primer 2.1', K.OLIGO, inferred=True,
                       state=Construct((Segment('kit-family primer 2.1',PCR_REVERSE,inferred=True),)))
-    pcr = g.input('pcr_condition', 'Eight 25 µl PCRs; 18–24 cycles of 95 °C 30 s, 65 °C 20 s, 72 °C 30 s', K.CONDITION)
+    pcr = g.input('pcr_condition', 'Shared PCR temperature program: 95 °C 5 min; '
+                  'cycles of 95 °C 30 s, 65 °C 20 s, 72 °C 30 s; final 72 °C 7 min',
+                  K.CONDITION)
     pfu_source = ('Meissner et al. final Online Methods; Stratagene/Agilent '
                   '600410-12 Rev. A.01 kit-family instructions')
     pcr_enzyme = g.input('pcr_catalysts',
@@ -297,18 +299,18 @@ def protocol_graph():
                            K.MOLECULAR, state=pcr_ready.state)
     g.react('pcr_allocation', 'Reserve a separate analytical PCR aliquot', S.SPLIT,
             ((pcr_ready, R.TEMPLATE),), (analytical, production))
-    qc_conditions = g.input('pcr_titration_conditions', 'Analytical PCR for cycle selection',
+    qc_conditions = g.input('pcr_titration_conditions', 'Separate 25 µL analytical PCR for cycle selection',
                             K.CONDITION)
     qc_products = g.product('pcr_titration_products', 'PCR products for determining the minimum cycle count',
                             K.QC)
     g.react('pcr_titration', 'Run analytical PCR to choose the preparative cycle count',
             S.PCR, ((analytical, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (qc_conditions, R.CONDITION), (pcr_enzyme, R.CATALYST),
+                    (qc_conditions, R.CONDITION), (pcr, R.CONDITION), (pcr_enzyme, R.CATALYST),
                     (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
             (qc_products,), geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The source names primer 1.1 and primer 2.1; '
                                          'occupied contacts on the study aliquot remain open.'))
-    selected_cycles = g.product('selected_pcr_cycles', 'Minimum preparative cycle count chosen by the assay',
+    selected_cycles = g.product('selected_pcr_cycles', 'Preparative cycle count selected by the assay; reported range 18–24',
                                 K.CONDITION)
     measured = g.product('assessed_titration_products', 'Analyzed PCR products from the analytical aliquot',
                          K.QC)
@@ -319,7 +321,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('pcr_allocation', 'pcr_titration_conditions', 'pcr_titration', 'choose_pcr_cycles'),
                              'Meissner et al., final Online Methods, MspI RRBS library construction.')
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    g.react('pcr', 'Eight separate 25 µL preparative PCRs copy U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
     reference_template = Construct([
         Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
         Segment('Unknown genomic flank', 'XXXX', placeholder=True),

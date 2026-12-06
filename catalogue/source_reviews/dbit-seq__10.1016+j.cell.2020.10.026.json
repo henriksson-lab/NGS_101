@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "PMC7736559_PMC7736559.xml.txt lines 192-224, 284-291, 408 and 819-881; independently read original Methods after source-bundle scraper",
         "finding": "2020 Cell STAR Methods describe A1-50 in-tissue RT, perpendicular B1-50 splinted T4 ligation, streptavidin cDNA capture, template switching and post-PCR tagmentation. JATS names its own Table S1 antibody oligos and Table S2 DNA oligos but does not inline their sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Original PMC7736559 JATS lines 104–108 and 250–254, evaluation and mRNA processing",
+          "finding": "The 2020 mouse dataset is paired 100/100. Read 2 supplies UMI and both spatial barcodes; trimmed Read 1 supplies transcript alignment. Read processing does not prove a specific 2021 acquisition or an exact 2020 oligo stock."
+        }
+      ]
     },
     {
       "id": "liu_2020_table_s2",
@@ -74,7 +82,15 @@
         "date": "2026-10-16",
         "locations": "PMC8132129_PMC8132129.xml.txt lines 307-339, 707-773, 773-807, 931-942 and 1081 onward",
         "finding": "2021 STAR Protocols original gives later detailed A-channel RT, perpendicular B ligation, streptavidin capture, template switch and library construction; explicitly links its own Table S2. It may differ from 2020 and cannot prove identity of the inaccessible 2020 tables."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Original PMC8132129 STAR Protocols JATS lines 1129–1135, indexed library cleanup and final quality control",
+          "finding": "The named 2021 protocol specifies a final Illumina-compatible library and Bioanalyzer QC. The selected oligo-based 2021 geometry reference does not have a source-specific run mask here."
+        }
+      ]
     },
     {
       "id": "su_2021_table_s2",
@@ -241,5 +257,6 @@
       ],
       "verification": "Code/page builds and chemistry pass; parent finalfocused/site validation started on stablecode; targetednotes/reviewschema checked."
     }
-  ]
+  ],
+  "checkpoint_5080_scope": "Verified the existing separate 2020/2021 preview boundary, including processing orientation. Defined 2020 oligo tables and matched 2021 acquisition remain open."
 }

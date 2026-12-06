@@ -51,6 +51,17 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The exact DC1 endpoint and article-relative supplement endpoint did not expose a retrievable original."
+    },
+    {
+      "id": "gu2010_cycle_selection_comparator",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2860480/pdf/",
+      "source_version": "Gu et al., Nature Methods 7:133–136 (2010), associated author manuscript of DOI 10.1038/nmeth.1414",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Brinkman 2012 final Methods, ChIP-BS and MethylCap-BS library preparation; Gu 2010 pp. 5–6 analytical and large-scale PCR Methods.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -122,6 +133,20 @@
       "findings": "The exact published supplement is DC1 for Brinkman et al. The cached PMC bundle contains figure files from the paper; it cannot establish the contents of the separate publisher supplement. The nearby Statham BisChIP-seq paper is a separate protocol.",
       "deferred": [
         "Recover the original publisher DC1 and check library-related attachments before assigning any complete LPX or methylated-adapter order."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-5080",
+      "reviewer": "checkpoint_5080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Brinkman 2012 final Methods, ChIP-BS and MethylCap-BS library preparation; Gu 2010 pp. 5–6 analytical and large-scale PCR Methods.",
+      "findings": "The directly cited comparator confirms a distinct cycle-selection PCR followed by larger production PCRs. Brinkman local conditions control and no Gu 2010 primer or cycling settings are transferred. Updated the existing source obligation from uninspected to explicitly bounded for this predecessor.",
+      "deferred": [
+        "Final Gu edition and remaining relevant directly cited originals, exact ChIP-BS LPX contacts and historical physical library geometry."
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"

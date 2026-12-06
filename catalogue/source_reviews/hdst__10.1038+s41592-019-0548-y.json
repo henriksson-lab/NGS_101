@@ -512,6 +512,20 @@
       ],
       "scope": "Bead ligation geometry plus directly cited downstream supplement availability; no public reads or accepted absence finding.",
       "verification": "Local source self-test, page build, pairing lint and source-review schema check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5080",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Vickovic et al. PMC6765407 published manuscript Sequencing and HDST data pre-processing PDF text 363–385; paper-linked authors' github.com/klarman-cell-observatory/hdst README, File Structure Overview and Alignment.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical run, processing coordinates and template provenance.",
+      "findings": "The paper explicitly assigns raw forward read windows and the ST Pipeline v1.5.1 version. The linked author repository confirms the software version and input identity. These are analysis bounds. The known published 15/14/15 synthesis and UMI5 versus 15/15/16 extraction and UMI6 discrepancy remains visible.",
+      "deferred": [
+        "Actual study-run index acquisition and published configuration or evidence that resolves the mask-to-synthesis conflict."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

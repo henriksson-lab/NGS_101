@@ -118,7 +118,13 @@ def copies(duplex=False,tagged=False):
  return sc
 FINAL_LIBRARY=Construct([role("native P5-derived end"),Segment("PCRwellP5index","N"*10,"cbc",placeholder=True,feature=IDX5),*rt_end(),role("representative copied spatialhash DNA",molecular_feature=SPOT),role("native n7/opposite end; exactgeometry unassigned"),Segment("PCRwellP7index","N"*10,"cbc",placeholder=True,feature=IDX7),role("native P7-derived end")],name="representative sci-Space native spatialhash library")
 SEQ_PRIMERS=();FINAL_CAPTION="Independent transcript/spot/sector/sectionlibrary populations; spatialhash representative only. Native full primer/adapter layout unassigned."
-SEQUENCING_ENDING="PublishedSMp5:NextSeq500 onboard primers,R1=18(UMI8+RTbarcode10),I1=10,I2=10,R2=52(transcript or DNAhash). Native primer entry/layout and ordered index members unassigned."
+SEQUENCING_ENDING = (
+    "Published Supplementary Methods specify NextSeq 500 onboard primers, Read 1 of 18 cycles "
+    "(8-base UMI and 10-base RT barcode), two 10-cycle PCR indexes and Read 2 of 52 cycles "
+    "on the cDNA or spatial-hash library. Index assignment precedes computational poly(A) "
+    "trimming with Trim Galore. The 52 cycles describe the instrument read before trimming. "
+    "Native primer entry and ordered index members remain open."
+)
 READ_SPECS=(sp.read_spec("Read 1",18,"UMI8+RTbarcode10; nucleus association includes PCRwellpair","extract"),sp.read_spec("Index 1 (i7)",10,"PCRwellindex1; sourcealso explicitly says10basepair","demultiplex"),sp.read_spec("Index 2 (i5)",10,"PCRwellindex2; sourcealso explicitly says10basepair","demultiplex"),sp.read_spec("Read 2",52,"transcript or independent hash molecule; processing differs by class","extract_then_include"))
 def library_state():
  sc=copies(True,True)

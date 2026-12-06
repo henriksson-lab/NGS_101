@@ -32,7 +32,7 @@ import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, Terminal,
+from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, Terminal,
                             StepKind)
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "random")
@@ -338,9 +338,9 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=stop_source)
     graph.declare_reviewed_scope(("tagment_stop_buffer", "stop_tagmentation"), stop_source)
     p5=graph.input("p5_primer","P5-TSO_Hybrid (200 nM)",MaterialKind.OLIGO,
-                   state=tuple(p5_hybrid()),source=source)
+                   state=Construct(p5_hybrid(), name="P5-TSO_Hybrid"),source=source)
     p7=graph.input("p7_primer","Nextera_N701 (200 nM, main preparation)",MaterialKind.OLIGO,
-                   state=tuple(n701()),source=source)
+                   state=Construct(n701(), name="Nextera_N701"),source=source)
     polymerase=graph.input("library_polymerase","Nextera XT PCR mix",MaterialKind.CATALYST)
     final=final_library(variant=variant)
     indexed=graph.product("indexed_aliquot",final.name,MaterialKind.MOLECULAR,state=final,
@@ -356,7 +356,8 @@ def protocol_graph() -> ProtocolGraph:
                     selected,PCRPrimer("P5-TSO_Hybrid",p5_sequence,
                                        anneal_nt=len(rt.SMART_HANDLE)+len(BEAD_CONSTANT["SeqB"])),
                     PCRPrimer("Nextera N701",il.P7+N701_I7+nx.S7,anneal_nt=len(nx.S7)),
-                    statement="Cell 2015 Table S6 prints P5-TSO_Hybrid and Nextera_N701-N703; the hybrid's 3' AC matches the bead end, so only bead-end fragments with an s7 end amplify exponentially."))
+                    statement="Cell 2015 Table S6 prints P5-TSO_Hybrid and Nextera_N701-N703; the hybrid's 3' AC matches the bead end, so only bead-end fragments with an s7 end amplify exponentially."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
     indexed_partner = graph.input("indexed_partner", "Companion indexed 600 pg tagmentation reaction",
                                   MaterialKind.MOLECULAR, state=indexed.state)
     first_pool = clean_pair("indexed_pair", indexed, indexed_partner, state=indexed.state)

@@ -126,7 +126,14 @@ READ_SPECS={name: (
  sp.read_spec("Index 1 (i7)","unassigned","Printed N8 physical sample index; acquisition cycles unassigned","undetermined"),
  sp.read_spec("Index 2 (i5)","unassigned","Printed N8 physical sample index; acquisition cycles unassigned","undetermined")) if name!="Accessibility library" else tuple(
  sp.read_spec(role,"unassigned","Low-throughput accessibility run and primer geometry unassigned in this scoped reference","undetermined") for role in ("Read 1","Read 2","Index 1 (i7)","Index 2 (i5)")) for name,*_ in FINAL_LIBRARIES}
-READ_SPECS_NOTE="Published low-throughput isoform library sequencing is NovaSeq6000 PE150. Physical N8 index windows do not assign index acquisition/cycles; the high-throughput Multiome/MGI route is separate."
+READ_SPECS_NOTE = (
+    "Published low-throughput isoform library sequencing is NovaSeq 6000 paired-end 150. "
+    "The author scRCAT-seq2 README assigns R1 to cDNA and extracts barcode/UMI information "
+    "from R2 using fixed tag motifs. Its STARsolo example uses a 16-base cell barcode and 12-base "
+    "UMI after preprocessing, with a similarly wide setting in the companion STAR script. "
+    "The selected low-throughput source shows a 6-base cell barcode and 12-base UMI. "
+    "The example processing coordinates and index acquisition remain open for this branch."
+)
 
 
 def _cleanup(g, identifier, template, label, state):
@@ -301,7 +308,8 @@ def protocol_graph():
         g.mark_terminal(Terminal(qc.id,Disposition.QC,"Analytical sample; volume and instrument choice unassigned."))
         qc_reviewed.extend((step,retained.id))
         g.sequence(retained,SequencingPlan(library=construct,primers=tuple(primers),
-                   acquired_roles=(),acquisition="unspecified",read_lengths=PE150))
+                   acquired_roles=(),acquisition="unspecified",read_lengths=PE150,
+                   limitation=READ_SPECS_NOTE))
     g.declare_reviewed_scope(qc_reviewed,qc_source)
 
     atac_method=g.input("atac_method","Low-throughput accessibility preparation; native reagents and assembly unassigned",MaterialKind.CONDITION)

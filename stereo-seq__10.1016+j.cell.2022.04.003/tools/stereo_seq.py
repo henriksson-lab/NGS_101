@@ -34,7 +34,7 @@ SPATIAL=feature("coordinate_identifier","spatial_barcode","unknown")
 UMI_FEATURE=feature("molecular_identifier","umi","random")
 SEQ_PRIMERS=()
 FINAL_LIBRARY=None
-SEQUENCING_ENDING="The article reports DNB generation and prints library-splint, MDA and read-primer bases. It assigns CID to Read 1 cycles 1–25 and MID to cycles 26–35; Read 2 is cDNA. Sample-specific run lengths refer to its Table S1, which remains under review. The terminal splint pairing supports the selected sequencing-library circle reference. Native initiation and the source-matched Tn5 junction remain unresolved."
+SEQUENCING_ENDING="The article reports DNB generation and prints library-splint, MDA and read-primer bases. It assigns CID to Read 1 bases 1–25 and MID to bases 26–35; Read 2 is cDNA. Sample-specific run lengths refer to its Table S1, which remains under review. The terminal splint pairing supports the selected sequencing-library circle reference. Native initiation and the source-matched Tn5 junction remain unresolved."
 
 
 CID_PRECURSOR=("TGTGAGCCAAGGAGTTGNAACTGCTGACGTACTGAGAGGCATGGCGACCTTATCAG"+
@@ -461,7 +461,11 @@ def protocol_graph():
             (library,), changes_molecule=False)
     g.declare_reviewed_scope((sequencer.id, "handoff_sequencing_dnbs"),
                              SOURCE + " STAR Methods, Stereo-seq library preparation.")
-    g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "extract", "Read 2": "include"},
+        limitation=SEQUENCING_ENDING,
+    ))
     g.declare_reviewed_scope((
         "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "ligate_cid_oligos", "chip_ampure", "purify_cid",
         "dnb_f", "dnb_r", "chip_pcr_polymerase", "amplify_cid", "cid_pcr_beads", "purify_cid_pcr",

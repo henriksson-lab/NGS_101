@@ -360,3 +360,13 @@ references.
 The selected WTA drawing now follows the bead-derived first strand through
 the founding TSO_PCR copy within the same cycling reaction. The opposite
 SMART contact is checked on the duplex represented by that copy.
+
+### SeqA library PCR product check
+
+For the selected human–mouse SeqA bead-end fragment, the P5 hybrid's
+3′ AC contact leaves the following GT of the SeqA constant region in
+the copied template interval. The paired Nextera_N701 primer supplies
+the i7 index and P7 arm. The product check follows both primer ends and
+the retained template, including the cell barcode and UMI. This checks
+the drawn compatible fragment class.
+[Macosko et al., Supplemental Information, Table S6](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf)

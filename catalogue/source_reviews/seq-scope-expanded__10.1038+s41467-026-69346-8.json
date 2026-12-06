@@ -26,6 +26,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Cited reference 15, Figure 1 and Experimental Procedures overview on exposed 3′ array oligo-dT and RT from the array. Full downstream chemistry remains open."
+    },
+    {
+      "id": "published_rna_handoff_pdf",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/s41467-026-69346-8.pdf",
+      "source_version": "Nature Communications 17:2564 publisher PDF, printed online date 10 February 2026",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher PDF p. 15 Standard procedure and library preparation; cached PMC13000175.1 text, same RNA Methods subsection.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -59,6 +70,20 @@
       ],
       "scope": "Bounded repair of transfer and the immediate array RT product in the existing private graph. No complete source, equivalence or publication claim.",
       "verification": "Eleven focused checks, selected RNA and protein regional panel rendering, pairing lint, source guard and source-review schema checked."
+    },
+    {
+      "round": "post-5080",
+      "reviewer": "checkpoint_5080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Publisher PDF p. 15 Standard procedure and library preparation; cached PMC13000175.1 text, same RNA Methods subsection.",
+      "findings": "The two source representations agree for the selected RNA handoff: the array enters the cited Seq-Scope protocol at RT and omits the tissue proteinase step. Updated this local authority boundary. The PDF has a printed February date; equivalence to any March revision remains open.",
+      "deferred": [
+        "Subsequent revision and edition history, exact Randomer occupancy and optional T-Stopper, full acquired RNA read geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "11 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {

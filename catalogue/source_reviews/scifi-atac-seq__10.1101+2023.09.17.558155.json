@@ -39,7 +39,15 @@
         "locations": "s13059-024-03235-5_PMC11003106.xml.txt lines 43-53 and supplementary file pointers",
         "finding": "Final original states Tn5 pre-indexing plus droplet cell barcode and links published protocol and Table S1."
       },
-      "discovered_from": "preprint"
+      "discovered_from": "preprint",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Published PMC11003106 JATS lines 95–101, preprocessing of maize libraries",
+          "finding": "The raw i5 bead identifier and inline Tn5 barcodes are extracted into read names before aligning genomic reads. These processing details do not give acquired mate cycle counts."
+        }
+      ]
     },
     {
       "id": "methods",
@@ -58,7 +66,15 @@
         "date": "2026-10-16",
         "locations": "s13059-024-03235-5_supp_13059_2024_3235_MOESM1_ESM.pdf.txt lines 1-48",
         "finding": "Supplement prints A1-A12 and B1-B8 adapter layouts, qPCR/custom read primers and assembly. Step II.1 says 18 Bx, in conflict with its own eight B1-B8 table; page already displays discrepancy."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Original published Additional File 1, Supplementary Methods VI.5 lines 200–209",
+          "finding": "The published native maize library uses dual-index NovaSeq S4 with custom primers and a prepared balance library; the exact paired-mate lengths are unassigned."
+        }
+      ]
     },
     {
       "id": "table_s1",
@@ -166,5 +182,6 @@
       "oligo_scraper": "Ran the full protocol bundle and verified the two analytical oligo orders and operation order directly in the publisher supplement.",
       "verification": "2 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
     }
-  ]
+  ],
+  "checkpoint_5080_scope": "Clarified raw Tn5/ME bases vs genomic alignment input on the selected native plant assay. The original historical Rev E guide remains unavailable and generic instrument settings do not specify acquired mate lengths."
 }

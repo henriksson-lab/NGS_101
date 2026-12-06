@@ -3102,3 +3102,13 @@ sample. Keep processed-read positions separate from raw cycles, physical
 primer contacts and sample-sheet assignments. Continue to prioritize
 disabled library graphs with a named source that can resolve a
 publication blocker.
+
+### Checkpoint 5100 source priorities
+
+Follow recurring supplier kit obligations from the affected paper back
+to the matching manual revision. Where provenance is conditional, use the
+vendor example to identify the component and the scope of its chemistry.
+Keep the study-specific branch open when the publication changes the
+reagents, uses an unspecified kit revision, or skips the corresponding
+step. When the source defines distinct kit branches, check that each
+analytical withdrawal and production handoff follows the selected branch.

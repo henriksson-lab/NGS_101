@@ -46,7 +46,7 @@ def sequencing() -> str:
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
-{info('Four custom primers are used. Read 1 and Read 2 each begin with a 5-nt Tn5 barcode then the 19-nt ME; Index 1 reports sample index and Index 2 the 16-nt GEM barcode.')}
+{info('Four custom primers are used. Read 1 and Read 2 each begin with a 5-nt Tn5 barcode then the 19-nt ME in the raw acquisition; Index 1 reports sample index and Index 2 the 16-nt GEM barcode.')}
 {sp.diagram(lib, S.SEQ_PRIMERS)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {sp.read_content_table(lib, S.SEQ_PRIMERS)}'''

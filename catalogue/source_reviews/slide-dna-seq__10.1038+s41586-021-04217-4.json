@@ -496,6 +496,20 @@
       ],
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions. Exact printed reagent orders matched the cached manufacturer document.",
       "oligo_scraper": "Ran the nominal owning bundle scraper, then checked both whole oligo orders in the original kit data sheet."
+    },
+    {
+      "round": "2026-12-06-source-curation-5080",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Zhao et al. published Supplementary Methods §1.5 lines 100–117, Supplementary Table 1 custom primer/strand orders, and author archived Zenodo v1.0 DOI 10.5281/zenodo.5553305 scripts/preprocess/extractBCfromR2.py lines 35–55 and scripts/run/slidedna_alignment_template.sh lines 23–103.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical run, processing coordinates and template provenance.",
+      "findings": "The 44-cycle run reaches past both spatial barcode blocks. The model calculates their Index 2 spans as 6–12 and 31–37. The archived extractor uses the ACGCTGAAGA motif in the middle analysis FASTQ to get the same two blocks on the represented construct and adds their 14 bases to the genomic-read headers.",
+      "deferred": [
+        "Exact per-run conversion masks and adapter-trimmed biological lengths; archive stream names and molecular acquisition roles remain separately qualified."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

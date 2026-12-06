@@ -72,6 +72,14 @@
           "locations": "Original reagenttable1412–1422; Methods1676–1725 and readlayout1748–1755 after freshfullbundle scraper42hits/3files",
           "finding": "Independent reconstructed captureN10T21V, literal TSO rG/rG/iXNA_G, own SSII→tissueremoval→ExoI→KAPA→inhouseTn5→SDSstop→KAPAlibraryPCR→cleanup→DNB. InitialarrayRCA differs finalRNA-libraryDNB; exactfinalcircle/MDAenzyme not established by those sections."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Published Cell PDF text lines 1680–1688, 1720–1726 and 1747–1755, chip sequencing, library sequencing and raw processing",
+          "finding": "The first chip-decoding SE25 run is separate. Native transcript read 1 carries CID and MID at bases 1–25 and 26–35; expressed cDNA is read 2. Table S1 controls sample-specific cycle counts, which these positions do not establish."
+        }
       ]
     },
     {
@@ -125,6 +133,14 @@
           "date": "2026-10-16",
           "locations": "OriginalHTMLbody40–60/table1276–1340 after fullscraper",
           "finding": "Independently counted shortT21V at56 vs fullT23V at1279; prose22T. TSO literal iXNA_G kept without assigning further chemicalidentity; proceduralRTEnzymeMix not itself brandedSSII."
+        }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Original MOSTA published author portal procedure lines 41–59, DNB chip generation and CID calling",
+          "finding": "Independent procedure supports chip decoding on its own SE25 read. It does not impose that mode on the expression library."
         }
       ]
     },
@@ -393,5 +409,6 @@
       ],
       "verification": "Four checks, standard public build, flow and sequence assertions, duplex lint, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5080_scope": "Added declared transcript read roles without assigning exact cycle counts or molecular primer geometry beyond the documented source."
 }

@@ -91,3 +91,14 @@ follows these operations into the pooled transcript and hash library.
 Exact pilot primer orders, index assignments and occupied contacts remain
 open.
 [Defining pilot](https://pmc.ncbi.nlm.nih.gov/articles/PMC7289078/) · [Cao et al., two-level overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5894354/)
+
+### Two-level pilot read processing
+
+The authors' two-level workflow takes FASTQ Read 1 bases 1–8 as
+the UMI and bases 9–18 as the RT well barcode. It copies those values
+into the corresponding Read 2 record and parses the PCR well combination
+from the demultiplexed file name. The hash parser takes Read 2 bases 1–10
+as a candidate hash and checks for AAAA at bases 12–15. These processing
+positions apply to the released two-level workflow. The total Read 1
+length, physical Read 1 primer and acquired index cycles remain open.
+[Read 1 parser](https://github.com/cole-trapnell-lab/sci-plex/blob/079639c50811dd43a206a779ab2f0199a147c98f/process_from_raw/sci-RNA-seq-pipeline-scripts/put-read1-info-in-read2.awk#L46-L72) · [Hash parser](https://github.com/cole-trapnell-lab/sci-plex/blob/079639c50811dd43a206a779ab2f0199a147c98f/process_from_raw/sci-RNA-seq-pipeline-scripts/parseHash.awk#L48-L56)

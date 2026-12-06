@@ -64,15 +64,15 @@ TITLE="sci-Plex — nuclear hashing before combinatorial RNA indexing"
 NOTES="01_sci-plex.html"
 SOURCE='<a href="https://doi.org/10.1126/science.aax6234">Srivatsan et al., <i>Science</i> 367:45–51 (2020)</a>; hash oligos from the authors\' IDT order forms (github.com/cole-trapnell-lab/sci-plex).'
 SUMMARY="Each treated sample is lysed in the presence of a well-specific polyadenylated ssDNA hash oligo and the nuclei are fixed. Pooled nuclei then undergo sci-RNA-seq (two-level in the barnyard pilot, sci-RNA-seq3 in the 188-compound screen), so hash oligos and endogenous mRNAs receive the same combinatorial cell indexes."
-CAVEAT="The reaction graph follows the two-level pilot and draws the source-supported first-index handoff. Exact study RT primer and index oligos, UMI length and outer PCR arms remain unassembled. The displayed full-length endpoint is a representative hash-derived sequence class."
+CAVEAT="The reaction graph follows the two-level pilot and draws the source-supported first-index handoff. Exact study RT primer and index oligos and outer PCR arms remain unassembled. The displayed endpoint represents one hash-derived sequence class."
 FINAL_CAPTION="Hash-derived molecule: the right-hand arm is the reverse complement of the order-form hash oligo, so its Nextera Read 2 handle supplies the Read 2 site without tagmentation. Bracketed regions are version-specific sci-RNA-seq parts that are not drawn. Transcript-derived molecules share the left-hand arm but are not drawn."
-SEQUENCING_INTRO="Read 2 is computed from the hash oligo's Nextera Read 2 handle and reads the hash barcode as printed. Read 1 and the index reads come from the version-specific sci-RNA-seq arms and carry the cell index combination and UMI; their primers and cycle counts are not drawn here."
+SEQUENCING_INTRO="The released two-level workflow takes the eight-base UMI and ten-base RT well barcode from Read 1. Read 2 enters the hash-derived molecule from the modeled Nextera handle. The PCR well combination is supplied to the parser in the demultiplexed file name. The physical Read 1 primer and acquired index cycles remain open."
 SHOW_READ_CONTENT=False
 READ_SPECS=(
-    sp.read_spec("Read 1",None,"P5-side sci-RNA-seq arm (cell-index/UMI content); version-specific primer and layout not printed in the inspected sources","undetermined"),
+    sp.read_spec("Read 1",None,"Two-level author parser: UMI at FASTQ bases 1–8 and RT well barcode at bases 9–18. Total acquisition length and primer contact are unassigned.","extract"),
     sp.read_spec("Index 1 (i7)",None,"P7-side sci-RNA-seq arm; primer, index content and cycles not printed in the inspected sources","undetermined"),
     sp.read_spec("Index 2 (i5)",None,"P5-side sci-RNA-seq arm; primer, index content and cycles not printed in the inspected sources","undetermined"),
-    sp.read_spec("Read 2",None,"hash-derived molecules: computed Nextera Read 2 entry reads the 10-base hash as printed, then B and poly(A); transcript-derived molecules: cDNA (not drawn)","extract_then_include"),
+    sp.read_spec("Read 2",None,"The author parser takes bases 1–10 as the candidate hash and checks for AAAA at bases 12–15. Transcript-derived mates carry cDNA.","extract_then_include"),
 )
 
 
@@ -220,8 +220,10 @@ def protocol_graph():
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
         read_uses={"Read 2":"extract_then_include"},
-        limitation=("Read 1 and index acquisitions remain unresolved. Read 2 only has a computed primer "
-                    "contact on the representative hash-derived molecule. Transcript-derived reads share the same pool.")))
+        unplaced_reads=(READ_SPECS[0],),
+        limitation=("The two-level author parser establishes Read 1 FASTQ content without establishing "
+                    "its physical primer site or total cycle count. Read 2 has a computed contact on the "
+                    "representative hash-derived molecule. Physical index acquisition remains unresolved.")))
     graph.annotate(Highlight("library","Model correction (2026-10-17)",
         "An earlier model drew a TruSeq Read 2 arm after a dA junction. The author hash oligo "
         "instead carries the Nextera Read 2 handle (s7 + mosaic end), so the hash-derived "

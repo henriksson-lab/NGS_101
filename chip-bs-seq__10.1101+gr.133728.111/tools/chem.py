@@ -252,7 +252,10 @@ def protocol_graph():
         'Brinkman Methods150 delegates FFPE conversion; QIAGEN EpiTect Bisulfite Handbook '
         '09/2009, pp.28–30, FFPE steps 6–18. Exact study handbook edition unassigned.',
     )
-    g.add_source_item(SourceItem('predecessors', 'Unreviewed directly cited originals and historical kit geometry', 'Denissov2007 ChIP;Smith2009/Gu2010/Gu2011 library preparation; exact source versions/components not inherited.'))
+    g.add_source_item(SourceItem('predecessors', 'Remaining directly cited originals and historical kit geometry',
+                                 'The scoped Gu 2010 comparator confirms distinct cycle-selection and '
+                                 'production PCR. Local ChIP-BS conditions and stock assignments control. '
+                                 'Additional cited ChIP and library originals and exact physical assembly remain open.'))
     return g
 
 

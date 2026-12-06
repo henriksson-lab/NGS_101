@@ -104,9 +104,12 @@ ACQUIRED_ROLES = ("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2")
 SEQUENCING_INTRO = (
     'Supplementary Protocol 1 step 71: NovaSeq, Read 1 100 bp, Read 2 100 bp, Index 1 10 bp, '
     'Index 2 10 bp. The <a href="https://github.com/JunyueCaoLab/EasySci">authors\' analysis '
-    'README</a> labels the demultiplexed files R1 = genomic Read 1, R2 = P5 barcode, R3 = '
-    'genomic Read 2 and I1 = P7 barcode, i.e. the i5 read carries the ligation-well barcode '
-    'and the i7 read the PCR-well barcode. Derived, not stated: Read 1 would start at the '
+    'README</a> describes the updated pipeline. Its demultiplexed files are R1 = instrument Read 1, '
+    'R2 = P5 barcode, R3 = instrument Read 2 and I1 = P7 barcode. The i5 read carries the '
+    'ligation-well barcode, and the i7 read carries the PCR-well barcode. The paper describes barcode and '
+    'adapter extraction followed by Trim Galore processing of the cDNA reads before alignment. '
+    'These processing steps leave the acquired cycle counts as defined in the protocol. '
+    'In the derived model, Read 1 would start at the '
     'TruSeq Read 1 site formed by the ligation-primer arm plus RT handle and cover UMI, '
     'RT barcode and priming end before cDNA; Read 2 would start in the Tn5-ME-B handle.')
 SEQUENCING_ENDING = SEQUENCING_INTRO

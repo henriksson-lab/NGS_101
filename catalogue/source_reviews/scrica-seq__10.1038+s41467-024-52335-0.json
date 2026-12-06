@@ -521,6 +521,20 @@
       ],
       "scope": "Independent critical implementation review only; no new source claim, source-status upgrade or missing-information acceptance.",
       "verification": "Owner focused checks passed; final parent checks and site build follow."
+    },
+    {
+      "round": "2026-12-06-source-curation-5080",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Zhang et al. published PMC11399327 Methods text 151–162 and 170–192; published Supplementary Figure 3; paper-linked scRCAT-seq2 original README Library structure/Usage examples, lines 53–65 and 118–137.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical run, processing coordinates and template provenance.",
+      "findings": "The author examples use motif-relative R2 extraction and a STARsolo setting with 16-base CB and 12-base UMI on processed files. Their TSS/TES example windows differ. The selected low-throughput molecular source supplies N6/N12 and instrument PE150. The model now states the example's separate applicability.",
+      "deferred": [
+        "Exact low-throughput preprocessing coordinates and index acquisition; no high-throughput barcode settings applied to the low-throughput route."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

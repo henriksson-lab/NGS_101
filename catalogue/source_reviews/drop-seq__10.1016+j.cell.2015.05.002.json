@@ -198,6 +198,20 @@
       ],
       "verification": "4 protocol checks, 5 guarded oligos, public build and duplex lint, focused graph handoff check",
       "oligo_scraper": "Scanned the cached defining-source bundle and reviewed its Table S6 bead hits. The handoff adds no bases."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5060",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Macosko Cell Supplemental Information, canonical mmc1 PDF, Preparation of Drop-Seq cDNA Library and Table S6, extracted lines 150–165, 618–626 and 752–780.",
+      "scope": "SeqA selected amplicon and retained identifiers",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "Add a molecular product relation to the selected SeqA bead-end PCR. The AC-terminated P5 primer leaves the SeqA GT as retained template sequence, and the declared P7 primer contributes N701. The shared relation checks both tails, the retained interval and all three identifier features.",
+      "deferred": [
+        "Study-specific raw index acquisition remains unassigned. The relation models the selected compatible fraction."
+      ],
+      "verification": "4 focused checks, public build and conditional PCR-product claim; zero chemistry contradictions."
     }
   ]
 }

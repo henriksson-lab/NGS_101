@@ -32,10 +32,12 @@ Defining paper: Zhao et al., *Nature* (2022), [doi:10.1038/s41586-021-04217-4](h
   index 1 (`GCTGGTGCAACATCCGTAAGCCTGGTGCCAAC`) is the exact reverse complement of
   the PCR reverse primer's 32-base arm and reads the 8-base i7 sample index; index 2
   (`CTCGACCGTTAGCAAAGCTCCGCCCATGTGTC`) matches the bead-handle/Tn5-adapter-1
-  junction exactly and reads **backwards across the spatial barcode**, which is why
-  its read is 44 cycles rather than 8: 5 bases of the bead handle + block B (7) +
-  linker (18) + block A (7) + 7 bases of the Read 1 arm. Index 2 is therefore a
-  spatial-barcode read, not a sample-index read, and the page now says so.
+  junction exactly and reads backwards across the spatial barcode. The 44-cycle
+  recipe covers 5 bases of the bead handle, block B (cycles 6–12), the 18-base
+  linker, block A (cycles 31–37), and 7 bases of the Read 1 arm. The archived
+  workflow extracts the two blocks relative to its linker motif from the middle
+  FASTQ file (R2) and appends the 14-base result to the R1 and R3 genomic-read
+  headers. [Publication-era analysis archive](https://doi.org/10.5281/zenodo.5553305)
 - 🟢 Supplementary Methods §1.5, lines 113–117, specifies the slide-DNA-seq
   NextSeq/NovaSeq recipe: Read 1 57 bp, Read 2 57 bp, Index 1 8 bp, Index 2
   44 bp. Section 1.6, lines 129–131, gives a separate 40/40/8/8 recipe for

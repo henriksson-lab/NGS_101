@@ -316,6 +316,7 @@ def render_page():
         panel(lookup_p7_contact().rows(),
               caption="INFERRED — P7 contacts the complement of the NexterapolyA handle "
                       "if that region is copied. Primer 1 is a stock example; the assigned well remains open."),
+        workflow_panel(workflow_from_protocol_graph(graph, 'lookup_library')),
         '<h2>Regional RNA library</h2>',
         panel(regional_p5_contact().rows(),
               caption='INFERRED — universal P5 contact on a retained complementary bead tract'),

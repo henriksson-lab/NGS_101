@@ -102,6 +102,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "49 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-5080",
+      "reviewer": "checkpoint_5080_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PMC6305572 Fig. 1A–C and Results; Additional file 1 pp. 3–5; published Additional file 4 Table S2.",
+      "findings": "Render the actual independent bead-free DNA workflow through its lookup library. The source NexterapolyA primer and regional Klenow copy are now visible in their reaction. The native RNA library remains separate and unresolved; no cross-branch sequence transfer.",
+      "deferred": [
+        "Whole historical bead and switching oligos, actual index-well assignment and native complete primer contacts and end structures."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "49 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Published JATS Methods lines 213–281",
         "finding": "Prints HDMI-DraI/HDMI32-DraI seed constructs, Read1-DraI and second-strand and PCR oligos; published supplements remain inaccessible."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Published PMC8238917 JATS lines 281 and 341–343, second-round library PCR and digital gene expression processing",
+          "finding": "The paper explicitly pools the second-round indexed libraries before paired-end acquisition. Raw Read 1 first 20 bases hold HDMI for the selected HDMI-DraI20 pathway; the Read 2 first nine bases constitute the random-primer UMI relocated computationally. The raw reads precede poly(A) removal."
+        }
+      ]
     },
     {
       "id": "preprint",
@@ -277,5 +285,6 @@
       "scope": "Independent critical implementation review only; documents0; not a source-reading pass or acceptance of missing information. Existing source-absence status and checklists unchanged.",
       "verification": "Construction/page suite pass; chemistry0contradictions24unresolved withclusterMAGICwarning; sourceguard7checked0failed0unrepresented; source-review schema pass."
     }
-  ]
+  ],
+  "checkpoint_5080_scope": "Added physical indexed expression-library pooling and distinguished raw first- and second-run barcode evidence from downstream record transforms. Exact per-provider cycles and peer library composition remain open."
 }

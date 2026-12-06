@@ -222,6 +222,20 @@
         "Exact guide revision, native SMART discrepancy and full N700 PCR geometry."
       ],
       "verification": "One protocol check, page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-source-curation-5080",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Rodriques et al. published Supplementary Methods bead synthesis, image processing and NovaSeq text 23–58 and 118–129; authors' broadchenf/Slideseq BeadSeq ReadMe lines 55–69 and archived registration scopes, also cached under slide-DNA-seq.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical run, processing coordinates and template provenance.",
+      "findings": "The code's 14 meaningful optical ligations and optional leave-one-out filter refer to the bead array. The study's separate NovaSeq recipe acquires 42/8/50 from the amplification product of the selected Sequence2 capture oligo. Neither 13 nor 14 optical calls identifies raw mRNA-library barcode cycles.",
+      "deferred": [
+        "Exact relationship between omitted optical positions and physical 15-base bead barcode blocks, plus native sequencing-primer entrance and post-trimming library coordinates."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

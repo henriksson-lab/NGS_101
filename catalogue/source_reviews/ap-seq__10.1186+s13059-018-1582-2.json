@@ -116,6 +116,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "6 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-5080",
+      "reviewer": "checkpoint_5080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published AP-seq PMC6284305 lines 183–193; original Supplementary Fig. S3B, fragment-length assessment.",
+      "findings": "Record both mates as participating in the paired alignment and the published computational rejection of pairs mapped more than one kilobase apart. This describes read use and carries no reaction or physical selection claim.",
+      "deferred": [
+        "Actual KK8504 adapter lot, occupied reads and indexes, native library finishing and ARP/PreCR product structure."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "6 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
   ],
   "checkpoint_3520": {

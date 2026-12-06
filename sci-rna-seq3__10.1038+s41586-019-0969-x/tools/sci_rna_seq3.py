@@ -428,6 +428,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
+        limitation="Raw acquired cycles precede the published adapter clipping and alignment.",
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))
     graph.annotate(SourceDiscrepancy(

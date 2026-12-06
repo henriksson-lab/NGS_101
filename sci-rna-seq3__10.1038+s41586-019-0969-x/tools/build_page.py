@@ -36,7 +36,7 @@ def sequencing()->str:
     return (sp.section(
         lib,S.SEQ_PRIMERS,heading="Sequencing",
         intro=("Read 1 contains the ligation barcode, UMI and RT barcode; Read 2 "
-               "contains transcript sequence. The two index reads identify the PCR well."),
+               "contains transcript sequence. The two index reads identify the PCR well. The cycle counts describe raw acquisition. Read 2 is adapter-trimmed before alignment."),
         read_lengths=S.READ_LENGTHS,read_uses=S.READ_USES,show_read_content=True)
         +info('The published adaptor set mixes 9- and 10-base ligation barcodes; a 9-base member shifts the following fields one cycle earlier.')
         +info('The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE119945">GEO cell annotation</a> records each observed PCR-group label together with its ligation and RT barcodes. The exact P5/P7 primer pair represented by each numeric PCR-group label is still unverified.'))

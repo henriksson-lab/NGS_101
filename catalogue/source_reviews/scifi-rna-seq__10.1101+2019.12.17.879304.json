@@ -65,6 +65,12 @@
           "date": "2026-12-06",
           "locations": "Original 2021 Nature Methods publisher JATS PMC7612019, native RNA post-PCR Library preparation and Sequencing, text lines 211–217.",
           "finding": "Following common-P7 pool bead cleanup the source samples for Qubit and Bioanalyzer, and the retained stock is separately diluted for standard NovaSeq acquisition. This source tranche does not cover any other assay route."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Published PMC7612019 JATS lines 215–217 and 249–253, sequencing and processing",
+          "finding": "The raw NovaSeq layout is 21/8/16/78. The sample index is optional for demultiplexing multiple experiments; UMI and round-two identifiers become tags. Transcript poly(A) can be trimmed during alignment."
         }
       ]
     },
@@ -106,7 +112,15 @@
         "locations": "s41592-021-01153-z_41592_2021_1153_MOESM5_ESM.pdf.txt lines 783–823 and 950–975",
         "finding": "Published follow-up procedure prints the indexed P7 primer family and Tn5 oligos and details library enrichment; sequence scraper pointed to these lines and they were read in the PDF text."
       },
-      "discovered_from": "published_article"
+      "discovered_from": "published_article",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5080",
+          "date": "2026-12-06",
+          "locations": "Original Published MOESM5 protocol, Step 12 and run parameters lines 922–950",
+          "finding": "The printed protocol matches the 21/8/16/78 layout. Those settings are attached to the named NovaSeq program and cannot be assigned to separately described instrument examples."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -172,5 +186,6 @@
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5080_scope": "Clarified raw vs processed text and optional sample demultiplexing on the selected native host RNA workflow."
 }

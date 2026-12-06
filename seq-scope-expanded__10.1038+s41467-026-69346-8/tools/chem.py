@@ -37,7 +37,9 @@ def finish(g,x,limitation):
 
 from dataclasses import dataclass
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA3
-SOURCE='Published PMC13000175.1 main115/285–321;10Feb2026epubmetadata.18Mar2026publisher-version identity/body comparison unverified (actualNatureURL identityredirect). Downloadedpublished facts source-qualified, no corrected-body equivalence claim. SeqScope2024reference15, not imported2021constructor.'
+SOURCE = ('Published Nature Communications 17:2564 (10 February 2026), publisher PDF p. 15 '
+          'and PMC13000175.1 Methods; selected RNA handoff checked in both. '
+          'Potential subsequent revision equivalence remains open.')
 ANCHOR_WRITTEN='/5Acryd/TT+TT+TT+TT+TT+TT+TT+T/3ATTO590N/'
 @dataclass(frozen=True)
 class SourceAnchor:
