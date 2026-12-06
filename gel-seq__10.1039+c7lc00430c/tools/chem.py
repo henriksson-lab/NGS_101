@@ -255,11 +255,12 @@ def protocol_graph():
         adjusted[branch] = ready
     g.declare_reviewed_scope((adjustment_water.id,), SOURCE)
     gcon, tcon = adjusted['genomic'], adjusted['transcript']
-    single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A; one supplied primer species',
+    single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A; 0.5 µL of 12 µM stock',
                    K.OLIGO, source='Gel-seq Experimental section and period SMART-Seq v4 manual §V.C',
                    chemical_state={'study_input':'PCR primer stock added after gel recovery',
                                    'scope':'Shared-site architecture is source-positive; complete ordering and actual occupancy are unassigned.'})
-    stock = g.input('pcr_mix', 'Prepared 2× KAPA SYBR Fast qPCR master mix', K.MOLECULAR)
+    stock = g.input('pcr_mix', '12.5 µL of prepared 2× KAPA SYBR Fast qPCR master mix',
+                    K.MOLECULAR, source=SOURCE)
     poly = g.product('pcr_polymerase', 'Polymerase supplied by the KAPA master mix', K.CATALYST)
     dntps = g.product('pcr_nucleotides', 'Nucleotides from the same master mix', K.MOLECULAR)
     dye = g.product('pcr_dye', 'SYBR dye from the same master mix', K.MOLECULAR)
@@ -267,7 +268,7 @@ def protocol_graph():
     g.react('pcr_mix_inventory', 'Track the constituents of the one prepared master mix',
             S.GENERIC, ((stock, R.TEMPLATE),), (poly, dntps, dye, mix_buffer),
             changes_molecule=False)
-    water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
+    water = g.input('qpcr_water', '2 µL nuclease-free water for qPCR', K.CONDITION, source=SOURCE)
     amplified_view = Scene.duplex(
         [Segment('Amplified transcript-derived DNA; terminal sequence unassigned',
                  'XXXXXXXX', placeholder=True)],
@@ -289,7 +290,8 @@ def protocol_graph():
     g.annotate(DetailView(
         'cdna_pcr', 'SYBR cycle selection on the production reaction',
         'The Experimental section selects the cycle endpoint from starting input and curve shape. '
-        'The monitored reaction itself supplies the amplified cDNA taken to the AMPure cleanup.',
+        'The reaction consumes the 10 µL recovered RNA/cDNA preparation. Its amplified cDNA '
+        'then goes to the AMPure cleanup.',
         state=amplified.state))
     reference = primer_iia_reference()
     g.annotate(DetailView('cdna_pcr', 'INFERRED — Primer II A contacts on a copied SMART reference',

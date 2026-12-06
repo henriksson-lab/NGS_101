@@ -225,10 +225,10 @@ def protocol_graph():
         'dna_binding_buffer', 'dna_spin_column', 'dna_column_bind', 'dna_column_wash_buffer',
         'dna_column_wash', 'dna_elution_water', 'dna_isolate',
     ), ZYMOSPIN)
-    b.op('pcr', 'Amplify the selected purified aliquot with i5 and i7 primers', S.PCR, (
-        b.stock('pcr_mix', 'Q5 Hot-Start High-Fidelity 2× Master Mix'),
-        b.stock('pcr_i5', 'Aliquot-specific i5 primer', K.OLIGO, R.STRUCTURAL),
-        b.stock('pcr_i7', 'Aliquot-specific i7 primer', K.OLIGO, R.STRUCTURAL),
+    b.op('pcr', 'Amplify the 21 µL purified aliquot with its unique i5/i7 pair', S.PCR, (
+        b.stock('pcr_mix', '25 µL Q5 Hot-Start High-Fidelity 2× Master Mix (M0294L)'),
+        b.stock('pcr_i5', '2 µL of aliquot-specific i5 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL),
+        b.stock('pcr_i7', '2 µL of aliquot-specific i7 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL),
     ), geometry=PCRGeometry.unavailable(
         b.x.state, reason='The isolated DNA contains distinct genomic and antibody-ID classes. '
         'The tagged antibody-ID input retains the published i5-binding region and spacer. '

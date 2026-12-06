@@ -313,13 +313,35 @@ def _bag_graph(spec):
                            MaterialKind.OLIGO, state=ROUND3_ADAPTER3_EXAMPLE)
     polymerase = graph.input("round3_polymerase", "KAPA HiFi master mix, 10 cycles",
                              MaterialKind.CATALYST)
+    round3_source = "Hybrid BAG-seq author protocol v1, steps 34–35."
+    dilution_water = graph.input("round3_water", "Water for the shared TG primer/BAG mix",
+                                 MaterialKind.CONDITION, source=round3_source)
+    primer_pool = graph.product("round3_tg_pool", "Shared suspension of washed BAGs and TG primer",
+                                MaterialKind.MOLECULAR, state=current.state)
+    graph.react("prepare_round3_tg_pool", "Mix the washed BAG suspension with TG primer",
+                StepKind.GENERIC, ((current, InputRole.TEMPLATE), (round3_f, InputRole.STRUCTURAL),
+                                   (dilution_water, InputRole.CONDITION)), (primer_pool,),
+                changes_molecule=False, source=round3_source)
+    well = graph.product("round3_well_input", "9 µL TG primer/BAG suspension in one well",
+                         MaterialKind.MOLECULAR, state=primer_pool.state)
+    other_wells = graph.product("round3_other_tg_fractions", "Other TG primer/BAG fractions",
+                                MaterialKind.MOLECULAR, state=primer_pool.state)
+    graph.react("allocate_round3_tg_pool", "Allocate the TG primer/BAG suspension to round 3 wells",
+                StepKind.SPLIT, ((primer_pool, InputRole.TEMPLATE),), (well, other_wells),
+                changes_molecule=False, source=round3_source)
+    graph.mark_terminal(Terminal(other_wells.id, Disposition.UNRESOLVED,
+                                 "The other wells are represented later by their parallel PCR products."))
+    graph.declare_reviewed_scope(("round3_water", "prepare_round3_tg_pool",
+                                  "allocate_round3_tg_pool"), round3_source)
     amplified = graph.product("amplified", "three-round BAG-tagged amplicons",
-                              MaterialKind.MOLECULAR, state=current.state)
+                              MaterialKind.MOLECULAR, state=well.state)
     graph.react("round3_pcr", "Add the third BAG barcode by split PCR", StepKind.PCR,
-                ((current, InputRole.TEMPLATE), (round3_f, InputRole.STRUCTURAL),
+                ((well, InputRole.TEMPLATE), (round3_f, InputRole.STRUCTURAL),
                  (round3_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    current.state, reason="Actual two-round tagged material enters PCR. Complete prospective TG and Adapter3 contacts remain unassigned."))
+                    well.state, reason="TG primer arrives with the BAG suspension, while Adapter3 is "
+                                       "added separately to this well. Complete contacts on the two-round "
+                                       "tagged strands remain unassigned."))
     current = amplified
     workup_source = "Hybrid BAG-seq author protocol v1, steps 36.1–36.2."
     column_peers = graph.input("column_peers", "PCR products from seven other wells in this column",

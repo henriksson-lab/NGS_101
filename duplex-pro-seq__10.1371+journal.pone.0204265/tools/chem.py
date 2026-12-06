@@ -119,11 +119,13 @@ def protocol_graph():
             S.PARTITION, ((x,R.TEMPLATE),(dropletizer,R.CONDITION),(copies,R.CONDITION)),
             (targeted,other), changes_molecule=False,source=copy_source)
     # Both classes remain in the physical emulsion and enter PCR together.
-    compartment_scene = Scene()
-    compartment_scene.strand('target duplex', [Segment('original duplex and local reagent inventory',
-                             '[target duplex + primers]', placeholder=True)])
+    compartment_scene = Scene.duplex(
+        [Segment('original plasma DNA', 'N' * 24, placeholder=True)],
+        label='Representative target-bearing duplex in one droplet',
+    )
     compartment_scene.strand('other droplet', [Segment('independent non-target compartment',
                              '[background or no DNA + primers]', placeholder=True)])
+    compartment_scene.blank(before='other droplet')
     x = g.product('partition_product', 'Physical emulsion of both droplet classes',
                   K.MOLECULAR, state=compartment_scene)
     g.react('carry_emulsion', 'Carry both compartment classes into one cycling program',

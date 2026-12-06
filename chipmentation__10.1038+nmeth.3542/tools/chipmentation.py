@@ -191,7 +191,20 @@ def protocol_graph():
  g.react('allocate_kapa','Allocate ReadyMix separately to qPCR and enrichment',K.SPLIT,
          ((activated,I.TEMPLATE),),(q_mix,main_mix))
  sybr=inp('qpcr_sybr','Separate SYBR Green dye for analytical qPCR only, 1× final',M.MOLECULAR)
- def nick_translation(key, label, template, mix, conditions=(), *, dye=None):
+ q_forward = g.product('q_forward_aliquot', 'Forward primer for analytical qPCR',
+                       M.OLIGO, state=f.state, inferred=f.inferred)
+ main_forward = g.product('main_forward_aliquot', 'Forward primer for library enrichment',
+                          M.OLIGO, state=f.state, inferred=f.inferred)
+ q_reverse = g.product('q_reverse_aliquot', 'Reverse primer for analytical qPCR',
+                       M.OLIGO, state=r.state, inferred=r.inferred)
+ main_reverse = g.product('main_reverse_aliquot', 'Reverse primer for library enrichment',
+                          M.OLIGO, state=r.state, inferred=r.inferred)
+ g.react('allocate_forward', 'Allocate forward primer to both reactions', K.SPLIT,
+         ((f,I.TEMPLATE),),(q_forward,main_forward),changes_molecule=False)
+ g.react('allocate_reverse', 'Allocate reverse primer to both reactions', K.SPLIT,
+         ((r,I.TEMPLATE),),(q_reverse,main_reverse),changes_molecule=False)
+ g.declare_reviewed_scope(('allocate_forward','allocate_reverse'), primer_source)
+ def nick_translation(key, label, template, mix, forward_aliquot, reverse_aliquot, conditions=(), *, dye=None):
   catalyst = g.product(key+'_mix_polymerase', 'Polymerase from this ReadyMix aliquot', M.CATALYST)
   nucleotides = g.product(key+'_mix_dntps', 'Nucleotides from this ReadyMix aliquot', M.MOLECULAR)
   inventory = key+'_mix_inventory'
@@ -201,11 +214,11 @@ def protocol_graph():
   nick_translated = deepcopy(template.state)
   nick_translated.note('A', 'Nick translation acts at the tagged ends. The fill tract and primer register remain unassigned.')
   extended = g.product(key+'_out', label, M.MOLECULAR, state=nick_translated)
-  forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO, state=f.state, inferred=True)
-  reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=r.state, inferred=True)
+  forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO, state=forward_aliquot.state, inferred=forward_aliquot.inferred)
+  reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=reverse_aliquot.state, inferred=reverse_aliquot.inferred)
   polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)
   carried_nt = g.product(key+'_dntps', 'Nucleotide supply carried into cycling in the same tube', M.MOLECULAR)
-  inputs = ((template,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),
+  inputs = ((template,I.TEMPLATE),(forward_aliquot,I.STRUCTURAL),(reverse_aliquot,I.STRUCTURAL),
             (catalyst,I.CATALYST),(nucleotides,I.STRUCTURAL),*conditions)
   outputs = (extended, forward, reverse, polymerase, carried_nt)
   cycling_ports = ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),
@@ -219,7 +232,7 @@ def protocol_graph():
   return cycling_ports
 
  q_conditions=inp('qpcr_assembly','10 µL analytical reaction with 0.15 µM primers')
- q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_mix,
+ q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_mix,q_forward,q_reverse,
                           ((q_conditions,I.CONDITION),), dye=sybr)
  qex=q_ports[0][0]
  qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene(), inferred=True)
@@ -236,7 +249,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical qPCR fraction.'))
  main_conditions=inp('production_assembly','50 µL enrichment reaction with 0.75 µM primers')
  main_ports=nick_translation('main_nick','Initial library nick translation; exact fill geometry unassigned',
-                             main,main_mix,((main_conditions,I.CONDITION),))
+                             main,main_mix,main_forward,main_reverse,((main_conditions,I.CONDITION),))
  ex=main_ports[0][0]
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene(), inferred=True)
  g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))

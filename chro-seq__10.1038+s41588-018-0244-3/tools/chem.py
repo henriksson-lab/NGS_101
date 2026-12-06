@@ -23,7 +23,8 @@ SUMMARY = ("Isolated chromatin retains engaged polymerases. ATP/GTP plus biotin-
 CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the common PRO-seq 3′ adapter "
           "in the library preparation expressly cited by the two Jurkat ChRO sample records. "
           "The selected ordered stock and 5′ adapter option remain open. Other samples include "
-          "documented six-base UMI variants. The Q5 library product is shown as a representative blunt duplex. "
+          "documented six-base UMI variants. The representative blunt Q5 duplex shows the VRA3-derived "
+          "interval conditional on its retention during amplification. "
           "The biotin run-on label is a chemical affinity label.")
 VRA3 = "GAUCGUCGGACUGUAGAACUCUGAAC"
 VRA3_SOURCE = ("GEO GSM3309956 and GSM3309957 delegate library preparation to Kwak et al. 2013, "
@@ -222,9 +223,11 @@ def protocol_graph():
     recovered_rna = third.state.strands["ligated RNA"]
     _, nascent, vra3 = recovered_rna.segs
     vra3_dna_notation = replace(vra3, top=vra3.top.replace("U", "T"))
+    vra3_cdna = Segment("VRA3-complementary interval",
+                        revcomp(vra3_dna_notation.top), inferred=True)
     cdna_view = molecule("INFERRED — Jurkat cDNA region", (
         role("RT primer 5′ region; exact primer unresolved"),
-        Segment("VRA3-complementary interval", revcomp(vra3_dna_notation.top), inferred=True),
+        vra3_cdna,
         role("nascent-RNA-derived cDNA"),
         role("study 5′ adapter-derived region"),
     ))
@@ -244,12 +247,15 @@ def protocol_graph():
                          MaterialKind.CONDITION, source=Q5_REFERENCE, inferred=True)
     blunt_dna = Scene.duplex(
         [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
+         vra3_cdna,
          Segment("Nascent-RNA-derived cDNA", "X" * 22, placeholder=True),
          Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
         label="INFERRED — representative blunt Q5 duplex",
     )
-    blunt_dna.note("top", "Paired sequence and lengths are schematic. Sample-specific primer "
-                   "orders and acquired index geometry remain unassigned.")
+    blunt_dna.note("top", "The depicted daughter retains the inferred VRA3-complementary "
+                   "interval from the first strand. The PCR boundary and retention of the "
+                   "entire interval are conditional on the study primer positions. Other "
+                   "lengths, sample-specific primer orders and index geometry remain unassigned.")
     final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,
                           state=blunt_dna, inferred=True)
     graph.react("library_pcr", "INFERRED — amplify cDNA with Q5 to a representative blunt duplex",

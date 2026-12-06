@@ -90,8 +90,20 @@ def protocol_graph():
     g.annotate(Highlight('kit_pre_pcr','Adapter-dependent opening in the E7645 guide',
         'USER opening is specified for the NEBNext hairpin option. The study '
         'does not identify the ordered adapter, so this is a guide condition.'))
-    prep=g.input('kit_pcr_preparation','SourceONEhistoricalkitPCRpreparation;internalstocks/quantitiesunassembled',K.MOLECULAR);poly=g.product('kit_polymerase','PolymerasecomponentofsamepreparedPCRmixture',K.CATALYST);nts=g.product('kit_nucleotides','MolecularnucleotidecomponentofsamepreparedPCRmixture;exactpoolunassigned',K.MOLECULAR);f=g.product('kit_forward','ForwardprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO);r=g.product('kit_reverse','ReverseprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO)
-    g.react('pcr_components','RepresentcopresentcomponentsofONEsourcePCRpreparation,nophysicalfractionation/extrastockaddition',S.GENERIC,((prep,R.TEMPLATE),),(poly,nts,f,r),changes_molecule=False)
+    prep = g.input('kit_pcr_preparation', 'Guide NEBNext Ultra II Q5 Master Mix',
+                   K.MOLECULAR, source=E7645, inferred=True)
+    poly = g.product('kit_polymerase', 'Polymerase in the Q5 Master Mix', K.CATALYST, inferred=True)
+    nts = g.product('kit_nucleotides', 'Nucleotides in the Q5 Master Mix', K.MOLECULAR, inferred=True)
+    g.react('pcr_components', 'Identify co-present roles of the guide Q5 Master Mix',
+            S.GENERIC, ((prep, R.TEMPLATE),), (poly, nts), changes_molecule=False, source=E7645)
+    primers = g.input('kit_primer_supply', 'Guide PCR primer supply; separate or combined format unassigned',
+                      K.MOLECULAR, inferred=True, source=E7645)
+    f = g.product('kit_forward', 'Forward oligo contribution from the selected primer supply',
+                  K.OLIGO, inferred=True, source=E7645)
+    r = g.product('kit_reverse', 'Reverse oligo contribution from the selected primer supply',
+                  K.OLIGO, inferred=True, source=E7645)
+    g.react('pcr_primer_components', 'Identify the two primer roles in the selected supply',
+            S.GENERIC, ((primers, R.TEMPLATE),), (f, r), changes_molecule=False, source=E7645)
     amplified = Scene()
     amplified.strand('library DNA', [
         Segment('unknown library arm', '[adapter arm]', placeholder=True, inferred=True),
@@ -101,7 +113,12 @@ def protocol_graph():
     amplified.anneal('insert complement', [
         Segment('copied insert duplex region', 'n' * 24, placeholder=True),
     ], to='library DNA', pair=('copied insert duplex region', 'copied selected DPC fraction DNA'))
-    op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),state=amplified,geometry=PCRGeometry.unavailable(x.state, reason='The inferred adapter-bearing interval represents the named E7645 workflow. Exact historical adapter and primer choices remain open.'))
+    op('pcr', 'Amplify the recovered adapter-bearing DNA for seven cycles', S.PCR,
+       ((poly, R.CATALYST), (nts, R.STRUCTURAL), (f, R.STRUCTURAL), (r, R.STRUCTURAL)),
+       state=amplified, geometry=PCRGeometry.unavailable(
+           x.state, reason='The E7645 guide supplies the amplification master mix separately '
+           'from the primer inputs and gives separate or combined primer options. The '
+           'actual study adapter, primer selection and occupied sites remain open.'))
     op('kit_complete','Completehistoricalkitpost-PCRprocessing;internalworkupandfractionsunassembled',S.MAGIC,(cond('kit_postprocessing','Sourcehistoricalkitcompletion'),), state=x.state)
     retained = g.product('final_qc_kept', 'Production library retained for molar normalization', K.MOLECULAR, state=x.state)
     qubit_sample = g.product('final_qubit_sample', 'Library aliquot for Qubit', K.QC)

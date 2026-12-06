@@ -2,11 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head, info
 TITLE='HybriSeq: selected standard96well DNA-probe reporter preparation'
 AUTHORITY='PublishedPMC12365068main125–190 and MOESM3 Data1/2/6–9 selected originalwholeoligos. Twooriginals; sourceSI1/predecessors/fullproductionPCRorderings unreviewed.'
@@ -57,15 +57,6 @@ def barcode_join(n, retained):
     result.junction('reporter', recipient_tip.name, donor_tip.name,
                     'reporter 3′ hydroxyl to barcode 5′ phosphate')
     return ready, result
-
-
-def round3_landing():
-    scene = Scene()
-    scene.strand('reporter', [Segment('round 2 distal arm', BC2[-15:])])
-    scene.anneal('round 3 reverse primer', [Segment('3′ footprint', BC3[-15:])],
-                 to='reporter', pair=('3′ footprint', 'round 2 distal arm'))
-    return scene
-
 
 
 def unknown():
@@ -123,16 +114,21 @@ def protocol_graph(*, gel_purification=True):
     g.react('round3_components', 'Identify the co-present round 3 primer and ReadyMix',
             S.GENERIC, ((round3_stock, R.TEMPLATE),), (round3_forward, round3_readymix),
             changes_molecule=False)
-    round3_reverse = inp('round3_reverse','Well-specific round 3 reverse primer family',
-                         K.OLIGO,R.STRUCTURAL, chemical_state={'representative_A1_reverse':BC3})
-    landing = round3_landing()
-    op('round3','Round 3 PCR in the normalized well preparations (20 cycles)',S.PCR,
+    a1_primer = Construct([
+        Segment('Round 3 read handle', BC3[:-22]),
+        Segment('Round 3 A1 barcode', BC3[-22:-15], 'cbc',
+                feature=feature('hybri_bc3', 'cell_barcode', 'unknown')),
+        Segment('Round 3 primer contact', BC3[-15:])
+    ], name='Round 3 A1 reverse primer')
+    round3_reverse = inp('round3_reverse', 'Well-specific round 3 reverse primer family (A1 shown)',
+                         K.OLIGO, R.STRUCTURAL, state=a1_primer)
+    landing = StrandPCRGeometry(
+        x.state, (PCRStrandContact('reporter', 'round3_reverse', a1_primer, 15),),
+        'The published A1 reverse primer pairs with the distal barcode arm on the '
+        'retained, inferred A1 reporter. Forward contacts, other wells and complete products remain open.')
+    op('round3','INFERRED — round 3 PCR contact in the selected well preparation',S.PCR,
        ((round3_forward, R.STRUCTURAL), (round3_readymix, R.CATALYST), round3_reverse),
-       PCRGeometry.unavailable(
-           x.state,reason='The A1 reverse-primer footprint is checked locally. Complete forward geometry and occupied reporters remain unassembled.'))
-    g.annotate(DetailView(x.id,'INFERRED — round 3 A1 primer footprint',
-                          'The last 15 bases of the reverse primer pair with the distal round 2 barcode arm.',
-                          state=landing))
+       landing)
     supern=g.product('round3_supernatant','SourcecollectedPCRreactionDNA solutionsfromallround3wells; fullpoolallocationunassembled',K.MOLECULAR);pellet=g.product('round3_cells','Source500g1mincellpelletfraction; laterfateunassigned',K.MOLECULAR);g.react('round3_collect','SourcePCRsolutioncollectionaftercellpelleting',S.SPLIT,((x,R.TEMPLATE),),(supern,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Separatedcellsnotsequencingreads.'));x=supern
     one_well = g.product('round3_one_solution', 'PCR solution collected from one well',
                          K.MOLECULAR)
@@ -257,8 +253,10 @@ def selftest():
         for name,seq in SOURCE_ORDERINGS.items():c('Originalwholeinventory '+name,seq in text,True)
         c('OriginalKIF23wholepair',L+' ,'+RGT in text,True)
     html = render_page()
-    c('Each ligation state and the PCR contact appear in its own figure',
+    c('Each ligation state appears in its own figure',
       tuple(html.count(f'data-graph-target="round{n}_product"') for n in (1, 2, 3)),
-      (2, 2, 1))
+      (2, 2, 0))
+    c('The round 3 reverse primer is paired in the PCR figure',
+      'Contact on reporter' in html, True)
     c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

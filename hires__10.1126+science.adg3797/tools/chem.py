@@ -202,8 +202,21 @@ def protocol_graph():
                          'The growing strand copies toward the UMI and transcript-derived insert.',
                          state=rna_p7_binding_scene()))
     i7 = g.input('i7', 'well-specific i7 UD index primer', MaterialKind.OLIGO, inferred=True, source=source + ' (index member bases unavailable)')
+    indexing_mix = g.product('prepared_indexing_mix',
+                             'Enrichment reaction with i7 added to the same well',
+                             MaterialKind.MOLECULAR, state=enriched.state)
+    g.react('assemble_indexing_mix', 'Add the well-specific i7 primer to the enrichment reaction',
+            StepKind.GENERIC, ((enriched, InputRole.TEMPLATE), (i7, InputRole.STRUCTURAL)),
+            (indexing_mix,), changes_molecule=False, source=pcr_source)
+    g.declare_reviewed_scope(('assemble_indexing_mix',), pcr_source)
     indexed = g.product('indexed', 'per-well dual-indexed HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('indexed'))
-    g.react('index_pcr', 'Add i7 to the same well (i5, RNA-P7 and KAPA HiFi carried over) and run 5 more cycles', StepKind.PCR, ((enriched, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (rna_p7, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(enriched.state, reason='Actual priorenrichment mixture, not finalduplex; nativei7landing/completeendgeometry unassigned.'))
+    g.react('index_pcr', 'Run 5 index PCR cycles with i5, RNA-P7 and KAPA HiFi carried over',
+            StepKind.PCR, ((indexing_mix, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
+                           (i7, InputRole.STRUCTURAL), (rna_p7, InputRole.STRUCTURAL),
+                           (pcr_pol, InputRole.CATALYST)), (indexed,),
+            geometry=PCRGeometry.unavailable(
+                indexing_mix.state, reason='The i7 primer was added to the actual enrichment mixture. '
+                                           'The native i7 contact and complete end geometry remain open.'))
     others = g.input('other_well_libraries', 'other independently indexed wells; same nativejointclass', MaterialKind.LIBRARY, state=mixture('indexed'))
     pooled = g.product('pooled', 'physicaljoint library pool', MaterialKind.LIBRARY, state=mixture('pooled'))
     g.react('pool_wells', 'Pool indexed wells', StepKind.POOL, ((indexed, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pooled,), changes_molecule=False)

@@ -294,17 +294,25 @@ def protocol_graph() -> ProtocolGraph:
                      state=tuple(hyi5_primer()))
     hyi7=graph.input("hyi7","HYi7 bead-end library-PCR primer",MaterialKind.OLIGO,
                      state=tuple(hyi7_primer()))
-    library_pol=graph.input("library_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    library_pol = graph.input("library_polymerase", "50 µL 2× KAPA HiFi PCR master mix",
+                              MaterialKind.CATALYST, source=recovery_source)
+    assembled = graph.product("library_pcr_mix", "Whole 30 µL ligated DNA eluate with both index primers",
+                              MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("assemble_library_pcr", "Combine the ligated eluate with Hy-i5, Hy-i7 and KAPA HiFi",
+                StepKind.GENERIC, ((recovered, InputRole.TEMPLATE), (hyi5, InputRole.STRUCTURAL),
+                                   (hyi7, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)),
+                (assembled,), changes_molecule=False, source=recovery_source)
+    graph.declare_reviewed_scope(("library_polymerase", "assemble_library_pcr"), recovery_source)
     final=final_library()
     amplified=graph.product("amplified_library", "Indexed library before final bead recovery",
                             MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr","Select bead-end fragments and add indexed P5/P7 arms",
                 StepKind.PCR,
-                ((recovered,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
+                ((assembled,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
                  (hyi7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
-                    recovered.state,
-                    reason="The published route takes the bead-purified ligation eluate into PCR. "
+                    assembled.state,
+                    reason="The published route takes the entire bead-purified ligation eluate into PCR. "
                            "Its occupied primer sites and any hairpin-opening treatment remain unassigned."))
     beads = graph.input("final_ampure_beads", "0.8× AMPure beads", MaterialKind.SELECTION)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
@@ -346,5 +354,5 @@ def protocol_graph() -> ProtocolGraph:
         "preamp_polymerase","preamp_first_copy","preamp","endprep_mix","end_prepare",
         "end_prep_beads","end_prep_cleanup",
         "nebnext_hairpin","ligase","adapter_ligation","hyi5",
-        "hyi7","library_polymerase","library_pcr","final_ampure_beads","final_ampure","library"),source)
+        "hyi7","library_pcr","final_ampure_beads","final_ampure","library"),source)
     return graph.require_publishable()

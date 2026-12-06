@@ -253,7 +253,7 @@ def protocol_graph():
             MaterialKind.SELECTION)
         selected = graph.product(
             "captured_library" + suffix, f"Library retained after hybrid selection round {capture_round}",
-            MaterialKind.MOLECULAR, state=final)
+            MaterialKind.MOLECULAR, state=captured.state)
         off_target = graph.product("off_target" + suffix, "Uncaptured library molecules", MaterialKind.WASTE)
         step = "hybrid_selection" + suffix
         caption = f"Hybrid selection round {capture_round}"

@@ -5347,3 +5347,10 @@ Review the remaining PCR cases using the actual branch-specific template
 and reagent stock. Compute local contacts only from a supported input.
 Keep the sequence and precursor gaps explicit where the source establishes
 a reaction but leaves the native stock or binding site open.
+
+### Checkpoint 9500 follow primer and template contributions into amplification
+
+Check whether the source distinguishes analytical and production aliquots,
+and track the source-supported precursor interval through each modeled
+product. Keep conditional daughter boundaries and native primer contacts
+explicitly unresolved where the defining and delegated methods leave them open.

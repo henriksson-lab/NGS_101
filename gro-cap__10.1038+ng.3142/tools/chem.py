@@ -5,7 +5,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
@@ -107,23 +107,19 @@ def first_strand_parts():
     )
 
 
-def forward_reference_anneal():
-    """Check the adjacent assay's reported RP1 against the GRO-cap RA5 reference."""
+def forward_reference_anneal(retained_strand):
+    """Check the adjacent assay's RP1 against the retained cDNA reference."""
     anneal_nt = len(RP1_REFERENCE) - len("AATGATACGGCGACCACCGAGATCTACAC")
-    foot = RP1_REFERENCE[-anneal_nt:]
-    copied_ra5 = first_strand_parts()[-1].top
-    scene = Scene()
-    scene.strand("copied RA5", [
-        Segment("RA5 complement outside footprint", copied_ra5[:-anneal_nt], inferred=True),
-        Segment("copied RA5 footprint", copied_ra5[-anneal_nt:], inferred=True),
-    ], label="INFERRED — RA5-derived end on cDNA")
-    scene.anneal("RP1", [
+    primer = Construct([
         Segment("RP1 free 5′ tail", RP1_REFERENCE[:-anneal_nt], inferred=True),
-        Segment("RP1 3′ arm", foot, inferred=True),
-    ], to="copied RA5", pair=("RP1 3′ arm", "copied RA5 footprint"),
-       label="INFERRED — compatible RP1 reference",
-       unpaired=("RP1 free 5′ tail",))
-    return scene
+        Segment("RP1 3′ arm", RP1_REFERENCE[-anneal_nt:], inferred=True),
+    ], name="INFERRED — compatible RP1 reference")
+    return PrimerExtension(
+        Construct(retained_strand.segs, name=retained_strand.label),
+        primer, anneal_nt,
+        "RP1 from the adjacent GRO-seq library pairs to the copied RA5 arm.",
+        template_mod3=retained_strand.mod3,
+    )
 
 
 def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
@@ -227,7 +223,7 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                     cdna.state, reason='The DNA template is first-strand cDNA after RNA-template digestion. The copied RA5 region is a source-derived reference; the historical GRO-cap primer pair and occupied sites remain open.'))
     graph.annotate(DetailView("library_pcr", "INFERRED — compatible RP1 footprint",
         "Kruesi prints RP1 for the adjacent GRO-seq library. Its compatible footprint on the copied RA5 reference does not identify the historical GRO-cap primer pair.",
-        state=forward_reference_anneal()))
+        state=forward_reference_anneal(cdna.state.strands["molecule"])))
     selection = graph.input('library_page_selection', f'inherited non-denaturing PAGE selection above {PAGE_MIN_NT} nt', MaterialKind.SELECTION, source=completion_source)
     band = graph.product('library_page_band', 'Excised PAGE fraction containing library cDNA',
                          MaterialKind.MOLECULAR, state=final)

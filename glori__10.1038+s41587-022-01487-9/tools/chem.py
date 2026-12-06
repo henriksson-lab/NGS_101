@@ -84,9 +84,9 @@ UMI = Segment("10-nt UMI", "N"*10, "umi", placeholder=True, length_bp=10,
 DNA_ADAPTER_ARM = Segment("3′ DNA-adapter arm", il.TRIM_SEEN_IN_READ1[:22], "r2", note="3′ SpC3 block")
 
 
-def _conditional_pcr_extensions(template_parts):
+def _conditional_pcr_extensions(retained_strand):
     """Trace two complete first copies with the Shen 2024 E7335 reference primers."""
-    template = Construct(template_parts, name="Source UMI-tagged single-strand cDNA")
+    template = Construct(retained_strand.segs, name=retained_strand.label)
     index_primer = Construct((
         Segment("P7 arm", il.P7, "r2", inferred=True),
         Segment("E7335 sample index", "NNNNNN", placeholder=True, inferred=True,
@@ -97,7 +97,7 @@ def _conditional_pcr_extensions(template_parts):
     first = PrimerExtension(
         template, index_primer, len(DNA_ADAPTER_ARM),
         statement="The reference NEBNext index-primer family pairs to the published cDNA adapter arm.",
-        template_mod3="SpC3",
+        template_mod3=retained_strand.mod3,
     )
     rt_footprint = RT_PRIMER.top()
     universal_primer = Construct((
@@ -300,7 +300,7 @@ def protocol_graph() -> ProtocolGraph:
         "The 19-base linker pairs with the RT primer's 19-base 3′ region; the primer's "
         "extra 5′ A remains unpaired. This establishes the declared local pairing, not conversion yield.",
         state=rt_priming_scene()))
-    first, second = _conditional_pcr_extensions(tagged_cdna_parts)
+    first, second = _conditional_pcr_extensions(adapted.state.strands["molecule"])
     graph.annotate(DetailView("library_pcr", "INFERRED — indexed primer makes the first copy",
         "Shen 2024 Step 92 names the NEBNext index primer from E7335S. Its 22-base 3′ suffix "
         "pairs to the actual adapter arm shown in the 2023 preparation. A complete extension "

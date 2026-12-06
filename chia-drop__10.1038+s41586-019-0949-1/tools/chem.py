@@ -127,29 +127,39 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                           MaterialKind.OLIGO, inferred=True, source=guide)
     mix = graph.input(prefix + "_master_mix", "Guide v2 Amplification Master Mix (PN-220125)",
                       MaterialKind.MOLECULAR, inferred=True, source=guide)
-    polymerase = graph.product(prefix + "_polymerase", "Polymerase from that master mix",
+    sample_mix = graph.product(prefix + "_sample_mix",
+                               "55 µL prepared Sample Index PCR Mix per sample",
+                               MaterialKind.MOLECULAR, inferred=True, source=guide)
+    graph.react(prefix + "_prepare_sample_mix", "Combine forward primer with amplification mix",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL)),
+                (sample_mix,), changes_molecule=False, source=guide)
+    polymerase = graph.product(prefix + "_polymerase", "Polymerase in the prepared Sample Index PCR Mix",
                                MaterialKind.CATALYST, inferred=True)
-    nucleotides = graph.product(prefix + "_nucleotides", "Nucleotides from that master mix",
+    nucleotides = graph.product(prefix + "_nucleotides", "Nucleotides in the prepared Sample Index PCR Mix",
                                 MaterialKind.MOLECULAR, inferred=True)
-    buffer = graph.product(prefix + "_buffer", "Buffer from that master mix",
+    buffer = graph.product(prefix + "_buffer", "Buffer in the prepared Sample Index PCR Mix",
                            MaterialKind.CONDITION, inferred=True)
-    graph.react(prefix + "_mix_inventory", "Identify roles supplied by one amplification stock",
-                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, nucleotides, buffer),
-                changes_molecule=False, source=guide)
+    forward_in_mix = graph.product(prefix + "_forward_in_mix", "Forward PCR Primer in the prepared mix",
+                                   MaterialKind.OLIGO, inferred=True, source=guide)
+    graph.react(prefix + "_mix_inventory", "Identify co-present roles in the prepared PCR mix",
+                StepKind.GENERIC, ((sample_mix, InputRole.TEMPLATE),),
+                (polymerase, nucleotides, buffer, forward_in_mix), changes_molecule=False, source=guide)
     library = graph.product(prefix + "_library", label + " sequencing library",
                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
     graph.react(prefix + "_pcr", label, StepKind.PCR,
-                ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((template, InputRole.TEMPLATE), (forward_in_mix, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
                 (library,), geometry=PCRGeometry.unavailable(
                     template.state,
-                    reason="The input is the recovered post-ligation eluate. CG00043 Rev A "
-                           "identifies separate forward and i7 stocks for this stage. The "
+                    reason="The guide combines 40 µL of recovered post-ligation eluate with "
+                           "55 µL of prepared mix containing the forward primer and 5 µL of "
+                           "a separately dispensed i7 stock. The "
                            "final dual-arm depiction follows indexing PCR and does not assign "
                            "the occupied sites on incoming eluate molecules."),
                 source=guide)
-    reviewed.extend((forward.id, reverse.id, mix.id, prefix + "_mix_inventory", prefix + "_pcr",
+    reviewed.extend((forward.id, reverse.id, mix.id, sample_mix.id, forward_in_mix.id,
+                     prefix + "_prepare_sample_mix", prefix + "_mix_inventory", prefix + "_pcr",
                      library.id))
     return library
 
