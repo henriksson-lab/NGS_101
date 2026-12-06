@@ -155,6 +155,20 @@
         "Exact Henikoff 2011 SI Experimental Procedures and MINCE-specific adapter, primer and index geometry. Verifier library_geometry."
       ],
       "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+    },
+    {
+      "round": "6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published Cell Supplemental Experimental Procedures, Tandem H3-MINCE-ChIP, Table S2 and Sequencing.",
+      "findings": "Verified the Table S2 sequences belong to the separate tandem H3-MINCE-qPCR experiment. They do not establish original input or pulldown library primers. The production library retains only its defensible current local adapter state and its source-specific acquisition description.",
+      "deferred": [
+        "Exact source-specific library geometry and historically applicable occupied production primers."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "10 focused checks; private build and pairing lint; visible sequence passes; library_geometry graph hold"
     }
   ]
 }

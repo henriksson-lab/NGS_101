@@ -76,6 +76,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected human-cell deposit versus instrument intake",
+      "locations": "Published Table S5 original mmc1 and GSM2459873/SRR5179103 metadata already identified; exact 10.1016/j.ymeth.2018.06.004 accessible as indexed abstract only",
+      "findings": "The two deposited 151-base mates remain documented, while their lengths no longer assign instrument cycles.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete defining STAR Methods, exact follow-up protocol body, instrument mask and native occupied contacts."
+      ],
+      "verification": "Suite (8), private preview, visible reaction sequence and graph gate"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-40",
       "reviewer": "round40_multi_owner",
       "date": "2026-10-30",

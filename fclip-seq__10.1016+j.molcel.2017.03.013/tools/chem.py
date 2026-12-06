@@ -248,7 +248,6 @@ def protocol_graph():
     graph.declare_reviewed_scope((sequencer.id, "submit_library", submitted.id), acquisition)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
-        read_lengths={"Read 1": 151, "Read 2": 151},
         limitation="Matched GSM2459873 / SRR5179103 records two 151-base archived reads on "
                    "HiSeq 2500. Physical library ends, acquisition mask and sequencing-primer "
                    "placement remain open. GEO documents trimming and joining the paired reads before "

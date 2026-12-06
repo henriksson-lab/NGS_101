@@ -175,6 +175,20 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Version of record 10.1038/nmeth.3205 Online Methods, whole-genome and targeted preparation, published PDF extracted lines 1745\u20131756 and 1829\u20131836.",
+      "findings": "The selected whole-genome method uses approximately ten independent amplification tubes and no targeted pre-capture primer. The article's selected 101-base preparation matches the K562 deposit while the broader computational paragraph prints 150. The existing model surfaces this source discrepancy. Exact indexed arms cannot be assigned from the other branch.",
+      "deferred": [
+        "Occupied bridge and insert geometries, sample-specific indexed primer member and actual index acquisition."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "11 focused checks; private build and pairing lint; visible sequence passes; single assembly authority gate remains"
     }
   ],
   "integration_verification": {

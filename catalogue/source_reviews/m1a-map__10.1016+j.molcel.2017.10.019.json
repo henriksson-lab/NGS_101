@@ -156,5 +156,11 @@
     "source": "PMC5722686 STAR Methods and Supplementary Material item 2; PRJNA396456 Overall design metadata.",
     "finding": "The archive states that only Read 2 was submitted from paired-end acquisition. The private preview distinguishes archive layout from physical acquisition and the inferred reference contact.",
     "remaining": "The exact Methods S1 link and tested publisher route did not yield an inspectable original. The prior IP Online Methods, final applicability and actual run stocks remain open. No reads were sampled."
+  },
+  "checkpoint_6220": {
+    "sources_checked": "Associated PMC5722686 STAR Methods lines 178–180; Methods S1 identity lines 324–334; defining bundle scraper rerun.",
+    "corrections": "Carry the recovered RNA through water resuspension before primer addition and heat treatment in all three native library branches.",
+    "deferred": "Methods S1 and the prior IP original remain outstanding; complete native PCR and sequencing geometry are open.",
+    "verification": "17 checks and private build passed."
   }
 }

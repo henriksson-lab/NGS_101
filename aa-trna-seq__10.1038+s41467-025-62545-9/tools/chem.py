@@ -149,7 +149,7 @@ def protocol_graph():
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),reagent(key+'_conditions',label))+tuple(extra),(y,w));g.discard(w,'Physical source workup; not ideal molecular specificity');x=y
     def aliquot(key,label,qc=False,conditions=()):
         nonlocal x
-        y=g.product(key+'_selected',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder','Untransferred stock; amount/fate unassigned',K.MOLECULAR,state=x.state)
+        y=g.product(key+'_selected',label,K.QC if qc else K.MOLECULAR,state=x.state);r=g.product(key+'_remainder','Untransferred stock; amount/fate unassigned',K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),*conditions),(y,r))
         if qc:g.mark_terminal(Terminal(y.id,Disposition.QC,label+'; assay internals unassembled'));x=r
         else:g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock, not implicit waste'));x=y
@@ -270,7 +270,9 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'benchling_preparation',
         'Published Methods link the exact Benchling protocol 1vXce4Gw.',
-        'The cited link redirected to sign-in. Historical RLA structure and application remain open.',
+        'The authors’ publication repository identifies the linked version as fixed to January 2025. '
+        'The cited Benchling link redirects to sign-in. Its contents and the historical RLA '
+        'structure and application remain open.',
     ))
     g.add_source_item(SourceItem('temperature','Publishedmainoriginalp11 literallystates18,000xg10min40C duringacidPCIextraction.','Preserve printed40C; intendedtemperatureunresolved, not silently normalizedto4C or a provenauthorerror.'))
     g.add_source_item(SourceItem('bridge_scope','Mainactivation182/Methodschemicalcapture andSIchemicalbridge: aminoacylesterretained plusamino-N–adapter-Pconnection.','Qualitative selectedclassonly; atommap/occupiedRNA/aminoacididentities/allproductsunassembled. UniversalNisstructuraldegeneracy, notUMI; internaladapterclassesnotcell/sampleidentifiers.'))

@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10085696.1/PMC10085696.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published main91\u2013115/129: sourceproteinChIP\u2192reversecrosslink\u2192damageIP/stalledcopy, comparatorpreparationsseparate.",
+      "source_version": "Published main91–115/129: sourceproteinChIP→reversecrosslink→damageIP/stalledcopy, comparatorpreparationsseparate.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10085696.1/gkad008_supplemental_file.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedTableS1originalp2andwholeSupplementaryProtocol160\u2013413/printedpp13\u201317;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
+      "source_version": "PublishedTableS1originalp2andwholeSupplementaryProtocol160–413/printedpp13–17;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
       "pass_1": null,
       "pass_2": null
     }
@@ -41,7 +41,7 @@
       "reviewer": "dna_round29",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published main91\u2013115/129: sourceproteinChIP\u2192reversecrosslink\u2192damageIP/stalledcopy, comparatorpreparationsseparate.; PublishedTableS1originalp2andwholeSupplementaryProtocol160\u2013413/printedpp13\u201317;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
+      "scope": "Published main91–115/129: sourceproteinChIP→reversecrosslink→damageIP/stalledcopy, comparatorpreparationsseparate.; PublishedTableS1originalp2andwholeSupplementaryProtocol160–413/printedpp13–17;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
       "findings": "PublishedPolII/CPDNVPsourcepartialgraphwithserialChIP/damageIP,all5modifiedoligos/localadapterendand3Acontact/explicitstockaliquots,stall/ExoI/workups,15productionvs22QCcycles/threewayeluateallocation/two-stagephysicalsizefractions. Literal10mMsourceunitsretained.",
       "cap": {
         "originals_read": 2,
@@ -54,7 +54,7 @@
       },
       "oligo_scraper": "MandatoryPADD7hits/3representations,Paireddefault0hits/2largefilesexcludedthen39exacttargetedhandlelocations,DAF28hits/2representations. Hitscheckedagainstselectedoriginals;nomissingclaimfromzeros.",
       "verification": "62focusedchecks(20PADD/30Paired/12DAF)pass;genericguard11exact0fail0exempt19unassembledinputstates. Narrowpair/endclaimsestablished9/conditional0/unresolved122/contradictory0;fullreaction/sourcevalidationnotclaimed.",
-      "locations": "/husky/henriksson/NGS101_papers/sources/padd-seq__10.1093+nar+gkad008/nar_gkad008_PMC10085696.xml.txt \u2014 Published main91\u2013115/129: sourceproteinChIP\u2192reversecrosslink\u2192damageIP/stalledcopy, comparatorpreparationsseparate.; /husky/henriksson/NGS101_papers/sources/padd-seq__10.1093+nar+gkad008/nar_gkad008_supp_gkad008_supplemental_file.pdf.txt \u2014 PublishedTableS1originalp2andwholeSupplementaryProtocol160\u2013413/printedpp13\u201317;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
+      "locations": "/husky/henriksson/NGS101_papers/sources/padd-seq__10.1093+nar+gkad008/nar_gkad008_PMC10085696.xml.txt — Published main91–115/129: sourceproteinChIP→reversecrosslink→damageIP/stalledcopy, comparatorpreparationsseparate.; /husky/henriksson/NGS101_papers/sources/padd-seq__10.1093+nar+gkad008/nar_gkad008_supp_gkad008_supplemental_file.pdf.txt — PublishedTableS1originalp2andwholeSupplementaryProtocol160–413/printedpp13–17;originalPCRp16viewed;all5modifiedwholeorderingsandphysicalstocks/QC/sizefractionsverified.",
       "deferred": [
         "Historicalkit/predecessororiginalsandwholeend/readgeometryunassembled; stock/unitbridgesunassigned, notunavailableinventeddocuments."
       ]
@@ -65,7 +65,7 @@
       "date": "2026-12-03",
       "scope": "Human Pol II/CPD PADD-seq O3P extension and Ad2 splinted ligation geometry.",
       "documents": 3,
-      "locations": "Zhu et al. 2023 Materials and Methods PDF text lines 214\u2013235 and Fig. 1; published supplement Table S1 p.2 and Supplementary Protocol steps 43\u201351 pp.15\u201316; Hu et al. 2017 DOI 10.1073/pnas.1706522114 Results \u201cHS-Damage-Seq,\u201d Fig. 1A and Fig. S1 caption.",
+      "locations": "Zhu et al. 2023 Materials and Methods PDF text lines 214–235 and Fig. 1; published supplement Table S1 p.2 and Supplementary Protocol steps 43–51 pp.15–16; Hu et al. 2017 DOI 10.1073/pnas.1706522114 Results “HS-Damage-Seq,” Fig. 1A and Fig. S1 caption.",
       "findings": "The article and supplement establish Ad2 ligation to denatured O3P extension products. The derived representative pairs a complementary Ad2B random-five member, tests terminal nick adjacency, and retains both C3 blocks in the appropriate strands. The predecessor staging applies qualitatively; its biotin/dU and subtractive workflow does not transfer into the PADD branch.",
       "deferred": [
         "Actual terminal bases and mixture occupancy, historical kit multiplex orders and whole PCR/run geometry. The separate cisplatin comparator and Hu 2016 branch remain out of scope."
@@ -75,7 +75,13 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round29",
     "date": "2026-10-30",
-    "scope": "SamePADDmain91\u2013115andSI160\u2013413includingrenderedoriginalTableS1p2/PCRp16.",
+    "scope": "SamePADDmain91–115andSI160–413includingrenderedoriginalTableS1p2/PCRp16.",
     "finding": "Narrowcriticalsource/modelcheckclosed;sourceorder/physicalfractions/stockaliquots/modifiedwholeorderingsverified. Fullsource/reaction/absenceauditnotclaimed."
+  },
+  "checkpoint_6220_publication_check": {
+    "source_scope": "Published PADD-seq supplementary protocol steps 54–56, native downstream Pol II/CPD library route.",
+    "assessment": "Added the named Qubit dsDNA HS analytical operation using a separate sample of the size-selected library. The reserved stock proceeds to acquisition.",
+    "open": "The sizing and Qubit source do not assign a load calculation. Exact PCR roles on the native precursor and printed concentration discrepancy remain open.",
+    "verification": "Private graph tests and preview passed with 7 sequence-bearing states; publication blockers remain."
   }
 }

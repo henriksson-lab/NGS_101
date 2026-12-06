@@ -155,6 +155,30 @@ def capture(g,key,x,label,reagent,*,retained_beads=False):
     beads=g.input(key+('_binding_conditions' if retained_beads else '_beads'),reagent,K.SELECTION);bound=g.product(key+'_bound','Source bead-associated selected preparation; no perfect specificity inferred',K.MOLECULAR);other=g.product(key+'_unbound','Physically separate flowthrough with unquantified exact composition/fate',K.MOLECULAR)
     g.react(key,label,S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Actual separated source companion fraction; no downstream fate or perfect partition inferred.'));return bound
 
+def reserve_miseq_qc(graph, library, modality):
+    source = 'Fu et al. published Methods, Quality controls (QC) for NOMe-HiC, JATS line 163'
+    assay = graph.product(f'{modality}_miseq_qc_aliquot', 'Library aliquot for shallow MiSeq QC',
+                          K.MOLECULAR, state=library.state)
+    retained = graph.product(f'{modality}_deep_retained', 'Stock reserved for deep sequencing',
+                             K.LIBRARY, state=library.state)
+    allocation = f'{modality}_allocate_miseq_qc'
+    graph.react(allocation, 'Reserve separate library material for the shallow MiSeq check',
+                S.SPLIT, ((library, R.TEMPLATE),), (assay, retained), changes_molecule=False,
+                source=source)
+    instrument = graph.input(f'{modality}_miseq', 'Illumina MiSeq for shallow library QC',
+                             K.CONDITION, source=source)
+    result = graph.product(f'{modality}_miseq_result', 'Shallow sequencing QC of the library',
+                           K.QC)
+    step = f'{modality}_assess_miseq'
+    graph.react(step, 'Check the library by shallow sequencing', S.GENERIC,
+                ((assay, R.TEMPLATE), (instrument, R.CONDITION)), (result,),
+                changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC,
+                                 'Actual aliquot volumes and QC thresholds remain unassigned.'))
+    graph.declare_reviewed_scope((allocation, instrument.id, step, retained.id), source)
+    return retained
+
+
 def protocol_graph():
     g=ProtocolGraph('NOMe-HiC — DNA andRNA branches',authority=SOURCE,representation='published_instance')
     x=g.input('cells','SourceIMR90 orGM12878 cells withDNA/RNA/protein; separate cohorts, not an implied pool',K.BIOLOGICAL,primary=True)
@@ -216,8 +240,7 @@ def protocol_graph():
     remaining=g.product('rna_stock','Untransferred RNA eluate; presence, mass, volume and later fate unassigned',K.MOLECULAR)
     g.react('rna_library_allocation','Source10ng RNA contribution to SMARTerv2 preparation',S.SPLIT,((rna,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No RNA concentration or leftover amount inferred from30ul elution.'))
     rna = smarter_rna_library(g, selected)
-    # Exact RNA-kit QA/loading allocations are unreviewed; do not create an
-    # asserted analytical aliquot by analogy with the explicit DNA-library QA.
+    rna = reserve_miseq_qc(g, rna, 'rna')
     g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),
                                 limitation='The published RNA analysis uses paired-end reads. '
                                            'RNA-specific cycle counts, sequencing-primer contacts and sample indexes remain open. '
@@ -434,6 +457,7 @@ def protocol_graph():
                 changes_molecule=False,source=qc_source)
         g.mark_terminal(Terminal(result.id,Disposition.QC,'Source DNA library assessment.'))
         g.declare_reviewed_scope((key,instrument.id),qc_source)
+    dna = reserve_miseq_qc(g, dna, 'dna')
     balancing_library = g.input(
         'balancing_library', 'Separately prepared RNA-seq or PhiX balancing library',
         K.LIBRARY,
@@ -479,7 +503,9 @@ def render_page():
                if material_id != 'dna_sequencing_pool')
     return "\n".join((
         head("NOMe-HiC"), '<main class="wrap"><h1>NOMe-HiC</h1>',
-        info("Private preview. Study-specific kit, oligo and acquisition choices remain under review."),
+        info("Private preview. DNA and RNA libraries each have a shallow MiSeq QC acquisition "
+             "before deep sequencing. The source does not assign an aliquot volume, pass threshold "
+             "or shallow cycle mask to either library."),
         '<p><a href="01_nome_hic.html">Research notes</a></p>',
         '<h2>DNA library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'dna_sequencing_pool')),

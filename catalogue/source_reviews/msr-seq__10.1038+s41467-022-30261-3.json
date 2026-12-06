@@ -59,6 +59,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Baseline L2 degenerate identifier scope",
+      "locations": "PMC9072684 CMC read processing line 315 and published Supplementary Data 5 MOESM8 worksheet Read 2 4 nt Barcode primers lines 45–60",
+      "findings": "Account for the degenerate_meaning item at the actual L2 reagent. The baseline Read 1 hexamer increases diversity; the Methods report a UMI in the separate CMC readout.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "selected_reference: observed study sample, capture barcode and PCR index selections and occupied native sites. Other source inventory obligations remain."
+      ],
+      "verification": "Suite (15), private preview, visible reaction sequence and graph gate"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-39",
       "reviewer": "targeted_owner_round39",
       "date": "2026-10-30",

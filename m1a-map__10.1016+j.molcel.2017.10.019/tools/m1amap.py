@@ -219,12 +219,18 @@ def protocol_graph():
               S.THERMAL_TREATMENT, ((digested,R.TEMPLATE),(adapter_stop,R.CONDITION)),
               (inactivated,), changes_molecule=False)
         recovered = cleanup(key('rna_clean'), inactivated, 'Source ethanol-recovered RNA', 'Ethanol precipitation after adapter digestion/inactivation')
-        primer = inp(key('rt_primer'), 'Printed RT primer', K.OLIGO, state=Construct([Segment('RT primer', RT_PRIMER)]))
+        water = inp(key('rt_water'), '10 µL water for dissolving the recovered RNA pellet', K.CONDITION)
+        dissolved_rna = g.product(key('dissolved_rna'), 'Recovered RNA dissolved before RT-primer addition',
+                                  K.MOLECULAR)
+        react(key('dissolve_rna_for_rt'), 'Dissolve the recovered RNA in water', S.GENERIC,
+              ((recovered,R.TEMPLATE),(water,R.CONDITION)), (dissolved_rna,), changes_molecule=False)
+        primer = inp(key('rt_primer'), '1 µL of 2 µM printed RT primer', K.OLIGO,
+                     state=Construct([Segment('RT primer', RT_PRIMER)]))
         heat = inp(key('rt_heat'), 'RNA plus RT primer80°C2min; immediately ice', K.CONDITION)
         heated_rna = g.product(key('heated_rna'), 'Heat-treated RNA in the same primer-containing mixture', K.MOLECULAR)
         heated_primer = g.product(key('heated_primer'), 'Co-incubated RT primer, not physically isolated', K.OLIGO, state=Construct([Segment('RT primer', RT_PRIMER)]))
         react(key('rt_denature'), 'Heat RNA with RT primer before adding TGIRT', S.THERMAL_TREATMENT,
-              ((recovered, R.TEMPLATE), (primer, R.STRUCTURAL), (heat, R.CONDITION)), (heated_rna, heated_primer))
+              ((dissolved_rna, R.TEMPLATE), (primer, R.STRUCTURAL), (heat, R.CONDITION)), (heated_rna, heated_primer))
         rt = inp(key('tgirt'), 'TGIRT,57°C2h in source RT mixture; no efficiency/mismatch distribution predicted', K.CATALYST)
         rt_nt=inp(key('rt_nts'),'Actual1mMdNTP contribution to sourceRTreaction; packaging unassigned',K.MOLECULAR)
         rt_dtt=inp(key('rt_dtt'),'Actual5mMDTT contribution',K.MOLECULAR)
@@ -294,7 +300,7 @@ def protocol_graph():
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()

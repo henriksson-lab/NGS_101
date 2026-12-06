@@ -131,6 +131,20 @@
       ],
       "verification": "all 58 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Original Protocol Exchange nprot-6973 v1, \u00a77 steps 44\u201358.",
+      "findings": "The exact companion procedure recommends paired 50\u201375-base runs and an eight-cycle index read. Display the recommendation separately from the reported paper and matched deposit metadata. The guide's conditional stock alternatives do not determine the selected run mask or index sequence.",
+      "deferred": [
+        "Actual historical stock/index assignment, measured run mask, and source coverage of the modeled operations."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "59 focused checks; private build and pairing lint; visible sequence passes; graph source inventory remains open"
     }
   ],
   "linked_information": {

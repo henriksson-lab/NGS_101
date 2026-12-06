@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8651515.2/PMC8651515.2.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published main76\u2013108/130\u2013141; selected oxidationrepair recipe, actualparallelProteinGpreclear/antibody loading, physicaltransfers and noadditionalfragmentation/size selection.",
+      "source_version": "Published main76–108/130–141; selected oxidationrepair recipe, actualparallelProteinGpreclear/antibody loading, physicaltransfers and noadditionalfragmentation/size selection.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5640",
         "date": "2026-12-06",
@@ -25,7 +25,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8651515.2/mmc1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "WholeDocumentS1 FigS1\u2013S5captions/References; nickingvalidation/results separate from selected oxidation preparation.",
+      "source_version": "WholeDocumentS1 FigS1–S5captions/References; nickingvalidation/results separate from selected oxidation preparation.",
       "pass_1": null,
       "pass_2": null
     }
@@ -47,7 +47,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Exact manifest-selected originals counted before opening in/tmp/round27-dna-original-counts.tsv; combined-reader cap MASD3/RADD2/adduct0, no overrun. No source glob/admin reads.",
-      "locations": "Published main76\u2013108/130\u2013141; selected oxidationrepair recipe, actualparallelProteinGpreclear/antibody loading, physicaltransfers and noadditionalfragmentation/size selection.; WholeDocumentS1 FigS1\u2013S5captions/References; nickingvalidation/results separate from selected oxidation preparation.",
+      "locations": "Published main76–108/130–141; selected oxidationrepair recipe, actualparallelProteinGpreclear/antibody loading, physicaltransfers and noadditionalfragmentation/size selection.; WholeDocumentS1 FigS1–S5captions/References; nickingvalidation/results separate from selected oxidation preparation.",
       "findings": "Actual source reaction sequence, local inventory/geometry and physical fractions modeled with explicit source/model limitations.",
       "deferred": [
         "Remaining source-specific whole product/junction/read geometry and directly cited historical kits/predecessors; no recursive chase."
@@ -61,7 +61,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Downstream conventional human DNA sequencing-library handoff only. The particular kit lot and internal oligo publication status remain open.",
-      "locations": "Published PMC8651515 JATS Methods lines 104\u2013108; published Document S1 figure text for stated workflow context; original Illumina TruSeq Nano DNA Library Prep guide 15041110 Rev. D, June 2015, Repair Ends, Adenylate 3-prime Ends, Ligate Adapters and Enrich DNA Fragments sections (locally cached vendor original).",
+      "locations": "Published PMC8651515 JATS Methods lines 104–108; published Document S1 figure text for stated workflow context; original Illumina TruSeq Nano DNA Library Prep guide 15041110 Rev. D, June 2015, Repair Ends, Adenylate 3-prime Ends, Ligate Adapters and Enrich DNA Fragments sections (locally cached vendor original).",
       "oligo_scraper": "Published source bundle rescanned. No absence conclusion is based on the empty results.",
       "findings": "The named kit guide supports blunt end repair and opposed 3-prime dA before ligation of complementary 3-prime dT adapter ends. RADD Methods specifically skip additional fragmentation and size selection. Post-ligation purification and PCR are represented with actual precursor lineage and unknown kit primer sites.",
       "deferred": [
@@ -74,14 +74,20 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round27",
     "date": "2026-10-30",
-    "scope": "Publishedmain76\u2013108/130\u2013141only, ownerselectedmainoriginal; nofurtheroriginal.",
-    "finding": "hOGG1thenEndoIVthenoneBst/Taq/Taqligase/biotin-dUTPaddition,30\u2192120\u2192500ulunassignedbridges,50/20ulProteinGparallelbeadpreclear/antibodyloadingandactualtube2supernatanttransferverified. HistoricalTruSeqDNA-Nano explicitlywithoutadditionalfragmentation/sizeselection; wholekit/ends/readgeometryunassembled. Selectedcriticalreviewclosed,notfullsource/absenceaudit."
+    "scope": "Publishedmain76–108/130–141only, ownerselectedmainoriginal; nofurtheroriginal.",
+    "finding": "hOGG1thenEndoIVthenoneBst/Taq/Taqligase/biotin-dUTPaddition,30→120→500ulunassignedbridges,50/20ulProteinGparallelbeadpreclear/antibodyloadingandactualtube2supernatanttransferverified. HistoricalTruSeqDNA-Nano explicitlywithoutadditionalfragmentation/sizeselection; wholekit/ends/readgeometryunassembled. Selectedcriticalreviewclosed,notfullsource/absenceaudit."
   },
   "independent_implementation_review": {
     "reviewer": "independent_round27_root_reader",
     "date": "2026-10-30",
-    "scope": "Published main76\u2013108/130\u2013141 only, same already-selected main original; no independent supplement/absenceaudit claim.",
-    "finding": "hOGG1\u2192EndoIV\u2192singleBst/Taq/Taq-ligase repairmix, sonication beforefree-nucleotidecleanup, parallelProteinG50/20tubeprovenance/precleartransfer/anti-biotincapture andphysicalelution consistent. No duplicated freeenzyme/antibodyadditions or genericsecondfragmentation/size selection. Unassignedvolume bridges remain explicit. Selected critical implementation check only, not complete molecular or linked-source/absence audit."
+    "scope": "Published main76–108/130–141 only, same already-selected main original; no independent supplement/absenceaudit claim.",
+    "finding": "hOGG1→EndoIV→singleBst/Taq/Taq-ligase repairmix, sonication beforefree-nucleotidecleanup, parallelProteinG50/20tubeprovenance/precleartransfer/anti-biotincapture andphysicalelution consistent. No duplicated freeenzyme/antibodyadditions or genericsecondfragmentation/size selection. Unassignedvolume bridges remain explicit. Selected critical implementation check only, not complete molecular or linked-source/absence audit."
   },
-  "checkpoint_5640_scope": "Verified study-specific vendor omissions and native read layout without substituting a contemporary reagent recipe."
+  "checkpoint_5640_scope": "Verified study-specific vendor omissions and native read layout without substituting a contemporary reagent recipe.",
+  "checkpoint_6220_publication_check": {
+    "source_scope": "Defining PMC8651515, Library preparation and DNA sequencing line 108, and named Illumina TruSeq Nano reference 15041110 Rev D pp. 9, 24.",
+    "assessment": "Preserved the two study exceptions for fragmentation and size selection. Added the actual retained-library handoff to HiSeq 2500 without assigning assay aliquots to production.",
+    "open": "Exact historical kit format, selected PCR oligos and loading amount remain unresolved.",
+    "verification": "Private graph tests and preview pass; visible reaction gate fails because known bases on the native production path are noncontiguous."
+  }
 }

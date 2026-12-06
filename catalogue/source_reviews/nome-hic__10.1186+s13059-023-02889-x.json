@@ -264,6 +264,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Fu et al. Genome Biology published Methods Quality controls (QC) for NOMe-HiC, JATS line 163.",
+      "findings": "The paper performs shallow MiSeq checks of both finished DNA and RNA-derived libraries before deep sequencing. Add a separate physically reserved QC aliquot and QC result on each route. Preserve the independent production stocks without assigning a threshold, shallow cycles, or production dependency on an undocumented result.",
+      "deferred": [
+        "Final historical reagent, native junction and sequencing contacts plus remaining linked originals."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks; private build and pairing lint; visible sequence passes; direct QC independence checks and pending graph source hold"
     }
   ]
 }

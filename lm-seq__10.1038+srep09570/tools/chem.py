@@ -35,7 +35,7 @@ REVIEWED_SCOPE = (
     'lc056', 'index_primer', 'failsafe_premix', 'premix_components', 'pcr',
     'failsafe', 'pcr_water', 'pcr_clean', 'pcr_clean_buffer', 'pcr_transfer',
     'single_qc', 'other_indexed_libraries', 'pool', 'pool_clean', 'pool_clean_buffer',
-    'pool_transfer', 'pool_qc', 'loading', 'library', 'load',
+    'pool_transfer', 'pool_qc', 'loading', 'library', 'hiseq2500', 'load',
 )
 RT_TAIL = revcomp(TRUSEQ_SMALL_RNA_RA3)
 INDEX_EXTENSION = 'GTGACTGGAGTT'
@@ -303,7 +303,9 @@ def protocol_graph():
     ))
     transfer('loading', 'Actual sequencer-loading fraction of pooled stock; volume unassigned')
     lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled', K.LIBRARY)
-    g.react('load', 'Source HiSeq2500 SE51 plus10base index read', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    sequencer = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION)
+    g.react('load', 'Submit the indexed pool for single-end acquisition', S.GENERIC,
+            ((x,R.TEMPLATE),(sequencer,R.CONDITION)), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1'),
         read_lengths={'Read 1': 51, 'Index 1': 10},

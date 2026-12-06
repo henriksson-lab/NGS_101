@@ -225,7 +225,25 @@ def protocol_graph():
     c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
     g.react('size1','Source firstsizecut retainsSUPERNATANT',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'Source transferssupernatant; firstboundfractionlaterfateunassigned.'));x=sup
     clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp')
-    lib=g.product('library','Source physicallysizeselectedPADDlibrary',K.LIBRARY);g.react('load','SourceQubitHS/loadingpreparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    quant_source = 'Published PADD-seq supplementary protocol, final library quantification and sequencing'
+    aliquot = g.product('qubit_aliquot', 'Size-selected library aliquot for Qubit', K.QC)
+    retained = g.product('qubit_retained', 'Size-selected stock reserved for sequencing',
+                         K.LIBRARY, state=x.state)
+    g.react('allocate_qubit', 'Reserve analytical material for library quantification',
+            S.SPLIT, ((x,R.TEMPLATE),), (aliquot,retained),
+            changes_molecule=False, source=quant_source)
+    assay = g.input('qubit_hs', 'Qubit High Sensitivity assay', K.CONDITION, source=quant_source)
+    measured = g.product('qubit_assayed', 'Assayed analytical material', K.QC)
+    g.react('measure_library_concentration', 'Quantify the analytical library aliquot',
+            S.GENERIC, ((aliquot,R.TEMPLATE),(assay,R.CONDITION)), (measured,),
+            changes_molecule=False, source=quant_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'No study-specific loading calculation is stated.'))
+    lib = g.product('library', 'Physically size-selected PADD library', K.LIBRARY, state=retained.state)
+    g.react('load', 'Submit the reserved stock for sequencing',
+            S.GENERIC, ((retained,R.TEMPLATE),), (lib,),
+            changes_molecule=False, source=quant_source)
+    g.declare_reviewed_scope(('allocate_qubit', assay.id, 'measure_library_concentration',
+                              'load', lib.id), quant_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='SourceSI PE150IlluminaNovaSeq,~20Mrawpairedreads. Damageinference2ntupstreamofmappedreads is computational; no read-endlanding/wholelibrary claim. Input/ChIPcomparatorsphotorepairnotimported intoPADD.'))
     g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g

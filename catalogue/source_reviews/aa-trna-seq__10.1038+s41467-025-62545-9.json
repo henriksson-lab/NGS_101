@@ -110,5 +110,12 @@
     "findings": "Independently checked all three whole biological modified adapter orderings against original TableS2, preserving the mixed sugar blocks, terminal universal rN, distinct RNA capture arms and DNA A10 tails. The qualitative relation retains the aminoacyl ester and adds the amino-N–adapter-P phosphoramidate without treating amino acid as a nucleotide; rejected unactivated/deacylated inputs do not establish yield or full product identity. Verified actual activated-adapter/universal stock allocations, fresh 9pmol enzymatic splint, extraction and .4x AMPure retained supernatants, GlycoBlue contribution, subsequent RTA/RLA allocations and loading remainder. Printed 40C and DNA-named QC assays retained without repair; no synthetic-validation branch or assumed ONT reverse transcription imported.",
     "verification": "Independently reran all 21 focused checks PASS; source guard 0 exact/0 failed/2 narrow wrapped-table exceptions with whole modified-ordering fixtures/3 inputs without exact states; chemistry 34 unresolved/0 contradictory. Selected implementation closure only, not complete molecular validation or source-absence audit."
   },
-  "checkpoint_5560_scope": "Native budding yeast analytical readout only. Connected the measured stock quantity to RLA input selection, without assigning proprietary contact geometry. The exact linked Benchling entry still redirects to sign-in."
+  "checkpoint_5560_scope": "Native budding yeast analytical readout only. Connected the measured stock quantity to RLA input selection, without assigning proprietary contact geometry. The exact linked Benchling entry still redirects to sign-in.",
+  "checkpoint_6220_publication_check": {
+    "source_scope": "Defining PMC12368100 yeast native-tRNA-library Methods only; author repository rnabioco/aa-tRNA-seq README Library preparation protocol; cited Benchling 1vXce4Gw.",
+    "assessment": "Author repository identifies the frozen January 2025 version. Exact linked target returns sign-in; local QC aliquots now carry QC material type and remain separate from library stock.",
+    "open": "The original method body and occupied RNA004 adapter contacts remain open.",
+    "verification": "Private graph tests and preview passed with 17 sequence-bearing states; publication blockers remain.",
+    "companion_identity": "https://github.com/rnabioco/aa-tRNA-seq/blob/main/README.md#library-preparation-protocol"
+  }
 }

@@ -232,8 +232,12 @@ def protocol_graph():
                      K.MOLECULAR, state=x.state)
     g.react('qc_split', 'Separate the analytical aliquot from the production ligation stock',
             S.SPLIT, ((x, R.TEMPLATE),), (qc, prod), changes_molecule=False, source=qc_source)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Assay details and fate after assessment remain open.'))
-    g.declare_reviewed_scope(('qc_split',), qc_source)
+    analyzed = g.product('ligation_qc_assayed', 'Ligation quality-check material outside production', K.QC)
+    g.react('assess_ligation_quality', 'Check the quality of the reserved ligation aliquot',
+            S.GENERIC, ((qc, R.TEMPLATE),), (analyzed,),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'The assay chemistry and acceptance threshold remain open.'))
+    g.declare_reviewed_scope(('qc_split', 'assess_ligation_quality'), qc_source)
     x = prod
     op(
         'pcr', 'Amplify the ligated production fraction with NEBNext multiplex oligos',

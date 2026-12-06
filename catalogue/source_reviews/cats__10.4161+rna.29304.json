@@ -32,6 +32,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native RNA control sequencing roles",
+      "locations": "PMC4179956 Deep Sequencing line 166 and published Supplementary Figure S4 option 1, text lines 389–403",
+      "findings": "Keep source-assigned custom Read 1. Encode Read 2 and both index roles as unassigned; 77 cycles describes the whole run and does not resolve its acquisition mask.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "pending: study gel size interval, second read and index cycle assignment."
+      ],
+      "verification": "Suite (9), private preview, visible reaction sequence and graph gate"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-25",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

@@ -325,7 +325,13 @@ def protocol_graph():
             source=acquisition_source)
     g.declare_reviewed_scope(('imr90_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
-                                     limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end runs SRR567398–SRR567410, whose reported average spot lengths are 95 or 105 bases. These archives leave the original cycle mask and primer assignments unresolved. GBM runs remain separate.'))
+                                     limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. '
+                                     'The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end '
+                                     'runs SRR567398–SRR567410, whose reported average spot lengths are 95 or '
+                                     '105 bases. These archives leave the original cycle mask and primer '
+                                     'assignments unresolved. The separate GBM cultures #157 and #248 each '
+                                     'used a 50-base paired-end lane and a 100-base paired-end lane. '
+                                     'Those paired-end schedules do not establish the IMR90 acquisition.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','footprint_incubation','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library',

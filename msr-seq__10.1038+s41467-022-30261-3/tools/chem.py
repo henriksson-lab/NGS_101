@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -169,7 +169,9 @@ def source_oligo(b,key,name):
 def protocol_graph():
     b=B('MSR-seq selectedcapturehairpin/beadretainedsmallRNApreparation',AUTHORITY,'Source up-to1ugtotalRNA, standarddeacylationbranch');g=b.g
     g.add_source_item(SourceItem('selected_reference','SourceData5 offers multiple3/4ntread1/read2CHO and24customPCRindexes. Model selects sourceprovidedRead2-4ntbc1 andI1 aslocalreferenceorders.','ActualstudyRNA/CHO/PCRindexpairingunassigned; not a claimthesetwoorderswereusedtogetherinaspecificrun. No commercialRPLbody orCMC100bp readlength substituted.'))
-    g.add_source_item(SourceItem('degenerate_meaning','Data5 describesL2N6forreadcomplexity; main315 callsrandom6aUMI specificallyinCMCprocessing.','BaselineN6purposekeptscoped; sampleCHO4nt andPCR6nt aredistinctsampleindexes. CMCmechanism/run notimportedinto baseline.'))
+    g.add_source_item(SourceItem('degenerate_meaning', 'Baseline L2 random hexamer scope',
+                                 'Supplementary Data 5, Read 2 four-base barcode primer sheet. '
+                                 'The separate CMC read-processing Methods report a UMI.'))
     b.op('deacylate','Source100mMTris9/37C30min',inputs=(b.cond('deacyl_condition','Actualsourcebasicdeacylation'),))
     b.op('neutralize','SourceNaOAc4.8to180mM',S.QUENCHING,(b.cond('sodium_acetate','Actualneutralizationconditions'),));b.clean('deacyl_clean','Selectsourceethanolprecipitation/water, spincolumnalternativeoutsidetrace')
     cho=source_oligo(b,'cho','cho')
@@ -208,6 +210,10 @@ def protocol_graph():
     b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='SourceunextendedterminalrUoxidizedclasses and DNA-endedcDNAremainingligationclasses; fullconversion/offproductsunassembled')
     b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')));b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')
     l2=source_oligo(b,'l2','l2')
+    g.cover_source_item(SourceCoverage(
+        'degenerate_meaning', 'modelled', l2.id,
+        'The selected baseline L2 contributes the random hexamer at the start of Read 1 '
+        'for sequence complexity. The CMC analysis uses a distinct assignment.'))
     b.op('second_ligate','Source50ul2UulRnl1/L22uM/RT12+h',S.LIGATION,((l2,R.STRUCTURAL),b.cat('second_rnl1','ActualfreshT4RNAligaseI2Uul'),b.stock('second_atp','Actual50uMATP'),b.cond('second_lig_conditions','Sourcebuffer/25percentPEG/7.5percentDMSO/1mMcobalt')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('l2'),statement='KnownsourceL25P andterminalddC; fullextendedDNA3OH/RNAhairpinoccupiedproductunassembled.'),product='Sourceon-beadsecond-adaptercDNA/freeCHO/TdT/unreactedpreparation; no completeoxidation/rejection/yieldclaim',state=selected_pcr_template())
     b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),),state=b.x.state);b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
     b.aliquot('pcr_template','Actual5–10percentbeadslurryPCRallocation','Actualselected5–10percentbeadslurry','Actualuntransferredbarcodedbeadstock')

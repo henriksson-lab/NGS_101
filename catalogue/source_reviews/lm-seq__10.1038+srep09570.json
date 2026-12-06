@@ -158,5 +158,11 @@
     "scope": "Same publishedmain55/73/83\u201395 and actualFig1PDFp2; samepublishedSIsteps1\u20138/p2\u20134, actualPCRbracket/poolingoptionsp4. Two combined originals, no newvendor/predecessor source or absencepass2.",
     "findings": "Verified whole27ntRTprimer/34ntphysical5PdonorwithappendedddC andsourceLC056/index10 orderings. Fig1caption5primeversusderived3OH retained; templateendsinferredbyconstructor/wholeproductsunassembled. Reviewfixedunassignedindexplaceholderproperty, onePremixEstock\u2192NT/buffercomponents (nofreshduplicateNTs), andexplicitknownbeadprewash/resuspension. Source10/12,20/22transfers/60.1PCR/nominal60beads/QC/actualpool fractions consistent. Rawmodifieddonorfixture backs narrowsharedparserddCexception; notachemistryexemption. No blocker propagated to copiedDNA.",
     "verification": "22focusedchecks independently rerunPASS;3strictsourceinputs/0failed/1narrowddCformattingexception/0unassembledintroducedinputs. No complete product/readlanding/sourceabsenceaudit."
+  },
+  "checkpoint_6220": {
+    "sources_checked": "PMC4381617 Methods line 95 and published supplementary steps 5–8; defining bundle scraper rerun.",
+    "corrections": "Move the source-reported HiSeq 2500 into the actual indexed-pool submission and keep acquired read roles on the sequencing plan.",
+    "deferred": "Exact sequencing primer contacts and acquired index orientation remain open; the selected documented scope remains publishable.",
+    "verification": "26 checks and build passed."
   }
 }

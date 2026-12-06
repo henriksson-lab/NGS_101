@@ -194,6 +194,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "8 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Kelly et al. gr.143008.112 original NOMe-seq library Methods, JATS line 123.",
+      "findings": "The paper reports one PE50 and one PE100 lane for each independent GBM culture. Record those schedules as distinct context on the IMR90 graph's acquisition description without substituting them for its source SE76. Precise IMR90 adapter contacts remain unresolved.",
+      "deferred": [
+        "Original linked library/adapter details and exact versioned cluster and primary acquisition contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "8 focused checks; private build and pairing lint; visible sequence passes; linked_source_boundaries gate remains"
     }
   ],
   "local_validation": {

@@ -479,6 +479,20 @@
   "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
   "bounded_checks": [
     {
+      "round": "post-6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native yeast paired read acquisition",
+      "locations": "Published MOESM98 lines 181–183 and associated PMC3705217 selected acquisition",
+      "findings": "Publisher supplement explicitly supports 105-nucleotide paired acquisition. Existing paired table remains valid; ordered branch oligos alone cannot establish both occupied read/contact spans.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "pending: native inline control span assignment, historical library stocks and exact PCR and sequencing contacts."
+      ],
+      "verification": "Suite (10), private preview, visible reaction sequence and graph gate"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-20",
       "reviewer": "round20_RNA_source_reader",
       "date": "2026-10-29",

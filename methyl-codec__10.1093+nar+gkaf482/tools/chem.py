@@ -15,7 +15,7 @@ TITLE='Methyl-CODEC selected hydroxy-dCTP route'
 AUTHORITY='Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirstpage andoriginalTableS1p9 inspected; originalp8FigS7 viewed while locating table, no chemistry adopted;2originals. No genericCODEC constructor inherited.'
 INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydroxymethyl-dCTP-copy route, otheranalogues/HCT116controls independent'
 READOUT='SelectedNA12878sourceNovaSeqS4PE169,noindexcycles; HCT116NovaSeqXPE161/eightindexcycles is a separate source cohort. U in chemical DNA is reported as T afterPCR. Pairedcopy/genetic/methylation inference doesnotguarantee two-product recovery orperfectconversion.'
-DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; historicalkit andCODECprecursor originals notreviewed.'
+DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; The cited CODEC analysis supports demultiplexing and trimming. Exact historical Methyl-CODEC kit formulations and any remaining procedural dependencies remain open.'
 
 PAGE_FILE = "methyl-codec.html"
 ADAP5_1_INDEX_ARM = "CTTGAACGGACTGTCCAC"

@@ -68,5 +68,11 @@
     "locator": "Published PMC11811046 JATS Methods line 191 and MOESM1 Supplementary Note 1 final library paragraph; Vazyme TD501/TD502/TD503 v6.2 PCR Enrichment §2 (PDF p. 4)",
     "finding": "The conditional TD501 PCR includes a separately supplied TAB buffer alongside the TruePrep Amplify Enzyme, index components and universal primer mix. The actual TaDRIM procedure controls the M280-retained template and final AMPure selection. No reference preparation volumes or enzyme substitution were adopted.",
     "remaining": "Study kit version, occupied primer sites, exact index orders and whole molecule/read geometry remain under pending."
+  },
+  "checkpoint_6220_publication_check": {
+    "source_scope": "Defining PMC11811046, DNA library preparation, PCR Enrichment, and sequencing line 191; period TruePrep Vazyme TD501/TD502/TD503 v6.2 p. 4 reference.",
+    "assessment": "Added the explicit HiSeq X Ten acquisition condition on post-PCR size-selected material. The vendor enrichment recipe remains a reference because the study captures the bridge-bearing subset before PCR.",
+    "open": "Study-specific indexes and actual contacts are open; source inventory and sealed intermediates remain unresolved.",
+    "verification": "Private graph tests and preview passed with 4 sequence-bearing states; publication blockers remain."
   }
 }

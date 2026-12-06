@@ -93,6 +93,20 @@
       ],
       "verification": "Protocol test, private build and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6220",
+      "reviewer": "checkpoint_6220_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Mesner et al. published gr.155218.113 Results, Sequencing and identification of fragments, JATS lines 55 and 65.",
+      "findings": "Exact source names human GM06990 origin material. B1's two external submissions arise from one origin-library stock, while B2 arose from an independent trapping experiment. The reported merging is a computational analysis. No second technical lane contact or adapter identity can be inferred from that merge.",
+      "deferred": [
+        "Selected historical genomic NGS adapter/preparative method and matching second technical lane metadata."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "6 focused checks; private build and pairing lint; visible sequence passes; supporting-methods graph hold"
     }
   ],
   "checkpoint_3620": {

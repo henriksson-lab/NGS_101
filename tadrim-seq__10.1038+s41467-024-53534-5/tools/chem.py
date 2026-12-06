@@ -177,7 +177,14 @@ def protocol_graph():
                                     "binding geometry remain unresolved."))
     x = amplified
     clean("size_select", "Select enriched library fragments with AMPure XP beads")
-    lib=g.product('library','SourceTaDRIMDNAsequencinglibrary',K.LIBRARY);g.react('load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
+    run_source = 'Published TaDRIM-seq, DNA library preparation, PCR Enrichment, and sequencing, PMC11811046 line 191'
+    platform = g.input('hiseq_x_ten', 'Illumina HiSeq X Ten', K.CONDITION, source=run_source)
+    lib = g.product('library', 'Size-selected TaDRIM DNA sequencing library', K.LIBRARY, state=x.state)
+    g.react('load', 'Submit the size-selected library for paired-end acquisition',
+            S.GENERIC, ((x,R.TEMPLATE),(platform,R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
     g.add_source_item(SourceItem('pending','SourceSIgapfill8ul10mMdNTP/100ulversusmain1mMlabelpreserved;completehistoricalkits/sealedchimeras/readlandingunassembled.','Twopublishedoriginals,noconfirmedabsence.'));return g
 
 def render_page():

@@ -3737,3 +3737,11 @@ missing original, an unmodeled molecular transition, or a run
 assignment the available evidence cannot establish. Count a graph
 factory with defaulted arguments in the audit and state which
 variant the audit evaluates.
+
+### Checkpoint 6240 source priorities
+
+Prioritize public schematics whose typed acquisition fields disagree
+with their cited Methods or run documentation. Verify the study
+instrument and distinguish acquired roles and cycle counts from
+deposited read lengths and computational trimming. Review disabled
+entries when the same correction determines a publication gate.

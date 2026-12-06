@@ -297,8 +297,16 @@ def protocol_graph():
             changes_molecule=False,source=KIT_GUIDE + ', Validate Libraries p. 24')
     g.mark_terminal(Terminal(qc_input.id,Disposition.QC,
                              'Guide references qualitative sizing and distinct quantification. Actual study assays remain open.'))
-    g.sequence(acquisition_stock,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
-                                     limitation=READOUT))
+    run_source = 'Published RADD-seq Methods, DNA sequencing, PMC8651515 line 108'
+    platform = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
+    submitted = g.product('submitted_library', 'Recovered RADD-seq library submitted for sequencing',
+                          K.LIBRARY, state=acquisition_stock.state, inferred=True)
+    g.react('submit_library', 'Submit the reserved library to HiSeq 2500',
+            S.GENERIC, ((acquisition_stock,R.TEMPLATE),(platform,R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
+                                      limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 
