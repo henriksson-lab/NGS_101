@@ -239,6 +239,19 @@
         "Selected PCR index member and unresolved manuscript versus order-table notation."
       ],
       "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
+    },
+    {
+      "round": "8940",
+      "reviewer": "bounded-source-review-8940",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical PCR, one checked local contact.",
+      "locations": "Published QuantM-tRNA-seq Figure 2e, library preparation Methods and source order table.",
+      "findings": "Validate the full ordered forward primer against the retained closed-cDNA input and keep the indexed-primer view conditional on its antecedent DNA copy.",
+      "deferred": [
+        "Actual first-copy extent, occupied indexed-primer substrate and complete PCR products."
+      ],
+      "verification": "Scoped self-test, canonical preview, review schema and pairing."
     }
   ],
   "linked_information": {

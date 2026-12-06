@@ -15,7 +15,7 @@ from protocol_views import render_annotations
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_limit=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -24,7 +24,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason=pcr_limit or 'Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -267,7 +267,11 @@ def protocol_graph():
                   label='RNA fate remains open during amplification')
     x=op(g,'pcr',x,'INFERRED product — amplify the selected cDNA for 11–15 cycles',S.PCR,
          reagent='37.5 µL of PCR mixture containing TruSeq PML',
-         structural=(forward,reverse),state=duplex)
+         structural=(forward,reverse),state=duplex,
+         pcr_limit='The 2016 procedural original, steps 58–59, names RP1 and RPIX; its '
+                   'reference sequences only establish conditional contacts on a complete RTP-derived '
+                   'copy and its daughter. The exact 2015 library kit orders, occupied sites '
+                   'and selected index member remain open.')
     for target, title, extension in ((cdna.id, 'RP1 contact on first-strand DNA', first),
                                      ('pcr', 'RPIX contact after a selected first copy', next_contact)):
         g.annotate(DetailView(target,'INFERRED — '+title,extension.statement+

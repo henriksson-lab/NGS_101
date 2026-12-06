@@ -140,6 +140,19 @@
         "Native bottom-strand stem footprint, tail length, T/U and phosphorylation pattern",
         "Complete rapid attachment chemistry and motor assembly"
       ]
+    },
+    {
+      "round": "8940",
+      "reviewer": "bounded-source-review-8940",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical PCR, one checked local contact.",
+      "locations": "Oxford Nanopore SQK-PCS114 v14 protocol reverse transcription and PCR, CHTD_500 v1 rev AV section 15 cPRM orders.",
+      "findings": "Check the cPRM reverse primer on the named cDNA strand of each physical PCR aliquot. Keep the opposite contact conditional on a later molecular state.",
+      "deferred": [
+        "Actual first-cycle template occupancy, complementary strand and full early PCR geometry."
+      ],
+      "verification": "Scoped self-test, canonical preview, review schema and pairing."
     }
   ]
 }

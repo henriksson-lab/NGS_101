@@ -25,14 +25,17 @@ def operation(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete mole
 
 def pcr(g,key,x,cycles):
  p=g.input(key+'_primer1','Source postcapture forward amplification primer; exactidentity/sequence/landing unassigned',K.OLIGO);p2=g.input(key+'_primer2','Source postcapture reverse amplification primer; exactidentity/sequence/landing unassigned',K.OLIGO);e=g.input(key+'_enzyme','Source PCR catalyst and conditions; exact reagent formulation unreviewed',K.CATALYST);y=g.product(key+'_product','New amplified DNA plus original template, probes, primers and reaction remnants',K.MOLECULAR)
- g.react(key,f'Source postcapture PCR {cycles} cycles',S.PCR,((x,R.TEMPLATE),(p,R.STRUCTURAL),(p2,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(one('Full custom duplexUMI-adapter and PCR geometry unassembled'),reason='No imported duplex-library constructor or default historical adapter.'));return y
+ g.react(key,f'Source postcapture PCR {cycles} cycles',S.PCR,((x,R.TEMPLATE),(p,R.STRUCTURAL),(p2,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state or one('Actual retained hybrid-capture library with custom duplex-UMI adapter'),
+        reason='The retained capture fraction enters PCR. The study names the custom IDT duplex-UMI adaptor stock, '
+               'but its whole orders and occupied contacts cannot be assigned from the capture reagent name.'));return y
 
 def capture(g,key,x,round_number):
  probe=g.input(key+'_probes','Source biotinylated short allele-selective probe panel; complete panel/end chemistry unassembled',K.OLIGO)
  r=g.input(key+'_reagents','Source xGen Hybridization and Wash kit/UniversalBlockers/Cot1; '+('1ug library,0.75pmol/ul probes' if round_number==1 else 'second capture: half volumes Cot1/blockers/probes'),K.SELECTION)
  y=g.product(key+'_hybridized','Probe-library hybrids plus mismatched/unbound library,free probes/blockers and all mixture',K.MOLECULAR)
  g.react(key+'_hybridize','95C30s;65→50C decrease1C/48min;50C≥4h,total16h',S.HYBRIDIZATION,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(r,R.SELECTION)),(y,))
- kept=g.product(key+'_retained','Source capture-retained preparation; capture chemistry/geometry and recovery unassembled',K.MOLECULAR);waste=g.product(key+'_wash','Physical unbound/wash fractions; not computationally filtered reads',K.WASTE)
+ kept=g.product(key+'_retained','Source capture-retained preparation; capture chemistry/geometry and recovery unassembled',K.MOLECULAR,
+                state=one('Captured custom-adapter library DNA with unassigned PCR ends'));waste=g.product(key+'_wash','Physical unbound/wash fractions; not computationally filtered reads',K.WASTE)
  g.react(key+'_wash_step','Source hybrid capture and heated washes50C,lid55C',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(r,R.SELECTION)),(kept,waste));g.discard(waste,'Physical source capture wash fractions; no perfect mutant/wildtype partition.');return kept
 
 def prepare_hapmap_stock(g, cell_line, assay_kit):

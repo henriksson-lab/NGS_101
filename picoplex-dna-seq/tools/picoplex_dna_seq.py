@@ -103,9 +103,11 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     index_stock = g.input("index_stock", "One selected Dual Index Plate well (A1 representative)",
                           MaterialKind.MOLECULAR)
     i5 = g.product("i5_primer", "8-nt i5 index on the row primer (D501 in A1)",
-                   MaterialKind.OLIGO, inferred=True)
+                   MaterialKind.OLIGO, inferred=True,
+                   chemical_state={"unplaced_segments": (A1_INDEX_SEGMENTS[PICOPLEX_I5.id],)})
     i7 = g.product("i7_primer", "8-nt i7 index on the column primer (D701 in A1)",
-                   MaterialKind.OLIGO, inferred=True)
+                   MaterialKind.OLIGO, inferred=True,
+                   chemical_state={"unplaced_segments": (A1_INDEX_SEGMENTS[PICOPLEX_I7.id],)})
     g.react("index_stock_components", "Identify the two primer contributions from one selected well",
             StepKind.GENERIC, ((index_stock,InputRole.TEMPLATE),), (i5,i7),
             changes_molecule=False)

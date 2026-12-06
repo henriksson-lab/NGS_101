@@ -122,7 +122,12 @@
       "availability": "read",
       "relevance": "relevant",
       "reason": "Read the rendered full vendor original via the archive. Appendix oligo families agree with the inspected Rev G examples; exact index order and study occupancy remain open.",
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint_8940_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Archived printed CG000209 Rev E pp. 13–14, 37, 49, rendered lines 490–545, 1702–1752, 2099–2144. Defining published Additional file 1 VI.1–4, extracted lines 172–203.",
+        "finding": "Rev E p. 49 prints the single GEM-amplified strand and the reverse index-primer family with its S7 priming tail. Their local complement establishes the first reverse contact on the retained B-side instance. The defining study separates the analytical sample and changes production cycle selection. The site does not assign a study i7 member or the full initial product ensemble."
+      },
       "discovered_from": "published",
       "source_version": "10x CG000209 v1.1 user guide, printed Rev E",
       "pass_1": {

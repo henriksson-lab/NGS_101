@@ -5119,3 +5119,12 @@ template and the known primer-derived product interval as separate strands.
 Follow the selected copy through the next cleanup or ligation, preserving
 its identifier and end chemistry. Verify the normal page builder whenever
 a graph endpoint or downstream handoff changes.
+
+### Checkpoint 8940 replace complete PCR fallbacks where one contact is established
+
+Start with unresolved PCRs whose retained precursor and an ordered
+primer are available from the source. Use a single-contact geometry
+only when that primer's occupied strand and local landing can be
+established. Keep a conditional regional view where occupancy remains
+unassigned. Check the first copy and later products separately where
+the original supports their molecular relation.

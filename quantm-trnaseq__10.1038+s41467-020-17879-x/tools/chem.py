@@ -30,7 +30,7 @@ from adapter_ligation import AdapterLigationGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
 from protocol_model import role
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 import re
 PAGE_FILE = 'quantm-trnaseq.html'
 TITLE = 'QuantM-tRNA-seq — terminal capture and cDNA closure'
@@ -73,26 +73,6 @@ def rt_parts():
         role('nonnucleotide iSp18'),
         Segment('source RT binding DNA', RT_BIND),
     )
-
-
-def first_pcr_contact(retained_rt_parts=None):
-    if retained_rt_parts is None:
-        retained_rt_parts = rt_parts()
-    _, left, spacer, _ = retained_rt_parts
-    contact = left.top[-len(FORWARD_CONTACT):]
-    primer = SOURCE_ORDERS['pcr_f']
-    scene = Scene()
-    scene.strand('circular cDNA region', [
-        Segment('upstream RT-derived DNA', left.top[:-len(contact)]),
-        Segment('forward-primer site', contact),
-        spacer,
-    ], label='Circular cDNA region shown with a linear layout')
-    scene.anneal('forward primer', [
-        Segment('primer 5′ tail', primer[:-len(contact)]),
-        Segment('primer 3′ contact', primer[-len(contact):]),
-    ], to='circular cDNA region', pair=('primer 3′ contact', 'forward-primer site'),
-        unpaired=('primer 5′ tail',))
-    return scene
 
 
 def indexed_pcr_contact(retained_rt_parts=None):
@@ -172,7 +152,10 @@ def source_oligo(b,key,name):
     if name.startswith('ad5_'):chem['sugar_blocks']=[{'start':0,'end':16,'sugar':'DNA'},{'start':16,'end':18,'sugar':'RNA','raw':'rGr'+name[-1]}]
     if name=='ad3':chem.update({'terminal_nucleotide':'ddC additional C','five_prime':'P','three_prime':'dideoxy'})
     if name=='rt':chem.update({'five_prime':'P','non_nucleotide_parts':[{'identity':'iSp18','after_base':len(RT_LEFT),'bases':False}],'NN_purpose':'closure-junction bias assessment'})
-    return b.g.input(key.lower(),'Source whole modified '+name,K.OLIGO,state=oligo_scene(name),chemical_state=chem)
+    state = oligo_scene(name)
+    if name == 'pcr_f':
+        chem = Construct(state.strands['oligo'].segs, name='Published QuantM forward primer')
+    return b.g.input(key.lower(),'Source whole modified '+name,K.OLIGO,state=state,chemical_state=chem)
 
 def protocol_graph():
     b=B('QuantM-tRNAseq selected matureCCA capture and truncatedcDNA recovery',AUTHORITY,'SourceHEK293totalRNA, selecteduntreatedbranch');g=b.g
@@ -261,10 +244,8 @@ def protocol_graph():
         'copy of the other handle. That copy can follow the circular DNA arc in the reference '
         'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
     retained_rt_parts = b.x.chemical_state.linear.segments[:4]
-    g.annotate(DetailView(b.x.id, 'Forward primer on the retained circular cDNA',
-                          'The paired interval comes from the same RT-derived handle in the recovered circle. '
-                          'The rest of the copying path is unresolved.',
-                          state=first_pcr_contact(retained_rt_parts)))
+    contact = PCRStrandContact('circle', pf.id, pf.chemical_state, len(forward_contact))
+    geometry = StrandPCRGeometry(b.x.chemical_state, (contact,), pcr_contact_scope)
     g.annotate(DetailView(b.x.id, 'INFERRED — indexed primer on the conditional first copy',
                           'A selected DNA copy crosses the closure junction and reaches the opposite RT-derived arm.',
                           state=indexed_pcr_contact(retained_rt_parts)))
@@ -273,7 +254,7 @@ def protocol_graph():
         Segment('copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
         Segment('unassigned copied DNA interval', 'X' * 20, placeholder=True, inferred=True),
     ], label='INFERRED — indexed PCR duplex carrying the local RT-derived contact')
-    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason=pcr_contact_scope),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
+    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=geometry,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
     gel = g.input('agarose_gel', '2% agarose gel with ethidium bromide', K.SELECTION)
     slices = g.product('agarose_product', 'Excised 100–250 bp amplified-library region',
                        K.MOLECULAR, state=b.x.state)

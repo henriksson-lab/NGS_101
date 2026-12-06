@@ -245,7 +245,7 @@ def protocol_graph():
         c.clean('dna_cleanup','DNA cleanup; 20 µl stock stored at −80 °C',
                 (c.material('dna_column','Actual DNA Clean and Concentrator materials',K.SELECTION),),
                 state=reference)
-        selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR,state=reference);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR)
+        selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR,state=reference);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR,state=selected.state)
         g.react(prefix+'pcr_allocate','Actual 4 µl perPCR allocation from20µlstock; no invented replicate count',S.SPLIT,((c.x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.STORED,'Source cDNA stock is stored at −80 °C; further PCR allocations remain unassigned.'));c.x=selected
         forward=g.input(prefix+'pcr_forward','Actual sourceSR Primerfor Illumina functionalclass; whole historical orderunassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual sourceNEBNextindexedprimer functional class; whole body/member unassembled',K.OLIGO,chemical_state={'sample_index':'Sourceindexedprimerclass, exactvalue/width/coordinate unassigned'})
         copied_parts = [
@@ -263,8 +263,10 @@ def protocol_graph():
         c.op('pcr','Actual 15-cycle production PCR',S.PCR,
              pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),
              geometry=PCRGeometry.unavailable(selected.state,reason='The selected single-strand '
-                 'cDNA has a checked vendor SR reference contact. The opposite contact would '
-                 'be on a reciprocal copy; original index member and full products remain open.'),
+                 'cDNA has a conditional contact with the E7300 v5.0 SR primer order, p. 18. '
+                 'The Methods name the NEB SR primer and a NEBNext index family but do not '
+                 'give the historical primer bodies or selected index. The opposite site belongs '
+                 'to a reciprocal DNA copy and complete products remain open.'),
              state=amplified_state)
         c.clean('gel','Actual 3.5% low-melting agarose library purification',
                 (c.material('gel_material','Actual sourcegelpurificationmaterials',K.SELECTION),))

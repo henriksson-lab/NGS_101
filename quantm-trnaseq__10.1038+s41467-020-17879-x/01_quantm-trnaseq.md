@@ -98,3 +98,10 @@ The graph follows the recovered cDNA through those two workups.
 
 
 The representative indexed PCR duplex now survives gel selection, recovery, analytical allocation and submission as the selected contribution to the multiplexed pool. Its local interval derives from the source-ordered RT and PCR handles. The remaining strand sequence, exact index and native occupancy stay unassigned.
+
+## Local PCR contact on the recovered circle
+
+The published forward primer is now checked against its RT-derived
+landing on the recovered circular cDNA. The indexed primer contact
+remains conditional on a first copy that reaches the other arm.
+The model leaves copy extent and the full amplicon geometry open.

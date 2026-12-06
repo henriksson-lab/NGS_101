@@ -199,7 +199,10 @@ def protocol_graph():
                  (pol, InputRole.CATALYST)), (dna,), geometry=PCRGeometry.unavailable(
                     heated.state, reason="The retained input contains the RT-derived DNA strand and "
                     "co-present RNA. A reciprocal DNA copy would supply the opposite primer site. "
-                    "The historical SR primer orders and actual occupied sites remain open."),
+                    "The defining Methods name the NEBNext kit family without a revision; "
+                    "the comparator E7300 Set 1 and later combined-kit formulations do not "
+                    "identify the 2015 PCR stocks. The copied 5′ adapter and the actual "
+                    "first-cycle contact remain unassigned."),
                 source=KIT_AUTHORITY)
         template = dna
         gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"

@@ -125,6 +125,9 @@ def prepare(g,o,prefix,dna,platform):
     x=o.clean(prefix+'_clean2',x,'Source1.2xAMPureligationcleanup2')
     return x
 
+ION_A_PRIMER = 'CCATCTCATCCCTGCGTGTC'  # Published Supplementary Table S2, T_PCR_A.
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
     for platform in ('Ion','Illumina'):
@@ -147,7 +150,9 @@ def protocol_graph():
             r = g.input(k + "_pcr_r", "Source index 1 oligo example; assignment open",
                         K.OLIGO, state=indexed.primer)
         else:
-            f = g.input(k + "_pcr_f", "Source Ion PCR primer, whole member unassigned", K.OLIGO)
+            f = g.input(k + "_pcr_f", "Source T_PCR_A universal Ion primer", K.OLIGO,
+                        state=Construct([Segment('T_PCR_A', ION_A_PRIMER)]),
+                        source="Published Supplementary Table S2 and Supplementary Methods pp. 1–2")
             r = g.input(k + "_pcr_r", "Source Ion PCR primer, whole body unassigned",
                         K.OLIGO, chemical_state=sample_inventory(platform))
         pcr_source = "NOIR published Supplementary Methods pp. 1–2, standard final amplification."
@@ -204,7 +209,8 @@ def protocol_graph():
         else:
             geometry = PCRGeometry.unavailable(
                 template.state,
-                reason='The Ion branch does not assign the whole occupied post-linear precursor.',
+                reason='Table S2 supplies the universal T_PCR_A order. The selected Ion target, '
+                       'partner primer assignment and occupied post-linear contacts remain open.',
             )
         programme_label = ('2 min at 95 °C; 30 cycles of 15 s at 95 °C and 1 min at 60 °C '
                            'for TP53 or 63 °C for KRAS/CTNNB1'
@@ -265,7 +271,7 @@ def protocol_graph():
                            'acquisition and primer placement remain open.'))
     dna=g.input('ds_dna','Independentsourceheteroduplexdouble-strand-labelvalidationexperiment;notallclinicalinput',K.MOLECULAR,primary=True)
     x=prepare(g,o,'ds',dna,'Ion')
-    a=g.input('ds_t_pcr_a','SourceT_PCR_A',K.OLIGO,state=Construct([Segment('sourceprimer','CCATCTCATCCCTGCGTGTC')]))
+    a=g.input('ds_t_pcr_a','SourceT_PCR_A',K.OLIGO,state=Construct([Segment('sourceprimer',ION_A_PRIMER)]))
     b=g.input('ds_region','SourceDSvalidationregion-specificprimerpool;wholebodiesunassembled',K.OLIGO)
     x=o.join('ds_replace',(x,a,b),'PlatinumTaqHighFidelitykit/PyrococcusGB-D72°C20or30minreplacement-synthesisexperiment;newstranddiffersfromnativemismatchedpartner')
     x=o.op('ds_pcr',x,'Source30cyclesPCRwithout10-cyclelinear-amplificationstep;nativeheteroduplexbasesnotcomputationallycorrected','PlatinumTaqHighFidelity')

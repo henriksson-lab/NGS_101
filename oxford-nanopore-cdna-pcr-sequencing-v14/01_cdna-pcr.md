@@ -104,3 +104,10 @@ known degenerate T/V synthesis pattern and retained free-primer/ExoI hydrolysate
 classes through the post-digestion recovery boundary.
 This code review read no additional originals and does not count as an independent
 second source-reading pass.
+
+## Local cPRM contact on retained cDNA
+
+The reference cPRM reverse primer from CHTD_500 section 15 is checked
+against the copied SSPII end on the selected retained cDNA. Each PCR
+receives an aliquot of the same upstream preparation. Actual primer
+occupancy and the first complementary strand remain open.

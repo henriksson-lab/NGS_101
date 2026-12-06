@@ -5,7 +5,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
@@ -226,10 +226,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("qpcr","Measure the cleaned aliquot by separate real-time PCR",StepKind.PCR,
                 ((aliquot,InputRole.TEMPLATE),(qpcr_f,InputRole.STRUCTURAL),(qpcr_r,InputRole.STRUCTURAL),
                  (qpcr_mix,InputRole.CATALYST),(water,InputRole.CONDITION)),(measured,conditions),
-                geometry=PCRGeometry.unavailable(
-                    extended_state, reason="Recovered GEM stock contains single-stranded copies. "
-                                           "Published analytical primer contacts on the later paired "
-                                           "copy are shown separately."))
+                geometry=StrandPCRGeometry(
+                    aliquot.state,
+                    (PCRStrandContact("bead-primed copy", qpcr_r.id, qpcr_r.state, len(R2_SEQ)),),
+                    "The published analytical reverse primer pairs with the retained B-side "
+                    "interval in the represented GEM strand. The forward contact is shown "
+                    "separately on a conditional daughter duplex."))
     qc_reference = PCRGeometry.exact(
         duplex_reference, PCRPrimer("scifi-qPCR-F", R1_SEQ, len(R1_SEQ)),
         PCRPrimer("scifi-qPCR-R", R2_SEQ, len(R2_SEQ)),
@@ -252,9 +254,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((production,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
                  (conditions,InputRole.CONDITION)),(library,),
-                geometry=PCRGeometry.unavailable(
-                    extended_state, reason="Rev E describes a single-stranded GEM product. A "
-                                           "paired contact model requires successful first copying."))
+                geometry=StrandPCRGeometry(
+                    production.state,
+                    (PCRStrandContact("bead-primed copy", reverse.id, reverse.state, len(nx.S7)),),
+                    "The Rev E indexed reverse primer pairs through its S7 footprint on the "
+                    "retained B-side interval. The P5-side contact follows successful first "
+                    "copying. The actual sample-index member remains unassigned."))
     index_reference = PCRGeometry.exact(
         duplex_reference, PCRPrimer("SI-PCR Primer B", SI_PCR_PRIMER_B),
         PCRPrimer("Single Index N i7 primer", "".join(x.top for x in si_pcr_reverse()),

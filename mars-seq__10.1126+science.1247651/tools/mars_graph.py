@@ -8,7 +8,7 @@ from dataclasses import replace
 from protocol_model import role
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 
 def rc_parts(parts):
@@ -224,18 +224,24 @@ def protocol_graph():
  rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")
  copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),rt2_state())
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
- f=inp("pcr_forward","source P5/Read1 enrichment oligo",MaterialKind.OLIGO,P5_PCR);r=inp("pcr_reverse","source P7/Read2 enrichment oligo",MaterialKind.OLIGO,P7_PCR)
+ f=inp("pcr_forward","source P5/Read1 enrichment oligo",MaterialKind.OLIGO,P5_PCR)
+ reverse_primer = Construct([Segment("P7/Read2 enrichment oligo", P7_PCR)])
+ r = inp("pcr_reverse", "source P7/Read2 enrichment oligo", MaterialKind.OLIGO, reverse_primer)
  pol=inp("pcr_mix","KAPAHiFi;example14cycles2at57°C+12at65°C;calibrate11–17" if IS_MARS2 else "KAPA PCR ready mix; source calls nested PCR, exact cycle count unassigned")
  library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY)
  # The RT2-order ambiguity limits the other end, but does not erase the
  # copied RT1 handle in this representative incoming strand.
  p7_reference = PrimerExtension(
      Construct(copied.state.strands["second RT cDNA"].segs),
-     Construct([Segment("P7/Read2 enrichment oligo", P7_PCR)]), len(HANDLE),
+     reverse_primer, len(HANDLE),
      "The P7 primer can copy from the retained RT1-derived interval. Its daughter still carries the unresolved RT2 boundary.")
- g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual single-stranded RT2copy provided. Full sequential first-cycle geometry is not reconstructed;2014 printed RT2 orientation remains unresolved." if not IS_MARS2 else "Actual RT2single-stranded cDNA supplied; separate full-duplex PCR site view would not represent this input's first-cycle state."))
- g.annotate(DetailView("library_pcr", "INFERRED — first copying from the RT1 side",
-                       p7_reference.statement, state=p7_reference.rows()))
+ geometry = StrandPCRGeometry(
+     copied.state,
+     (PCRStrandContact("second RT cDNA", r.id, p7_reference.primer, len(HANDLE)),),
+     "The Table S7 P7 primer pairs with the retained copied RT1 handle. The opposite "
+     "contact and full founder geometry remain open because the printed RT2 orientation is unresolved.",
+ )
+ g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=geometry)
 
  if not IS_MARS2:
   first_daughter = Scene()

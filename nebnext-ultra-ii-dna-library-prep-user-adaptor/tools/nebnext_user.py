@@ -11,7 +11,7 @@ from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from topology import HairpinTopology
 
@@ -203,7 +203,12 @@ def protocol_graph():
                 ((opened,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
-                    indexing_contacts(), reason="The representative i701 contact crosses the dA junction. The i501 interval is complementary to the copy of the opposite opened arm. The complete founding-cycle duplex is unresolved."))
+                    opened.state, reason="The recovered USER-opened library enters this reaction. "
+                    "The complete founding-cycle duplex remains unresolved."))
+    graph.annotate(DetailView("index_pcr", "INFERRED — native-arm and copied-arm contacts",
+                              "i701 crosses the dA junction on the representative opened strand. "
+                              "The i501 reference requires a copy of the opposite opened arm.",
+                              state=indexing_contacts()))
     library=_cleanup(graph,reviewed,"pcr_cleanup","Clean up the PCR reaction (0.9X beads, elute 0.1X TE)",
                      amplified,"0.9X SPRIselect or NEBNext Sample Purification Beads",
                      "PCR supernatant (primers and small products)",final.name,

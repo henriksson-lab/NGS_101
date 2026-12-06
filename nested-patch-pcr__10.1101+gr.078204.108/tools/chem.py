@@ -163,8 +163,10 @@ def sample_library(graph, sample):
                         *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     purified.state,
-                    reason="The article gives the primer architecture. Exact primer and template "
-                           "sequences depend on Supplemental Material 1."))
+                    reason="The retained exonuclease-selected material carries both universal "
+                           "handle classes. Patent Table C supplies a separate tumor primer "
+                           "reference. Assigning its contacts to this selected molecule requires "
+                           "the original Supplemental Material 1 orders and native register."))
     gel = graph.product(sample + "_gel", "PCR product aliquot checked on agarose", K.QC)
     production = graph.product(sample + "_production", "PCR stock for cleanup", K.MOLECULAR)
     graph.react(sample + "_qc", "Check an aliquot of the PCR smear by agarose gel",

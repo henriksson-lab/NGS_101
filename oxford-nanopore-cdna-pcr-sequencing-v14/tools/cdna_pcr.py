@@ -13,7 +13,7 @@ CRTA = "CTTGCGGGCGGCGGACTCTCCTCTGAAGATAGAGCGACAGGCAAG"
 SSPII_HANDLE = "TTTCTGTTGGTGCTGATATTGCT"
 SSPII_UMI = "TTVVVVTTVVVVTTVVVVTTVVVVTTT"
 SSPII_AS_WRITTEN = SSPII_HANDLE + SSPII_UMI + "mGmGmG"
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, StepKind
 from protocol_model import molecule, role
 
@@ -227,8 +227,9 @@ def protocol_graph():
     forward = g.input("forward_primer", f"cDNA Primer (cPRM) forward: {CDNA_PRIMER_FORWARD}",
                       MaterialKind.OLIGO, state=single("cPRM forward", [Segment("cPRM forward", CDNA_PRIMER_FORWARD)]),
                       source=SOURCE + " (CHTD_500 section 15)")
+    reverse_order = Construct([Segment("cPRM reverse", CDNA_PRIMER_REVERSE)], name="cPRM reverse")
     reverse = g.input("reverse_primer", f"cDNA Primer (cPRM) reverse: {CDNA_PRIMER_REVERSE}",
-                      MaterialKind.OLIGO, state=single("cPRM reverse", [Segment("cPRM reverse", CDNA_PRIMER_REVERSE)]),
+                      MaterialKind.OLIGO, state=single("cPRM reverse", reverse_order.segments), chemical_state=reverse_order,
                       source=SOURCE + " (CHTD_500 section 15; same cPRM tube)")
     polymerase = g.input("polymerase", "TaKaRa Ex Premier DNA Polymerase", MaterialKind.CATALYST)
     allocation = g.input("pcr_allocation", "Four5µl aliquots from22.5µl eluate", MaterialKind.CONDITION)
@@ -241,6 +242,7 @@ def protocol_graph():
             (*aliquots, remainder), changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Not sampled into PCR; disposal unspecified."))
     exo = g.input("thermolabile_exo1", "Thermolabile Exonuclease I (37°C5min,80°C2min)", MaterialKind.CATALYST)
+    reverse_contact = PCRStrandContact("cDNA", reverse.id, reverse_order, REVERSE_ANNEAL)
     reactions=[]
     for i, aliquot in enumerate(aliquots,1):
         amplified=g.product(f"amplified_{i}", f"PCR{i} cPRM-selected cDNA and residual original templates",
@@ -250,8 +252,11 @@ def protocol_graph():
         g.react(f"pcr_{i}", f"PCR{i}:5cycles98/50/68°C then17cycles98/68°C", StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),(polymerase, InputRole.CATALYST)),
-                (amplified,original), geometry=PCRGeometry.unavailable(aliquot.state,
-                reason="Published cPRM primers are explicit; the incoming RT mixture contains single-stranded cDNA, RNA and SSPII. Native first-cycle/second-strand geometry is unassigned; the selected product is a derived reference, not the PCR input."))
+                (amplified,original), geometry=StrandPCRGeometry(
+                    aliquot.state, (reverse_contact,),
+                    "The cPRM reverse primer has a checked local match on the selected retained "
+                    "cDNA at the copied SSPII end. Native occupancy, the complementary first "
+                    "product and the opposite primer landing remain unassigned."))
         g.mark_terminal(Terminal(original.id, Disposition.UNRESOLVED,
                                  "Amplification does not physically remove original templates; later component-specific partition unassigned."))
         digested=g.product(f"digested_{i}", f"PCR{i} after excess-ss-primer digestion; hydrolysates remain in reaction",

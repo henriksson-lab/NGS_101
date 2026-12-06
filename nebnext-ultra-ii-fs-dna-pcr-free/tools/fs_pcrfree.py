@@ -179,8 +179,9 @@ def protocol_graph():
          ((diluted, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL), (polymerase, I.CATALYST)),
          (counted_template,), source=quant_source,
          geometry=PCRGeometry.unavailable(diluted.state,
-             reason='E7630 identifies the primer targets. The literal primer orders and native '
-                    'occupied contacts on the selected PCR-free library remain unresolved.'))
+             reason='E7630 identifies P5 and P7 as quantification-primer targets. The retained aliquot '
+                    'comes from the PCR-free indexed library. The kit stock order and contacts '
+                    'on the actual PCR-free strand ends remain unresolved.'))
  standards = g.input('quant_standards', 'E7630 DNA standards in independent wells', M.MOLECULAR,
                      source=quant_source)
  standard_result = g.product('quant_standard_curve', 'Independent DNA standard curve', M.CONDITION)

@@ -28,7 +28,7 @@ class B:
 
 
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from hairpin import Hairpin
 from dataclasses import dataclass, replace
@@ -164,7 +164,11 @@ def source_oligo(b,key,name):
     chem={'source_ordering':SOURCE_ORDERS[name]}
     if name=='cho':chem.update({'sugar_blocks':[{'start':0,'end':1,'sugar':'RNA'},{'start':1,'end':55,'sugar':'DNA'},{'start':55,'end':56,'sugar':'RNA'}],'modified_bases':[{'index':27,'base':'T','modification':'biotin'}],'five_prime':'P','three_prime':'P','hairpin_core_candidate':{'inferred':True,'five_prime_overhang':7,'stem':18,'loop':6,'three_prime_overhang':7}})
     if name=='l2':chem.update({'five_prime':'P','terminal_nucleotide':'additionalphysicalddC','N6meaning':'baselinecomplexity; CMCcontextUMIseparate'})
-    return b.g.input(key,'Source modified '+name,K.OLIGO,state=oligo_scene(name),chemical_state=chem)
+    view = oligo_scene(name)
+    if name == 'pcr_f':
+        primer = Construct(view.strands['oligo'].segs, name='Source multiplex primer')
+        return b.g.input(key, primer.name, K.OLIGO, state=primer)
+    return b.g.input(key,'Source modified '+name,K.OLIGO,state=view,chemical_state=chem)
 
 def protocol_graph():
     b=B('MSR-seq selectedcapturehairpin/beadretainedsmallRNApreparation',AUTHORITY,'Source up-to1ugtotalRNA, standarddeacylationbranch');g=b.g
@@ -218,9 +222,17 @@ def protocol_graph():
     b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),),state=b.x.state);b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
     b.aliquot('pcr_template','Actual5–10percentbeadslurryPCRallocation','Actualselected5–10percentbeadslurry','Actualuntransferredbarcodedbeadstock')
     pf=source_oligo(b,'pcr_f','pcr_f');pr=source_oligo(b,'pcr_r','pcr_r')
+    l2_footprint_length = len(tokens('l2')) - 6
+    geometry = StrandPCRGeometry(
+        b.x.state,
+        (PCRStrandContact('cDNA template', pf.id, pf.state, l2_footprint_length),),
+        'Supplementary Data 5 establishes the multiplex-primer contact on retained L2. '
+        'The indexed primer depends on a reciprocal CHO-bearing copy, so the complete '
+        'first-cycle geometry and bead-associated population remain open.',
+    )
     reference = conditional_library()
     schematic = Scene.duplex(list(reference),label=reference.name)
-    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products, possible free-CHO-derived amplicons, and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
+    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products, possible free-CHO-derived amplicons, and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=geometry)
     cleanup_source = 'Published MSR-seq Library amplification, PMC9072684 JATS line 199'
     libstock = g.product('off_bead_dna', 'Zymo-cleaned off-bead PCR product',
                          K.MOLECULAR, state=schematic)
