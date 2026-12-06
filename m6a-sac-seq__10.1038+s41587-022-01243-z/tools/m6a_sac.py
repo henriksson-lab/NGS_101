@@ -7,6 +7,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, panel
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import role
 from protocol_views import assemble_page, WorkflowSection
 from page import head, info
 PAGE_FILE="m6a-sac.html"
@@ -162,9 +163,12 @@ def graph_for_control(control):
     b.clean('rna_cleanup','RNA Clean & Concentrator recovery',(b.material('rna_column','Actual source cleanup materials; exact inventory unassembled',MaterialKind.SELECTION),))
     b.op('sonicate','Source Bioruptor 30 cycles 30 s on/off; roughly 150 nt fragments',StepKind.FRAGMENTATION,(b.condition('sonication_condition','Actual source sonication operation; size distribution unassembled'),))
     b.op('pnk','PNK treatment 37°C 30 min; source intended 3OH end class',StepKind.CHEMICAL_CONVERSION,(b.catalyst('pnk_enzyme','Actual PNK; ATP and 5P creation not inferred'),))
-    b.op('spike','Add actual 0.6% calibration RNA mix',StepKind.POOL,((g.input('calibration','Actual calibration RNA population; independent of endogenous target methylation/sequence',MaterialKind.MOLECULAR),InputRole.TEMPLATE),))
+    rna_substrate = Scene()
+    rna_substrate.strand("selected RNA", [role("Biological RNA or calibration RNA")], mod3="OH",
+                         label="Selected ligation-competent 3′ end")
+    b.op('spike','Add actual 0.6% calibration RNA mix',StepKind.POOL,((g.input('calibration','Actual calibration RNA population; independent of endogenous target methylation/sequence',MaterialKind.MOLECULAR),InputRole.TEMPLATE),), state=rna_substrate)
     adapter=g.input('rna_adapter','Actual source preadenylated RNA 3′ DNA adapter; Table 1 component-qualified, study index member unassigned',MaterialKind.OLIGO,state=published_adapter_inventory_scene(),chemical_state={'raw_source_order':RNA_ADAPTER_WRITTEN,'modifications':'5rApp; internal physical biotin-dT; non-nucleotide 3SpC3','scope':'Known free stock pattern; reference index not assigned to study sample; full occupied RNA/end occupancy unassembled'})
-    b.op('rna_ligate','INFERRED — RNA 3′ adapter ligation; activation AMP remains until workup',StepKind.LIGATION,((adapter,InputRole.STRUCTURAL),b.catalyst('rnl2','Actual T4 RNA ligase 2 truncated KQ')),geometry=AdapterLigationGeometry.known('single-strand',published_adapter_inventory_scene(),statement='Source activated 5rApp donor; intended RNA 3OH class. The selected ligated class has a variable RNA/adapter junction.'),
+    b.op('rna_ligate','INFERRED — RNA 3′ adapter ligation; activation AMP remains until workup',StepKind.LIGATION,((adapter,InputRole.STRUCTURAL),b.catalyst('rnl2','Actual T4 RNA ligase 2 truncated KQ')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,adapter.state,statement='Source activated 5rApp donor; intended RNA 3OH class. The selected ligated class has a variable RNA/adapter junction.'),
          inferred=True,state=ligated_rna_reference())
     b.op('deadenylate','Add 1 µl 5′ deadenylase; 30°C 1 h',StepKind.DIGESTION,(b.catalyst('deadenylase','Actual source 1 µl 5′ deadenylase'),),
          inferred=True,state=b.x.state)
@@ -205,12 +209,15 @@ def graph_for_control(control):
     b.clean('rnaseh_wash', 'Wash the beads after RNase H treatment')
     b.op('heat_resuspend', 'Resuspend washed beads in 50 µl water', StepKind.GENERIC,
          (b.condition('heat_water', 'Water for bead resuspension'),))
-    eluate=g.product('heat_eluate','Actual released cDNA-containing 50 µl heat eluate; residual RNA/protein and recovery unassigned',MaterialKind.MOLECULAR)
+    cdna_substrate = Scene()
+    cdna_substrate.strand("cDNA", [role("Recovered cDNA; terminal bases unassigned")], mod3="OH",
+                          label="Selected ligation-competent cDNA")
+    eluate=g.product('heat_eluate','Actual released cDNA-containing 50 µl heat eluate; residual RNA/protein and recovery unassigned',MaterialKind.MOLECULAR,state=cdna_substrate)
     residual=g.product('residual_beads','Actual residual beads after collected heat eluate',MaterialKind.MOLECULAR)
     g.react('heat_release','95°C 10 min and recover actual heat eluate',StepKind.CLEANUP,((b.x,InputRole.TEMPLATE),b.condition('heat_conditions','95°C for 10 min')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead fraction separate from collected eluate; no unreported disposal'));b.x=eluate
     b.clean('cdna_cleanup','DNA Clean & Concentrator recovery; elute 10 µl',(b.material('cdna_column','Actual source DNA cleanup materials',MaterialKind.SELECTION),))
     donor=g.input('cdna_adapter','Actual 1 µl 50 µM source cDNA 3′ adapter',MaterialKind.OLIGO,state=cdna_adapter_scene(),chemical_state={'raw_source_order':CDNA_ADAPTER_WRITTEN,'modifications':'5P donor and non-nucleotide 3SpC3 block; no blocker propagated to PCR copies'})
-    b.op('cdna_ligate','INFERRED — cDNA 3′ adapter junction after 25°C overnight ligation',StepKind.LIGATION,((donor,InputRole.STRUCTURAL),b.catalyst('rnl1','Actual 1 µl T4 RNA ligase 1'),b.material('ligation_atp','Actual 2 µl 10 mM ATP'),b.material('ligation_peg','Actual 10 µl 50% PEG8000'),b.condition('ligation_buffer','Actual 2 µl 10× T4 RNA ligase buffer')),geometry=AdapterLigationGeometry.known('single-strand',cdna_adapter_scene(),statement='Source 5′-phosphorylated donor ligates to a selected cDNA 3′ hydroxyl. The adjacent copied base and donor random window vary.'),inferred=True,state=ligated_cdna_reference())
+    b.op('cdna_ligate','INFERRED — cDNA 3′ adapter junction after 25°C overnight ligation',StepKind.LIGATION,((donor,InputRole.STRUCTURAL),b.catalyst('rnl1','Actual 1 µl T4 RNA ligase 1'),b.material('ligation_atp','Actual 2 µl 10 mM ATP'),b.material('ligation_peg','Actual 10 µl 50% PEG8000'),b.condition('ligation_buffer','Actual 2 µl 10× T4 RNA ligase buffer')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,donor.state,statement='Source 5′-phosphorylated donor ligates to a selected cDNA 3′ hydroxyl. The adjacent copied base and donor random window vary.'),inferred=True,state=ligated_cdna_reference())
     b.clean('ligation_cleanup','DNA Clean & Concentrator recovery; elute 21 µl',(b.material('ligation_column','Actual source DNA cleanup materials',MaterialKind.SELECTION),),inferred=True)
     qc=g.product('qpcr_template','Actual 1 µl of 21 µl eluate for qPCR testing',MaterialKind.QC,state=b.x.state,inferred=True)
     production=g.product('pcr_template','Actual 15 µl of 21 µl eluate for production PCR',MaterialKind.MOLECULAR,state=b.x.state,inferred=True)

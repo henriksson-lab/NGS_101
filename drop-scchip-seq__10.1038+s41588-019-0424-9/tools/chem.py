@@ -286,6 +286,10 @@ def protocol_graph() -> ProtocolGraph:
     bead_flank = graph.input("bead_flank", "SEQ1 bead flank", MaterialKind.ADAPTER,
                              state=SEQ1.scene)
     current = bead_flank
+    barcode_source = "Published Methods, Production of hydrogel beads carrying barcoded DNA adapters"
+    barcode_ligase = graph.input("barcode_ligase", "T7 DNA ligase for split-and-pool assembly",
+                                  MaterialKind.CATALYST, source=barcode_source)
+    graph.declare_reviewed_scope((barcode_ligase.id,), barcode_source)
     for number, round_ in enumerate(ROUNDS, 1):
         adapter = graph.input(f"round_{number}_adapter", f"barcode round {number} duplex",
                               MaterialKind.ADAPTER, state=round_.scene)
@@ -295,10 +299,11 @@ def protocol_graph() -> ProtocolGraph:
                                   state=_assembled_barcode_scene(number))
         graph.react(f"barcode_ligation_{number}",
                     f"Ligate barcode round {number}, pool and resplit", StepKind.LIGATION,
-                    ((current, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL)),
-                    (assembled,),
+                    ((current, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                     (barcode_ligase, InputRole.CATALYST)),
+                    (assembled,), source=barcode_source,
                     geometry=AdapterLigationGeometry.known(
-                        "cohesive", round_.scene,
+                        "cohesive", current.state, adapter.state,
                         statement="Supplementary Table 4 supplies the source-written cohesive duplex."))
         current = assembled
     terminal_flank = graph.input("terminal_flank", "SEQ2 terminal common flank",
@@ -309,8 +314,8 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.LIGATION,
                 ((current, InputRole.TEMPLATE), (terminal_flank, InputRole.STRUCTURAL)),
                 (completed,), geometry=AdapterLigationGeometry.known(
-                    "cohesive", SEQ2.scene,
-                    statement="Supplementary Table 5 supplies the terminal cohesive duplex."))
+                    "cohesive", current.state, terminal_flank.state,
+                    statement="Supplementary Table 4 supplies the terminal SEQ2 stock."))
     droplet_condition = graph.input("droplet_condition", "bead–nucleosome droplet fusion",
                                     MaterialKind.CONDITION)
     barcoded = graph.product("barcoded_nucleosomes", "barcoded nucleosome templates",

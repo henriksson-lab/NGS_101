@@ -73,19 +73,14 @@ def protocol_graph():
     fixed5 = Segment("Published RNA 5′ adapter body",TRUSEQ_SMALL_RNA_RA5.replace("T","U"))
     donor3 = Scene()
     donor3.strand("3′ adapter",[random3,fixed3],mod5="rApp",mod3="ddC")
+    donor3.ligation_end("3′ adapter", random3.name, kind="single-strand",
+                        polarity="5-prime", owner="adapter")
     adapter3 = graph.input("three_prime_adapter", "Table S5 3′ adapter",
                            MaterialKind.ADAPTER,state=donor3)
     ligase3 = graph.input("truncated_kq", "NEB T4 RNA ligase 2 truncated KQ",
                           MaterialKind.CATALYST)
-    ends3 = Scene()
-    acceptor = role("RNA acceptor end")
-    donor = random3
-    ends3.strand("rna", [acceptor], mod3="OH", label="Compatible RNA acceptor")
-    ends3.strand("adapter", [donor,fixed3], mod5="rApp", mod3="ddC", label="Preadenylated Table S5 donor")
-    ends3.ligation_end("rna", acceptor.name, kind="single-strand", polarity="3-prime",
-                       owner="substrate")
-    ends3.ligation_end("adapter", donor.name, kind="single-strand", polarity="5-prime",
-                       owner="adapter")
+    input_rna.state.ligation_end("RNA", transcript.name, kind="single-strand",
+                                polarity="3-prime", owner="substrate")
     mixture = Scene()
     mixture.strand("ligated RNA", [transcript,random3,fixed3],mod5="p",mod3="ddC")
     mixture.junction("ligated RNA", transcript.name, random3.name, "3′ adapter ligation")
@@ -97,7 +92,7 @@ def protocol_graph():
                 ((input_rna, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
                  (ligase3, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "single-strand", ends3, statement="NEB M0373 identifies 5′ preadenylated "
+                    "single-strand", adapter3.state, input_rna.state, statement="NEB M0373 identifies 5′ preadenylated "
                     "donor and RNA 3′ hydroxyl requirements. Table S5 gives the donor order. The "
                     "heterogeneity of the input RNA remain open."))
     gel = graph.input("urea_page", "10% denaturing urea-PAGE", MaterialKind.SELECTION)

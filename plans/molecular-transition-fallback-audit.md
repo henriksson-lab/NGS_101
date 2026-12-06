@@ -5236,3 +5236,11 @@ for the actual substrate and adapter contributions. Distinguish an
 annealed stock or local contact from the first covalent seal. Derive
 the seal from the retained ends where possible and keep later joins
 or contacts conditional when the evidence leaves them open.
+
+### Checkpoint 9200 follow early ligation products into later reactions
+
+Prioritize remaining ligation candidates with several joins and cases
+where the first join determines which ends reach the next reaction.
+Inspect the prepared stocks, the first supported seal, and the next
+consumer of that product. Preserve known local geometry through cleanup
+and stop the reconstruction where stock identity or attachment is open.

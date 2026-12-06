@@ -72,6 +72,9 @@ def nick_classes(*,stage='before'):
   sc.strand('downstream',[role('embedded rNMP / downstream DNA',inferred=True)],label='Downstream nick product',
             mod5='P' if stage=='nick' else 'OH',mod3='old end dd-blocked')
  sc.strand('opposite',[role('opposite genomic DNA',inferred=True)],label='Uncut opposite strand')
+ if stage == 'sap':
+  sc.ligation_end('upstream', 'upstream DNA', kind='splinted', polarity='3-prime',
+                  owner='substrate')
  return sc
 
 
@@ -153,7 +156,7 @@ def protocol_graph():
  ligase,ligation_other,ligation_buffer=inventory(g,'ligation_mix','Actual NEBNext Quick Ligation aggregate supplies; stock packaging unassigned','Other actual ligation molecular supplies; identities/doses unassembled')
  joined=g.product('trp1_ligated','INFERRED — one trP1-ligated genomic end',K.MOLECULAR,
                   state=trp1_joined_end(),inferred=True)
- g.react('trp1_ligate','INFERRED — ligate trP1 before end blocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known('cohesive',trp1_scene(),statement='Source trP1top3-T;blockedbottomterminalCretainedasprinted;genomicsourceA-tailed.'))
+ g.react('trp1_ligate','INFERRED — ligate trP1 before end blocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known('cohesive',trp1.state,statement='Source trP1top3-T;blockedbottomterminalCretainedasprinted;genomicsourceA-tailed.'))
  current=op('block','Block old free 3′ ends',S.TAILING,joined,'TdT/ddATP,20Uperµg,37C2h',nick_classes(),rk=K.CATALYST,rr=R.CATALYST)
  current=clean('block_cleanup',current,'AMPurepurification;removebeads',outstate=current.state)
  rnase_h2 = g.input('nick_reagent', 'Purified recombinant human RNase H2 heterotrimer', K.CATALYST,
@@ -174,7 +177,7 @@ def protocol_graph():
  adapter=g.input('a_adapter','sourceAadapter/biotinsplint',K.ADAPTER,state=a_scene())
  complex_state=captured_scene(splint=True)
  captured=g.product('captured','INFERRED — A-top-ligatedDNAwithbiotinylatedsplint',K.MOLECULAR,state=complex_state,inferred=True,chemical_state={'source_parent_end':'Original captured strand retains source A-top3prime dideoxy block; whole covalent junction context inferred'})
- g.react('a_ligate','INFERRED — A-top5-PjoinsnewDNA3-OH',S.LIGATION,((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(captured,),geometry=AdapterLigationGeometry.known('splinted',a_scene(),statement='Source6randomAbottomsplintsnewDNA3-OHtoAtop5-P;Atop3-ddandAbottom3-C3blocked.'))
+ g.react('a_ligate','INFERRED — A-top5-PjoinsnewDNA3-OH',S.LIGATION,((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(captured,),geometry=AdapterLigationGeometry.known('splinted',adapter.state,current.state,statement='Source6randomAbottomsplintsnewDNA3-OHtoAtop5-P;Atop3-ddandAbottom3-C3blocked.'))
  beads=g.input('streptavidin','M280streptavidinbeads;sourcevendorguidelines',K.SELECTION)
  bound=g.product('bound','biotin-splint-associatedDNAcapturedonbeads',K.MOLECULAR,state=complex_state,chemical_state=captured.chemical_state)
  flow=g.product('flowthrough','nonretainedcapturematerial',K.MOLECULAR,state=state('unretained material;exactcompositionunassigned'))

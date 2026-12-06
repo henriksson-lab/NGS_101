@@ -156,14 +156,21 @@ def protocol_graph():
                      MaterialKind.ADAPTER, state=p5_adapter_scene(), source=METHODS)
     p5_ligase = graph.input("p5_ligase", "T4 DNA ligase, 16 °C 15–20 h in situ (a no-ligase control is run in parallel)",
                             MaterialKind.CATALYST, source=PROTEX)
+    labelled_end = Scene()
+    adapter_body = Segment("modified P5", DSB_P5, "p5")
+    native_body = role("native-break-adjacent genomic DNA")
+    labelled_end.strand("selected ligated strand", [adapter_body, native_body],
+                        label="Selected P5-labelled break strand", mod5="biotin")
+    labelled_end.junction("selected ligated strand", adapter_body.name, native_body.name,
+                          "P5-to-native DNA bond")
     labelled = graph.product("labelled", "modified-P5-labelled native breaks",
-                             MaterialKind.MOLECULAR, state=Construct([Segment("modified P5",DSB_P5,"p5"),role("native-break-adjacent genomic DNA")],name="P5-labelled native break"))
+                             MaterialKind.MOLECULAR, state=labelled_end)
     graph.react("ligate_p5", "Ligate modified P5 at the native break",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p5_ligase, InputRole.CATALYST)), (labelled,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive",p5_adapter_scene(),native_tailed_scene(),
+                    "cohesive", p5.state, tailed.state,
                     statement="The modified P5 adapter carries a single 3′ T complementary to the dA-tailed native break."),
                 source=PROTEX)
     exonuclease = graph.input("lambda_exonuclease", "lambda exonuclease, 50 U, 37 °C 30 min after W&B washes",
@@ -239,7 +246,7 @@ def protocol_graph():
                 ((distal_tailed, InputRole.TEMPLATE), (p7, InputRole.STRUCTURAL),
                  (p7_ligase, InputRole.CATALYST)), (dual,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive",p7_adapter_scene(),distal_tailed_scene(),
+                    "cohesive", p7.state, distal_tailed.state,
                     statement="The modified P7 adapter carries the T overhang complementary to the dA-tailed sonication end."),
                 source=PROTEX)
     forward = graph.input("library_forward", "DSBCapture PCR F primer", MaterialKind.OLIGO,

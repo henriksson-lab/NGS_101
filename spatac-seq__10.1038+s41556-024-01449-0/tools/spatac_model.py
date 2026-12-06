@@ -22,7 +22,7 @@ import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal, Disposition)
@@ -308,14 +308,24 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
     r2b=graph.product("round2_well_b","representative round-2 well B nuclei",MaterialKind.MOLECULAR,state=pool1.state)
     graph.react("round2_split","Redistribute nuclei across round-2 ligation wells",StepKind.SPLIT,
                 ((pool1,InputRole.TEMPLATE),),(r2a,r2b))
-    oligo2=graph.input("round2_oligo","round-2 barcode oligo and splint",MaterialKind.ADAPTER)
+    round2_supply = Scene()
+    round2_supply.strand("barcode", (
+        seg("round 2 primer tail", ROUND2_PRIMER_TAIL, "r1"),
+        seg("cell barcode round 2", "B" * 8, "cbc", placeholder=True, feature=CELL_R2),
+        seg("ligating bridge", ROUND2_BRIDGE),
+    ), label="Round-2 barcode donor")
+    round2_supply.strand("splint", (seg("forward splint", TN5_F_LA),),
+                         label="Separate forward splint")
+    round2_supply.ligation_end("barcode", "ligating bridge", kind="splinted", polarity="3-prime")
+    oligo2=graph.input("round2_oligo","round-2 barcode oligo and splint",MaterialKind.ADAPTER,
+                       state=round2_supply)
     ligase=graph.input("ligase",LIGASE,MaterialKind.CATALYST,source=METHODS_LIGATION)
     ligation_mix=graph.input("ligation_mix",LIGATION_MIX,MaterialKind.CONDITION,
                              source=METHODS_LIGATION)
-    geometry2=reported_adapter_end(
-        "round-2 barcode oligo",kind="splinted",polarity="5-prime",
-        terminal_sequence=ROUND2_BRIDGE,
-        statement="The published forward splint reverse-complements the round-2 bridge plus the round-1 leader across the ligation bond.")
+    geometry2 = AdapterLigationGeometry.known(
+        "splinted", _scene(r2a.state, "Retained round-1 recipient, shown as a local end-class projection"),
+        oligo2.state,
+        statement="The published forward splint bridges the donor's 3′ end and the round-1 forward leader.")
     out2a=graph.product("round2_product_a","round-2-ligated nuclei from well A",MaterialKind.MOLECULAR,
                         state=round2_fragment(insert_name))
     out2b=graph.product("round2_product_b","round-2-ligated nuclei from well B",MaterialKind.MOLECULAR,
@@ -334,10 +344,21 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
     r3b=graph.product("round3_well_b","representative round-3 well B nuclei",MaterialKind.MOLECULAR,state=pool2.state)
     graph.react("round3_split","Redistribute nuclei across round-3 ligation wells",StepKind.SPLIT,
                 ((pool2,InputRole.TEMPLATE),),(r3a,r3b))
-    oligo3=graph.input("round3_oligo","round-3 barcode oligo and splint",MaterialKind.ADAPTER)
-    geometry3=reported_adapter_end(
-        "round-3 barcode oligo",kind="splinted",polarity="5-prime",terminal_sequence=ROUND3_1,
-        statement="The published reverse splint spans the round-1 reverse leader, round-3 barcode and mosaic-end sequence.")
+    round3_supply = Scene()
+    round3_supply.strand("barcode", (
+        seg("round 3 primer and mosaic-end arm", ROUND3_PRIMER_SITE),
+        seg("cell barcode round 3", "C" * 8, "cbc", placeholder=True, feature=CELL_R3),
+    ), label="Round-3 barcode donor")
+    round3_supply.strand("splint", (seg("reverse splint", TN5_R_LA_1),),
+                         label="Separate reverse splint")
+    round3_supply.ligation_end("barcode", "cell barcode round 3", kind="splinted", polarity="3-prime")
+    oligo3=graph.input("round3_oligo","round-3 barcode oligo and splint",MaterialKind.ADAPTER,
+                       state=round3_supply)
+    geometry3 = AdapterLigationGeometry.known(
+        "splinted", _scene(r3a.state, "Retained round-2 recipient with the first sealed join", (
+            ("forward splint-facing bridge", "round 1 forward leader", "prior ligation"),
+        )), oligo3.state,
+        statement="The reverse splint spans the round-1 reverse leader, the round-3 donor's 3′ barcode end and mosaic-end sequence.")
     out3a=graph.product("round3_product_a","three-round-barcoded nuclei from well A",MaterialKind.MOLECULAR,
                         state=round3_fragment(insert_name))
     out3b=graph.product("round3_product_b","three-round-barcoded nuclei from well B",MaterialKind.MOLECULAR,

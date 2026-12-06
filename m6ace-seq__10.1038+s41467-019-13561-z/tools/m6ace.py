@@ -199,8 +199,8 @@ class Preparation:
         if geometry is not None:kw['geometry']=geometry
         if kind is S.GENERIC:kw['changes_molecule']=False
         self.g.react(self.key(k),label,kind,((self.x,R.TEMPLATE),)+tuple(extra),(out,),**kw);self.x=out
-    def clean(self,k,label,extra=()):
-        out=self.g.product(self.key(k)+'_kept','Actual retained '+label+' fraction; recovery unassigned',K.MOLECULAR);waste=self.g.product(self.key(k)+'_waste','Actual excluded '+label+' workup fractions',K.WASTE)
+    def clean(self,k,label,extra=(),*,state=None):
+        out=self.g.product(self.key(k)+'_kept','Actual retained '+label+' fraction; recovery unassigned',K.MOLECULAR,state=state);waste=self.g.product(self.key(k)+'_waste','Actual excluded '+label+' workup fractions',K.WASTE)
         self.g.react(self.key(k),label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(extra),(out,waste));self.g.discard(waste,'Physical source workup reject; not a guarantee of purity');self.x=out
 
 def pcr_supplies(b):
@@ -224,10 +224,18 @@ def protocol_graph():
     b.clean('fragment_ethanol','Actual fragment ethanol precipitation',(b.material('fragment_ethanol_reagent','Actual precipitation materials'),))
     b.op('pnk','Actual 10 U PNK37°C30min beforeATP',S.END_REPAIR,(b.cat('pnk_enzyme','Actual 10 U PNK'),))
     b.op('pnk_atp','Then actual1mMATP andadditional37°C30min',S.END_REPAIR,((g.materials['pnk_enzyme'],R.CATALYST),b.material('atp','Actual source1mMATP addition; carriedPNK notfreshenzyme'),),chemical_state={'bulkRNA':'Source end-treatedbulkRNA; intendedRNA5P/3OHclasses, occupancyunassembled','spike':'Not yet added; no earlierPNKassignedto laterpreligatedspike'})
-    b.clean('end_cleanup','Oligo Clean and Concentrator recovery',(b.material('end_column','Actual source cleanup materials',K.SELECTION),))
+    repaired = Scene()
+    repaired.strand("RNA", [role("End-repaired bulk RNA")], mod3="OH",
+                    label="Selected ligation-competent 3′ end")
+    b.clean('end_cleanup','Oligo Clean and Concentrator recovery',(b.material('end_column','Actual source cleanup materials',K.SELECTION),), state=repaired)
     a=g.input('adapter3','Actual 200 pmol sourceDNA3adapter with5rApp/terminalddC',K.OLIGO,state=adapter3_scene(),chemical_state={'raw_order':'/5rApp/'+Adapter().body+'/3ddC/','terminal':'Physical2,3dideoxycytidinenucleotide; no3OH','limits':'Knownfreeadapter, notwhole occupied RNA or maturePCRcopy'})
-    b.op('ligate3','Source3ligation25°C2h inATP-freebuffer',S.LIGATION,((a,R.STRUCTURAL),b.cat('rnl2','Actual 400 U truncatedT4RNA ligase2'),b.material('lig3_bsa','Actual60µg/mlBSAcarrier'),b.material('lig3_peg','Actual 12.5% PEG8000'),b.cond('lig3_buffer','Actual50mMTris7.5/10mMMg/10mMDTT ATP-freebuffer')),geometry=AdapterLigationGeometry.known('single-strand',adapter3_scene(),statement='Knownactivated5rAppdonor; source-intendedend-treatedRNA3OHacceptor. WholeoccupiedRNA/sealedjunction/enddistributionunassembled.'))
-    b.clean('lig3_cleanup','Actual AMPure recovery of3ligatedbulkRNA',(b.material('lig3_beads','Actual AMPure cleanup materials',K.SELECTION),))
+    sealed = Scene()
+    sealed.strand("RNA3-linked RNA", (*repaired.strands["RNA"].segs, *Adapter().construct()),
+                  mod3="ddC", label="Selected RNA3 covalent product")
+    sealed.junction("RNA3-linked RNA", "End-repaired bulk RNA", "adapter body",
+                    "RNA 3′ end–RNA3 adapter bond")
+    b.op('ligate3','Source3ligation25°C2h inATP-freebuffer',S.LIGATION,((a,R.STRUCTURAL),b.cat('rnl2','Actual 400 U truncatedT4RNA ligase2'),b.material('lig3_bsa','Actual60µg/mlBSAcarrier'),b.material('lig3_peg','Actual 12.5% PEG8000'),b.cond('lig3_buffer','Actual50mMTris7.5/10mMMg/10mMDTT ATP-freebuffer')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,a.state,statement='Knownactivated5rAppdonor; source-intendedend-treatedRNA3OHacceptor. Whole occupied RNA and end distributions remain open.'), state=sealed)
+    b.clean('lig3_cleanup','Actual AMPure recovery of3ligatedbulkRNA',(b.material('lig3_beads','Actual AMPure cleanup materials',K.SELECTION),), state=b.x.state)
     spike=g.input('spike','Actual200pgalready3ligatedmethylatedRNAspike addedAFTERbulkPNK/ligationcleanup; free5endunassigned',K.MOLECULAR,chemical_state={'source_RNA':'UCUCCUUAGUAGCUCCUAAGm6AUCGUCGAGUUACACGACGACAUUGUUCCGACUGACG','adapter':'Sourcealready3ligatedstock; fullend/preparationunassembled','5end':'Unassigned; no priorbulkPNKretroactivelyapplied','XRN1':'Onlyeligible5P/crosslinkedclassfollows selectedprotectionevent, notallspikemolecules'})
     b.op('spike_add','Add200pgpreligatedspike to1–5µgligatedpolyARNAs',S.POOL,((spike,R.TEMPLATE),))
     b.op('denature','65°C5min thenice2min',S.THERMAL_TREATMENT,(b.cond('denature_condition','Actual RNA denaturation/ice schedule'),))
@@ -252,10 +260,14 @@ def protocol_graph():
             c.op('xrn1','Source1UXRN1 37°C1h/shaking; selectedprotectedclassonly',S.DIGESTION,(c.cat('xrn1_enzyme','Actual 1 U XRN1'),c.material('xrn1_inhibitor','Actual 1 U /µlRNasinPlus'),c.cond('xrn1_buffer','Actual100mMLiCl/45mMTris8/10mMMg/1mMDTT')),chemical_state={'selectedbulkRNA':'Conditional5P/crosslinkedprotectedRNA startsatselectedm6A; crosslinkremnants/efficiencyunassigned','spike':'Starting5endunassigned; noforcedeligibility','solubleproducts':'Upstreamnucleotidesremaincopresentuntilphysicalwash'})
             c.clean('xrn1_wash','ActualpostXRN1washbuffer1/2/3/TE/Tris',(c.material('xrn1_washes','Actual source washsalts/detergents/buffers'),))
         c.op('proteinase','Actual PK/SDS elution50°C1.5hshaking',S.DEPROTEINIZATION,(c.cat('pk','Actual 1 mg/ml ProteinaseK'),c.material('elution_sds','Actual 1% SDS molecularcontribution'),c.cond('elution_buffer','Actual200mMNaCl/25mMTris8/2mMEDTA')),chemical_state={'RNA':'SourceinputorenrichedRNAwithpossiblecrosslink/peptideremnants; perfectdeproteinationnotasserted'})
-        c.clean('ethanol','Actual RNA ethanol precipitation',(c.material('ethanol_reagent','Actual source ethanolprecipitationmaterials'),))
+        acceptor = Scene()
+        acceptor.strand("RNA", [role("Recovered RNA chain with RNA3 adapter")],
+                        mod5="P (reactive class)", mod3="ddC",
+                        label="Selected RNA eligible for RNA5 ligation")
+        c.clean('ethanol','Actual RNA ethanol precipitation',(c.material('ethanol_reagent','Actual source ethanolprecipitationmaterials'),), state=acceptor)
         five=g.input(prefix+'adapter5','Actual 5 pmol sourceRNA5adapterN7B',K.OLIGO,state=five_prime_adapter(),chemical_state={'polymer':'SourceRNAadapter','meaning':'ConstrainedeightntUMI NNNNNNNB, notN8','freeends':'Noextraadapterterminalmodificationsassigned'})
         c.op('ligate5','INFERRED — partialendview; sourceRNA5ligation16°C16h',S.LIGATION,((five,R.STRUCTURAL),c.cat('rnl1','Actual 10 U T4RNA ligase'),c.material('lig5_peg','Actual 12.5% PEG8000'),c.material('lig5_inhibitor','Actual 2 U/µl RNasin Plus')),geometry=AdapterLigationGeometry.known(
-                 'single-strand', adapter5_scene(),
+                 'single-strand', c.x.state, adapter5_scene(),
                  statement='Source RNA5 sequence; capped and spike end eligibility remain unassigned. '
                            'The 3′ OH and RNA 5′ phosphate depict the selected reactive class.'),
              state=ligated_rna5_scene())

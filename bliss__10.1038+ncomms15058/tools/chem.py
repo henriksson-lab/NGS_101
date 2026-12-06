@@ -26,6 +26,7 @@ from bliss_chem import oligos as bliss_oligos
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DetailView, Disposition, SourceClaim, SourceDiscrepancy, Terminal
 from protocol_model import molecule, role
+from endprep import blunt_duplex_scene
 
 PAPER = "Yan et al. 2017 Nat. Commun. (PMC5437291)"
 PROTEX = ("authors' Protocol Exchange method, Research Square revision v2 "
@@ -139,7 +140,9 @@ def _local_graph(d, final, primers):
     repair = graph.input("blunting_enzyme", "NEB Quick Blunting Kit enzyme mix with dNTPs (1 h, room temperature)",
                          MaterialKind.CATALYST, source=protex)
     blunted = graph.product("blunted", "blunted native DNA break ends", MaterialKind.MOLECULAR,
-                            state=_state("blunted break", "genomic DNA", "blunt DSB end"))
+                            state=blunt_duplex_scene(
+                                Construct((Segment("genomic interval", "XXXXXX", placeholder=True),)),
+                                label="Representative blunted native DSB end"))
     graph.react("blunt", "Blunt the native break ends in situ", StepKind.END_REPAIR,
                 ((lysed, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (blunted,))
     adapter = graph.input("break_adapter", "published UMI/sample-barcode/RA5/T7 break adapter",
@@ -158,7 +161,7 @@ def _local_graph(d, final, primers):
                 ((blunted, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (tagged, free_adapter),
                 geometry=AdapterLigationGeometry.known(
-                    "blunt", bliss_adapter_a1(),
+                    "blunt", blunted.state, adapter.state,
                     statement=("Supplementary Fig. 1a marks ligation at the blunt, "
                                "5-prime-phosphorylated sample-barcode end; Supplementary "
                                "Data 1 prints both oligos.")))

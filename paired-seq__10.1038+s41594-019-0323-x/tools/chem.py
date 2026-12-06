@@ -460,8 +460,24 @@ def protocol_graph():
         barcode=g.input(f"barcode_{number}",f"source barcode/linker round{number}",MaterialKind.OLIGO,state=reagent)
         stop=g.input(f"blocker_{number}","source blocker/terminator added after30min;R04includesEDTA",MaterialKind.OLIGO,state=blocker)
         joined=g.product(f"round_{number}",f"independent RNA/DNA afterBC{number}",MaterialKind.MOLECULAR,state=mixed_state(f"BC{number}",rounds=number))
-        g.react(f"ligate_{number}",f"Ligate BC{number} then add blocker/terminator",StepKind.LIGATION,((current,InputRole.TEMPLATE),(barcode,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),(stop,InputRole.STRUCTURAL)),(joined,),geometry=geometry)
-        current=joined
+        source = "Published Paired-seq Methods, Tagging of individual nuclei by ligation-based combinatorial DNA barcoding"
+        retained_geometry = AdapterLigationGeometry.known(
+            geometry.kind, current.state, *geometry.scenes, statement=geometry.statement)
+        g.react(f"ligate_{number}", f"Ligate BC{number}", StepKind.LIGATION,
+                ((current,InputRole.TEMPLATE),(barcode,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+                (joined,),geometry=retained_geometry,source=source)
+        condition = g.input(
+            f"blocker_condition_{number}",
+            "EDTA termination solution" if number == 4 else "Blocking incubation in ligation buffer",
+            MaterialKind.CONDITION, source=source)
+        stopped = g.product(f"stopped_round_{number}", f"BC{number} products after the blocking addition",
+                            MaterialKind.MOLECULAR, state=joined.state)
+        g.react(f"stop_ligation_{number}", f"Add the post-ligation BC{number} blocker or terminator",
+                StepKind.QUENCHING if number == 4 else StepKind.HYBRIDIZATION,
+                ((joined,InputRole.TEMPLATE),(stop,InputRole.STRUCTURAL),(condition,InputRole.CONDITION)),
+                (stopped,),source=source)
+        g.declare_reviewed_scope((condition.id, f"stop_ligation_{number}"), source)
+        current=stopped
     rule=g.input("sublibrary_rule","count nuclei; source10k–100k nuclei/sublibrary, optimal~25k",MaterialKind.CONDITION)
     chosen=g.product("chosen_sublibrary","chosen mixed nuclei sublibrary",MaterialKind.MOLECULAR,state=current.state)
     rest=g.product("other_sublibraries","other nuclei sublibraries",MaterialKind.MOLECULAR,state=current.state)

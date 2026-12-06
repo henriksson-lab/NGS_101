@@ -94,9 +94,11 @@ def hic_ad2_scene():
  sc.strand("SeqShort_BC1_LO",[Segment("AD-2 LO joint overhang","CAAGTCA"),Segment("AD-2 LO duplex",DNA_AD2_LO[7:])],label="SeqShort_BC1_LO (Table 1h A1)")
  sc.anneal("SeqShort_BC1_HI",[Segment("AD-2 HI TruSeq arm",DNA_AD2_HI[:21],"r2"),Segment("AD-2 HI duplex",DNA_AD2_HI[21:])],to="SeqShort_BC1_LO",pair=("AD-2 HI duplex","AD-2 LO duplex"),label="SeqShort_BC1_HI (Table 1i A1)")
  return sc
-def barcode_geometry(number=None):
+def barcode_geometry(number=None, *, substrate=None, prepared=None):
  rounds={1:(rna_round_scene(1),hic_ad1_scene()),2:(rna_round_scene(2),hic_ad2_scene())}
- scenes=rounds[number] if number else (*rounds[1],*rounds[2])
+ scenes = prepared if prepared is not None else (rounds[number] if number else (*rounds[1], *rounds[2]))
+ if substrate is not None:
+  scenes = (substrate, *scenes)
  return AdapterLigationGeometry.known("splinted",*scenes,statement="Published Supplementary Tables 1c-1i print both strands of the A1 RNA splinted adapters and Hi-C AD-1 (5-prime TNA/TA cohesive end, Y-shaped) and AD-2 (CAAGTCA overhang matching the AD-1_R TGACTTG arm) duplexes; local source-owned declarations verify the RNA splint arms and the Scene verifies duplex pairing. The Round2 panel includes the N10 UMI between its TruSeq arm and BC2.")
 
 def p5_cap_parts(forward, tip):
@@ -237,7 +239,7 @@ def protocol_graph():
             lysed=g.product("well_lysed","lysed mixed DNA/cDNA populations",MaterialKind.MOLECULAR,state=current.state)
             g.react("well_lysis","Lyse cells in wells before second ligation",StepKind.THERMAL_TREATMENT,((current,InputRole.TEMPLATE),(lysis,InputRole.CONDITION)),(lysed,));current=lysed
         product=g.product(f"indexed_{number}",f"DNA/cDNA populations after round{number}",MaterialKind.MOLECULAR,state=mixed_scene("barcoded",number))
-        g.react(f"ligate_{number}",f"Ligate source barcode round{number}",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(product,),geometry=barcode_geometry(number));current=product
+        g.react(f"ligate_{number}",f"Ligate source barcode round{number}",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(product,),geometry=barcode_geometry(number, substrate=current.state, prepared=adapter.state));current=product
     pk=g.input("proteinase_k","proteinaseK reverse-crosslink60°C20h; pooled isopropanol precipitation",MaterialKind.CONDITION)
     released=g.product("released","deproteinized precipitated DNA/cDNA populations",MaterialKind.MOLECULAR,state=current.state)
     g.react("release","Reverse crosslinks and recover pooled nucleic acids",StepKind.DEPROTEINIZATION,((current,InputRole.TEMPLATE),(pk,InputRole.CONDITION)),(released,))
@@ -276,7 +278,8 @@ def protocol_graph():
                      MaterialKind.MOLECULAR, state=cap_products, inferred=True)
     g.react("p5_ligate","Ligate P5AD22°C≥20h after DNA precipitation",StepKind.LIGATION,
             ((dna,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
-            (capped,),geometry=cap_geometry)
+            (capped,),geometry=AdapterLigationGeometry.known(
+                cap_geometry.kind, dna.state, *cap_geometry.scenes, statement=cap_geometry.statement))
     capped=cleanup(g,"dna_ligation",capped,"80µlAMPure")
     g.annotate(DetailView(capped.id, "Local Nextera-P5 preamplification primer landing",
                          "INFERRED — the printed primer binds the installed cap after "

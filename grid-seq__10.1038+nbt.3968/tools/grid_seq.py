@@ -1,6 +1,7 @@
 """Li et al. GRID-seq bivalent-linker library."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
@@ -8,7 +9,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
-from chemdraw import Construct, MolecularState, Scene, Workflow, complement_segments, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, Terminal, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -157,8 +158,12 @@ def protocol_graph():
                 StepKind.DIGESTION, ((contact, InputRole.TEMPLATE),
                                      (alui, InputRole.CATALYST)), (cut_contact,))
     pnk = graph.input("t4_pnk", "T4 polynucleotide kinase with ATP", MaterialKind.CATALYST)
+    rna = Segment("chromatin-associated RNA", "R" * 28, placeholder=True)
+    rna_end = Scene()
+    rna_end.strand("chromatin RNA", [rna], mod3="OH",
+                   label="Local PNK-treated chromatin RNA end")
     pnk_contact = graph.product("pnk_contact", "end-treated RNA and DNA in nuclei",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=rna_end)
     graph.react("pnk_end_treatment", "Treat RNA and DNA ends with T4 PNK",
                 StepKind.PHOSPHORYLATION, ((cut_contact, InputRole.TEMPLATE),
                                            (pnk, InputRole.CATALYST)), (pnk_contact,),
@@ -168,13 +173,25 @@ def protocol_graph():
                          MaterialKind.ADAPTER, state=BRIDGE.scene())
     rna_ligase = graph.input("rna_ligase", "T4 RNA ligase 2 truncated KQ (ATP-free)",
                              MaterialKind.CATALYST)
-    rna_joined = graph.product("rna_joined", "RNA-ligated bivalent bridge",
-                               MaterialKind.MOLECULAR)
-    reagent = BRIDGE.unligated_contact_scene(rna_length=28, dna_length=34)
+    reagent = deepcopy(bridge.state)
+    reagent.strand("chromatin RNA", rna_end.strands["chromatin RNA"].segs,
+                   mod3="OH", label="Local PNK-treated chromatin RNA end")
     reagent.ligation_end("bridge hybrid", "RNA-arm fixed bases", kind="single-strand",
                          polarity="5-prime", owner="adapter", text="5′-App bridge end")
-    reagent.ligation_end("chromatin RNA", "chromatin-associated RNA", kind="single-strand",
+    reagent.ligation_end("chromatin RNA", rna.name, kind="single-strand",
                          polarity="3-prime", owner="substrate", text="RNA 3′-OH")
+    joined = Scene()
+    joined.strand("bridge DNA", bridge.state.strands["bridge DNA"].segs,
+                  label="5′-phosphorylated bridge DNA")
+    hybrid = bridge.state.strands["bridge hybrid"]
+    joined.anneal("bridge hybrid", [rna, *hybrid.segs], to="bridge DNA",
+                  pair=(BRIDGE.duplex_names[-1], "bridge DNA strand"),
+                  label="RNA ligated to the mixed RNA/DNA bridge strand",
+                  unpaired=(rna.name, *hybrid.unpaired))
+    joined.junction("bridge hybrid", rna.name, hybrid.segs[0].name, "RNA ligation")
+    joined.mark("bridge hybrid", "internal biotin-dT", "streptavidin capture")
+    rna_joined = graph.product("rna_joined", "RNA-ligated bivalent bridge",
+                               MaterialKind.MOLECULAR, state=joined)
     rna_geometry = AdapterLigationGeometry.known(
         "single-strand", reagent,
         statement="The printed bridge has a pre-adenylated RNA-facing 5′ end.")
@@ -205,14 +222,20 @@ def protocol_graph():
     chimera = graph.product("contact_chimera", "RNA–bridge–DNA contact chimera",
                             MaterialKind.MOLECULAR,
                             state=tuple(BRIDGE.contact_scene().rows()))
-    ready = BRIDGE.unligated_contact_scene(rna_length=28, dna_length=34)
+    ready = deepcopy(rna_joined.state)
+    ready.note("bridge DNA", "Local DNA-facing view. The extent of RT extension at the opposite end is unassigned.")
+    genomic_end = Segment("nearby genomic DNA", "D" * 34, placeholder=True)
+    ready.strand("genomic DNA", [genomic_end], label="Nearby blunt AluI-cut genomic DNA")
+    genomic_bottom = complement_segments([genomic_end])
+    ready.anneal("genomic complement", genomic_bottom, to="genomic DNA",
+                 pair=(genomic_bottom[0].name, genomic_end.name))
     ready.ligation_end("bridge DNA", "bridge DNA strand", kind="blunt",
                        owner="adapter", text="5′-phosphorylated blunt bridge end")
-    ready.ligation_end("genomic DNA", "nearby genomic DNA", kind="blunt",
+    ready.ligation_end("genomic DNA", genomic_end.name, kind="blunt",
                        owner="substrate", text="blunt AluI genomic end")
     dna_geometry = AdapterLigationGeometry.known(
         "blunt", ready,
-        statement="AluI leaves a blunt DNA end for ligation to the printed phosphorylated bridge strand.")
+        statement="The already RNA-linked bridge presents a blunt DNA end for ligation to the nearby AluI fragment.")
     graph.react("dna_ligation", "Join the RNA-ligated bridge to a nearby AluI-cut DNA end in situ",
                 StepKind.PROXIMITY_LIGATION,
                 ((washed, InputRole.TEMPLATE), (dna_ligase, InputRole.CATALYST)),

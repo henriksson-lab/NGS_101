@@ -192,6 +192,18 @@
         "Exact historical NEBNext SKU/revision and occupied adapter, PCR and read contacts. Retain the disabled gate."
       ],
       "verification": "Private suite, direct graph gates and source review validator; no renderer"
+    },
+    {
+      "round": "checkpoint-9200",
+      "reviewer": "checkpoint-9200-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Order and continuity of local ligation and primer contacts",
+      "locations": "Published PMC7969016 JATS Methods line 85 and Fig. 2; retained existing conditional E7300 v5.0 reference",
+      "findings": "Placed the conditional primer contact at the declared annealing step and retained it and the 3′ adapter bond through the 5′ ligation.",
+      "deferred": [
+        "Actual study kit SKU, stock revision and native PCR geometry remain unresolved."
+      ]
     }
   ],
   "linked_information": {

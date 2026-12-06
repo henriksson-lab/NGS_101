@@ -34,9 +34,10 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                   state=state, source=source, inferred=bool(source))
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, recovered_state=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified',
+                     K.MOLECULAR, state=recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -143,16 +144,23 @@ RT_PRIMER = Segment('SR RT primer', revcomp(ADAPTER_3.top), inferred=True)
 def kit_adapter_3_view():
     view = Scene()
     view.strand('adapter', [ADAPTER_3], mod5='rApp', mod3='NH2')
+    view.ligation_end('adapter', ADAPTER_3.name, kind='single-strand',
+                      polarity='5-prime', owner='adapter')
     return view
 
 
-def kit_3prime_geometry():
-    ends = kit_adapter_3_view()
-    ends.strand('RNA', [RNA], mod5='P', mod3='OH')
+def kit_acceptor():
+    ends = Scene()
+    ends.strand('RNA', [RNA], mod5='P', mod3='OH',
+                label='INFERRED — compatible decapped RNA class')
     ends.ligation_end('RNA', RNA.name, kind='single-strand', polarity='3-prime', owner='substrate')
-    ends.ligation_end('adapter', ADAPTER_3.name, kind='single-strand', polarity='5-prime', owner='adapter')
+    return ends
+
+
+def kit_3prime_geometry(adapter=None, acceptor=None):
     return AdapterLigationGeometry.known(
-        'single-strand', ends,
+        'single-strand', kit_adapter_3_view() if adapter is None else adapter,
+        kit_acceptor() if acceptor is None else acceptor,
         statement='Conditional kit-family reaction of a compatible RNA 3′ hydroxyl and the '
                   'preadenylated adapter 5′ end.')
 
@@ -236,13 +244,13 @@ def protocol_graph_for(enriched=True):
     else:
         x=op(g,'control_workup',x,'Independent control omits streptavidin capture; intermediate physical allocation/workup not reconstructed',reagent='Published control sameconditions except streptavidincapture omitted; no invented enriched-route aliquots',product='Unenriched physical control RNA for source downstream RppH; workup volumes unassembled')
     x=remove_cap(g,x)
-    x=clean(g,'rpph_clean',x,'AMPure recovery to20ul')
+    x=clean(g,'rpph_clean',x,'AMPure recovery to20ul',recovered_state=kit_acceptor())
     ra3 = g.input('kit_adapter_3', 'NEBNext 3′ SR adapter from the reference kit', K.ADAPTER,
                   state=kit_adapter_3_view(), inferred=True, source=KIT_REFERENCE)
     x = op(g, 'kit_ligate_3', x, 'INFERRED — attach the 3′ adapter', S.LIGATION,
            reagent='3′ adapter ligation mix in the historical kit reference',
            structural=(ra3,), source=KIT_REFERENCE, state=kit_rna_view(),
-           geometry=kit_3prime_geometry())
+           geometry=kit_3prime_geometry(ra3.state,x.state))
     primer_view = Scene()
     primer_view.strand('primer', [RT_PRIMER])
     rt_primer = g.input('kit_rt_primer', 'NEBNext SR RT primer from the reference kit', K.OLIGO,

@@ -164,7 +164,12 @@ def protocol_graph():
     ligase=g.input("ligase","T4DNA ligase",MaterialKind.CATALYST)
     r1=g.input("round1_barcodes","sourceRound1_001/scaffold duplex",MaterialKind.ADAPTER,state=source_barcode_duplex(1))
     round1=g.product("round1","independent cDNA/ATAC populations afterround1",MaterialKind.MOLECULAR,state=carrier("round1",1,True))
-    g.react("ligate_round1","Round1 splitligation25°C30min",StepKind.LIGATION,((copied,InputRole.TEMPLATE),(r1,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(round1,),geometry=round1_geometry())
+    r1_geometry = round1_geometry()
+    retained_arm = copied.state.strands["population2"].segs[0]
+    scaffold_arm = r1.state.strands["scaffold"].segs[0]
+    if retained_arm.top[:len(scaffold_arm.top)] != revcomp(scaffold_arm.top):
+        raise ValueError("The retained cDNA arm and round-1 scaffold do not pair")
+    g.react("ligate_round1","Round1 splitligation25°C30min",StepKind.LIGATION,((copied,InputRole.TEMPLATE),(r1,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(round1,),geometry=r1_geometry)
     pooling=g.input("pool_condition","poolnuclei,pellet500g3min,newligationmix,redistribute",MaterialKind.CONDITION)
     pooled=g.product("pooled","redistributed carrierpopulations",MaterialKind.MOLECULAR,state=round1.state)
     wash=g.product("redistribution_wash","physically aspirated wash/pooling supernatants",MaterialKind.WASTE)
@@ -172,6 +177,10 @@ def protocol_graph():
     g.discard(wash,"Publishedaspiration step; nuclearcarryover unquantified and unrelated to computational cell-QC exclusion")
     r2=g.input("round2_barcodes","sourceRound2_001/scaffold duplex",MaterialKind.ADAPTER,state=source_barcode_duplex(2))
     indexed=g.product("indexed","round2 barcoded cDNA/ATAC populations",MaterialKind.MOLECULAR,state=carrier("round2",2,True))
+    round1_tip = r1.state.strands["scaffold"].segs[-1]
+    round2_tip = r2.state.strands["barcode"].segs[-1]
+    if round1_tip.top != revcomp(round2_tip.top):
+        raise ValueError("The two selected round-specific barcode tips do not pair")
     g.react("ligate_round2","Round2 splitligation25°C45min",StepKind.LIGATION,((pooled,InputRole.TEMPLATE),(r2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(indexed,),geometry=round2_geometry())
     reversal=g.input("reversal_condition","3500cell sublibraries;SDS/NaCl/PK62°C2h,80°C10min,Tweenquench",MaterialKind.CONDITION)
     released=g.product("released","released independent barcodedpopulations",MaterialKind.MOLECULAR,state=indexed.state)

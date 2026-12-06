@@ -1,4 +1,5 @@
 """Slide-tags molecular model."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -177,7 +178,7 @@ def mixed(design,stage):
 
 def _clean(g,key,template,label):
  reagent=g.input(key+"_reagent",label,MaterialKind.SELECTION)
- keep=g.product(key+"_retained","source-recovered "+template.label,MaterialKind.MOLECULAR,state=template.state)
+ keep=g.product(key+"_retained","source-recovered "+template.label,MaterialKind.MOLECULAR,state=template.state, chemical_state=template.chemical_state)
  waste=g.product(key+"_waste","physical non-retained fraction; composition unassigned",MaterialKind.WASTE)
  g.react(key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(keep,waste),changes_molecule=False)
  g.discard(waste,"Physical supernatant/washes or removedfraction; no species-specific complete depletion claimed.")
@@ -204,21 +205,23 @@ def _library(g,key,template,endpoint,primers=()):
  return lib
 
 
-def _gex_ligate(g, prefix, selected, prepared, adapter_source):
+def _gex_ligate(g, prefix, selected, adapter_source):
+ prepared = selected.chemical_state
  long_arm = Segment("PN-2000094 long Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True)
  stem = Segment("PN-2000094 short stem", il.STEM_COMPLEMENT, "r2", inferred=True)
  dt = Segment("adapter dT", "T", inferred=True)
  da = Segment("recipient dA", prepared.three_prime_overhang)
- ready = Scene()
- ready.strand("long", [long_arm], label="INFERRED PN-2000094 long strand")
- ready.anneal("short", [stem, dt], to="long", pair=(stem.name, long_arm.name),
+ donor = Scene()
+ donor.strand("long", [long_arm], label="INFERRED PN-2000094 long strand")
+ donor.anneal("short", [stem, dt], to="long", pair=(stem.name, long_arm.name),
               label="INFERRED PN-2000094 short strand")
+ donor.ligation_end("short", dt.name, kind="cohesive", polarity="3-prime")
+ adapter = g.input(prefix+"_adapter", "PN-2000094 GEX adapter", MaterialKind.ADAPTER,
+                   state=donor, inferred=True, source=adapter_source)
+ ready = deepcopy(adapter.state)
  ready.anneal("recipient", [da], to="short", pair=(da.name, dt.name), above=True,
               label="prepared GEX terminus")
- ready.ligation_end("short", dt.name, kind="cohesive", polarity="3-prime")
  ready.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime", owner="substrate")
- adapter = g.input(prefix+"_adapter", "PN-2000094 GEX adapter", MaterialKind.ADAPTER,
-                   inferred=True, source=adapter_source)
  ligase=g.input(prefix+"_ligase","native GEX ligation mix",MaterialKind.CATALYST)
  adapted_state = Scene()
  adapted_state.strand("adapted_fragment", [*prepared.insert.segments, da, long_arm],
@@ -310,11 +313,11 @@ def protocol_graph():
   prep = EndPreparedDuplex(insert, five_prime_phosphate=False, three_prime_overhang="A",
                            overhang_inferred=False)
   tailed = g.product(prefix+"_end_prepared", "selected GEX fragment class after end prep",
-                     MaterialKind.MOLECULAR, state=dA_tailed_scene(prep, label="prepared GEX fragment"))
+                     MaterialKind.MOLECULAR, state=dA_tailed_scene(prep, label="prepared GEX fragment"), chemical_state=prep)
   g.react(prefix+"_end_prep", "CG000317 Rev C §3.1: fragment cDNA, repair ends and add dA",
           StepKind.END_REPAIR, ((cdna, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)), (tailed,))
   selected = _clean(g, prefix+"_fragment_spri", tailed, "CG000317 Rev C §3.2: double-sided SPRIselect")
-  adapted = _gex_ligate(g, prefix, selected, prep, "CG000317 Rev C §3.3 and Appendix p. 72")
+  adapted = _gex_ligate(g, prefix, selected, "CG000317 Rev C §3.3 and Appendix p. 72")
   washed = _clean(g, prefix+"_post_ligation", adapted, "CG000317 Rev C §3.4: SPRIselect after ligation")
   rna_endpoint = RNA if design == "tags" else SLAC_RNA
   rna = _pcr(g, prefix+"_index_pcr", washed, rna_endpoint, "CG000317 Rev C §3.5: sample indexing PCR")
@@ -402,10 +405,10 @@ def protocol_graph():
  g.react("multi_endrepair","CG338§7.1 endrepair",StepKind.END_REPAIR,((fragments,InputRole.TEMPLATE),(er,InputRole.CATALYST)),(repaired,))
  at=g.input("multi_at_reagent","CG338§7.1 Ataillingreagents; identitiesunassigned",MaterialKind.CATALYST)
  prepared=EndPreparedDuplex(Construct(fragment_state.strands["target"].segs,name="nativeGEX fragmentreference"),five_prime_phosphate=False,three_prime_overhang="A",overhang_inferred=False)
- tailed=g.product("multi_gex_tailed","3′A-tailedGEX fragments;5′chemistryunassigned",MaterialKind.MOLECULAR,state=dA_tailed_scene(prepared,label="source3′A;5′statusunassigned"))
+ tailed=g.product("multi_gex_tailed","3′A-tailedGEX fragments;5′chemistryunassigned",MaterialKind.MOLECULAR,state=dA_tailed_scene(prepared,label="source3′A;5′statusunassigned"), chemical_state=prepared)
  g.react("multi_atail","CG338§7.1 Atailling",StepKind.TAILING,((repaired,InputRole.TEMPLATE),(at,InputRole.CATALYST)),(tailed,))
  selected=_clean(g,"multi_gex_double_spri",tailed,"CG338§7.2 doublesidedSPRI; nativecutoffsunassigned")
- adapted = _gex_ligate(g, "multi_gex", selected, prepared,
+ adapted = _gex_ligate(g, "multi_gex", selected,
                         "CG000338 Rev F §7.3 names PN-2000094. CG000317 Rev C Appendix p. 72 prints both strands of that part.")
  adapted=_clean(g,"multi_gex_ligation_spri",adapted,"CG338§7.4 SPRIafterligation")
  indexed=_pcr(g,"multi_gex_index_pcr",adapted,MULTI_RNA,"CG338§7.5 nativeGEXindexPCR")

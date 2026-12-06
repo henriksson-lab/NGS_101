@@ -1,4 +1,5 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -111,13 +112,21 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  ready.strand('adapter',[adapter],mod5='' if add_five_prime else 'rApp',
               mod3='' if add_five_prime else 'NH₂',
               label='INFERRED — historical kit reference')
- ready.strand('acceptor',list(parts),label='Representative compatible RNA',
-              mod5='phosphate',mod3='NH₂' if add_five_prime else 'OH')
+ if add_five_prime:
+  parts=tuple(x.state.strands['candidate'].segs)
+  primer=x.state.strands['retained primer'].segs[0]
+  ready=deepcopy(x.state)
+  ready.strand('adapter',[adapter],label='INFERRED — historical kit reference')
+  acceptor='candidate'
+ else:
+  ready.strand('acceptor',list(parts),label='Representative compatible RNA',
+               mod5='phosphate',mod3='OH')
+  acceptor='acceptor'
  adapter_end='3-prime' if add_five_prime else '5-prime'
  rna_end='5-prime' if add_five_prime else '3-prime'
  target=parts[0] if add_five_prime else parts[-1]
  ready.ligation_end('adapter',adapter.name,kind='single-strand',polarity=adapter_end)
- ready.ligation_end('acceptor',target.name,kind='single-strand',polarity=rna_end,
+ ready.ligation_end(acceptor,target.name,kind='single-strand',polarity=rna_end,
                     owner='substrate')
  left,right=(adapter,target) if add_five_prime else (target,adapter)
  joined_parts=(adapter,*parts) if add_five_prime else (*parts,adapter)
@@ -126,6 +135,8 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  if add_five_prime:
   linked_adapter = parts[-1]
   joined.junction('candidate', parts[-2].name, linked_adapter.name, 'Retained 3′ RNA–adapter bond')
+  joined.anneal('retained primer',[primer],to='candidate',pair=(primer.name,linked_adapter.name),
+                label='INFERRED — retained E7300 reference RT contact')
  output=g.product('kit_'+side+'_ligated','Preparation after '+side+'′ adapter ligation',
                   K.MOLECULAR,state=joined,inferred=True)
  geometry=AdapterLigationGeometry.known(
@@ -286,8 +297,13 @@ def graph_for_group(group):
  template_region=Segment('RNA insert','[RNA insert]',placeholder=True)
  ligated3,parts=ligate_library_adapter(g,used,group,(template_region,),add_five_prime=False)
  rt=g.input('kit_rt_primer','Source kit RT primer; sequence and landing unassigned',K.OLIGO)
+ primed_state=deepcopy(ligated3.state)
+ adapter=primed_state.strands['candidate'].segs[-1]
+ primer=Segment('SR RT primer',VENDOR_RT_PRIMER,inferred=True)
+ primed_state.anneal('retained primer',[primer],to='candidate',pair=(primer.name,adapter.name),
+                     label='INFERRED — E7300 reference RT contact')
  primed=g.product('kit_primed','Preparation with bound RT primer on the 3′ adapter',
-                  K.MOLECULAR,state=ligated3.state,inferred=True)
+                  K.MOLECULAR,state=primed_state,inferred=True)
  carried_rt=g.product('kit_carried_rt_primer','RT primer retained from the annealing addition',
                       K.OLIGO,inferred=True)
  g.react('kit_anneal','Hybridize the RT primer to the 3′ adapter',S.HYBRIDIZATION,
@@ -299,11 +315,6 @@ def graph_for_group(group):
      'The historical vendor reaction also pairs excess free adapter, forming a duplex that is outside the intended subsequent 5′ RNA ligation.',
      state=vendor_rt_contact(linked=False)))
  ligated5,_=ligate_library_adapter(g,primed,group,parts,add_five_prime=True)
- reference = ligated5.state
- adapter = reference.strands['candidate'].segs[-1]
- primer = Segment('SR RT primer', VENDOR_RT_PRIMER, inferred=True)
- reference.anneal('retained primer', [primer], to='candidate', pair=(primer.name, adapter.name),
-                  label='INFERRED — E7300 reference RT contact after both ligations')
  reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
  cdna = Scene()
  cdna.strand('First-strand cDNA', [

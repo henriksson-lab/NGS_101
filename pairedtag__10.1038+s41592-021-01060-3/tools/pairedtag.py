@@ -235,15 +235,18 @@ def _round2_geometry() -> AdapterLigationGeometry:
         statement="Linker-R02 pairs the BC1 common arm with the complete BC2 oligo; Blocker-R02 is its exact reverse complement.")
 
 
-def _round3_geometry() -> AdapterLigationGeometry:
+def _round3_geometry(retained) -> AdapterLigationGeometry:
     linker = [
         seg("round-2-arm splint", revcomp(ROUND2.barcode_5_arm)),
         seg("round-3-arm splint", revcomp(R3_LIGATING_ARM)),
     ]
     sc = Scene()
     sc.strand("Linker-R03", linker, label="Linker-R03")
+    first = retained.strands["DNA"].segs[0]
+    if not first.top.startswith(ROUND2.barcode_5_arm):
+        raise ValueError("The recovered round-2 class must retain the R03 splint contact")
     sc.anneal("BC2-tagged molecule",
-              [seg("round-2 terminal 5′ arm", ROUND2.barcode_5_arm)],
+              [seg("round-2 terminal 5′ arm", first.top[:len(ROUND2.barcode_5_arm)])],
               to="Linker-R03",
               pair=("round-2 terminal 5′ arm", "round-2-arm splint"),
               label="BC2-tagged molecule", mod5="/5Phos/")
@@ -497,7 +500,7 @@ def protocol_graph():
         reagent.strand("splint",[Segment("linker",LINKER_R02 if number==2 else LINKER_R03)],label="independent linker")
         bc=g.input("bc"+str(number),"published barcode andlinker reagents",MaterialKind.OLIGO,state=reagent)
         joined=g.product("round"+str(number),"mixedDNA/cDNA afterBC"+str(number),MaterialKind.MOLECULAR,state=population(number))
-        g.react("ligate_bc"+str(number),"Ligate sourceBC"+str(number),StepKind.LIGATION,((current,InputRole.TEMPLATE),(bc,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),geometry=_round2_geometry() if number==2 else _round3_geometry())
+        g.react("ligate_bc"+str(number),"Ligate sourceBC"+str(number),StepKind.LIGATION,((current,InputRole.TEMPLATE),(bc,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),geometry=_round2_geometry() if number==2 else _round3_geometry(current.state))
         stop=g.input("stop"+str(number),"sourceBlockerR02" if number==2 else "sourceQuencherR03/R04terminator name withEDTA",MaterialKind.OLIGO,state=BLOCKER_R02 if number==2 else QUENCHER_R03)
         stopped=g.product("stopped"+str(number),"indexed mixture after sourceblocker/quencher",MaterialKind.MOLECULAR,state=joined.state)
         g.react("stop_bc"+str(number),"Add sourceblocker/quencher after30min",StepKind.HYBRIDIZATION,((joined,InputRole.TEMPLATE),(stop,InputRole.STRUCTURAL)),(stopped,));current=stopped

@@ -243,7 +243,7 @@ def protocol_graph():
  b.op('post_tag_resuspend','Resuspend the recovered nuclei in 1 mL of 1× NEBuffer 3.1',
       S.GENERIC,(b.cond('post_tag_buffer','Published post-tagmentation NEBuffer 3.1 resuspension'),),
       product='Resuspended nuclei for the first ligation array',state=tagged)
- geometry1, round1 = barcode_ligation(True, tagged)
+ geometry1, round1 = barcode_ligation(True, b.x.state)
  b.op('barcode1','INFERRED — ligate selected R01 to the transferred DNA01 strand',S.LIGATION,
       ins=barcode_supplies(g,'ligation1','Source BC Plate 01 barcodes, Linker-R01 and ligation mix')
       +(b.cond('ligation1_conditions','Published well allocation and 37 °C incubation'),),
@@ -254,7 +254,7 @@ def protocol_graph():
  g.react('block1_components','ActualR01blocking-stock components, notfreshindependent additions',S.GENERIC,((block_stock,R.TEMPLATE),),(blocker,buffer),changes_molecule=False)
  b.op('block_round1','Source10ulR01blocking solution30min',S.HYBRIDIZATION,((blocker,R.STRUCTURAL),(buffer,R.CONDITION),b.cond('block1_conditions','Source30min')),state=round1)
  b.clean('pool1','Actual completedBCPlate01reaction array→physical nuclei pool and1000g10min4C recovery before BCPlate02')
- geometry2, round2 = barcode_ligation(False, round1)
+ geometry2, round2 = barcode_ligation(False, b.x.state)
  b.op('barcode2','INFERRED — ligate selected R02 to the R01-bearing strand',S.LIGATION,
       ins=barcode_supplies(g,'ligation2','Source BC Plate 02 barcodes, Linker-R02 and ligation mix')
       +(b.cond('ligation2_conditions','Published second plate allocation and incubation'),),

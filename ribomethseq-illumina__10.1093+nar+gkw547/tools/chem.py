@@ -191,7 +191,7 @@ def protocol_graph() -> ProtocolGraph:
                          state=sr_ligation_scene(ligated=True))
     graph.react("ligate_3", "INFERRED — E7330S 3′ adapter sequence in direct RNA-end ligation", StepKind.LIGATION,
                 ((purified, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)), (rna3,),
-                geometry=AdapterLigationGeometry.known("single-strand", sr_ligation_scene(),
+                geometry=AdapterLigationGeometry.known("single-strand", purified.state, adapter3.state,
                     statement="RNA 3′-OH and 5′-preadenylated donor. Donor sequence and 3′ block inferred for the historical kit."))
     rt_primer = graph.input(
         "rt_primer", "E7330S RT primer, inferred from the current vendor revision",

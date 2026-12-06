@@ -350,6 +350,18 @@
         "Exact index acquisition and instrument cycle counts for index reads remain open."
       ],
       "verification": "Cached and empty-source self-tests, production preview, readout assertions, pairing lint and chemistry passed."
+    },
+    {
+      "round": "checkpoint-9200",
+      "reviewer": "checkpoint-9200-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Order and continuity of local ligation and primer contacts",
+      "locations": "Published PMC5953555 JATS Methods lines 128–134; same-group PMC7721247 JATS lines 106–114, bridge structure and in situ ligation",
+      "findings": "Drew the local PNK-treated RNA end and actual preannealed stock as separate inputs. Computed the first RNA–bridge seal from those ingredients and preserved it in the later blunt DNA contact view.",
+      "deferred": [
+        "Exact native insert geometry and extent of bridge-primed RT remain open."
+      ]
     }
   ]
 }

@@ -89,7 +89,7 @@ def oligos():
             oligo('A1 top',[Segment('A1 top',A1_TOP)],five='5′-phosphate-',three='-dideoxy-3′'),
             oligo('A1 bottom',[Segment('A1 bottom',A1_BOTTOM)],five='5′-biotin-',three='-C3 phosphoramidite-3′'),
             oligo('Primer A',[Segment('Primer A',PRIMER_A)]),oligo('Primer trP1',[Segment('Primer trP1',PRIMER_TRP1)])]
-def a1_ligation_geometry():
+def a1_ligation_geometry(substrate=None):
     scene = Scene()
     core = Segment('A1 pairing core', A1_TOP[:A1_COPY_END])
     terminal = RELEASED_TEMPLATE[-1]
@@ -102,7 +102,7 @@ def a1_ligation_geometry():
     scene.ligation_end('bottom', splint.name, kind='splinted', polarity='3-prime',
                        text='N6 splint for a genomic 3′ end')
     return AdapterLigationGeometry.known(
-        'splinted', scene,
+        'splinted', *((scene, substrate) if substrate is not None else (scene,)),
         statement='A1-bottom supplies the 3′ N6 splint. A1-top supplies the 5′ '
                   'phosphate ligated to the lesion-derived genomic 3′ hydroxyl.')
 
@@ -214,13 +214,20 @@ def protocol_graph():
     g.react('stop_sap','Heat-inactivate SAP',S.THERMAL_TREATMENT,((dephos,R.TEMPLATE),(stop,R.CONDITION)),(stopped,))
     clean=cleanup(g,'sap_clean','Source purification after SAP heat treatment',stopped,stopped.state)
     heat=g.input('denaturation','95C5min; immediately ice',K.CONDITION)
-    separated=g.product('separated','denatured DNA strands retained',K.MOLECULAR,state=LesionState('denatured'))
+    exposed = Scene()
+    exposed.strand('upstream DNA', [role('lesion-derived DNA upstream of incision')],
+                   mod3='OH', label='Representative retained strand with a new 3′ hydroxyl')
+    exposed.ligation_end('upstream DNA', 'lesion-derived DNA upstream of incision',
+                         kind='splinted', polarity='3-prime', owner='substrate')
+    exposed.strand('other DNA', [role('Other separated genomic DNA')],
+                   label='Remaining strand classes in the same preparation')
+    separated=g.product('separated','denatured DNA strands retained',K.MOLECULAR,state=exposed)
     g.react('denature','Denature before source A-adapter ligation',S.THERMAL_TREATMENT,((clean,R.TEMPLATE),(heat,R.CONDITION)),(separated,))
     atop=g.input('a1_top','source A1-top5-phosphate/3-dideoxy',K.OLIGO,state=reagent('A1 top',A1_TOP,mod5='phosphate',mod3='dideoxy'))
     abottom=g.input('a1_bottom','source A1-bottom5-biotin/3-C3; N6 is not an asserted UMI',K.OLIGO,state=reagent('A1 bottom',A1_BOTTOM,mod5='biotin',mod3='C3 spacer'))
     lig2=g.input('lig2','240pmol source A duplex; NEBNext Quick Ligation,16C16h',K.CATALYST)
     aligated=g.product('a_ligated','nonbiotin covalent genomic/A1-top plus independent biotin strand',K.MOLECULAR,state=LesionState('ligated'))
-    g.react('ligate_a1','Ligate source A1 adapter at new genomic3-prime-OH',S.LIGATION,((separated,R.TEMPLATE),(atop,R.STRUCTURAL),(abottom,R.STRUCTURAL),(lig2,R.CATALYST)),(aligated,),geometry=a1_ligation_geometry())
+    g.react('ligate_a1','Ligate source A1 adapter at new genomic3-prime-OH',S.LIGATION,((separated,R.TEMPLATE),(atop,R.STRUCTURAL),(abottom,R.STRUCTURAL),(lig2,R.CATALYST)),(aligated,),geometry=a1_ligation_geometry(separated.state))
     beads=g.input('beads','source streptavidin beads; detailed workup not assigned',K.SELECTION)
     retained=g.product('retained','biotin-associated DNA population on beads',K.MOLECULAR,state=LesionState('captured'))
     flow=g.product('capture_other','nonretained capture material; exact physical fate unassembled',K.MOLECULAR,state=molecule('other capture fraction',(role('other DNA/adapters and reaction products; partition unquantified'),)))

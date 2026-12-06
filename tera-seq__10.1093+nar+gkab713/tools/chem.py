@@ -196,8 +196,8 @@ def tagged_three_scene(*, both=False):
     return sc
 
 
-def three_ligation_geometry():
-    sc=MixedAdapter().scene()
+def three_ligation_geometry(stock):
+    sc = deepcopy(stock)
     sc.strand('RNA',[role('eligible native RNA with 3′-OH')],mod3='OH')
     sc.ligation_end('adapter3','Source RNA block',kind='single-strand',polarity='5-prime',owner='adapter',
                     text='RNA adapter 5′ phosphate')
@@ -370,7 +370,7 @@ def protocol_graph_for(mode='both'):
     if mode in {'tera3','both'}:
         a=g.input('three_adapter','Published5primephosphate18RNA+2DNAadapter',K.ADAPTER,state=MixedAdapter().scene(),chemical_state=MixedAdapter())
         x=op(g,'three_ligation',x,'T4RNL1 37C3h'+('12.5percentPEGonbeads' if mode=='both' else '7.5percentPEGsolution'),S.LIGATION,reagent='T4RNAligase1/sourcePEGbuffer',structural=(a,),product='3′-adapted RNA classes plus unligated RNA, adapter and reagents',
-             geometry=three_ligation_geometry(),state=tagged_three_scene(both=mode=='both'))
+             geometry=three_ligation_geometry(a.state),state=tagged_three_scene(both=mode=='both'))
         if mode=='both':
             x=clean(g,'three_wash',x,'ThreeBWwashes')
             x = clean(g, 'release', x, 'Elute RNA from streptavidin beads in 50 µL formamide/EDTA')
