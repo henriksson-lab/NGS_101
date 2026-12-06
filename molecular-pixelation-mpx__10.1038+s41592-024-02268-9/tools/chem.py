@@ -149,8 +149,12 @@ def protocol_graph():
             wash('user_wash','Mainonewash afterUSER; actualphysicalremoval followscleavage')
     qc('cell_count','Sourcehemocytometer analytical cell allocation')
     aliquot('ex_input','Mainfewerthan1000cells into15ulexonucleasereaction','Remaining pixelated cells outside selected PCR; not counted as sequenced')
+    retained_reporters = reporter_scene('ab')
+    retained_reporters.strand('digestion companions',
+                              [role('Possible reporter cleavage products and residual DNA')],
+                              label='Cleavage products and other possible DNA remain in the transferred reaction')
     op('lambda','MainlambdaExo10U/100uMdNTP/1mMNAD+/1xrCutSmart37C30min→75C10min',S.DIGESTION,'Sourcelambdaexonuclease','Source exonuclease-treated reporter mixture including cleavage products; selection not perfectphysicalpurification',
-       state=reporter_scene('ab'))
+       state=retained_reporters)
     op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR','ILM_p7_PCR'))
     aliquot('cleanup_input','SI1Step4 uses30ul of40ulPCR;source-qualified cleanupallocation','SI1remaining10ulPCR may be stored−20C; stocknotimplicitlydiscarded')
     for key, volume in (('ampure1', 30), ('ampure2', 20)):
@@ -334,7 +338,7 @@ def reporter_scene(stage):
 def reporter_rows(stage):
  return reporter_scene(stage).rows()
 
-def molecular_walkthroughs():
+def molecular_walkthroughs(graph):
  factories=[]
  for letter in ('A','B'):
   w=Workflow(MolecularState('Separate '+letter+' pixel reagents',tuple(pixel_rows(letter,'linear'))),track_graph=False)
@@ -354,7 +358,7 @@ def molecular_walkthroughs():
       note='Main route: USER 1 U in 50 µl, 37°C 30 min, then wash. The copied A-neighborhood identifier remains on reporters; the large A-pixel scaffold is degraded. Cleavage and physical washing are distinct operations. The source nucleotide alternatives and exact uracil positions remain unassembled.')
  assay.react('7 · B-pixel hybridization and second gap-fill ligation',reporter_rows('ab'),
       note='Use the corresponding B-pixel/B-GFP reaction, with the same reported hybridization and gap-fill conditions. Each intended reporter now records an A neighborhood and a B neighborhood, in addition to its antibody identity and molecular UMI. B-UPI is not a second sample index or predetermined cell label.')
- assay.react('8 · Allocate fewer than 1,000 cells; lambda exonuclease',reporter_rows('ab'),
+ assay.react('8 · Allocate fewer than 1,000 cells; lambda exonuclease',graph.materials['lambda_product'].state.rows(),
       note='15 µl reaction: lambda exonuclease 10 U, 100 µM dNTPs, 1 mM NAD+ in rCutSmart; 37°C 30 min then 75°C 10 min. This targets incomplete products with unprotected 5′ ends; it does not establish perfect removal or a pure intact reporter population.')
  assay.react('9 · Indexed Q5 PCR, two SPRI cleanups and sequencing',reporter_rows('library'),
       note='40 µl PCR with the source ILM_p5_PCR / ILM_p7_PCR orders, each 0.4 µM, containing separate 8-nt sample indexes. SI supplies the 30-of-40-µl cleanup allocation. Quantify and load 0.65 nM with 15% PhiX on NextSeq2000: Read1 44 cycles, Read2 78. Exact amplicon junctions, read landing and index masks remain unassembled. Pixelator reconstructs neighborhood graphs computationally.')
@@ -372,7 +376,7 @@ def render_page():
       '<h2>Molecular components</h2><p>The antibody cocktail contains 80 conjugates. Each independent A/B pixel factory circularizes source template/padlock oligos, treats linear substrates with exonucleases, allocates circle preparation to phi29 RCA and treats remaining free nucleotides with rSAP. The assay then uses selected portions of these pixel stocks; it does not circularize the cells or consume every prepared stock in full.</p>',
       '<p>Protein identifiers, antibody-oligo UMIs, pixel UPIs and eight-base sample indexes have distinct meanings. UPIs describe molecular neighborhoods, not predetermined cell barcodes. Selected literal pixel, gap-fill, PCR and BC1 orders from published Table S5 are shown below. The pixel-template ends are checked on their printed splints. Reporter complexes, reporter junctions and final PCR geometry remain unassembled.</p>',
       '<h2>Step by step</h2><p>INFERRED — the two pixel-factory diagrams show literal source oligos and a computed repeat excerpt. Reporter diagrams separate retained and newly acquired components; they do not claim assembled occupied complexes, exact gap-fill junctions or a complete final amplicon.</p>',
-      *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Independent A-pixel reagent factory','Independent B-pixel reagent factory','Cell-bound reporter: two successive neighborhood-labeling reactions'))),
+      *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(g),('Independent A-pixel reagent factory','Independent B-pixel reagent factory','Cell-bound reporter: two successive neighborhood-labeling reactions'))),
       '<h2>Published gap-fill and indexing oligos</h2>',table(('Oligo','Source order, 5′ to 3′'),tuple(GFP_ORDERS.items())+tuple(PCR_ORDERS.items())),
       '<p>Table S5 also gives the pixel orders above and the BC1 example. /5Phos/ denotes the separate 5′ phosphate column; BC1 carries 3′ Azido-PEG4. mU denotes the source 2′-O-methyl uridines, and * marks source phosphorothioate linkages. Index values remain study-specific.</p>',
       '<h2>Preparation and reads</h2><p>Fix, block and stain cells, then stabilize bound conjugates with secondary antibody. Hybridize A pixels, perform gap filling and ligation, cleave A pixels with USER and wash. Repeat hybridization and gap filling with B pixels. Count cells and allocate fewer than 1,000 to the lambda-exonuclease/PCR branch. Purify the selected PCR portion twice and quantify before physical PhiX addition.</p>',

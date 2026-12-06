@@ -4253,3 +4253,11 @@ Trace the selected molecule through joining, cleanup and first copying.
 Check whether the source establishes strand topology, junction
 occupancy and the copied interval. Keep linear carryover and other
 possible molecules distinct through the actual physical workup.
+
+### Checkpoint 7260 source priorities
+
+Follow native tagmentation products from the transferred adapters
+through enzyme release, gap filling and the first primer extension.
+Verify which stock supplies each reaction and when the source
+establishes a filled duplex. Keep the transferred and copied strands
+distinct and leave unknown adapter-arm sequence or occupancy open.

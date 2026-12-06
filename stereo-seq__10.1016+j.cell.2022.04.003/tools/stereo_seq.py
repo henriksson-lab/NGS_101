@@ -398,15 +398,16 @@ def protocol_graph():
                       state=Construct([Segment("library F", LIBRARY_F)]))
     reverse = g.input("library_r", "Library R", MaterialKind.OLIGO,
                       state=Construct([Segment("library R", LIBRARY_R)]))
-    linear = g.product("linear", "Amplified platform-library product", MaterialKind.MOLECULAR,
-                       state=roles("amplified platform-library product"))
+    linear = g.product("linear", "Amplified linear platform-library product", MaterialKind.MOLECULAR,
+                       state=roles("PCR-amplified DNA; selected native strand ends open"))
     g.react("library_pcr", "Amplify with the published library primers", StepKind.PCR,
             ((stopped, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (linear,),
             geometry=PCRGeometry.unavailable(stopped.state,
                 reason="Loaded-adapter identity and complete primer-binding geometry are unassigned in this model; this is not a confirmed publication absence."))
     beads = g.input("cleanup_beads", "AMPure XP beads (0.6× and 0.15×)", MaterialKind.SELECTION)
-    purified = g.product("purified", "Purified amplified library", MaterialKind.MOLECULAR)
+    purified = g.product("purified", "Recovered amplified linear library for DNB preparation",
+                         MaterialKind.MOLECULAR, state=linear.state)
     cleanup_waste = g.product("cleanup_waste", "Material excluded by bead cleanup", MaterialKind.WASTE)
     g.react("cleanup_library", "Purify the amplified library with beads", StepKind.CLEANUP,
             ((linear, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (purified, cleanup_waste))

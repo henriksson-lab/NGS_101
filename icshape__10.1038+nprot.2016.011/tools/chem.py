@@ -136,7 +136,7 @@ def protocol_graph():
  x=clean('circle_cleanup','ZymoDNA C&C5 sourceSSconditions',circle)
  p5=inp('p5_primer','sourceP5-Solexa',M.OLIGO,Construct([Segment('P5',P5)]));pol=inp('phusion','PhusionHF+SYBR;realtimeqPCR untilsignal8000–10000;NAI-N3expected8–11cycles',M.CATALYST)
  lib=prod('pcr_library','PCRdaughters plusnativecircle/linear/offtargetclasses','library',M.LIBRARY)
- g.react('library_pcr','Amplify actualnativecircularcDNA withsourceP5/P3',K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(p5_circle_footprint(),reason='The 19-base P5 site is shown on a local circle arc. First-cycle order, P3 placement and complete amplification remain unresolved.'))
+ g.react('library_pcr','Amplify actualnativecircularcDNA withsourceP5/P3',K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),source="Flynn et al. published protocol, Steps 58–61",geometry=PCRGeometry.unavailable(x.state,reason='The 19-base P5 site is shown on a local circle arc. First-cycle order, P3 placement and complete amplification remain unresolved.'))
  x=clean('pcr_column','ZymoDNA C&C5 sourcePCRconditions5×buffer;freeze-dry',lib);x=clean('library_page','6%nativePAGE cutabove~150bp;exclude120–130bpdimers;SpinX/Amicon',x);x=clean('final_column','ZymoDNA C&C5;~24µlfinal',x)
  sample=g.product('final_qc_sample','1 µL of the cleaned library',M.QC,state=x.state)
  stock=g.product('retained_library_stock','Cleaned library retained for sequencing',M.LIBRARY,state=x.state)

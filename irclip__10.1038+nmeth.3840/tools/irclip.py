@@ -9,6 +9,7 @@ from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Ter
 from illumina import PE_PCR_PRIMER_2
 from circular import CircularizationGeometry
 from pcr import PCRGeometry, PrimerExtension
+from protocol_model import Drawing
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 from protocol_graph import SequencingPlan,AnnotationSlot
@@ -277,7 +278,7 @@ def protocol_graph():
     circligase=g.input('circligase','CircLigase II',MaterialKind.CATALYST)
     circle=linear.close()
     closed=g.product('cdna_circle','INFERRED closed cDNA backbone; both C18 links and GGATCC retained',
-                     MaterialKind.MOLECULAR,state=tuple(circle.rows()),
+                     MaterialKind.MOLECULAR, state=Drawing(tuple(circle.rows())),
                      chemical_state=SpacerMixture(circle,eluate.chemical_state.other_material),inferred=True)
     g.react('circularize','CircLigase II (60 °C, 1.5 h); preserve all covalent backbone nodes',
             StepKind.CIRCULARIZATION,((eluate,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),(closed,),
@@ -287,8 +288,17 @@ def protocol_graph():
                            MaterialKind.MOLECULAR,state=closed.state,
                            chemical_state=SpacerMixture(circle,('residual material partition unquantified',)),inferred=True)
     cleanup_waste=g.product('circle_cleanup_waste','AMPure/isopropanol recovery supernatant/washes',MaterialKind.WASTE)
-    g.react('recover_circle','Physical cDNA-circle recovery before PCR1',StepKind.CLEANUP,
-            ((closed,InputRole.TEMPLATE),),(clean_circle,cleanup_waste))
+    recovery_source = 'Zarnegar et al. published PMC5477425, RNA-to-library preparation, line 77'
+    recovery_beads = g.input('circle_beads', 'AMPure XP and isopropanol for circle recovery',
+                            MaterialKind.SELECTION, source=recovery_source)
+    elution = g.input('circle_elution', 'Heated water elution, magnetic clarification and transfer',
+                      MaterialKind.CONDITION, source=recovery_source)
+    g.react('recover_circle', 'Recover cDNA in the heat-eluted fraction before PCR1',
+            StepKind.CLEANUP,
+            ((closed, InputRole.TEMPLATE), (recovery_beads, InputRole.SELECTION),
+             (elution, InputRole.CONDITION)), (clean_circle, cleanup_waste),
+            changes_molecule=False, source=recovery_source)
+    g.declare_reviewed_scope((recovery_beads.id, elution.id), recovery_source)
     g.discard(cleanup_waste,'Physical cleanup reject; RNA degradation products were molecular material until separation')
     # Keep the mechanistic hypothesis as a nonphysical analytical reference.
     # It neither allocates another circle aliquot nor performs a second PCR.
@@ -312,8 +322,7 @@ def protocol_graph():
     enzyme1,nt1,buf1=mastermix('pcr1_mix','Source15µl2xPhusionHF-PCRMasterMix')
     dye=g.input('sybr_green','Source0.5µl15xSYBRGreenI actual molecular qPCR dye',K.MOLECULAR)
     product1=g.product('pcr1_product','Actual source linear PCR1 product class; full occupied products/C18fates unassembled',K.MOLECULAR,state=Construct([Segment('source PCR1 product','[unassembled occupied product]',placeholder=True,inferred=True)]))
-    template_scene=Scene();template_scene.strand('template',[Segment('source circle','[spacer-bearing source circle]',placeholder=True,inferred=True)],label='full occupied PCR template unassembled')
-    g.react('pcr1','Source real-time PCR1: programmed15cycles but stop at exponential-growth knee',S.PCR,((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),(enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL)),(product1,),geometry=PCRGeometry.unavailable(template_scene,reason='Source actual two-primer amplification retained; full cycle-dependent occupied C18 products and binding geometry unassembled. Analytical first-extension hypothesis is not substituted for whole PCR.'))
+    g.react('pcr1','Source real-time PCR1: programmed15cycles but stop at exponential-growth knee',S.PCR,((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),(enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL)),(product1,),geometry=PCRGeometry.unavailable(clean_circle.state,reason='Source actual two-primer amplification retained; full cycle-dependent occupied C18 products and binding geometry unassembled. Analytical first-extension hypothesis is not substituted for whole PCR.'))
     selected1=clean('pcr1_size1',product1,'Actual first size selection:4.5µlisopropanol+54µlAMPure;10µlwater')
     selected2=clean('pcr1_size2',selected1,'Actual second size selection:1.5µlisopropanol+18µlAMPure; elution step follows')
     pcr2stock=g.input('pcr2_elution_primers','Source10µl500nMP3solexa/P6solexa oligo mix used as size-selection eluent',K.MOLECULAR)

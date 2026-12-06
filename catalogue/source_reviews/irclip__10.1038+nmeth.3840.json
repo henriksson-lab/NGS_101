@@ -75,6 +75,20 @@
   "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",
   "bounded_checks": [
     {
+      "round": "post-7240",
+      "reviewer": "checkpoint_7240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native two-C18 circle, physical elution and first PCR",
+      "locations": "Zarnegar et al. published PMC5477425 RNA-to-library preparation lines 71 and 77",
+      "findings": "Track the actual AMPure/isopropanol recovery and heated magnetic water elution before PCR1. Display its actual spacer-bearing precursor in the PCR fallback instead of a placeholder scene.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "First-copy boundaries, molecular disposition at each C18 spacer and full occupied product distribution."
+      ],
+      "verification": "Cached and empty-source focused and spacer tests and builds."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

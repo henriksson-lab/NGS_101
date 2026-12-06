@@ -248,6 +248,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7240",
+      "reviewer": "checkpoint_7240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human circular cDNA purification and PCR workup",
+      "locations": "Aw et al. publisher article with supplementary figures, mmc7, Experimental Procedures text 1967–1980 and 2181–2185; Fig. S2F lines 2640–2680",
+      "findings": "Verified that the existing circle passes through column recovery before Q5 PCR and that later agarose purification selects the amplified class. Original-circle and off-product fates remain open across that selection.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete first-copy trajectory and actual original-circle carryover after amplification and gel selection."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

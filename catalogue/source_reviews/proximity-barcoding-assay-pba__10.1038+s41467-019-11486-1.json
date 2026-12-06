@@ -62,6 +62,18 @@
       ],
       "verification": "all 29 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7240",
+      "reviewer": "audit_7240_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library release or selected circular-template handoff",
+      "documents": 1,
+      "locations": "Published PMC6710248 Amplification of complex-tagged extension products, lines 181–187",
+      "findings": "The UNG/PCR handoff now shows the extended native-measurement reporter separately from RCA-derived DNA remaining in the same well. The extent of processing and actual partner occupancy and native PCR contacts remain open. No reagent-design change.",
+      "deferred": [
+        "The extent of processing and actual partner occupancy and native PCR contacts remain open. No reagent-design change."
+      ]
     }
   ],
   "linked_information": {
@@ -73,14 +85,14 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round27",
     "date": "2026-10-30",
-    "scope": "Publishedmain163\u2013187 andactualSITable1p11render. Same2selectedoriginals; nofullAOC/panel/kit/linked-sourceaudit.",
+    "scope": "Publishedmain163–187 andactualSITable1p11render. Same2selectedoriginals; nofullAOC/panel/kit/linked-sourceaudit.",
     "finding": "LiteralpadlockU/orderingsand5terminal2primeO-methylUblockerchecked. Sourcecircle/RCAstock,CTBexosomecaptureandwash-beforeextensionretained. CriticalfirstUNG/Phusionmixnowhasexplicitstructuralprimercomponentsofsamebulkaddition; laterPCRdoesnotinventfreshpolymerasefromPhusionHFbuffername. Cotransferredpriorenzymeamount/activityandfullproducts remainunassigned. Selectedcriticalscopeclosed,notfullreactionvalidation.",
     "public_page_recheck": {
       "reviewer": "independent_source_reader",
       "date": "2026-10-30",
       "scope": "Selected same-published-original implementation/publication recheck only;2originalsPHOTON/PBA,1NJU, no new acquisition or absence audit.",
       "findings": [
-        "Published main163\u2013187 plusactualSI1Note1/Table1p11; exosome branch distinctfromstarredSTVonly variants.",
+        "Published main163–187 plusactualSI1Note1/Table1p11; exosome branch distinctfromstarredSTVonly variants.",
         "NewATP/circlebuffer/RCAdeoxynucleotides and T4extensiondNTPinputssupported bymain167/181; literalmodifiedUUUUUblockernotspacer.",
         "SourcefirstUNG/Phusionbulk/retainedcatalystindexandlibraryPCR boundarieshonest; nofreshpolymerase inferredfrombuffername. SourceactualPCRproductpool beforeQIAquick directlysupportsotherPCRcontributions; upstreammembers/amountsremainunassigned.",
         "FinalunpositionedproteinTag/sampleindexfeaturemetadata preservesknownsemanticroleswithoutinventingphysicaltagcoordinates. Actualsourcepoolmembersstayexternalboundary, nocloneofselectedPCRproduct."
@@ -101,7 +113,7 @@
   "public_page_adjudication": {
     "date": "2026-10-30",
     "result": "ready_source_qualified_preparation",
-    "source_scope": "PublishedmainFig1/Methods163\u2013187 andtagmeaning/sourceanalysisoverview; PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows",
+    "source_scope": "PublishedmainFig1/Methods163–187 andtagmeaning/sourceanalysisoverview; PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows",
     "originals": 2,
     "source_cap": 3,
     "findings": "Source-qualified public page adds literal inventory with original selected SourceItem retained and covered. RCA ATP/nucleotides and extension dNTP are actual molecular contributions. Same PCR bulk stock exposes physical nucleotide/dye/DMSO inventory without a new enzyme addition. Actual source PCR pool consumes the selected contribution plus other prepared products, not cloned copies of one product. Prepared exosome/AOC input boundaries remain visible. ProteinTag/sample-index meanings are structured unpositioned metadata; index members/whole primer coordinates remain unresolved. Known complexTag/moleculeTag and five2primeO-methylU blocker remain. No STARRED-STV-only recipe or MPX secondcycle imported.",

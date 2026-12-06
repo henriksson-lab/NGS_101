@@ -228,6 +228,20 @@
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Source-qualified private partial graph; no public promotion. Actual needed original architecture/oligo supplement has a recorded access barrier; source-positive selected preparation remains counted, no absence claim.",
   "bounded_checks": [
     {
+      "round": "post-7240",
+      "reviewer": "checkpoint_7240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native reference strain circularization and inherited precipitation boundary",
+      "locations": "Lalanne et al. published PMC5978003 ribosome profiling library preparation line 154 and Rend-seq library generation line 302",
+      "findings": "Checked the native baseline exception against the inherited sequence of workups. The double enzyme addition, omitted post-circle rRNA removal and retained cDNA precipitation are already separated correctly.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Table S4 exact orders and native o231/indexed binding sites."
+      ],
+      "verification": "Cached and empty-source graph workflow and focused tests; graph-only entry."
+    },
+    {
       "round": "post-6400",
       "reviewer": "checkpoint_6400_source_reader",
       "date": "2026-12-06",

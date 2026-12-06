@@ -65,13 +65,25 @@
       ],
       "verification": "all 9 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7240",
+      "reviewer": "audit_7240_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library release or selected circular-template handoff",
+      "documents": 1,
+      "locations": "Published PMC8324051 Fig. 1A–C and Methods lesion processing, lines 153–157",
+      "findings": "Shows a selected linear duplex opened by opposite-strand cleavage and separately preserves other possible DNA through the source quench. Native individual coordinates, break termini and complete product distribution remain unassigned.",
+      "deferred": [
+        "Native individual coordinates, break termini and complete product distribution remain unassigned."
+      ]
     }
   ],
   "independent_implementation_review": {
     "reviewer": "independent_rna23_reader",
     "date": "2026-10-30",
     "scope": "Selected published main critical implementation review; not full linked-source or absence audit.",
-    "finding": "Publishedmain151\u2013169:circle\u2192PlasmidSafe\u2192PDG/APE\u2192photolyase\u2192S1\u2192dAtail\u2192adapter/USER\u2192PCR/QC correct; deaminated route remains separate. Printed adapter variants and source volume discrepancies retained."
+    "finding": "Publishedmain151–169:circle→PlasmidSafe→PDG/APE→photolyase→S1→dAtail→adapter/USER→PCR/QC correct; deaminated route remains separate. Printed adapter variants and source volume discrepancies retained."
   },
   "post_user_selection_review": {
     "locations": "Published PMC8324051, Adapter ligation and Library amplification and sequencing (JATS text twin lines 165–169). Mandatory source-bundle scrape completed.",

@@ -320,12 +320,24 @@ def protocol_graph():
             ((a, R.TEMPLATE), (b, R.TEMPLATE)), (pooled,))
     ligase = g.input('circle_reagent', 'Source T4 DNA ligase for dilute ligation', K.CATALYST)
     closed = []
+    junction_fragments = []
     for key, material in (('A', a), ('B', b)):
         strand = material.state.strands['top']
         closed.extend(closed_circle(
             f'INFERRED — tube {key} circular cDNA, one strand shown',
             strand.segs, closure_label='Seal across the compatible NotI cohesive ends',
         ).rows())
+        head = strand.segs[0]
+        tail = strand.segs[-1]
+        linear_window = Scene.duplex([
+            Segment('Unassigned linear flank on RT side', 'XXXX', placeholder=True),
+            tail, head, *strand.segs[1:4],
+            Segment('Unassigned linear flank on cap side', 'XXXX', placeholder=True),
+        ], label=f'INFERRED — tube {key} linear fragment retaining the former circle junction')
+        linear_window.junction('top', tail.name, head.name, 'Former circularization junction')
+        linear_window.note('top', 'The local reference retains the biotin-bearing interval. '
+                           'The two sonication break positions are unassigned.')
+        junction_fragments.extend(linear_window.rows())
     circles = g.product('circle_product', 'Selected circular cDNA classes with linear and chimeric companions',
                         K.MOLECULAR, state=Drawing(tuple(closed)))
     g.react('circle', 'Circularize sticky-ended cDNA by dilute intramolecular ligation',
@@ -360,7 +372,8 @@ def protocol_graph():
     x = op(g, 'sonicate', suspension, 'Fragment resuspended circles by Covaris S220 sonication',
            S.FRAGMENTATION, reagent='Covaris S220, 4 min, 20% duty cycle, intensity 5, 200 cycles per burst',
            product='Junction-bearing biotin fragments and other physical DNA fragments',
-           state=scene('After sonication', '[Biotin-bearing junction fragments and other DNA fragments]'))
+           state=Drawing(tuple(junction_fragments + scene(
+               'Other DNA', '[Other physical sonication products]').rows())))
     ampure = g.input('fragment_cleanup_beads', 'AMPure XP for recovery of fragmented circular cDNA',
                      K.SELECTION, source=SOURCE)
     retained = g.product('fragment_cleanup_bound', 'Bead-retained DNA fragment mixture',
@@ -380,7 +393,7 @@ def protocol_graph():
                               'fragment_elution_buffer', 'fragment_elution'), SOURCE)
     beads = g.input('beads', '20 µL streptavidin Dynabeads M-280 stock', K.SELECTION)
     bound = g.product('bound', 'Bead-bound DNA fraction with unquantified carryover', K.MOLECULAR,
-                      state=scene('Captured DNA', '[biotin-bearing DNA fragments retained on streptavidin beads]'))
+                      state=Drawing(tuple(junction_fragments)))
     unbound = g.product('unbound', 'Physical unbound capture fraction', K.WASTE)
     capture_condition = g.input('capture_condition', '30 min at room temperature', K.CONDITION)
     g.react('capture', 'Capture biotin-bearing fragments on M-280 beads', S.AFFINITY_CAPTURE,

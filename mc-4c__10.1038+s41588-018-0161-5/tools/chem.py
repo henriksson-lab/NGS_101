@@ -19,8 +19,8 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+    def clean(self,key,label,extra=(),*,retained_state=None):
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=retained_state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
@@ -43,8 +43,9 @@ def components(b,key,label,specs):
     for suffix,kind,role,desc,state in specs:
         x=b.g.product(key+'_'+suffix,desc,kind,state=state);out.append(x);ins.append((x,role))
     b.g.react(key+'_components','CopresentcomponentsofONEpreparedstock, notfreshindependentadditions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False);return tuple(ins)
-def clean(b,key,label,beads='ActualsourceAMPureXPallocation'):
-    b.clean(key,label,extra=(b.stock(key+'_selection',beads,K.SELECTION,R.SELECTION),))
+def clean(b,key,label,beads='ActualsourceAMPureXPallocation',*,retained_state=None):
+    b.clean(key,label,extra=(b.stock(key+'_selection',beads,K.SELECTION,R.SELECTION),),
+            retained_state=retained_state)
 def protocol_graph():
     b=B('MC-4C selectedfetal-liverHS2longcontactpreparation',AUTHORITY,'Actualsourcepreparedcrosslinkedfetal-liverchromatin; initialfixation/regular4Cbaseconditionsoutsidepartialgraph');g=b.g
     b.op('first_digest','SourceDpnIIdigestion500ul',S.DIGESTION,(b.stock('dpnii','ActualDpnII'),b.cond('first_digest_conditions','Completefirstdigestionconditionsunassembled; MboIHAP1alternativeoutsidegraph')), state=class_scene('fragments'))
@@ -83,13 +84,13 @@ def protocol_graph():
         b.split(key+'_600ng','Actual600ngguideallocation','Actual600ngRNAguideinput','ActualuntransferredRNAguidepreparation')
         b.op(key+'_rnp','Source600ngguide+15pmolCas9in300ulRT30min',S.MAGIC,(b.stock(key+'_cas9','Actualallocated15pmolCas9protein',K.CATALYST,R.CATALYST),b.cond(key+'_rnp_condition','SourceRNPpreincubation; completeoccupiedcomplexunassembled')));rnps.append(b.x)
     b.x=template;b.op('cas9_deplete','AddallthreepreincubatedRNPs to20ugDNA37C3–6h',S.MAGIC,tuple((x,R.STRUCTURAL)for x in rnps),reason='Sourcephysicalcleavage/depletionofuninformativeMC4Ctemplateclasses; wholefunctionalguideRNAs/genomictarget/ends/occupancyunassembled, notperfectspecificity.',product='Sourcecleaved/uncleavedmulti-contactDNAclasses; fullproducts/fatesunassembled')
-    b.op('cas9_inactivate','Add1/25vol10percentSDS70C5min',S.QUENCHING,(b.cond('cas9_stop','ActualsourceSDSprogramme'),));clean(b,'cas9_clean','.6xAMPure')
-    aliquots=tuple(g.product('pcr_template_'+str(i),'Actual100ngtemplateallocationfor25ulPCR'+str(i),K.MOLECULAR)for i in range(96));rest=g.product('pcr_template_rest','ActualuntransferredCas9-treatedtemplatestock',K.MOLECULAR)
+    b.op('cas9_inactivate','Add1/25vol10percentSDS70C5min',S.QUENCHING,(b.cond('cas9_stop','ActualsourceSDSprogramme'),));clean(b,'cas9_clean','.6xAMPure',retained_state=class_scene('linearized'))
+    aliquots=tuple(g.product('pcr_template_'+str(i),'Actual100ngtemplateallocationfor25ulPCR'+str(i),K.MOLECULAR,state=b.x.state)for i in range(96));rest=g.product('pcr_template_rest','ActualuntransferredCas9-treatedtemplatestock',K.MOLECULAR)
     g.react('allocate96','Source96separate100ngtemplatesfromonepreparedstock',S.SPLIT,((b.x,R.TEMPLATE),),aliquots+(rest,));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualstockremainder, quantity/yieldunassembled.'));products=[]
     for i,start in enumerate(aliquots):
         key='pcr'+str(i);b.x=start
         ins=components(b,key,'Actualone25ulsourcePhireIIPCRpreparation; enzyme/NT/bufferdosesunassembled',[('f',K.OLIGO,R.STRUCTURAL,'ActualHS2forwardprimer',scene('HS2forward',ORDERS['FWD'])),('r',K.OLIGO,R.STRUCTURAL,'ActualHS2reverseprimer',scene('HS2reverse',ORDERS['REV'])),('enzyme',K.CATALYST,R.CATALYST,'ActualPhireII',None),('nt',K.MOLECULAR,R.STRUCTURAL,'Same-PCRdNTPcomponents, sourceamountsunassembled',None),('buffer',K.CONDITION,R.CONDITION,'Same-PCRbuffer, fullformulationunassembled',None)])
-        b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(scene('WholeMC4Ctarget/ampliconunassembled'),reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'));products.append(b.x)
+        b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(start.state,reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'));products.append(b.x)
     pool=g.product('pcr_pool','Actualpoolofall96PCRreactions, nominal96x25ul',K.MOLECULAR);g.react('pool96','SourcepoolALL96PCRproducts',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
     b.split('select_1ml','Actual1mLselectedfrompooledPCRstock','Actual1mLcleanup/size-selectioninput','ActualuntransferredPCRpoolremainder, quantity/fateunassembled');clean(b,'pcr_cleanup_size','.6xAMPuresimultaneouscleanupandsizeselection')
     pippin = g.input('pippin_selection', 'Pippin HT, programmed 1.5–8 kb window', K.SELECTION)
@@ -198,7 +199,7 @@ def class_scene(kind):
     if kind == 'concatemer':
         sc.junction('top', 'viewpoint end toward contacts', 'first DpnII ligation junction',
                     'new phosphodiester bond on the reference strand')
-    if kind=='linearized':sc.note('bottom','VP-guide cleavage opens the circle between the inverse-primer sites; contact-spanning primer directions now converge on a linear template.')
+    if kind=='linearized':sc.note('bottom','Representative reopened contact template. Other products and uncut circles may persist; local primer occupancy remains open.')
     return sc
 
 

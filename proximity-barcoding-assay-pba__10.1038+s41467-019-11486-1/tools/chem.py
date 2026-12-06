@@ -81,7 +81,12 @@ def protocol_graph():
     reporter = Scene()
     reporter.strand('reporter', x.state.strands['reporter'].segs,
                     label='INFERRED — extended Ab1 reporter region', mod5='thiol-MC6-D')
-    reporter.note('reporter', 'RCA partner occupancy and abasic sites are omitted. No separation is implied.')
+    reporter.strand('RCA-derived material', [
+        Segment('Uracil-containing RCA precursor and processing products',
+                '[RCA-derived material after UNG]', placeholder=True),
+    ], label='Separate RCA-derived material still in the PCR well')
+    reporter.note('reporter', 'The copied reporter and the RCA-derived substrate remain separate '
+                  'molecules. The site occupancy and extent of processing are open.')
     treated = g.product('ung_treated', 'UNG-treated preparation with extended reporters and RCA companions',
                         K.MOLECULAR, state=reporter)
     g.react('ung_treatment', 'Incubate the assembled PCR mix at 37 °C for 15 minutes',
@@ -288,11 +293,15 @@ def molecular_walkthroughs(g):
         note='After two washes add 25 µl RCA product at 1 nM plus 500 nM blocking oligo; 37°C 15 min, then wash twice. One repeated RCA template can associate with nearby antibody reporters. The blocker prevents extension into adjacent complexTag monomers; its five terminal mU residues are 2′-O-methyl RNA, not a non-nucleotide spacer. Whole occupied complexes and blocking efficiency remain unassembled.')
     assay.react('3E · INFERRED — T4 DNA polymerase extends reporters across complexTag',g.materials['extended'].state.rows(),
         note='25 µl T4 DNA polymerase buffer, 1.25 U enzyme and 100 µM d(A,T,G,C)TP, room temperature 15 min. This copies a shared physical complex identifier onto reporters already carrying a protein identifier and eight-base molecule identifier. It is not ligation of neighboring antibodies or computational installation of a tag. Figure 1c describes copying an amplification motif beyond complexTag. The inferred local view follows the template up to the blocker contact. The source blocker core pairs to the adjacent source-derived RCA window. Exact occupancy, terminal-tail pairing in the full construct, ultimate stop and full product remain unresolved.')
-    assay.react('4E · One source UNG/Phusion addition processes uracil templates and amplifies',molecular_class('library'),
-        note='After washing, add the single 30 µl source bulk mixture: Phusion 0.02 U/µl, UNG 0.02 U/µl, pba-fwd/rev, nucleotides and buffer. Incubate 37°C 15 min, 95°C 2 min, then 30 PCR cycles. UNG removes uracil bases; abasic/fragment classes and companions are not asserted physically removed. The source bulk addition supplies both enzymes, not invented separate fresh doses.')
-    assay.react('5E · Two index cycles, then 20-fold dilution and 15 library-PCR cycles',molecular_class('library'),
+    assay.react('4E · Process uracil templates in the assembled PCR mixture',
+        g.materials['ung_treated'].state.rows(),
+        note='The single source mix contains UNG, Phusion, PCR primers, nucleotides and buffer. '
+        'UNG creates abasic sites in uracil-containing RCA DNA. The RCA-derived material remains in the well.')
+    assay.react('5E · Amplify the reporter products with the Phusion already present', molecular_class('library'),
+        note='The same reaction proceeds through heat treatment and PCR. The exact native primer contacts remain open.')
+    assay.react('6E · Two index cycles, then 20-fold dilution and 15 library-PCR cycles',molecular_class('library'),
         note='Transfer 1 µl amplification reaction into 10 µl indexing mix; two cycles with fwd-index/rev-index. Dilute indexed products 20-fold into the listed library-fwd/rev mix and run 15 cycles. Source downstream mix names do not establish a fresh polymerase addition; retained catalyst amounts/activity remain unassigned. Whole correspondence between main primer names and SI D-index/universal rows remains unresolved, so an index mask is not invented.')
-    assay.react('6E · Pool actual PCR contributions, QIAquick-purify and sequence',molecular_class('library'),
+    assay.react('7E · Pool actual PCR contributions, QIAquick-purify and sequence',molecular_class('library'),
         note='Pool the selected PCR product with other actual source contributions and purify. Source reports MiSeq v2 300-cycle kit or NextSeq 75SE. Kit capacity is not the acquired paired/index cycle mask. ProteinTag, moleculeTag and complexTag support computational grouping; actual antibody/sample assignments and complete read-primer landing remain unassembled.')
     return reagent,assay
 

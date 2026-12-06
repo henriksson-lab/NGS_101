@@ -79,6 +79,20 @@
   "conclusion": "Bounded primary-source corrections applied. Published oligos are positive; template/read-geometry and remaining source scope are unresolved model/review questions. No absence accepted.",
   "bounded_checks": [
     {
+      "round": "post-7240",
+      "reviewer": "checkpoint_7240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native interrupted cDNA circle versus local P5 primer view",
+      "locations": "Flynn et al. published protocol PMC4896316, P5/P3 reagent entries lines 202–206 and workflow Steps 58–61 lines 728–775",
+      "findings": "PCR fallback now receives the actual column-recovered circle and accompanying classes. The separate P5 detail continues to show the source-derived paired window.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "First-copy extent, occupied P3 geometry and native amplified class distribution."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

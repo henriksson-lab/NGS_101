@@ -162,6 +162,20 @@
   "conclusion": "Source-qualified notes and incomplete protocol-local graph only. Ordinary deferred reading; no accepted absence claim or full-publication promotion.",
   "bounded_checks": [
     {
+      "round": "post-7240",
+      "reviewer": "checkpoint_7240_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical circularization termination and carried precursor",
+      "locations": "Zinshteyn et al. published PMC6326810 Library preparation line 76 and Supplementary Table S1",
+      "findings": "Insert the reported heat termination between circularization and PCR preparation. The same spacer-containing circle state flows through it into PCR without assuming enzyme removal or a cleanup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual spacer-stop behavior, native geometry and selected indexed reverse primer."
+      ],
+      "verification": "Cached and empty-source graph validation and focused tests; graph-only entry."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-12",
       "reviewer": "rna_round12_reader",
       "date": "2026-10-29",

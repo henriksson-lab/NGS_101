@@ -159,8 +159,21 @@ def protocol_graph():
        geometry=first_adapter_geometry(),drawing=ligated_view)
     clean('lig_clean','MinEluteReactionCleanup;65C5min/ice;1.8xAMPure',drawing=ligated_view)
     qc('dsquant','Qubit2dsDNAHS assay')
-    op('denature','Selected30ulDNA<300ng95C3min/ice3min',S.THERMAL_TREATMENT,'Thermaldenaturation',
-       'Representative separated strand and unresolved companion material',drawing=ligated_view)
+    denature_source = 'Published PMC5458117 Methods, Single-strand DNA circularization, line 133'
+    heat = g.input('denature_stock', 'Thermal denaturation and chilling before circularization',
+                   K.CONDITION, source=denature_source)
+    separated = ligated_strand_view(representative)
+    separated.strand('other strand population', [
+        Segment('Companion strand material', '[other DNA strands]', placeholder=True),
+    ], label='Other separated strands in the preparation')
+    separated.note('other strand population', 'Exact companion ends and fraction remaining '
+                   'separated after chilling are unassigned.')
+    denatured = g.product('denature_product', 'Denatured adapter-bearing DNA preparation',
+                          K.MOLECULAR, state=separated)
+    g.react('denature', 'Denature the recovered adapter-bearing DNA and chill',
+            S.THERMAL_TREATMENT, ((x,R.TEMPLATE),(heat,R.CONDITION)), (denatured,),
+            source=denature_source)
+    x = denatured
     op('circle','INFERRED — close the original adapter-bearing strand with CircLigase II',
        S.CIRCULARIZATION,'CircLigase II and cofactors','Selected closed ssDNA and unclosed companions',
        geometry=CircularizationGeometry.known("single-strand intramolecular ligation",

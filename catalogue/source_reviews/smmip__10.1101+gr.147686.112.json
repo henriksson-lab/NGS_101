@@ -127,6 +127,18 @@
         "Shen et al. 2011 and O’Roak et al. 2012 predecessor capture/design methods remain open from prior pass"
       ],
       "scope": "Capped local repair of the PCR precursor for the human DNA assay. No public sequencing reads sampled and no absence claim closed."
+    },
+    {
+      "round": "7240",
+      "reviewer": "audit_7240_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library release or selected circular-template handoff",
+      "documents": 1,
+      "locations": "Published PMC3638140 Capture and PCR amplification and Library purification and pooling, lines 149–155",
+      "findings": "Declared the independent post-digestion aliquots for the two source PCRs. The selected representative reaction copies the capture circle in its aliquot. The sibling proceeds outside the selected reaction view. The original Table S9 primer footprints and exact first-copy product remain open.",
+      "deferred": [
+        "The sibling proceeds outside the selected reaction view. The original Table S9 primer footprints and exact first-copy product remain open."
+      ]
     }
   ],
   "checkpoint_6340_renderer_check": {

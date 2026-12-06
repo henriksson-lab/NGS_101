@@ -132,24 +132,38 @@ def protocol_graph():
         "pcr_polymerase",
         "Taq (Roche, 5% DMSO; primer 1), iProof GC buffer (primer 2) or LongAmp Taq 2X; 45 cycles, 2 µL ligation per 50 µL",
         MaterialKind.CATALYST)
-    amplicon = graph.product(
-        "amplicon", AMPLICON.name, MaterialKind.MOLECULAR, state=AMPLICON,
-        inferred=True, source=SOURCE + " (representative subtelomere and repeat count shown)")
-    graph.react(
-        "telomere_pcr", "Amplify from the subtelomere to the terminal anchor",
-        StepKind.PCR,
-        ((anchored, InputRole.TEMPLATE), (subtelomere_primer, InputRole.STRUCTURAL),
-         (anchor_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-        (amplicon,), geometry=PCRGeometry.unavailable(
-            anchored.state, reason="The anchor-primer landing on the tagged strand is shown above. Full paired PCR geometry requires the chromosome-specific subtelomeric site."))
-    pool_reactions = graph.input(
-        "pcr_replicates", "five further 50 µL TeloPCR reactions of the same sample",
-        MaterialKind.MOLECULAR, state=AMPLICON, inferred=True,
-        source=SOURCE + " (Methods: 6 tubes of 50 µL PCR products pooled)")
+    allocation_source = "Bennett et al., Materials and Methods, PMC5561429 line 48"
+    templates = [graph.product(f"anchored_pcr_aliquot_{index}", "One 2 µL ligation contribution",
+                               MaterialKind.MOLECULAR, state=anchored.state)
+                 for index in range(1,7)]
+    reserve = graph.product("unallocated_anchor_product", "Ligation preparation outside the PCR aliquots",
+                            MaterialKind.MOLECULAR, state=anchored.state)
+    graph.react("allocate_telomere_pcr", "Allocate ligation material to six independent PCRs",
+                StepKind.SPLIT, ((anchored,InputRole.TEMPLATE),), (*templates,reserve),
+                source=allocation_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "Untransferred amount and subsequent fate are unassigned."))
+    amplicons = []
+    geometry = PCRGeometry.unavailable(
+        anchored.state, reason="The anchor-primer landing on the tagged strand is shown above. "
+                               "Full paired PCR geometry requires the chromosome-specific subtelomeric site.")
+    for index, template in enumerate(templates, 1):
+        suffix = "" if index == 1 else f"_{index}"
+        product = graph.product("amplicon"+suffix, f"TeloPCR reaction {index}",
+                                MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
+        graph.react("telomere_pcr"+suffix, "Amplify from the subtelomere to the terminal anchor",
+                    StepKind.PCR,
+                    ((template, InputRole.TEMPLATE), (subtelomere_primer, InputRole.STRUCTURAL),
+                     (anchor_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (product,), geometry=geometry, source=allocation_source)
+        amplicons.append(product)
+    graph.declare_reviewed_scope(("allocate_telomere_pcr","telomere_pcr_2","telomere_pcr_3",
+                                  "telomere_pcr_4","telomere_pcr_5","telomere_pcr_6"),
+                                 allocation_source)
     pooled = graph.product("pooled", "pooled TeloPCR products (6 × 50 µL)",
                            MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
     graph.react("pool_pcr", "Pool six 50 µL PCR reactions", StepKind.POOL,
-                ((amplicon, InputRole.TEMPLATE), (pool_reactions, InputRole.TEMPLATE)),
+                tuple((amplicon, InputRole.TEMPLATE) for amplicon in amplicons),
                 (pooled,), changes_molecule=False)
     filters = graph.input("primer_removal", "Amicon Ultra 0.5 mL centrifugal filter",
                           MaterialKind.SELECTION)
@@ -274,7 +288,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "chromosome_end", "anchor", "circligase", "attach_anchor",
         "subtelomere_primer", "anchor_primer", "pcr_polymerase", "telomere_pcr",
-        "pcr_replicates", "pool_pcr", "primer_removal", "remove_primers",
+        "pool_pcr", "primer_removal", "remove_primers",
         "purification_column", "column_dilution_water", "dilute_retentate", "purify_pcr",
         "hairpins", "smrt_ligase", "ligate_hairpins",
         "library"), SOURCE)

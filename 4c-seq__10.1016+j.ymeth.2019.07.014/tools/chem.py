@@ -118,7 +118,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('allocate_inverse_pcrs',), first_pcr_source)
     amplicons = []
     geometry = PCRGeometry.unavailable(
-        circle_parts, reason='Figure 2 establishes outward orientation. Table 3 gives one '
+        ready.state, reason='Figure 2 establishes outward orientation on the circular precursor. Table 3 gives one '
         'demultiplexing primer per example; matched non-reading order and occupied landings remain unassigned.')
     for number, template in enumerate(aliquots, 1):
         suffix = '' if number == 1 else f'_{number}'

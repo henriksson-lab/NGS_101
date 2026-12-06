@@ -703,6 +703,18 @@
       ],
       "verification": "Scoped source-review schema check; publication status unchanged.",
       "oligo_scraper": "Defining source bundle scanned; exact source headers and representative rows inspected."
+    },
+    {
+      "round": "7240",
+      "reviewer": "audit_7240_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library release or selected circular-template handoff",
+      "documents": 1,
+      "locations": "Published Supplementary Information nature12121_supp_NIHMS460779-supplement-1, Table 2 and sonication/biotin capture, lines 23583–23594",
+      "findings": "The sonication and capture views now retain separate regional A/A and B/B linear duplexes spanning the former circle junction and the incorporated biotin interval. The cut positions, occupancy, other retained classes, native library adapter details and remaining publication holds stay open.",
+      "deferred": [
+        "The cut positions, occupancy, other retained classes, native library adapter details and remaining publication holds stay open."
+      ]
     }
   ],
   "implementation_review": {

@@ -436,6 +436,18 @@
         "Original Table S1 remains inaccessible through checked publisher route. Exact historic DNBSEQ-Tx primer/mode assignment remains open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7240",
+      "reviewer": "audit_7240_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical library release or selected circular-template handoff",
+      "documents": 1,
+      "locations": "Published Cell version-of-record STAR Methods, Stereo-seq library preparation, lines 1720–1725; oligo inventory lines 1450–1465",
+      "findings": "Preserved the linear amplified transcript-library material from the PCR output through bead cleanup up to the conditional native sequencing-library closure. The selected native strand, initiation primer geometry and exact DNB preparation remain open. Chip reagent fabrication was outside scope.",
+      "deferred": [
+        "The selected native strand, initiation primer geometry and exact DNB preparation remain open. Chip reagent fabrication was outside scope."
+      ]
     }
   ],
   "checkpoint_5080_scope": "Added declared transcript read roles without assigning exact cycle counts or molecular primer geometry beyond the documented source."

@@ -93,13 +93,22 @@ def protocol_graph():
  cut=graph.product("noti_treated","NotI-treated circle-enriched DNA",MaterialKind.MOLECULAR,state=noti_products())
  graph.react("cut_linear","Cut linear chromosomes with NotI (37 °C, 17 h; 80 °C 5 min)",StepKind.DIGESTION,((fraction,InputRole.TEMPLATE),(noti,InputRole.CATALYST)),(cut,))
  exonuclease=graph.input("plasmid_safe_dnase","Plasmid-Safe ATP-dependent DNase",MaterialKind.CATALYST)
- circles=graph.product("native_circles","exonuclease-resistant native eccDNA circles",MaterialKind.MOLECULAR,state=surviving_circle_populations())
- linear_waste=graph.product("linear_dna_waste","hydrolysis products of free-ended DNA; physical removal unassigned",MaterialKind.MOLECULAR)
- graph.react("digest_linear","Digest free-ended DNA with Plasmid-Safe DNase, ATP and enzyme replenished every 24 h for 130 h; 70 °C 30 min",StepKind.DIGESTION,((cut,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),(circles,linear_waste))
- graph.mark_terminal(Terminal(linear_waste.id,Disposition.UNRESOLVED,"Hydrolysis reduces intact free-ended DNA but does not establish physical removal of digestion products from the mixture."))
+ remnant_rows = populations("Co-carried material", "Possible free-ended DNA and digestion products").rows()
+ treated_state = Drawing(tuple([*surviving_circle_populations().rows(), *remnant_rows]))
+ circles=graph.product("native_circles","Exonuclease-treated mixture with surviving native and spike circles",
+                       MaterialKind.MOLECULAR,state=treated_state)
+ graph.react("digest_linear","Digest free-ended DNA with Plasmid-Safe DNase, replenishing ATP and enzyme",
+             StepKind.DIGESTION,((cut,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),(circles,))
+ heat = graph.input("dnase_heat","70 °C DNase inactivation, 30 min",MaterialKind.CONDITION)
+ cooled = graph.product("heated_circle_stock","Heat-treated circle-enriched mixture",
+                        MaterialKind.MOLECULAR,state=circles.state)
+ graph.react("inactivate_dnase","Heat-inactivate DNase before taking the RCA aliquot",
+             StepKind.THERMAL_TREATMENT,((circles,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+             (cooled,),changes_molecule=False)
  used=graph.product("rca_aliquot","1% (5µl) exonuclease-treated sample for REPLI-g",MaterialKind.MOLECULAR,state=circles.state)
  remainder=graph.product("unused_sample","remaining99% exonuclease-treated sample",MaterialKind.MOLECULAR,state=circles.state)
- graph.react("take_rca_aliquot","Take1% (5µl) for phi29 amplification",StepKind.SPLIT,((circles,InputRole.TEMPLATE),),(used,remainder),changes_molecule=False)
+ graph.react("take_rca_aliquot","Take the aliquot for phi29 amplification",StepKind.SPLIT,
+             ((cooled,InputRole.TEMPLATE),),(used,remainder),changes_molecule=False)
  graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"The source uses1% for amplification; subsequent disposition of the remaining sample is unassigned."))
  primers=graph.input("repli_primers","REPLI-g Mini random-hexamer priming class; binding sites and reagent revision unassigned",MaterialKind.OLIGO)
  phi29=graph.input("phi29","phi29 strand-displacing polymerase",MaterialKind.CATALYST)
@@ -125,4 +134,5 @@ def protocol_graph():
  graph.annotate(SourceDiscrepancy("sequencing_library","Sequencing depth: 100 Mb versus 40–100 million reads",(SourceClaim("Methods, Sequencing","The 12 samples were sequenced up to 100 Mb as single ends (HiSeq 2000)"),SourceClaim("Results, Circle-Seq method","40–100 million 141-nt single-end reads per population; saturation near 30–45 million reads")),"The model records single-end Read 1 acquisition only and no depth value.","100 Mb of 141-nt reads would be about 0.7 million reads, two orders of magnitude below the read counts in Results and Fig. 2; the Methods unit may mean 100 million reads.","Which figure is a typographical slip is not stated by the authors; depth does not change the molecular construct."))
  graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
  graph.declare_reviewed_scope(("cellular_dna","circle_purification","plasmid_spike_ins","purify_circles","noti","cut_linear","plasmid_safe_dnase","digest_linear","take_rca_aliquot","rca_aliquot","unused_sample","repli_primers","phi29","rolling_circle","sonication","fragment","apollo_reagents","apollo_library","sequencing_library"),SOURCE)
+ graph.declare_reviewed_scope((heat.id,"inactivate_dnase"),SOURCE+" (Methods, Digestion of remaining linear DNA)")
  return graph.require_publishable()

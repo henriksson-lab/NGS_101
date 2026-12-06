@@ -268,10 +268,19 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     x = clean(g, 'cdna_gel_elution', x, 'Source gel shredding, hot-water elution, Spin-X filtration '
               'and isopropanol precipitation as for the RNA gel extraction')
     circle=rt_primer().extend_selected().close();circle_stock=g.input('circle_stock','Actual sourceCircLigasepreparation15.5ulTris+2ul10xbuffer+1ul1mMATP+1ul50mMMnCl2+.5ulCircLigaseI',K.MOLECULAR)
-    cat=g.product('circligase','Actual copresentCircLigaseI catalyst',K.CATALYST);circle_atp=g.product('circle_atp','ActualcopresentATP substrate fromsameCircLigase mix',K.MOLECULAR);circle_conditions=g.product('circle_conditions','ActualcopresentMn2+/buffer;60C2h/80C20min',K.CONDITION)
+    cat=g.product('circligase','Actual copresentCircLigaseI catalyst',K.CATALYST);circle_atp=g.product('circle_atp','ActualcopresentATP substrate fromsameCircLigase mix',K.MOLECULAR);circle_conditions=g.product('circle_conditions','Co-present Mn²⁺ and buffer for the 60 °C circularization',K.CONDITION)
     g.react('circle_components','SameactualCircLigase mixture components, notextrafresh doses',S.GENERIC,((circle_stock,R.TEMPLATE),),(cat,circle_atp,circle_conditions),changes_molecule=False)
     out=g.product('circle_material','Source circular cDNA class retaining BOTH source spacers; unclosed/reaction material not assumed absent',K.MOLECULAR,state=circle.scene(),chemical_state=circle)
     g.react('circle','Source cDNA intramolecular circularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_atp,R.STRUCTURAL),(circle_conditions,R.CONDITION)),(out,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='MainMethods76 and source5phosphate RTprimer; complete circle-to-PCR path unassembled, spacer traversal not assumed.'))
+    circle_source = 'Zinshteyn et al. LASER-seq, published Library preparation, PMC6326810 line 76'
+    stop_heat = g.input('circle_stop_heat', '80 °C for 20 min after circularization',
+                        K.CONDITION, source=circle_source)
+    stopped = g.product('heat_stopped_circle', 'Heat-stopped circularization mixture for PCR',
+                        K.MOLECULAR, state=out.state, chemical_state=out.chemical_state)
+    g.react('stop_circle', 'Heat-stop circularization before using the same cDNA preparation in PCR',
+            S.THERMAL_TREATMENT, ((out, R.TEMPLATE), (stop_heat, R.CONDITION)),
+            (stopped,), changes_molecule=False, source=circle_source)
+    g.declare_reviewed_scope((stop_heat.id, 'stop_circle'), circle_source)
     f=g.input('pcr_f','Source oBZ287 forward primer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('pcr_r','Source barcoded reverse-primer family Table S1; member unassigned',K.OLIGO,
               state=reverse_primer_family())
@@ -279,7 +288,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     target=g.product('pcr_template','Same source circularcDNA/primer/reagentcontext; copresentfunctionsrepresentedseparately, notphysicalfractionation',K.MOLECULAR,state=out.state,chemical_state=circle)
     f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=oligo_scene('forward',P5));r_retained=g.product('pcr_reverse','Same source reverse-primer family contribution',K.OLIGO,state=r.state)
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
-    g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((out,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
+    g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((stopped,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
     amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.LIBRARY)
     g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(target.state, reason='The incoming circle retains both C18 spacers. The reverse primer matches '
                   'a conditional forward copy. The actual first copies and occupied PCR '

@@ -123,14 +123,23 @@ def protocol_graph():
  selected=graph.product("selected","exonuclease-resistant closed smMIP circles",MaterialKind.MOLECULAR,
                         state=tuple(smmip_rows()),chemical_state=capture_circle())
  graph.react("digest_linear","Digest uncircularized probe and genomic DNA (37°C 45 min; 80°C 20 min inactivation)",StepKind.DIGESTION,((circle,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),(selected,))
+ pcr_template=graph.product("selected_pcr_template","One production aliquot of the circle-enriched capture reaction",
+                            MaterialKind.MOLECULAR,state=selected.state,chemical_state=selected.chemical_state)
+ sibling=graph.product("other_capture_pcr_template","Separate aliquot for the second PCR from this capture",
+                       MaterialKind.MOLECULAR,state=selected.state,chemical_state=selected.chemical_state)
+ graph.react("allocate_pcr_template","Withdraw independent capture aliquots for two PCRs",
+             StepKind.SPLIT,((selected,InputRole.TEMPLATE),),(pcr_template,sibling),
+             changes_molecule=False,source="Hiatt et al. 2013, Capture and PCR amplification Methods")
+ graph.mark_terminal(Terminal(sibling.id,Disposition.UNRESOLVED,
+                              "Parallel PCR input outside the representative reaction path."))
  forward=graph.input("universal_forward","invariant-backbone forward PCR primer",MaterialKind.OLIGO,
                      state=UNIVERSAL_FORWARD_PCR,source="Cantsilieris et al. 2017, Note 8 (later protocol; 2013 Table S9 unavailable)",inferred=True)
  reverse=graph.input("indexed_reverse","indexed invariant-backbone reverse PCR primer",MaterialKind.OLIGO,
                      state=INDEXED_REVERSE_PCR,source="Cantsilieris et al. 2017, Note 8 (later protocol; 2013 Table S9 unavailable)",inferred=True)
  pcr_pol=graph.input("pcr_polymerase","Phusion Hot-Start II polymerase (2 U; SYBR green)",MaterialKind.CATALYST)
  amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("amplify","Universally amplify captured circles (two 50 µL PCRs per capture, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
-     selected.chemical_state,
+ graph.react("amplify","Amplify one aliquot of the captured circles (50 µL reaction, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((pcr_template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
+     pcr_template.chemical_state,
      reason="PCR starts from the exonuclease-resistant single-stranded capture circle. "
             "Hiatt et al. Methods assigns common oligos to Table S9, whose original primer sites are unresolved."))
  beads=graph.input("ampure_1p8x","Ampure XP beads, 1.8×",MaterialKind.SELECTION)
@@ -190,7 +199,7 @@ def protocol_graph():
  graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
                 read_lengths={"Read 1":101,"Index 1 (i7)":8,"Read 2":101},
                 read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex", "Read 2": "extract_then_include"}))
- graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","other_purified_samples","allocate_selected","allocate_peers","miseq_selected","miseq_peers",
+ graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","allocate_pcr_template","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","other_purified_samples","allocate_selected","allocate_peers","miseq_selected","miseq_peers",
  "retained_selected","retained_peers","pool_miseq_qc","miseq_pool","miseq_qc_run","measure_miseq_qc",
  "miseq_assayed","miseq_pooling_data","pool_samples","page_gel","size_select","low_mw_artifact",
  "band_elution_buffer","elute_band","recovery_beads","recover_band_dna","library"],SOURCE)

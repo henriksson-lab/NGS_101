@@ -168,8 +168,12 @@ def protocol_graph():
        'Source photolyase repair mixture; no quantitative lesion-removal guarantee',
        state=Drawing(tuple(photorepaired.rows() + opposite.rows())))
     clean('photo_clean','1.8xAMPure90ul/elute32ul')
+    linearized = duplex_region('Selected duplex opened by opposite-strand cleavage',
+                                'lesion-opened genomic DNA')
+    residual = molecule('Other DNA carried into the quench',
+                        (role('possible uncut circles, nicked molecules and fragments'),))
     op('s1','40ul4minRT',S.DIGESTION,'S1nuclease5U','Source gap-cleaved DNA plus fragments and remaining substrates',
-       state=duplex_region('Representative linear lesion-opened fragment', 'genomic DNA'))
+       state=Drawing(tuple(linearized.rows() + residual.rows())))
     op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture',state=x.state)
     clean('s1_clean','Source1.8xAMPure72ul/elute48ul; stated volume retained without reinterpretation')
     insert = Construct([Segment('Unassigned lesion-opened duplex interval', 'XXXXXXXX', placeholder=True)])

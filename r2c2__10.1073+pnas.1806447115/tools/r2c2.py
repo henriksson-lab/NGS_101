@@ -246,25 +246,46 @@ def protocol_graph(*, human=False):
                     statement="The source uses NEBuilder HiFi and a roughly 200-bp DNA splint with terminal overlaps matching both cDNA ends."))
     exonucleases = graph.input("exonucleases", "exonuclease I, III and lambda exonuclease",
                                MaterialKind.CATALYST)
-    selected_circle = graph.product("selected_circle", "exonuclease-resistant R2C2 circle",
-                                    MaterialKind.MOLECULAR, state=CIRCLE)
-    linear_waste = graph.product("linear_waste", "digested non-circular DNA",
-                                 MaterialKind.WASTE)
-    graph.react("digest_linear", "Digest non-circular DNA, then 0.8x SPRI-purify circles above 500 bp", StepKind.DIGESTION,
+    digested = graph.product("digested_assembly", "Surviving circles with possible digestion remnants",
+                             MaterialKind.MOLECULAR, state=circle.state)
+    graph.react("digest_linear", "Digest non-circularized DNA in the assembly reaction", StepKind.DIGESTION,
                 ((circle, InputRole.TEMPLATE), (exonucleases, InputRole.CATALYST)),
+                (digested,))
+    selection = graph.input("circle_spri", "SPRI cleanup for the 500 bp size cutoff",
+                            MaterialKind.SELECTION)
+    selected_circle = graph.product("selected_circle", "Size-selected R2C2 circles",
+                                    MaterialKind.MOLECULAR, state=digested.state)
+    linear_waste = graph.product("linear_waste", "Physical SPRI flow-through and washes",
+                                 MaterialKind.WASTE)
+    graph.react("recover_circles", "Recover the selected circles by SPRI cleanup", StepKind.CLEANUP,
+                ((digested, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
                 (selected_circle, linear_waste))
-    graph.discard(linear_waste, "is not protected by covalent circle closure")
+    graph.discard(linear_waste, "Excluded during SPRI recovery; precise molecular partition is unassigned.")
+    rca_input = graph.product("rca_selected_aliquot", "One aliquot of the recovered circles",
+                              MaterialKind.MOLECULAR, state=selected_circle.state)
+    rca_peers = graph.product("rca_peer_aliquots", "Four separate aliquots of the same preparation",
+                              MaterialKind.MOLECULAR, state=selected_circle.state)
+    graph.react("allocate_rca", "Divide the recovered circles among five reactions", StepKind.SPLIT,
+                ((selected_circle, InputRole.TEMPLATE),), (rca_input, rca_peers),
+                changes_molecule=False)
     random_hexamers = graph.input("random_hexamers", "exonuclease-resistant random hexamers",
                                   MaterialKind.OLIGO)
     phi29 = graph.input("phi29", "phi29 strand-displacing polymerase",
                         MaterialKind.CATALYST)
-    branched = graph.product("branched_rca", "branched R2C2 rolling-circle product",
-                             MaterialKind.MOLECULAR, state=tuple(branched_rca_rows()))
-    graph.react("rolling_circle", "Random-prime rolling-circle amplification (30°C, overnight)",
+    rca_sample = graph.product("rca_sample", "Branched product from the representative well",
+                               MaterialKind.MOLECULAR, state=tuple(branched_rca_rows()))
+    rca_other = graph.product("rca_other_products", "Branched products from the other four wells",
+                              MaterialKind.MOLECULAR)
+    graph.react("rolling_circle", "Random-prime rolling-circle amplification in separate wells",
                 StepKind.EXTENSION,
-                ((selected_circle, InputRole.TEMPLATE),
+                ((rca_input, InputRole.TEMPLATE), (rca_peers, InputRole.TEMPLATE),
                  (random_hexamers, InputRole.STRUCTURAL),
-                 (phi29, InputRole.CATALYST)), (branched,))
+                 (phi29, InputRole.CATALYST)), (rca_sample, rca_other))
+    branched = graph.product("branched_rca", "Pooled branched R2C2 rolling-circle products",
+                             MaterialKind.MOLECULAR, state=rca_sample.state)
+    graph.react("pool_rca", "Pool the five RCA reactions before size selection", StepKind.POOL,
+                ((rca_sample, InputRole.TEMPLATE), (rca_other, InputRole.TEMPLATE)),
+                (branched,), changes_molecule=False)
     pre_size = graph.input("pre_debranch_selection", "0.5x SPRI selection above 2 kb before debranching", MaterialKind.SELECTION)
     retained_branched = graph.product("retained_branched", "size-selected branched RCA", MaterialKind.MOLECULAR, state=branched.state)
     pre_short = graph.product("pre_debranch_short", "short RCA products before debranching", MaterialKind.WASTE)
@@ -337,8 +358,9 @@ def protocol_graph(*, human=False):
             limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
     graph.declare_reviewed_scope((
         "indexed_cdna", "dna_splint", "hifi_assembly", "assemble_circle",
-        "exonucleases", "digest_linear", "random_hexamers", "phi29",
-        "rolling_circle", "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "size_selection",
+        "exonucleases", "digest_linear", "circle_spri", "recover_circles", "allocate_rca",
+        "random_hexamers", "phi29", "rolling_circle", "pool_rca",
+        "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "size_selection",
         "select_long"), SOURCE)
     if not human:
         graph.declare_reviewed_scope(("lsk108_end_prep", "lsk108_prepare"), kit_reference)

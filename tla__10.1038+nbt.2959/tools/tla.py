@@ -162,10 +162,31 @@ def protocol_graph():
         [(trimmed,R.TEMPLATE),(secondary_ligase,R.CATALYST),(diluted,R.CONDITION)],[circular],
         geometry=CircularizationGeometry.known("double-strand intramolecular ligation",
             statement="Dilution promotes self-ligation of NspI fragments through their 3′ CATG cohesive ends. Segment order and the actual occupied locus remain unspecified."))
-    purified=g.product("purified","purified circular TLA templates",K.MOLECULAR,state=circular.state)
-    cleanup_waste=g.product("cleanup_waste","removed precipitation/column fractions",K.WASTE)
-    g.react("cleanup_circles","Precipitate and column-purify circular templates",S.CLEANUP,[(circular,R.TEMPLATE)],[purified,cleanup_waste])
-    g.discard(cleanup_waste,"Supplementary Protocol steps46–53 retain the precipitated/column-purified DNA. Exact off-product depletion is unassigned.")
+    cleanup_source = "de Vree et al., Supplementary Protocol, steps 46–53"
+    precipitation = g.input("circle_precipitation_stock", "Acetate, glycogen and ethanol workup",
+                            K.SELECTION, source=cleanup_source)
+    precipitated = g.product("circle_precipitate", "Redissolved TLA DNA precipitate",
+                             K.MOLECULAR, state=circular.state)
+    cleanup_waste = g.product("cleanup_waste", "Removed precipitation liquids", K.WASTE)
+    g.react("cleanup_circles", "Precipitate, wash and resuspend the circular-template preparation",
+            S.CLEANUP, [(circular,R.TEMPLATE),(precipitation,R.SELECTION)],
+            [precipitated,cleanup_waste], source=cleanup_source)
+    g.discard(cleanup_waste, "The precipitated DNA is retained; topology-specific recovery is unassigned.")
+    columns = g.input("circle_columns", "Three QIAquick PCR purification columns", K.SELECTION,
+                      source=cleanup_source)
+    eluates = [g.product(f"circle_eluate_{index}", "One column eluate",
+                         K.MOLECULAR, state=precipitated.state) for index in range(1,4)]
+    excluded = g.product("circle_column_wash", "Combined column flow-through and washes", K.WASTE)
+    g.react("column_purify_circles", "Purify the DNA across three columns and elute each",
+            S.CLEANUP, [(precipitated,R.TEMPLATE),(columns,R.SELECTION)], [*eluates,excluded],
+            source=cleanup_source)
+    g.discard(excluded, "Only the three eluates feed the pool.")
+    purified = g.product("purified", "Pool of three purified TLA-template eluates",
+                         K.MOLECULAR, state=precipitated.state)
+    g.react("pool_circle_eluates", "Pool the three column eluates", S.POOL,
+            [(eluate,R.TEMPLATE) for eluate in eluates], [purified], source=cleanup_source)
+    g.declare_reviewed_scope(("circle_precipitation_stock","circle_columns","column_purify_circles",
+                              "pool_circle_eluates"), cleanup_source)
     purified=_qc(g,"qubit_qc",purified,"unassigned Qubit volume")
     selected=g.product("pcr_template", "Actual 800ng circular-template contribution to one source PCR setup", K.MOLECULAR,state=purified.state)
     remaining=g.product("template_stock", "Untransferred purified circle stock; amount unassigned",K.MOLECULAR,state=purified.state)
@@ -274,7 +295,12 @@ def walkthrough(g):
         'The source adds 5 µl NspI in a 500 µl digestion, overnight at 37°C. Its RCATGY recognition class contains the NlaIII CATG core and yields the same 3′ CATG cohesive ends, so only a subset of primary sites is cut again. This preserves fragment interiors and multiple captured fragments. Approximate 2 kb products describe the source population, not a fixed molecular length or selected genomic map.')
     add('6 · Dilute and ligate again to form circular PCR templates',g.materials['circular'].state,
         'INFERRED — covalently joined chimeric circle class',
-        'Inactivate NspI at 65°C for 25 min. The detailed recipe dilutes to 14 ml and adds a fresh 100 U Roche ligase for overnight ligation at 16°C; the main Methods describe 5 ng/µl DNA to favor intramolecular closure. Precipitate, QIAquick purify and quantify. This is a second ligase addition, not the recovered first stock. Circle ordering is schematic; exact junctions and retained nick states are not established for an occupied molecule.')
+        'Inactivate NspI at 65°C for 25 min. The detailed recipe dilutes to 14 ml and adds a fresh 100 U Roche ligase for overnight ligation at 16°C; the main Methods describe 5 ng/µl DNA to favor intramolecular closure. This is a second ligase addition, not the recovered first stock. Circle ordering is schematic; exact junctions and retained nick states are not established for an occupied molecule.')
+    add('6a · Precipitate, purify and pool the three column eluates',g.materials['purified'].state,
+        'INFERRED — recovered circular-template preparation',
+        'Supplementary steps 46–53 retain the washed precipitate, purify it on three columns '
+        'and pool the eluates before taking the analytical Qubit sample. The recovery does not '
+        'establish the fraction of closed or nicked molecules.')
     add('7 · Select 800 ng circles; assemble and divide one PCR setup',
         g.materials['pcr_template'].state,
         'Selected circular templates for a single PCR setup',

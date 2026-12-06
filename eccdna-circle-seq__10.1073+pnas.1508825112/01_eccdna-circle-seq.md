@@ -48,6 +48,8 @@ and 16 U enzyme added every 24 h) runs for 130 hours and is heat-inactivated (70
 by the REPLI-g Mini protocol (30 °C, 16 h). The product is sonicated to about 300 nt
 (Covaris LE220); 300 ng is loaded on an Apollo 324 robot, which adds adapters and 6-base
 barcode index labels, and libraries are sequenced single-end on HiSeq 2000.
+The Methods take the REPLI-g aliquot directly from the heat-treated stock.
+That aliquot can carry digestion products along with the circles.
 🟡 Model correction (2026-10-17): the circle is no longer built by the shared ssDNA
 circularisation helper, which implied a ligation that never happens; it is declared as a
 pre-existing closed circle, one strand drawn. The former representative phi29 sequence/site has since been removed; REPLI-g
