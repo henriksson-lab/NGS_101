@@ -217,6 +217,17 @@ def graph_for_condition(condition='K+'):
             ((hybrid,R.TEMPLATE),(alkali,R.STRUCTURAL),(heat,R.CONDITION)),(cDNA,))
     cDNA=recover_cdna_slice(g, "first_cdna_gel", cDNA, "35–500 nt")
     a5=g.input("adapter5","5′ phosphorylated, 3′ C3-blocked DNA5′ adapter",K.ADAPTER,state=adapter_scene("5"))
+    heat_source = 'Kwok et al., published Online Methods, rG4-seq library preparation, cDNA adapter ligation'
+    heat = g.input("cdna_adapter_heat","95 °C for 3 minutes, then cool to room temperature",
+                   K.CONDITION, source=heat_source)
+    heated_cdna = g.product("preheated_cdna", "Purified cDNA in the jointly heated mixture",
+                            K.MOLECULAR, state=cDNA.state)
+    heated_adapter = g.product("preheated_adapter5", "Same adapter carried through the heating step",
+                               K.ADAPTER, state=a5.state)
+    g.react("preheat_cdna_adapter","Heat and cool the cDNA and DNA5′ adapter before adding ligase",
+            S.THERMAL_TREATMENT, ((cDNA,R.TEMPLATE),(a5,R.STRUCTURAL),(heat,R.CONDITION)),
+            (heated_cdna,heated_adapter), source=heat_source)
+    g.declare_reviewed_scope((heat.id,"preheat_cdna_adapter"),heat_source)
     lig5=g.input("ligase5","Quick T4 DNA Ligase",K.CATALYST)
     linked5_state=linked_strand("Adapter-ligated cDNA", (RT_PART,CDNA_INSERT,A5_PART,
                          Segment("source six random nucleotides","NNNNNN",placeholder=True)),
@@ -224,7 +235,7 @@ def graph_for_condition(condition='K+'):
     linked5=g.product("linked5","Ligated cDNA mixture, selected linked strand shown",K.MOLECULAR,
                       state=linked5_state)
     g.react("ligate5","Join the 5′-phosphorylated DNA5′ adapter to the cDNA 3′ end",S.LIGATION,
-            ((cDNA,R.TEMPLATE),(a5,R.STRUCTURAL),(lig5,R.CATALYST)),(linked5,),geometry=ligation_ready("5"))
+            ((heated_cdna,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(lig5,R.CATALYST)),(linked5,),geometry=ligation_ready("5"))
     original = Construct(linked5_state.strands["strand"].segs, name="Gel-recovered adapter-ligated cDNA")
     ready=recover_cdna_slice(g, "second_cdna_gel", linked5, "75–500 nt", chemical_state=original)
     forward=g.input("forward","Table 1 forward PCR primer",K.OLIGO,state=pcr_primer_scene("forward"))

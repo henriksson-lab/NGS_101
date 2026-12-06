@@ -295,8 +295,16 @@ def _chia_graph(spec):
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
     graph.react("a_tail", "A-tail end-repaired DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)), (tailed,))
-    adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide reference PN-220026", MaterialKind.ADAPTER)
-    ligase = graph.input("multiplex_ligase", "commercial adapter-ligation reagents", MaterialKind.CATALYST)
+    ligation_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2"
+    adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide references "
+                          "PN-220026 and PN-220099 for different kit sizes", MaterialKind.ADAPTER,
+                          source=ligation_guide, inferred=True)
+    ligase = graph.input("multiplex_ligase", "DNA Ligase from the applicable kit configuration",
+                         MaterialKind.CATALYST, source=ligation_guide, inferred=True)
+    ligation_buffer = graph.input("multiplex_ligation_buffer", "Ligation Buffer from the applicable "
+                                  "kit configuration", MaterialKind.CONDITION,
+                                  source=ligation_guide, inferred=True)
+    graph.declare_reviewed_scope((ligation_buffer.id,), ligation_guide)
     # Show one successful local junction. The opposite adapter and distal
     # adapter architecture remain outside this conditional view.
     tail = Segment("fragment 3-prime dA", "A", inferred=True)
@@ -323,7 +331,8 @@ def _chia_graph(spec):
     ready.ligation_end("v2 library adapter", "inferred dT", kind="cohesive", polarity="3-prime")
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
                 StepKind.LIGATION,
-                ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+                ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST),
+                 (ligation_buffer, InputRole.CONDITION)),
                 (ligated,), geometry=AdapterLigationGeometry.known(
                     "cohesive", ready, statement="Supplementary Methods identifies A-tailing followed "
                     "by adapter ligation. This is a representative complementary end; the exact study stock and strands remain open."))
@@ -373,7 +382,7 @@ def get():
         SUMMARY="Crosslinked chromatin complexes are fragmented but not proximity-ligated. In a Chromium GEM, independent fragments from one physical complex undergo random-primed linear amplification with the same 16-nt barcode; reads are grouped by that shared partition identity.",
         CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
         f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
-        "identifies PN-120262 as the i7 index kit and lists adapter mix PN-220026 in the v2 library kit. "
+        "identifies PN-120262 as the i7 index kit and lists adapter mixes PN-220026 and PN-220099 for different v2 kit configurations. "
         "The guide gives the reference stock identity; the study-specific adapter lot and exact molecules remain open.",
         oligos=lambda: (),
         workflow=chia_drop_workflow,

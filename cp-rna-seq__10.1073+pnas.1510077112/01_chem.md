@@ -33,8 +33,10 @@ and RA5. The sequences are inferred for that historical preparation from the
 It reports gel-purified 35–50 nt BT-474 RNA, sequential CIP, periodate and
 T4 PNK treatment, and manufacturer-directed TruSeq Small RNA library
 construction. It names HiSeq 2000 and reports the RA3 base string as the
-3′ trimming target. These are 2015 experiment details. The private model
-uses the separately published 2016 procedure for the displayed workflow.
+3′ trimming target. The private preview now draws a separate 2015 input route
+from size selection through the purified T4 PNK product. The Methods use
+35–50 nt, while the Results describe 30–50 nt. The 2015 diagram uses the
+Methods value. The detailed 2016 TruSeq procedure stays in its own panel.
 The 2015 supplement PDF link remains inaccessible.
 [2015 original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/)
 

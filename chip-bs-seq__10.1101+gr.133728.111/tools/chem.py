@@ -194,7 +194,24 @@ def protocol_graph():
             branch + '_column_bound_procedure', branch + '_column_bound_step',
             branch + '_column_procedure', branch + '_column_step',
         ), minelute)
-        product = recover(branch + '_final_gel', product, 'Source final gel purification without added carrier; no perfect carrier depletion asserted')
+        gel_source = 'Published PMC3371717 Methods, lines 146 and 150'
+        window = '140–340 bp' if branch == 'low' else '340–490 bp'
+        matrix = g.input(branch + '_final_gel_matrix', 'SYBR Green-stained final gel',
+                         K.SELECTION, source=gel_source)
+        band = g.product(branch + '_final_band', f'Excised amplified DNA near the reported {window} region',
+                         K.MOLECULAR, state=product.state)
+        excluded = g.product(branch + '_final_off_band', 'Remaining final gel',
+                             K.WASTE)
+        g.react(branch + '_final_band_select', f'INFERRED — select the PCR product near the reported {window} region',
+                S.SELECTION, ((product, R.TEMPLATE), (matrix, R.SELECTION)), (band, excluded),
+                source=gel_source, changes_molecule=False)
+        g.discard(excluded, 'Gel material outside the selected amplified-DNA region.')
+        product = recover(branch + '_final_gel', band,
+                          'Recover amplified DNA from the excised gel without adding carrier',
+                          source=gel_source)
+        g.declare_reviewed_scope((matrix.id, branch + '_final_band_select',
+                                  branch + '_final_gel_procedure', branch + '_final_gel_step'),
+                                 gel_source)
         lib = g.product(branch + '_library', 'Source'+branch+' library after gel/qc/Quant-iT; exact duplex/end geometry unassembled', K.LIBRARY)
         gel_qa=g.product(branch+'_final_gel_qa','Source final analytical-gel material; amount unassigned',K.QC)
         quant_qa=g.product(branch+'_quant_qa','Source Quant-iT dsDNA analytical material; amount unassigned',K.QC)

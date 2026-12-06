@@ -203,6 +203,15 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'first_strand', 'INFERRED — synthesize first-strand cDNA by random priming',
             S.REVERSE_TRANSCRIPTION, ((fragmented, R.TEMPLATE), (primer, R.STRUCTURAL),
                                       (rt, R.CATALYST)), (copied,), source=HYPERPREP_REFERENCE)
+    rt_stop_source = HYPERPREP_REFERENCE + ' KR1350 v1.16, First Strand Synthesis steps 3.3–3.4'
+    heat = g.input(prefix + 'first_strand_heat', 'Reference 70 °C for 15 minutes, then cool on ice',
+                   K.CONDITION, inferred=True, source=rt_stop_source)
+    stopped = g.product(prefix + 'first_strand_stopped', 'Reference heat-stopped first-strand preparation',
+                        K.MOLECULAR, inferred=True)
+    g.react(prefix + 'first_strand_stop', 'INFERRED — heat-inactivate first-strand enzyme before second-strand synthesis',
+            S.THERMAL_TREATMENT, ((copied,R.TEMPLATE),(heat,R.CONDITION)), (stopped,),
+            source=rt_stop_source)
+    g.declare_reviewed_scope((heat.id,prefix + 'first_strand_stop'),rt_stop_source)
     insert = Construct([Segment('RNA-derived paired cDNA; sequence unassigned', 'XXXX',
                                 placeholder=True, inferred=True)])
     end_prep = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
@@ -216,7 +225,7 @@ def add_library(g, current, *, prefix, stock_description):
     marking = g.input(prefix + 'strand_marking_buffer', 'Second Strand Marking Buffer',
                       K.MOLECULAR, inferred=True, source=HYPERPREP_REFERENCE)
     g.react(prefix + 'second_strand_tail', 'INFERRED — synthesize the dU-marked strand and add dA ends',
-            S.EXTENSION, ((copied, R.TEMPLATE), (enzyme_mix, R.CATALYST), (marking, R.STRUCTURAL)),
+            S.EXTENSION, ((stopped, R.TEMPLATE), (enzyme_mix, R.CATALYST), (marking, R.STRUCTURAL)),
             (prepared,), source=HYPERPREP_REFERENCE)
     geometry = reported_adapter_end(
         'Conditional DNA adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',

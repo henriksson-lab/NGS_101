@@ -291,8 +291,13 @@ def graph_for_branch(branch='vivo',trim=True):
             S.SELECTION, ((library, R.TEMPLATE), (gel, R.SELECTION)), (selected_band, excluded),
             source=size_source)
     g.discard(excluded, 'Gel outside the retained interval.')
-    x=clean(g,'size',selected_band,'Recover DNA from the crushed selected gel slice')
-    g.declare_reviewed_scope(('library_native_gel', 'select_library_band', 'size_condition', 'size', x.id),
+    crushed_band = g.product('crushed_library_gel', 'Crushed selected gel carrying amplified DNA',
+                             K.MOLECULAR, state=selected_band.state)
+    g.react('crush_library_gel', 'Crush the excised native gel slice before extraction',
+            S.GENERIC, ((selected_band, R.TEMPLATE),), (crushed_band,),
+            changes_molecule=False, source=size_source)
+    x=clean(g,'size',crushed_band,'Recover DNA from the crushed selected gel slice')
+    g.declare_reviewed_scope(('library_native_gel', 'select_library_band', 'crushed_library_gel', 'crush_library_gel', 'size_condition', 'size', x.id),
                              size_source)
     if branch == 'p4p6':
         run = 'SRR15987999' if trim else 'SRR15987997'

@@ -41,7 +41,7 @@ The normal publication gate still rejects the source obligation. The generated p
 
 Illumina’s 2007 *Preparing Samples for ChIP Sequencing of DNA*, document 11257047 Rev. A, is the manufacturer guide for the named kit. Pages 5–13 give the sequence of operations now represented in the model. The first reaction repairs and phosphorylates blunt ends, followed by 3′ dA tailing, ligation to 3′ dT-overhang adapters, gel selection of adapter-ligated material, and Phusion PCR. The guide’s gel target is 200 ± 25 bp for the entire adapter-ligated fragment, while MiGS reports an observed insert distribution near 120 bp. The study does not identify a revision or reagent lot. [Illumina historical kit guide](https://support.illumina.com/downloads/chip-seq_sampleprep_11257047.html).
 
-The guide gives Adapter Oligo Mix 1000521 and PCR Primer 1.1 and 2.1, parts 1000537 and 1000538. The inspected guide pages do not give their ordered sequences or the GAII sequencing-primer landing site. The MiGS supplementary oligo table covers a separate validation assay. The modeled single-base dA/dT ends describe real chemistry, and the page still fails the visible-sequence gate. A matching original public read accession was not established in this pass. The article’s GSE4763 citation refers to expression arrays.
+The guide gives Adapter Oligo Mix 1000521 and PCR Primer 1.1 and 2.1, parts 1000537 and 1000538. The inspected guide pages do not give their ordered sequences or the GAII sequencing-primer landing site. The MiGS supplementary oligo table covers a separate validation assay. This initial version showed only the single-base compatible dA/dT ends. A matching original public read accession was not established in this pass. The article’s GSE4763 citation refers to expression arrays.
 
 COMPARE-MS reference 22 was read in the section on MBD2-MBD and Figure 2 and supports the provenance of the purified human His-tagged MBD2-domain input. The modeled DNA workflow begins with that purified reagent. Full text for MiGS reference 26 was unavailable on the attempted publisher and PMC routes. The Rev. A guide also delegates column operation to the QIAquick and MinElute kit instructions, whose details remain open. [COMPARE-MS original](https://doi.org/10.1093/nar/gnj022). [Reference 26](https://pubmed.ncbi.nlm.nih.gov/16230360/).
 
@@ -82,3 +82,7 @@ passes the selected slice to recovery, then supplies its eluate to PCR.
 The kit’s 200 ± 25 bp target is for the adapter-bearing DNA. The original
 MiGS paper reports a separate BioAnalyzer insert-size distribution, without
 assigning the native cut window or historical kit revision.
+
+### Recovered Illumina sequence reference
+
+The downloaded Illumina v00 document gives both adapter orders and PCR primers in its obsolete Genomic DNA section on p. 29. All four displayed reference strands pass the local source-text check. The matched part numbers support these conditional orders. Study lot and native PCR and sequencing contacts remain open. [Illumina adapter sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29)

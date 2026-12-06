@@ -319,8 +319,14 @@ def protocol_graph():
         c=g.product('carried_'+m.id,'SAMEphysicalcomponentcarriedthrough37CUSERincubation; nofreshaddition: '+m.label,m.kind)
         carried.append(c);carryports.append((c,role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
-    op('pcr','Source98C30s/12cycles98C10s65C75s/65C5min; primerenzymeNTcarriedfromsameUSERmixture',ports=tuple(carryports),kind=S.PCR,geometry=PCRGeometry.unavailable(opened.state,reason='Supplementary Figure 1C supports the opened two-adapter precursor. The exact study primer stocks and occupied contacts remain unresolved.'))
     indexed_reference, universal_reference = pcr_primer_references(opened.state)
+    copied = universal_reference.product('Representative fully copied E7335 descendant')
+    copied_duplex = Scene.duplex(list(copied), label='INFERRED — conditional Bar1 library duplex')
+    op('pcr','INFERRED reference — amplify the opened Bar1 library in the source PCR',
+       ports=tuple(carryports), kind=S.PCR, state=copied_duplex,
+       geometry=PCRGeometry.unavailable(
+           opened.state, reason='Supplementary Figure 1C supports the opened two-adapter precursor. '
+                                'The exact study primer stocks and occupied contacts remain unresolved.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — E7335 indexed primer on the opened Bar1 arm',
         'The vendor index 1 example checks the 32-base contact on a denatured strand of '
@@ -333,8 +339,12 @@ def protocol_graph():
         'The vendor universal primer pairs to that daughter. Study-level primer occupancy '
         'and full product distributions remain unresolved.',
         universal_reference))
-    clean('ampure_first','Source.9xAMPure')
-    clean('ampure_second','Source1xAMPure')
+    clean('ampure_first','Source.9xAMPure', state=copied_duplex)
+    clean('ampure_second','Source1xAMPure', state=copied_duplex)
+    g.declare_reviewed_scope(
+        ('ampure_first_conditions', 'ampure_first', 'ampure_second_conditions', 'ampure_second'),
+        'Published RELACS Methods, RELACS ChIP-seq library preparation, line 189',
+    )
     alloc('qubit_qc','ActualQubitDNAHSaliquot; volumeunassigned',qc=True)
     alloc('fragment_qc','ActualFragmentAnalyzeraliquot; volumeunassigned',qc=True)
     alloc('pool_allocation','Actualmolar-normalizedlibrarycontribution; amountunassigned')
@@ -398,6 +408,6 @@ def selftest():
     c('PCRusesactualopenedDNA',g.steps['pcr'].inputs[0].material,'user_open_product')
     c('QubitQCnotproduction',g.terminals['qubit_qc_used'].disposition,Disposition.QC)
     c('PhiXisactualfinalpoolinput','phix'in{p.material for p in g.steps['final_pool'].inputs},True)
-    c('WholePCRproductsunassembled',g.materials['pcr_product'].state,None)
+    c('Native PCR geometry remains unresolved', g.steps['pcr'].geometry.availability, 'unavailable')
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -118,3 +118,14 @@ releases chromatin that still includes the selected biotin–EdU DNA
 class. The lysate is diluted and then sonicated. The recovered
 fractions and unlabelled material remain unquantified.
 [Original Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/)
+
+## Volume reduction in the delegated small-fragment library procedure
+
+MINCE-seq delegates small-fragment library construction to Henikoff
+et al. 2011. The cited Methods, “Modification of the Solexa Library
+Preparation Protocol for MNase Mapping,” specifies SpeedVac volume
+reduction after phenol/chloroform and S-300. Both reference routes now
+show the repaired and dA-tailed eluates continuing from concentration.
+There is no inferred change to DNA sequence, final volume, or study-lot
+primer occupancy.
+[Henikoff et al. 2011, p. 18323](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)

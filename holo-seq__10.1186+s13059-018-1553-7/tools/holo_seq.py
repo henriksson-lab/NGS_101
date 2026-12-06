@@ -292,11 +292,20 @@ def full_mrna_graph():
     rri=inp('rri','0.25ul murine RNase inhibitor',K.CATALYST)
     rtwater=inp('rt_water','1.75ul water; source10ul first-strand reaction',K.CONDITION)
     # dNTP availability in historical buffer is not assigned to a new physical stock.
-    cdna=op('first_strand','25°C10min,42°C60min,70°C15min first-strand cDNA synthesis',first,((first,R.STRUCTURAL),(rt,R.CATALYST),(rri,R.CATALYST),(rtwater,R.CONDITION)),S.REVERSE_TRANSCRIPTION,
+    cdna=op('first_strand','First-strand synthesis at 25 °C for 10 minutes and 42 °C for 60 minutes',first,((first,R.STRUCTURAL),(rt,R.CATALYST),(rri,R.CATALYST),(rtwater,R.CONDITION)),S.REVERSE_TRANSCRIPTION,
             state=regions('first-strand cDNA synthesis','RNA with first-strand cDNA','remaining carrier-derived material'))
+    rt_source = 'Published Additional file 4, mRNA library construction, First Strand cDNA Synthesis'
+    stop_heat = g.input('first_strand_heat', '70 °C for 15 minutes, then hold at 4 °C',
+                        K.CONDITION, source=rt_source)
+    stopped = g.product('first_strand_stopped', 'First-strand reaction after heat treatment',
+                        K.MOLECULAR, state=cdna.state)
+    g.react('first_strand_heat_stop', 'Heat the first-strand reaction before adding the second-strand mix',
+            S.THERMAL_TREATMENT, ((cdna,R.TEMPLATE),(stop_heat,R.CONDITION)), (stopped,),
+            source=rt_source)
+    g.declare_reviewed_scope((stop_heat.id,'first_strand_heat_stop'),rt_source)
     second=inp('second_mix','Actual2ul Second-Strand Synthesis Enzyme Mix; polymerase/nuclease species and packaging unassembled',K.CATALYST)
     secondbuf=inp('second_buffer','4ul10x Second-Strand Reaction Buffer+24ulwater; source40ul reaction',K.CONDITION)
-    ds=op('second_strand','Synthesize the second cDNA strand',cdna,((second,R.CATALYST),(secondbuf,R.CONDITION)),
+    ds=op('second_strand','Synthesize the second cDNA strand at 16 °C for 60 minutes',stopped,((second,R.CATALYST),(secondbuf,R.CONDITION)),
           S.EXTENSION,state=regions('double-stranded cDNA','cellular cDNA duplex','carrier-derived cDNA duplex'))
     ds=clean('ds_cleanup',ds,'1.8x')
     ds=aliquot('end_template',ds,'27.75ul purified ds-cDNA selected for source end preparation')

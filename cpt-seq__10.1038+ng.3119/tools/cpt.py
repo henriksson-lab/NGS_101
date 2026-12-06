@@ -326,6 +326,13 @@ def render_page():
         '<p>Corrected Figure4:Read1 cycles1–51;Index1 T7 then PCRi7,cycles52–67;Index2 PCRi5 then T5,cycles68–83;Read2 cycles84–134. How the custom recipe handles physical intervening connectors is unresolved.</p></main>'))
 
 
+SOURCE_OLIGO_EXCEPTIONS = {
+    material: "Illumina September 2012 p. 3 prints a primer framework and its index in separate "
+              "table columns. The source self-test assembles the matched order from those entries."
+    for material in ("i7_blocker", "pcr_i5")
+}
+
+
 def selftest():
     import re
     from checks import Check,Source,have
@@ -336,6 +343,18 @@ def selftest():
         for side,choices in [('A',T5),('B',T7)]:
             for i,x in enumerate(choices):c('source transferred '+side+str(i+1),transposon(side,x).top() in text,True)
         for name,seq in [('R1',EXTENDED_A),('R2',EXTENDED_B),('I1',revcomp(EXTENDED_B)),('ME','5Phos/'+nx.ME_RC)]:c('source '+name,seq in text,True)
+    letter = Source(sources_root() / HERE.parent.name / 'Illumina-adapter-Sequences.pdf.txt',
+                    INDEX_SOURCE)
+    if have(c, letter, label='Original September 2012 Illumina index letter'):
+        page = next((p for p in letter.path.read_text().split('\f')
+                     if 'Nextera® Index Kit - PCR primers' in p), '')
+        for side, member in (('i5', 'N501'), ('i7', 'N701')):
+            framework = re.search(r'([ACGT]+)\[' + side + r'\]([ACGT]+)', page)
+            # PDF text extraction preserves columns as separate blocks.
+            column = re.search(r'^([ACGT]{8})\n(?:[ACGT]{8}\n){7}\n' + member,
+                               page, re.MULTILINE)
+            expected = framework[1] + column[1] + framework[2] if framework and column else ''
+            c('Source-assembled primer ' + member, index_primer_state(side).top(), expected)
     g=protocol_graph()
     c('SDS receives a physical-well aliquot, not the pre-dilution pool',g.steps['dissociate'].inputs[0].material,'aliquot')
     c('Surface-blocking i7 contributes as a primer only at PCR',g._consumers['i7_blocker'],['pcr'])

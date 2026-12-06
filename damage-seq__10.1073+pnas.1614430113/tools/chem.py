@@ -268,10 +268,22 @@ def protocol_graph():
               K.ADAPTER, state=ad2_stock(), source=GEO_METHOD)
  a2_ligase = g.input('adapter2_ligase', 'T4 DNA ligase for Ad2',
                     K.CATALYST, source=GEO_METHOD)
+ hybridization = g.input('adapter2_hybridization', 'Reported hybridization buffer and two-temperature annealing',
+                         K.CONDITION, source=GEO_METHOD)
+ primed = g.product('adapter2_hybridized', 'Extension products mixed with Ad2 before covalent sealing',
+                    K.MOLECULAR, state=recovered.state)
+ annealed_ad2 = g.product('adapter2_annealed_component', 'Ad2 donor and splint in the same hybridization mixture',
+                           K.ADAPTER, state=a2.state)
+ g.react('hybridize_adapter2', 'Hybridize the splinted Ad2 stock with recovered extension products',
+         S.BINDING, ((recovered, R.TEMPLATE), (a2, R.STRUCTURAL),
+                       (hybridization, R.CONDITION)), (primed, annealed_ad2), source=GEO_METHOD)
+ ligation_buffer = g.input('adapter2_ligation_buffer', 'Reported buffer, PEG and water added for ligation',
+                           K.CONDITION, source=GEO_METHOD)
  tagged = g.product('adapter2_ligated', 'Second-adapter-ligated stalled and background classes',
                     K.MOLECULAR, state=DamageState('tagged'), inferred=True, source=GEO_METHOD)
  g.react('ligate_second', 'INFERRED — ligate Ad2 to the extension products',
-         S.LIGATION, ((recovered, R.TEMPLATE), (a2, R.STRUCTURAL), (a2_ligase, R.CATALYST)),
+         S.LIGATION, ((primed, R.TEMPLATE), (annealed_ad2, R.STRUCTURAL),
+                      (a2_ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
          (tagged,), geometry=AdapterLigationGeometry.known(
              'splinted', recovered.state.scene(), a2.state,
              statement='The original sample recipe names Ad2 and its 3′ attachment to the recovered '
@@ -361,6 +373,9 @@ def protocol_graph():
                            'clean_extension', 'extension_after_cleanup',
                            'extension_denaturation', 'denature_extension',
                            'denatured_extension', 'streptavidin', 'purify_extension'), GEO_METHOD)
+ g.declare_reviewed_scope(('adapter2_hybridization', 'adapter2_hybridized',
+                           'adapter2_annealed_component', 'hybridize_adapter2',
+                           'adapter2_ligation_buffer'), GEO_METHOD)
  g.declare_reviewed_scope(('library_cleanup_beads', 'cleaned_pcr_input', 'clean_before_pcr',
                            'library_amplicons', 'clean_after_pcr'), GEO_METHOD)
  g.add_source_item(SourceItem('si_appendix', 'Defining SI Appendix, SI Materials and Methods', SI_APPENDIX))

@@ -91,3 +91,13 @@ through the genomic gap and into the adapter copy. The Methods use
 5-methyl-dCTP in this reaction, so any newly incorporated C in the
 depicted copy is 5mC. The opposite fragment end and MErev occupancy are
 outside this local view.
+
+## Conditional amplified strands through Qubit allocation
+
+The published methyl-ATAC-seq Methods and Supplemental Table S3
+support the protected local adapter anchors drawn through the first PCR
+copies. The selected duplex view now stays visible through the final
+AMPure cleanup and in the retained post-Qubit library. This is the
+representative copied molecule and is not an assignment of all product
+classes, the actual index combination, or sequencing primer occupancy.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/)

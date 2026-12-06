@@ -79,3 +79,7 @@ adapter identities and PCR primer contacts remain open.
 ### Checkpoint 3920 source follow-up
 
 Raji G4access DMSO replicates GSM5665731 and GSM5665732 match SRR16700957 and SRR16700958, respectively. Both NextSeq 500 deposits are paired and average 151 deposited bases per spot. The nominal paired 75-base layout follows the published Methods. The metadata leave index acquisition and exact primer contacts open. [Official NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE187007)
+
+### Checkpoint 3960 source follow-up
+
+The defining size-selection Methods verify the recovered short fragments with Bioanalyzer before library preparation. A separate analytical portion now leaves the recovered material before the 50 ng library allocation. The exact assay amount and native library oligos remain open. [Published Methods copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)

@@ -171,8 +171,12 @@ def protocol_graph():
         repair_clean = cleanup(
             g, branch + '_repair_s300', 'INFERRED reference — recover repaired DNA by S-300',
             repair_extract, repair_extract.state)
+        repair_concentrated = cleanup(
+            g, branch + '_repair_concentrate',
+            'INFERRED reference — reduce the repaired DNA eluate volume by SpeedVac',
+            repair_clean, repair_clean.state)
         tailed = op(g, branch+'_a_tail', 'INFERRED reference — add opposite 3′ dA overhangs',
-                    S.TAILING, repair_clean,
+                    S.TAILING, repair_concentrated,
                     dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
                                     label='Selected ligation-ready legacy PE duplex'),
                     'Legacy PE Klenow exo-minus A-tailing', K.CATALYST, R.CATALYST)
@@ -182,9 +186,14 @@ def protocol_graph():
         tail_clean = cleanup(
             g, branch + '_tail_s300', 'INFERRED reference — recover dA-tailed DNA by S-300',
             tail_extract, tail_extract.state)
+        tail_concentrated = cleanup(
+            g, branch + '_tail_concentrate',
+            'INFERRED reference — reduce the A-tailed DNA eluate volume by SpeedVac',
+            tail_clean, tail_clean.state)
         g.declare_reviewed_scope(
             tuple(workup.id + suffix
-                  for workup in (repair_extract, repair_clean, tail_extract, tail_clean)
+                  for workup in (repair_extract, repair_clean, repair_concentrated,
+                                 tail_extract, tail_clean, tail_concentrated)
                   for suffix in ('_condition', '_step')),
             HENIKOFF_PCR + '; related author procedure Teves et al. 2012 §§3.4–3.5 '
                           'corroborates placement in the modified Solexa reference.')
@@ -204,7 +213,7 @@ def protocol_graph():
                             source='Local legacy PE interval from the cited Henikoff 2011 route and Illumina oligo document v00.')
         ligation_id = 'library_'+branch+'_prep'
         g.react(ligation_id, 'INFERRED reference — ligate legacy PE adapters', S.LIGATION,
-                ((tail_clean,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+                ((tail_concentrated,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
                 geometry=geometry, source=PE_GUIDE)
         clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure cleanup after ligation',
                         adapted, adapted.state)

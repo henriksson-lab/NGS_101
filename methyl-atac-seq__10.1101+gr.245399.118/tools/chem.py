@@ -14,7 +14,7 @@ def scene(name,text):
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR,state=x.state)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR,state=x.state, inferred=x.inferred)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -33,7 +33,8 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
 
 def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR)
+    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR,
+                   state=x.state, inferred=x.inferred)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 from nextera import ADAPTOR_S5,ADAPTOR_S7,ME_RC,S5,S7,TAGMENTATION_GAP
 from illumina import P5,P7
@@ -286,7 +287,8 @@ def protocol_graph():
     entry_end=representative.top().upper().index(revcomp(S7),entry_start+len(S5))+len(S7)
     core=Construct(dna_window(representative,entry_start,entry_end,prefix="",whole_placeholders=True),
                    name='Local paired PCR core between the protected anchors')
-    amp=g.product('amp','PCR descendants plus converted templates and reaction companions',K.LIBRARY)
+    amp=g.product('amp','PCR descendants plus converted templates and reaction companions',
+                  K.LIBRARY, state=state, inferred=True)
     geometry=PCRGeometry.exact(
         core,PCRPrimer('i5 annealing end',S5,len(S5)),
         PCRPrimer('i7 annealing end',S7,len(S7)),

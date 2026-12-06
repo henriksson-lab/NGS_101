@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
+from pcr import PCRGeometry
 from nextera import ADAPTOR_S5, ADAPTOR_S7, ME, ME_RC, TAGMENTATION_GAP
 from protocol_graph import (
     Disposition,
@@ -163,14 +164,56 @@ def protocol_graph():
     graph.react('heat_stop_mrna_cdna', 'Heat-treat the reverse-transcription mixture',
                 StepKind.THERMAL_TREATMENT, ((cdna,InputRole.TEMPLATE),(heat_stop,InputRole.CONDITION)),
                 (stopped,), source=rna_source)
-    graph.mark_terminal(Terminal(stopped.id, Disposition.UNRESOLVED,
-                                 'The occupied cDNA ends and downstream separate library assembly remain open.'))
+    preamp_source = rna_source + '; author protocols.io V.2, Oligonucleotides, cross-checks IS_PCR order'
+    primer_view = Scene()
+    primer_view.strand('IS_PCR', [Segment('Published IS_PCR', 'AAGCAGTGGTATCAACGCAGAGT')])
+    primer = graph.input('mrna_is_pcr', 'IS_PCR primer species', MaterialKind.OLIGO,
+                         state=primer_view, source=preamp_source)
+    mix = graph.input('mrna_preamp_mix', 'KAPA HiFi HotStart ReadyMix plus lambda exonuclease',
+                      MaterialKind.MOLECULAR, source=rna_source)
+    polymerase = graph.product('mrna_preamp_pol', 'KAPA polymerase from the preamplification mix',
+                               MaterialKind.CATALYST)
+    dntps = graph.product('mrna_preamp_nt', 'Nucleotides from the same ReadyMix', MaterialKind.MOLECULAR)
+    exonuclease = graph.product('mrna_preamp_exo', 'Lambda exonuclease from the same reaction mix',
+                                MaterialKind.CATALYST)
+    graph.react('identify_preamp_components', 'Identify the constituents of the preamplification mix',
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, dntps, exonuclease),
+                changes_molecule=False, source=rna_source)
+    incubated = graph.product('mrna_exo_product', 'cDNA preparation after the lambda exonuclease hold',
+                              MaterialKind.MOLECULAR)
+    graph.react('mrna_exonuclease_hold', 'Hold the preamplification mixture with lambda exonuclease',
+                StepKind.DIGESTION, ((stopped, InputRole.TEMPLATE), (exonuclease, InputRole.CATALYST)),
+                (incubated,), source=rna_source)
+    preamplified = graph.product('mrna_preamplified', 'Preamplified cDNA for bead cleanup',
+                                 MaterialKind.MOLECULAR)
+    graph.react('mrna_preamplification', 'Preamplify cDNA using 21 cycles and one IS_PCR species',
+                StepKind.PCR, ((incubated, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                               (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)),
+                (preamplified,), geometry=PCRGeometry.unavailable(
+                    Scene(), symmetric_species=True, reason='The selected native cDNA terminal '
+                    'products and occupied primer sites after exonuclease treatment remain open.'),
+                source=rna_source)
+    stock = preamplified
+    for pass_number in (1, 2):
+        beads = graph.input(f'mrna_preamp_beads_{pass_number}', '0.7× SPRI beads',
+                            MaterialKind.SELECTION, source=rna_source)
+        recovered = graph.product(f'mrna_preamp_clean_{pass_number}', 'Recovered preamplified cDNA',
+                                  MaterialKind.MOLECULAR)
+        removed = graph.product(f'mrna_preamp_waste_{pass_number}', 'Excluded SPRI fractions',
+                                MaterialKind.WASTE)
+        graph.react(f'mrna_preamp_cleanup_{pass_number}', f'Recover preamplified cDNA, SPRI pass {pass_number}',
+                    StepKind.CLEANUP, ((stock, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, removed), source=rna_source)
+        graph.discard(removed, 'Physical cleanup rejects.')
+        stock = recovered
+    graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED,
+                                 'Recovered cDNA enters a separate tagmentation and indexing route.'))
     graph.mark_terminal(Terminal(quenched.id, Disposition.UNRESOLVED,
                                  'Table S4 orders and indexed nuclear-library assembly remain open.'))
     graph.add_source_item(SourceItem(
         'pending_library_sources', 'Published Table S4, study-era detailed protocol and cited Smart-Seq2 procedure',
         'The nuclear tagmentation is drawn through quenching. The study index orders and '
-        'the mRNA cDNA preamplification and finishing remain open.',
+        'the mRNA cDNA tagmentation and indexed library finishing remain open.',
     ))
     return graph
 
@@ -185,9 +228,9 @@ def render_page():
         '<a href="01_dntr_seq.html">Research notes</a></p>',
         info('Private preparation view. INFERRED — the tagmented duplex represents one '
              'selected ME-A/ME-B product. The independently transferred cytosolic fraction '
-             'is shown through cDNA synthesis. The native genomic PCR geometry remains open.'),
+             'is shown through cDNA preamplification and cleanup. The native genomic PCR geometry remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'quenched_genomic_input')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_stopped_cdna')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_preamp_clean_2')),
         panel(graph.materials['loaded_adapters'].state.rows(),
               caption='Published ME-A and ME-B paired to the phosphorylated ME-Rev'),
         '</main>',

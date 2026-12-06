@@ -112,3 +112,7 @@ The published code archive’s Read_Processing/TrimRead.py, Trim() paired Cutada
 ## Source follow-up
 
 NEB’s Library Quant Kit documentation assigns one primer class to P5 and the other to P7. The Methyl-SNP-seq Methods name the E7603 primer stock for post-capture amplification with a separate Q5 mix. These two functional primer classes share a stock and are distinct from the initial conversion-library PCR. The actual primer polymers and occupied sites remain unresolved. [NEB Experimental Considerations](https://www.neb.com/en-us/protocols/experimental-considerations-e7630).
+
+### Checkpoint 3960 source follow-up
+
+The published analysis archive carries distinct trim motifs for mate 1 and mate 2 in the same handling call. The private readout now identifies mate-specific hairpin trimming before alignment, while the separate conditional PCR view retains the shared physical hairpin interval. The study index, native sequencer primer contacts and other libraries’ trimming remain open. [Published supplemental materials and code](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/)

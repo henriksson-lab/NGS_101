@@ -149,7 +149,7 @@ def protocol_graph():
         limitation='The published Methods specify paired-end DNA sequencing. '
                    'The instrument, index acquisition and primer landing sites remain open.',
     ))
-    g.add_source_item(SourceItem('pending','PublishedScienceSIandactualassociatedSupplementary_Material.doc; authorsRAPprotocol andhistoricalIlluminakitguides','Corefinalpublishedoperationsread, completeprobe/manufacturing/end/librarygeometry andcontrolworkupsremainunassembled; actualSIroutePMC-gated, noacceptedabsence.'))
+    g.add_source_item(SourceItem('pending','Published 2013 Science supplementary methods and study-era Illumina library guide','Engreitz et al. 2015 protocol §3.5 gives a later NEBNext Ultra workflow with a different capture-probe polymer. It does not specify the original Science study library stock. The 2013 supplement remains inaccessible from listed publisher and Caltech routes; its end preparation and chemistry remain open.'))
     return g
 
 def selftest():

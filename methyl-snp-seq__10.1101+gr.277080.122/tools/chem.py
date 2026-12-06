@@ -348,10 +348,15 @@ def graph_for_scope(targeted=False):
         g.declare_reviewed_scope(('allocate_size_qc',),
                                  'Published Supplemental Figure 5A, 250 bp sonication preparation')
         x = qc_stock
+    read_uses = {}
     if not targeted:
         # Supplemental code, Read_Processing/TrimRead.py, passes these two motifs to Trim Galore.
         read1_trim = "ATTATGATGATGATGATGAGTGTTAGGTTTGTTGTTGTTGTTGTGGT"
         read2_trim = "ACCACAACAACAACAACAAACCTAACACTCATCATCATCATCATAAT"
+        read_uses = {
+            'Read 1': 'Trim the reported Read 1 hairpin motif before alignment.',
+            'Read 2': 'Trim the reported reverse-complement hairpin motif before alignment.',
+        }
         hairpin_copy = HAIRPIN.replace("C", "T").replace("U", "T")
         if read1_trim[1:] != hairpin_copy or revcomp(read1_trim) != read2_trim:
             raise ValueError("The published trimming motifs must agree with the conditional hairpin copy")
@@ -370,7 +375,7 @@ def graph_for_scope(targeted=False):
     g.declare_reviewed_scope(('loading', x.id),
                              'Published main Methods, human library sequencing; Supplemental protocol Step 7')
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                               read_lengths={'Read 1':100, 'Read 2':100},
+                               read_lengths={'Read 1':100, 'Read 2':100}, read_uses=read_uses,
                                limitation='Human NovaSeq 6000. Exact primer landing, index acquisition '
                                           'and paired-read geometry remain open. ' + NAME_BOUNDARY))
     g.add_source_item(SourceItem(

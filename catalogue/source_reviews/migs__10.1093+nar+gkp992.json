@@ -52,6 +52,21 @@
       "relevance": "relevant",
       "reason": "Manufacturer ChIP-Seq Sample Prep Kit historical guide identified as 11257047 Rev. A (May 2007). Study does not assign revision/lot; matching named vendor workflow used with explicit scope. Pages 5–13 inspected.",
       "discovered_from": "article"
+    },
+    {
+      "id": "illumina_oligo_reference_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "1000000002694 v00, October 2015",
+      "pass_1": {
+        "reviewer": "bounded_checkpoint_3960",
+        "date": "2026-12-06",
+        "locations": "p. 29, obsolete Genomic DNA adapter, PCR primer and sequencing primer entries",
+        "finding": "All four modelled adapter and PCR strands match the extracted original. Applicability rests on matched legacy kit part numbers; the study lot and native occupied ends remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

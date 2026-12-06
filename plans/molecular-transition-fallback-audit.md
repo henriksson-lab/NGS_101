@@ -2535,3 +2535,12 @@ the first relevant source is known but inaccessible, record attempted
 routes and concentrate the same batch on other entries with available
 evidence. Retain the disabled status until the graph and rendered page
 both pass publication.
+
+### Checkpoint 3980 source priorities
+
+Prioritize historical references that can close a specific verification
+gap. When a vendor prints variable oligo frameworks and member tables
+separately, verify the joined order against the original components.
+Record source recovery separately from unresolved study assignment and
+publication eligibility. Recover the cited revisions and supplements
+before attempting to use public read data.

@@ -45,6 +45,21 @@
       "relevance": "relevant",
       "reason": "Exact record could not be opened in the browser pass. Later v3 export has a separate DOI and date.",
       "discovered_from": "author_repository"
+    },
+    {
+      "id": "detailed_2020_v2_comparator",
+      "role": "detailed_protocol",
+      "locator": "https://www.protocols.io/view/direct-nuclear-tagmentation-and-rna-sequencing-dnt-bpzamp2e.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "V.2, protocol integer ID 44802, November 23 2020",
+      "pass_1": {
+        "reviewer": "bounded_checkpoint_3960",
+        "date": "2026-12-06",
+        "locations": "Printed title and identity, pp. 1–2 and Guidelines Oligonucleotides",
+        "finding": "The 2020 draft cross-checks the IS_PCR order and names the manuscript supplement for barcodes. It has no DOI and cannot substitute for bdthi6j6 or Table S4. Preamplification and cleanup ordering come from published STAR Methods p. e3."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

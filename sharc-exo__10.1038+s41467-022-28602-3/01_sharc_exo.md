@@ -100,3 +100,7 @@ The later methods chapter prints the same dideoxy-blocked adapter body as the or
 
 The later methods chapter's oligo table supplies the primer ending TACTGAACCGC and the same adapter body as the original. The private RT detail now shows the continuation from the nine-base primer footprint into the complement of the upstream adapter sequence and a symbolic RNA-derived interval. It does not assign that product to the original study populations, or resolve native barcode and PCR contacts.
 [Later methods chapter, library oligonucleotide table](https://pmc.ncbi.nlm.nih.gov/articles/PMC10994722/)
+
+### Checkpoint 3960 source follow-up
+
+The final SHARC-exo Methods require physical crushing of the retained native TBE gel slice before extraction. The selected band now passes through a crushed gel intermediate and then yields the recovered DNA preparation. The extraction recipe and native PCR or sequencing contacts remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)

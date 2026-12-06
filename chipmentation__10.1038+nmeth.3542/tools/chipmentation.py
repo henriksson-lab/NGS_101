@@ -161,24 +161,33 @@ def protocol_graph():
  activated=g.product('activated_kapa','Preactivated KAPA ReadyMix',M.MOLECULAR)
  g.react('preactivate','Heat-activate ReadyMix before PCR assembly',K.THERMAL_TREATMENT,
          ((kapa,I.TEMPLATE),(heat,I.CONDITION)),(activated,),changes_molecule=False)
- q_pol=g.product('qpcr_kapa','5 µL activated ReadyMix for analytical qPCR',M.CATALYST)
- pol=g.product('enrichment_kapa','25 µL activated ReadyMix for production PCR',M.CATALYST)
+ q_mix=g.product('qpcr_kapa','5 µL activated ReadyMix for analytical qPCR',M.MOLECULAR)
+ main_mix=g.product('enrichment_kapa','25 µL activated ReadyMix for production PCR',M.MOLECULAR)
  g.react('allocate_kapa','Allocate ReadyMix separately to qPCR and enrichment',K.SPLIT,
-         ((activated,I.TEMPLATE),),(q_pol,pol))
+         ((activated,I.TEMPLATE),),(q_mix,main_mix))
  sybr=inp('qpcr_sybr','Separate SYBR Green dye for analytical qPCR only, 1× final',M.MOLECULAR)
- def nick_translation(key, label, template, catalyst, conditions=()):
+ def nick_translation(key, label, template, mix, conditions=()):
+  catalyst = g.product(key+'_mix_polymerase', 'Polymerase from this ReadyMix aliquot', M.CATALYST)
+  nucleotides = g.product(key+'_mix_dntps', 'Nucleotides from this ReadyMix aliquot', M.MOLECULAR)
+  inventory = key+'_mix_inventory'
+  g.react(inventory, 'Identify the components of the allocated ReadyMix', K.GENERIC,
+          ((mix,I.TEMPLATE),),(catalyst,nucleotides),changes_molecule=False)
+  g.declare_reviewed_scope((inventory,), SOURCE)
   extended = g.product(key+'_out', label, M.MOLECULAR,
                        state=chromatin_scene(tagged=True, extended=True, context=False))
   forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO)
   reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO)
   polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)
+  carried_nt = g.product(key+'_dntps', 'Nucleotide supply carried into cycling in the same tube', M.MOLECULAR)
   g.react(key, label, K.EXTENSION,
-          ((template,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(catalyst,I.CATALYST),*conditions),
-          (extended,forward,reverse,polymerase))
-  return ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST))
+          ((template,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),
+           (catalyst,I.CATALYST),(nucleotides,I.STRUCTURAL),*conditions),
+          (extended,forward,reverse,polymerase,carried_nt))
+  return ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),
+          (polymerase,I.CATALYST),(carried_nt,I.STRUCTURAL))
 
  q_conditions=inp('qpcr_assembly','10 µL analytical reaction with 0.15 µM primers')
- q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_pol,
+ q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_mix,
                           ((sybr,I.STRUCTURAL),(q_conditions,I.CONDITION)))
  qex=q_ports[0][0]
  qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene())
@@ -194,7 +203,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical qPCR fraction.'))
  main_conditions=inp('production_assembly','50 µL enrichment reaction with 0.75 µM primers')
  main_ports=nick_translation('main_nick','Initial library nick translation; exact fill geometry unassigned',
-                             main,pol,((main_conditions,I.CONDITION),))
+                             main,main_mix,((main_conditions,I.CONDITION),))
  ex=main_ports[0][0]
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene())
  g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))

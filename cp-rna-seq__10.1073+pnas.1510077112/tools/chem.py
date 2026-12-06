@@ -102,6 +102,42 @@ def add_rna_adapter(graph, template, key, label, reagent, *, incoming, adapter, 
     return out
 
 
+ORIGINAL_SOURCE = ("Honda et al. PNAS 2015, cP-RNA-Seq Materials and Methods, "
+                   "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/")
+
+
+def original_preparation_graph():
+    graph = ProtocolGraph("cP-RNA-seq original BT-474 input preparation", authority=ORIGINAL_SOURCE)
+    rna = graph.input("original_total_rna", "Extracted total RNA from BT-474 cells",
+                      K.MOLECULAR, primary=True, source=ORIGINAL_SOURCE)
+    window = graph.input("original_input_window", "35–50 nt, source Methods window",
+                         K.SELECTION, source=ORIGINAL_SOURCE)
+    band = graph.product("original_selected_rna", "RNA recovered from the selected gel interval",
+                         K.MOLECULAR)
+    rejected = graph.product("original_other_gel_fractions", "Other gel fractions",
+                             K.WASTE)
+    graph.react("original_size_select", "Select the reported RNA input interval",
+                S.SELECTION, ((rna,R.TEMPLATE),(window,R.SELECTION)), (band,rejected),
+                source=ORIGINAL_SOURCE)
+    graph.discard(rejected, "Only the selected window feeds phosphatase treatment.")
+    treated = op(graph,"original_cip",band,"Treat the gel-purified RNA with calf intestinal alkaline phosphatase",
+                 S.DEPHOSPHORYLATION,reagent="NEB calf intestinal alkaline phosphatase",
+                 state=end_selection("2′,3′-cyclic phosphate","2′,3′-cis-diol"))
+    recovered = clean(graph,"original_cip_recovery",treated,"Recover RNA by phenol–chloroform purification")
+    oxidized = op(graph,"original_periodate",recovered,"Oxidize accessible RNA termini with sodium periodate",
+                  S.CHEMICAL_CONVERSION,reagent="Sodium periodate",
+                  state=end_selection("2′,3′-cyclic phosphate","2′,3′-dialdehyde"))
+    recovered = clean(graph,"original_periodate_recovery",oxidized,"Recover RNA by ethanol precipitation")
+    repaired = op(graph,"original_pnk",recovered,"Treat RNA with T4 PNK before library preparation",
+                  S.END_REPAIR,reagent="T4 PNK",
+                  state=end_selection("OH","2′,3′-dialdehyde",cyclic_5prime="",other_5prime=""))
+    kit_input = clean(graph,"original_kit_input",repaired,"Recover PNK-treated RNA by phenol–chloroform purification")
+    graph.mark_terminal(Terminal(kit_input.id,Disposition.UNRESOLVED,
+                                 "The original study assigns TruSeq Small RNA downstream. The archived kit "
+                                 "revision and exact complete native library and read geometry remain open."))
+    return graph
+
+
 def render_page():
     graph = protocol_graph()
     title = "cP-RNA-seq — private 2016 procedure preview"
@@ -111,6 +147,11 @@ def render_page():
         info("The preview follows the published 2016 detailed procedure. The 2015 study prints the 3′ adapter trimming interval, which matches the vendor RA3 body. The RA5 "
              "sequence and primer contacts are inferred for this procedure. The 2015 paper "
              "reports HiSeq 2000 for its own library. Full PCR and run geometry remain open."),
+        '<h2>2015 BT-474 input preparation</h2>',
+        info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
+             'The original preparation diagram uses the procedural Methods window.'),
+        workflow_panel(workflow_from_protocol_graph(original_preparation_graph(), "original_kit_input_kept")),
+        '<h2>2016 detailed procedure</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))

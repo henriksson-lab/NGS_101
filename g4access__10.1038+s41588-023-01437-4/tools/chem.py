@@ -51,12 +51,20 @@ def protocol_graph():
                 ((eluate, InputRole.TEMPLATE), (precipitant, InputRole.CONDITION)),
                 (recovered_fragments, precipitation_waste), source=ARTICLE)
     graph.discard(precipitation_waste, "Outside the recovered DNA preparation.")
+    sizing_aliquot = graph.product("fragment_sizing_aliquot", "Short-fragment Bioanalyzer aliquot",
+                                   MaterialKind.QC)
+    library_stock = graph.product("fragment_library_stock", "Recovered short-fragment DNA available for library prep",
+                                  MaterialKind.MOLECULAR)
+    graph.react("allocate_fragment_sizing", "Separate a portion to verify fragment size",
+                StepKind.SPLIT, ((recovered_fragments, InputRole.TEMPLATE),),
+                (library_stock, sizing_aliquot), source=ARTICLE)
+    graph.mark_terminal(Terminal(sizing_aliquot.id, Disposition.QC, "Source Bioanalyzer size verification."))
     size_selected = graph.product("size_selected", "50 ng of purified 0–100 bp Raji MNase fragments",
                                   MaterialKind.MOLECULAR, source=ARTICLE)
     unused = graph.product("unused_fragments", "Unallocated short-fragment stock",
                            MaterialKind.MOLECULAR)
     graph.react("allocate_library", "Select 50 ng of recovered short fragments for library preparation",
-                StepKind.SPLIT, ((recovered_fragments, InputRole.TEMPLATE),),
+                StepKind.SPLIT, ((library_stock, InputRole.TEMPLATE),),
                 (size_selected, unused), source=ARTICLE)
     graph.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
     kit = graph.input("kit", "NEBNext Ultra II DNA E7645S End Prep Enzyme Mix",

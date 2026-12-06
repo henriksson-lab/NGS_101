@@ -49,3 +49,14 @@ library chemistry, index acquisition and primer placement remain open.
 ## The RNA contact before capture
 
 The published RAP Methods and Figure 1A distinguish the intended antisense RNA probe–Xist hybrid from the associated chromatin DNA. The graph now shows those as separate populations. One schematic paired region represents the probe’s 120-nt target-complementary interval. Exact probe and target bases, ends, biotin occupancy and association geometry remain open. The supplemental PDF and manuscript attachment still failed retrieval in this pass. [Defining Science article](https://doi.org/10.1126/science.1237973) · [Supplemental record](https://authors.library.caltech.edu/records/amcs7-wre05)
+
+## Distinguish the later RAP-DNA library-prep instructions
+
+The 2013 Science Methods name a standard Illumina preparation but do not
+identify a kit. The authors’ [2015 RAP protocol, §3.5](https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/Engreitz2015_Protocol_RNAAntisensePurificationRAPFor.pdf#page=12)
+specifies NEBNext Ultra in a later preparation that uses DNA probes.
+This scopes the later work as a distinct procedure and leaves the original
+RNA-probe study’s library stock unresolved. The
+[2013 Caltech supplementary attachment](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1)
+and Science supplementary route still did not yield an inspectable
+procedure. The private graph records that exact source blocker.

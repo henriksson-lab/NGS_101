@@ -174,3 +174,7 @@ route did not yield the original during this review.
 ### Checkpoint 3940 source follow-up
 
 Run SRR3623538 for the selected GM12878 cisplatin replicate lists paired HiSeq 2500 sequencing and 96 mean deposited bases per spot. The archive fields leave each mate length, exact cycle mask and loaded primers open. The linked defining SI remained inaccessible through the PMC, publisher and Europe PMC routes checked. [Source](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3623538)
+
+### Checkpoint 3960 source follow-up
+
+The exact sample record separates the Ad2 temperature-controlled hybridization from addition of the T4 ligase, buffer, PEG and water for overnight sealing. The graph follows the hybridized preparation into the ligation. The same record delegates an earlier damage-IP method and lists two extension-recovery alternatives. The defining SI remains inaccessible; the official PMC Cloud listing has no objects for PMC5068337. [GSM2186611 extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611&targ=self&form=text&view=full) [PMC Cloud listing](https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC5068337.)

@@ -50,8 +50,49 @@ def protocol_graph():
     # are unspecified, and the same linker geometry applies without a tail.
     rna_region = role("captured RNA to its native 3′ end")
     template = Construct([rna_region], name="Compatible chromatin-bound RNA")
-    rna = graph.input("rna", "rRNA-depleted chromatin-bound RNA", MaterialKind.MOLECULAR,
-                      state=strand(template, mod3="OH"), primary=True)
+    plant_source = SOURCE + ", Removal of rRNA"
+    collected = graph.input("chromatin_rna", "6 µg Arabidopsis chromatin-bound RNA",
+                            MaterialKind.MOLECULAR, primary=True, source=plant_source)
+    column = graph.input("plant_rna_cleanup_kit", "Zymo RNA Clean & Concentrator-5 R1013",
+                         MaterialKind.SELECTION, source=plant_source)
+    concentrated = graph.product("concentrated_plant_rna", "Concentrated input RNA",
+                                 MaterialKind.MOLECULAR)
+    excluded = graph.product("plant_concentration_remainder", "Excluded concentration fraction",
+                             MaterialKind.WASTE)
+    graph.react("concentrate_plant_rna", "Concentrate chromatin-bound RNA before depletion",
+                StepKind.CLEANUP, ((collected,InputRole.TEMPLATE),(column,InputRole.SELECTION)),
+                (concentrated,excluded), source=plant_source)
+    graph.discard(excluded, "Only the recovered RNA continues into depletion.")
+    current = concentrated
+    for number in (1, 2):
+        key = f"plant_rrna_depletion_{number}"
+        kit = graph.input(key + "_kit", "RiboMinus Plant Kit A10838-08",
+                          MaterialKind.SELECTION, source=plant_source)
+        retained = graph.product(key + "_retained", f"RNA after depletion pass {number}",
+                                 MaterialKind.MOLECULAR)
+        remainder = graph.product(key + "_remainder", "Material outside the retained RNA fraction",
+                                  MaterialKind.MOLECULAR)
+        graph.react(key, f"Deplete plant rRNA, pass {number}",
+                    StepKind.CLEANUP, ((current,InputRole.TEMPLATE),(kit,InputRole.SELECTION)),
+                    (retained,remainder), source=plant_source)
+        graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                     "Detailed kit partition and remainder handling remain open."))
+        graph.declare_reviewed_scope((kit.id,key),plant_source)
+        current = retained
+    qa = graph.product("plant_rna_qc_aliquot", "RNA BR assay aliquot", MaterialKind.QC)
+    rna = graph.product("rna", "Retained portion of the 6.5 µL rRNA-depleted RNA eluate",
+                        MaterialKind.MOLECULAR, state=strand(template, mod3="OH"))
+    graph.react("allocate_plant_rna_qc", "Reserve a separate RNA quantitation aliquot",
+                StepKind.SPLIT, ((current,InputRole.TEMPLATE),), (rna,qa), source=plant_source)
+    instrument = graph.input("plant_rna_qc_assay", "Qubit 3.0 with RNA BR Assay Kit",
+                             MaterialKind.CONDITION, source=plant_source)
+    measured = graph.product("plant_rna_qc_measured", "Measured RNA concentration", MaterialKind.QC)
+    graph.react("measure_plant_rna", "Quantify the rRNA-depleted RNA",
+                StepKind.GENERIC, ((qa,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=plant_source)
+    graph.mark_terminal(Terminal(measured.id,Disposition.QC,"Separate analytical material."))
+    graph.declare_reviewed_scope((collected.id,column.id,"concentrate_plant_rna",
+                                  "allocate_plant_rna_qc",instrument.id,"measure_plant_rna"),plant_source)
     linker = Construct([LINKER], name="Activated 3′ linker")
     adapter = graph.input("linker", linker.name, MaterialKind.ADAPTER,
                           state=strand(linker, mod5="rApp", mod3="NH2"), source=SOURCE)

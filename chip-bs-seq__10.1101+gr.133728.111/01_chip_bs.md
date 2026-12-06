@@ -114,3 +114,14 @@ fraction recovery remain unassigned.
 [QIAGEN MinElute Handbook, pp. 18–19](https://www.b2b-qiagen.com/ca/resources/download.aspx?id=fa2ed17d-a5e8-4843-80c1-3d0ea6c2287d&lang=en#page=19)
 
 🟢 The post-conversion diagnostic gels select the lowest tested cycle count that yields visible product in the desired size window. The preparative PCR receives that decision and a distinct DNA aliquot. Diagnostic DNA remains on the analytical path.
+
+## Post-PCR band and extracted sequencing material
+
+The defining Methods distinguish the migration of forked adapter-ligated
+preparations from that of the amplified duplexes. They report the latter
+at 140–340 or 340–490 bp and describe final whole-gel SYBR Green staining
+with no added carrier. Each branch now separates the final selected band
+from its recovered eluate, which supplies the final QC and retained library.
+The observed PCR size ranges do not establish adapter occupancy or genomic
+insert recovery for every molecule.
+[Published ChIP-BS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
