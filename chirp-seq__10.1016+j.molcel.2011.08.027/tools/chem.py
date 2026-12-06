@@ -51,9 +51,11 @@ PCR_2_1 = Segment("PCR primer 2.1", "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT", inferr
 PCR_1_1_STOCK = Construct([PCR_1_1])
 PCR_2_1_STOCK = Construct([PCR_2_1])
 
-READOUT = ("The article reports 36-base reads on the Illumina Genome Analyzer IIx. "
-           "GSM820431 uses the broader Genome Analyzer II label. The historical "
-           "sequencing primer site and any index acquisition remain open.")
+READOUT = ("NCBI RunInfo for the deposited TERC odd sample SRX101817/SRR360703 records "
+           "single-end reads averaging 36 bases on an Illumina Genome Analyzer II. "
+           "The article gives the sharper model label Genome Analyzer IIx and 36-base reads. "
+           "The historical sequencing primer site and any index acquisition remain open.")
+
 
 
 def add_library(graph, dna):

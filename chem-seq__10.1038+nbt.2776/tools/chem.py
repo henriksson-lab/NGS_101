@@ -161,26 +161,39 @@ def preparation_graph(route='in_vivo'):
                         state=Construct([role("outer adapter arm"), READ1_INTERVAL,
                                          role("captured DNA insert and junctions"), role("opposite arm")]),
                         inferred=True)
-    g.react("library_pcr", "INFERRED Solexa adapter interval — amplify the captured DNA library", S.PCR,
+    sample = "GEO GSM1078906, InVivo_Chemseq_JQ1S_20mins, extraction protocol"
+    matched = route == 'in_vivo'
+    amplification = "amplify the captured DNA library with 18 cycles of LM-PCR" if matched else "amplify the captured DNA library"
+    g.react("library_pcr", f"INFERRED Solexa adapter interval — {amplification}", S.PCR,
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (amplified,), source=LIBRARY_SOURCE,
+             (polymerase, R.CATALYST)), (amplified,), source=sample if matched else LIBRARY_SOURCE,
             geometry=PCRGeometry.unavailable(template.state,
-                reason="The cited predecessor establishes linker-mediated amplification. The "
-                       "selected Chem-seq PCR programme and exact primer landing remain open."))
-    selection_source = "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
-    gel = g.input("library_size_gel", "Agarose gel separation and DNA recovery", K.SELECTION)
+                reason="The original sample record and cited predecessor identify linker-mediated "
+                       "amplification. Exact stock orders and native primer landing remain open."))
+    selection_source = sample if matched else "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
+    window = "150–300 bp agarose band" if matched else "size-selected agarose band"
+    gel = g.input("library_size_gel", f"Recover DNA from the {window}", K.SELECTION,
+                  source=selection_source)
     library = g.product("library", "Representative size-selected DNA library", K.LIBRARY,
                         state=amplified.state, inferred=True)
     excluded = g.product("library_size_excluded", "Fractions outside the recovered gel band", K.WASTE)
-    g.react("library_size_selection", "INFERRED — recover the amplified library from a size-selected gel band",
+    g.react("library_size_selection", f"Recover amplified DNA from the {window}" if matched else
+            f"INFERRED — recover amplified DNA from the {window}",
             S.CLEANUP, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (library, excluded),
             changes_molecule=False, source=selection_source)
-    g.discard(excluded, "Only the recovered band proceeds in the cited workflow.")
+    g.discard(excluded, "Only the recovered band proceeds to sequencing.")
     g.declare_reviewed_scope(("amplified_library", "library_size_gel", "library_size_selection"),
                              selection_source)
-    g.sequence(library, SequencingPlan(limitation="The selected sample's gel window, instrument, run length "
-                        "and index acquisition remain open. The 26-base acquisition in Marson et al. "
-                        "describes that precedent's run."))
+    if matched:
+        plan = SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 40},
+                              limitation="SRX226004/SRR675382 records single-end 40-base average "
+                                         "HiSeq 2000 acquisition. Index acquisition and the exact "
+                                         "historical sequencing-primer landing remain open.")
+    else:
+        plan = SequencingPlan(limitation="The selected sample's gel window, instrument, run length "
+                              "and index acquisition remain open. The 26-base acquisition in Marson "
+                              "et al. describes that precedent's run.")
+    g.sequence(library, plan)
     reviewed_inventory(g,route)
     return g
 

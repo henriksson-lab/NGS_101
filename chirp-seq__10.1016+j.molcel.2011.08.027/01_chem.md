@@ -84,3 +84,5 @@ the gel-recovered loading material. The specific cleanup conditions
 remain conditional. Page 7 shows a further enrichment in the kit
 reference, beyond the PCR and gel recovery reported for GSM820431.
 [Illumina ChIP kit protocol, v1.0, pp. 5–7](https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/illumina-chip-seq-protocol-v1_pb_041007.pdf#page=5)
+
+The deposited HeLa TERC odd sample's linked run confirms single-end acquisition averaging 36 bases. The archive identifies an Illumina Genome Analyzer II and the publication identifies the platform as IIx. Exact sequencing-primer landing and index acquisition remain open. [GSM820431](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM820431) · [SRR360703](https://www.ncbi.nlm.nih.gov/sra/SRR360703)

@@ -16,7 +16,7 @@ Garcia-Campos et al., *Deciphering the “m6A Code” via Antibody-Independent Q
 | Library PCR F | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
 | Library PCR R | `CAAGCAGAAGACGGCATACGAGATCCTGGTAGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT` |
 
-🟡 The terminal fixed RNA in 3ILL pairs with the full rTd DNA primer. The displayed extension copies the remaining fixed adapter bases and represents the variable tract and insert with paired unknown bases. Sample-specific barcode membership, extension extent, the sequential PCR contacts and exact readout remain open. No reads were sampled.
+🟡 The terminal fixed RNA in 3ILL pairs with the full rTd DNA primer. The displayed extension copies the remaining fixed adapter bases and represents the variable tract and insert with paired unknown bases. Sample-specific barcode membership, native reverse-transcription extent and exact sequencing readout remain open. No reads were sampled.
 
 The linked preprint is superseded and excluded. No preprint oligos are substituted. External originals and the retrieval manifest remain outside this checkout; see [retrieval manifest](ref/MANIFEST.md).
 
@@ -35,15 +35,15 @@ The linked preprint is superseded and excluded. No preprint oligos are substitut
 5. 🟢 Prime cDNA synthesis from the RNA adapter with the source rTd DNA primer and SuperScript III. Omit heat inactivation to preserve the RNA/cDNA hybrids. Treat residual primers with ExoSAP-IT, stop with EDTA, then hydrolyse RNA with NaOH and neutralize. RNA/primer-derived products remain molecular material until the physical cDNA cleanup.
 6. 🟢 Ligate the source 5iLL-22 DNA adapter to the cDNA 3′ end with T4 RNA ligase1; clean up. Amplify with source primers F/R and KAPA HiFi HotStart ReadyMix for {{= mazter.PCR_CYCLES }} cycles, then AMPure-clean and assess the library.
 
-The graph follows the source operations through the library but shows the selected adapter junctions and checked rTd contact. The PCR product and final run geometry remain open, so the protocol stays disabled.
+The graph follows the source operations through the library but shows the selected adapter junctions and checked rTd contact. For a selected precursor, PCR F first pairs to the published 5ILL adapter. PCR R then pairs to the copied rTd interval and its four adjoining bases. A subsequent extension from full-length PCR F produces the complementary strand of the primer-bounded duplex. These are successive molecular events in the same reported PCR. The diagram carries that representative duplex through purification and library allocation. The sample-specific run geometry remains open, so the protocol stays disabled.
 
 ## Sequencing and interpretation
 
-🟢 Published Results specify paired-end sequencing; Methods name NextSeq500. Exact run cycles, physical sequencing primers, index polymers and their acquisition orientation remain unassigned. ACA-site start/end versus read-through counting is computational; it does not physically remove uncut molecules. The quantifiable site-distance threshold is library-dependent in the published analysis, not a universal fixed biological cutoff.
+🟢 Published Results specify paired-end sequencing; Methods name NextSeq500. The standard TruSeq Read 1 and Read 2 primers pair across their full lengths on opposite strands of the selected PCR duplex. Read 1 faces the copied insert and Read 2 faces the adapter-variable tract preceding the insert. The rendered contacts are conditional. The loaded run primers, exact cycles and index acquisition remain unassigned. ACA-site start/end versus read-through counting is computational; it does not physically remove uncut molecules. The quantifiable site-distance threshold is library-dependent in the published analysis, not a universal fixed biological cutoff.
 
 ## Deferred questions
 
-- Resolve the two sequential PCR primer contacts and the resulting PCR product. The library workbook rows have been inspected. The IVT route remains outside this model.
+- Resolve the library’s sample-specific barcode and index assignments and confirm sequencing-primer contacts for the deposited run. The IVT route remains outside this model.
 - Inspect the directly cited Imanishi et al.2017 MazF methyl-sensitivity original and historical reagent documentation for the terminal chemistry; no mechanism is asserted from the reagent name alone.
 - Inspect remaining original figures/tables and the optional IP/calibration routes and their source-linked predecessors. Results describe the synthetic calibration RNA as88nt, whereas the IVT Methods describe103nt; the model does not select a value or reconstruct those controls before the Table S7 comparison.
 - Reconstruct run primers, actual index membership and cycle layout. A second independent source/linked-material review has not occurred; no missing-information claim is accepted.

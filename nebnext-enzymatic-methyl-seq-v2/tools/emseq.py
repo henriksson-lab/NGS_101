@@ -175,8 +175,11 @@ def protocol_graph():
  enzyme=g.input('apobec','APOBEC and deamination reagents §1.8; no cleanup before PCR',M.CATALYST)
  converted=g.product('converted','physical C-to-U original strands',M.MOLECULAR,state=population('U at formerly unmodifiedC;5caC/5gmC retained',adapted=True,ss_dna=True,carrier=True))
  g.react('deaminate','Deaminate unmodifiedC to physicalU',K.CHEMICAL_CONVERSION,((singles,I.TEMPLATE),(bottoms,I.TEMPLATE),(carrier_original,I.TEMPLATE),(enzyme,I.CATALYST)),(converted,))
- f=g.input('forward','Forward primer in the 5 µL premixed LV UDI well aliquot',M.OLIGO)
- r=g.input('reverse','Reverse primer in the same 5 µL LV UDI aliquot',M.OLIGO)
+ primer_pair=g.input('lv_udi_primer_pair','One 5 µL premixed LV UDI primer pair',M.MOLECULAR)
+ f=g.product('forward','Forward primer from the premixed LV UDI well',M.OLIGO)
+ r=g.product('reverse','Reverse primer from the same premixed LV UDI well',M.OLIGO)
+ g.react('lv_udi_components','Identify the primers within one supplied well aliquot',K.GENERIC,
+         ((primer_pair,I.TEMPLATE),),(f,r),changes_molecule=False)
  pol=g.input('q5u','Q5U source input-dependent4–14cycles §1.9',M.CATALYST)
  amp=pcr(g,'pcr',converted,example_index_windows(),
          'Q5U copying and index incorporation §1.9 (E3390 A1 example index windows)',f,r,pol)
@@ -195,4 +198,4 @@ def protocol_graph():
  SourceClaim('E8015v2.0_7/26 required materials/overview','E3390 and E3392'),SourceClaim('same manual Fig1caption','E3900 and E3902'),SourceClaim('LVUDI manualv2.0_6/26 title/indexsets','E3390 and E3392')),'Use the identified E3390/E3392 kits; selected well remains unassigned.','Required-materials list agrees with dedicated LVUDI original.','No vendor correction confirmed; older revisions not compared.',slot=AnnotationSlot.INTRO))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('dna','lambda','puc','shear','fragment','endprep','repair','tail','adapter','ligase','ligate','ligated_cleanup_selection','ligated_cleanup','carrier','add_carrier','protect','protect_dna','stop','stop_oxidation','protected_cleanup_selection','protected_cleanup','denaturant','denature','apobec','deaminate','forward','reverse','q5u','pcr','pcr_cleanup_selection','pcr_cleanup','library_qc_allocate','retain_library','library')
+REVIEWED=('dna','lambda','puc','shear','fragment','endprep','repair','tail','adapter','ligase','ligate','ligated_cleanup_selection','ligated_cleanup','carrier','add_carrier','protect','protect_dna','stop','stop_oxidation','protected_cleanup_selection','protected_cleanup','denaturant','denature','apobec','deaminate','lv_udi_primer_pair','lv_udi_components','forward','reverse','q5u','pcr','pcr_cleanup_selection','pcr_cleanup','library_qc_allocate','retain_library','library')

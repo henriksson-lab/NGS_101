@@ -80,3 +80,5 @@ shows the recovered band as the sequencing input and separates the
 excluded fragments. Marson reports 150–300 bp for its own library.
 The Chem-seq gel window remains open.
 [Marson et al., published original, p. 530](https://bartellab.wi.mit.edu/publication_reprints/Marson_Cell08.pdf#page=10)
+
+The matching MM1.S in vivo bio-JQ1S 20-minute sample records 18 linker-mediated PCR cycles and gel isolation of the 150–300 bp products. Its linked HiSeq 2000 run records single-end 40-base average acquisition. The sample extraction field uses generic ChIP enrichment language, so the model continues to use the article for the Chem-seq affinity capture. Exact oligo order, primer contacts and index acquisition remain open. [GSM1078906](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1078906) · [SRR675382](https://www.ncbi.nlm.nih.gov/sra/SRR675382)

@@ -61,3 +61,7 @@ Local endpoint now derives the six-base AD06 example directly from the declared 
 Source scope: Published article PMC5045719 Online Methods sequencing passage (2×50 MiSeq EcoRV pilot/2×75 NextSeq500); original Protocol Exchange supplement_0.pdf.txt steps124–131 lines568–605 and oligo list lines610–649.
 
 Deferred: Other seven AD primers and2×50 EcoRV pilot remain additional declared variants rather than selected graph runs; Complete native-break repair, sonication and ligation input-output relations remain unresolved. This bounded check establishes neither complete chemistry validation nor an accepted missing-information claim.
+
+### Checkpoint 4060 source follow-up
+
+The source Day 8 step 128 separates MinElute PCR cleanup from BluePippin selection. The graph now follows the cleared PCR stock through the column eluate and then the 250–1200 bp BluePippin branch. The hand-cast gel and subsequent column extraction remain a separate source option. [Article and Protocol Exchange](https://pmc.ncbi.nlm.nih.gov/articles/PMC5045719/)

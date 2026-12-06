@@ -100,3 +100,7 @@ The second bead addition is 120 µL relative to the original 100 µL
 input. The graph follows the second bead-bound fraction through
 washing and low-TE elution, with separate fates for material
 excluded in the first bead fraction, second supernatant and washes.
+
+### Checkpoint 4060 source follow-up
+
+The published Procedure step 157 takes a Bioanalyzer High Sensitivity DNA aliquot after the final low-TE elution. The retained library then enters paired-end sequencing in step 158. Optional Qubit quantification and a separate sequenced input-control library remain outside this selected IP handoff. [Published Procedure](https://www.nature.com/articles/s41596-019-0202-2)

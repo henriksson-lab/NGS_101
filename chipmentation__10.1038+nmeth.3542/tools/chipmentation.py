@@ -226,11 +226,26 @@ def protocol_graph():
          ((amp,I.TEMPLATE),(upper,I.SELECTION)),(supernatant,long_fraction))
  g.discard(long_fraction,'The source uses this cut to remove fragments longer than 600 bp.')
  lower=inp('size_lower_selection','2:1 AMPure XP recovery from the retained reaction DNA',M.SELECTION)
- lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=supernatant.state)
+ bound=g.product('size_lower_bound','DNA retained on the second AMPure bead fraction',M.MOLECULAR,state=supernatant.state)
  unretained=g.product('size_lower_waste','Nonretained fraction from the recovery step',M.WASTE)
- g.react('size_lower','Recover library DNA from the first supernatant',K.CLEANUP,
-         ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(lib,unretained))
+ g.react('size_lower','Bind library DNA from the first supernatant to the second bead fraction',K.SELECTION,
+         ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(bound,unretained))
  g.discard(unretained,'Outside the retained library after the second bead treatment.')
+ recovery_source='Agencourt AMPure XP Protocol 000387v001, 96-well steps 6–9, conditional workup'
+ wash=inp('size_lower_wash','Reference 70% ethanol wash',M.CONDITION)
+ washed=g.product('size_lower_washed','Washed bead fraction retaining selected DNA',M.MOLECULAR,state=bound.state,inferred=True)
+ wash_waste=g.product('size_lower_wash_waste','Removed ethanol wash',M.WASTE)
+ g.react('wash_library_beads','INFERRED — wash retained library DNA on the beads',K.CLEANUP,
+         ((bound,I.TEMPLATE),(wash,I.CONDITION)),(washed,wash_waste),source=recovery_source)
+ g.discard(wash_waste,'Separated from the retained beads before elution.')
+ eluent=inp('size_lower_eluent','Reference aqueous elution buffer; study formulation unassigned',M.CONDITION)
+ lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=washed.state,inferred=True)
+ spent=g.product('size_lower_spent_beads','Separated recovery beads',M.WASTE)
+ g.react('elute_library_beads','INFERRED — transfer the aqueous library eluate away from the beads',K.EXTRACTION,
+         ((washed,I.TEMPLATE),(eluent,I.CONDITION)),(lib,spent),changes_molecule=False,source=recovery_source)
+ g.discard(spent,'Library eluate proceeds to sequencing.')
+ g.declare_reviewed_scope(('size_lower_wash','wash_library_beads','size_lower_eluent','elute_library_beads'),
+                          recovery_source)
  g.annotate(DetailView(
      'size_lower', 'INFERRED — duplex calculated from the cited primers',
      'Two successive copies of the fully filled canonical fragment give this conditional '

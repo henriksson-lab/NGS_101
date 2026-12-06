@@ -3,7 +3,7 @@
 The selected ACA event is not a population cleavage or methylation predictor.
 Library oligo orders come from the publisher workbook cited in the STAR Methods.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 
@@ -13,7 +13,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
-from pcr import PCRGeometry
+import seqprimers
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 
@@ -136,7 +137,8 @@ def protocol_graph():
             ((denatured, R.TEMPLATE), (mazf, R.CATALYST)), (digest,))
 
     def cleanup(identifier, template, label):
-        retained = g.product(identifier, label, K.MOLECULAR, state=template.state)
+        retained = g.product(identifier, label, K.MOLECULAR, state=template.state,
+                             chemical_state=template.chemical_state, inferred=template.inferred)
         waste = g.product(identifier + '_waste', 'Physical purification supernatant and washes', K.WASTE)
         g.react(identifier + '_cleanup', 'Source MyOne SILANE/RLT/ethanol purification', S.CLEANUP,
                 ((template, R.TEMPLATE),), (retained, waste))
@@ -223,15 +225,14 @@ def protocol_graph():
     dna_adapter = g.input('dna_adapter', 'Published 5ILL DNA adapter (5iLL-22 in Methods)',
                           K.ADAPTER, state=dna_adapter_view, source=OLIGO_SOURCE)
     cdna_ligase = g.input('cdna_ligase', 'T4 RNA ligase 1; 4% DMSO, 1 mM ATP, 21% PEG8000', K.CATALYST)
+    adapted_construct = Construct([*first_strand_regions(), Segment('5ILL DNA', DNA_ADAPTER)],
+                                  name='Selected dual-adapter cDNA')
     adapted_view = Scene()
-    adapted_view.strand('Selected dual-adapter cDNA', [
-        *first_strand_regions(),
-        Segment('5ILL DNA', DNA_ADAPTER),
-    ], mod3='ddC')
+    adapted_view.strand('Selected dual-adapter cDNA', list(adapted_construct), mod3='ddC')
     adapted_view.junction('Selected dual-adapter cDNA', 'Copied insert region',
                           '5ILL DNA', 'Source-described cDNA-to-adapter attachment')
     adapted = g.product('adapted_cdna', 'Representative cDNA with the second adapter at its 3′ end',
-                        K.MOLECULAR, state=adapted_view, inferred=True)
+                        K.MOLECULAR, state=adapted_view, chemical_state=adapted_construct, inferred=True)
     g.react('cdna_ligation', 'INFERRED — attach 5iLL-22 to a selected cDNA 3′ end, 23°C for 3 h', S.LIGATION,
             ((cdna, R.TEMPLATE), (dna_adapter, R.STRUCTURAL), (cdna_ligase, R.CATALYST)), (adapted,),
             geometry=single_strand_ligation(cdna.state, dna_adapter.state))
@@ -241,11 +242,51 @@ def protocol_graph():
     reverse = g.input('pcr_r', 'Published library PCR primer R', K.OLIGO,
                       state=Construct([Segment('PCR R', PCR_R)]), source=OLIGO_SOURCE)
     kapa = g.input('kapa', 'KAPA HiFi HotStart ReadyMix KK2601', K.CATALYST)
-    amplified = g.product('amplified', 'Amplified library population; exact template/primer/amplicon geometry unassembled', K.MOLECULAR)
-    g.react('pcr', f'Library PCR, {PCR_CYCLES} cycles', S.PCR,
-            ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(adapted.state, reason='The selected adapter-ligated cDNA enters PCR. Primer orders are known. The sequential first and second strand contacts have yet to be verified.'))
-    cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY)
+    f_copy = PrimerExtension(adapted_construct, forward.state, len(DNA_ADAPTER),
+                             'PCR F pairs to the published 5ILL adapter body on the cDNA.',
+                             template_mod3='ddC')
+    f_strand = f_copy.product('First copy from PCR F')
+    r_copy = PrimerExtension(f_strand, reverse.state, len(RNA_ADAPTER_TAIL),
+                             'PCR R pairs across the reciprocal copy of rTd and the adjoining four bases.')
+    r_strand = r_copy.product('Second copy from PCR R')
+    full_f = PrimerExtension(r_strand, forward.state, len(PCR_F),
+                             'The full PCR F order now pairs to its copied complement.')
+    full_f_strand = full_f.product('Reciprocal full PCR F daughter')
+    if full_f_strand.top().upper() != revcomp(r_strand.top()).upper():
+        raise ValueError('The complementary PCR daughter must reproduce the selected duplex')
+
+    daughter_template = adapted
+    for key, oligo, geometry, strand in (
+        ('pcr_f_copy', forward, f_copy, f_strand),
+        ('pcr_r_copy', reverse, r_copy, r_strand),
+    ):
+        view = Scene()
+        view.strand(strand.name, list(strand))
+        daughter = g.product(key + '_strand', strand.name, K.MOLECULAR, state=view,
+                             chemical_state=strand, inferred=True)
+        g.react(key, 'INFERRED — within library PCR, ' + geometry.statement, S.EXTENSION,
+                ((daughter_template, R.TEMPLATE), (oligo, R.STRUCTURAL),
+                 (kapa, R.CATALYST)), (daughter,), geometry=geometry, source=OLIGO_SOURCE)
+        daughter_template = daughter
+
+    duplex_view = Scene.duplex(list(r_strand), label='Selected primer-bounded duplex')
+    seed = g.product('pcr_seed', 'Selected duplex after reciprocal primer extension',
+                     K.MOLECULAR, state=duplex_view, chemical_state=full_f_strand, inferred=True)
+    g.react('pcr_reciprocal_copy', 'INFERRED — within library PCR, copy the reciprocal strand',
+            S.EXTENSION, ((daughter_template, R.TEMPLATE), (forward, R.STRUCTURAL), (kapa, R.CATALYST)),
+            (seed,), geometry=full_f, source=OLIGO_SOURCE)
+    amplified = g.product('amplified', 'Amplified library with representative primer-bounded duplex',
+                          K.MOLECULAR, state=duplex_view, inferred=True)
+    g.react('pcr', f'INFERRED — amplify descendants within the same {PCR_CYCLES}-cycle library PCR',
+            S.PCR, ((seed, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (kapa, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.exact(
+                r_strand, PCRPrimer('PCR R', PCR_R, len(PCR_R)),
+                PCRPrimer('PCR F', PCR_F, len(PCR_F)),
+                statement='Both full primer orders pair inward on the inferred primer-bounded descendant.',
+            ))
+    cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY,
+                        state=duplex_view, inferred=True)
     pcr_waste = g.product('pcr_waste', 'Physical AMPure supernatant and washes', K.WASTE)
     beads = g.input('final_ampure', 'AMPure XP beads', K.SELECTION)
     g.react('final_cleanup', 'AMPure XP cleanup',
@@ -253,7 +294,8 @@ def protocol_graph():
     g.discard(pcr_waste, 'Physical cleanup fractions.')
     qubit = g.product('qubit', 'Qubit concentration-measurement aliquot', K.QC)
     tape = g.product('tapestation', 'TapeStation size-measurement aliquot', K.QC)
-    library = g.product('library', 'Library allocation for NextSeq 500', K.LIBRARY)
+    library = g.product('library', 'Library allocation for NextSeq 500', K.LIBRARY,
+                        state=duplex_view, inferred=True)
     g.react('allocate_qc', 'Allocate cleaned library for QC and sequencing', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (qubit, tape, library))
     g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit quantification.'))
@@ -269,10 +311,10 @@ def protocol_graph():
                              'edta_stop', 'stop_primer_digest', 'alkali', 'remove_rna',
                              'hcl_neutralization', 'neutralize_cdna', 'clean_cdna_cleanup', 'dna_adapter',
                              'cdna_ligase', 'cdna_ligation', 'adapted_clean_cleanup',
-                             'pcr_f', 'pcr_r', 'kapa', 'pcr', 'final_cleanup', 'final_ampure',
+                             'pcr_f', 'pcr_r', 'kapa', 'pcr_f_copy', 'pcr_r_copy', 'pcr_reciprocal_copy', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)
-    g.add_source_item(SourceItem('library_product', 'Verified PCR product and sequencing contacts',
-                                'STAR Methods library amplification and publisher workbook library oligos.'))
+    g.add_source_item(SourceItem('sequencing_geometry', 'Native sequencing contacts and run assignments',
+                                'Published paired-end NextSeq route and study-specific run evidence.'))
     return g
 
 
@@ -316,15 +358,26 @@ def bias_control_panel():
 
 
 def render_page():
+    graph = protocol_graph()
+    duplex = graph.steps['pcr'].geometry.template
+    roles = graph.sequencing['library'].acquired_roles
+    read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
+                         for primer in seqprimers.standard_primers(duplex, roles))
+    read_reference = seqprimers.section(
+        duplex, read_primers, heading='INFERRED — standard TruSeq read primer contacts',
+        intro='These standard reference primers pair across their full lengths on the '
+              'selected PCR duplex. The run primer stocks, cycle counts and index acquisition '
+              'remain open.', required_roles=roles, show_read_content=False,
+    )
     return ('<!doctype html><html lang="en">' + head('MAZTER-seq — source-limited model') +
             '<main class="wrap"><h1>MAZTER-seq — source-limited model</h1>' +
             info('Private incomplete model. One ACA event and the no-IP route are represented. '
                  'Cleavage is sequence/structure dependent; protected or uncut molecules remain. '
                  'The adapter and primer orders are published. The inferred RNA/cDNA extension uses an unknown insert width. '
                  'The Methods cite Table S7 and the matching workbook labels its worksheet TableS6. '
-                 'PCR product geometry and exact sequencing contacts remain open. '
+                 'The model derives a primer-bounded duplex. Exact sequencing contacts and run assignments remain open. '
                  '<a href="' + OLIGO_URL + '">Publisher workbook</a>.') +
-            workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')) +
+            workflow_panel(workflow_from_protocol_graph(graph, 'library')) + read_reference +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
             '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a>.</p></main></html>')
@@ -347,8 +400,8 @@ def selftest():
         else:
             rejected = False
         c('selected-event boundary rejects ' + label, rejected, True)
-    c('PCR product validation remains required', protocol_graph().publication_problems(),
-      ["authoritative source item 'library_product' is not accounted for"])
+    c('Native sequencing validation remains required', protocol_graph().publication_problems(),
+      ["authoritative source item 'sequencing_geometry' is not accounted for"])
     c.report()
 
 

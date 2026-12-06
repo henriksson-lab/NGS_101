@@ -114,3 +114,7 @@ custom primer orders, the selected RPI member, site occupancy, and
 acquired cycles remain open. No reads were sampled.
 [Article-cited Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018)
 [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+### Checkpoint 4060 source follow-up
+
+The article-cited Protocol Exchange v1 quantifies the cleaned classic library by Qubit dsDNA HS before storage, with optional Bioanalyzer sizing. The graph allocates the Qubit portion separately from the retained human sequencing stock. It leaves the optional sizing branch and the exact acquisition mask unassigned. [Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018)

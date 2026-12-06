@@ -293,13 +293,19 @@ def protocol_graph():
             (handled, fragments))
     g.discard(fragments, "removed by 1.8x AMPure XP purification")
     umi_primer = g.input("umi8_primer", "second primer UMI8", MaterialKind.OLIGO, state=SECOND_STRAND.primer)
-    kapa = g.input("kapa_hifi", "2x KAPA HiFi mix with DMSO (95 °C 5 min, 55 °C 5 min, 72 °C 30 min)",
+    kapa = g.input("kapa_hifi", "2× KAPA HiFi mix",
                    MaterialKind.CATALYST)
+    dmso = g.input("second_strand_dmso", "Separately added DMSO", MaterialKind.MOLECULAR)
+    extension_temperature = g.input("second_strand_program",
+                                    "95 °C for 5 min, 55 °C for 5 min, 72 °C for 30 min, then 4 °C hold",
+                                    MaterialKind.CONDITION)
     duplex = g.product("ds_cdna", "double-stranded UMI-tagged cDNA", MaterialKind.MOLECULAR,
                        state=SECOND_STRAND_PRODUCT)
     g.react("second_strand", "Prime on the 5′-linker handle and synthesize the second strand",
             StepKind.EXTENSION, ((handled, InputRole.TEMPLATE), (umi_primer, InputRole.STRUCTURAL),
-                                 (kapa, InputRole.CATALYST)), (duplex,), geometry=SECOND_STRAND)
+                                 (kapa, InputRole.CATALYST), (dmso, InputRole.STRUCTURAL),
+                                 (extension_temperature, InputRole.CONDITION)),
+            (duplex,), geometry=SECOND_STRAND)
     exo = g.input("exonuclease_i", "Exonuclease I, 30 min at 37 °C", MaterialKind.CATALYST)
     digested = g.product("exo_i_treated_cdna", "double-stranded cDNA and excess-primer digestion products",
                          MaterialKind.MOLECULAR, state=duplex.state)
@@ -431,7 +437,7 @@ def protocol_graph():
         "periodate", "oxidation", "biotin_hydrazide", "biotinylation", "rnase_one",
         "rnase_one_trim", "streptavidin", "cap_capture", "release_digest", "release",
         "linker5", "ligase", "linker5_ligation", "linker3", "linker3_ligation", "sap_user", "sap_user_treatment",
-        "umi8_primer", "kapa_hifi", "second_strand", "exonuclease_i", "exo_cleanup",
+        "umi8_primer", "kapa_hifi", "second_strand_dmso", "second_strand_program", "second_strand", "exonuclease_i", "exo_cleanup",
         "first_cdna_beads", "first_cdna_cleanup", "second_cdna_beads", "second_cdna_cleanup",
         "concentrate_cdna",
         "la_pcr_forward", "la_pcr_reverse", "la_taq", "split_la_pcr", "la_pcr_1", "la_pcr_2",

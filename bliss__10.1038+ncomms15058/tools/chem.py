@@ -23,7 +23,7 @@ DEFINITION = SimpleNamespace(
 
 from bliss_chem import oligos as bliss_oligos
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, SourceClaim, SourceDiscrepancy
+from protocol_graph import DetailView, Disposition, SourceClaim, SourceDiscrepancy, Terminal
 from protocol_model import molecule, role
 
 PAPER = "Yan et al. 2017 Nat. Commun. (PMC5437291)"
@@ -312,7 +312,13 @@ def _local_graph(d, final, primers):
                 ((pcr, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, pcr_waste), source=protex)
     graph.discard(pcr_waste, "supernatant and washes discarded")
-    graph.sequence(library, SequencingPlan(library=final, acquisition="unspecified", limitation=d.sequencing))
+    qubit = graph.product("qubit_sample", "Qubit dsDNA High Sensitivity aliquot", MaterialKind.QC)
+    retained = graph.product("retained_library", "BLISS library stock retained for sequencing",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_qubit", "Separate the Qubit library quantification aliquot", StepKind.SPLIT,
+                ((library, InputRole.TEMPLATE),), (retained, qubit), changes_molecule=False, source=protex)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Protocol Exchange v1 Qubit dsDNA HS check."))
+    graph.sequence(retained, SequencingPlan(library=final, acquisition="unspecified", limitation=d.sequencing))
     graph.annotate(SourceDiscrepancy(
         "break_adapter", "Two classic adapters print the same sample barcode",
         (SourceClaim("Supplementary Data 1, classic adapter A3 (top/bottom rows)",
@@ -328,7 +334,7 @@ def _local_graph(d, final, primers):
                 "ampure_concentrate", "concentrate", "t7_polymerase", "transcribe", "dnase",
                 "remove_gdna", "rnaclean", "rna_cleanup", "ra3_adapter", "rna_ligase",
                 "ligate_ra3", "rtp", "rt_enzyme", "rt", "rp1", "rpi", "pcr_polymerase",
-                "pcr", "pcr_product", "ampure_library", "library_cleanup", "library"]
+                "pcr", "pcr_product", "ampure_library", "library_cleanup", "library", "allocate_qubit", "retained_library"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

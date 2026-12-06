@@ -13,6 +13,8 @@ from protocol_views import render_annotations
 PAGE_FILE = 'ac4c-seq.html'
 RNATAG = ('Shishkin et al. 2015, DOI 10.1038/nmeth.3313, Online Methods '
           '“Generation and sequencing of cDNA libraries”, PMC4712044 lines 234–239')
+ENGREITZ = ('Engreitz et al. 2013, DOI 10.1126/science.1237973, '
+            'published Supplementary Materials p. 7, RAP RNA sequencing')
 SOURCE='Sas-Chen et al.2020 DOI10.1038/s41586-020-2418-2; accepted manuscript PMC8130014 Results100, library Methods228–230; VOR/SI applicability unverified'
 
 FASTAP_SOURCE = ('Associated manuscript PMC8130014, library Methods line 228; Thermo Scientific '
@@ -144,6 +146,12 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             S.CHEMICAL_CONVERSION, ((hybrid, R.TEMPLATE), (degradation, R.CONDITION)), (cdna,),
             source=RNATAG)
     g.declare_reviewed_scope(('release_cdna',), RNATAG)
+    g.annotate(DetailView('release_cdna', 'INFERRED — cited RAP RNA workup',
+                          ENGREITZ + ' specifies alkali hydrolysis, neutralization and bead '
+                          'cleanup after synthesis. This defines the reference ordering. The '
+                          'RAP precursor uses AffinityScript and includes probe removal. '
+                          'The ac4C-seq route names TGIRT-III and its release recipe is unresolved.',
+                          state=separated.rows()))
     adapter = g.input('cdna_adapter', 'Second adapter for the cDNA 3′ end', K.ADAPTER)
     ligase = g.input('cdna_ligase', 'Source T4 ligase for cDNA adapter attachment', K.CATALYST)
     precursor = Scene()
@@ -190,6 +198,17 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             geometry=PCRGeometry.unavailable(
                 precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '
                 'primer identities and landing sites remain open.'))
+    rap_rt = PrimerExtension(
+        Construct([Segment('RiL-19 body, DNA-letter rendering', 'AGATCGGAAGAGCGTCGTG')],
+                  name='Engreitz Table S5 RiL-19'),
+        Construct([Segment('AR17', 'ACACGACGCTCTTCCGA')], name='Engreitz Table S5 AR17'),
+        16, 'AR17 pairs to 16 bases of the RiL-19 body. Its leading 5′ A remains unpaired.',
+        template_mod3='ddC',
+    )
+    g.annotate(DetailView('rt', 'INFERRED — cited Engreitz RAP RNA contact',
+                          rap_rt.statement + ' Table S5 and p. 7 establish this RAP reference. '
+                          'The original ac4C-seq adapter and primer assignments remain open.',
+                          state=rap_rt.rows()))
     rna_adapter = 'AGATCGGAAGAGCACACGTC'
     rt_primer = 'AGACGTGTGCTCTTCCG'
     rt_contact = revcomp(rt_primer[1:])
@@ -238,7 +257,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
               'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)
-    g.add_source_item(SourceItem('unreviewed_chemistry_library','Publisher chemistry SI, exact treatment/adapter/RT-primer versions, predecessors39/40 and read plan','Published DOI10.1038/s41586-020-2418-2 and cited strand-specific library protocols'))
+    g.add_source_item(SourceItem('unreviewed_chemistry_library','Publisher chemistry SI, exact treatment/adapter/RT-primer versions, predecessor oligo supplements and read plan','Published DOI10.1038/s41586-020-2418-2 and cited strand-specific library protocols'))
     return g
 
 def protocol_graph():return graph_for_control()

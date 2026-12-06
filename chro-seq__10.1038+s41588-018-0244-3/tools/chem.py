@@ -315,9 +315,18 @@ def protocol_graph():
     graph.react("allocate_library_quant", "INFERRED — reserve a library quantification aliquot",
                 StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (aliquot, retained),
                 changes_molecule=False, source=sizing_source)
-    graph.mark_terminal(Terminal(aliquot.id, Disposition.QC,
-                                "Cited protocol uses Qubit or Bioanalyzer. The Jurkat study aliquot and instrument remain open."))
-    graph.declare_reviewed_scope(("allocate_library_quant", retained.id), sizing_source)
+    sizing_conditions = graph.input("library_quant_conditions", "Qubit or Bioanalyzer in the cited method",
+                                    MaterialKind.CONDITION, source=sizing_source, inferred=True)
+    sizing_result = graph.product("library_quant_result", "Reference library quantification result",
+                                  MaterialKind.QC, inferred=True)
+    graph.react("quantify_reference_library", "INFERRED — measure the reserved DNA aliquot",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE),
+                                       (sizing_conditions, InputRole.CONDITION)),
+                (sizing_result,), changes_molecule=False, source=sizing_source)
+    graph.mark_terminal(Terminal(sizing_result.id, Disposition.QC,
+                                "The Jurkat study aliquot, instrument and measured value remain open."))
+    graph.declare_reviewed_scope(("allocate_library_quant", retained.id, sizing_conditions.id,
+                                  "quantify_reference_library", sizing_result.id), sizing_source)
     graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",),
         read_uses={"Read 1": "Map the read 5′ end to locate the nascent RNA 3′ end"},

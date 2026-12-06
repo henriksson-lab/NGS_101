@@ -223,8 +223,19 @@ def protocol_graph():
         gel_qa=g.product(branch+'_final_gel_qa','Source final analytical-gel material; amount unassigned',K.QC)
         quant_qa=g.product(branch+'_quant_qa','Source Quant-iT dsDNA analytical material; amount unassigned',K.QC)
         g.react(branch+'_assessment','Separate actual final-gel/Quant-iT allocations from retained production library',S.SPLIT,((product,R.TEMPLATE),),(gel_qa,quant_qa,lib))
-        g.mark_terminal(Terminal(gel_qa.id,Disposition.QC,'Source analytical gel material, not loaded productionDNA.'))
-        g.mark_terminal(Terminal(quant_qa.id,Disposition.QC,'Source analytical Quant-iT material, not productionDNA.'))
+        for key, aliquot, assay in (
+            ('gel_qc', gel_qa, '4%–20% TBE Criterion precast analytical gel'),
+            ('quant_qc', quant_qa, 'Quant-iT dsDNA HS assay'),
+        ):
+            assay_input = g.input(f'{branch}_{key}_assay', assay, K.CONDITION, source=gel_source)
+            result = g.product(f'{branch}_{key}_result', f'Final library QC result from {assay}', K.QC)
+            g.react(f'{branch}_{key}', f'Assess the separate library aliquot with {assay}', S.GENERIC,
+                    ((aliquot, R.TEMPLATE), (assay_input, R.CONDITION)), (result,),
+                    changes_molecule=False, source=gel_source)
+            g.mark_terminal(Terminal(result.id, Disposition.QC, 'Separate analytical result.'))
+        g.declare_reviewed_scope(tuple(f'{branch}_{key}{suffix}'
+                                       for key in ('gel_qc', 'quant_qc')
+                                       for suffix in ('', '_assay')), gel_source)
         g.sequence(lib, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
     g.declare_reviewed_scope(('gel','gel_ladder','marker_stain','mark_size_windows','marker_windows','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),
@@ -257,7 +268,7 @@ def selftest():
     c('End repair receives actual selected100ng ChIPDNA',g.steps['repair'].inputs[0].material,'chip_100ng')
     c('Source ATP derives from actual working buffer',g.producer_of('repair_buffer_atp').id,'repair_buffer_components')
     c('Diagnostic PCR material does not feed preparative template',g.steps['low_bisulfite'].inputs[0].material,'low_pre_qc_retained')
-    c('Final analytical fractions are QC, not production library',tuple(g.terminals[k].disposition for k in ('low_final_gel_qa','low_quant_qa')),(Disposition.QC,Disposition.QC))
+    c('Final analytical fractions are QC, not production library',tuple(g.terminals[k].disposition for k in ('low_gel_qc_result','low_quant_qc_result')),(Disposition.QC,Disposition.QC))
     c('Unassembled geometry prevents public completion', bool(g.publication_problems()))
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c.report()

@@ -123,7 +123,21 @@ def protocol_graph():
             (library,), geometry=geometry)
     purified = cleanup(g, 'smrtbell_purification', library,
                        'Purify the ligated library by the cited genomic route')
-    g.sequence(purified, SequencingPlan(
+    loading_reference = 'PacBio Template Preparation and Sequencing guide, p. 4, later loading comparator'
+    primer = g.input('run_primer', 'SMRTbell sequencing primer; historical order unassigned',
+                     K.OLIGO, inferred=True, source=loading_reference)
+    primed = g.product('primed_smrtbell', 'Conditional primer-bound closed library', K.MOLECULAR,
+                       state=closed, inferred=True)
+    g.react('anneal_run_primer', 'INFERRED — anneal sequencing primer before polymerase loading',
+            S.HYBRIDIZATION, ((purified,R.TEMPLATE),(primer,R.STRUCTURAL)), (primed,),
+            source=loading_reference)
+    enzyme = g.input('run_polymerase', 'Sequencing polymerase; historical variant unassigned',
+                     K.MOLECULAR, inferred=True, source=loading_reference)
+    loaded = g.product('loaded_smrtbell', 'Conditional polymerase-bound closed library',
+                       K.LIBRARY,state=closed,inferred=True)
+    g.react('bind_run_polymerase', 'INFERRED — bind polymerase to the primed template',
+            S.BINDING, ((primed,R.TEMPLATE),(enzyme,R.STRUCTURAL)), (loaded,),source=loading_reference)
+    g.sequence(loaded, SequencingPlan(
         limitation='PacBio RS small-insert acquisition reads the retained adduct through '
         'polymerase kinetics. Historical primer docking and full hairpin geometry remain open.'))
     g.add_source_item(SourceItem(

@@ -261,15 +261,24 @@ def protocol_graph():
                     statement="Original Protocol Exchange oligo list: PCR F44nt and AD06 PCR R bind the actual modifiedP5/P7 precursor before PCR adds the index/P7 tail."),
                 source=PROTEX)
     graph.discard(spent_beads, "beads pelleted; the PCR supernatant is recovered and the beads discarded (step 127)")
-    sizer = graph.input("size_selection", "MinElute cleanup then BluePippin 1.5 % cassette, 250–1200 bp (or 2 % gel excision + MinElute gel extraction)",
+    column = graph.input("pcr_cleanup_column", "MinElute PCR cleanup column for the BluePippin branch",
+                         MaterialKind.SELECTION, source=PROTEX)
+    cleaned = graph.product("pcr_cleanup_eluate", "MinElute-recovered PCR DNA for BluePippin",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    column_waste = graph.product("pcr_cleanup_waste", "Column flowthrough and wash", MaterialKind.WASTE)
+    graph.react("pcr_cleanup", "Purify PCR product on MinElute before BluePippin", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (cleaned, column_waste), source=PROTEX)
+    graph.discard(column_waste, "Column fractions outside the purified DNA.")
+    sizer = graph.input("size_selection", "Selected BluePippin 1.5% cassette, 250–1200 bp",
                         MaterialKind.SELECTION, source=PROTEX)
     final = graph.product("library_library", "DSBCapture sequencing library", MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
     off_size = graph.product("off_size", "PCR products outside 250–1200 bp", MaterialKind.WASTE)
     graph.react("size_select", "Purify and size-select 250–1200 bp", StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (sizer, InputRole.SELECTION)), (final, off_size),
+                ((cleaned, InputRole.TEMPLATE), (sizer, InputRole.SELECTION)), (final, off_size),
                 source=PROTEX)
-    graph.discard(off_size, "excluded by BluePippin or gel band excision")
+    graph.discard(off_size, "excluded by the selected BluePippin branch")
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":75},
         read_uses={"Read 1":"include","Read 2":"include"},
@@ -280,6 +289,6 @@ def protocol_graph():
                 "sonicate", "streptavidin", "capture", "distal_repair", "repair_distal",
                 "distal_tailing", "tail_distal", "modified_p7", "p7_ligase", "ligate_p7",
                 "library_forward", "library_reverse", "library_polymerase", "library_pcr",
-                "size_selection", "size_select", "library_library"]
+                "pcr_cleanup_column", "pcr_cleanup", "size_selection", "size_select", "library_library"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

@@ -4,7 +4,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import chain, molecule, role
 from dsb_capture import BreakCaptureDesign
 from topology import HairpinTopology
@@ -386,7 +386,17 @@ def protocol_graph():
         "truseq_adapter", "truseq_ligase", "truseq_ligate", "truseq_primers",
         "truseq_primer_components", "truseq_pcr_mix", "truseq_enrich",
     ), TRUSEQ_V2_GUIDE)
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+    size_sample = graph.product("truseq_bioanalyzer_sample", "Bioanalyzer High Sensitivity DNA aliquot",
+                                MaterialKind.QC)
+    quant_sample = graph.product("truseq_kapa_sample", "KAPA library qPCR aliquot", MaterialKind.QC)
+    sequencing_stock = graph.product("retained_hiseq_library", "Retained BLESS library for HiSeq acquisition",
+                                     MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    graph.react("allocate_truseq_qc", "Allocate separate sizing and quantification aliquots",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
+                (sequencing_stock, size_sample, quant_sample), source=source, changes_molecule=False)
+    graph.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Published Bioanalyzer sizing."))
+    graph.mark_terminal(Terminal(quant_sample.id, Disposition.QC, "Published KAPA qPCR quantification."))
+    graph.sequence(sequencing_stock, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1", "Read 2"),
         limitation="Representative paired-end HiSeq2000 N1/N2 branch from Supplementary Table1; most other BLESS libraries use GAII single-end sequencing. No index acquisition/length or read cycles are inferred from this kit shell."))
     reviewed.extend(("proximal_repair", "repair_breaks", "proximal_adapter",
@@ -395,7 +405,7 @@ def protocol_graph():
                      "ligate_distal", "iscei", "linearize", "bless_p1", "bless_p3", "phusion",
                      "bless_pcr", "gel_conditions", "purify_pcr", "xhoi", "trim_tags",
                      "purify_trimmed",
-                     "library_library"))
+                     "library_library", "allocate_truseq_qc", "retained_hiseq_library"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

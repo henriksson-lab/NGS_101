@@ -19,3 +19,5 @@ model separates the final rinse fraction from the resin and carries
 the rinsed complex into enzymatic cleavage and later eluate recovery.
 The probe sequences and DNA library preparation still require the
 original Supporting Information. [Published Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3251105/)
+
+The later CHART methods article treats the enriched eluate with nucleic acid cross-link reversal buffer and partitions the preparation to recover the aqueous nucleic acid phase. The schematic labels this workup as a conditional reference for the 2011 roX2 route. The selected 2011 experiment still requires its Supporting Information for its exact probe orders and downstream DNA library. [Simon et al. 2013, Basic Protocol 4, steps 1–3a](https://www.med.upenn.edu/robertsonlab/assets/user-content/documents/chart.pdf#page=10)

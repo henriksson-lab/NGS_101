@@ -140,13 +140,19 @@ def protocol_graph():
     g.react('random_rt', 'Reverse transcribe with the random hexamer preparation',
             S.REVERSE_TRANSCRIPTION, ((b.x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),
             (cdna,), source=GEO)
+    stop_heat = g.input('rt_stop_heat', '72 °C for 15 min', K.CONDITION, source=GEO)
+    stopped_rt = g.product('stopped_rt', 'Heat-inactivated first-strand preparation',
+                           K.MOLECULAR, state=cdna.state, inferred=True)
+    g.react('stop_rt', 'Heat-inactivate SuperScript II before second-strand synthesis',
+            S.THERMAL_TREATMENT, ((cdna, R.TEMPLATE), (stop_heat, R.CONDITION)),
+            (stopped_rt,), changes_molecule=False, source=GEO)
     primer_view, paired = second_strand_contact(first)
     bio_primer = g.input('biotin_primer', 'Deposited BioNotI-P5-PET primer',
                          K.OLIGO, state=primer_view, source=GEO)
     ready = g.product('second_strand_contact', 'Selected biotin-primer contact on first-strand DNA',
                       K.MOLECULAR, state=paired, inferred=True)
     g.react('prime_second_strand', 'INFERRED — pair the biotinylated second-strand primer',
-            S.HYBRIDIZATION, ((cdna,R.TEMPLATE),(bio_primer,R.STRUCTURAL)), (ready,), source=GEO)
+            S.HYBRIDIZATION, ((stopped_rt,R.TEMPLATE),(bio_primer,R.STRUCTURAL)), (ready,), source=GEO)
     phusion = g.input('phusion', 'Phusion High-Fidelity PCR Master Mix', K.CATALYST)
     template_parts = first.strands['first cDNA'].segs
     copied_parts = complement_segments(template_parts)

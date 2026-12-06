@@ -178,7 +178,16 @@ def protocol_graph():
     x = add_rna_adapter(g, x, "ra3", "INFERRED — anneal RA3 at 70 °C for 2 min, chill 1 min, and ligate at 28 °C for 1 h and 4 °C overnight",
                         "HML/RNase inhibitor/truncated T4 RNA ligase 2",
                         incoming=[target], adapter=ra3, at_five_prime=False)
-    x=op(g,'stop',x,'STP28C15min;nointerveningcleanup',S.QUENCHING,reagent='SourceSTPstopbuffer',product='StoppedRA3reactionincludingunligatedRNAs/adapters/reagents')
+    x = op(g, 'stop', x, 'Quench the RA3 reaction with STP for 15 min at 28 °C',
+           S.QUENCHING, reagent='Source STP stop buffer',
+           product='Stopped RA3 reaction including unligated RNA, adapter and reagents')
+    chill = g.input('ra3_chill', 'Place the quenched RA3 reaction on ice', K.CONDITION)
+    cooled = g.product('cooled_ra3', 'Chilled RA3 reaction retaining its reaction constituents',
+                       K.MOLECULAR, state=x.state)
+    g.react('cool_ra3', 'Cool the quenched RA3 reaction before the RA5 addition',
+            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (chill, R.CONDITION)), (cooled,),
+            changes_molecule=False)
+    x = cooled
     x = add_rna_adapter(g, x, "ra5", "INFERRED — condition RA5 separately, add 3 µL of the ligation mix, and ligate at 28 °C for 1 h and 4 °C overnight",
                         "RA5/ATP/T4 RNA ligase mix", incoming=[target, ra3],
                         adapter=ra5, at_five_prime=True)
@@ -297,7 +306,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('pnk_reagent','pnk','pnk_clean_condition','pnk_clean'),
                              procedure + ' steps 41–43.')
     g.declare_reviewed_scope(('ligation_input','ra3_adapter','ra3_reagent','ra3','stop_reagent',
-                              'stop','ra5_adapter','ra5_reagent','ra5'),
+                              'stop','ra3_chill','cool_ra3','ra5_adapter','ra5_reagent','ra5'),
                              procedure + ' steps 44–53; ' + ADAPTER_SOURCE)
     g.declare_reviewed_scope(('rt_input','rt_primer','rt_anneal_conditions','anneal_rtp',
                               'rt_reagent','rt_dntps','rt','pcr_f','pcr_r','pcr_reagent','pcr'),
@@ -321,7 +330,7 @@ def selftest():
     c('PeriodateactsafterCIPcleanup',g.steps['periodate'].inputs[0].material,'cip_clean_kept')
     c('PNKactsafterperiodatecleanup',g.steps['pnk'].inputs[0].material,'periodate_clean_kept')
     c('RA3usesphysicalhalfinput',g.steps['ra3'].inputs[0].material,'ligation_input_used')
-    c('RA5retainsstoppedRA3reaction',g.steps['ra5'].inputs[0].material,'stop_product')
+    c('RA5retainsstoppedRA3reaction',g.steps['ra5'].inputs[0].material,'cooled_ra3')
     c('RTP anneals in the physical aliquot', g.steps['anneal_rtp'].inputs[0].material, 'rt_input_used')
     c('RT uses the primed aliquot', g.steps['rt'].inputs[0].material, 'rt_primed')
     c('PCRdirectlyreceivesRTreaction',g.steps['pcr'].inputs[0].material,'rt_product')

@@ -63,10 +63,30 @@ def protocol_graph():
                 ((digested, InputRole.TEMPLATE), (separation, InputRole.CONDITION)), (eluate, resin),
                 changes_molecule=False)
     graph.discard(resin, "The resin is separated from the sequenced preparation.")
+    reference = "Simon et al. 2013, Current Protocols, Basic Protocol 4, steps 1–3a"
+    xlr = graph.input("reference_xlr", "Reference nucleic acid cross-link reversal buffer with proteinase K",
+                      MaterialKind.CONDITION, source=reference, inferred=True)
+    released = graph.product("reference_decrosslinked", "Nucleic acids after reference cross-link reversal",
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react("reference_reverse_crosslinks", "INFERRED — heat the eluate in nucleic acid reversal buffer",
+                StepKind.THERMAL_TREATMENT,
+                ((eluate, InputRole.TEMPLATE), (xlr, InputRole.CONDITION)), (released,), source=reference)
+    extraction = graph.input("reference_extraction", "Reference phenol–chloroform–isoamyl alcohol partition",
+                             MaterialKind.CONDITION, source=reference, inferred=True)
+    recovered = graph.product("reference_aqueous", "Reference aqueous phase containing CHART nucleic acids",
+                              MaterialKind.MOLECULAR, inferred=True)
+    organic = graph.product("reference_organic", "Organic phase and interphase", MaterialKind.WASTE)
+    graph.react("reference_partition", "INFERRED — retain the aqueous nucleic acid phase",
+                StepKind.EXTRACTION,
+                ((released, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+                (recovered, organic), changes_molecule=False, source=reference)
+    graph.discard(organic, "The later procedural reference carries forward the aqueous phase.")
+    graph.declare_reviewed_scope(("reference_xlr", "reference_reverse_crosslinks", "reference_extraction",
+                                  "reference_partition"), reference)
     graph.mark_terminal(Terminal(
-        eluate.id, Disposition.UNRESOLVED,
-        "The source reports sequencing the associated DNA. Downstream DNA workup and "
-        "library geometry remain open pending the original supporting methods."))
+        recovered.id, Disposition.UNRESOLVED,
+        "The later methods paper provides a conditional workup. The original 2011 roX2 "
+        "DNA purification and library geometry remain open pending its Supporting Information."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supporting Information",
         "Exact capture probe ordering forms, recovered DNA workup and library preparation "
@@ -86,7 +106,7 @@ def selftest():
     check("Enzymatic elution and physical separation remain distinct",
           graph.steps["recover_eluate"].inputs[0].material, "digested")
     check("Source-limited eluate leaves downstream library open",
-          graph.terminals["eluate"].disposition, Disposition.UNRESOLVED)
+          graph.terminals["reference_aqueous"].disposition, Disposition.UNRESOLVED)
     check.report()
 
 

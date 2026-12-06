@@ -62,3 +62,7 @@ shows the blunt duplex after polishing and then the two opposed
 3′ dA overhangs before both hairpin joins. Genomic sequence, adduct
 positions and the complete hairpin termini remain unresolved.
 [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3646335/) · [Travers et al., Figure 2A](https://pmc.ncbi.nlm.nih.gov/articles/PMC2926623/)
+
+### Checkpoint 4060 source follow-up
+
+The study names standard PacBio RS small-insert loading. The later PacBio guide separates sequencing-primer annealing from polymerase binding. The conditional loading steps preserve the closed labeled template and leave the historical primer, docking site and polymerase lot open. The guide’s blunt-adapter sequence is outside the selected A-tailed route. [PacBio loading guide](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=4)

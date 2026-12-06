@@ -25,13 +25,19 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
 def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def assay(g, key, x, label):
-    kept = g.product(key + '_0', 'Retained preparation after source assay allocation',
+def bioanalyzer_qc(g, x):
+    kept = g.product('bioanalyzer_0', 'Retained library stock after assay allocation',
                      K.MOLECULAR, state=x.state)
-    analytic = g.product(key + '_1', label, K.QC)
-    g.react(key, 'Allocate a separate analytical fraction', S.SPLIT,
+    analytic = g.product('bioanalyzer_1', 'Separate library aliquot for Bioanalyzer QC', K.QC)
+    g.react('bioanalyzer', 'Allocate a separate analytical fraction', S.SPLIT,
             ((x, R.TEMPLATE),), (kept, analytic))
-    g.mark_terminal(Terminal(analytic.id, Disposition.QC, 'Outside the production library.'))
+    chip = g.input('high_sensitivity_chip', 'Agilent Bioanalyzer High Sensitivity DNA chip',
+                   K.CONDITION)
+    measured = g.product('bioanalyzer_measured', 'Analysed library aliquot and DNA profile', K.QC)
+    g.react('measure_bioanalyzer', 'Analyse the recovered DNA on the Bioanalyzer',
+            S.GENERIC, ((analytic, R.TEMPLATE), (chip, R.CONDITION)), (measured,),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Outside the production library.'))
     return kept
 
 
@@ -116,7 +122,8 @@ def finish(g,x,reference,limitation):
      acquisition='unspecified', limitation=limitation))
  g.declare_reviewed_scope(
      ('column_condition', 'column', 'gel_condition', 'gel', 'gel_extraction_condition',
-      'gel_extraction', 'bioanalyzer', 'dilute_for_denaturation_stock', 'dilute_for_denaturation',
+      'gel_extraction', 'bioanalyzer', 'high_sensitivity_chip', 'measure_bioanalyzer',
+      'dilute_for_denaturation_stock', 'dilute_for_denaturation',
       'loading_naoh', 'denature_load', 'loading_dilution', 'dilute_to_load',
       'library_identity', 'library'),
      'Published CATS Materials and Methods, tissue/library preparation and Deep Sequencing; '
@@ -247,7 +254,7 @@ def graph_for_template(template,rt_aliquot=1):
  g.discard(excluded, 'Outside the gel slice selected for extraction.')
  x = cleanup(g, 'gel_extraction', selected,
              'Recover the selected DNA with the PureLink gel extraction column')
- x=assay(g,'bioanalyzer',x,'Separate sourceAgilentHighSensitivityDNAQC aliquot')
+ x = bioanalyzer_qc(g, x)
  reference = x.state
  x = op(g, 'dilute_for_denaturation', x, 'Dilute the library to 5 nM before denaturation',
         S.GENERIC, 'Library dilution; diluent composition unresolved', state=reference)
@@ -284,6 +291,8 @@ def render_page():
              'printed PCR primers and a selected template-switch junction. The 77-cycle '
              'MiSeq run has an unresolved cycle split between read and index acquisition.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'bioanalyzer_measured',
+                                                    stop_steps={'gel_extraction'})),
         sp.diagram(graph.sequencing['library'].library, (CUSTOM_PRIMER,),
                    caption='INFERRED — custom primer landing on the selected RNA-control amplicon'),
         info('Data analysis trims adapter and poly(A) sequence, selects read lengths, and '

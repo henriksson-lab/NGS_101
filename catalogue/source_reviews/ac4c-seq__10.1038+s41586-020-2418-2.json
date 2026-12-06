@@ -178,10 +178,10 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM12_ESM.xlsx",
       "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Publisher Supplementary Table 9, MOESM12, sole sheet “ac4c data organisms”, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure.",
+      "reason": "Publisher Supplementary Table 9, MOESM12, sole sheet \u201cac4c data organisms\u201d, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure.",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Publisher Supplementary Table 9, MOESM12, sole sheet “ac4c data organisms”, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure."
+      "inspection_scope": "Publisher Supplementary Table 9, MOESM12, sole sheet \u201cac4c data organisms\u201d, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure."
     },
     {
       "id": "deferred_15",
@@ -207,10 +207,10 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM2_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher Reporting Summary MOESM2, text lines 34–45, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence.",
+      "reason": "Publisher Reporting Summary MOESM2, text lines 34\u201345, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence.",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Publisher Reporting Summary MOESM2, text lines 34–45, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence."
+      "inspection_scope": "Publisher Reporting Summary MOESM2, text lines 34\u201345, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence."
     },
     {
       "id": "deferred_17",
@@ -228,11 +228,11 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM4_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM4_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Publisher MOESM4 sheet SupplementaryTable1a rows 2\u201319: inspected named human targeted and Sanger applications; exact library polymer orders remain unassigned. Table1b heading identifies a separate depletion application."
     },
     {
       "id": "deferred_19",
@@ -298,6 +298,23 @@
       "relevance": "relevant",
       "source_version": "Thermo Scientific FastAP MAN0012876, terminal specificity only.",
       "inspection_scope": "Product information pp. 1\u20132 and associated study Methods line 228. Supports the chemistry of 3\u2032 and 5\u2032 RNA dephosphorylation. The study reaction formulation and actual terminal population remain unassigned."
+    },
+    {
+      "id": "engreitz_published_supplement",
+      "role": "predecessor",
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Verified DOI and author list on supplement cover; inspected printed p. 7 RAP RNA sequencing and separate RAP DNA sequencing. RAP RNA uses AffinityScript, probe removal and hydrolysis/neutralization before cDNA cleanup. Original ac4C-seq specifies TGIRT-III. Table S5 is a separately linked workbook."
+    },
+    {
+      "id": "engreitz_published_table_s5",
+      "role": "linked_material",
+      "discovered_from": "engreitz_published_supplement",
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s5.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Caltech DOI deposit and workbook checksum matched. Sheet1 RNA sequencing rows 16\u201319 specify RiL-19, AR17, 3Tr3 and PCR enrichers. The selected reference verifies the AR17 footprint; the ac4C-seq study did not assign these orders in the reviewed Methods."
     }
   ],
   "linked_information": {
@@ -322,7 +339,7 @@
     }
   ],
   "open_questions": [
-    "Published chemistry SI/oligo tables, precise NGS treatment/control conditions, directly cited library39/40 versions and final read plan. Validation assay conditions are not substituted."
+    "Study library adapter and RT orders, native cleanup and read plan, and directly linked library oligo supplements. Validation oligos and reference recipes remain scoped to their originals."
   ],
   "conclusion": "One capped source-qualified local chemistry pass; notes status. No full source/chemical/readout completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
@@ -355,7 +372,7 @@
     "missing_information_claims": []
   },
   "checkpoint_3600": {
-    "source": "Associated PMC8130014 Methods “Ac4C-seq library preparation” and “Samples used in ac4C-seq analysis”; official GSE135826, GSM4034818 fields and SRX6714147 relation.",
+    "source": "Associated PMC8130014 Methods \u201cAc4C-seq library preparation\u201d and \u201cSamples used in ac4C-seq analysis\u201d; official GSE135826, GSM4034818 fields and SRX6714147 relation.",
     "finding": "Added matched human sample/platform corroboration with explicit scope for inconsistent sample metadata. ENA filereport route did not establish exact run cycles. Whole library and reaction workup remain required.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }

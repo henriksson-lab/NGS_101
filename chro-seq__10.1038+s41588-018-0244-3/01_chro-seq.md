@@ -206,3 +206,5 @@ Mahat et al., published PRO-seq procedure steps 144–146, reserve a separate al
 ## Source follow-up
 
 The defining chromatin run-on Methods (PMC6204104 JATS line 154) distinguish Trizol LS stopping and extraction from GlycoBlue-assisted visualization of the recovered RNA pellet. The graph records GlycoBlue as a physical component of the extraction/recovery, separate from the Trizol condition. Residual carrier amount and exact RNA recovery remain open.
+
+The ChRO-seq diagram carries the quantification aliquot through a separate measurement using the Qubit or Bioanalyzer option in the cited procedure. The library continuing to the run bypasses that branch. The Jurkat sample record leaves the actual aliquot, instrument and measurement unassigned. [Mahat et al., steps 144–146](https://pmc.ncbi.nlm.nih.gov/articles/PMC5502525/)

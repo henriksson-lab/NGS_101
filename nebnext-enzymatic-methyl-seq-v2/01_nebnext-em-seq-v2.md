@@ -30,3 +30,7 @@ an analytical aliquot from the purified PCR eluate and keeps the remaining
 indexed stock for sequencing. The instrument choice, aliquot volume and
 selected sequencing run remain open. This describes the commercial
 E8015 workflow.
+
+### Checkpoint 4060 source follow-up
+
+The selected E8015 v2.0_7/26 manual, §1.9, supplies one 5 µL premixed low-volume dual-index primer pair. The two primer components now derive from the same well contribution, with no separate primer doses or native occupancy assigned. [NEB E8015 protocol](https://www.neb.com/en-us/products/e8015-nebnext-enzymatic-methyl-seq-v2-kit)

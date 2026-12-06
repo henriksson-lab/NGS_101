@@ -220,7 +220,7 @@ def protocol_graph():
             (primed,), source=rt_source)
     enzyme = g.input("rt_reagent", "SuperScript II reverse transcriptase", K.CATALYST)
     rt_buffer = g.input("rt_conditions", "First-strand buffer, DTT, actinomycin D and RNasin; "
-                        "42 °C for 2 min before RT, then 42 °C for 50 min and 70 °C for 15 min",
+                        "42 °C for 2 min before RT, then 42 °C for 50 min",
                         K.CONDITION)
     first = g.product("rt_product", "Selected biotinylated RNA/cDNA hybrid and reaction companions",
                      K.MOLECULAR, state=anchored_rt_contact(rt_state, copied=True), inferred=True)
@@ -228,7 +228,13 @@ def protocol_graph():
             S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (primer, R.STRUCTURAL),
                                        (enzyme, R.CATALYST), (rt_buffer, R.CONDITION)),
             (first,), source=rt_source)
-    x=clean(g,'rt_clean',first,'1.5× AMPure, elute in 40 µL',retain_state=True)
+    stop_heat = g.input('rt_stop_heat', '70 °C for 15 min', K.CONDITION)
+    stopped_rt = g.product('stopped_rt', 'Heat-inactivated first-strand preparation',
+                           K.MOLECULAR, state=first.state, inferred=True)
+    g.react('stop_rt', 'Heat-inactivate SuperScript II before first-strand purification',
+            S.THERMAL_TREATMENT, ((first, R.TEMPLATE), (stop_heat, R.CONDITION)),
+            (stopped_rt,), changes_molecule=False, source=rt_source)
+    x = clean(g, 'rt_clean', stopped_rt, '1.5× AMPure, elute in 40 µL', retain_state=True)
     x=op(g,'second_strand',x,'INFERRED — synthesize the complementary cDNA strand with RNase H and DNA polymerase I',
          S.EXTENSION,reagent='RNase H, DNA polymerase I and dNTP buffer, 16 °C for 2.5 h',
          product='Biotinylated cDNA duplex plus other reaction material',
@@ -362,7 +368,7 @@ def protocol_graph():
                                              '202 mean deposited bases per spot.'))
     g.declare_reviewed_scope((
         'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
-        'rt', 'rt_reagent', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',
+        'rt', 'rt_reagent', 'rt_stop_heat', 'stop_rt', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',
         'second_clean', 'second_clean_condition', 'beads', 'capture', 'capture_wash',
         'capture_wash_condition', 'end_repair', 'end_repair_reagent', 'end_wash',
         'end_wash_condition', 'a_tail', 'a_tail_reagent', 'tail_wash', 'tail_wash_condition',

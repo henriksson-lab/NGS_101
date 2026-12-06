@@ -75,11 +75,11 @@
     }
   ],
   "open_questions": [
-    "Study-specific barcode assignments, both sequential PCR contacts, PCR product and exact run geometry.",
+    "Study-specific barcode assignments, sequencing contacts and exact run geometry. The selected no-IP PCR precursor and primer-bounded product are reconstructed from the publisher workbook.",
     "RNA end chemistry, optional IP/calibration branches and independent linked-source review.",
     "Printed synthetic calibration lengths88nt(Results) versus103nt(IVT Methods); no selection made; TableS7 comparison deferred."
   ],
-  "conclusion": "The publisher supplement resolves the five library orders. Publication remains blocked on product and run geometry and remaining procedural sources.",
+  "conclusion": "The publisher supplement resolves the five library orders. Three checked extensions derive the selected duplex within the source PCR. Publication remains blocked on native sequencing geometry and remaining procedural sources.",
   "bounded_checks": [
     {
       "round": "2026-10-28-ngs-expansion-05",

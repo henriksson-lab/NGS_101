@@ -340,14 +340,22 @@ def _local_graph(d, final, primers):
                 StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (wash_and_elute, InputRole.CONDITION)),
                 (library, washes), changes_molecule=False, source=source + " (Procedure Steps 152–156)")
     graph.discard(washes, "Removed during the two ethanol washes and bead drying.")
+    analytical = graph.product("final_bioanalyzer_aliquot", "Final library aliquot for Bioanalyzer High Sensitivity DNA",
+                               MaterialKind.QC, state=final)
+    sequencing_stock = graph.product("final_sequencing_stock", "Retained cfMeDIP library after QC allocation",
+                                     MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_final_bioanalyzer", "Allocate a separate final library quality-control aliquot",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sequencing_stock, analytical),
+                changes_molecule=False, source=source + " (Procedure Steps 157–158)")
+    graph.mark_terminal(Terminal(analytical.id, Disposition.QC, "Source final library Bioanalyzer analysis."))
     plan = SequencingPlan(library=final,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
             limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING)
-    graph.sequence(library, plan)
+    graph.sequence(sequencing_stock, plan)
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "amplified",
                      "mix_pcr", "pcr_water", "split_pcr", "library_pcr", "library_pcr_second", "pool_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
                      "upper_size_beads", "remove_large_fragments", "lower_size_beads",
                      "capture_selected_fragments", "size_selection_elution", "elute_selected_library", "library_library",
-                     "large_fragments", "small_fragments"))
+                     "large_fragments", "small_fragments", "allocate_final_bioanalyzer", "final_sequencing_stock"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

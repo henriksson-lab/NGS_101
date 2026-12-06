@@ -42,12 +42,14 @@ residual products, adapter orders and stock assignments open. The associated ac4
 [Shishkin et al., library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4712044/) ·
 [Associated ac4C-seq manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/)
 
-The Engreitz published main article describes a separate RAP-DNA sequencing
-route. Its supplementary preparation remains inaccessible at the checked
-publisher attachment. The protocol is maintainer-facing pending review of
-the original supplement and the applicable ac4C-seq library orders. No
-public sequencing reads were sampled.
-[Engreitz et al., published article](https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1237973.full_.pdf)
+The deposited Engreitz supplement opens the relevant reference in
+`RAP RNA sequencing`, printed p. 7. It specifies RNA degradation, neutralization
+and cDNA recovery before second-adapter ligation. It uses AffinityScript for
+RT and includes a RAP-specific probe-removal step. The 2020 ac4C-seq Methods
+name TGIRT-III. The model shows this workup as a conditional reference and
+keeps the original ac4C-seq release recipe and oligo assignments open.
+The separate Table S5 prints the RiL-19 and AR17 orders. The computed RAP diagram shows a 16-base contact with one unpaired 5′ primer base. Table S5 also prints the 3Tr3 and PCR oligos for that RAP route. The ac4C-seq study’s exact assignments remain open. No public sequencing reads were sampled.
+[Engreitz et al., published supplement](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1) · [Table S5](https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s5.xlsx)
 
 ## Later ac4C-seq protocol comparison
 
@@ -69,8 +71,7 @@ or Sanger validation. Supplementary Table 1b covers archaeal rRNA
 depletion. This pass used neither table to assign the strand-specific
 library PCR primers. The local graph carries a paired insert through
 the sequencing handoff, with primer-derived ends and read placements
-unresolved. Ref. 40's procedural supplement remains open, so the public
-reads were not sampled.
+unresolved. The cited detailed oligo supplements and study-specific assignments remain open.
 [Published supplementary materials](https://www.nature.com/articles/s41586-020-2418-2)
 
 ## Original supplement and targeted reporter scope

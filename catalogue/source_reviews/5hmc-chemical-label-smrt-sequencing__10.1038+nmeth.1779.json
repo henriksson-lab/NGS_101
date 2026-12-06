@@ -43,6 +43,21 @@
       "reason": "PMC supplementary file; reCAPTCHA challenge page; the publisher's ESM files were fetched, so probably redundant Original alias not inspected/equated to available publisher supplement.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "pacbio_rs_loading_reference",
+      "role": "other",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=4",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio Template Preparation and Sequencing guide, later comparator",
+      "pass_1": {
+        "reviewer": "checkpoint_4060_source_reader",
+        "date": "2026-12-06",
+        "locations": "Printed p. 4, post-purification annealing and polymerase binding",
+        "finding": "The guide separates primer annealing and polymerase binding before acquisition. The study names the historical small-insert loading procedure and does not establish exact primer/polymerase assignments."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -461,10 +461,13 @@ def protocol_graph():
                 (pool,))
     exo = graph.input("exonuclease_i", "Exonuclease I for each three-reaction PCR pool",
                       MaterialKind.CATALYST)
+    exo_condition = graph.input("exonuclease_conditions", "Mix on ice and incubate 30 min at 37 °C",
+                                MaterialKind.CONDITION, source=SOURCE)
     treated = graph.product("exo_treated", "Duplex tags and digestion products in the same pooled reactions",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("exo_cleanup", "Digest excess single-stranded PCR primers in each pool",
-                StepKind.DIGESTION, ((pool, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
+                StepKind.DIGESTION, ((pool, InputRole.TEMPLATE), (exo, InputRole.CATALYST),
+                                     (exo_condition, InputRole.CONDITION)),
                 (treated,))
     qiaquick = ("Takahashi et al., Procedure step 57; QIAGEN QIAquick Spin Handbook "
                 "07/2002, pp. 18–20, shared PCR-purification steps.")
@@ -573,5 +576,5 @@ def protocol_graph():
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
         "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",
         "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","bulk_pcr_peers","pool_bulk_pcr","exonuclease_i",
-        "exo_cleanup","allocate_final_qc","library"),SOURCE)
+        "exonuclease_conditions","exo_cleanup","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

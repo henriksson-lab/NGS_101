@@ -2579,3 +2579,13 @@ ordered primer extensions from its newly identified oligos and keep
 study-specific run assignments open until supported. For other
 disabled protocols, prioritize supplements that settle a named
 publication gate.
+
+### Checkpoint 4080 source priorities
+
+Prioritize disabled entries with a verified selected PCR product or
+only a few remaining publication findings. Match the delegated source
+revision and relevant sample run before assigning endpoint primer or
+index details. If a cited supplement delegates its oligo orders to a
+separate workbook, check the owning repository's attachment list and
+record both originals. Preserve conditional primer contacts when the
+study's loaded primer stock remains open.
