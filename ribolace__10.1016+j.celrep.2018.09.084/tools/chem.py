@@ -214,12 +214,20 @@ def protocol_graph():
     graph.discard(remainder, "Outside the recovered RNA preparation.")
     amplified = prepare_library(graph, footprints)
     gel = graph.input("native_page", "8% native TBE polyacrylamide", MaterialKind.SELECTION)
+    band = graph.product("selected_library_band", "Native PAGE band containing the selected library",
+                         MaterialKind.MOLECULAR)
+    excluded = graph.product("gel_remainder", "Other gel fractions", MaterialKind.WASTE)
+    graph.react("select_library", "Select the reported approximately 175 nt native PAGE band",
+                StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (band, excluded), changes_molecule=False, source=SOURCE)
+    graph.discard(excluded, "Only the selected band was recovered for downstream work.")
     selected = graph.product("selected_library", "Recovered approximately 175 nt library class",
                              MaterialKind.LIBRARY)
-    excluded = graph.product("gel_remainder", "Other gel fractions", MaterialKind.WASTE)
-    graph.react("select_library", "Recover the reported library band", StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, excluded))
-    graph.discard(excluded, "Only the selected band was recovered for downstream work.")
+    recovery = graph.input("native_page_recovery", "PAGE recovery workup; conditions unassigned",
+                           MaterialKind.CONDITION, source=SOURCE)
+    graph.react("recover_library", "Recover the selected DNA from the PAGE band",
+                StepKind.EXTRACTION, ((band, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (selected,), source=SOURCE)
     assay = graph.product("bioanalyzer_aliquot", "Agilent High Sensitivity DNA aliquot", MaterialKind.QC)
     library = graph.product("retained_library", "Library stock after the Bioanalyzer allocation",
                             MaterialKind.LIBRARY)

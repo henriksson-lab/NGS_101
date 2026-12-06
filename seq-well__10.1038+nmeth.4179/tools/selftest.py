@@ -14,8 +14,8 @@ c("SMART PCR primer",S.SMART_PCR,"AAGCAGTGGTATCAACGCAGAGT")
 c("P5-SMART hybrid bases",S.P5_HYBRID,"AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC")
 c("custom Read 1 primer",S.CUSTOM_R1,"GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC")
 graph = S.protocol_graph()
-c("first SMART copy consumes washed bead cDNA",
-  graph.steps["smart_first"].inputs[0].material, "wta_input")
+c("first SMART copy consumes the washed beads retained after counting",
+  graph.steps["smart_first"].inputs[0].material, "beads_for_wta")
 c("second SMART copy uses the newly synthesized opposite strand",
   graph.steps["smart_second"].inputs[0].material, "smart_first_product")
 c("amplification starts from the representative paired product",

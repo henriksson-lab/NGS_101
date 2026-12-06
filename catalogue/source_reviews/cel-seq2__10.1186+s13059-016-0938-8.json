@@ -282,6 +282,19 @@
       "deferred": [
         "Exact loaded sequencing primers and complete attachment geometry"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "aRNA and final library QC",
+      "locations": "Published Additional File 4 CEL-Seq2 protocol MOESM4 lines 268–269 and 327–328",
+      "findings": "Confirmed the conditional aRNA sizing aliquot and independent library concentration and sizing samples rather than assigning either assay material to acquisition.",
+      "deferred": [
+        "Native sample-specific assay choices and selected index remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "checkpoint_3480": {

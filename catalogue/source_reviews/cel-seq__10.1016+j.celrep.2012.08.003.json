@@ -207,6 +207,19 @@
       "deferred": [
         "Exact index extent, historical library primer assignments and production loading amount"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "final and intermediate aliquots",
+      "locations": "Original mmc4 detailed protocol 255–257, 326–339 and 423–426",
+      "findings": "Confirmed the optional reserve beside the 6 µL RT draw and independent library Qubit and Bioanalyzer draws. Existing graph follows both.",
+      "deferred": [
+        "Exact stored sample amount and selected historical index remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state."

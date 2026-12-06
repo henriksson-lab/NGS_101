@@ -285,28 +285,36 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             label="representative bead-barcoded cDNA")
     first = graph.product("barcoded_cdna", "bead-barcoded first-strand cDNA",
                           MaterialKind.MOLECULAR, state=first_strand_view)
-    rt_label = ("In-drop RT from released T19V primers (50 °C 2 h, 70 °C 15 min), "
-                "then demulsify aliquots with perfluorooctanol" if protocol == V1 else
+    rt_label = ("In-drop RT from released T19V primers" if protocol == V1 else
                 "Reverse-transcribe mRNA from released T19V primers")
     graph.react("reverse_transcription", rt_label,
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((droplets, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (first,))
+    v1_extra: tuple[str, ...] = ()
     if v1:
+        breaker = graph.input("v1_breaker", "Reported perfluorooctanol solution for demulsification",
+                              MaterialKind.SELECTION, source=SI_LIBRARY)
+        aqueous = graph.product("post_rt_aqueous", "Transferred post-RT aqueous fraction",
+                                MaterialKind.MOLECULAR, state=first.state)
+        oil = graph.product("v1_demulsification_oil", "Oil phase outside the transferred aqueous fraction",
+                            MaterialKind.WASTE)
+        graph.react("break_v1_emulsion", "Demulsify and transfer the aqueous fraction",
+                    StepKind.CLEANUP, ((first, InputRole.TEMPLATE), (breaker, InputRole.SELECTION)),
+                    (aqueous, oil), changes_molecule=False, source=SI_LIBRARY)
+        graph.discard(oil, "Outside the transferred aqueous fraction.")
         graph.annotate(SourceDiscrepancy(
-            "reverse_transcription", "Published demulsification volume differs",
+            "break_v1_emulsion", "Published demulsification volume differs",
             (SourceClaim("Cell 2015 Experimental Procedures, 'Library Preparation'",
                          "0.2X 20% perfluorooctanol / 80% HFE-7500, after splitting into "
                          "aliquots of 100-3,500 cells"),
              SourceClaim("Supplemental Information, 'Barcoding inside droplets'",
                          "1 volume of PFO solution (20% perfluorooctanol, 80% HFE-7500)")),
-            "The RT step names perfluorooctanol demulsification without a volume.",
+            "The breakage step names perfluorooctanol without a volume.",
             "Both values are printed in the published article and its supplement "
             "(mmc6 lines 1652-1655; mmc1 lines 578-584). The two passages also name "
             "different UV lamps (UVP B-100; BlackRay Xenon).",
             "Which volume was used is not stated; the breaking chemistry is the same."))
-    v1_extra: tuple[str, ...] = ()
-    if v1:
         spin = graph.input("post_demulsification_spin", "4 °C, 15 min, 14,000 × g",
                            MaterialKind.CONDITION, source=SI_LIBRARY)
         clarified = graph.product("clarified_cdna", "Clarified aqueous cDNA fraction",
@@ -315,7 +323,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                MaterialKind.WASTE, source=SI_LIBRARY)
         graph.react("clarify_droplets", "Pellet cell debris and gels from the broken-droplet aqueous phase",
                     StepKind.CLEANUP,
-                    ((first, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
+                    ((aqueous, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
                     (clarified, debris), source=SI_LIBRARY, changes_molecule=False)
         graph.discard(debris, "The pellet is outside the clarified fraction used for ExoI and HinFI.")
         exo = graph.input("exonuclease_i", "Exonuclease I", MaterialKind.CATALYST,
@@ -343,7 +351,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             "SPRI supernatant; what each enzyme removes is the authors' stated intent "
             "(HinFI 'to digest primer dimers'), not an observed separation product."))
         first = purified
-        v1_extra = ("post_demulsification_spin", "clarify_droplets", "exonuclease_i", "hinfi", "exo_hinfi", "spri_beads",
+        v1_extra = ("v1_breaker", "break_v1_emulsion", "post_demulsification_spin", "clarify_droplets", "exonuclease_i", "hinfi", "exo_hinfi", "spri_beads",
                     "spri_after_exo", "spri_waste")
     def source_spri(key, material, label):
         beads = graph.input(key + "_beads", "SPRI reagents for this cleanup", MaterialKind.SELECTION)

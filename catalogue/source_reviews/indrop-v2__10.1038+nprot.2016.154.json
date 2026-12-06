@@ -20,7 +20,15 @@
         "date": "2026-12-06",
         "locations": "Original publisher VOR PDF nprot.2016.154, printed page 67, Table 1 and Procedure steps 165–166. Published MOESM455 reagent nomenclature used only for scope comparison.",
         "finding": "The multiplexed NextSeq Table 1 row specifies separate read cycles and the preparation requires mixing libraries when multiplexing. Nonmultiplexed and other instrument examples remain alternatives. Custom-primer acquisition does not imply an included PhiX library."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4840",
+          "date": "2026-12-06",
+          "locations": "Original Zilionis publisher PDF, Procedures steps 65 and 79, optional fluorescence comparison steps 85–92, Fig. 6 and post-IVT steps 144–145.",
+          "finding": "The original pre-cleanup bead aliquot and washed post-ExoI bead aliquot feed parallel fluorescence QC; the production beads continue separately. The distinct post-IVT BioAnalyzer backup aliquot was already modeled."
+        }
+      ]
     },
     {
       "id": "supp_method",

@@ -88,6 +88,12 @@
           "date": "2026-12-06",
           "locations": "Original publisher Elsevier mmc1 PDF Table S1 and Sequencing and Data Filtering around lines 721–749.",
           "finding": "Cell 2015 names MiSeq, HiSeq 2500 and NextSeq for paired-end sequencing across runs. It assigns barcode/UMI use to Read 1 and transcript mapping to Read 2, without providing exact per-role cycles or validating the assumed canonical primer sites. Published mmc1 remains distinct from the gated NIHMS PDF."
+        },
+        {
+          "reviewer": "bounded-source-review-4840",
+          "date": "2026-12-06",
+          "locations": "Original Elsevier mmc1 PDF Barcoding inside droplets lines 575–584 and DNA-Library Preparation lines 721–737, compared with defining Experimental Procedures.",
+          "finding": "Post-RT demulsification gives a separately transferred aqueous fraction. The subsequent spin excludes debris/gels before digestion. The existing published disagreement over breakage reagent volume remains attached to the physical breakage step."
         }
       ]
     }

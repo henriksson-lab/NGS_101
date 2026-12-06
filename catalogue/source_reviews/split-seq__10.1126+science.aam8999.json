@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original Rosenberg et al. Science 2018 JATS lines 68–72, 124–128, 284 and 452; source manifest manual supplement entries",
         "finding": "The paper explicitly describes RT-primed first barcode, two in-cell ligation rounds, and a fourth barcode during PCR. It sends materials and methods to its published supplement and references Table S12; published chemistry/oligo detail is not in main text."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4840",
+          "date": "2026-12-06",
+          "locations": "Defining Science original PMC7643870 JATS lines 68–76 and Fig. 1A, compared with author bioRxiv v1 supplement after third-round section around lines 108–128.",
+          "finding": "The published native outline positively establishes pooling and physical allocation into sublibraries before fourth-round PCR. The graph already represents that handoff. The early version describes a specific filter/lysis workup whose final publication applicability remains unverified."
+        }
+      ]
     },
     {
       "id": "science_supp",

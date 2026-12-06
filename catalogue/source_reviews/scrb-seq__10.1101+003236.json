@@ -210,6 +210,19 @@
         "Historical kit revision and exact study N7xx member remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "pre-library and final Qubit allocations",
+      "locations": "Posted 003236 Supplementary Methods lines 63–73",
+      "findings": "The original quantifies purified full-length cDNA before Nextera XT and measures the recovered final library again. Existing graph separates both analytical draws.",
+      "deferred": [
+        "Actual Qubit aliquot volumes and native index remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

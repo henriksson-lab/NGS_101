@@ -308,6 +308,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass (bead oligo + final library vs CG000733 Rev A appendix; PN-2000089 primers vs predecessor); page builds; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory; source guard 2 exact checked (PN-2000089 fwd/rev), 0 failed, 4 inputs without exact states (tso placeholder, read2_adapter, index_forward, index_reverse); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "CG000733 Rev A, §2.4 lines 2963–2979 and §5.1 lines 4876–4884",
+      "scope": "Manual singleplex Gene Expression route, partition of purified cDNA before fragmentation.",
+      "findings": "Split purified cDNA into material for Bioanalyzer sizing, material for Gene Expression fragmentation, and stock that can be stored for later libraries.",
+      "deferred": [
+        "Native fragment termination positions and any future library from the stored stock remain outside this pass."
+      ],
+      "verification": "Four focused tests and schematic build passed; pairing clean; zero chemistry contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
   ]
 }

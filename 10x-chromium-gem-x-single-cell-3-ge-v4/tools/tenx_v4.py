@@ -123,8 +123,14 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=cleaned.state)
     reserve = graph.product("cdna_reserve", "Remaining purified cDNA for additional GEX libraries",
                             MaterialKind.MOLECULAR, state=cleaned.state)
-    graph.react("allocate_cdna", "Transfer 10 µl (25%) to library preparation (§3.1)", StepKind.SPLIT,
-                ((cleaned, InputRole.TEMPLATE),), (aliquot, reserve), changes_molecule=False)
+    cdna_source = "CG000731 Rev A §§2.4 and 3.1."
+    cdna_sizing = graph.product("cdna_sizing_sample", "Purified cDNA sample for Bioanalyzer sizing",
+                                MaterialKind.QC)
+    graph.react("allocate_cdna", "Allocate purified cDNA to sizing and library preparation",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (aliquot, cdna_sizing, reserve),
+                changes_molecule=False, source=cdna_source)
+    graph.mark_terminal(Terminal(cdna_sizing.id, Disposition.QC, "Independent cDNA sizing sample."))
+    graph.declare_reviewed_scope((cdna_sizing.id,), cdna_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.STORED,
                                  "The guide allows the remaining cDNA to be stored for additional libraries."))
     fragmentation = graph.input("fragmentase", "Fragmentation Mix: Fragmentation Enzyme PN-2000090 + Buffer PN-2000091", MaterialKind.CATALYST)

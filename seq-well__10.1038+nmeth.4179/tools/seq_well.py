@@ -282,6 +282,23 @@ def protocol_graph() -> ProtocolGraph:
                                    (exo_wash,InputRole.SELECTION)), (wta_input,wash_waste),
                 source=MASTER)
     graph.discard(wash_waste, "physical wash fractions removed before WTA")
+    count_source = "Original Seq-Well Master Protocol v1.0, WTA steps 3–7"
+    count_sample = graph.product("beads_for_count", "20 µL bead-count aliquot", MaterialKind.QC)
+    production_beads = graph.product("beads_for_wta", "Beads retained for WTA",
+                                    MaterialKind.MOLECULAR, state=wta_input.state,
+                                    chemical_state=wta_input.chemical_state)
+    graph.react("allocate_bead_count", "Withdraw a separate bead-count aliquot",
+                StepKind.SPLIT, ((wta_input, InputRole.TEMPLATE),),
+                (count_sample, production_beads), changes_molecule=False, source=count_source)
+    counter = graph.input("hemocytometer", "Hemocytometer and bead counting solution",
+                          MaterialKind.CONDITION, source=count_source)
+    counted = graph.product("bead_count_result", "Analytical bead count", MaterialKind.QC)
+    graph.react("count_beads", "Count the withdrawn beads with a hemocytometer",
+                StepKind.GENERIC, ((count_sample, InputRole.TEMPLATE),
+                                   (counter, InputRole.CONDITION)),
+                (counted,), changes_molecule=False, source=count_source)
+    graph.mark_terminal(Terminal(counted.id, Disposition.QC, "Independent analytical aliquot."))
+    graph.declare_reviewed_scope(("allocate_bead_count", "hemocytometer", "count_beads"), count_source)
     primer_reference = Construct([seg("SMART handle", SMART_PCR, "tso")],
                                  name="SMART PCR primer")
     smart = graph.input("smart_primer", "SMART PCR primer (Supplementary Table 1, oligo 3)",
@@ -289,7 +306,7 @@ def protocol_graph() -> ProtocolGraph:
     preamp_pol = graph.input("preamp_polymerase",
                              "KAPA HiFi HotStart ReadyMix, 1,500–2,000 beads per 50 µL; "
                              "4 cycles (65 °C) + 9–12 cycles (67 °C)", MaterialKind.CATALYST)
-    wta_duplex, wta_assembly = prepare_wta_duplex(graph, wta_input, smart, preamp_pol)
+    wta_duplex, wta_assembly = prepare_wta_duplex(graph, production_beads, smart, preamp_pol)
     amplified = graph.product("amplified_cdna", "amplified full-length barcoded cDNA",
                               MaterialKind.MOLECULAR, state=wta_assembly)
     graph.react("preamp", "Whole-transcriptome amplification",

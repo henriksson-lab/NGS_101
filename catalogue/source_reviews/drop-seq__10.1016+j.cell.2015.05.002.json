@@ -41,6 +41,12 @@
           "date": "2026-12-06",
           "locations": "Original Cell Supplemental Information Elsevier mmc1 PDF, Preparation of Drop-Seq cDNA Library for Sequencing, text lines 151–166, compared with Table S6.",
           "finding": "The native selected human–mouse route uses a separately supplied Read1CustSeqA instrument primer with NextSeq 500 and 20/50 base paired reads. The species-contamination run on MiSeq and retina Read 2 length are separately described."
+        },
+        {
+          "reviewer": "bounded-source-review-4840",
+          "date": "2026-12-06",
+          "locations": "Original publisher Elsevier mmc1 PDF, Droplet Generation and Droplet Breakage, printed pp. 2–3, text lines 94–119.",
+          "finding": "The source withdraws bright-field microscopy aliquots to examine droplet size and bead occupancy. The collected production emulsion is physically broken and washed; the initial capture classes are populations, with no reported presorting of unproductive droplets."
         }
       ]
     },

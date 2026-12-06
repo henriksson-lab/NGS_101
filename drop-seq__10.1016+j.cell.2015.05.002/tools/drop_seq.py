@@ -175,13 +175,22 @@ def protocol_graph() -> ProtocolGraph:
     droplets=graph.input("droplet_device","125 um co-flow device, ~1 nL droplets",MaterialKind.CONDITION)
     captured=graph.product("captured_rna","droplet-confined bead-captured poly(A) RNA",
                            MaterialKind.MOLECULAR,state=capture_scene(variant),source=source)
-    empty=graph.product("empty_droplets","unproductive cell/bead loading outcomes",
-                        MaterialKind.WASTE)
+    empty=graph.product("empty_droplets","Co-present droplets outside the representative capture class",
+                        MaterialKind.MOLECULAR)
     graph.react("partition_capture","Co-encapsulate cells and barcoded beads; lyse and hybridize poly(A) RNA in droplets",StepKind.PARTITION,
                 ((cells,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
                  (droplets,InputRole.CONDITION)),(captured,empty),
                 source=SI+" Droplet Generation")
-    graph.discard(empty,"droplets without a productive cell-bead pairing do not yield library")
+    microscopy_source = SI + " Droplet Generation, bright-field aliquot checks."
+    check = graph.product("droplet_microscopy_sample", "Emulsion aliquot for size and bead-occupancy checks",
+                          MaterialKind.QC)
+    production = graph.product("retained_droplet_emulsion", "Remaining collected emulsion for droplet breakage",
+                               MaterialKind.MOLECULAR, state=captured.state)
+    graph.react("allocate_droplet_microscopy", "Sample collected droplets for bright-field microscopy",
+                StepKind.SPLIT, ((captured, InputRole.TEMPLATE), (empty, InputRole.TEMPLATE)),
+                (check, production), changes_molecule=False, source=microscopy_source)
+    graph.mark_terminal(Terminal(check.id, Disposition.QC, "Independent optical assessment."))
+    graph.declare_reviewed_scope(("allocate_droplet_microscopy",), microscopy_source)
     breakage_reagents = graph.input("breakage_reagents", "6× SSC and perfluoro-1-octanol",
                                     MaterialKind.SELECTION, source=SI + " Droplet Breakage")
     released_beads = graph.product("released_beads", "Recovered bead pellet carrying annealed poly(A) RNA",
@@ -190,7 +199,7 @@ def protocol_graph() -> ProtocolGraph:
                                   MaterialKind.WASTE)
     graph.react("break_droplets", "Break the emulsion and recover the RNA-bearing bead pellet",
                 StepKind.CLEANUP,
-                ((captured, InputRole.TEMPLATE), (breakage_reagents, InputRole.SELECTION)),
+                ((production, InputRole.TEMPLATE), (breakage_reagents, InputRole.SELECTION)),
                 (released_beads, breakage_waste), changes_molecule=False,
                 source=SI + " Droplet Breakage: remove bulk oil, add 30 mL 6× SSC and "
                           "600 µL perfluoro-1-octanol, shake and centrifuge. Wash with more "

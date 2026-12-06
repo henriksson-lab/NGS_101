@@ -49,3 +49,9 @@ shows the corresponding reference ligation product, with the
 original activation group consumed and the distal ddC retained.
 The RiboLace material path keeps the actual linker unresolved.
 [Ingolia protocol, Reagents](https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf#page=6)
+
+The published STAR Methods place selection of the approximately 175 nt
+native PAGE band before DNA recovery and Bioanalyzer characterization. The
+private graph now shows the band and recovered stock as separate physical
+states. The elution procedure and Table S2 primer orders remain open.
+[Published article](https://www.pure.ed.ac.uk/ws/files/76585519/1_s2.0_S2211124718315444_main.pdf)

@@ -202,14 +202,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((duplex,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),
                  (transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
                 (tagged,other))
-    graph.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,
-        "The preprint states that carrier DNA is not appreciably amplified or sequenced; "
-        "this does not establish physical removal or exact structures of all other fragments."))
+
     binding=graph.input("dna_binding_buffer","Zymo DNA binding buffer",MaterialKind.CONDITION)
     stopped=graph.product("stopped_tagmentation","Stopped tagmentation mixture in each well",
                           MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
     graph.react("stop_tagmentation","Stop tagmentation with Zymo DNA binding buffer",
-                StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(binding,InputRole.CONDITION)),(stopped,))
+                StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(binding,InputRole.CONDITION)),(stopped,))
     beads=graph.input("cleanup_beads","AMPure XP beads",MaterialKind.SELECTION)
     cleaned=graph.product("cleaned_tagmented","purified tagmented DNA, selected cDNA end shown",
                            MaterialKind.MOLECULAR,state=tagged.state,inferred=True)

@@ -55,13 +55,20 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((seed, InputRole.TEMPLATE), (plate, InputRole.STRUCTURAL),
                  (bead_pol, InputRole.CATALYST)), (extended,), source=MAIN)
+    qc_before = graph.product("beads_before_exoi_sample", "Pre-ExoI bead aliquot for comparative QC",
+                              MaterialKind.MOLECULAR)
+    production_before = graph.product("pre_exoi_production_beads", "Remaining synthesized beads for processing",
+                                       MaterialKind.MOLECULAR, state=extended.state)
+    graph.react("sample_before_exoi", "Reserve a representative pre-ExoI bead aliquot",
+                StepKind.SPLIT, ((extended, InputRole.TEMPLATE),), (qc_before, production_before),
+                changes_molecule=False, source=QC_SOURCE)
     hinfi_bead = graph.input("bead_hinfi", "FastDigest HinfI (37 °C, 2 h; Step 66)",
                              MaterialKind.CATALYST, source=MAIN)
     digested = graph.product("hinfi_treated_beads", "HinfI-treated bead primers",
                              MaterialKind.MOLECULAR, source=MAIN)
     graph.react("bead_hinfi_digest", "HinfI digestion of barcoded beads (purpose not stated "
                 "for this step)", StepKind.DIGESTION,
-                ((extended, InputRole.TEMPLATE), (hinfi_bead, InputRole.CATALYST)),
+                ((production_before, InputRole.TEMPLATE), (hinfi_bead, InputRole.CATALYST)),
                 (digested,), source=MAIN)
     ba19 = graph.input("ba19_oligo", "BA19 oligo 5'-BAAAAAAAAAAAAAAAAAAA-3'",
                        MaterialKind.OLIGO, state="B" + "A" * 19, source=MAIN)
@@ -92,6 +99,8 @@ def protocol_graph() -> ProtocolGraph:
         "Step 76 subsequently washes the beads, but this graph does not resolve "
         "the soluble hydrolysis products versus bead-attached residual fragments. "
         "Hydrolysis is not itself physical discard."))
+    cleaned_bead = graph.product("cleaned_bead_batch", "Finished barcoded bead stock before QC allocation",
+                                  MaterialKind.OLIGO, state=I.bead_primer(), source=SOURCE)
     bead = graph.product("barcoded_bead", "finished split-pool barcode bead primer",
                          MaterialKind.OLIGO, state=I.bead_primer(), source=SOURCE)
     removed_ba19 = graph.product("removed_ba19", "BA19 oligo stripped from the beads",
@@ -102,7 +111,23 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("ba19_removal", "STOP-10 washes and alkaline denaturation remove BA19 "
                 "(Steps 76-79)", StepKind.STRAND_SEPARATION,
                 ((trimmed, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)),
-                (bead, removed_ba19), source=MAIN)
+                (cleaned_bead, removed_ba19), source=MAIN)
+    qc_after = graph.product("beads_after_exoi_sample", "Post-ExoI bead aliquot for comparative QC",
+                             MaterialKind.MOLECULAR)
+    graph.react("sample_after_exoi", "Reserve a post-cleanup aliquot from the finished bead stock",
+                StepKind.SPLIT, ((cleaned_bead, InputRole.TEMPLATE),), (bead, qc_after),
+                changes_molecule=False, source=QC_SOURCE)
+    qc_probe = graph.input("bead_qc_assay", "Original before/after assay: three barcode-region fluorescence probes",
+                           MaterialKind.CONDITION, source=QC_SOURCE)
+    qc_result = graph.product("bead_comparison_qc", "Comparison of barcode-probe signals before and after ExoI",
+                              MaterialKind.QC)
+    graph.react("compare_bead_qc_samples", "Assess pre- and post-cleanup bead aliquots in parallel",
+                StepKind.GENERIC, ((qc_before, InputRole.TEMPLATE), (qc_after, InputRole.TEMPLATE),
+                                   (qc_probe, InputRole.CONDITION)),
+                (qc_result,), changes_molecule=False, source=QC_SOURCE)
+    graph.mark_terminal(Terminal(qc_result.id, Disposition.QC, "Analytical samples outside bead preparation."))
+    graph.declare_reviewed_scope(("sample_before_exoi", "sample_after_exoi", "bead_qc_assay",
+                                  "compare_bead_qc_samples"), QC_SOURCE)
     graph.mark_terminal(Terminal(removed_ba19.id, Disposition.DISCARD,
         "Removed with the wash supernatants (Steps 76 and 53-60)."))
     graph.annotate(SourceDiscrepancy(

@@ -358,6 +358,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Sage Science Rev H §25.1 product BDQ3010 and Q3 internal standard identification. Study size windows remain controlled by defining Methods."
+    },
+    {
+      "id": "diagenode_udi_september_2022",
+      "role": "vendor",
+      "locator": "https://www.diagenode.com.direct.cdn.anycast.me/files/products/kits/dplex-unique-dual-indexes-manual.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Diagenode D-Plex Unique Dual Indexes Module, version 2 09_2022, manufacturer PDF",
+      "inspection_scope": "Cenik lab V1 §4.10 and manufacturer UDI guide cover and revision history. Identify a period-relevant UDI original and its predecessor. The September 2022 revision added Sets C and D to the March 2021 initial revision. Since the lab January 2022 protocol documents both SI and UDI, the newer manual cannot assign the sets or exact study index orders.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -457,6 +468,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "18 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "post-4840",
+      "reviewer": "checkpoint_4840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Cenik lab V1 §4.10 and manufacturer UDI guide cover and revision history",
+      "findings": "Identify a period-relevant UDI original and its predecessor. The September 2022 revision added Sets C and D to the March 2021 initial revision. Since the lab January 2022 protocol documents both SI and UDI, the newer manual cannot assign the sets or exact study index orders.",
+      "deferred": [
+        "Exact D-Plex core revision, March 2021 module version applicability, study indices and run masks."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "18 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "unlinked_page_adjudication": {

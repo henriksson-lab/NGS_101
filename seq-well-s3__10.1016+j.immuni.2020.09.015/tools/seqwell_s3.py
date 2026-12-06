@@ -296,6 +296,34 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(removed_wta, "Outside the retained WTA cDNA fraction.")
         graph.declare_reviewed_scope((key, beads.id), wta_source)
         wta_input = recovered_wta
+    wta_qc = graph.product("wta_qubit_sample", "WTA concentration sample", MaterialKind.QC)
+    retained_wta = graph.product("wta_after_qc", "WTA retained after concentration sampling",
+                                 MaterialKind.MOLECULAR, state=wta_input.state,
+                                 chemical_state=wta_input.chemical_state)
+    graph.react("allocate_wta_qc", "Withdraw a concentration sample from purified WTA",
+                StepKind.SPLIT, ((wta_input, InputRole.TEMPLATE),), (wta_qc, retained_wta),
+                changes_molecule=False, source=wta_source)
+    qubit_wta = graph.input("wta_qubit_assay", "Qubit fluorometer", MaterialKind.CONDITION)
+    concentration = graph.product("wta_qubit_result", "WTA cDNA concentration", MaterialKind.QC)
+    graph.react("measure_wta_concentration", "Measure WTA concentration with Qubit",
+                StepKind.GENERIC, ((wta_qc, InputRole.TEMPLATE),
+                                   (qubit_wta, InputRole.CONDITION)),
+                (concentration,), changes_molecule=False, source=wta_source)
+    graph.mark_terminal(Terminal(concentration.id, Disposition.QC, "Independent analytical material."))
+    library_source = "Hughes et al. 2020, STAR Methods Sequencing Library Preparation"
+    wta_draw = graph.product("wta_for_tagmentation", "1 ng WTA at 0.2 ng/µL",
+                             MaterialKind.MOLECULAR, state=retained_wta.state,
+                             chemical_state=retained_wta.chemical_state)
+    wta_remainder = graph.product("wta_remainder", "Remaining retained WTA, if any",
+                                  MaterialKind.MOLECULAR, state=retained_wta.state)
+    graph.react("allocate_tagmentation", "Draw the 1 ng WTA input for tagmentation",
+                StepKind.SPLIT, ((retained_wta, InputRole.TEMPLATE),), (wta_draw, wta_remainder),
+                changes_molecule=False, source=library_source)
+    graph.mark_terminal(Terminal(wta_remainder.id, Disposition.UNRESOLVED,
+                                 "Residual quantity and fate are unassigned."))
+    graph.declare_reviewed_scope(("allocate_wta_qc", "wta_qubit_assay",
+                                  "measure_wta_concentration"), wta_source)
+    graph.declare_reviewed_scope(("allocate_tagmentation",), library_source)
     transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     selected=selected_tagmented_strand()
@@ -303,7 +331,7 @@ def protocol_graph() -> ProtocolGraph:
     waste=graph.product("tagment_waste","tagmentation products without the bead end",
                         MaterialKind.MOLECULAR)
     graph.react("tagment","INFERRED — standard Nextera arms on tagmented cDNA",StepKind.TAGMENTATION,
-                ((wta_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
+                ((wta_draw,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
     nt = graph.input("neutralization_buffer", "Nextera XT Buffer NT", MaterialKind.CONDITION)
     neutralized = graph.product("neutralized_tagmented", "Neutralized tagmentation mixture",

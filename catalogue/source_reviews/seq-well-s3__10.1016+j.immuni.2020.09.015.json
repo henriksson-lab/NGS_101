@@ -452,6 +452,19 @@
       "deferred": [
         "Exact sample-specific index and physical primer loading configuration for each dataset"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "pre-tagmentation WTA QC and allocation",
+      "locations": "Published PMC7562821 STAR Methods PCR Amplification 495 and Library Preparation 509",
+      "findings": "Modeled Qubit measurement after both WTA SPRI recoveries, followed by the separate 1 ng tagmentation draw and retained untransferred stock.",
+      "deferred": [
+        "Actual Qubit assay aliquot and leftover quantities remain open."
+      ],
+      "verification": "Four checks, page build, pairing lint and diff check; no reads sampled."
     }
   ]
 }

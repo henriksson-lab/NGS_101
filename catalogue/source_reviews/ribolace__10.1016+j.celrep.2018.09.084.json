@@ -92,6 +92,17 @@
         "locations": "Kit cover, Figure 1 and parts 4–9; compared with Clamer STAR Methods Key Resources Table text lines 2631–2640.",
         "finding": "The specifically named kit corroborates the shared library architecture. Its Ribo-Zero depletion acts on RNA and does not establish a RiboLace depletion step or substrate. The study-selected kit steps and local adapter and primer assignments remain open."
       }
+    },
+    {
+      "id": "ribolace_published_native_page",
+      "role": "defining",
+      "locator": "https://www.pure.ed.ac.uk/ws/files/76585519/1_s2.0_S2211124718315444_main.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Clamer et al. Cell Reports version of record doi:10.1016/j.celrep.2018.09.084, STAR Methods",
+      "inspection_scope": "Original STAR Methods p. e4, native footprint library selection and characterization. Model the reported native PAGE band as a separate physical state before recovery and existing Bioanalyzer allocation. The defining authors delegate the library to Ingolia and designate their own Table S2 for PCR. The Edinburgh main PDF omits the table and the Cell and CDN attempts did not recover a supplement with verified identity.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -149,6 +160,20 @@
       ],
       "oligo_scraper": "Ran on fetched original bundle, zero sequence hits, with no absence conclusion.",
       "verification": "4 focused tests, private build, pairing lint, scoped docs and source review checks."
+    },
+    {
+      "round": "post-4840",
+      "reviewer": "checkpoint_4840_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Original STAR Methods p. e4, native footprint library selection and characterization",
+      "findings": "Model the reported native PAGE band as a separate physical state before recovery and existing Bioanalyzer allocation. The defining authors delegate the library to Ingolia and designate their own Table S2 for PCR. The Edinburgh main PDF omits the table and the Cell and CDN attempts did not recover a supplement with verified identity.",
+      "deferred": [
+        "Exact published Table S2 artifact and orders, physical recovery details, native PCR and acquisition contacts."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "5 focused checks and private build pass; visible sequence blocked; publication graph blocked"
     }
   ]
 }

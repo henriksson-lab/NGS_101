@@ -303,6 +303,17 @@
       "inspection_scope": "Figure 2 and sections V.A–C. Standard modified random priming and first-strand template switching precede PCR. The study overrides the standard entry substrate, leaving adaptation evidence open.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_yu_table_s4",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Yu et al. published Supplementary Table S4, verified workbook from PMC Cloud",
+      "inspection_scope": "Published Materials and Methods native HeLa preparations and original Table S4-A sample/platform columns. Assign source-listed HeLa_1 and HeLa_2 labels to the separate HiSeq X Ten and NovaSeq result groups. Repeated labels across instruments leave physical tube relationships unassigned. The workbook is readout evidence rather than a source of native GnomeGen adapter orders.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -397,6 +408,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "8 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4840",
+      "reviewer": "checkpoint_4840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Materials and Methods native HeLa preparations and original Table S4-A sample/platform columns",
+      "findings": "Assign source-listed HeLa_1 and HeLa_2 labels to the separate HiSeq X Ten and NovaSeq result groups. Repeated labels across instruments leave physical tube relationships unassigned. The workbook is readout evidence rather than a source of native GnomeGen adapter orders.",
+      "deferred": [
+        "Historical GnomeGen K02420-L manual and study-adapted SMARTer orders, sample gel window assignments and full primer/index geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "8 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "implementation_review": {

@@ -58,6 +58,12 @@
           "date": "2026-12-06",
           "locations": "Original 10.1101/104844 v1 PDF, selected native two-level Methods, text lines 899–913; compared with final Science native outline and separate cited supplement.",
           "finding": "The selected Methods explicitly stop each RT well with EDTA and spermidine after extension and before pooling, staining and sorting. The later published supplement remains unavailable; the graph keeps the early Methods attribution."
+        },
+        {
+          "reviewer": "bounded-source-review-4840",
+          "date": "2026-12-06",
+          "locations": "Original Cao v1 10.1101/104844 PDF native tagmentation Methods around lines 910–923, compared with defining Science workflow figure.",
+          "finding": "The reported cDNA and carrier travel in one tagmentation mix into the same stop and cleanup. Selective PCR or low carrier read yield does not establish a separate physical removal at tagmentation. Positions of carrier fragment ends and actual recovery remain open."
         }
       ]
     },

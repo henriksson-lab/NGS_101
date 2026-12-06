@@ -160,3 +160,8 @@ adapter-primed first strand and expressly describe second-strand
 synthesis. Exact kit reaction applicability, enzyme and contacts on that
 study precursor remain open.
 [Clontech manual, revision 050714](https://doczz.net/doc/6546668/smarter%C2%AE-stranded-rna-seq-kit-user-manual)
+
+Table S4-A names HeLa_1 and HeLa_2 within both the HiSeq X Ten and
+NovaSeq 6000 result groups. The workbook establishes the sample labels
+for each group and leaves the physical relationship between the
+submitted libraries open. [Published Table S4](https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx)

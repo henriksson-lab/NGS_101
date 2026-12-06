@@ -93,6 +93,17 @@
       "reason": "Selected positive scope only; no full original/linked or absence audit.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "slomovic_schuster_2013",
+      "role": "predecessor",
+      "locator": "https://schuster.net.technion.ac.il/files/2019/02/slomovic-meth-enz-A-cRT.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Slomovic and Schuster Methods in Enzymology 530:227–251 (2013), doi:10.1016/B978-0-12-420037-1.00013-0, author-mirrored typeset copy",
+      "inspection_scope": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4. Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -132,6 +143,20 @@
       ],
       "oligo_scraper": "Mandatory whole-bundle scrape completed. Used sequences verified in originals; circTableS1p2rendered,TERAXLSXunderlining directly inspected. Scraper hits never source facts by themselves.",
       "verification": "31focusedchecks (TERA12/circ12/Yu7);6exactsourceinputs/0failed/0exempt/9unassembled;1narrowduplexrelation55unresolved0contradictory chemistryclaims. Independentcriticalimplementationreviewsclosed;notfullsource/absenceaudits."
+    },
+    {
+      "round": "post-4840",
+      "reviewer": "checkpoint_4840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4",
+      "findings": "Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
+      "deferred": [
+        "Exact diagnostic-to-production sample allocation and full native circle and sequencing-primer geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "12 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "implementation_review": {

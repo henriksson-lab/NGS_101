@@ -134,6 +134,19 @@
       ],
       "scope": "One indexing precursor; exact V1 used for chemistry, no V2 substitution or public reads.",
       "verification": "Four local tests, five direct graph and chemistry assertions, notes/page build, pairing lint and source schema check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "passing QC and a quantified cDNA draw",
+      "locations": "Published PMC6062574 Methods 147–149",
+      "findings": "The paper sizes and quantifies the SPRI recovery independently before taking 0.8 ng for Nextera XT from samples that pass both checks. Existing graph preserves the remaining stock.",
+      "deferred": [
+        "Assay aliquot volumes and exact study index assignment remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

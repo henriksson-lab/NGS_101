@@ -2971,3 +2971,13 @@ output its own disposition. Where guides specify similar procedures,
 compare the exact editions before transferring an allocation or storage
 claim. For disabled entries, check a concrete outstanding procedural
 original and record which step it resolves or leaves open.
+
+### Checkpoint 4860 source priorities
+
+Prioritize source-supported analytical samples where the retained DNA or
+cDNA has a separate terminal fate or continues to acquisition. When a
+measurement explicitly determines the subsequent transfer, represent the
+measurement as a dependency. Record the named assay and source scope
+without extending its result to unmeasured material. In disabled
+protocols, work from the latest concrete blocker and verify any proposed
+repair against the specific preparation the source describes.

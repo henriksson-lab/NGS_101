@@ -157,6 +157,18 @@
         "finding": "The indexed reverse-primer fixed arms independently match Lit. 312. The manual does not assign a PAT-seq sample index."
       },
       "pass_2": null
+    },
+    {
+      "id": "protocol_exchange_1889",
+      "role": "detailed_protocol",
+      "locator": "https://www.nature.com/protocolexchange/protocols/1889",
+      "availability": "unavailable",
+      "reason": "The exact legacy publisher route linked by Supplementary Methods Step 6 did not return the original protocol.",
+      "relevance": "relevant",
+      "source_version": "Original Protocol Exchange protocol 1889, exact link printed in PAT-seq Supplementary Methods Step 6",
+      "inspection_scope": "Defined Supplementary Methods Step 6 Urea-PAGE, printed reagent link, and direct archived protocol URL attempt. Scope the printed 1889 referral to the urea-PAGE reagent workup. The checked legacy route did not serve the original. The defining supplement provides positive support for the local gel procedure, without establishing shared stock or product assumptions from its delegated recipe.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -247,6 +259,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "11 module checks, computed sequencing-primer landing on the conditional reference, private HTML build, zero duplex lint and source-review schema validation."
+    },
+    {
+      "round": "post-4840",
+      "reviewer": "checkpoint_4840_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defined Supplementary Methods Step 6 Urea-PAGE, printed reagent link, and direct archived protocol URL attempt",
+      "findings": "Scope the printed 1889 referral to the urea-PAGE reagent workup. The checked legacy route did not serve the original. The defining supplement provides positive support for the local gel procedure, without establishing shared stock or product assumptions from its delegated recipe.",
+      "deferred": [
+        "Accessible exact Protocol Exchange original 1889, end assignment and mixed rT notation, and selected ScriptSeq indices."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "implementation_review": {

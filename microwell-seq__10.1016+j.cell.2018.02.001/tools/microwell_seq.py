@@ -169,14 +169,24 @@ def protocol_graph() -> ProtocolGraph:
     extension_polymerase = graph.input(
         "extension_polymerase",
         "EDC coupling of amino-modified round-A oligos to carboxyl magnetic beads; rounds B/C "
-        "extended with 1× Phanta Master Mix (Vazyme), 48.8 °C annealing; 95 °C strip of template strands",
+        "extended with 1× Phanta Master Mix (Vazyme), 48.8 °C annealing",
         MaterialKind.CATALYST, source=star)
-    bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
-                         state=bead_oligo())
+    assembled = graph.product("assembled_beads", "Extended barcode beads with complementary strands",
+                              MaterialKind.MOLECULAR, state=bead_oligo())
     graph.react("bead_assembly", "Build the bead barcode by three split-pool extension rounds",
                 StepKind.EXTENSION,
                 ((bead_seed, InputRole.TEMPLATE), (barcode_oligos, InputRole.STRUCTURAL),
-                 (extension_polymerase, InputRole.CATALYST)), (bead,))
+                 (extension_polymerase, InputRole.CATALYST)), (assembled,))
+    separation = graph.input("barcode_strip_condition", "Published heat and magnetic separation of complementary strands",
+                             MaterialKind.CONDITION, source=star)
+    bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR, state=bead_oligo())
+    removed = graph.product("barcode_strip_supernatant", "Removed supernatants carrying complementary strands",
+                            MaterialKind.WASTE)
+    graph.react("strip_bead_complements", "Heat-strip complementary strands and collect the beads",
+                StepKind.STRAND_SEPARATION, ((assembled, InputRole.TEMPLATE), (separation, InputRole.CONDITION)),
+                (bead, removed), source=star)
+    graph.discard(removed, "The publication explicitly removes the magnetic-separation supernatants.")
+    graph.declare_reviewed_scope(("barcode_strip_condition", "strip_bead_complements"), star)
     rna = graph.input("rna", "RNA of single cells in agarose microwells, released by cold lysis buffer "
                       "(0.1 M Tris-HCl pH 7.5, 0.5 M LiCl, 1% SDS, 10 mM EDTA, 5 mM DTT; 12 min) "
                       "onto the co-loaded bead; beads then washed in 6× SSC and Tris",

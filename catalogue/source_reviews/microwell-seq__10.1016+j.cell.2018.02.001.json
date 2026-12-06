@@ -21,6 +21,12 @@
           "date": "2026-12-06",
           "locations": "Printed Cell article DOI and STAR Methods Transposase Fragmentation and Selective PCR, lines 2729–2737, compared with undated lab implementation.",
           "finding": "The publication describes Bioanalyzer size analysis after AMPure cleanup, then HiSeq acquisition. The undated lab implementation reports NextSeq 500 for its distinct Nextera XT route, so the 2018 acquisition cycles stay unassigned."
+        },
+        {
+          "reviewer": "bounded-source-review-4840",
+          "date": "2026-12-06",
+          "locations": "Original corrected Cell STAR Methods, Bead synthesis, printed version text lines 2692–2700 and Table S1 role scope.",
+          "finding": "The publication describes repeatedly heating and magnetically removing complement-bearing supernatants before retaining and optionally storing the barcode beads. The strand removal is a physical post-extension workup."
         }
       ]
     },

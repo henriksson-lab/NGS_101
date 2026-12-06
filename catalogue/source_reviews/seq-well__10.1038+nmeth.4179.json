@@ -364,6 +364,19 @@
       "deferred": [
         "Exact historical NextSeq custom-primer and Nextera XT guide revisions; assigned N70X member"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "bead-count draw before WTA",
+      "locations": "Original Seq-Well Master Protocol v1.0, NIHMS843531 supplement, WTA steps 3–7, text 723–744",
+      "findings": "Modeled the separate 20 µL bead-count aliquot and analytical endpoint, routing the retained beads to WTA.",
+      "deferred": [
+        "Exact counts and volume of production remainder remain open."
+      ],
+      "verification": "Eight checks, page build, pairing lint and diff check; no reads sampled."
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

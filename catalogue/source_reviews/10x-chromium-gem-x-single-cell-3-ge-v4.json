@@ -281,6 +281,20 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Four checks, two source oligos, page build and pairing lint passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "CG000731 Rev A, §2.4 lines 2759–2774 and §3.1 lines 3309–3316",
+      "scope": "Manual singleplex Gene Expression route, partition of purified cDNA before fragmentation.",
+      "findings": "Add the independent Bioanalyzer sizing sample to the existing purified cDNA split. The fragmentation and stored branches stay distinct.",
+      "deferred": [
+        "Native fragment termination positions and any future library from the stored stock remain outside this pass."
+      ],
+      "verification": "Four focused tests and schematic build passed; pairing clean; zero chemistry contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
   ]
 }

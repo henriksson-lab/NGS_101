@@ -336,10 +336,12 @@ def protocol_graph_for(mode='nextseq'):
         '300 nt; the archive mean leaves the original cycle mask and per-sample gel window unassigned.'
         if mode == 'nextseq' else
         ' The associated GSE84287 HiSeq X Ten runs SRR10058827 and SRR10058828 are paired '
-        'and average 300 deposited bases per spot for these spike-in libraries.'
+        'and average 300 deposited bases per spot for these spike-in libraries. '
+        'Published Table S4-A identifies HeLa_1 and HeLa_2 in this platform group.'
         if mode == 'hiseq' else
         ' GSE84287 RunInfo establishes the NextSeq and HiSeq X Ten deposits. '
-        'The reported NovaSeq acquisition is taken from the published article.'
+        'Published Table S4-A separately reports NovaSeq results for HeLa_1 and HeLa_2. '
+        'Shared sample labels leave the physical relationship between the libraries unassigned.'
     )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
