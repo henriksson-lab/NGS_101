@@ -277,6 +277,9 @@ def render_page():
                                                      stop_steps={'mrna_qc_split'})),
         info(f'<a href="{DETAILED_V1}">Cited DNTR-seq Version 1</a> measures selected wells by '
              'Qubit HS dsDNA before normalizing the cDNA for tagmentation.'),
+        info('The separate author Version 2 document, step 11, reports 37-base paired-end reads '
+             'and dual 8-base indexes for its pooled nuclear DNA library on NextSeq. The cited '
+             'Version 1 read plan and the applicability of this later recipe remain open.'),
         panel(graph.materials['loaded_adapters'].state.rows(),
               caption='Published ME-A and ME-B paired to the phosphorylated ME-Rev'),
         '</main>',

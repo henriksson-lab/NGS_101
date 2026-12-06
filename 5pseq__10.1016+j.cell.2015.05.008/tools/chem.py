@@ -5,7 +5,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -274,9 +274,10 @@ def protocol_graph():
             changes_molecule=False, source=size_source)
     g.declare_reviewed_scope((sequencer.id, 'library_load'), size_source)
     g.sequence(lib, SequencingPlan(
-        limitation='The native GSM1541704 sample names HiSeq 2000. Its extraction description '
-                   'covers single-end and earlier paired-end routes. Exact run assignment remains '
-                   'open. Barcode collapse, stop offset and periodicity are computational.'))
+        limitation='GSM1541704 links to paired HiSeq 2000 run SRR1646629. NCBI and ENA '
+                   'report a mean of 87 deposited bases per paired spot. The archive totals '
+                   'leave individual mate lengths, physical cycles and index acquisition open. '
+                   'Barcode collapse, stop offset and periodicity are computational.'))
     g.declare_reviewed_scope(
         ("source", "barcode_oligo", "rna_ligase", "native_ligation",
          "enrichment_preparation", "poly_a_enrich", "fragment_preparation", "fragment",
@@ -340,6 +341,7 @@ def render_page():
              'The sample index member and full acquisition remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        sequencing_limitation(graph.sequencing['native_library']),
         '<h2>Separate 5′ end controls</h2>',
         workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=True), 'cap_control_tap_product')),
         workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=False), 'composite_control_tap_product')),

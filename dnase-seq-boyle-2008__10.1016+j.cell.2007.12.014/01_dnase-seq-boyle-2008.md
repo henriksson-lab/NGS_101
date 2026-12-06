@@ -217,3 +217,10 @@ addition. The diagram shows the blunt class and the printed linker I
 face. Individual offsets, phosphate states and complete sealed
 junctions remain unassigned.
 [Cell Supplemental Data](https://ars.els-cdn.com/content/image/1-s2.0-S0092867407016133-mmc1.pdf)
+
+The linker-I ligation output now reuses the incoming trimmed duplex and
+the printed linker strands. The reference marks the predicted junction
+immediately after the terminal MmeI site. This placement follows from
+the blunt faces. The native sealing state and the terminal phosphate
+states remain open.
+[Boyle published article, p. 320](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)

@@ -298,9 +298,10 @@ def protocol_graph():
             changes_molecule=False, source=loading_source)
     g.sequence(running, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Map native reads and call cytosine methylation in CpG and GpC contexts. '
+        read_uses={'Read 1': 'Basecall the nanopore signal, align to the human reference, and call cytosine methylation in CpG and GpC contexts. '
                    'Exclude ambiguous GCG cytosines from provenance assignment.'},
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
+                   'The nominal shearing target describes the input DNA. Nanopore read lengths vary. '
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library', flow_cell.id, acquisition.id, 'load_flow_cell', running.id), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.

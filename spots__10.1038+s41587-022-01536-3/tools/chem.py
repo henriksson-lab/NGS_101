@@ -521,7 +521,8 @@ def protocol_graph():
                              adt_workup_source)
     end(g, library, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
-        'are distinct. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
+        'are distinct. The RPIx primer identifies the library during indexing and the antibody barcode '
+        'identifies the antibody during analysis. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
         '(mean 118 bases per spot) and GSM5945510 (mean 148). The tumor ADT analysis maps to '
         'the printed antibody barcode table and uses the Visium spatial whitelist. '
         'Full read-primer geometry remains unresolved.',

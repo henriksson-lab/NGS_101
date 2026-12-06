@@ -33,6 +33,18 @@
         "Intended200mLunit andETOexposureperfigure"
       ],
       "oligo_scraper": "Mandatorywholebundle run; selectedoriginalsourcepointers verified; DSBPDFp9 andCATSIp16/p19 visuallyinspected."
+    },
+    {
+      "round": "8000",
+      "reviewer": "audit_8000_named_native_stocks",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise named reagent or retained stock",
+      "documents": 1,
+      "locations": "Published PMC4139894 §§3.5 and 3.7, native genomic DNA library after enrichment",
+      "findings": "Preserved the actual selected DNA library aliquot state through the sequencer submission. The 36-base mapped-read evidence still leaves the complete physical run mask open.",
+      "deferred": [
+        "Historical Illumina adapter and occupied primer geometry remain unresolved."
+      ]
     }
   ],
   "linked_information": {

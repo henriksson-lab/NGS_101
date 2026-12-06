@@ -275,7 +275,8 @@ def protocol_graph():
                               f'{RETAINED_AFTER_BARCODE} retained bases. Exclude ambiguous reads.'},
         limitation='Source Illumina Genome Analyzer/Solexa protocols. The genomic primer '
                    'reference is compatible with the selected library. Exact acquired cycles '
-                   'and run-level primer identity remain open. Barcode plus 26 nt is a trimming rule. '
+                   'and run-level primer identity remain open. Barcode plus 26 nt is a trimming rule for the '
+                   'stickleback reads. The Discussion proposes paired-end sequencing as a future application. '
                    'The defining Methods cite SRA submission ' + RUN_ARCHIVE + '.'))
     g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail_temperature','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','pcr_program','amplify','final_gel_procedure','final_gel_step','final_dilution','dilute','library'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
     g.declare_reviewed_scope(('p2_ligate_ligase',),SOURCE+' Inferred functional ligase requirement for reported P2 joining; no historical enzyme identity/dose asserted.')

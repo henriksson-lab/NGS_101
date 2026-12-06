@@ -96,3 +96,11 @@ first-cycle primer occupancy and the selected sample's read layout
 remain under review.
 
 [Wilkening et al. 2013, Materials and Methods, 3′T-fill](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+## Selected yeast sequencing run
+
+GEO GSM1541704 links to experiment SRX756027 and paired HiSeq 2000
+run SRR1646629. NCBI and ENA report a mean of 87 deposited bases per
+paired spot. The archive statistics leave the individual mate lengths,
+physical cycle counts and index acquisition open.
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX756027)

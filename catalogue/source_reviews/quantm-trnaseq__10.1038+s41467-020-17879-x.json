@@ -213,6 +213,18 @@
       ],
       "verification": "all 18 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "8000",
+      "reviewer": "audit_8000_named_native_stocks",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise named reagent or retained stock",
+      "documents": 2,
+      "locations": "Published PMC7428014 HEK293 library construction line 189 and original Supplementary Data 1 5′ adapter order",
+      "findings": "Verified that the ordered adapter notation and paper shorthand are distinct, and the native sample is isolated from calibration-only material. Existing Q5 master mix contributions and recovered cDNA remain locally scoped.",
+      "deferred": [
+        "Native selected PCR precursor and occupied landing sites remain unresolved."
+      ]
     }
   ],
   "linked_information": {

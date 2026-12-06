@@ -249,6 +249,18 @@
       "deferred": [
         "No exact RTA/RMX strand and motor-side occupied junction found. The original source probe and recipe details also remain open."
       ]
+    },
+    {
+      "round": "8000",
+      "reviewer": "audit_8000_named_native_stocks",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise named reagent or retained stock",
+      "documents": 2,
+      "locations": "Published PMC10497529 Methods line 245 and period ONT RNA002 DRS_9080 v2 revR 14 Aug 2019 steps 24–32",
+      "findings": "Named the kit-reference RMX stock in the native RNA sequencing input and preserved the actual retained RNA–cDNA hybrid entering ligation.",
+      "deferred": [
+        "Actual sealed motor-adapter junction and native RNA002 stock details remain unresolved."
+      ]
     }
   ],
   "linked_information": {

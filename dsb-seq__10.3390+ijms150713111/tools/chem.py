@@ -22,7 +22,8 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y = self.g.product(key + '_selected', selected, K.MOLECULAR, state=self.x.state)
+        r = self.g.product(key + '_remainder', remainder, K.MOLECULAR, state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 def adapted_fragment():
@@ -89,10 +90,18 @@ def protocol_graph():
     b.clean('pre_pcr_gel','Source2percentEGel200–400bpband/MinElutegelcleanup/elute12ul; rejectedgel physicallyseparate')
     stock=g.input('pcr_stock','Sourceprepared18cyclePCRstock, exactquantitiesunassembled',K.MOLECULAR);f=g.product('fw','SourcewholeFw',K.OLIGO,state=oligo(FW));r=g.product('rv','SourcewholeRv23nt',K.OLIGO,state=oligo(RV));nts=g.product('pcr_nts','SamepreparedPCR nucleotidecomponent',K.MOLECULAR);enzyme=g.product('pcr_enzyme','SamePCR enzymecomponent, identityunassembled',K.CATALYST);buf=g.product('pcr_buffer','SamepreparedPCRconditions',K.CONDITION)
     g.react('pcr_components','Same source preparedPCRstockcomponents, not freshduplicateadditions',S.GENERIC,((stock,R.TEMPLATE),),(f,r,nts,enzyme,buf),changes_molecule=False)
-    b.op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(nts,R.STRUCTURAL),(enzyme,R.CATALYST),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='Wholehistoricaladapter/occupiedprimerlanding/completeDNAproducts unassembled; actualsourcewholeFW/RV retained.'))
+    amplified = Scene.duplex(
+        [Segment('Amplified library interval', 'XXXX', placeholder=True)],
+        label='Representative amplified DNA duplex')
+    amplified.note('top', 'Exact duplex ends and mixture composition remain unassigned.')
+    b.op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(nts,R.STRUCTURAL),(enzyme,R.CATALYST),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='Wholehistoricaladapter/occupiedprimerlanding/completeDNAproducts unassembled; actualsourcewholeFW/RV retained.'), state=amplified)
     b.clean('post_pcr_gel','Source2.5percentagarose220–500bpband/Qiagengelpurification')
     b.split('load_aliquot','Sourceclusterloadingallocation, exactamountunassigned','ActualGenomeAnalyzerloadingaliquot','Untransferredsourcepurifiedlibrarystock, fateunassigned')
-    lib=g.product('library','SourceDSBSeq2014 selectedproductionlibrary',K.LIBRARY);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib = g.product('library', 'Selected purified DSB-seq library for cluster generation',
+                    K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit the recovered library aliquot for Genome Analyzer cluster generation',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
+            source='Published Methods §3.7, Library Preparation and Sequencing')
     g.sequence(lib,SequencingPlan(limitation='Source3.7 aligned36bpreads; completephysicalrunmask/primerlanding/indexlayoutunassembled. TdTbiotin/S1classesnotbaseexactDSBcoordinates. Negative-labelcontrolnotmerged withproduction.'))
     g.add_source_item(SourceItem('source_discrepancy','Source3.4actualPDFp9literal200mLTE retained, intendedvolumeunresolved. Methods3.1ETO20min versusFig5caption5min bothretained.','No silentunit/dose repair; no fullsource/reaction/absenceaudit.'));return g
 

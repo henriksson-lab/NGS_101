@@ -604,6 +604,18 @@
       "deferred": [
         "Complete D-Plex primer body/TSO contacts and revision remain unassigned. Direct guide URL returned an access error in this pass."
       ]
+    },
+    {
+      "round": "8000",
+      "reviewer": "audit_8000_named_native_stocks",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise named reagent or retained stock",
+      "documents": 1,
+      "locations": "Published PMC10307641 Library preparation line 248, native 100-cell K562 route",
+      "findings": "Qualified both PCR oligo contributions as from the source-selected single-index module. The published human sample assigns the module, while detailed primer contribution architecture remains guide-bounded.",
+      "deferred": [
+        "Exact historical C05030001 kit formulation, primer bodies, occupied sites and cycle mask remain unassigned."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

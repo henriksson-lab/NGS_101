@@ -94,22 +94,29 @@ def linker_ii():
                     polarity='3-prime', owner='adapter')
     sc.note('bottom', 'NN is source degeneracy across the linker pool.')
     return sc
-def mmei_precursor_reference():
-    """Align the printed MmeI site next to a hypothetical intact genomic duplex."""
-    site = Segment('MmeI recognition site', LINKER_I_TOP[-6:], inferred=True)
-    opposite_site = Segment('MmeI site complement', LINKER_I_BOTTOM[:6], inferred=True)
-    prefix = Segment('Biotin-bearing linker I prefix', LINKER_I_TOP[:-6], inferred=True)
-    complement = Segment('Remaining opposite linker I tract', LINKER_I_BOTTOM[6:], inferred=True)
-    genomic = Segment('Genomic duplex before cleavage', 'X' * (MMEI_TOP_OFFSET + 1),
-                      placeholder=True)
+def mmei_precursor_reference(trimmed, linker):
+    """Place the consumed blunt linker face beside the trimmed genomic duplex."""
+    linker_top = linker.strands['top'].segs
+    linker_bottom = linker.strands['bottom'].segs
+    core = linker_top[-1]
+    opposite_core, = linker_bottom
+    genomic, = trimmed.strands['top'].segs
+    opposite_genomic, = trimmed.strands['bottom'].segs
+    site = Segment('MmeI recognition site', core.top[-6:], inferred=True)
+    genomic = replace(genomic, name='Trimmed genomic duplex')
+    opposite_genomic = replace(opposite_genomic, name='Opposite trimmed genomic strand')
+    upstream_core = replace(core, top=core.top[:-6], inferred=True)
     scene = Scene()
-    scene.strand('linker-directed strand', [prefix, site, genomic], mod5='biotin',
-                 label='INFERRED — linker I beside an intact genomic interval')
-    scene.anneal('opposite strand', [replace(genomic, name='Opposite genomic interval'), opposite_site, complement],
-                 to='linker-directed strand', pair=(opposite_site.name, site.name))
-    scene.note('linker-directed strand', 'This reference assumes the printed terminal MmeI site '
-                                         'directly adjoins genomic DNA. Native ligation geometry '
-                                         'and genomic length remain open.')
+    scene.strand('linker-directed strand', [*linker_top[:-1], upstream_core, site, genomic],
+                 mod5='biotin', label='INFERRED — linker I beside the trimmed duplex')
+    scene.anneal('opposite strand', [opposite_genomic, opposite_core],
+                 to='linker-directed strand', pair=(opposite_genomic.name, genomic.name))
+    scene.junction('linker-directed strand', site.name, genomic.name,
+                   'Conditional linker I–genomic junction at the blunt face')
+    scene.note('linker-directed strand', 'The published trim and linker orders locate the '
+                                        'junction beside the terminal MmeI site. The display '
+                                        'assumes a continuous seal; the extent of native sealing '
+                                        'and the genomic length remain open.')
     return scene
 
 
@@ -248,7 +255,7 @@ def protocol_graph():
     ligation1 = g.input('ligation1_condition', 'Linker I ligation activity; preparation, enzyme and conditions unresolved',
                         K.CATALYST)
     tagged = g.product('tagged', 'Linker-I-tagged genomic DNA with a conditional MmeI substrate view',
-                       K.MOLECULAR, state=mmei_precursor_reference(), inferred=True)
+                       K.MOLECULAR, state=mmei_precursor_reference(trimmed.state, linker1.state), inferred=True)
     g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((trimmed,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,),
             geometry=AdapterLigationGeometry.known(
                 'blunt', trimmed.state, linker1.state,

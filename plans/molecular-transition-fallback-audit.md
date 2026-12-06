@@ -4649,3 +4649,14 @@ for the individual reagents and operations that its methods establish.
 Record the PCR and readout details that still need evidence. Add other
 disabled candidates whose remaining blockers identify a particular
 original or a molecular relation that can be checked locally.
+
+### Checkpoint 8000 acquisition and reagent priorities
+
+Prioritize disabled previews where the native graph now accounts for the
+source inventory but acquisition or reagent identity is still provisional.
+For 5PSeq, the original GEO family record ties by_mono_1_p (GSM1541704)
+to SRX756027. Check the exact experiment and run metadata for the declared
+layout and length. Keep archive layout, processed read length and physical
+sequencer cycle counts separate. Complete the procedural source checklist
+before sampling any reads. For other protocols, prioritize a named stock,
+run or missing end relation that can change the displayed chemistry.

@@ -169,6 +169,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "33 direct graph checks; no renderer; publication graph blocked"
+    },
+    {
+      "round": "8000",
+      "reviewer": "audit_8000_named_native_stocks",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise named reagent or retained stock",
+      "documents": 2,
+      "locations": "Published PMC8979432 Library amplification line 157 and original Supplementary Table S4 p. 1",
+      "findings": "Confirmed that the named universal i5 and barcoded i7 stocks are added before the programmed hold and persist into cycling. The physical duplex precursor and both contacts remain distinct from the separate sequence references.",
+      "deferred": [
+        "Actual fragment contacts, selected i7 member and the unresolved source release-buffer discrepancy remain open."
+      ]
     }
   ],
   "linked_information": {

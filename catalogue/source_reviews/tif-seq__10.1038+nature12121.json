@@ -766,6 +766,18 @@
       "deferred": [
         "The cut positions, occupancy, other retained classes, native library adapter details and remaining publication holds stay open."
       ]
+    },
+    {
+      "round": "8000",
+      "reviewer": "audit_8000_named_native_stocks",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise named reagent or retained stock",
+      "documents": 1,
+      "locations": "Published PMC3705217, circularization sample preparation and versioned accompanying supplement",
+      "findings": "Verified that independently indexed cDNA populations are pooled before closure, and the graph already carries the recovered suspended circle mixture into sonication.",
+      "deferred": [
+        "Historical index and primer assignment and exact A/B control acquisition registers remain unresolved."
+      ]
     }
   ],
   "implementation_review": {

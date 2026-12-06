@@ -82,6 +82,38 @@
         "finding": "The predecessor placed the multiplex tag in its ligated linker. The 5PSeq Table S2 places it in the PCR oligo, so the predecessor linker orders are scoped to 3′T-fill."
       },
       "pass_2": null
+    },
+    {
+      "id": "native_geo_sample",
+      "role": "linked_material",
+      "discovered_from": "source_0",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "GSE63120 original GEO family SOFT",
+      "pass_1": {
+        "reviewer": "bounded-source-review-8000",
+        "date": "2026-12-06",
+        "locations": "GSM1541704 sample title, instrument model and Sample_relation",
+        "finding": "The selected untreated yeast sample by_mono_1_p links to SRX756027 and BioSample SAMN03173317."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "native_runinfo",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX756027",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI SRA RunInfo for SRX756027",
+      "pass_1": {
+        "reviewer": "bounded-source-review-8000",
+        "date": "2026-12-06",
+        "locations": "SRR1646629 row; Experiment, Model, SampleName, LibraryLayout, spots, bases and spots_with_mates fields",
+        "finding": "Matches the selected GEO yeast sample and HiSeq 2000; all spots have mates and there are 87 bases per spot on average. ENA independently returns the same layout and totals. Individual mate lengths and raw physical cycle settings are open."
+      },
+      "pass_2": null,
+      "discovered_from": "native_geo_sample"
     }
   ],
   "bounded_checks": [

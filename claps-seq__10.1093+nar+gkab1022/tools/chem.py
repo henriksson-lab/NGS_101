@@ -247,14 +247,21 @@ def protocol_graph():
          Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
         label='INFERRED — representative amplified library duplex')
     amplified_state.note('top', 'The selected multiplex kit and native adapter positions remain open.')
+    pcr_source = 'Published CLAPS-seq Methods, PMC8643665 line 121'
+    primer_stock = g.input('pcr_oligo_kit', 'One selected NEBNext multiplex oligo kit: E7335L or E7600S',
+                           K.MOLECULAR, source=pcr_source)
+    forward = g.product('pcr_forward', 'Forward primer from the selected kit', K.OLIGO)
+    reverse = g.product('pcr_reverse', 'Reverse primer from the selected kit', K.OLIGO)
+    g.react('pcr_oligo_components', 'Identify the two oligo roles in the selected kit',
+            S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
+            changes_molecule=False, source=pcr_source)
+    g.declare_reviewed_scope((primer_stock.id, 'pcr_oligo_components'), pcr_source)
     x = prod
     op(
         'pcr', 'Amplify the ligated production fraction with NEBNext multiplex oligos',
         S.PCR, (
-            inp('pcr_forward', 'Forward primer from the source multiplex oligo kit',
-                K.OLIGO, R.STRUCTURAL),
-            inp('pcr_reverse', 'Reverse primer from the source multiplex oligo kit',
-                K.OLIGO, R.STRUCTURAL),
+            (forward, R.STRUCTURAL),
+            (reverse, R.STRUCTURAL),
             inp('pcr_polymerase', 'Source NEBNext Ultra II Q5 polymerase, M0544S'),
         ),
         PCRGeometry.unavailable(

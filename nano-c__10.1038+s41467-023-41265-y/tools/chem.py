@@ -262,7 +262,7 @@ def protocol_graph():
        state=hybrid)
     clean('kit_rt_cleanup','Recover the hybrid after reverse transcription in the RNA002 guide')
     second_supplies=components('rna002_second','ActualhistoricalRNA002secondligation reagentinventory; packagingunassigned',[
-        ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownsecondadaptoroligoclass; wholemotorbearingbody/modifications/strandsunassembled'),
+        ('adaptor',K.OLIGO,R.STRUCTURAL,'RNA002 RMX sequencing adapter reference; study stock preparation and adapter strands remain unassigned'),
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual second-ligation reagents')])
     motor = retained_hybrid(with_motor=True)

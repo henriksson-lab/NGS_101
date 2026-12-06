@@ -227,9 +227,9 @@ def graph_for_mode(mode='single_cell_mnase'):
             S.GENERIC, ((master_mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
             changes_molecule=False, source=pcr_source)
     if single_index:
-        forward = g.input('pcr_primer_f', 'Separate D-Plex forward primer contribution',
+        forward = g.input('pcr_primer_f', 'D-Plex single-index module forward primer contribution',
                           K.OLIGO, inferred=True, source=pcr_source)
-        reverse = g.input('pcr_primer_r', 'Separate D-Plex indexed reverse primer contribution',
+        reverse = g.input('pcr_primer_r', 'D-Plex single-index module indexed reverse primer contribution',
                           K.OLIGO, inferred=True, source=pcr_source)
     else:
         primer_label = ('D-Plex paired unique dual-index primer preparation' if mode == 'mouse_mnase_udi'
