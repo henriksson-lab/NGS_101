@@ -29,10 +29,10 @@
         "finding": "Internal-adaptor biotin retains the ligated mate-pair DNA on streptavidin beads, which are washed and incubated with DNA polymerase I before bead-templated PCR."
       },
       "pass_2": {
-        "reviewer": "bounded-precursor-source-check-5680",
+        "reviewer": "checkpoint_7940_native_readout",
         "date": "2026-12-06",
-        "locations": "Publisher advance PDF Paired-end library preparation and emulsion sequencing Methods",
-        "finding": "The study explicitly adapts the SOLiD mate-pair protocol and reports 25-base R2 and F2 tags. It points to the manufacturer for adapter orders but does not state the manual revision."
+        "locations": "Publisher early-online PDF p. 7, DNA sequencing and Tag mapping",
+        "finding": "The study reports two 25-base R2 and F2 tags per bead. Tags are individually mapped in color space and paired computationally. This describes the acquisition and mapping stages but does not locate the physical run primer or identify the relevant historical vendor recipe."
       }
     },
     {

@@ -200,7 +200,7 @@ def protocol_graph():
                             MaterialKind.LIBRARY, state=cleaned.state)
     graph.react("allocate_qubit", "Separate a sample for final library quantitation",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, qubit),
-                changes_molecule=False)
+                changes_molecule=False, source=SOURCE)
     qubit_assay = graph.input("qubit_assay", "Qubit dsDNA HS Assay Kit", MaterialKind.CONDITION,
                               source=SOURCE)
     measured = graph.product("qubit_measurement", "Assayed control-library aliquot",
@@ -235,7 +235,7 @@ def protocol_graph():
                    "Both released human analysis workflows extract the UMI from the first six "
                    "bases of Read 2 after adapter trimming. fastp then merges the read mates before "
                    "the downstream alignment and UMI-aware deduplication. "
-                   "Raw UMI cycle coordinates, index cycles and exact primer contacts remain open. "
+                   "Raw UMI cycle coordinates and exact primer contacts remain open. The study names the dual-index PCR stock without specifying acquisition of either index read. "
                    "Illumina’s NextSeq 1000/2000 compatibility bulletin lists cartridge primers for its "
                    "named library kits. It does not assign a primer set or plate well to this control.",
     ))

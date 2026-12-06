@@ -180,7 +180,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(tube_peers.id, Disposition.UNRESOLVED,
         'Parallel aliquots are not followed through this representative tube.'))
     g.declare_reviewed_scope(('sonication_tube_rule', 'allocate_sonication_tubes'), lysis_scope)
-    sheared = g.product('sheared', 'sonicated chromatin; bulk aliquot 100–1000 bp', K.MOLECULAR, state=chromatin(True, True))
+    sheared = g.product('sheared', 'Sonicated chromatin before analytical sizing', K.MOLECULAR, state=chromatin(True, True))
     g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((sonication_input, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
     cleared = cleanup(g, 'clear', '15000g, 5 min, 4C; transfer supernatant from cellular debris', sheared, sheared.state)
     qc = g.product('sonication_qc', 'Agarose sizing aliquot equivalent to 500 ng total genomic DNA', K.QC,
@@ -464,5 +464,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',
                                  'The associated manuscript names this one-page bench protocol. '
-                                 'Its original attachment remains inaccessible in this review.'))
+                                 'The available associated manuscript specifies the intended 100–1,000 bp range '
+                                 'for a separately measured cleared-lysate aliquot. Its linked one-page '
+                                 'cultured-cell attachment remains inaccessible.'))
     return g

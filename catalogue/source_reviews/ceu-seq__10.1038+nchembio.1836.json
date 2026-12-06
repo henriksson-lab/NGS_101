@@ -197,6 +197,18 @@
       "deferred": [
         "Occupied PCR and sequencing contacts remain unresolved. The 50-base reported readout and 51 bases per archived spot are explicitly distinct."
       ]
+    },
+    {
+      "round": "7940",
+      "reviewer": "audit_7940_native_publication_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library preparation and exact remaining publication source",
+      "documents": 2,
+      "locations": "Published Nature Chemical Biology original Online Methods, Library construction, and iCLIP original method supplement",
+      "findings": "Verified that published primer orders and local successive contacts are already represented as a conditional reference from the opened cDNA and first copy. The exact source identity now agrees with the graph evidence.",
+      "deferred": [
+        "The references do not establish native occupancy or selected loaded-library/index contacts."
+      ]
     }
   ],
   "blocking_condition": "Defining Methods inaccessible. The deposited wild-type sample confirms the modified iCLIP workflow and reported acquisition, while the exact iCLIP revision, local oligos and read geometry remain unresolved.",

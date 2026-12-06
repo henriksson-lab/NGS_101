@@ -223,9 +223,11 @@ def protocol_graph():
             geometry=single_strand_ligation(heated_rna.state, heated_adapter.state))
     tagged = cleanup_rna('rna_ligation_clean', tagged, 'Purified adapter-ligated RNA population', '0.85')
     others = g.input('other_barcoded_rna', 'Corresponding source adapter-ligated samples for pooling; exact barcode membership unassigned', K.MOLECULAR)
-    pooled = g.product('pooled_rna', 'Pooled source barcoded RNA, no-IP branch', K.MOLECULAR)
+    pooled = g.product('pooled_rna', 'Pooled source barcoded RNA, no-IP branch',
+                       K.MOLECULAR, state=tagged.state, inferred=tagged.inferred)
     g.react('pool', 'Pool ligated RNA; proceed directly to library preparation for no-IP route', S.POOL,
-            ((tagged, R.TEMPLATE), (others, R.TEMPLATE)), (pooled,))
+            ((tagged, R.TEMPLATE), (others, R.TEMPLATE)), (pooled,), changes_molecule=False,
+            source=SOURCE)
     primer = g.input('rt_primer', 'Published rTd cDNA primer', K.OLIGO,
                      state=Construct([Segment('rTd', RT_PRIMER)]), source=OLIGO_SOURCE)
     rt = g.input('rt', 'SuperScript III, 50°C for 1 h; omit heat inactivation', K.CATALYST)

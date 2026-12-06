@@ -23,8 +23,8 @@
       "role": "defining",
       "locator": "https://www.sciencedirect.com/science/article/pii/S0092867419306762",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Standard declared extra-source request returned HTTP403; TableS7 supplement target unresolved. Same article representation/index, not counted as a second inspected chemistry original.",
+      "relevance": "not_relevant",
+      "reason": "The alternate publisher article index returned HTTP 403. The version of record was inspected through the institutional copy and the cited workbook was recovered and verified directly from Elsevier.",
       "pass_1": null,
       "pass_2": null
     },

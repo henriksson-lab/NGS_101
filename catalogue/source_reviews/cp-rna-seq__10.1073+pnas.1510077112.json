@@ -288,12 +288,24 @@
         "Exact 2015 supplement and selected kit primer/read geometry; disabled gate retained."
       ],
       "verification": "Private suite and preview; direct graph check"
+    },
+    {
+      "round": "7940",
+      "reviewer": "audit_7940_native_publication_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library preparation and exact remaining publication source",
+      "documents": 2,
+      "locations": "Canonical PNAS and PMC routes for pnas.1510077112.sapp.pdf; published 2016 successor step descriptions already version-scoped",
+      "findings": "Retried both exact 2015 attachment URLs. Both remain inaccessible. The later Nature Protocols preview does not stand in for the defining 2015 supplement.",
+      "deferred": [
+        "The defining study’s original appendix, indexed primer, and physical run layout remain open."
+      ]
     }
   ],
   "implementation_review": {
     "reviewer": "independent round21 DNA implementation reader",
     "date": "2026-10-30",
-    "scope": "PAT publishedmain/SuppMethods steps1\u20137/reagents; Tfill main42\u201360; cP2016associatedAM Procedure28\u201359. Selected critical review, not two-reader full original/linked absence audit.",
+    "scope": "PAT publishedmain/SuppMethods steps1–7/reagents; Tfill main42–60; cP2016associatedAM Procedure28–59. Selected critical review, not two-reader full original/linked absence audit.",
     "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
   },
   "native_page_recovery_review": {

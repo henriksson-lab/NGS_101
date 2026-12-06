@@ -423,7 +423,9 @@ def full_mrna_graph():
         'Study-era E7490/E7530 procedure, study oligo pack, native PCR and sequencing geometry',
         'Main Methods181 and Additional file 4 mRNA library construction. E7420 and E7300 '
         'are delegated only by other library routes. The E7335 reference proves a local '
-        'compatible contact. The actual pack and recovered PCR substrate remain open.'))
+        'compatible contact. The source establishes the retained NotI-digested preparation '
+        'as the input to the sixteen-cycle mRNA PCR. The actual primer pack, molecular '
+        'composition of that preparation, and sequencing-primer landing remain open.'))
     return g
 
 PAGE_FILE = 'holo-seq.html'

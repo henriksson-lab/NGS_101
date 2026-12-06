@@ -267,7 +267,10 @@ def protocol_graph():
         ('ligation_eluate','gap_fill','gap_filled','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
     )
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
-                                     'Defining Methods, Supplementary Table 2, and the local selected run'))
+                                     'Published Adapter ligation Methods use ISS labels after naming '
+                                     'PSS4–PSS7. Extended Data Table 1 and Supplementary Table 2 '
+                                     'define the PSS orders and indexed PSS5 set. The exact stock '
+                                     'mapping and selected sample-to-index assignment remain open.'))
     return graph
 
 
@@ -277,10 +280,12 @@ def render_page():
     return '\n'.join([
         head(TITLE), '<main class="wrap"><h1>Photoselective sequencing</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>', info(SOURCE),
-        info('Private preview of library amplification from the recovered ligation eluate.'),
+        info('Private preview from post-ligation cleanup through library amplification and sequencing.'),
         info(AMPLIFICATION_NOTE),
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
-             'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),
+             'Extended Data Table 1 defines the PSS orders, and Supplementary Table 2 lists '
+             'indexed PSS5 variants. The upstream ISS-to-PSS mapping and selected sample index '
+             'remain open. The amplification subsection explicitly names PSS8 and PSS9.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library_at_acquisition')),
         '<h2>Final library quantification</h2>',
         info('The article prints Roche catalog number 0796020400. Roche lists the matching '

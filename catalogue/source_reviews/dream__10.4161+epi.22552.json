@@ -51,11 +51,17 @@
       "role": "defining",
       "locator": "https://www.tandfonline.com/doi/pdf/10.4161/epi.22552",
       "original": "https://www.tandfonline.com/doi/pdf/10.4161/epi.22552",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Defining published DREAM original identified by primary index; why: Exact publisher PDF endpoint;standard bounded attempt only,respect rate limits.; HTTP 403",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "The direct fetch attempted earlier was blocked; the publisher PDF text is currently readable by the browser reader. This limited pass did not resolve the sample-specific adapter or supplementary procedures.",
+      "pass_1": {
+        "reviewer": "checkpoint_7940_native_readout",
+        "date": "2026-12-06",
+        "locations": "Jelinek et al. published PDF p. 1375, Digital restriction enzyme analysis of methylation and beginning of Mapping of sequencing reads",
+        "finding": "Two gel eluates are amplified separately and purified before paired 36-base acquisition. The HiSeq lane standard differs from the methylation standards present upstream. The operative choice of adapter family and platform for either gel fraction remains open."
+      },
+      "pass_2": null,
+      "inspection_scope": "Publisher PDF served to browser reader from dated version-of-record DOI endpoint with needAccess=true, printed p. 1375, DREAM library procedure and acquisition."
     },
     {
       "id": "published_browser",

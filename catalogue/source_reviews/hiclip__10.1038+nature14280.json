@@ -558,6 +558,18 @@
       "deferred": [
         "Publisher PDF redirects to the article landing without the detailed final method sections. Existing final-version and selected acquisition applicability hold remains."
       ]
+    },
+    {
+      "round": "7940",
+      "reviewer": "audit_7940_native_publication_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library preparation and exact remaining publication source",
+      "documents": 2,
+      "locations": "Original Nature nature14280 published article/PDF endpoint and versioned associated manuscript PMC4376666",
+      "findings": "Recorded that the publisher PDF redirects to an identity and figure-caption preview. The associated manuscript is available at PMC and is a distinct source identity. The graph hold now names that exact access and version boundary.",
+      "deferred": [
+        "Final Methods and occupied native PCR/sequencing contacts remain unresolved."
+      ]
     }
   ],
   "integration_verification": {

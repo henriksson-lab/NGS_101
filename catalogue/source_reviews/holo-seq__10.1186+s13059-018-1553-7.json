@@ -78,7 +78,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3660_source_reader",
         "date": "2026-12-06",
-        "locations": "Tables S1\u2013S4, workbook sheet titles and headers",
+        "locations": "Tables S1–S4, workbook sheet titles and headers",
         "finding": "Human and mouse NotI-site inventories, mapping statistics and cost calculations. The human motif inventory informs interpretation of susceptible cellular cDNA without specifying a library preparation."
       },
       "pass_2": null,
@@ -95,7 +95,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3660_source_reader",
         "date": "2026-12-06",
-        "locations": "Tables S5\u2013S22, workbook sheet titles and headers",
+        "locations": "Tables S5–S22, workbook sheet titles and headers",
         "finding": "Antisense/transcript feature, expression and association results. The HCC tables are downstream analyses."
       },
       "pass_2": null,
@@ -237,6 +237,18 @@
       "deferred": [],
       "oligo_scraper": "10 sequence hits in4 representations, reviewed pointers; carrier figure is image-based and inspected directly",
       "verification": "12 focused checks PASS; source guard combined1exact/0fail/12unknownwholeinputs, no exemptions. Combined122unresolved chemical claims/0contradictions. Normal page builds deliberately rejected by unchanged required-source gate; no public HTML/pairing acceptance claimed."
+    },
+    {
+      "round": "7940",
+      "reviewer": "audit_7940_native_publication_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library preparation and exact remaining publication source",
+      "documents": 2,
+      "locations": "Published PMC6193298 mRNA library Methods and original Additional file 4 mRNA PCR Enrichment section",
+      "findings": "Updated the graph source item to separate the source-defined NotI-treated stock from the unassigned molecular composition and exact primer pack. The selected PCR is the sixteen-cycle mRNA production route.",
+      "deferred": [
+        "Exact historical adapter/index stock and native occupied primer and sequencing sites remain unassigned."
+      ]
     }
   ],
   "checkpoint_3500": {

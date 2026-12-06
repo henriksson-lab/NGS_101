@@ -156,8 +156,10 @@ def protocol_graph():
         graph.sequence(library, SequencingPlan(
             acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 36, "Read 2": 36},
+            read_uses={"Read 1": "Map to SmaI sites and count restriction-end signatures",
+                       "Read 2": "Map to SmaI sites and count restriction-end signatures"},
             limitation="The defining Methods report paired 36-base acquisition on GAII or "
-                       "HiSeq 2000. The HiSeq lane received PhiX. Neither platform is assigned "
+                       "HiSeq 2000. The HiSeq lane received PhiX. The lane spike-in is distinct from the DNA methylation standards. Neither platform is assigned "
                        "uniquely to this size fraction here."
         ))
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
@@ -183,7 +185,9 @@ def render_page():
         info(SOURCE), '<p><a href="01_dream.html">Research notes</a></p>',
         info("Private preview follows both gel fractions through independent amplification and recovery. Study-specific adapter orders and sequencing-primer geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "short_library")),
-        workflow_panel(workflow_from_protocol_graph(graph, "long_library")), "</main>",
+        workflow_panel(workflow_from_protocol_graph(graph, "long_library")),
+        info(graph.sequencing["long_library"].limitation),
+        "</main>",
     ))
 
 

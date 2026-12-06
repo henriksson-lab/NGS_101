@@ -353,7 +353,7 @@ def protocol_graph():
     stock = g.product('library_stock', 'Library stock retained after analytical allocation',
                       K.LIBRARY, state=library.state)
     g.react('library_qa_allocate', 'Allocate an analytical fraction from the final eluate',
-            S.SPLIT, ((library, R.TEMPLATE),), (aliquot, stock))
+            S.SPLIT, ((library, R.TEMPLATE),), (aliquot, stock), changes_molecule=False)
     dye = g.input('library_qa_dye', 'Qubit dsDNA HS assay reagent', K.MOLECULAR)
     assay_material = g.product('library_qa_assayed', 'Final library DNA and bound dye in the Qubit tube', K.QC,
                                state=aliquot.state)
@@ -388,7 +388,7 @@ def protocol_graph():
                    'which reports 278 bases per spot on average. A bounded ENA FASTQ check found '
                    '140 bases in mate 1 and 138 in mate 2. The published G/T filtering tracts '
                    'were uncommon at the start of those sampled archive records. The trimming '
-                   'stage, physical primers, index cycles and native assembly remain open.'))
+                   'stage, physical primers and native assembly remain open. No index acquisition is assigned for the selected run.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr_thermal_program','pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dna_allocate','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_assay_binding','library_qa_instrument','library_measure','library_qa','library_stock','library_provider_transfer','library_loading'),g.authority)
     g.declare_reviewed_scope((

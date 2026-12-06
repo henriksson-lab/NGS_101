@@ -309,8 +309,12 @@ def protocol_graph():
                                  deposition_source)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":25, "Read 2":25},
-        limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "
-                   "Exact sequencing primer contacts and platform read geometry remain open."))
+        read_uses={"Read 1": "Map one of the two source tags independently in color space",
+                   "Read 2": "Map the other source tag independently in color space"},
+        limitation="The study reports 25-base R2 and F2 tags on each SOLiD bead. "
+                   "The two mapped tags are paired computationally. This view does not assign "
+                   "R2 or F2 to a numbered read direction. Exact sequencing primer contacts "
+                   "and platform read geometry remain open."))
     graph.declare_reviewed_scope(
         ("repaired_tags", "mate_pair_linkers", "tag_ligase", "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",
@@ -334,6 +338,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, "solid_sequencing_slide")),
         panel(solid_reference_contacts().rows(),
               caption="INFERRED — P1/P2 PCR contacts on the 2009 SOLiD 3 Plus guide reference"),
+        info(graph.sequencing["solid_sequencing_slide"].limitation),
         info("The original places test and production PCR after on-bead processing. "
              "The selected amplified library band was recovered before SOLiD acquisition."),
         "</main>",

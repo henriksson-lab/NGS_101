@@ -8,7 +8,7 @@
       "locator": "https://escholarship.org/content/qt4120h56x/qt4120h56x.pdf?t=pgbs82",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620\u20132624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
+      "inspection_scope": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620–2624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
       "local_file": "/husky/henriksson/NGS101_papers/sources/gel-seq__10.1039+c7lc00430c/qt4120h56x.pdf",
       "md5": "ef06a7224ea945bc256fa17583a057b4",
       "source_identity": "Institutional Gel-seq published article PDF; why: Original institutional copy identified after publisher body access failed; verify printed DOI/version before chemistry use."
@@ -105,7 +105,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Bounded published-first local partial model; versions kept separate; not full source review",
-      "locations": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620\u20132624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
+      "locations": "Institutional copy of publisher-typeset2017VOR:DOI/pages verified;Experimental and Gel-seq protocolpp2620–2624;discussion on no requiredMDA. Cover-sheet metadata distinguished.",
       "findings": "Source-positive molecular mechanism, physical fates and explicit unknowns recorded in protocol note.",
       "deferred": [
         "Publisher-linked original supporting information PDF returned404.",
@@ -121,7 +121,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Read-only bounded publication preflight; real required source/model obligations retained",
-      "locations": "qt4120h56x.pdf(.txt): Experimental text418\u2013438, genomic/cDNA finishing477\u2013504, exact cited manual identities987\u2013990",
+      "locations": "qt4120h56x.pdf(.txt): Experimental text418–438, genomic/cDNA finishing477–504, exact cited manual identities987–990",
       "findings": "Current endpoint is concentrated genomic DNA and amplified cDNA, before source-required two separate half-volume NexteraXT library preparations. Source chemistry/read assembly obligation not met. Original historical manuals are relevant unreviewed dependencies, not imaginary disclosure documents.",
       "deferred": [
         "unassembled_source"
@@ -135,7 +135,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Non-pathogenic mammalian Gel-seq DNA and RNA-derived library branches.",
-      "locations": "Published VOR Experimental Methods and refs. 13\u201314; published ESI p. 1 sequencing and Table S1; Clontech SMART-Seq v4 v012516 sections V.A\u2013V.C and VI.A.",
+      "locations": "Published VOR Experimental Methods and refs. 13–14; published ESI p. 1 sequencing and Table S1; Clontech SMART-Seq v4 v012516 sections V.A–V.C and VI.A.",
       "findings": "ESI resolves run platform, loading concentration, earliest Read 1 count and two eight-cycle index reads. Added separate half-volume library boundaries and sequencing allocations, source random-primer interval in the representative pre-separation cDNA and prepared master mix accounting.",
       "deferred": [
         "Exact historical Nextera XT guide and final library geometry remain open. No public reads analyzed."
@@ -156,6 +156,18 @@
         "Independent original-scope read and exact historical SMART reaction/oligo and selected sequencing index geometry."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7940",
+      "reviewer": "audit_7940_native_publication_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library preparation and exact remaining publication source",
+      "documents": 2,
+      "locations": "Published author-hosted Lab on a Chip version of record Experimental section p. 6 and period SMART-Seq v4 manual §V.C and Figure 2",
+      "findings": "Clarified that the paper itself supports the local SMART-tagged random primer and retained RNA/cDNA input; the manufacturer shared-site architecture supplies conditional precedent only.",
+      "deferred": [
+        "The exact Primer II A order and occupied first-copy sites on the actual hybrid remain unassigned."
+      ]
     }
   ],
   "linked_information": {

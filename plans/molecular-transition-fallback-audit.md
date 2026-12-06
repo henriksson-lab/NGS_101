@@ -4618,3 +4618,13 @@ Inspect the sequence-bearing producer and consuming reaction
 together. Add a visible graph path where it recovers a real input
 branch. Where the source supplies only a control or comparator,
 retain the native library limitation.
+
+### Checkpoint 7940 source priorities
+
+Prioritize disabled native analytical previews with one reported
+graph publication problem and a passing visible-sequence check.
+The current 333-entry disabled scan found 67 such candidates and
+no preview with both checks clear. A single graph requirement can
+cover several independent source and assembly gaps. Inspect its
+actual scope and resolve the parts supported by the defining route,
+with a current source record for anything still blocking publication.

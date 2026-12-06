@@ -187,7 +187,7 @@ def protocol_graph():
                          'Remainder of the pool; allocation and fate unspecified')
     return finish(g, loading, 'Full-production sequencing was on MiSeq or HiSeq 2500 in single- '
                   'or paired-end 150-base mode. The representative TP_2 pool is not assigned '
-                  'to one of those modes. Some libraries were checked separately with '
+                  'to one of those modes. Read 2 and i7 acquisition are unassigned for this pool. Some libraries were checked separately with '
                   'low-depth MiSeq Nano Kit v2 single-end 150-base sequencing. Consensus '
                   'calling does not physically alter library DNA.')
 

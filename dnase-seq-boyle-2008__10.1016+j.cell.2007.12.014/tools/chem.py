@@ -56,7 +56,7 @@ TITLE = 'DNase-seq — Boyle 2008 Solexa MmeI tag branch'
 NOTES = '01_dnase-seq-boyle-2008.html'
 SOURCE = '<a href="https://doi.org/10.1016/j.cell.2007.12.014">Boyle et al. (2008)</a>; <a href="https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10">published Cell version, p. 320</a>, Experimental Procedures.'
 SUMMARY = 'Biotinylated linker I marks DNase ends; MmeI digestion, streptavidin enrichment, linker II ligation, linker PCR and PAGE yield the source Solexa library, read with the printed linker-I primer.'
-CAVEAT = 'Source-limited preview: the final article and associated manuscript agree on the printed Solexa library oligos. The linked supplemental Experimental Procedures remain unread. DNase-end preparation, exact MmeI tag-end geometry, intervening wash/release conditions and full strand assembly are unresolved. Computed linker pairing is a sequence relation, not proof of genomic-end ligation chemistry. The 454 and array branches are not merged. No degenerate NN window is labelled a UMI or sample index.'
+CAVEAT = 'Source-limited preview: the final article and associated manuscript agree on the printed Solexa library oligos. Supplemental Figure S11 establishes the 3′ overhang and its trimming before linker addition. Exact MmeI tag-end geometry, intervening wash/release conditions and full strand assembly are unresolved. Computed linker pairing is a sequence relation, not proof of genomic-end ligation chemistry. The 454 and array branches are not merged. No degenerate NN window is labelled a UMI or sample index.'
 LINKER_I_TOP = 'ACAGGTTCAGAGTTCTACAGTCCGAC'
 LINKER_I_BOTTOM = 'GTCGGACTGTAGAACTCTGAAC'
 LINKER_II_TOP = 'TCGTATGCCGTCTTCTGCTTG'
@@ -79,7 +79,8 @@ def linker_i():
     sc = Scene()
     sc.strand('top', [Segment('linker I exposed end', overhang), Segment('linker I core', core)], label='Linker I top', mod5='biotin')
     sc.anneal('bottom', [Segment('linker I core complement', LINKER_I_BOTTOM)], to='top', pair=('linker I core complement','linker I core'), label='Linker I bottom', mod5='phosphate')
-    sc.note('top', 'Computed antiparallel overlap from the two printed oligos; genomic ligation-end preparation not assigned.')
+    sc.ligation_end('top', 'linker I core', kind='blunt', polarity='3-prime', owner='adapter')
+    sc.note('top', 'The end opposite the biotin-bearing extension is blunt.')
     return sc
 
 def linker_ii():
@@ -203,23 +204,24 @@ def boundary_geometry(substrate, adapter, why):
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Boyle 2008 published Cell, p. 320 Preparation of DNase I-Treated DNA; associated manuscript confirms the local order')
     nuclei = g.input('nuclei', 'intact primary human CD4+ T-cell nuclei', K.MOLECULAR, state=molecule('nuclear genomic DNA', (role('chromatin genomic DNA; sequence and accessible loci unspecified'),)), primary=True)
-    dnase = g.input('dnase', 'DNase I; exact nuclei preparation/titration deferred to relevant supplement', K.CATALYST)
+    dnase = g.input('dnase', 'DNase I; exact nuclei preparation and titration unresolved', K.CATALYST)
     native_core = Segment('Genomic duplex interior', 'X' * 24, placeholder=True,
                           inferred=True, note='Schematic span; fragment length remains open.')
     offset = Segment('Example unpaired interval', 'XXX', placeholder=True, inferred=True)
     cut_view = Scene()
-    cut_view.strand('genomic strand', [offset, native_core], mod3='…',
+    cut_view.strand('genomic strand', [native_core, offset], mod5='…',
                     label='INFERRED — one staggered DNase end')
     cut_view.anneal('opposite genomic strand',
                     [Segment('opposite interior', 'x' * 24, placeholder=True, inferred=True)],
-                    to='genomic strand', pair=('opposite interior', native_core.name), mod5='…')
-    cut_view.note('genomic strand', 'Three unpaired positions illustrate an offset. This drawing '
-                  'does not establish the polarity or end preparation of the ligated molecules.')
+                    to='genomic strand', pair=('opposite interior', native_core.name), mod3='…')
+    cut_view.overhang('genomic strand', offset.name, polarity='3-prime', owner='substrate')
+    cut_view.note('genomic strand', 'Three positions illustrate the average stagger in Figure S11. '
+                  'Individual overhang lengths and bases remain open.')
     cut = g.product('cut', 'DNase-digested genomic DNA; fragments still together',
                     K.MOLECULAR, state=cut_view, inferred=True)
     g.react('dnase_digest', 'INFERRED regional offset — digest intact nuclei with DNase I',
             S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,),
-            source='Boyle 2008 published Results, Figure 5C and accompanying text')
+            source='Boyle 2008 published Figure 5C and Supplemental Figure S11')
     split_source = 'Boyle et al., published Cell (2008), Experimental Procedures pp. 319–320, DNase I sample scope'
     solexa_input = g.product('solexa_dnase_input', 'Digested CD4+ DNA allocated to the Solexa library',
                              K.MOLECULAR,state=cut.state, inferred=True)
@@ -231,12 +233,27 @@ def protocol_graph():
     g.mark_terminal(Terminal(other_input.id,Disposition.UNRESOLVED,
                              'The study describes separate 454 and DNase-chip routes. The allocation amounts and their finishing geometry remain open.'))
     g.declare_reviewed_scope(('allocate_dnase_material',),split_source)
+    end_source = 'Boyle et al. 2008 published Supplemental Figure S11'
+    trim_enzyme = g.input('dnase_overhang_trimmer', 'T4 DNA polymerase', K.CATALYST, source=end_source)
+    trimmed_view = Scene.duplex([native_core], label='Selected duplex after the overhang is trimmed')
+    trimmed_view.ligation_end('bottom', native_core.name + "'", kind='blunt',
+                              polarity='3-prime', owner='substrate')
+    trimmed = g.product('solexa_trimmed', 'Blunt DNase fragment class for linker I',
+                        K.MOLECULAR, state=trimmed_view, inferred=True, source=end_source)
+    g.react('trim_dnase_overhang', 'Trim DNase-generated 3′ overhangs before linker addition',
+            S.END_REPAIR, ((solexa_input, R.TEMPLATE), (trim_enzyme, R.CATALYST)),
+            (trimmed,), source=end_source)
+    g.declare_reviewed_scope(('dnase_overhang_trimmer', 'trim_dnase_overhang', 'solexa_trimmed'), end_source)
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
     ligation1 = g.input('ligation1_condition', 'Linker I ligation activity; preparation, enzyme and conditions unresolved',
                         K.CATALYST)
     tagged = g.product('tagged', 'Linker-I-tagged genomic DNA with a conditional MmeI substrate view',
                        K.MOLECULAR, state=mmei_precursor_reference(), inferred=True)
-    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((solexa_input,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,), geometry=boundary_geometry(solexa_input.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
+    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((trimmed,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,),
+            geometry=AdapterLigationGeometry.known(
+                'blunt', trimmed.state, linker1.state,
+                statement='Figure S11 places trimming before linker addition. The published linker has a '
+                          'computed blunt face. The genomic phosphate state and exact sealed junction remain open.'))
     mme = g.input('mmei', 'MmeI; recognition site at source linker-I 3-prime end', K.CATALYST)
     cut_mixture = mmei_cut_reference()
     cut_mixture.strand('other cleavage products', [role('untagged genomic DNA cleavage products')],
@@ -339,7 +356,11 @@ def protocol_graph():
         unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
         read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. Figure S11 is cited for DNase offsets. The NIHMS106456 attachment body remains inaccessible. GSM252783 also cites three Crawford predecessors; the 2006 MPSS linker differs, and the DNase-chip and inspected Crawford 2004 cloning original do not establish native Solexa library geometry.'))
+    g.add_source_item(SourceItem(
+        'unreviewed_original', 'Native linker junctions and sequencing acquisition',
+        'The publisher supplement establishes T4 trimming and the blunt end class. The exact native '
+        'junctions, genomic terminal chemistry, workup and Solexa cycle allocation remain open. '
+        'The cited MPSS, DNase-chip and plasmid-cloning routes have distinct library endpoints.'))
     return g
 
 def selftest():

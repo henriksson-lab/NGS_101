@@ -558,7 +558,12 @@ def protocol_graph():
         'solexa_mix', 'solexa_components', 'pcr_supermix', 'pcr_supermix_inventory',
         'pcr_water', 'library_pcr', 'library',
     ), SOURCE)
-    g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))
+    g.add_source_item(SourceItem(
+        'unreviewed_final_vor', 'Final published hiCLIP Methods and local library geometry',
+        'The accessible Nature article preview gives the final article identity and figure captions. '
+        'The PDF request returns that preview. The associated manuscript and the later expanded '
+        'hiCLIP protocol remain separately versioned evidence. The final procedure and remaining '
+        'study-specific PCR and sequencing contacts still need verification.'))
     return g
 
 def render_page():

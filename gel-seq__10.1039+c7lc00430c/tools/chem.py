@@ -306,8 +306,9 @@ def protocol_graph():
         'Primer II A and first-copy geometry on the actual gel-recovered hybrid',
         'Gel-seq Experimental section and the cited SMART-Seq v4 procedure. '
         'The period manual, Figure 2 and §V.C, gives shared primer-site architecture. '
-        'It does not identify which copied termini are occupied in the gel-recovered hybrid '
-        'when the study uses both CDS and SMART-tagged random priming.'))
+        'The defining Experimental section independently identifies the SMART-tagged random '
+        'primer order. It retains the actual RNA/cDNA fraction as the amplification input. '
+        'The kit manual alone does not establish which copied termini are occupied in that mixed preparation.'))
     return g
 
 

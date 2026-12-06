@@ -18,10 +18,16 @@
     {
       "id": "supplement",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2669738/bin/NIHMS106456-supplement-supplemental.pdf",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867407016133-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC linked PDF remained inaccessible after prior Preparing-to-download outcome; publisher supplemental routes did not yield a validated body. Author-hosted final PDF contains only the main article."
+      "reason": "Validated publisher original, Cell volume 132 Supplemental Data; the PMC manuscript attachment remains a separate inaccessible delivery route.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7940",
+        "date": "2026-12-06",
+        "locations": "Cover and rendered Supplemental Figure S11, original PDF p. 16; final Cell p. 320 Experimental Procedures.",
+        "finding": "S11 depicts staggered 3′ ends, T4 DNA polymerase removing them, and linker addition after trimming. The shown three-base offset is an average. The final methods identify the Solexa oligos separately."
+      }
     },
     {
       "id": "vor",
@@ -91,6 +97,18 @@
   "missing_claims": [],
   "conclusion": "Normal gate preserves required unreviewed_original: linked chemistry supplement has no validated localbody, with source DNase-end preparation/MmeI-end geometry/workups unresolved. Seven source-exactmainoligos and localpairing do not satisfy that sourceobligation. Do not exclude theitem or markdocumentcovered to publish a coarseflow. Current public-page result is a hold; no required source item removed/excluded/covered without evidence. No accepted missing-information or complete-source/chemistry claim.",
   "bounded_checks": [
+    {
+      "round": "7940",
+      "reviewer": "bounded-source-review-7940",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Selected CD4+ Solexa end preparation and archive suitability.",
+      "locations": "Publisher Supplemental Figure S11, final Experimental Procedures p. 320, and GSM252783 SOFT sample header and first tag records.",
+      "findings": "The supplement draws the 3′ end polarity and T4 trimming before linker addition. The published adapter overlap has a compatible blunt face. The matched GEO sample supplies a tag/count table and no separate supplementary file. Its visible 20-base tag keys do not expose adjacent adapter bases or index acquisition.",
+      "deferred": [
+        "Actual native sealed linker junction, terminal phosphate and conditions remain open. No suitable untrimmed read source verified."
+      ]
+    },
     {
       "round": "2026-10-28-expansion-round05",
       "reviewer": "expansion_dna_round05",

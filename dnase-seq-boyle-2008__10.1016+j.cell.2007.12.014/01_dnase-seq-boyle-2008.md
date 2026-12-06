@@ -208,3 +208,12 @@ instrument cycles remain open.
 The selected GEO sample record has no supplementary file or direct
 SRA link. No sequencing reads were examined.
 [GEO GSM252783](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM252783)
+
+### Recovered Supplemental Figure S11
+
+The publisher supplement shows a staggered 3′ end from DNase I
+digestion and T4 DNA polymerase removing the overhang before linker
+addition. The diagram shows the blunt class and the printed linker I
+face. Individual offsets, phosphate states and complete sealed
+junctions remain unassigned.
+[Cell Supplemental Data](https://ars.els-cdn.com/content/image/1-s2.0-S0092867407016133-mmc1.pdf)
