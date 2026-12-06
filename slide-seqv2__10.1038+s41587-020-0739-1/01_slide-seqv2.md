@@ -72,3 +72,10 @@ The paper defines `PC` as a photocleavable linker, `J` as split-pool barcode bas
 ## cDNA preamplification after second-strand synthesis
 
 The published Methods and Table 6 specify dN-SMRT, SMART PCR and TruSeq PCR oligos. In a representative second strand that has copied through the bead primer, dN-SMRT supplies the SMART site and copied DNA supplies the complementary TruSeq site. The initial TruSeq copy and paired geometry are computed within the same Terra PCR program. The transcript and bead-specific identifiers stay symbolic. The model does not assign Klenow priming coordinates or a particular final N7xx index.
+
+
+The final PCR input shows the candidate tagmented strand that retains the
+complementary TruSeq handle, bead barcode and UMI. Table 6 supplies the
+Truseq P5 primer. The displayed contact is local to the retained
+interval; native double-strand geometry and the opposite N700 footprint
+remain open.

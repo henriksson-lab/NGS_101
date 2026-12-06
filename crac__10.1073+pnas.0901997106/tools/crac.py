@@ -235,8 +235,10 @@ def protocol_graph():
                    state=primer_state)
     primed = g.product('primed_rna','Candidate primed 3′ linker on recovered RNA',
                        K.MOLECULAR, state=selected_rna(five_prime=True, primed=True))
-    g.react('anneal_rt_primer','INFERRED — candidate RT-primer contact',S.HYBRIDIZATION,
-            ((ready,R.TEMPLATE),(primer,R.STRUCTURAL)),(primed,))
+    carried_primer = g.product('primed_rt_oligo', 'Previously annealed RT-primer component of the reaction',
+                               K.OLIGO, state=primer.state, inferred=True)
+    g.react('anneal_rt_primer', 'INFERRED — candidate RT-primer contact', S.HYBRIDIZATION,
+            ((ready, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed, carried_primer))
     rt=g.input('rt_enzyme','Source reverse transcriptase; exact SI identity/conditions unreviewed',K.CATALYST)
     rt_supplies=g.input('rt_supplies','Actual RT aggregate functional supplies; sourceSolexaidentity/amounts/stockpackaging remainunreviewed',K.MOLECULAR)
     rt_nt=g.product('rt_nts','Copresent DNA nucleotide functional component, not an extra dose',K.MOLECULAR)
@@ -244,7 +246,7 @@ def protocol_graph():
     g.react('rt_inventory','Actual copying-supply bookkeeping; not physical separation or claimed premix',S.GENERIC,((rt_supplies,R.TEMPLATE),),(rt_nt,rt_buffer),changes_molecule=False)
     rt_view = selected_rna(five_prime=True, copied=True)
     hybrid=g.product('hybrid','Source cDNA with RNA template/carryover retained; observed mutation/deletion signatures are copying outcomes',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'cDNA_effect':'crosslink-associated errors inferred, no DNA mutation assigned to RNA'})
-    g.react('rt','INFERRED — candidate local product of linker-primed cDNA synthesis',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(hybrid,))
+    g.react('rt','INFERRED — candidate local product of linker-primed cDNA synthesis',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(carried_primer,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(hybrid,))
     f=g.input('pcr_forward','Original Solexa-compatible PCR forward primer; unreviewed TableS5',K.OLIGO);r=g.input('pcr_reverse','Original Solexa-compatible PCR reverse primer; unreviewed TableS5',K.OLIGO);poly=g.input('polymerase','Source PCR enzyme/formulation; exact SI details unreviewed',K.CATALYST)
     pcr_supplies=g.input('pcr_supplies','Actual PCR aggregate functional supplies; sourceSolexaformulation/stockpackaging remainunreviewed',K.MOLECULAR)
     pcr_nt=g.product('pcr_nts','Copresent actual PCR nucleotide functional class',K.MOLECULAR)

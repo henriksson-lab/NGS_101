@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
 import seqprimers as sp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
 CAP_AUTHORITY = ('NEB M2080 Product Information, '
                  'https://www.neb.com/en/products/m2080-vaccinia-capping-system '
@@ -186,7 +186,38 @@ def graph_for_version(version=2,collection=False):
                       chemical_state={'tso':TSO.source(version).udg(),'liberated_bases':'uracil from selected dU sites; not yet physically removed','cDNA':'copied canonical DNA retained','RNA_retained':True})
     g.react('udg_excision','INFERRED — excise TSO uracil bases while retaining copied cDNA',S.DIGESTION,((stopped, R.TEMPLATE), (udg, R.CATALYST), (udg_digestion, R.CONDITION),
              (udg_temperature, R.CONDITION)), (excised,))
-    g.mark_terminal(Terminal(excised.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
+    endpoint = excised
+    if version == 1:
+        from pcr import PCRGeometry, PrimerExtension
+
+        v1_source = 'Published PMC8713755 Materials and Methods line 117 and Supplementary Table S2'
+        forward = g.input('v1_pcr_forward', 'Printed v1 cDNA amplification forward primer',
+                          K.OLIGO, state=Construct([Segment('v1 forward', 'TCGTCGGCAGCGTCAGTTGTATCAACT')]),
+                          source=v1_source)
+        reverse = g.input('v1_pcr_reverse', 'Printed v1 cDNA amplification reverse primer',
+                          K.OLIGO, state=Construct([Segment('v1 reverse', 'GTCTCGTGGGCTCGGAGATGTG')]),
+                          source=v1_source)
+        mix = g.input('v1_pcr_mix', 'KAPA HiFi PCR mix from the v1 cDNA amplification',
+                      K.CATALYST, source=v1_source)
+        first = PrimerExtension(first_strand_reference(1, switched=True), forward.state,
+                                len(forward.state), 'Forward primer pairs to the copied v1 TSO.')
+        second = PrimerExtension(first.product(), reverse.state, len(reverse.state),
+                                 'Reverse primer pairs to the copied v1 oligo-dT handle.')
+        endpoint = g.product('v1_pcr_product', 'Selected v1 cDNA duplex after preamplification',
+                             K.MOLECULAR, state=second.product('INFERRED — v1 cDNA PCR duplex'),
+                             inferred=True)
+        g.react('v1_preamplify', 'INFERRED — v1 cDNA preamplification immediately after UDG',
+                S.PCR, ((excised, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                        (mix, R.CATALYST)), (endpoint,), source=v1_source,
+                geometry=PCRGeometry.unavailable(
+                    excised.state, reason='The two successive contacts are computed on a '
+                                          'representative complete switched cDNA. Native '
+                                          'occupancy across the source wells remains open.'))
+        for title, contact in (('First v1 PCR copy', first), ('Second v1 PCR copy', second)):
+            g.annotate(DetailView('v1_preamplify', 'INFERRED — ' + title,
+                                  contact.statement, contact.rows()))
+        g.declare_reviewed_scope((forward.id, reverse.id, mix.id, 'v1_preamplify'), v1_source)
+    g.mark_terminal(Terminal(endpoint.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_digestion_buffer','udg_temperature','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_remaining_preparation','Whole-well RNA end classes, cDNA/PCR/index branches, DASH and acquired read geometry','Published Methods123–133; SI Supplementary Protocol and TableS2'))
@@ -491,8 +522,9 @@ def render_page():
     from protocol_graph import AnnotationSlot
     from page import head,info
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from protocol_views import assemble_page,OligoSection,OligoEntry
+    from protocol_views import assemble_page, OligoSection, OligoEntry, render_annotations
     graph = protocol_graph()
+    v1 = graph_for_version(1)
     return assemble_page(graph,(head('Smart-seq-total v2'),'<div class="wrap"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
       '<p class="research-notes"><a href="01_smart_total.html">Research notes</a></p>',
       '<p>Single-cell RNA is polyadenylated with simultaneous capping treatment, primed with a biotinylated oligo(dT) bearing a constrained sixteen-base UMI, and copied by template-switching reverse transcription. UDG excises deoxyuracil bases from the TSO; it does not by itself remove its backbone. cDNA amplification, cleanup and direct index PCR precede within-plate pooling, DASH depletion and physical size selection.</p>',
@@ -508,6 +540,10 @@ def render_page():
       workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
       '<h2>Per-well cDNA fluorescence measurement</h2>',
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
-      AnnotationSlot.AFTER_WORKFLOW,'</div>'))
+      AnnotationSlot.AFTER_WORKFLOW,
+      '<h2>Smart-seq-total v1 through cDNA preamplification</h2>',
+      workflow_panel(workflow_from_protocol_graph(v1, 'v1_pcr_product')),
+      render_annotations(v1, AnnotationSlot.AFTER_WORKFLOW),
+      '</div>'))
 
 if __name__=='__main__':selftest()

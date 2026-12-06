@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 
@@ -278,10 +278,13 @@ def protocol_graph():
     capture_view.mark("short capture oligo", "capture handle", "Capture oligo 5′ phosphate")
     capture = g.input("capture_extension", "Short phosphorylated capture oligo", MaterialKind.ADAPTER,
                       state=capture_view)
+    hybridized_view = Scene()
+    hybridized_view.strand("DNB surface strand", list(roles("exposed nick register unresolved")))
+    hybridized_view.strand("associated capture oligo", list(capture_oligo()), mod5="p",
+                           label="Associated capture oligo; pairing position unresolved")
     hybridized = g.product(
         "hybridized_capture", "Capture oligo hybridized on the decoded DNB",
-        MaterialKind.MOLECULAR,
-        state=roles("Surface-associated capture oligo before sealing; pairing register unresolved"),
+        MaterialKind.MOLECULAR, state=hybridized_view,
     )
     g.react("hybridize_capture", "Hybridize the capture oligo to decoded DNBs",
             StepKind.HYBRIDIZATION,
@@ -296,7 +299,7 @@ def protocol_graph():
             (surface,), geometry=AdapterLigationGeometry.unavailable(
                 "The template is the surface-associated hybrid before sealing. The capture oligo "
                 "is shown with its 5′ phosphate. The exposed surface strand and occupied nick "
-                "register remain open.", dnb.state, capture.state))
+                "register remain open.", hybridized.state))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
     pepsin = g.input("pepsin", "0.1% pepsin in 0.01 M HCl, 37 °C 12 min", MaterialKind.CONDITION)
     captured = g.product("captured", "Surface-hybridized tissue RNA", MaterialKind.MOLECULAR)
@@ -310,33 +313,47 @@ def protocol_graph():
                   state=Construct([Segment("TSO DNA handle", CDNA_PCR_PRIMER),
                                    Segment("source modified terminal G residues", "/rG//rG//iXNA_G/",
                                            placeholder=True, length_bp=3, note="Literal source modification tokens; not an unmodified DNA GGG tail")] ))
-    switched = g.product("switched", "Template-switched cDNA", MaterialKind.MOLECULAR)
+    switch_parts = [
+        *surface.state.strands["selected capture probe"].segs,
+        Segment("transcript and variable template-switch boundary", "[transcript and switch boundary]",
+                placeholder=True),
+        Segment("copied TSO DNA handle", revcomp(CDNA_PCR_PRIMER), inferred=True),
+    ]
+    switch_reference = Construct(switch_parts, name="Inferred template-switched chip cDNA")
+    switched_view = Scene()
+    switched_view.strand("chip cDNA", switch_parts,
+                         label="INFERRED — selected CID–MID cDNA with copied TSO handle")
+    switched = g.product("switched", "Template-switched cDNA", MaterialKind.MOLECULAR,
+                         state=switched_view, inferred=True)
     g.react("template_switch", "Template switch with the published TSO", StepKind.TEMPLATE_SWITCHING,
             ((cdna, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (switched,))
     removal = g.input("tissue_removal", "Source tissue-removal buffer", MaterialKind.CONDITION)
-    cleaned = g.product("cleaned", "Washed cDNA-containing chip", MaterialKind.MOLECULAR)
+    cleaned = g.product("cleaned", "Washed cDNA-containing chip", MaterialKind.MOLECULAR,
+                        state=switched.state, inferred=True)
     tissue_waste = g.product("tissue_waste", "Removed tissue and wash material", MaterialKind.WASTE)
     g.react("remove_tissue", "Remove tissue and wash the cDNA-containing chip", StepKind.CLEANUP,
             ((switched, InputRole.TEMPLATE), (removal, InputRole.CONDITION)), (cleaned, tissue_waste))
     g.discard(tissue_waste, "Reported tissue-removal and wash steps.")
     exo = g.input("exo1", "Exonuclease I", MaterialKind.CATALYST)
-    pcr_input = Scene()
-    pcr_input.strand("chip cDNA", [Segment("Chip-associated cDNA", "[chip-associated cDNA]",
-                                          placeholder=True)],
-                     label="Representative template-switched cDNA on the washed chip")
     exo_treated = g.product("exo_treated_chip", "Exonuclease-I-treated chip and digestion products",
-                            MaterialKind.MOLECULAR, state=pcr_input)
+                            MaterialKind.MOLECULAR, state=cleaned.state)
     g.react("exo_treatment", "Treat the chip with Exonuclease I", StepKind.DIGESTION,
             ((cleaned, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (exo_treated,))
     ssc = g.input("post_exo_ssc", "0.1× SSC chip wash", MaterialKind.CONDITION)
     processed = g.product("processed", "Washed chip after Exonuclease I treatment",
-                          MaterialKind.MOLECULAR, state=pcr_input)
+                          MaterialKind.MOLECULAR, state=exo_treated.state)
     digest = g.product("digest", "Removed post-Exonuclease I wash material", MaterialKind.WASTE)
     g.react("post_exo_wash", "Wash the treated chip once with SSC", StepKind.CLEANUP,
             ((exo_treated, InputRole.TEMPLATE), (ssc, InputRole.CONDITION)), (processed, digest))
     g.discard(digest, "Removed by the wash; exact molecular composition remains open.")
     primer = g.input("cdna_primer", "Published cDNA PCR primer", MaterialKind.OLIGO,
                      state=Construct([Segment("cDNA PCR primer", CDNA_PCR_PRIMER)]))
+    primer_contact = PrimerExtension(
+        switch_reference, primer.state, len(CDNA_PCR_PRIMER),
+        "The published primer pairs to the copied TSO DNA handle on the selected chip cDNA. "
+        "Native chip occupancy and the opposite amplification contact remain unassigned.")
+    g.annotate(DetailView(processed.id, "INFERRED — local contact at the copied TSO handle",
+                          primer_contact.statement, state=primer_contact.rows()))
     kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix polymerase", MaterialKind.CATALYST)
     amplified = g.product("amplified", "Amplified spatial cDNA", MaterialKind.MOLECULAR)
     g.react("amplify", "Amplify with the cDNA PCR primer", StepKind.PCR,
@@ -373,7 +390,8 @@ def protocol_graph():
     g.react("fragment", "Fragment amplified cDNA with in-house Tn5", StepKind.TAGMENTATION,
             ((tagment_input, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (fragmented,))
     sds = g.input("sds", "SDS stop condition", MaterialKind.CONDITION)
-    stopped = g.product("stopped", "Stopped fragmentation reaction", MaterialKind.MOLECULAR)
+    stopped = g.product("stopped", "Stopped fragmentation reaction", MaterialKind.MOLECULAR,
+                        state=roles("fragmented spatial cDNA; loaded adapter unassigned"))
     g.react("stop", "Stop fragmentation with SDS", StepKind.QUENCHING,
             ((fragmented, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (stopped,))
     forward = g.input("library_f", "Library F; 5′P and terminal phosphorothioates", MaterialKind.OLIGO,
@@ -385,7 +403,7 @@ def protocol_graph():
     g.react("library_pcr", "Amplify with the published library primers", StepKind.PCR,
             ((stopped, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (linear,),
-            geometry=PCRGeometry.unavailable(roles("fragmented spatial cDNA"),
+            geometry=PCRGeometry.unavailable(stopped.state,
                 reason="Loaded-adapter identity and complete primer-binding geometry are unassigned in this model; this is not a confirmed publication absence."))
     beads = g.input("cleanup_beads", "AMPure XP beads (0.6× and 0.15×)", MaterialKind.SELECTION)
     purified = g.product("purified", "Purified amplified library", MaterialKind.MOLECULAR)

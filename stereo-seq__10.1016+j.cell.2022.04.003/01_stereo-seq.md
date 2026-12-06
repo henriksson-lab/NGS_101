@@ -128,3 +128,11 @@ The published STAR Methods distinguish transcript-library DNB generation from se
 
 
 The printed MDA primer pairs with the complementary window from library R. The local pairing detail is conditional and does not assign that opposite strand as the native circle or an occupied initiation site.
+
+
+The chip-cDNA view carries the selected CID and MID through tissue
+removal, exonuclease treatment and the pre-PCR wash. The Cell key
+resources table prints the TSO DNA handle and the cDNA PCR primer.
+The local binding view checks the primer on the copied handle of
+the inferred representative strand. The occupied chip register and
+opposite amplification contact remain open.

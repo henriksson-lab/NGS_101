@@ -331,9 +331,17 @@ def full_mrna_graph():
             S.LIGATION, ((ds, R.TEMPLATE), (ad, R.STRUCTURAL), (lig, R.CATALYST),
                          (lw, R.CONDITION)), (closed,), geometry=geom, source=ADAPTER_REFERENCE)
     ds = closed
-    user=inp('user','Actual1.5ul USER enzyme',K.CATALYST)
+    user_source = 'Published Additional file 4, mRNA library construction, ligation and USER treatment'
+    user = g.input('user', '1.5 µL USER enzyme from the mRNA preparation', K.CATALYST,
+                   source=user_source)
     ds=op('user_before_noti','INFERRED — USER at 37 °C for 15 min; opened adaptor shown for the E7337A reference',
           ds,((user,R.CATALYST),),S.DIGESTION,state=opened_adapter_reference())
+    g.annotate(DetailView(
+        'user_before_noti', 'INFERRED — opened adaptor and study-specific USER addition',
+        'The study supplement adds 1.5 µL USER to the ligation mixture. The later E7530 '
+        'v10.1 guide, §3.5.4, specifies 3 µL USER for kit adaptors. The displayed opened '
+        'adaptor is a conditional topology reference; the later guide amount is not used.',
+        ds.state))
     late=inp('late_dna_carrier','Actual100ng approximately2kb DNA carrier introduced at ligation cleanup; full sequence/end distribution unassembled')
     retained_ends = ds.state
     ds=clean('ligation_cleanup',ds,'1x',((late,R.STRUCTURAL),), state=retained_ends)

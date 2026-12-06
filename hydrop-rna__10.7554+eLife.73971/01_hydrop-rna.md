@@ -393,3 +393,11 @@ later protocols.io export has a different identity from the cited
 original. The selected route leaves any separate hairpin opening and
 the occupied primer sites in the recovered precursor unresolved.
 [Published HyDrop-RNA Methods](https://elifesciences.org/articles/73971#s4)
+
+
+The TSO-P amplification uses the duplex made by the demonstrated first
+copy as its PCR template. Both inward contacts are checked on that
+duplex. The derived bounded product matches the bead-oriented
+amplicon and preserves the three bead barcode blocks and UMI, with
+the upstream T7 prefix outside the product. Native HYi5/HYi7
+first-cycle contacts on the later adapter-ligated DNA remain open.

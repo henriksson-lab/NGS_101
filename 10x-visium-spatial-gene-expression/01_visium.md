@@ -65,3 +65,9 @@ that every upstream biochemical reaction has been validated.
 The transcript, spot barcode, UMI, and selected TT-well bases stay symbolic. This derivation covers the printed barcode-bearing class. Other fragments, PCR yield, pre-fragmentation WTA first-cycle geometry, and the separately owned Rev A export remain outside this audit.
 
 🟢 Rev F §4.7 uses 1 µL of 1:10 diluted indexed library for Bioanalyzer sizing. Appendix quantification starts with 2 µL of library stock for KAPA qPCR. Page 61 permits pooling based on tissue-covered spots and per-spot read depth and keeps samples sharing an index in separate lanes.
+
+
+The guide prints the cDNA amplification forward primer. It has a full
+contact on the conditional released second-strand model, which is shared
+by the qPCR aliquot and production PCR. The local view does not assign
+the attachment or the native released-strand identity.

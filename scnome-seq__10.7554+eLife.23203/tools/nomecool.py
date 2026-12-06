@@ -224,12 +224,19 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     ((continued, InputRole.TEMPLATE), (prep_column, InputRole.SELECTION)),
                     (prepared, prep_waste), source=PICO_AUTHORITY)
         graph.discard(prep_waste, "Column flowthrough stays outside recovered PrepAmp products.")
-        libraryamp_forward = graph.input(
-            "libraryamp_forward", "Left-end priming component of the supplied LibraryAmp mix",
-            MaterialKind.OLIGO, source=PICO_AUTHORITY)
-        libraryamp_reverse = graph.input(
-            "libraryamp_reverse", "Right-end priming component of the same LibraryAmp mix",
-            MaterialKind.OLIGO, source=PICO_AUTHORITY)
+        libraryamp_stock = graph.input(
+            "libraryamp_primers", "One supplied LibraryAmp Primers stock",
+            MaterialKind.MOLECULAR, source=PICO_AUTHORITY)
+        libraryamp_forward = graph.product(
+            "libraryamp_forward", "Left-end priming component of the LibraryAmp stock",
+            MaterialKind.OLIGO)
+        libraryamp_reverse = graph.product(
+            "libraryamp_reverse", "Right-end priming component of the same stock",
+            MaterialKind.OLIGO)
+        graph.react("libraryamp_components", "Identify co-present LibraryAmp primer contributions",
+                    StepKind.GENERIC, ((libraryamp_stock, InputRole.TEMPLATE),),
+                    (libraryamp_forward, libraryamp_reverse), changes_molecule=False,
+                    source=PICO_AUTHORITY)
         libraryamp_pol = graph.input("libraryamp_polymerase", "Pico LibraryAmp Master Mix",
                                      MaterialKind.CATALYST, source=PICO_AUTHORITY)
         libraryamp_state = Scene.duplex([
@@ -271,7 +278,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     "bisulfite_conversion", "conversion_column", "recover_converted", "pico_kit_primers",
                     "prepamp_first_mix", "kit_polymerase", "prepamp_first_components", "pico_library_generation",
                     "prepamp_second_polymerase", "prepamp_second_extension", "prepamp_column", "prepamp_cleanup",
-                    "libraryamp_forward", "libraryamp_reverse", "libraryamp_polymerase", "libraryamp", "libraryamp_column", "libraryamp_cleanup",
+                    "libraryamp_primers", "libraryamp_components", "libraryamp_forward", "libraryamp_reverse", "libraryamp_polymerase", "libraryamp", "libraryamp_column", "libraryamp_cleanup",
                     "forward_p5", "indexed_p7")
     else:
         p1 = graph.input("random_primer1", "biotinylated random primer 1",

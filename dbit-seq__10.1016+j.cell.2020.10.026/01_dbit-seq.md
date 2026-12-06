@@ -68,3 +68,9 @@ the initial on-bead PCR. The diagram checks both inward primer sites on that
 derived duplex, then tracks bead removal before continued amplification.
 The insert remains variable. The native tagmented ends and first-cycle geometry
 of the separate indexing PCR remain unassigned.
+
+
+The 2021 Table S2 P5 and P7-701 primers carry the same structured
+index features as the representative indexed product and recovered
+library. P7-701 appears in reverse complement on the product strand.
+The native pre-PCR tagmentation contacts remain unassigned.

@@ -177,16 +177,18 @@ FINAL_INSERT = [seg("cDNA insert (transcript sense)", "X" * 34, placeholder=True
                 seg("barcode B (rc)", revcomp(B1_BARCODE), "cbc", feature=BARCODE_B),
                 seg("UMI (rc)", "N" * 10, "umi", placeholder=True, feature=UMI_FEATURE),
                 seg("B PCR handle (rc)", revcomp(B_PCR_HANDLE), "r1")]
-P5_OLIGO = il.P5 + "TAGATCGC" + nx.ADAPTOR_S5
+I5_FIXED = "TAGATCGC"
+I7_701 = P7_701[len(il.P7):len(il.P7)+8]
+P5_OLIGO = il.P5 + I5_FIXED + nx.ADAPTOR_S5
 I5_FEATURE=feature("sample_index_i5","sample_index","fixed",note="STAR2021 TableS2 P5 fixed TAGATCGC")
 I7_FEATURE=feature("sample_index_i7","sample_index","whitelist",whitelist="STAR2021 TableS2 P7 701–706")
 # Source-owned physical primers install the ends; no endpoint recipe chooses indexes.
 FINAL_LIBRARY=Construct([
-    Segment("P5",il.P5,"p5"),Segment("fixed i5","TAGATCGC",feature=I5_FEATURE),
+    Segment("P5",il.P5,"p5"),Segment("fixed i5",I5_FIXED,feature=I5_FEATURE),
     Segment("S5",nx.S5,"s5"),Segment("left mosaic end",nx.ME,"me"),*FINAL_INSERT,
     Segment("right mosaic end reverse complement",nx.ME_RC,"me"),
     Segment("S7 reverse complement",nx.S7_RC,"s7"),
-    Segment("P7-701 index reverse complement",revcomp(P7_701[len(il.P7):len(il.P7)+8]),feature=I7_FEATURE),
+    Segment("P7-701 index reverse complement",revcomp(I7_701),feature=I7_FEATURE),
     Segment("P7 reverse complement",il.P7_RC,"p7")],name="2021 TableS2 DBiT mRNA library reference (A1/B1/P7-701)")
 SEQ_PRIMERS=(sp.NEXTERA["R1"],sp.NEXTERA["R2"])
 errors=sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Read 2"))
@@ -367,15 +369,23 @@ def protocol_graph():
         ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off),source=detailed)
     from protocol_graph import Disposition,Terminal
     graph.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,"Lack of exponential amplification is not physical removal; recovery through later cleanup unassigned."))
-    ip5=graph.input("i5_primer","2021 P5 fixed i5TAGATCGC",MaterialKind.OLIGO,state=Construct([Segment("P5 oligo",P5_OLIGO)]),source=detailed)
-    ip7=graph.input("i7_primer","2021 P7-701 representative",MaterialKind.OLIGO,state=Construct([Segment("P7-701",P7_701)]),source=detailed)
+    ip5=graph.input("i5_primer","2021 P5 fixed i5 TAGATCGC",MaterialKind.OLIGO,
+                    state=Construct([Segment("P5", il.P5, "p5"),
+                                     Segment("fixed i5", I5_FIXED, "cbc", feature=I5_FEATURE),
+                                     Segment("S5 and mosaic end", nx.ADAPTOR_S5)], name="P5 oligo"),
+                    source=detailed)
+    ip7=graph.input("i7_primer","2021 P7-701 representative",MaterialKind.OLIGO,
+                    state=Construct([Segment("P7", il.P7, "p7"),
+                                     Segment("P7-701 index", I7_701, "cbc", feature=I7_FEATURE),
+                                     Segment("P7-701 remainder", P7_701[len(il.P7)+len(I7_701):])],
+                                    name="P7-701"), source=detailed)
     ipol=graph.input("index_polymerase","PCR master mix,12cycles per2021step65",MaterialKind.CATALYST)
     raw=graph.product("index_pcr_product","2021 primer-derived indexed mRNA library",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     graph.react("index_pcr","2021 reference — amplify with P5/P7-701",StepKind.PCR,
         ((tagged,InputRole.TEMPLATE),(ip5,InputRole.STRUCTURAL),(ip7,InputRole.STRUCTURAL),(ipol,InputRole.CATALYST)),(raw,),
         geometry=PCRGeometry.unavailable(tagged.state,reason="Actual tagmented incoming population and first-cycle ends are unassigned. The source-primer-derived final reference is not a pre-PCR duplex."),source=detailed)
     final_beads=graph.input("final_beads","2021 step66:0.7×KAPA Pure cleanup",MaterialKind.SELECTION)
-    final=graph.product("library","purified2021 reference mRNA sequencing library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    final=graph.product("library","purified2021 reference mRNA sequencing library",MaterialKind.LIBRARY,state=raw.state)
     final_waste=graph.product("final_waste","0.7×supernatant and ethanol wash material",MaterialKind.WASTE)
     graph.react("index_cleanup","Purify indexed library with0.7×KAPA Pure",StepKind.CLEANUP,
         ((raw,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(final,final_waste),changes_molecule=False,source=detailed)

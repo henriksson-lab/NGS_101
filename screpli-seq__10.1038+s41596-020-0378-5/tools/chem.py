@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (DetailView, Disposition, InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K, Terminal)
 import seqprimers as sp
@@ -36,13 +37,11 @@ NEXTFLEX_BOTTOM_PREFIX = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 NEXTFLEX_BOTTOM_SUFFIX = "ATCTCGTATGCCGTCTTCTGCTTG"
 
 
-def nextflex_junctions():
+def nextflex_adapter():
     # The manufacturer diagram and oligo table constrain one regional T/A
     # interface. The selected index and terminal modification inventory do not.
     stem = 12
     tip = Segment("adapter 3′ thymidine", NEXTFLEX_TOP[-1:], inferred=True)
-    genomic = Segment("recipient fragment", "X" * 12, placeholder=True)
-    tail = Segment("recipient 3′ dA", "A")
     ready = Scene()
     ready.strand("adapter", [
         Segment("P5 arm", NEXTFLEX_TOP[:-stem-1], inferred=True),
@@ -56,12 +55,8 @@ def nextflex_junctions():
         Segment("distal P7 arm", NEXTFLEX_BOTTOM_SUFFIX, inferred=True),
     ], to="adapter", pair=("adapter stem B", "adapter stem A"),
        unpaired=("unpaired Read 2 arm", "catalogue i7 window", "distal P7 arm"))
-    ready.anneal("recipient", [genomic, tail], to="adapter", pair=(tail.name, tip.name))
     ready.ligation_end("adapter", tip.name, kind="cohesive", polarity="3-prime")
-    ready.ligation_end("recipient", tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
-    return AdapterLigationGeometry.known(
-        "cohesive", ready, statement="The NEXTflex 514104 manual Fig. 2 and Appendix A support "
-        "an inferred A/T pairing and 12-base adapter stem.")
+    return ready
 
 
 def nextflex_tpc_footprint(name):
@@ -93,11 +88,19 @@ def state(label, stage):
         sc.note("copies", "The kit describes one universal primer for both ends. "
                           "Native sequence, strand geometry and site occupancy are unassigned.")
         sc.strand("originals", [role("possible carried original genomic DNA and primers; native recovery unassigned")],label="independent possible carried populations")
-    elif stage in {"digested", "repaired", "tailed"}:
+    elif stage in {"repaired", "tailed"}:
+        fragment = Segment(label + " WGA duplex interior", "X" * 24, placeholder=True)
+        if stage == "repaired":
+            sc = Scene.duplex([fragment], label="Representative blunt end-repaired DNA")
+        else:
+            sc = dA_tailed_scene(EndPreparedDuplex(Construct([fragment]),
+                                                   five_prime_phosphate=False),
+                                 label="Representative dA-tailed WGA DNA")
+        sc.strand("carried", [role("Possible carried genomic originals and residual primers")],
+                  label="Independent possible carried populations")
+    elif stage == "digested":
         sc.strand("dna", [role("possible residual SEQXE; left end unassigned"),role(label+" WGA genomic fragment"),role("possible residual SEQXE; right end unassigned")],label=stage+" native DNA population")
         sc.strand("carried", [role("possible carried genomic originals and residual primers; class recovery unassigned")],label="independent possible carried originals")
-        if stage=="tailed":
-            sc.note("dna", "Source on-bead A-tailing is declared; individual strand lengths, overhang bases and phosphorylation geometry are not reconstructed from kit name.")
     elif stage in {"ligated", "pcr"}:
         if stage=="ligated":
             sc.strand("native", [role(label+" native NEXTflex-indexed WGA DNA; full strand ends, junctions, residual SEQXE and index position/width unassigned", molecular_feature=sample_index(label))],label="native ligated DNA; feature belongs to this polymer population, coordinates unassigned")
@@ -199,13 +202,18 @@ def protocol_graph():
         react("end_repair","End repair source WGA aliquot",K.END_REPAIR,((x,I.TEMPLATE),(repair,I.CATALYST)),(y,))
         x=cleanup("repair_cleanup",y,"1.7×AMPure XP;retain beads for on-bead A-tailing;Steps46–50","repaired")
         tail=inp("tail_mix","KAPA LTP A-Tailing Enzyme/Buffer on beads;30°C30min",M.CATALYST)
-        y=prod("tailed","native A-tailed population; per-strand geometry unassigned","tailed")
+        y=prod("tailed","native A-tailed population with representative dA overhangs","tailed")
         react("a_tail","A-tail DNA on the retained beads",K.TAILING,((x,I.TEMPLATE),(tail,I.CATALYST)),(y,))
         x=cleanup("tail_cleanup",y,"1.8×PEG/NaCl,retain beads;Steps53–57","tailed")
-        adapter=inp("adaptor","NEXTflex DNA Barcodes–48 index adaptor,1µl of5µM stock; native strands/index width/member unassigned",M.ADAPTER)
+        adapter=inp("adaptor","NEXTflex DNA Barcodes–48 index adaptor, 1 µl of 5 µM stock; exact member unassigned",M.ADAPTER)
+        adapter_end = nextflex_adapter()
         ligase=inp("ligase","KAPA LTP DNA Ligase;20°C15min",M.CATALYST)
         y=prod("ligated","native NEXTflex-ligated reaction","ligated")
-        react("ligation","Ligate native source single-index NEXTflex adaptor",K.LIGATION,((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(y,),geometry=nextflex_junctions())
+        react("ligation","Ligate native source single-index NEXTflex adaptor",K.LIGATION,((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+                  "cohesive", x.state, adapter_end,
+                  statement="Source on-bead dA-tail geometry and the NEXTflex 514104 manual Fig. 2 "
+                            "support the representative cohesive end. Native full adapter, index "
+                            "member, terminal modifications and precise seal occupancy remain open."))
         x=cleanup("ligation_cleanup",y,"1.0×PEG/NaCl;elute11µlBufferEB;Steps60–65","ligated")
         q=prod("qpcr_input","1.5µl ligated eluate for real-time cycle determination","ligated")
         bulk=prod("bulk_input","7µl ligated eluate for library PCR","ligated")

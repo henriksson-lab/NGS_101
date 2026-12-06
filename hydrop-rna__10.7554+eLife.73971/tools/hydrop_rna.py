@@ -4,8 +4,9 @@ from __future__ import annotations
 import illumina as il
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import reported_adapter_end
+from assembly_geometry import pcr_product
 from endprep import dA_tailed_scene,repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
@@ -231,14 +232,21 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((cleaned,InputRole.TEMPLATE),(tso_p,InputRole.STRUCTURAL),
                  (preamp_pol,InputRole.CATALYST)),(paired,),geometry=opening)
-    amplified=graph.product("amplified_cdna",amplified_cdna().name,MaterialKind.MOLECULAR,
-                            state=amplified_cdna())
+    geometry = PCRGeometry.symmetric(
+        paired.chemical_state, PCRPrimer("TSO-P", TSO_P, len(TSO_P)),
+        statement="The same primer binds both inward-facing SMART contacts in the duplex "
+                  "formed by the first extension. The bounded amplicon excludes the upstream T7 prefix.")
+    copy_oriented = pcr_product(geometry, tso_p.state, tso_p.state,
+                                name="Amplicon on the TSO-P copy orientation", whole_placeholders=True)
+    expected = amplified_cdna()
+    bead_oriented = Construct(complement_segments(copy_oriented.segments), name=expected.name)
+    if not PrimerExtension.matches_reference(bead_oriented, expected):
+        raise ValueError("The derived TSO-P amplicon must retain the bead barcodes and UMI")
+    amplified=graph.product("amplified_cdna",expected.name,MaterialKind.MOLECULAR,
+                            state=expected, chemical_state=bead_oriented)
     graph.react("preamp","Amplify between SMART handles within the 13-cycle TSO-P program",StepKind.PCR,
                 ((paired,InputRole.TEMPLATE),(tso_p,InputRole.STRUCTURAL),
-                 (preamp_pol,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.symmetric(
-                    switched_reference,PCRPrimer("TSO-P",TSO_P,len(TSO_P)),
-                    statement="The same primer binds the distal copied SMART site and the complement of the bead-derived SMART handle after the first extension. The paired sites exclude the upstream T7 prefix from the bounded amplicon."))
+                 (preamp_pol,InputRole.CATALYST)),(amplified,), geometry=geometry)
     endprep = graph.input("endprep_mix", "NEBNext Ultra II FS Enzyme Mix and Reaction Buffer",
                           MaterialKind.CATALYST)
     prepared_model = repair_and_dA_tail(Construct([

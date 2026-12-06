@@ -209,11 +209,23 @@ def protocol_graph():
             ((silane_eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
             (recovered, spri_waste), changes_molecule=False)
     g.discard(spri_waste, "Rev G step 3.2 recovers the purified products and discards the supernatant and washes.")
-    pre_primers = g.input("preamp_primers", "Pre-Amp Primers PN-2000271 (one primer stock)",
-                          MaterialKind.OLIGO, inferred=True,
-                          source=SOURCE+" Step 4.1; individual primers unassigned")
-    pre_other_end = g.input("preamp_primers_2", "PN-2000271 unresolved opposite priming role (same stock)",
-                            MaterialKind.OLIGO, inferred=True, source=SOURCE+" Step 4.1")
+    def primer_stock(stock_id, label, left_id, right_id, section):
+        source = SOURCE + " " + section
+        stock = g.input(stock_id, label, MaterialKind.MOLECULAR, source=source)
+        left = g.product(left_id, "Priming role at one end; individual oligo unassigned",
+                         MaterialKind.OLIGO, inferred=True)
+        right = g.product(right_id, "Opposite priming role from the same stock",
+                          MaterialKind.OLIGO, inferred=True)
+        step_id = stock_id + "_components"
+        g.react(step_id, "Identify primer contributions of " + label, StepKind.GENERIC,
+                ((stock, InputRole.TEMPLATE),), (left, right),
+                changes_molecule=False, source=source)
+        g.declare_reviewed_scope((stock.id, step_id), source)
+        return left, right
+
+    pre_primers, pre_other_end = primer_stock(
+        "preamp_primer_stock", "Pre-Amp Primers PN-2000271",
+        "preamp_primers", "preamp_primers_2", "Step 4.1")
     pre_pol = g.input("preamp_mix", "Pre-Amp Mix PN-2000270/2000274", MaterialKind.CATALYST)
     pre_reagents = ((pre_primers, InputRole.STRUCTURAL),
                     (pre_other_end, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST))
@@ -240,8 +252,8 @@ def protocol_graph():
     atac=g.product("atac_branch","40 µl pre-amplified aliquot for ATAC",MaterialKind.MOLECULAR,state=preamp.state)
     rna=g.product("rna_branch","35 µl pre-amplified aliquot for cDNA amplification",MaterialKind.MOLECULAR,state=preamp.state)
     g.react("split","Split the pre-amplified product into ATAC and cDNA aliquots",StepKind.SPLIT,((preamp,InputRole.TEMPLATE),),(atac,rna),changes_molecule=False)
-    cf=g.input("cdna_forward","cDNA Primers PN-2000089 (forward)",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (bases not printed in Rev G)")
-    cr=g.input("cdna_reverse","cDNA Primers PN-2000089 (reverse)",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (bases not printed in Rev G)")
+    cf, cr = primer_stock("cdna_primer_stock", "cDNA Primers PN-2000089",
+                          "cdna_forward", "cdna_reverse", "Step 6.1")
     camp=g.input("cdna_amp","Amp Mix PN-2000047",MaterialKind.CATALYST)
     cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=molecule("Multiome cDNA",(role("cell barcode"),role("UMI"),role("cDNA"))))
     g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),(camp,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="cDNA Primers PN-2000089 are named but not printed in CG000338 Rev G."))
@@ -330,8 +342,8 @@ def protocol_graph():
               "silane","recover_silane","gem_spri","recover","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.
-    gex_f=g.input("gex_forward","Dual Index TT Set A i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
-    gex_r=g.input("gex_reverse","Dual Index TT Set A i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
+    gex_f, gex_r = primer_stock("gex_primer_stock", "one Dual Index TT Set A well",
+                                "gex_forward", "gex_reverse", "Step 7.5")
     gex_pol=g.input("gex_polymerase","Amp Mix PN-2000047/2000131",MaterialKind.CATALYST)
     gex_library=g.product("gex_library","gene-expression indexing PCR products",MaterialKind.MOLECULAR,state=GEX)
     g.react("gex_pcr","Sample Index PCR with one Dual Index TT Set A pair (§7.5)",StepKind.PCR,

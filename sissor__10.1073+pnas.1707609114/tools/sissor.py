@@ -188,7 +188,25 @@ def graph_for_route(route='core'):
         p1=inp('illumina1','SourceIlluminaprimer1;fullsourcepolymerunreviewed',K.OLIGO)
         p2=inp('illumina2','SourceIlluminaprimer2;fullsourcepolymerunreviewed',K.OLIGO)
         x=pcr('tag_pcr2',x,p1,p2,kapa,'Second source7cyclePCR;no unprinted interveningcleanup added')
-        x = clean('tag_ampure', x, 'Recover the transposon PCR products with AMPure XP after PAGE verification')
+        verification_source = 'Published SISSOR SI Appendix §I.4, post-PCR PAGE verification'
+        verify_gel = inp('tag_verification_gel', 'PAGE for transposon-library verification',
+                         K.CONDITION)
+        aliquot = g.product('tag_verification_aliquot', 'Analytical PCR product aliquot',
+                            K.QC, state=x.state, inferred=True)
+        retained = g.product('tag_verification_retained', 'PCR stock retained for AMPure cleanup',
+                             K.MOLECULAR, state=x.state, inferred=True)
+        g.react('tag_allocate_verification', 'INFERRED — allocate PCR product to PAGE verification',
+                S.SPLIT, ((x, R.TEMPLATE),), (aliquot, retained), changes_molecule=False,
+                source=verification_source)
+        verified = g.product('tag_verification_result', 'Analytical gel fraction outside the library',
+                             K.QC, state=x.state)
+        g.react('tag_verify_page', 'Verify the PCR product on the analytical gel', S.GENERIC,
+                ((aliquot, R.TEMPLATE), (verify_gel, R.CONDITION)), (verified,),
+                changes_molecule=False, source=verification_source)
+        g.mark_terminal(Terminal(verified.id, Disposition.QC, 'PAGE verification; aliquot size is unassigned.'))
+        g.declare_reviewed_scope((verify_gel.id, 'tag_allocate_verification', 'tag_verify_page'),
+                                 verification_source)
+        x = clean('tag_ampure', retained, 'Recover the transposon PCR products with AMPure XP')
 
     suffix = 'core' if route == 'core' else 'tag'
     selection_source = 'Published SISSOR SI Appendix §§ I.3–I.4'

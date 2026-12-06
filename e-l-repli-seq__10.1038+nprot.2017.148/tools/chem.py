@@ -5,8 +5,8 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from dumbbell import Dumbbell, OpenedDumbbell
-from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 from endprep import repair_and_dA_tail, dA_tailed_scene
 from hairpin import Hairpin
@@ -91,18 +91,23 @@ def opened_duplex(label):
                           name=label + " USER-opened adaptor duplex")
 
 
-def opened_strand(label, *, nascent):
-    """Trace one strand between the two excised loop uracils."""
-    sc = Scene()
-    key = "nascent" if nascent else "partner"
+def opened_strand_parts(*, nascent):
     insert_name = "BrdU-containing nascent insert" if nascent else "unlabelled complementary insert"
-    sc.strand(key, [
+    return [
         Segment("5′ opened adapter arm including ligating dT", _OPENED.right_arm, "r1",
                 inferred=True, note="Internal C*T bond is phosphorothioate"),
         Segment(insert_name, "X" * 24, placeholder=True),
         Segment("insert 3′ dA tail", "A", inferred=True),
         Segment("3′ opened adapter arm", _OPENED.left_arm, "r2", inferred=True),
-    ], label=label + " " + key + " single strand", mod5="p", mod3="p")
+    ]
+
+
+def opened_strand(label, *, nascent):
+    sc = Scene()
+    key = "nascent" if nascent else "partner"
+    parts = opened_strand_parts(nascent=nascent)
+    insert_name = parts[1].name
+    sc.strand(key, parts, label=label + " " + key + " single strand", mod5="p", mod3="p")
     sc.junction(key, "5′ opened adapter arm including ligating dT", insert_name, "inferred seal")
     sc.junction(key, "insert 3′ dA tail", "3′ opened adapter arm", "inferred seal")
     return sc
@@ -121,6 +126,15 @@ FINAL_LIBRARY=Construct([
     Segment("i7 family member complement","N"*8,"cbc",placeholder=True,length_bp=8,feature=INDEX7_FEATURE),
     Segment("P7 complement",il.P7_RC,"p7")],name="E/L Repli-seq source-indexed endpoint reference")
 SEQ_PRIMERS=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["I2"])
+
+
+def index_primer(end, index_feature):
+    platform, contact = (il.P5, il.TRUSEQ_READ1) if end == "i5" else (il.P7, il.TRUSEQ_READ2)
+    return Construct([
+        Segment("Platform arm", platform),
+        Segment(end + " family member", "N" * 8, "cbc", placeholder=True, feature=index_feature),
+        Segment("3′ priming region", contact, note="Supplementary Data 1 terminal C*T linkage"),
+    ], name=f"Supplementary Data 1 NEBNext {end} primer family")
 
 
 def _replication_graph(key: str, definition, final: Construct,
@@ -231,7 +245,9 @@ def _replication_graph(key: str, definition, final: Construct,
         clean2 = graph.input(prefix + "_ip_column", label + " DNA Clean & Concentrator-5 (16 µl)",
                              MaterialKind.SELECTION, source=ARTICLE)
         ip_dna = graph.product(prefix + "_ip_dna", label + " purified BrdU-IP library template",
-                               MaterialKind.MOLECULAR, state=selected.state)
+                               MaterialKind.MOLECULAR, state=selected.state,
+                               chemical_state=Construct(opened_strand_parts(nascent=True),
+                                                        name=label + " USER-opened BrdU strand"))
         ip_waste = graph.product(prefix + "_ip_column_waste", label + " digested antibody and column flow-through",
                                  MaterialKind.WASTE)
         graph.react(prefix + "_ip_cleanup", "Release and column-purify " + label + " IP DNA (Steps 52-55)",
@@ -241,26 +257,52 @@ def _replication_graph(key: str, definition, final: Construct,
                     source=ARTICLE, changes_molecule=False)
         graph.discard(ip_waste, "column flow-through is removed")
 
-        forward = graph.input(prefix + "_index_forward", label + " NEBNext i5 primer (i501-i508, Supplementary Data 1)",
-                              MaterialKind.OLIGO, source=SUPP)
-        reverse = graph.input(prefix + "_index_reverse", label + " NEBNext i7 primer (i701-i712, Supplementary Data 1)",
-                              MaterialKind.OLIGO, source=SUPP)
-        pcr_polymerase = graph.input(prefix + "_pcr_polymerase", label + " NEBNext Q5 Hot Start HiFi Master Mix; 14 cycles 98 °C 10 s / 65 °C 75 s",
+        forward = graph.input(prefix + "_index_forward", label + " NEBNext i5 primer (i501–i508)",
+                              MaterialKind.OLIGO, state=index_primer("i5", INDEX5_FEATURE), source=SUPP)
+        reverse = graph.input(prefix + "_index_reverse", label + " NEBNext i7 primer (i701–i712)",
+                              MaterialKind.OLIGO, state=index_primer("i7", INDEX7_FEATURE), source=SUPP)
+        pcr_polymerase = graph.input(prefix + "_pcr_polymerase", label + " NEBNext Q5 Hot Start HiFi Master Mix",
                                      MaterialKind.CATALYST, source=ARTICLE)
+        first = PrimerExtension(
+            ip_dna.chemical_state, reverse.state, len(_OPENED.left_arm) + 1,
+            "The i7 primer's terminal T pairs to the insert dA adjoining the opened adapter.",
+            template_mod3="p",
+        )
+        copied = first.product(label + " representative i7-initiated PCR strand")
+        daughter = graph.product(prefix + "_first_copy", copied.name, MaterialKind.MOLECULAR,
+                                 state=copied, inferred=True)
+        graph.react(prefix + "_copy_i7", "INFERRED within PCR — extend i7 on the BrdU-IP strand",
+                    StepKind.EXTENSION, ((ip_dna, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                                         (pcr_polymerase, InputRole.CATALYST)), (daughter,),
+                    source=SUPP, geometry=first)
+        second = PrimerExtension(
+            copied, forward.state, len(il.TRUSEQ_READ1),
+            "The i5 primer pairs to the copied Read 1 arm now present on the daughter.",
+        )
+        complete = second.product(label + " representative dual-indexed daughter")
+        founded = graph.product(prefix + "_paired_copy", complete.name, MaterialKind.MOLECULAR,
+                                state=complete, inferred=True)
+        graph.react(prefix + "_copy_i5", "INFERRED within PCR — extend i5 on the first PCR copy",
+                    StepKind.EXTENSION, ((daughter, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                         (pcr_polymerase, InputRole.CATALYST)), (founded,),
+                    source=SUPP, geometry=second)
         amplified = graph.product(prefix + "_amplified", label + " indexed PCR product",
-                                  MaterialKind.MOLECULAR, state=final)
-        graph.react(prefix + "_index_pcr", "Dual-index PCR of the " + label + " IP DNA (Steps 57-58)",
+                                  MaterialKind.MOLECULAR, state=complete)
+        graph.react(prefix + "_index_pcr", "Amplify the indexed daughter in the same PCR (Steps 57–58)",
                     StepKind.PCR,
-                    ((ip_dna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                    ((founded, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                      (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (amplified,),
-                    source=ARTICLE,
-                    geometry=PCRGeometry.unavailable(
-                        ip_dna.state, reason="Actual single-stranded BrdU-IP DNA enters PCR; native first-cycle primer geometry is undeclared. Each library gets a unique i5/i7 combination; the article's 14 cycles "
-                                      "are a suggestion adjusted to IP yield, with Box 1 re-amplification as fallback."))
+                    source=ARTICLE, geometry=PCRGeometry.exact(
+                        complete, PCRPrimer("NEBNext i5 primer", forward.state.top(), len(il.TRUSEQ_READ1)),
+                        PCRPrimer("NEBNext i7 primer", reverse.state.top(), len(il.TRUSEQ_READ2)),
+                        statement="Both primer sites are present after the two representative copies."),
+                    relations=(MolecularRelation.PCR_PRODUCT,))
+        graph.declare_reviewed_scope((daughter.id, founded.id, prefix + "_copy_i7",
+                                      prefix + "_copy_i5"), SUPP)
         beads = graph.input(prefix + "_ampure", label + " AMPure XP 90 µl per 100 µl (0.9x), three 80% ethanol washes",
                             MaterialKind.SELECTION, source=ARTICLE)
         library = graph.product(prefix + "_library", label + " sequencing library",
-                                MaterialKind.LIBRARY, state=final)
+                                MaterialKind.LIBRARY, state=amplified.state)
         bead_waste = graph.product(prefix + "_ampure_supernatant", label + " bead supernatant with primers and primer dimers",
                                    MaterialKind.WASTE)
         graph.react(prefix + "_pcr_cleanup", "AMPure-purify the " + label + " library (Steps 60-72)",

@@ -265,8 +265,17 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The cited KAPA Hyper Prep protocol specifies a duplex adapter "
                               "with a 3′ dT overhang complementary to the insert 3′ dA. "
                               "The inferred product shows one seal. The full stock and opposite backbone remain open."))
-    forward=graph.input("library_forward_primer","forward library-PCR reagent — ordered strand unassigned",MaterialKind.OLIGO)
-    reverse=graph.input("library_reverse_primer","reverse library-PCR reagent — ordered strand unassigned",MaterialKind.OLIGO)
+    primer_source = "KAPA Hyper Prep KR0961, Library Amplification; conditional kit workup"
+    primer_mix = graph.input("library_primer_mix", "KAPA Library Amplification Primer Mix reference",
+                             MaterialKind.MOLECULAR, inferred=True, source=primer_source)
+    forward = graph.product("library_forward_primer", "Forward PCR role in the reference mix",
+                            MaterialKind.OLIGO, inferred=True)
+    reverse = graph.product("library_reverse_primer", "Reverse PCR role in the same reference mix",
+                            MaterialKind.OLIGO, inferred=True)
+    graph.react("library_primer_components", "INFERRED — identify primer roles in the reference mix",
+                StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (forward, reverse),
+                changes_molecule=False, source=primer_source)
+    graph.declare_reviewed_scope((primer_mix.id, "library_primer_components"), primer_source)
     polymerase=graph.input("library_polymerase","KAPA DNA polymerase library preparation kit",MaterialKind.CATALYST)
     library=graph.product("cut_run_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,

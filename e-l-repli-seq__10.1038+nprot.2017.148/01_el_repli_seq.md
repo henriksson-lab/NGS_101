@@ -65,3 +65,15 @@ opens each cap at its sole deoxyU. Each denatured strand then follows
 the remaining adapter arm, its own genomic strand and 3′ dA tail,
 and the opposite cap’s remaining arm. The unknown genomic sequence
 and exact BrdU positions remain symbolic.
+
+## Primer copies after BrdU immunoprecipitation
+
+Supplementary Data 1 gives the physical i5 and i7 primer orders in a
+separate column from the expected index reads. The representative i7
+primer suffix pairs across the opened adapter and the adjoining insert
+dA on the BrdU strand. Copying produces the complementary Read 1 arm,
+which supplies the i5 primer's contact. The two inferred copies occur
+within the prescribed PCR for each fraction. The paired adapter sequence
+and identifier positions are checked against the computed daughter.
+The actual early and late index members and insert remain unspecified.
+[Published Procedure and Supplementary Data 1](https://doi.org/10.1038/nprot.2017.148)

@@ -241,7 +241,9 @@ def protocol_graph():
     g.react("second_strand","Synthesize the second cDNA strand on the slide",StepKind.EXTENSION,
             ((first,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),(second_pol,InputRole.CATALYST)),(duplex,))
     koh=g.input("koh","0.08 M KOH10 minRT; transfer into1 M Tris pH7.0",MaterialKind.CONDITION)
-    second_state=molecule("INFERRED released second strand",tuple(reversed_parts(full_cdna_parts(),inferred=True)))
+    second_reference = Construct(reversed_parts(full_cdna_parts(), inferred=True),
+                                 name="Inferred released second strand")
+    second_state=molecule("INFERRED released second strand",tuple(second_reference))
     cdna=g.product("released_cdna","INFERRED second-strand cDNA transferred from slide",MaterialKind.MOLECULAR,
                    state=second_state,inferred=True,source=SOURCE+" Step2.2 transfer; strand identity conditional on unassigned slide attachment")
     residue=g.product("slide_residue","discarded slide and retained material",MaterialKind.WASTE)
@@ -254,6 +256,14 @@ def protocol_graph():
     g.react("qpcr_sampling","Take the source qPCR aliquot",StepKind.SAMPLING,((cdna,InputRole.TEMPLATE),(aliquoting,InputRole.CONDITION)),(main,qc),changes_molecule=False)
     wf=g.input("wta_forward","PN-2000089 cDNA forward",MaterialKind.OLIGO,state=printed("forward",("primer",CDNA_PCR_FORWARD)),source=SOURCE+" Appendix p70")
     wr=g.input("wta_reverse","PN-2000089 cDNA reverse",MaterialKind.OLIGO,state=printed("reverse",("primer",CDNA_PCR_REVERSE)),source=SOURCE+" Appendix p70")
+    first_copy = PrimerExtension(
+        second_reference, wf.state, len(CDNA_PCR_FORWARD),
+        "The printed forward primer has a full contact on the modeled released "
+        "second strand. This contact applies to both the qPCR aliquot and the production PCR "
+        "if the recovered strand has the orientation shown.")
+    g.annotate(DetailView(
+        "qpcr_sampling", "INFERRED — first PCR primer contact on the modeled transferred strand",
+        first_copy.statement, state=first_copy.rows()))
     qpcr_mix = g.input("qpcr_mix", "KAPA SYBR FAST qPCR Master Mix", MaterialKind.CATALYST,
                        source=SOURCE + " Step 3.1")
     qpcr_product = g.product("qpcr_product", "Amplified analytical aliquot", MaterialKind.MOLECULAR)

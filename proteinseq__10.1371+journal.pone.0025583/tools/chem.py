@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -91,16 +92,21 @@ def indexing_precursor():
 
 
 def first_index_extension(template):
-    """Both indexing primers add 5′ tails to a representative core duplex."""
-    forward_tail = [Segment(part.name, part.top, feature=part.feature, inferred=True)
-                    for part in index_primer().segments[:-1]]
+    """Show the two separate duplex classes produced by one indexing extension."""
+    forward_tail = tuple(replace(part, inferred=True) for part in index_primer().segments[:-1])
     reverse_tail = Segment("P7 extension", P7, inferred=True)
-    return Scene.duplex(
-        [*forward_tail, *template.segments], on=template.segments[0].name,
-        bottom=[reverse_tail, *complement_segments(template.segments)],
-        label="INFERRED — newly extended indexed strands with unpaired 5′ tails",
-    )
-
+    paired_core = complement_segments(template.segments)
+    anchor = template.segments[0].name
+    scene = Scene()
+    scene.strand("forward_daughter", (*forward_tail, *template.segments),
+                 label="INFERRED — P5/index-bearing daughter")
+    scene.anneal("reverse_parent", paired_core, to="forward_daughter",
+                 pair=(anchor + "'", anchor), label="parental strand")
+    scene.strand("forward_parent", template.segments, label="parental strand")
+    scene.anneal("reverse_daughter", (reverse_tail, *paired_core), to="forward_parent",
+                 pair=(anchor + "'", anchor), label="INFERRED — P7-bearing daughter")
+    scene.blank(before="forward_parent")
+    return scene
 
 
 PROBE_1_ACCEPTOR = 'AAAAACGATTCGAGAACGTGACTGCCATGGCTATTATGATGTCTGAGGCCCTATCCCTG'
@@ -270,6 +276,12 @@ def selftest():
       g.steps["indexing"].geometry.template is g.materials["preamp_split_aliquot"].state, True)
     c("Enrichment aliquot inherits the separately extended indexing strands",
       g.materials["indexed_split_aliquot"].state is g.materials["indexed"].state, True)
+    daughters = g.materials["indexed"].state.strands
+    c("Each indexing daughter pairs with its own parental strand",
+      (daughters["reverse_parent"].partner, daughters["reverse_daughter"].partner),
+      ("forward_daughter", "forward_parent"))
+    c("Enrichment can render its actual incoming mixture and unresolved contacts",
+      bool(g.steps["enrich"].geometry.rows()), True)
     c('Saved preamp remainder retained',g.terminals['preamp_split_remainder'].disposition,Disposition.STORED)
     c('Enrichment follows indexed aliquot',g.steps['enrich'].inputs[0].material,'indexed_split_aliquot')
     c('Probe wash physically precedes ligation',g.steps['ligation'].inputs[0].material,'probe_wash_kept')

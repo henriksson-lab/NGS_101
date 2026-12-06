@@ -367,12 +367,18 @@ def protocol_graph():
     gel_slice = g.product('final_gel_slice', 'Excised slice from one reported size class',
                           K.MOLECULAR, state=stained.state)
     rest_of_gel = g.product('other_final_gel', 'Gel outside the selected slice', K.WASTE)
-    bands = g.input('final_bands', 'Separate 130–210 bp and 210–310 bp bands on 4% NuSieve agarose',
-                    K.SELECTION)
-    g.react('excise_final_gel_slice', 'Excise the selected size band', S.SELECTION,
+    bands = g.input('final_bands', 'One of the separately excised 130–210 bp or 210–310 bp windows',
+                    K.SELECTION, source='Published Online Methods, MspI RRBS library construction')
+    g.react('excise_final_gel_slice', 'Excise one size window and recover it separately', S.SELECTION,
             ((stained, R.TEMPLATE), (bands, R.SELECTION)), (gel_slice, rest_of_gel),
             changes_molecule=False, source='Published Online Methods, MspI RRBS library construction')
-    g.discard(rest_of_gel, 'Outside the illustrated size class; the other study class was processed separately.')
+    g.discard(rest_of_gel, 'Gel outside the represented lane and excision window. The other study size class has its own recovery.')
+    g.annotate(DetailView(
+        'excise_final_gel_slice', 'RRBS size windows apply to the adapter-bearing library',
+        'The initial MspI fragment windows are 40–120 bp and 120–220 bp. The final gel '
+        'selects 130–210 bp or 210–310 bp after ligation and PCR. These are size-selection '
+        'windows on different materials. They do not measure an exact adapter length.',
+        stained.state))
     library = cleanup(g, 'final', 'Recover library DNA from the excised slice with QIAquick',
                       gel_slice, FINAL_LIBRARY, library=True)
     g.annotate(DetailView(

@@ -85,3 +85,11 @@ remain unassigned. [Bioo Scientific guide](https://search.cosmobio.co.jp/cosmo_s
 The defining procedure names SeqPlex Enhanced SEQXE-50XN and uses the pre-amplification product with separate 5× Amplification Mix and DNA Polymerase for SeqPlex. The manufacturer describes pre-amplification as copying with semi-degenerate 3′ regions and a universal 5′ region to make overlapping amplicons flanked by the universal end sequence. The next reaction is single-primer PCR. The model now represents that one primer contribution from the amplification mix for both ends, with the study’s 24-cycle program. The exact ordered primer, native strand geometry and primer binding sites remain unassigned. [Miura et al., Steps 20–25](https://doi.org/10.1038/s41596-020-0378-5) · [Sigma-Aldrich SEQXE technical bulletin, pp. 1 and 4](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/419/804/seqxebul.pdf)
 
 The separately supplied TPC1 and TPC2 primers belong to the downstream NEXTflex-adapted library PCR. The diagram keeps WGA, physical SEQXE removal and the later library reactions distinct. No sequencing files were sampled.
+
+## End geometry before NEXTflex ligation
+
+End repair and on-bead dA tailing give a representative duplex with a
+3′ dA overhang at each end. The ligation geometry uses that retained
+precursor with the catalogue-linked NEXTflex adapter end. The model
+leaves strand-specific 5′ modifications and complete native TPC
+contacts open. [Published Steps 44–59](https://doi.org/10.1038/s41596-020-0378-5)

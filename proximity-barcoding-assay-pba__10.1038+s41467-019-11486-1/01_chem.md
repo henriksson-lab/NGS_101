@@ -51,7 +51,7 @@ The public page includes a preparation overview, known molecular components, rea
 
 🟡 Main Figure 1c and Methods “Preparation of RCA products” and “Proximity barcoding,” with published Supplementary Table 1 pages 10–11, support a local paired excerpt. The last 20 bases of the Ab1 3′ arm pair to the RCA copy of the padlock’s first 20 bases. The preceding Ab1 base remains beyond the shown template window. The adjacent 15-base complexTag is copied from that same RCA strand while the reporter retains its proteinTag and moleculeTag. The graph's extension consumes the washed reporter–RCA preparation and its visible steps use the paired and copied local states.
 
-Figure 1c also describes transfer of a standard amplification motif, and the Methods state that the blocker limits copying into the next repeat. The excerpt ends after the complexTag. It leaves the occupied blocker position, terminal copy boundary and complete PCR products unresolved. This focused review used the published main article and Supplementary Table 1 and makes no absence claim.
+Figure 1c describes transfer of a standard amplification motif after complexTag. The inferred local extension shows the copied interval before the blocker contact. Table 1's unstarred Universal primer 1 can pair to that copied interval. The Methods use separate primer names, so this is a conditional contact. The occupied blocker position, terminal copy boundary and complete PCR products remain unresolved. This focused review used the published main article and Supplementary Table 1.
 
 ## Local blocker contact
 

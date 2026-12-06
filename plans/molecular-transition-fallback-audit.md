@@ -2764,3 +2764,17 @@ primer polymers, precursor, and intended product can all be compared.
 Retain separate evidence for library eligibility and physical carryover.
 For disabled workflows with one outstanding publication blocker, prioritize
 a named source and specific section that could resolve it.
+
+### Checkpoint 4440 source priorities
+
+Prioritize typed precursor states that already carry a barcode, UMI,
+adapter end, or another feature supported by an inspected original.
+Follow those features through workup into the first typed reaction that
+can verify a contact, and then into the product when both primer arms
+are supported. Record whether each contact is on the physical precursor
+or on a conditional exemplar. Give disabled workflows priority when a
+named accessible original can settle their outstanding publication blocker.
+
+The ledger covers all 839 catalogue directories at least once. This
+measures triage coverage. Use the latest recorded evidence and unresolved
+verifier claims when choosing the next repair.

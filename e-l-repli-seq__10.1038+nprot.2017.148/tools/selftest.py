@@ -13,7 +13,10 @@ if have(c,src,label='published modified hairpin adaptor'):
     sequence=chem.SUPP_DATA1_ADAPTOR.replace('U','/ideoxyU/')
     c('source adaptor including terminal phosphorothioate','/5Phos/'+sequence[:-1]+'*'+sequence[-1] in text,True)
 for prefix in ('early','late'):
-    c(prefix+' PCR consumes actual single-stranded IP precursor',g.steps[prefix+'_index_pcr'].geometry.template is g.materials[prefix+'_ip_dna'].state,True)
+    c(prefix+' first i7 copy uses the actual single-stranded IP precursor',
+      g.steps[prefix+'_copy_i7'].geometry.template is g.materials[prefix+'_ip_dna'].chemical_state,True)
+    c(prefix+' continued PCR uses the template after both primer copies',
+      g.steps[prefix+'_index_pcr'].geometry.template is g.materials[prefix+'_paired_copy'].state,True)
     c(prefix+' denaturation preserves distinct strand polarities',
       (tuple(g.materials[prefix+'_brdu_strand'].state.strands),tuple(g.materials[prefix+'_unlabelled_strand'].state.strands)),(('nascent',),('partner',)))
     c(prefix+' USER residues enter physical cleanup',prefix+'_user_waste' in {port.material for port in g.steps[prefix+'_ligation_cleanup'].inputs},True)

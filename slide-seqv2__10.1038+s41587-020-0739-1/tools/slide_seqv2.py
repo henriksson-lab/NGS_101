@@ -12,7 +12,7 @@ from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, re
 from multimodal_spatial import surface_capture_rows
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 TITLE="Slide-seqV2"
@@ -281,9 +281,12 @@ def protocol_graph():
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase (in Nextera XT)",MaterialKind.CATALYST)
     tagged_view = Scene()
-    tagged_view.strand("tagmented spatial cDNA", [
-        Segment("barcoded precursor", "[tagmented cDNA; native ends unresolved]", placeholder=True),
-    ])
+    bead_end = preamp_second_strand().slice("Copied UMI", "Complementary TruSeq PCR site")
+    tagged_view.strand(
+        "candidate retaining the bead handle", [
+            Segment("unresolved tagmented end and cDNA", "[native end and cDNA]", placeholder=True),
+            *bead_end,
+        ], label="Representative copied bead-end interval; remaining junctions unresolved")
     tagged=graph.product("tagged","tagmented spatial cDNA",MaterialKind.MOLECULAR,state=tagged_view)
     waste=graph.product("tagment_waste","internal and SMART-end fragments without the bead TruSeq handle",
                         MaterialKind.MOLECULAR)
@@ -291,7 +294,8 @@ def protocol_graph():
                 StepKind.TAGMENTATION,
                 ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
-    p5=graph.input("p5_primer","Truseq P5 primer "+TRUSEQ_P5,MaterialKind.OLIGO,
+    p5=graph.input("p5_primer","Truseq P5 primer",MaterialKind.OLIGO,
+                   state=Construct([Segment("Truseq P5", TRUSEQ_P5)], name="Truseq P5"),
                    source=SOURCE+" Supplementary Table 6")
     i7=graph.input("i7_primer","Nextera XT N700-series i7 index primer",MaterialKind.OLIGO)
     index_pol=graph.input("index_polymerase","Nextera XT PCR mix; 72 °C 3 min, 95 °C 30 s, "
@@ -302,7 +306,22 @@ def protocol_graph():
                 ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),
                 (pcr_lib,),geometry=PCRGeometry.unavailable(
-                    tagged.state,reason="Native tagmented ends and first-cycle footprints remain unresolved."))
+                    tagged.state,reason="Truseq P5 can use the complementary TruSeq handle "
+                    "on the depicted bead-end candidate. Native tagmentation junctions, duplex "
+                    "geometry and the N700 primer contact remain unresolved."))
+    local_binding = Scene()
+    local_binding.strand("copied bead interval", bead_end)
+    footprint = len(TRUSEQ_PCR)
+    local_binding.anneal(
+        "Truseq P5", [Segment("free primer tail", TRUSEQ_P5[:-footprint]),
+                      Segment("paired primer 3′ end", TRUSEQ_P5[-footprint:])],
+        to="copied bead interval",
+        pair=("paired primer 3′ end", "Complementary TruSeq PCR site"),
+        unpaired=("free primer tail",))
+    graph.annotate(DetailView(
+        "index_pcr", "INFERRED — Truseq P5 on the retained bead-end copy",
+        "The published primer pairs locally to the copied TruSeq handle. This candidate "
+        "view represents no complete native PCR geometry.", state=local_binding))
     ampure2=graph.input("ampure_library","AMPure XP 0.6× (30 µl to 50 µl); 10 µl water",
                         MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)

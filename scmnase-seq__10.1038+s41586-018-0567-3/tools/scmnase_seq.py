@@ -155,10 +155,21 @@ def protocol_graph():
             ((aqueous, InputRole.TEMPLATE), (precipitant, InputRole.SELECTION)),
             (recovered, supernatant), changes_molecule=False)
     g.discard(supernatant, "Excluded from the precipitated DNA used for library preparation.")
-    repair=g.input("end_repair_mix","unassigned end-preparation enzymes (conditional reference)",MaterialKind.CATALYST,inferred=True,source=inferred_source)
-    tailed=g.product("a_tailed_fragments","conditional dA-tailed reference",MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(),inferred=True,source=inferred_source)
-    g.react("end_prepare","INFERRED — end-repair and dA-tail reference",StepKind.END_REPAIR,
-        ((recovered,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(tailed,),source=inferred_source)
+    repair=g.input("end_repair_mix","PNK/Klenow end repair, inherited from the cited procedure",
+                   MaterialKind.CATALYST,inferred=True,source=inferred_source)
+    polished=Scene.duplex([seg("protected DNA", "X" * 40, placeholder=True)],
+                         label="Representative blunt end-repaired duplex")
+    repaired=g.product("repaired_fragments","Blunt protected DNA in the cited procedure",
+                       MaterialKind.MOLECULAR,state=polished,inferred=True,source=inferred_source)
+    g.react("end_prepare","INFERRED — polish the fragment ends in the cited workflow",StepKind.END_REPAIR,
+        ((recovered,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,),source=inferred_source)
+    tailing=g.input("tailing_enzyme","Taq dA addition in the cited procedure",
+                    MaterialKind.CATALYST,inferred=True,source=inferred_source)
+    tailed=g.product("a_tailed_fragments","Representative duplex with opposed 3′ dA overhangs",
+                    MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(),inferred=True,source=inferred_source)
+    g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
+        ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
+    g.declare_reviewed_scope((tailing.id, "tail_duplex", repaired.id), inferred_source)
     adapters=g.input("adapters","universal adapters (TruSeq reference only)",MaterialKind.ADAPTER,state=adapter_scene(),inferred=True,source=inferred_source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
