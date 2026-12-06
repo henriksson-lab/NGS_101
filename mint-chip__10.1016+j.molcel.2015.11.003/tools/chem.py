@@ -400,7 +400,7 @@ def protocol_graph():
                  b.x.state,
                  reason='PCR1_for can contact a copied SBS3 arm if retained in the IVT RNA and copied by RT. '
                         'PCR1_rev matches the RT-primer arm in the same orientation and requires its complementary copy. '
-                        'Exact occupied contacts and full products remain open.'))
+                        'The workup leaves the retained RT preparation as the PCR1 input. Exact occupied contacts and full products remain open.'))
         g.annotate(DetailView(name + '_pcr1', 'INFERRED — PCR1 reverse contact after forward extension',
                               reverse_contact.statement + ' The actual molecular occupancy remains open.',
                               reverse_contact.rows()))
@@ -440,8 +440,9 @@ def protocol_graph():
                     K.OLIGO, R.STRUCTURAL, state=pcr2_reverse),
         ), state=amplified_pcr2, geometry=PCRGeometry.unavailable(
             b.x.state,
-            reason='The retained preparation is shown using a conditional PCR1 reference class. '
-                   'The actual complete precursor and occupied SBS3/SBS12 contacts remain open.'))
+            reason='PCR2 consumes an aliquot of the cleaned PCR1 product. Its conditional '
+                   'SBS3/SBS12 reference is derived from PCR1; the actual starting strand '
+                   'coverage and occupied sites remain open.'))
         g.declare_reviewed_scope(tuple(name + suffix for suffix in (
             '_pcr1_for', '_pcr1_rev', '_pcrmix1', '_pcr1', '_postpcr1_condition', '_postpcr1',
             '_pcr2_input', '_pcrmix2', '_pcr2_forward', '_pcr2_reverse', '_pcr2',

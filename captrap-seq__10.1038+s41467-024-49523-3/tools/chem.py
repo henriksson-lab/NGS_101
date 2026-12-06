@@ -407,7 +407,7 @@ def protocol_graph():
     g.discard(removed_solvent, "Solvent evaporated before resuspension.")
     la_fwd = g.input("la_pcr_forward", "forward LA-PCR primer", MaterialKind.OLIGO, state=LA_FORWARD)
     la_rev = g.input("la_pcr_reverse", "reverse LA-PCR primer", MaterialKind.OLIGO, state=LA_REVERSE)
-    la_taq = g.input("la_taq", "TaKaRa LA Taq, 16 cycles", MaterialKind.CATALYST)
+    la_taq = g.input("la_taq", "TaKaRa LA Taq stock", MaterialKind.MOLECULAR)
     first_pcr_input = g.product("first_la_pcr_input", "2.5 µL cDNA for the first LA-PCR",
                                 MaterialKind.MOLECULAR, state=concentrated.state)
     second_pcr_input = g.product("second_la_pcr_input", "2.5 µL cDNA for the second LA-PCR",
@@ -415,14 +415,29 @@ def protocol_graph():
     g.react("split_la_pcr", "Split the 5 µL cDNA into two independent PCR inputs",
             StepKind.SPLIT, ((concentrated, InputRole.TEMPLATE),), (first_pcr_input, second_pcr_input),
             changes_molecule=False)
+    separate_supplies = []
+    for stock, role in ((la_fwd, InputRole.STRUCTURAL), (la_rev, InputRole.STRUCTURAL),
+                        (la_taq, InputRole.CATALYST)):
+        portions = tuple(
+            g.product(f"{stock.id}_{number}", f"{stock.label} for LA-PCR {number}",
+                      MaterialKind.CATALYST if role == InputRole.CATALYST else stock.kind,
+                      state=stock.state)
+            for number in (1, 2)
+        )
+        g.react(f"allocate_{stock.id}", f"Allocate {stock.label} to the two LA-PCR reactions",
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), portions,
+                changes_molecule=False)
+        g.declare_reviewed_scope((f"allocate_{stock.id}", *(portion.id for portion in portions)), source)
+        separate_supplies.append((portions, role))
     products = []
     for number, aliquot in enumerate((first_pcr_input, second_pcr_input), 1):
         amplified = g.product(f"la_pcr_product_{number}", f"LA-PCR product {number}",
                               MaterialKind.MOLECULAR, state=LA_PCR_PRODUCT)
         g.react(f"la_pcr_{number}", f"Amplify cDNA between the two handles in reaction {number}",
                 StepKind.PCR,
-                ((aliquot, InputRole.TEMPLATE), (la_fwd, InputRole.STRUCTURAL),
-                 (la_rev, InputRole.STRUCTURAL), (la_taq, InputRole.CATALYST)), (amplified,),
+                ((aliquot, InputRole.TEMPLATE),
+                 *((portions[number - 1], role) for portions, role in separate_supplies)),
+                (amplified,),
                 geometry=PCRGeometry.exact(
                     aliquot.state, PCRPrimer("forward LA-PCR primer", LA_FORWARD, anneal_nt=len(LA_FORWARD)),
                     PCRPrimer("reverse LA-PCR primer", LA_REVERSE, anneal_nt=len(LA_REVERSE)),

@@ -202,14 +202,20 @@ def source_ligation(g,ident,label,template,adapter):
     return out
 
 def source_pcr(g,ident,label,template,*,product_id=None):
-    forward=g.input(ident+'_forward','Source first PCR primerclass; precise indexed ordering/studyassignmentunreviewed',K.OLIGO,state=molecule('first PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
-    reverse=g.input(ident+'_reverse','Source second PCR primerclass; precise indexed ordering/studyassignmentunreviewed',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
+    left_library = ident == "l_pcr"
+    primer_names = ("Vazyme i5", "Vazyme i7") if left_library else (
+        "R-library first primer role", "R-library second primer role")
+    forward, reverse = (
+        g.input(ident + "_" + direction, name + "; exact ordered member unassigned",
+                K.OLIGO, state=molecule(name, (role("exact study primer unassigned"),)))
+        for direction, name in zip(("forward", "reverse"), primer_names)
+    )
     supplies=g.input(ident+'_supplies','Source25ulVAHTSHiFiAmplificationMix forL' if ident=='l_pcr' else 'Actual source R-PCR supplies; sourceonlystatesLcyclingprogram, formulation/doseunassigned',K.MOLECULAR)
     polymerase=g.product(ident+'_enzyme','Polymerase functional component ofsameactualPCRsupplies; no extra freshaddition',K.CATALYST)
     nts=g.product(ident+'_nts','Nucleotide component ofsameactualPCRsupplies; dose/packagingunassigned',K.MOLECULAR)
     g.react(ident+'_inventory','Components ofactualsourcePCRsupplies; RformulationnotassumedidenticaltoL',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nts),changes_molecule=False)
     out=g.product(product_id or ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
-    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; exact selected primer identities and full library geometry unreviewed.'))
+    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason=('L Methods identify Vazyme i5/i7 roles without exact order or occupied contacts.' if left_library else 'R Methods carry over the L cycling program; exact R primer formulation and occupied contacts remain unresolved.')))
     return out
 
 def p7_scene():

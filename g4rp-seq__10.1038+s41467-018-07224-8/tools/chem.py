@@ -356,8 +356,9 @@ def protocol_graph():
             S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                pcr_template.state, reason='Both guides identify the primer cocktail and '
-                'adapter-directed enrichment. Study-specific orders and occupied contacts remain open.'),
+                pcr_template.state, reason='The two guide versions support enrichment after '
+                'adapter ligation and recovery. The captured-RNA preparation has no assigned '
+                'study cocktail version or verified founding contact.'),
             source=finishing_source)
     final_beads = g.input('truseq_post_pcr_beads', 'Guide-reference post-PCR AMPure cleanup',
                           K.SELECTION, inferred=True, source=finishing_source)
@@ -496,7 +497,9 @@ def protocol_graph():
             S.PCR, ((input_template, R.TEMPLATE), (input_forward, R.STRUCTURAL),
                     (input_reverse, R.STRUCTURAL), (input_pcr_mix, R.CATALYST)), (input_amplified,),
             geometry=PCRGeometry.unavailable(input_template.state,
-                reason='The guide supports enrichment role; native input-specific primer contacts remain unassigned.'),
+                reason='This reaction takes the independently recovered input-control ligation. '
+                       'The guide establishes enrichment, while the control’s study primer '
+                       'stock and positions remain unassigned.'),
             source=finishing_source)
     input_library = clean_input('input_final_cleanup', input_amplified, 'Untreated input-control sequencing library',
                                 finishing_source, kind=K.LIBRARY, output_id='input_library')

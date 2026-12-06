@@ -139,8 +139,9 @@ def protocol_graph():
                     StepKind.PCR, ((gel_slice, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
                                    (p2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                     (amplified,), geometry=PCRGeometry.unavailable(
-                        gel_slice.state, reason="Rev. F lists the standard primer pair. The study's "
-                        "adapter mix, native binding sites and use of that pair remain unresolved."),
+                        gel_slice.state, reason="Each physical gel slice retains the size-selected "
+                        "pre-PCR cDNA. The standard Rev. F pair belongs to the kit comparator. "
+                        "Its sites on the bisulfite-study adapter mix and its use remain unresolved."),
                     source=KIT)
         products.append(amplified)
     amplified = graph.product("amplified", "Combined standard-kit in-gel PCR products",
@@ -172,8 +173,9 @@ def protocol_graph():
                                (epcr_forward, InputRole.STRUCTURAL), (epcr_reverse, InputRole.STRUCTURAL),
                                (epcr_polymerase, InputRole.CATALYST)), (emulsion,),
                 geometry=PCRGeometry.unavailable(
-                    library.state, reason="The guide names the P1 beads and ePCR primers. "
-                    "The study's physical template and full ePCR sites remain unresolved."),
+                    library.state, reason="The kit comparator uses a P1-bearing bead on the "
+                    "recovered in-gel PCR pool. The study library's exact P1 end and "
+                    "the solution primer landing remain unresolved."),
                 source=BEAD_GUIDE)
     beads = recover(graph, "washed_beads", "Break the emulsion and recover washed beads", emulsion)
     enriched = recover(graph, "enriched_beads", "Select templated beads by P2-mediated enrichment",

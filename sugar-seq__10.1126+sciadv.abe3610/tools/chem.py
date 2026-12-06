@@ -90,8 +90,9 @@ def feature_index_pcr(graph, feature_input):
                 ((feature_input, R.TEMPLATE), (si, R.STRUCTURAL), (indexed, R.STRUCTURAL),
                  (master, R.CATALYST)), (product,), source=FEATURE_GUIDE,
                 geometry=PCRGeometry.unavailable(feature_input.state,
-                    reason='Rev A is a comparator. Exact kit revision, primer contacts and the '
-                           'selected study index member remain unresolved.'))
+                    reason='The study reports one combined HTO/ADT library and names Index N Set A. '
+                           'The Rev A comparator footprints do not locate the contacts on the '
+                           'retained reporter-derived precursor or assign the selected well.'))
     return product
 
 

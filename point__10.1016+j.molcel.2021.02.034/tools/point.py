@@ -388,7 +388,7 @@ def seq_graph():
             ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,), source=VENDOR,
             geometry=PCRGeometry.unavailable(
-                precursor_region, reason="The retained adapter-bearing DNA is a regional view of the E7760S-guided precursor. "
+                precursor.state, reason="The retained adapter-bearing DNA is a regional view of the E7760S-guided precursor. "
                                          "The E7335 copy series applies only to the guide reference. Native ordered primer stocks, binding geometry and exact indexes remain open."))
     g.annotate(DetailView(precursor.id, "INFERRED — E7335 physical primer orders",
                           primer_source + ". These are guide references; native stock identity is open.",

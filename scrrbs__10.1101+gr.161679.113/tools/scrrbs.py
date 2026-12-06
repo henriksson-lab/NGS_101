@@ -225,7 +225,7 @@ def protocol_graph():
     sr=g.input("second_reverse","native second-round reverse primer;identity/relationship to first-round primer unassigned",M.OLIGO)
     phusion=g.input("phusion","1U Phusion high-fidelity;50µl secondPCR",M.CATALYST)
     second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr",carrier=True))
-    g.react("second_pcr","SecondPCR:98°C2min;22cycles98°C10s/60°C30s/72°C1min",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="Actual source transfer population. The source second PCR starts from first-round products. The retained preparation can include U-bearing original strands and carried tRNA alongside new DNA; primer identities and first-cycle geometry remain open."))
+    g.react("second_pcr","SecondPCR:98°C2min;22cycles98°C10s/60°C30s/72°C1min",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="The second PCR consumes first-round material. Methods do not establish separation of newly copied DNA from U-bearing originals and tRNA during the transfer, or identify the second-round primer orders and contacts."))
     later_contacts = later_protocol_contacts()
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',
                           later_contacts.statement, state=later_contacts.rows()))

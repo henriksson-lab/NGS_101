@@ -179,23 +179,29 @@ def protocol_graph():
     copied = graph.product("complementary_copy", "Representative cDNA after copying from the switch end",
                            MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True,
                            source=inferred_src)
+    pre_additive = graph.input("preamp_additive", "cDNA Additive", MaterialKind.MOLECULAR)
+    preamp_components = ((pre_tso, InputRole.STRUCTURAL), (pre_adapter, InputRole.STRUCTURAL),
+                         (pre_pol, InputRole.CATALYST), (pre_additive, InputRole.STRUCTURAL))
+    preamp_carried = tuple(
+        (graph.product("after_copy_" + reagent.id, reagent.label, reagent.kind,
+                       state=reagent.state), role)
+        for reagent, role in preamp_components
+    )
     graph.react("copy_from_switch", "INFERRED — make a complementary copy within the cDNA PCR",
-                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (pre_tso, InputRole.STRUCTURAL),
-                                     (pre_pol, InputRole.CATALYST)),
-                (copied,), source=paper_primers,
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *preamp_components),
+                (copied, *(reagent for reagent, _ in preamp_carried)), source=paper_primers,
                 reason="The switch-side initiation follows the selected first-strand orientation. "
                        "The ordered primer, occupied contact and any additional primer tail remain open.")
     amplified = graph.product("amplified", "amplified cell-barcoded cDNA", MaterialKind.MOLECULAR,
                               state=copied.state, inferred=True, source=inferred_src)
     graph.react("preamp", "Amplify cDNA: 98 °C 3 min; 10–14 × (98/67/72 °C) by targeted recovery",
-                StepKind.PCR, ((copied, InputRole.TEMPLATE), (pre_tso, InputRole.STRUCTURAL),
-                               (pre_adapter, InputRole.STRUCTURAL),
-                               (pre_pol, InputRole.CATALYST)), (amplified,),
+                StepKind.PCR, ((copied, InputRole.TEMPLATE), *preamp_carried), (amplified,),
                 geometry=PCRGeometry.unavailable(copied.state,
                     reason="A copied adapter-side region is shown as a representative duplex. "
                            "Both v1 primer orders and native occupancy remain unassigned."))
     graph.declare_reviewed_scope(("preamp_primer_mix", "preamp_primer_components", "copy_from_switch"),
                                  paper_primers)
+    graph.declare_reviewed_scope(("preamp_additive",), "CG00026 Rev B §3.5 cDNA Amplification Reaction")
     cleaned = _cleanup(graph, amplified, "cdna_spri", "SPRIselect 0.6x cDNA cleanup",
                        "cleaned_cdna", "purified amplified cDNA",
                        "short products and PCR reagents in the 0.6x supernatant")

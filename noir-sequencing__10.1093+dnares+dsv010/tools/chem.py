@@ -209,8 +209,9 @@ def protocol_graph():
         else:
             geometry = PCRGeometry.unavailable(
                 template.state,
-                reason='Table S2 supplies the universal T_PCR_A order. The selected Ion target, '
-                       'partner primer assignment and occupied post-linear contacts remain open.',
+                reason='Table S2 supplies the universal T_PCR_A order. The bead-cleared '
+                       'Ion input comprises target-dependent linear-copy classes. The selected '
+                       'class, partner primer and occupied contacts remain open.',
             )
         programme_label = ('2 min at 95 °C; 30 cycles of 15 s at 95 °C and 1 min at 60 °C '
                            'for TP53 or 63 °C for KRAS/CTNNB1'

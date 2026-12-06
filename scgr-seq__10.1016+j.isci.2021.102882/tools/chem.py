@@ -190,8 +190,9 @@ def ramda_library(g, pellet, clean):
             S.PCR, ((neutralized,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
                     (enzyme,R.CATALYST), (dntps,R.STRUCTURAL), (buffer,R.CONDITION)), (enriched,),
             geometry=PCRGeometry.unavailable(
-                neutralized.state, reason='The reference NPM excludes S5XX and S7XX primers. The '
-                                          'study-specific index members and occupied sites remain open.'),
+                neutralized.state, reason='The native RNA branch names the GenNext RamDA kit. '
+                                          'The neutralized Nextera XT preparation is a reference route, '
+                                          'with separate index primers and unassigned study contacts.'),
             source=RAMDA_GUIDE)
     return clean('ramda_library_cleanup', enriched,
                  'INFERRED — recover the purified RNA-derived sequencing library',

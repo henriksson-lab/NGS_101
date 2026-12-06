@@ -158,6 +158,18 @@
         "Native kit edition, adapter identity and junction occupancy remain open."
       ],
       "verification": "Protocol suite, preview tests, chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "checkpoint-9320",
+      "reviewer": "checkpoint-9320-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained PCR precursor and supported local priming",
+      "locations": "Published PMC7641733 Methods line 97, Library preparation, with previously reviewed NEB E7300 v5.0 conditional oligo inventory",
+      "findings": "Used the carried conditional SR RT primer and adapter-bearing RNA to derive the retained first strand shown at PCR. Kept PCR geometry unresolved because no native primer orders or occupied sites are confirmed.",
+      "deferred": [
+        "The native kit revision, PCR primer orders and actual library geometry remain open."
+      ]
     }
   ],
   "pass_1": null,

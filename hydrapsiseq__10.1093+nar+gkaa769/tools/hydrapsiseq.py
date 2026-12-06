@@ -3,10 +3,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct, Scene, Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Marchand et al. 2020 doi:10.1093/nar/gkaa769, published Methods and Supplementary Figure S1'
 BOUNDARY=('The historical NEBNext Small RNA Library kit revision and study-specific adapter, RT, PCR and read geometry remain open. Historical NEB family manuals support a conditional adapter, reverse transcription and amplification route.')
@@ -208,7 +208,11 @@ def protocol_graph():
     adapter = g.product('kit_3prime_adapter','3′ adapter contribution of the reference kit',
                         MaterialKind.ADAPTER, state=adapter_state)
     ligase = g.product('kit_3prime_ligase','3′ ligation enzyme mix contribution',MaterialKind.CATALYST)
-    primer = g.product('kit_rt_primer','SR RT-primer contribution',MaterialKind.OLIGO)
+    rt_reference = Construct(
+        [Segment('SR RT primer family reference', SR_RT_PRIMER, inferred=True)],
+        name='Conditional NEB SR RT primer')
+    primer = g.product('kit_rt_primer','SR RT-primer contribution',MaterialKind.OLIGO,
+                       state=rt_reference, inferred=True, source=SR_OLIGO_REFERENCE)
     other_kit = g.product('remaining_kit_supply','Remaining kit reagents for later library construction',
                           MaterialKind.MOLECULAR)
     g.react('kit_components','Identify separately supplied components of the kit collection',
@@ -255,8 +259,14 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 'The guide specifies a 5′ ligation. Study-specific adapter and joined ends remain open.',
                 primed.state), source=finishing_guide)
+    conditional_rna = Construct(adapted.state.strands['ligated fragment'].segs,
+                               name='Conditional doubly adapted RNA')
+    reference_copy = PrimerExtension(
+        conditional_rna, carried_primer.state, len(SR_ADAPTER),
+        'The NEB kit-family RT primer pairs to the reference 3′ adapter. '
+        'The native kit revision and full RT extent remain open.').product()
     strand = Scene()
-    strand.strand('cDNA', [role('RT primer region'), role('copied RNA insert'), role('copied 5′ adapter region')],
+    strand.strand('cDNA', [replace(part, inferred=True) for part in reference_copy],
                   label='INFERRED — representative pre-PCR first strand')
     cdna = g.product('kit_first_strand', 'First-strand cDNA reaction preparation',
                      MaterialKind.MOLECULAR, state=strand, inferred=True)
@@ -275,8 +285,9 @@ def protocol_graph():
             StepKind.PCR, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (reverse, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.unavailable(
-                cdna.state, reason='The historical reference gives the first-strand input class. '
-                                   'The exact study primers, sites and product geometry remain open.'),
+                cdna.state, reason='Retained first strand includes the conditional SR RT-derived region. '
+                                   'The exact PCR primer orders and occupied sites remain open; '
+                                   'a copied RNA fragment is insufficient to identify either site.'),
             source=finishing_guide)
     qc_source = "Marchand et al. 2020, Library preparation, PMC7641733 JATS line 97"
     sizing=g.product('library_sizing_aliquot','Analytical library material for sizing',MaterialKind.QC,

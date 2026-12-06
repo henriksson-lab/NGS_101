@@ -119,7 +119,7 @@ def render_page():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=(),*,state=None,library_id=None,pcr_geometry=None):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None,library_id=None,pcr_geometry=None,pcr_limit=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -135,8 +135,7 @@ def protocol_graph():
                 x.state, *(reagent.state for reagent, port in inputs if port == R.STRUCTURAL))
         if kind==S.PCR:
             kw['geometry'] = pcr_geometry or PCRGeometry.unavailable(
-                x.state, reason='The incoming material is shown. Occupied primer contacts '
-                                'and complete amplicon geometry remain unresolved.')
+                x.state, reason=pcr_limit)
         y = g.product(library_id or key + '_product', product,
                       K.LIBRARY if library_id else K.MOLECULAR, state=state)
         g.react(key, label, kind, inputs, (y,), **kw)
@@ -256,11 +255,15 @@ def protocol_graph():
     pooled_lm = g.product('lm_pooled_eluates', 'Combined LM DNA eluates', K.MOLECULAR, state=lm_input)
     g.react('lm_pool_eluates', 'Combine the two LM eluates for PCR', S.POOL, tuple(eluates), (pooled_lm,))
     x = pooled_lm
-    op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'),state=library_amplicon('LM'))
+    op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'),state=library_amplicon('LM'),
+       pcr_limit='The template is the combined LM eluate after deamination and workup. '
+                 'The printed LM primer orders do not establish both sites on those retained strands.')
     clean('lm_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('lm_wgs_input','Source100ngLMforWGS;remainingLMretainedoutsidechosenreaction')
     op('lm_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLMWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
-       library_id='lm_library')
+       library_id='lm_library',
+       pcr_limit='The WGS input is an aliquot of cleaned LM PCR product. The modeled '
+                 'LM product does not contain both complete WGS primer footprints.')
     lm=x
     x=remain2
     la_input = Scene()
@@ -283,7 +286,9 @@ def protocol_graph():
             (cleaved,), source='Published Library Preparation, LA release, JATS 404')
     x = cleaved
     clean('la_release','Sourceactualmagneticseparation;40ulreleasedsupernatantretained')
-    op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'))
+    op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'),
+       pcr_limit='The magnetic supernatant carries the USER-released UID-bearing strand. '
+                 'Its copied UID does not determine the complete LA amplification sites.')
     clean('la_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('la_wgs_input','Source100ngLAforWGS;remainingLAretainedoutsidechosenreaction')
     la_wgs_geometry = PCRGeometry.exact(

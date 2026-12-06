@@ -9,7 +9,7 @@ import seqprimers as sp
 from chemdraw import Construct, MolecularState, Scene, Segment, bases_pair, revcomp, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene, dA_tailed_scene, EndPreparedDuplex
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -280,15 +280,23 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
             (pcr, InputRole.CATALYST)), (second_copy, forward_carried), geometry=second_extension,
             source="Nagano 2013 Supplementary Information pp. 2 and 5, library amplification")
+    reverse_contact = first_extension.anneal_nt
     final = final_library()
     library = g.product("amplified", final.name, MaterialKind.MOLECULAR, state=amplified_scene())
     g.react("library_pcr", "Complete amplification within the published 25-cycle Pfx program",
             StepKind.PCR,
             ((second_copy, InputRole.TEMPLATE), (forward_carried, InputRole.STRUCTURAL),
              (reverse_remaining, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
-            (library,), geometry=PCRGeometry.unavailable(
-                copies, reason="The two representative copies are shown as separate strands. "
-                "Subsequent paired occupancy and other forked classes remain unresolved."))
+            (library,), geometry=StrandPCRGeometry(
+                second_copy.state, (
+                    PCRStrandContact("First PCR copy", forward_carried.id, forward_body,
+                                     second_extension.anneal_nt),
+                    PCRStrandContact("Second PCR copy", reverse_remaining.id, reverse_body,
+                                     reverse_contact),
+                ),
+                "Local primer contacts on the two representative strands from the preceding copies. "
+                "Paired occupancy and other forked classes remain unresolved.",
+            ), source="Nagano 2013 Supplementary Information pp. 2 and 5, library amplification")
     bead_removal = g.input("streptavidin_removal", "Magnetic separation of carried streptavidin beads",
                            MaterialKind.SELECTION)
     released_pcr = g.product("released_pcr_products", "PCR product liquid after streptavidin removal",

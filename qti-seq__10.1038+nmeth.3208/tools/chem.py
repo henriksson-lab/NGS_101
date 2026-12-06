@@ -6,7 +6,7 @@ from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_pro
 from page import head, info
 from protocol_views import render_annotations
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -228,17 +228,17 @@ def protocol_graph():
     pcr_source = 'Gao et al., published PMC4344187 Online Methods, Deep sequencing, line 136'
     selected_duplex = Scene.duplex(
         tuple(second_contact.product()), label='INFERRED — representative daughter after both primer copies')
+    pcr_contact = StrandPCRGeometry(
+        b.x.state,
+        (PCRStrandContact('reopened', 'pcr_f', first_contact.primer, first_contact.anneal_nt),),
+        'Conditional qNTI201 contact on the retained opened strand. The copied span stops before '
+        'the representative terminal AP residue. qNTI200 requires the selected first daughter.')
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
           oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'), state=selected_duplex,
-          source=pcr_source,
-          geometry=PCRGeometry.unavailable(
-              b.x.state,
-              reason='The opened reference supports the qNTI201 contact on the RT left arm '
-                     'and a full qNTI200 match after copying the opposite arm. Actual '
-                     'product distribution and synthetic AP chemistry remain open.'))
-    for primer_name, contact in (('qNTI201', first_contact), ('qNTI200', second_contact)):
-        g.annotate(DetailView('pcr', f'INFERRED — conditional {primer_name} contact',
-                              contact.statement, state=contact))
+          source=pcr_source, geometry=pcr_contact,
+          primer_chemicals={'f': first_contact.primer, 'r': second_contact.primer})
+    g.annotate(DetailView('pcr', 'INFERRED — conditional qNTI200 contact on the selected daughter',
+                          second_contact.statement, state=second_contact))
     g.declare_reviewed_scope(('pcr_stock', 'pcr_components', 'pcr'), pcr_source)
     b.recover_dna_band('pcr_band', '120 bp', '8% native TBE polyacrylamide gel')
     g.declare_reviewed_scope(('pcr_band_gel', 'pcr_band_select',

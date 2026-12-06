@@ -5283,3 +5283,11 @@ the actual retained strand and ordered or study-qualified primer
 contributions. Use a single-contact declaration only when a base-checked
 site is on the retained duplex. Keep a comparator conditional and
 record which native stock, site or product relation remains open.
+
+### Checkpoint 9320 distinguish checked strand contacts from amplification
+
+For another set of unresolved PCR operations, compare the last retained
+state with the source’s primer stock and expected copy. Record a checked
+local contact only on the indicated strand with support for extension.
+When a source establishes pairing alone or identifies only a kit family,
+retain the physical precursor and record what the evidence leaves open.

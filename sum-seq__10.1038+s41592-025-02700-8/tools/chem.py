@@ -244,7 +244,7 @@ def protocol_graph():
                 (preamp,),source=f"{m}, Pre- and final library amplification",
                 geometry=PCRGeometry.unavailable(
                     recovered.state,
-                    reason="The recovered pool contains both modalities. The three primer landings remain unresolved."))
+                    reason="The recovered pool contains both modalities. The source assigns a common forward primer and modality-specific reverse primers. Their founding contacts in the mixed input remain unresolved."))
     preamp_beads = graph.input("preamp_beads", "1.2× SPRI beads", MaterialKind.SELECTION)
     preamp_eluate = graph.product("preamp_eluate", "Recovered mixed preamplification in 42 µL EB",
                                   MaterialKind.MOLECULAR)
@@ -277,12 +277,19 @@ def protocol_graph():
         right = reverse_pattern.replace("[library_index]", "N" * LIBRARY_INDEX_NT)
         reverse = graph.input(modality + "_pcr_primers", modality.upper() + " reverse PCR primer family",
                               MaterialKind.OLIGO, state=right, inferred=True)
+        indexing_catalyst = graph.input(
+            modality + "_indexing_polymerase",
+            modality.upper() + " library-PCR catalyst; stock formulation unassigned",
+            MaterialKind.CATALYST, inferred=True,
+            source=f"{m}, Pre- and final library amplification")
+        graph.declare_reviewed_scope((indexing_catalyst.id,),
+                                     f"{m}, Pre- and final library amplification")
         product = graph.product(modality + "_amplified", reference.name,
                                 MaterialKind.MOLECULAR, state=reference)
         graph.react(modality + "_pcr", modality.upper() + " initial library PCR (5 cycles)",
                     StepKind.PCR,
                     ((precursor, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL),
-                     (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (product,),
+                     (reverse, InputRole.STRUCTURAL), (indexing_catalyst, InputRole.CATALYST)), (product,),
                     source=f"{m}, Pre- and final library amplification",
                     geometry=PCRGeometry.exact(
                         precursor.state, PCRPrimer("Partial-P5-PTO", p5, len(p5), inferred=True),

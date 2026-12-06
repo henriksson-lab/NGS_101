@@ -198,7 +198,9 @@ def add_library(graph, prefix, preparation):
     graph.react(prefix + '_pcr', 'INFERRED — amplify and index the library', S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (pcr_mix, R.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(
-                     precursor, reason='Study primer orders and binding sites are open.'),
+                     template.state, reason='The recovered paired dUTP-marked body survives the '
+                     'comparator workup. The study adapter arms, their sequence after opening '
+                     'and the actual index-primer pair remain unassigned.'),
                 source=finish_source)
     reference_source = 'NEB E7335/E7500 et al. manual, Set 1 table and NEBNext adaptor diagram'
     index1 = [
