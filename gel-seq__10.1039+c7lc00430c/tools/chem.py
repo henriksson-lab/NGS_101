@@ -233,8 +233,12 @@ def protocol_graph():
             S.GENERIC, ((stock, R.TEMPLATE),), (poly, dntps, dye, mix_buffer),
             changes_molecule=False)
     water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
+    amplified_view = Scene.duplex(
+        [Segment('Amplified transcript-derived DNA; terminal sequence unassigned',
+                 'XXXXXXXX', placeholder=True)],
+        label='Representative amplified cDNA duplex')
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',
-                        K.MOLECULAR, state=unknown('Locally amplified duplex cDNA; termini unassigned'))
+                        K.MOLECULAR, state=amplified_view)
     monitor = g.input('qpcr_monitoring',
                       'BioRad thermocycler with SYBR monitoring and cycle choice based on the input and amplification curve',
                       K.CONDITION, source=SOURCE)

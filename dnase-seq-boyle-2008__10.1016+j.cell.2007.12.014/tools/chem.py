@@ -220,10 +220,11 @@ def protocol_graph():
             S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,),
             source='Boyle 2008 published Results, Figure 5C and accompanying text')
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
-    ligation1 = g.input('ligation1_condition', 'source linker I ligation; intervening end preparation/conditions unresolved', K.CONDITION)
+    ligation1 = g.input('ligation1_condition', 'Linker I ligation activity; preparation, enzyme and conditions unresolved',
+                        K.CATALYST)
     tagged = g.product('tagged', 'Linker-I-tagged genomic DNA with a conditional MmeI substrate view',
                        K.MOLECULAR, state=mmei_precursor_reference(), inferred=True)
-    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CONDITION)), (tagged,), geometry=boundary_geometry(cut.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
+    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,), geometry=boundary_geometry(cut.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
     mme = g.input('mmei', 'MmeI; recognition site at source linker-I 3-prime end', K.CATALYST)
     cut_mixture = mmei_cut_reference()
     cut_mixture.strand('other cleavage products', [role('untagged genomic DNA cleavage products')],
@@ -238,7 +239,8 @@ def protocol_graph():
     g.react('capture', 'Enrich DNase ends on streptavidin beads', S.AFFINITY_CAPTURE, ((cleaved,R.TEMPLATE),(streptavidin,R.SELECTION)), (retained,wash))
     g.discard(wash, 'The reported bead enrichment separates unretained products. The reviewed article leaves the wash and recovery procedure unresolved.')
     linker2 = g.input('linker2', 'phosphorylated/NN linker II oligos as printed', K.OLIGO, state=linker_ii())
-    ligation2 = g.input('ligation2_condition', 'source linker II ligation; exact conditions/workup deferred', K.CONDITION)
+    ligation2 = g.input('ligation2_condition', 'Linker II ligation activity; enzyme, conditions and workup unresolved',
+                        K.CATALYST)
     forward_copy, _ = pcr_reference_copies()
     sealed_reference = Scene()
     sealed_reference.strand('conditional ligated strand', list(forward_copy.template),
@@ -262,7 +264,7 @@ def protocol_graph():
                               'Conditional linker I seal at the DNase tag end')
     adapted = g.product('adapted', 'Linker-ligated preparation with one conditional reference strand',
                         K.MOLECULAR, state=sealed_reference, inferred=True)
-    g.react('ligate_linker2', 'INFERRED — linker II and nominal MmeI ends after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CONDITION)), (adapted,), geometry=AdapterLigationGeometry.known(
+    g.react('ligate_linker2', 'INFERRED — linker II and nominal MmeI ends after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CATALYST)), (adapted,), geometry=AdapterLigationGeometry.known(
         'cohesive', linker2.state, retained.state,
         statement='The printed linker II has a degenerate 3′ dinucleotide end compatible with the nominal '
                   'MmeI two-base 3′ stagger. The later DNase protocol corroborates this local end class. '

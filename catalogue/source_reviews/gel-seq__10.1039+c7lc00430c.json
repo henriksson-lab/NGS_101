@@ -58,6 +58,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6680",
+      "reviewer": "checkpoint_6680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Recovered RNA-derived cDNA before Nextera XT",
+      "locations": "Published Gel-seq VOR research archive facsimile Experimental section lines 486–498",
+      "findings": "Represent PCR product as a paired unknown duplex through AMPure recovery into the separately prepared transcript library.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native Primer II A order and first-copy contact remain open. No terminal sequence is assigned."
+      ],
+      "verification": "9 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-06",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-29",

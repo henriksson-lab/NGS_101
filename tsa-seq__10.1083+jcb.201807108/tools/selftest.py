@@ -21,4 +21,9 @@ c('Sequencing consumes the pooled retained material', tuple(graph.sequencing), (
 c('HiSeq submission uses the pooled library', graph.steps['submit_hiseq'].inputs[0].material, 'pooled_library')
 c('Library pool receives both retained stocks', tuple(port.material for port in graph.steps['library_pool'].inputs),
   ('input_for_pool', 'pulldown_for_pool'))
+for lane in ('input', 'pulldown'):
+    tailed = graph.materials[lane + '_tailed'].state.strands['top'].segs[0]
+    recovered = graph.materials[lane + '_ligation_eluate'].state
+    c(f'{lane} recovered ligation retains the source duplex interior',
+      recovered.strands['top'].segs, [tailed])
 c.report()

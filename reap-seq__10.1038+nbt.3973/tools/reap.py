@@ -15,6 +15,7 @@ from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
 from protocol_graph import (Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from page import head, info
 
@@ -208,13 +209,22 @@ def protocol_graph():
                          K.CONDITION, source=end_guide, inferred=True)
     end_enzyme = g.input('rna_end_enzyme', '10x v1 End Repair and A-tailing Enzyme stock',
                          K.CATALYST, source=end_guide, inferred=True)
+    reference_insert = Construct([
+        Segment('RNA-derived DNA interval', 'XXXXXXXX', placeholder=True),
+    ])
+    reference_ends = EndPreparedDuplex(
+        reference_insert, five_prime_phosphate=False, overhang_inferred=True)
     repaired = g.product('rna_end_repaired', 'End-repaired RNA-derived DNA in the same reaction mixture',
-                         K.MOLECULAR, inferred=True)
+                         K.MOLECULAR, inferred=True,
+                         state=blunt_duplex_scene(reference_insert,
+                                                  label='INFERRED — reference end-repaired cDNA'))
     g.react('rna_end_repair', 'INFERRED — end-repair size-selected RNA-derived cDNA',
             S.END_REPAIR, ((selected, R.TEMPLATE), (end_buffer, R.CONDITION), (end_enzyme, R.CATALYST)),
             (repaired,), source=end_guide)
     tailed = g.product('rna_a_tailed', 'A-tailed cDNA in the same end-preparation mixture',
-                       K.MOLECULAR, inferred=True)
+                       K.MOLECULAR, inferred=True,
+                       state=dA_tailed_scene(reference_ends,
+                                             label='INFERRED — A-tailed v1 cDNA comparator'))
     carried_enzyme = g.product('rna_carried_end_enzyme',
                               'Catalytic contribution carried in the same reaction mixture',
                               K.CATALYST, inferred=True)
@@ -242,7 +252,7 @@ def protocol_graph():
                          (ligase,R.CATALYST),(buffer,R.CONDITION)), (rna_ligated,),
             geometry=AdapterLigationGeometry.unavailable(
                 'The guide specifies the R1 Adaptor Mix. The study-selected stock, exact adapter '
-                'strand and cDNA contacts remain unresolved.'), source=ligation_guide)
+                'strand and cDNA contacts remain unresolved.', tailed.state), source=ligation_guide)
     g.declare_reviewed_scope((adapter_stock.id,ligase.id,buffer.id,'rna_adapter_ligation'), ligation_guide)
     g.mark_terminal(Terminal(rna_ligated.id, Disposition.UNRESOLVED,
                              'Reference ligation only; exact geometry and study-library finishing remain open.'))

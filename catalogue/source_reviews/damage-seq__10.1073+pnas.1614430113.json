@@ -82,6 +82,20 @@
   "conclusion": "Cappedsource-qualifiedmodelpass,notcompleteindependentreviewormissing-informationacceptance.",
   "bounded_checks": [
     {
+      "round": "post-6680",
+      "reviewer": "checkpoint_6680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human damage library acquisition after QC",
+      "locations": "Published PMC5068337 Figure 1 and Results lines 1138–1146; author GSM2186611/SRR3623538 RunInfo. Publisher and PMC exact SI Appendix attachment attempts.",
+      "findings": "Carry the retained pooled library classes after the existing QC allocation into the exact named sequencer. Before-alignment filtering remains computational.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Defining SI Appendix, exact occupied sequencing primers and raw mate lengths remain open."
+      ],
+      "verification": "6 scoped checks and built preview."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

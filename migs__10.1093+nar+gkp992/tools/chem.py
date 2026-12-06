@@ -157,8 +157,6 @@ def genomic_adapter_view(*, joined=False):
 
 
 def historical_kit(g, recovered):
-    def stage_state(label, *parts):
-        return mixture((label, parts), ('possible independent blocker carryover', (BLOCKER,)))
 
     repair_enzyme = g.input('repair_enzyme', 'End repair T4 DNA polymerase, Klenow and T4 PNK', K.CATALYST)
     repair_nt = g.input('repair_nucleotides', 'Kit dNTP mix and ATP in ligase buffer', K.MOLECULAR)
@@ -216,13 +214,6 @@ def historical_kit(g, recovered):
                        state=Construct((Segment('genomic PCR primer 2.1', GENOMIC_PRIMER_2),)),source=LEGACY_OLIGOS)
     phusion = g.input('kit_pcr_enzyme', 'Kit Phusion polymerase; Rev. A specifies 18 cycles', K.CATALYST)
     pcr_nt = g.input('kit_pcr_nucleotides', 'Kit dNTP mix for PCR', K.MOLECULAR)
-    amplified = g.product('library', 'MiGS library after kit enrichment PCR', K.LIBRARY,
-                          state=stage_state('representative genomic library', *FINAL_LIBRARY.segments))
-    g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
-            ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
-             (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
-            geometry=PCRGeometry.unavailable(ready.state, reason='The 2.1 contact is checked locally on the retained reference; primer 1.1 uses a conditional complete daughter. Native occupancy and loaded run primer remain open.'),
-            source=KIT_SOURCE)
     donor = ready.state.strands['adapter donor'].segs
     local_contact = PrimerExtension(
         Construct(donor, name='Selected denatured strand in the recovered ligation class'),
@@ -241,6 +232,19 @@ def historical_kit(g, recovered):
                              'Primer 1.1 extends on a complete first copy across the complementary '
                              'interval supplied by the opposite adapter partner.')
     product = second.product('Conditional complete legacy amplicon strand')
+    amplified_state = Scene.duplex(list(product), label=product.name)
+    amplified_state.strand('possible independent blocker carryover', [BLOCKER])
+    amplified_state.blank('possible independent blocker carryover')
+    amplified = g.product('library', 'MiGS library after kit enrichment PCR', K.LIBRARY,
+                          state=amplified_state, inferred=True)
+    g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
+            ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
+             (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                ready.state, reason='The 2.1 contact is checked locally on the retained reference; '
+                                    'primer 1.1 uses a conditional complete daughter. Native occupancy '
+                                    'and loaded run primer remain open.'),
+            source=KIT_SOURCE)
     read_primer = Construct([Segment('Legacy Genomic DNA Sequencing Primer', TRUSEQ_READ1,
                                      inferred=True)])
     read = PrimerExtension(first_copy, read_primer, len(TRUSEQ_READ1),
@@ -254,7 +258,7 @@ def historical_kit(g, recovered):
     g.annotate(DetailView('kit_pcr', 'INFERRED — conditional legacy amplicon',
                           'The paired example assumes complete two-end ligation and extension. '
                           'Native fragment ends and the GAII primer actually used remain open.',
-                          Scene.duplex(list(product), label=product.name)))
+                          amplified.state))
     return cleanup(g, 'pcr_cleanup', 'MinElute after kit PCR', amplified, amplified.state, library=True)
 
 

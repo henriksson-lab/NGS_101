@@ -165,6 +165,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-6680",
+      "reviewer": "checkpoint_6680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA-derived pilot and production cDNA allocation",
+      "locations": "Published author-lab typeset Methods p. 7 lines 1267–1285. Exact PacBio PN 101-070-200 Version 05 searched.",
+      "findings": "Preserve the same conditional switched-cDNA state on both allocated PCR inputs and use that actual input in the production PCR geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical Iso-Seq Version 05 and native SMARTer kit PCR contacts remain open."
+      ],
+      "verification": "5 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-06",
       "reviewer": "rna_round06_reader",
       "date": "2026-10-29",

@@ -60,7 +60,7 @@ READOUT = ('The supplement specifies paired-end 125-cycle HiSeq v4 acquisition. 
            'Adaptase tail at the start of Read 2 and potentially near the end of Read 1 if it reaches '
            'the far end of the insert. Study trimming and index cycles remain unverified. '
            '<a href="' + RUNINFO + '">Selected WT-MEF run metadata</a>.')
-PREVIEWS = (('Selected OG enrichment and complementary-strand route', 'polish'),)
+PREVIEWS = (('Selected OG enrichment and complementary-strand route', 'submitted_library'),)
 SI_SOURCE = 'ACS Supporting Information 10.1021/jacs.6b12604.s001, pp. S2–S3'
 KIT_SOURCE = 'Swift Accel-NGS 1S Plus DNA Library Kit for Illumina, DL-IL1SP-12/48 manual pp. 5–11'
 INSERT = role('complement-derived mouse genomic interval')
@@ -307,7 +307,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Amount and subsequent fate of any remaining stock are unassigned.'))
     library = swift_library(g, library_input)
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    run_source = SI_SOURCE + '; matched WT-MEF OG-enriched sample SRR5140161'
+    hiseq = g.input('hiseq', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
+    submitted = g.product('submitted_library', 'Indexed WT-MEF library submitted for paired acquisition',
+                          K.LIBRARY, state=library.state)
+    g.react('submit_library', 'Transfer the retained indexed preparation to HiSeq',
+            S.GENERIC, ((library,R.TEMPLATE),(hiseq,R.CONDITION)), (submitted,),
+            changes_molecule=False,source=run_source)
+    g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                      read_lengths={'Read 1': 125, 'Read 2': 125}, limitation=READOUT))
     g.declare_reviewed_scope((
         'cells', 'harvest_centrifugation', 'harvest', 'desferal', 'bht',

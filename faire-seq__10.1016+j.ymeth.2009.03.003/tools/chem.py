@@ -108,8 +108,10 @@ def forked_reference():
     return scene
 
 
-def pcr_reference():
-    strand = Construct(forked_reference().strands["top"].segs, name="Vendor-reference ligated strand")
+def pcr_reference(retained=None):
+    if retained is None:
+        retained = forked_reference()
+    strand = Construct(retained.strands["top"].segs, name="Vendor-reference ligated strand")
     reverse = PrimerExtension(
         strand, Construct([Segment("Genomic reverse primer", REVERSE_PRIMER, inferred=True)],
                           name="Genomic reverse primer"),
@@ -347,7 +349,6 @@ def protocol_graph():
     g.react('ligate', 'INFERRED adapter arms — ligate T-overhang adapters to A-tailed DNA', S.LIGATION,
             ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry)
-    reverse_copy, forward_copy = PCR_REFERENCE
     gel = g.input('gel_select_condition', '2% agarose gel, select 125–275 bp ligation products',
                   K.SELECTION)
     gel_slice = g.product('gel_select_dna', 'Excised 125–275 bp gel slice',
@@ -363,6 +364,8 @@ def protocol_graph():
         ('gel_recovery_condition', 'gel_recovery'),
         'Illumina Genomic DNA 11251892 Rev. A, pp. 13–14, recovery procedure only. '
         'FAIRE reports a different interval and leaves the exact gel extraction kit unassigned.')
+    reverse_copy, forward_copy = pcr_reference(selected.state)
+    daughter_reference = forward_copy.product("Vendor-reference FAIRE GAII library")
     forward = g.input('forward', 'Illumina #1000537 primer', K.OLIGO,
                       state=forward_copy.primer, inferred=True, source=OLIGO_SOURCE)
     reverse = g.input('reverse', 'Illumina #1000538 primer', K.OLIGO,
@@ -394,14 +397,14 @@ def protocol_graph():
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (first,), geometry=reverse_copy, source=OLIGO_SOURCE)
     daughter = g.product('second_reference_copy', 'Representative daughter duplex with both primer sites',
-                         K.MOLECULAR, state=Scene.duplex(list(FINAL_LIBRARY)),
-                         chemical_state=FINAL_LIBRARY, inferred=True, source=OLIGO_SOURCE)
+                         K.MOLECULAR, state=Scene.duplex(list(daughter_reference)),
+                         chemical_state=daughter_reference, inferred=True, source=OLIGO_SOURCE)
     g.react('copy_forward', 'INFERRED — copy the complementary strand with primer 1.1',
             S.EXTENSION, ((first,R.TEMPLATE),(forward,R.STRUCTURAL),(pfu,R.CATALYST),
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (daughter,), geometry=forward_copy, source=OLIGO_SOURCE)
     library = g.product('library', 'PCR-amplified GAII library', K.LIBRARY,
-                        state=FINAL_LIBRARY, inferred=True)
+                        state=daughter_reference, inferred=True)
     g.react('pcr', 'INFERRED — continue PCR on the representative daughter duplex', S.PCR,
             ((daughter,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
              (pfu,R.CATALYST),(dntps,R.STRUCTURAL),(buffer,R.CONDITION)),

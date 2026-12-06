@@ -113,6 +113,20 @@
   "conclusion": "The private graph covers the untreated human cDNA adapter junction and recovered PCR precursor. Publication obligations remain open.",
   "bounded_checks": [
     {
+      "round": "post-6680",
+      "reviewer": "checkpoint_6680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Untreated human RNA control final library measurement",
+      "locations": "Published PMC11541003 Methods line 258, exact untreated control context in study table",
+      "findings": "Separate the assayed aliquot from the Qubit measurement while retaining the indexed cDNA state from cleanup to the native acquisition branch.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-era primer pair and index mask and numeric use of Qubit result remain open."
+      ],
+      "verification": "5 scoped checks and built preview."
+    },
+    {
       "round": "2026-12-03-bacs-control-cdna",
       "reviewer": "bounded-source-model-review",
       "date": "2026-12-03",

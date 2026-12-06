@@ -262,6 +262,10 @@ def selftest():
                             ('index_pcr_fw','GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTC')):
             actual=''.join(segment.top for segment in full.materials[key].state)
             c('TableS2 whole produced '+key,(actual,written in text),(written,True))
+    indexed = full.materials['index_pcr_product']
+    c('The indexing output retains the conditional IndexAmp copy',
+      indexed.state.strands['copy'].segs[0].top,
+      full.materials['index_pcr_fw'].state.top())
     c('Original acquired geometry obligation remains required',full.publication_problems(),["authoritative source item 'unreviewed_remaining_preparation' is not accounted for"])
     c('Eight distinct normalized source plate aliquots enter final pool',tuple(p.material for p in full.steps['eight_plate_pooling'].inputs),tuple('plate'+str(i)+'_pool_aliquot_selected' for i in range(1,9)))
     c('Independent PhiX control enters the final sample pool',tuple(p.material for p in full.steps['phix_mix'].inputs),
@@ -301,8 +305,8 @@ def full_v2_graph():
     # The prefix represents the complete reaction collection, not one cell copied eight times.
     del g.terminals['abasic_tso']
     def inp(k,label,kind=K.MOLECULAR):return g.input(k,label,kind)
-    def op(k,label,x,extras,kind,geometry=None):
-        out=g.product(k+'_product',label+'; whole occupied library molecules and recovery distributions unassembled',K.MOLECULAR)
+    def op(k,label,x,extras,kind,geometry=None,*,state=None):
+        out=g.product(k+'_product',label+'; whole occupied library molecules and recovery distributions unassembled',K.MOLECULAR, state=state, inferred=state is not None)
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(extras),(out,),geometry=geometry,source=SOURCE)
         return out
     def clean(k,x,ratio):
@@ -384,7 +388,7 @@ def full_v2_graph():
             geometry = PCRGeometry.unavailable(
                 x.state, reason='The conditional IndexAmp extension preserves the UMI. '
                                 'The occupied i5 and i7 sites and full indexed products remain unassigned.')
-            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry)
+            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry, state=copy_view)
             g.annotate(DetailView(k, 'INFERRED — Post-extension reference for the indexing reaction',
                                   'The IndexAmp daughter is an intermediate of the same PCR. '
                                   'The two well-index primer products remain unassembled.', state=copy_view))

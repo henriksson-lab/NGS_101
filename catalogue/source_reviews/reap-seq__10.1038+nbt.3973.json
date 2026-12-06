@@ -74,6 +74,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6680",
+      "reviewer": "checkpoint_6680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical RNA branch through reference end preparation",
+      "locations": "Published MOESM5 Supplementary Fig. 3 extraction lines 214–248 and CG00026 Rev B §4.3–4.4 text lines 3030–3113",
+      "findings": "Show blunt and A-tailed cDNA in the explicitly delegated v1 comparator and carry the selected tail geometry into the ligation-ready view.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-selected adapter stock, contacts, RNA library finishing and native copying path remain open."
+      ],
+      "verification": "11 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-01",
       "reviewer": "supplement-model-pass",
       "date": "2026-10-28",

@@ -289,8 +289,17 @@ def add_linearization(graph, prepared):
     second_copy = PrimerExtension(first_copy.product(), reverse.state, 20,
                                   'The terminal 20 bases of P7 pair to the first full copy.')
     polymerase = graph.input('pcr_polymerase', 'PCR polymerase; original stock unassigned', K.CATALYST)
-    amplified = graph.product('amplified_cdna', 'CeU-seq PCR product; complete strands unassigned',
-                              K.MOLECULAR)
+    daughter = second_copy.product('Conditional CeU-seq PCR daughter')
+    duplex_parts = [
+        replace(part, inferred=True, bottom=None,
+                top=('X' * part.length_bp if part.length_bp else 'XXX...XXX'))
+        if part.is_role_token() else replace(part, inferred=True)
+        for part in daughter
+    ]
+    duplex_view = Scene.duplex(duplex_parts, label='Conditional CeU-seq amplicon')
+    duplex_view.note('top', 'Native occupancy and recovery remain open.')
+    amplified = graph.product('amplified_cdna', 'CeU-seq PCR products with a conditional duplex',
+                              K.MOLECULAR, state=duplex_view, inferred=True)
     graph.react('pcr', 'Amplify the opened cDNA preparation', S.PCR,
                 ((linear, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (amplified,),
@@ -301,25 +310,12 @@ def add_linearization(graph, prepared):
                            ('P7 on the full P5 copy', second_copy)):
         graph.annotate(DetailView('pcr', 'INFERRED — ' + label, contact.statement,
                                   state=contact))
-    daughter = second_copy.product('Conditional CeU-seq PCR daughter')
-    duplex_parts = [
-        replace(part, inferred=True, bottom=None,
-                top=('X' * part.length_bp if part.length_bp else 'XXX...XXX'))
-        if part.is_role_token() else replace(part, inferred=True)
-        for part in daughter
-    ]
-    graph.annotate(DetailView(
-        'pcr', 'INFERRED — primer-derived duplex on the selected reference',
-        'The two successive primer copies determine one daughter strand and its '
-        'complement. The insert and sample barcode remain symbolic. Native '
-        'occupancy and the composition of the gel-purified material remain open.',
-        state=Scene.duplex(duplex_parts, label='Conditional CeU-seq amplicon'),
-    ))
     gel = graph.input('library_gel', '8% TBE gel for final PCR product purification', K.SELECTION)
-    retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.LIBRARY)
+    retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product',
+                             K.LIBRARY, state=amplified.state, inferred=True)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
     selected = graph.product('selected_cdna_gel_region', 'Excised region containing the cDNA library',
-                             K.MOLECULAR)
+                             K.MOLECULAR, state=amplified.state, inferred=True)
     gel_source = PUBLISHED_METHODS + ' (Online Methods: Library construction)'
     graph.react('select_pcr_gel_region', 'Select amplified cDNA on the 8% TBE gel',
                 S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)),

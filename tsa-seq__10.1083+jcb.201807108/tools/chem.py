@@ -41,10 +41,9 @@ def cellular(stage):
   sc.strand(label,[role(label+': sparse covalent tyramide-biotin possible' if stage=='labelled' else label)],label='independent DNA population; no protein/DNA covalent sequence concatenation')
  return sc
 
-def dna_state(label,carrier=False,adapted=False):
+def dna_state(label,carrier=False):
  sc=Scene()
  parts=[role(label+' DNA body; original sparse biotin may persist')]
- if adapted:parts=[role('native adapter-derived endA; junction unassigned'),*parts,INDEX_ROLE,role('native adapter-derived endB; junction unassigned')]
  sc.strand('DNA',parts,label=label+' native strand view; opposite end geometry unassigned')
  sc.strand('opposite',[role('opposite genomic/native-copy strand; paired extent unassigned')],label='complementary strand role')
  if carrier:sc.strand('glycogen',[role('glycogen precipitation carrier; downstream partition unassigned')],label='independent carbohydrate polymer; never a copied DNA segment')
@@ -172,7 +171,17 @@ def protocol_graph():
   adapters=g.input(key+'_adapters','source6nt-indexed adapters; native strands/member/count/position unassigned',
                    MaterialKind.ADAPTER,state=stock)
   ligase=g.input(key+'_ligase','KAPA HyperPrep ligation enzymes',MaterialKind.CATALYST)
-  adapted=g.product(key+'_adapted','native adapted '+key+' precursor',MaterialKind.MOLECULAR,state=dna_state(key+' adapted',is_carrier,True))
+  interior, _ = tailed.state.strands['top'].segs
+  adapted_view = Scene.duplex([interior], label='Selected ligated DNA duplex interior')
+  adapted_view.note('top', 'The indexed adapters lie outside this view. Their orientations '
+                    'and the sealed junctions remain unassigned.')
+  adapted_view.strand('adapter index', [INDEX_ROLE],
+                      label='Source six-base adapter barcode; position unassigned')
+  if is_carrier:
+   carrier_strand = tailed.state.strands['glycogen']
+   adapted_view.strand('glycogen', carrier_strand.segs, label=carrier_strand.label)
+  adapted = g.product(key+'_adapted', 'Native adapted '+key+' precursor',
+                     MaterialKind.MOLECULAR, state=adapted_view, inferred=True)
   end_reference = reported_adapter_end(
       'Indexed adapter compatible end', kind='cohesive', polarity='3-prime',
       terminal_sequence='T', inferred=True, substrate_scenes=(tailed.state,),

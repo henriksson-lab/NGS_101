@@ -236,6 +236,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "9 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-6680",
+      "reviewer": "bounded-source-review-6680",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native nonpathogen library, narrow source access and handoff check.",
+      "locations": "PMC10625715 accepted manuscript, eTAM-seq library preparation, lines 203–211. Publisher s41587-022-01587-6 checked for final Methods.",
+      "findings": "The publisher full Methods were not accessible on the checked route. Use the retained C3-blocked cDNA in the existing conditional copy calculations.",
+      "deferred": [
+        "Version of record, actual occupied library primer sites and cycle/index assignments remain open."
+      ],
+      "oligo_scraper": "Reran scraper against the defining cached source bundle.",
+      "verification": "Scoped build and model suite passed. Publication remains blocked."
     }
   ],
   "lineage_candidates": [

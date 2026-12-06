@@ -174,9 +174,11 @@ def protocol_graph():
                 (switched_cdna,), reason="Kit reference supports the switched class; the switch "
                                          "junction and study kit revision remain unresolved.")
     pilot = graph.product("pilot_cdna", "cDNA aliquot for PCR cycle optimization",
-                          MaterialKind.MOLECULAR, state=strand(switched))
+                          MaterialKind.MOLECULAR, state=switched_cdna.state,
+                          chemical_state=switched_cdna.chemical_state, inferred=True)
     production = graph.product("production_cdna", "Remaining cDNA for production PCR",
-                                MaterialKind.MOLECULAR, state=strand(switched))
+                                MaterialKind.MOLECULAR, state=switched_cdna.state,
+                                chemical_state=switched_cdna.chemical_state, inferred=True)
     graph.react("allocate_cdna", "Separate cycle-optimization cDNA from the remaining stock",
                 StepKind.SPLIT, ((switched_cdna, InputRole.TEMPLATE),), (pilot, production),
                 source=AMPLIFICATION_SOURCE)
@@ -259,7 +261,7 @@ def protocol_graph():
                  (polymerase, InputRole.CATALYST), (optimized_cycles, InputRole.CONDITION)),
                 (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    strand(switched), symmetric_species=True,
+                    production.state, symmetric_species=True,
                     reason="The historical kit names one PCR primer species. Its study-specific "
                            "sequence, occupied sites and cycle count remain open."),
                 source=AMPLIFICATION_SOURCE)

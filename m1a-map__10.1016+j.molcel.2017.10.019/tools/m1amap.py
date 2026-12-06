@@ -145,9 +145,10 @@ def protocol_graph():
     def react(key, label, kind, inputs, outputs, **kwargs):
         return g.react(key, label, kind, inputs, outputs, **kwargs)
 
-    def cleanup(key, material, label, procedure, kind=K.MOLECULAR, state=None):
+    def cleanup(key, material, label, procedure, kind=K.MOLECULAR, state=None, *, chemical_state=None):
         condition = inp(key + '_procedure', procedure, K.SELECTION)
-        kept = g.product(key, label, kind, state=state if state is not None else material.state)
+        kept = g.product(key, label, kind, state=state if state is not None else material.state,
+                         chemical_state=chemical_state)
         reject = g.product(key + '_waste', 'Physical purification rejects; exact composition/recovery unquantified', K.WASTE)
         react(key + '_cleanup', procedure, S.CLEANUP, ((material, R.TEMPLATE), (condition, R.SELECTION)), (kept, reject))
         g.discard(reject, 'Source-described physical separation; no perfect molecular-class removal asserted')
@@ -266,7 +267,9 @@ def protocol_graph():
               ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase1, R.CATALYST)), (adapted,), geometry=AdapterLigationGeometry.known(
                   'single-strand', adapter_input, cdna.state,
                   statement='cDNA 3′ hydroxyl attaches to the 5′ phosphorylated adapter.'))
-        adapted = cleanup(key('adapted_clean'), adapted, 'Silane-recovered adapted cDNA', 'Source silane purification after cDNA ligation')
+        adapted = cleanup(key('adapted_clean'), adapted, 'Silane-recovered adapted cDNA',
+                           'Source silane purification after cDNA ligation',
+                           chemical_state=ligated_first_strand(group))
         forward = inp(key('pcr_f'), 'Printed unindexed forward PCR primer', K.OLIGO, state=Construct([Segment('PCR forward', PCR_F)]))
         reverse = inp(key('pcr_r'), 'Printed reverse PCR primer with unknown6base sample index', K.OLIGO, state=reverse_primer(group))
         pcr_supplies=inp(key('pcr_mix'),'Actual PCR aggregate functional supplies; stock count/packaging, enzyme identity and program remain unreviewed in MethodsS1',K.MOLECULAR)
@@ -274,15 +277,23 @@ def protocol_graph():
         pcr_nt=g.product(key('pcr_nts'),'Copresent actual PCR nucleotide functional class; no extra dose',K.MOLECULAR)
         pcr_buffer=g.product(key('pcr_buffer'),'Copresent PCR buffer functional class; formulation unreviewed',K.CONDITION)
         react(key('pcr_mix_inventory'),'Actual supply-class bookkeeping, not physical separation or a claimed premix factory',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False)
-        _, duplex = paired_copy(group)
+        first, duplex = paired_copy(group)
+        founder = first.product()
+        initial = g.product(key('first_pcr_copy'), 'INFERRED — selected founding cDNA copy',
+                            K.MOLECULAR, state=strand_scene(founder), chemical_state=founder,
+                            inferred=True)
+        react(key('first_copy'), 'INFERRED — extend the reverse primer on the ligated first strand',
+              S.EXTENSION, ((adapted,R.TEMPLATE),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),
+                            (pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
+              (initial,), geometry=first)
         amplified = g.product(key('amplified'), 'Selected amplified duplex with UMI and sample index',
                               K.MOLECULAR, state=duplex)
         react(key('pcr'), 'Amplify source library with printed primers', S.PCR,
-              ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)), (amplified,),
-              geometry=PCRGeometry.unavailable(
-                  adapted.state, reason='Incoming material is single-stranded. The separate '
-                  'initial reverse-primer landing is exact; the forward primer lands after this copy. '
-                  'The cycling program remains unassigned.'))
+              ((initial, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+               (polymerase, R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
+              (amplified,), geometry=PCRGeometry.unavailable(
+                  initial.state, reason='The forward primer lands on this founding copy. '
+                  'The full product population and cycling program remain unassigned.'))
         gel = inp(key('library_gel'), 'Source 8% TBE gel', K.SELECTION)
         band = g.product(key('library_band'), 'Selected amplified DNA in the preparative gel',
                          K.MOLECULAR, state=duplex)
@@ -306,7 +317,7 @@ def protocol_graph():
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_water dissolve_rna_for_rt rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer first_copy pcr library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()

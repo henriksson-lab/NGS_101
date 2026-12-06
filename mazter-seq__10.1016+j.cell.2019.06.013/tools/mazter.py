@@ -317,7 +317,7 @@ def protocol_graph():
             S.EXTENSION, ((daughter_template, R.TEMPLATE), (forward, R.STRUCTURAL), (kapa, R.CATALYST)),
             (seed,), geometry=full_f, source=OLIGO_SOURCE)
     amplified = g.product('amplified', 'Amplified library with representative primer-bounded duplex',
-                          K.MOLECULAR, state=duplex_view, inferred=True)
+                          K.MOLECULAR, state=duplex_view, chemical_state=r_strand, inferred=True)
     g.react('pcr', f'INFERRED — amplify descendants within the same {PCR_CYCLES}-cycle library PCR',
             S.PCR, ((seed, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (kapa, R.CATALYST)), (amplified,),
@@ -327,7 +327,7 @@ def protocol_graph():
                 statement='Both full primer orders pair inward on the inferred primer-bounded descendant.',
             ))
     cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY,
-                        state=duplex_view, inferred=True)
+                        state=amplified.state, chemical_state=amplified.chemical_state, inferred=True)
     pcr_waste = g.product('pcr_waste', 'Physical AMPure supernatant and washes', K.WASTE)
     beads = g.input('final_ampure', 'AMPure XP beads', K.SELECTION)
     g.react('final_cleanup', 'AMPure XP cleanup',
@@ -336,7 +336,7 @@ def protocol_graph():
     qubit = g.product('qubit', 'Qubit concentration-measurement aliquot', K.QC)
     tape = g.product('tapestation', 'TapeStation size-measurement aliquot', K.QC)
     library = g.product('library', 'Library allocation for NextSeq 500', K.LIBRARY,
-                        state=duplex_view, inferred=True)
+                        state=cleaned.state, chemical_state=cleaned.chemical_state, inferred=True)
     g.react('allocate_qc', 'Allocate cleaned library for QC and sequencing', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (qubit, tape, library))
     finishing_source = 'Garcia-Campos et al., STAR Methods, MAZTER-seq library preparation, p. e4'
@@ -356,7 +356,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Sizing result has no stated production threshold.'))
     nextseq = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=finishing_source)
     loaded = g.product('submitted_library', 'Purified MAZTER-seq library submitted for sequencing',
-                       K.LIBRARY, state=library.state, inferred=True)
+                       K.LIBRARY, state=library.state, chemical_state=library.chemical_state, inferred=True)
     g.react('submit_library', 'Submit the reserved library to the NextSeq 500',
             S.GENERIC, ((library, R.TEMPLATE), (nextseq, R.CONDITION)), (loaded,),
             changes_molecule=False, source=finishing_source)
@@ -425,7 +425,7 @@ def bias_control_panel():
 
 def render_page():
     graph = protocol_graph()
-    duplex = graph.steps['pcr'].geometry.template
+    duplex = graph.materials['submitted_library'].chemical_state
     roles = graph.sequencing['submitted_library'].acquired_roles
     read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
                          for primer in seqprimers.standard_primers(duplex, roles))

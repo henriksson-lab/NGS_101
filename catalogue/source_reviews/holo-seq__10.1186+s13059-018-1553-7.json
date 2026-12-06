@@ -185,6 +185,20 @@
   "conclusion": "Bounded producer improvements retained as model hold. Original required unreviewed_full_library remains uncovered: Historical E7490/E7530/E7420/E7300 polymers, upstream reactions, USER substrate topology and final read plan. The actual selected mRNA producer is extended, but whole historical polymers/USER substrate/read architecture are not assembled; no semantic narrowing or exclusion waives this obligation. No accepted missing-information absence audit.",
   "bounded_checks": [
     {
+      "round": "post-6680",
+      "reviewer": "checkpoint_6680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human mRNA recovered library handoff",
+      "locations": "Published Additional file 4 mRNA library construction, PCR enrichment lines 80–90. Author PRJNA492821 RunInfo HCC_dual_mRNA_1–32 records.",
+      "findings": "Track the actual final bead-recovered library into the HiSeq 2500 acquisition context confirmed for the selected runs.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Render does not assign measurement, loading allocation, index cycles or exact native PCR sites."
+      ],
+      "verification": "13 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "rna_round07_reader",
       "date": "2026-10-29",

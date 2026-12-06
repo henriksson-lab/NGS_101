@@ -122,7 +122,13 @@ def graph_for_route(route='core'):
         adapter=inp('neb_loop','Historical sourceNEBNext loop adapter containing uracil;full polymer/ends unreviewed',K.ADAPTER,state=unknown('Source NEBNext loop adapter'))
         ligase=inp('core_ligation','SourceT4DNAligase/KAPArapidbuffer25°C10min')
         geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('Source CoRE genomic/adapter end geometry not assembled'),),'Source names loop-adapter ligation;historical adapter/genomic junction geometry unassembled,not claimed unreported.')
-        x=op('core_ligate',x,'Source NEBNext loop-adapter ligation',S.LIGATION,((adapter,R.STRUCTURAL),(ligase,R.CATALYST)),geometry=geometry)
+        ligated_view = Scene.duplex(
+            [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
+            label='Selected duplex core of the loop-adapter product',
+        )
+        ligated_view.note('top', 'The attached loop adapter contains dU. Full junction geometry lies outside this view.')
+        x=op('core_ligate',x,'Source NEBNext loop-adapter ligation',S.LIGATION,
+             ((adapter,R.STRUCTURAL),(ligase,R.CATALYST)),geometry=geometry,state=ligated_view)
         user_source = 'Published SI §I.3 and NEB FAQ on cleavage of NEBNext DNA loop adaptors'
         user = inp('loop_user', 'Source USER enzyme stock for adapter opening', K.MOLECULAR,
                    source=user_source)
@@ -133,9 +139,14 @@ def graph_for_route(route='core'):
         g.react('loop_user_components', 'Identify the two enzymes in the same USER stock',
                 S.GENERIC, ((user, R.TEMPLATE),), (user_udg, user_endo),
                 changes_molecule=False, source=user_source)
+        opened_view = Scene.duplex(
+            [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
+            label='Selected duplex core after adapter opening',
+        )
+        opened_view.note('top', 'The adapter loop is open. The physical end chemistry remains unassigned.')
         x = op('loop_open', x, 'Excise the loop uracil and cleave the backbone around the abasic site',
                S.DIGESTION, ((user_udg, R.CATALYST), (user_endo, R.CATALYST)),
-               state=unknown('Opened CoRE adapter loop; native strand ends remain unassigned'),
+               state=opened_view,
                source=user_source,
                reason='The source treats the ligated material with USER. Other susceptible DNA '
                       'and exact native cleavage products remain open.')

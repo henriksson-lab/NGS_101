@@ -3968,3 +3968,13 @@ requirements, then verify their generated reaction panels separately.
 An uncovered source item may represent several original documents
 or missing reactions. Review that scope before judging whether it
 can be closed in the current pass.
+
+### Checkpoint 6700 source priorities
+
+Prioritize a remaining disabled molecular route when its paper names
+an accessible definitive table, a particular vendor revision or an
+original procedural handoff whose applicability can be checked.
+Use the remaining requirements and visible reaction sequence check to
+identify what would make the route publishable. If a checked original
+supports only a local contact, carry that state through the physical
+handoff and record separately what still prevents promotion.

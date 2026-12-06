@@ -94,11 +94,13 @@ def pe_primer_contact(name, primer, copied_interval):
     ], to="Reference template", pair=("3′ primer contact", "Adapter-derived interval"))
     return scene
 
-def legacy_pe_amplicon_reference():
+def legacy_pe_amplicon_reference(selected_insert=None):
     """Compute one complete copy lineage assuming two vendor-reference adapter ends."""
+    if selected_insert is None:
+        selected_insert = Segment("Unknown enriched genomic interval", "X" * 24, placeholder=True)
     template = Construct([
         Segment("Legacy PE adapter arm", il.TRUSEQ_READ1, inferred=True),
-        Segment("Unknown enriched genomic interval", "X" * 24, placeholder=True),
+        selected_insert,
         Segment("Ligation-side dA", "A", inferred=True),
         Segment("Opposite legacy PE adapter arm", PE_DONOR, inferred=True),
     ])
@@ -237,11 +239,11 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
- amplified_reference = legacy_pe_amplicon_reference()
+ amplified_reference = legacy_pe_amplicon_reference(insert.segments[0])
  amplified_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view.strand("co-present material", [role("Other CAP PCR and carryover species")])
  amplified = g.product("amplified", "CAP PCR mixture with a conditional amplified strand pair",
-                       M.MOLECULAR, state=amplified_view, inferred=True)
+                       M.MOLECULAR, state=amplified_view, chemical_state=amplified_reference, inferred=True)
  g.react("library_pcr", "INFERRED product view — amplify the recovered adapter-ligated DNA", K.PCR,
          ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
           (polymerase, I.CATALYST), (nucleotides, I.STRUCTURAL),

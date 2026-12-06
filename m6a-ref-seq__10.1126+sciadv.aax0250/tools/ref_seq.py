@@ -260,7 +260,10 @@ def add_library_boundary(graph, arm, recovered):
                           inferred=True, source=guide)
     mix = graph.input(arm + '_pcr_mix', 'Guide amplification mix', K.CATALYST,
                       inferred=True, source=guide)
-    library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY)
+    unknown_duplex = Segment('Unassigned amplified library interval', 'N' * 24, placeholder=True)
+    amplified_duplex = Scene.duplex([unknown_duplex], label='Selected PCR library duplex')
+    library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY,
+                            state=amplified_duplex)
     graph.react(arm + '_library_prep', f'Amplify the library for {PCR_CYCLES} cycles', S.PCR,
                 ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (mix, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
@@ -270,11 +273,15 @@ def add_library_boundary(graph, arm, recovered):
         [*inventory, rt.id, arm + '_rt', forward.id, reverse.id, mix.id, arm + '_library_prep'],
         guide)
 
-    retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY)
+    denatured_view = Scene()
+    denatured_view.strand('selected library strand', [unknown_duplex],
+                          label='Selected library strand, sequence and pairing after recovery unassigned')
+    retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY,
+                             state=denatured_view)
     rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
     gel = graph.input(arm + '_gel', '8% urea PAGE in 0.5× TBE', K.SELECTION)
     band = graph.product(arm + '_selected_gel', 'Selected DNA-bearing region of the urea PAGE gel',
-                         K.MOLECULAR)
+                         K.MOLECULAR,state=denatured_view)
     graph.react(arm + '_select_library_gel', 'Separate the retained library band on urea PAGE',
                 S.SELECTION, ((library, R.TEMPLATE), (gel, R.SELECTION)), (band, rejected),
                 changes_molecule=False, source=SOURCE)
@@ -284,7 +291,8 @@ def add_library_boundary(graph, arm, recovered):
                 source=SOURCE)
     graph.discard(spent_gel, 'Separated gel matrix. The study range and recovery workup remain open.')
     graph.discard(rejected, 'Excluded by gel purification; recovery and size range unassigned.')
-    loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY)
+    loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY,
+                            state=retained.state)
     stock = graph.product(arm + '_library_stock', 'Remaining purified library stock', K.LIBRARY)
     graph.react(arm + '_load_allocation', 'Take the sequencing contribution',
                 S.SPLIT, ((retained, R.TEMPLATE),), (loading, stock))

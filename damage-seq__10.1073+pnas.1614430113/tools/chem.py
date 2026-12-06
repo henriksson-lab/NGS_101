@@ -379,9 +379,17 @@ def protocol_graph():
          changes_molecule=False, source=GEO_METHOD)
  g.mark_terminal(Terminal(result.id, Disposition.QC, 'The depositor reports PicoGreen; assay volume remains open.'))
  g.declare_reviewed_scope(('allocate_picogreen', assay.id, 'measure_picogreen'), GEO_METHOD)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                   acquired_roles=('Read 1', 'Read 2'),
-                                   limitation=SEQUENCING_UNAVAILABLE))
+ run_source = 'Author-deposited native human Damage-seq GSM2186611, SRR3623538 archive metadata'
+ sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
+ loaded = g.product('sequencing_input', 'Retained Damage-seq library submitted for acquisition',
+                    K.LIBRARY, state=library.state)
+ g.react('submit_library', 'Submit both surviving library classes for paired sequencing', S.GENERIC,
+         ((library,R.TEMPLATE),(sequencer,R.CONDITION)), (loaded,),
+         changes_molecule=False, source=run_source)
+ g.declare_reviewed_scope((sequencer.id,'submit_library',loaded.id),run_source)
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
+                                 acquired_roles=('Read 1', 'Read 2'),
+                                 limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','extension_products','extension_flowthrough','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
                            'adapter2_ligase', 'adapter2_ligated', 'ligate_second',
@@ -419,9 +427,9 @@ def render_page():
    ('One-percent QC aliquot','The source compares two primer sets on a reserved ligation-product aliquot. The model records the analytical branch without inventing its oligos or treating it as a sequencing library.'),
    ('Read filtering','Adapter-1-starting background reads are discarded after sequencing. This is a computational filter, not a physical discard of every background molecule.'),
    ('Lesion coordinate','The source places the lesion immediately upstream of the aligned boundary read. This readout interpretation does not locate a Pt group in the new DNA strand.'))),
-  '<h2>Sequencing scope</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('library'),
+  '<h2>Sequencing scope</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('sequencing_input'),
   '<h2>Source-qualified preparation and unresolved molecular fates</h2>',
-  workflow_panel(workflow_from_protocol_graph(g, 'library')),
+  workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input')),
   '<h2>Separate diagnostic PCRs</h2>',
   workflow_panel(workflow_from_protocol_graph(g, 'qc')),
   '<h2>Library quantification</h2>',

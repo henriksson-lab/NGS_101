@@ -94,13 +94,18 @@ def released_cdna():
     return scene
 
 
-def pcr_arm_references():
-    template = Construct([*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS],
-                         name='Selected eTAM-seq adapter-ligated cDNA')
+def pcr_arm_references(retained_ligation=None):
+    if retained_ligation is None:
+        parts = (*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS)
+        block = 'C3 block'
+    else:
+        strand = retained_ligation.strands['cDNA']
+        parts, block = strand.segs, strand.mod3
+    template = Construct(parts, name='Selected eTAM-seq adapter-ligated cDNA')
     r2_arm = Construct([Segment('Standard TruSeq R2 region', il.TRUSEQ_READ2)])
     first = PrimerExtension(template, r2_arm, len(CDNA_ADAPTER_BASES),
                             'The standard R2 region pairs to the fixed second-adapter body.',
-                            template_mod3='C3 block')
+                            template_mod3=block)
     r1_arm = Construct([Segment('Standard TruSeq R1 region', il.TRUSEQ_READ1)])
     second = PrimerExtension(first.product('Conditional first copy'), r1_arm, len(RT_PRIMER),
                              'The standard R1 region pairs to the copy of the complete RT primer.')
@@ -285,7 +290,7 @@ def graph_for_control(control):
             StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (q5, nucleotide, buffer),
             changes_molecule=False, source=Q5_SOURCE)
     g.declare_reviewed_scope((premix.id, 'pcr_master_mix_components', buffer.id), Q5_SOURCE)
-    references = pcr_arm_references()
+    references = pcr_arm_references(cleaned.state)
     copied = references[-1].product('Conditional copied interval')
     body = tuple(
         Segment('Unknown cDNA interval', 'N' * 24, placeholder=True, inferred=True)

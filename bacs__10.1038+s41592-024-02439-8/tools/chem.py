@@ -191,7 +191,7 @@ def protocol_graph():
                 (cleaned, cleanup_waste))
     graph.discard(cleanup_waste, "Outside the purified control library.")
     qubit = graph.product("qubit_sample", "Aliquot for Qubit dsDNA HS quantification",
-                          MaterialKind.QC)
+                          MaterialKind.QC, state=cleaned.state)
     library = graph.product("sequencing_library", "Retained control library for sequencing",
                             MaterialKind.LIBRARY, state=cleaned.state)
     graph.react("allocate_qubit", "Separate a sample for final library quantitation",
@@ -199,12 +199,16 @@ def protocol_graph():
                 changes_molecule=False)
     qubit_assay = graph.input("qubit_assay", "Qubit dsDNA HS Assay Kit", MaterialKind.CONDITION,
                               source=SOURCE)
-    measured = graph.product("qubit_measurement", "Final library concentration measured",
-                              MaterialKind.QC)
+    measured = graph.product("qubit_measurement", "Assayed control-library aliquot",
+                              MaterialKind.QC, state=qubit.state)
+    concentration = graph.product("qubit_concentration", "Measured control-library concentration",
+                                  MaterialKind.CONDITION)
     graph.react("measure_qubit", "Measure purified control-library concentration by Qubit",
                 StepKind.GENERIC, ((qubit, InputRole.TEMPLATE), (qubit_assay, InputRole.CONDITION)),
-                (measured,), changes_molecule=False, source=SOURCE)
+                (measured, concentration), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
+    graph.mark_terminal(Terminal(concentration.id, Disposition.UNRESOLVED,
+                                 "Measured quantity and its use for loading remain open."))
     instrument = graph.input("nextseq", "Illumina NextSeq 2000", MaterialKind.CONDITION,
                              source=SOURCE)
     submitted = graph.product("loaded_library", "Retained control library at NextSeq acquisition",

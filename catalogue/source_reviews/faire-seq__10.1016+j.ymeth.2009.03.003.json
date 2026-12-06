@@ -142,6 +142,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "Focused check, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-6680",
+      "reviewer": "bounded-source-review-6680",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native nonpathogen library, narrow source access and handoff check.",
+      "locations": "PMC2710428, Methods FAIRE Procedure and Illumina GAII sequencing; PubMed 19303047 attachment cross-check.",
+      "findings": "The PMC Methods name separate cultured-cell and tissue one-page protocols but the checked route did not expose a bench attachment. Conditional GAII PCR now uses the selected gel-recovered strand.",
+      "deferred": [
+        "Original one-page cultured-cell protocol and exact historical study oligo/kit assignments remain open."
+      ],
+      "oligo_scraper": "Reran scraper against the defining cached source bundle.",
+      "verification": "Scoped build and model suite passed. Publication remains blocked."
     }
   ],
   "publication_review_2026_10_30": {

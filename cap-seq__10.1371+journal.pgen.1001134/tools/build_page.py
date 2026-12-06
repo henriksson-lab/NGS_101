@@ -14,7 +14,7 @@ OUT=H.parent/"cap-seq.html"
 
 def render_private():
     graph = chem.protocol_graph()
-    reference = chem.legacy_pe_amplicon_reference()
+    reference = graph.materials["amplified"].chemical_state
     primer = chem.sp.TRUSEQ['R1']
     first_read = chem.sp.section(
         reference, (replace(primer, min_anneal=len(primer.seq)),),

@@ -7,7 +7,8 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,workflow_from_protocol_graph,workflow_panel,panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, oligo, revcomp,
+                      workflow_from_protocol_graph, workflow_panel, panel)
 from page import head,info
 from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
@@ -301,13 +302,26 @@ def protocol_graph():
                              'The source does not give the starting diluted volume or any remainder fate.'))
     naoh = g.input('clustering_naoh', '10 µL of 0.1 N NaOH for 5 min at room temperature',
                    K.CONDITION, source=clustering_source)
-    sense = g.product('denatured_sense', 'One strand class in the denatured library', K.MOLECULAR)
-    antisense = g.product('denatured_antisense', 'Opposing strands in the same denatured library', K.MOLECULAR)
+    reference = denaturation_input.state
+    opposite = Construct(list(reversed(complement_segments(reference.segments))),
+                         name='INFERRED — opposing reference strand')
+    sense_state = Scene()
+    sense_state.strand('sense', reference.segments, label=reference.name)
+    antisense_state = Scene()
+    antisense_state.strand('antisense', opposite.segments, label=opposite.name)
+    sense = g.product('denatured_sense', 'One strand class in the denatured library',
+                      K.MOLECULAR, state=sense_state, inferred=True)
+    antisense = g.product('denatured_antisense', 'Opposing strands in the same denatured library',
+                          K.MOLECULAR, state=antisense_state, inferred=True)
     g.react('denature_library', 'Denature the diluted library with NaOH', S.STRAND_SEPARATION,
             ((denaturation_input,R.TEMPLATE),(naoh,R.CONDITION)),(sense,antisense),source=clustering_source)
     ht1 = g.input('hybridization_buffer', '980 µL chilled HT1 hybridization buffer', K.CONDITION,
                   source=clustering_source)
-    loading = g.product('clustering_input', 'Denatured library in loading buffer', K.LIBRARY)
+    loading_state = Scene()
+    loading_state.strand('sense', reference.segments, label=reference.name)
+    loading_state.strand('antisense', opposite.segments, label=opposite.name)
+    loading = g.product('clustering_input', 'Denatured library in loading buffer',
+                        K.LIBRARY, state=loading_state, inferred=True)
     g.react('resuspend_library', 'Resuspend in chilled HT1 for loading', S.GENERIC,
             ((sense,R.TEMPLATE),(antisense,R.TEMPLATE),(ht1,R.CONDITION)),(loading,),
             changes_molecule=False,source=clustering_source)
