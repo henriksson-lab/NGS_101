@@ -129,7 +129,8 @@ def protocol_graph():
     library=graph.product("library","motor-adapted marked native-DNA library",
                           MaterialKind.LIBRARY, state=adapted_library())
     geometry=AdapterLigationGeometry.unavailable(
-        "The inferred interval is regional to the adapter. The exact termini, "
+        "The study uses AMX-F with the recovered unbarcoded DNA preparation. "
+        "The inferred adapter interval is internal sequence evidence. The exact termini, "
         "sealed junction and motor-bearing strand remain open.", ligation_ready.state, adapter.state)
     graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,

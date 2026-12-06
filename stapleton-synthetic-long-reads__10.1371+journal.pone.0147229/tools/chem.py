@@ -137,7 +137,15 @@ def variant_graph(variant):
     def ligate(key,x,adapter,label,geometry=None):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
         scenes = (x.state, adapter.state) if key == 'barcode_ligation' else (unknown_scene(),)
-        return op(key,x,label,S.LIGATION,((adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),geometry or AdapterLigationGeometry.unavailable('Complete ligation-ready adapter ends and sealed junction geometry remain unresolved.', *scenes))
+        limitation = (
+            'The retained genomic fragments have source-reported dT tails. The S13 '
+            'Oligo 1 and Oligo 2 footprint establishes the adapter duplex after '
+            'templated fill. The adapter tip and occupied seal remain unassigned.'
+            if key == 'barcode_ligation' else
+            'Complete ligation-ready adapter chemistry and the sealed product remain unassigned.'
+        )
+        return op(key, x, label, S.LIGATION, ((adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                  geometry or AdapterLigationGeometry.unavailable(limitation, *scenes))
     ol2=inp('oligo2','Physical dU-containing Oligo2 selected variant',K.OLIGO,PRIMER2)
     if variant.startswith('rna'):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)

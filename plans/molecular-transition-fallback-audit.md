@@ -4777,3 +4777,12 @@ the sealed product can be assigned. Use the actual graph reagent and
 substrate when the source qualifies both. Keep precursor evidence and
 native bond occupancy explicit. Continue precise source holds for the
 remaining stocks and prioritize newly reviewed catalogue entries.
+
+### Checkpoint 8240 retained donor evidence
+
+Use the runtime graph inventory to select active adapter-ligation
+fallbacks with a drawn donor sequence or declared terminal mark.
+Review the original for stock identity and end chemistry before
+promoting a contact into the ligation-ready view. Keep evidence for
+the donor, the contact and the sealed junction distinct. Continue
+logging source blockers and keep current publication gates in force.

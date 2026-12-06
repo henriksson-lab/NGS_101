@@ -450,7 +450,7 @@ def protocol_graph():
                       to="top", pair=("Adapter 3′ dT", "top 3-prime dA"), label="Conditional adapter tip")
     comparison.ligation_end("reference dT tip", "Adapter 3′ dT", polarity="3-prime",
                             kind="cohesive", owner="adapter")
-    g.annotate(DetailView(selected.id, "INFERRED — conditional PN-2000094 contact",
+    g.annotate(DetailView("gex_ligation", "INFERRED — conditional PN-2000094 contact",
                           "CG000317 Rev B p. 70 prints a terminal dT for the same guide "
                           "part number. It can face the retained 3′ dA. The actual "
                           "ChAIR oligo and sealed junction remain open.", comparison))

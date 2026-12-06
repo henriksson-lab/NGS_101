@@ -216,10 +216,11 @@ def protocol_graph():
     adapted=adapted_duplex('INFERRED — Representative two-ended ligation product.')
     ligated=g.product('nano_ligated','Source library precursor with adapter-bearing DNA',
                       K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
-    g.react('nano_ligate','INFERRED — ligate the kit adapter to complementary dA ends',
+    g.react('nano_ligate','INFERRED — add the kit adapter to the recovered dA-tailed DNA',
             S.LIGATION,((tailed,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(ligase,R.CATALYST)),
             (ligated,),geometry=AdapterLigationGeometry.unavailable(
                 'The Rev. D guide supports complementary 3′ dA/dT geometry in its named kit. '
+                'The retained source DNA enters ligation without the standard size selection. '
                 'Study revision, indexed oligo member and native sealed occupancy remain unassigned.',
                 tailed.state, adapter_input.state))
     junction = lt_adapter_junction()

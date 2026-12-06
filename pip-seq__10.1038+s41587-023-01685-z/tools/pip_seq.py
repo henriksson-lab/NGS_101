@@ -180,12 +180,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("bead_splint_annealing", "Anneal the complementary oligo to the bead seed",
                 StepKind.BINDING, ((bead_seed, InputRole.TEMPLATE), (splints, InputRole.STRUCTURAL)),
                 (annealed_seed,), source=unresolved)
+    four_block_bead = Scene()
+    four_block_bead.strand(
+        "bead primer", [*bead_seed_segments(), inferred_read1_completion(),
+                        inferred_barcode_cassette()], label="Four-block bead before capture-tail attachment",
+    )
+    four_block_bead.note("bead primer", "The fourth block’s terminal sequence and splint contact remain open.")
     barcode_mix = graph.product(
         "barcoded_bead_ligation_mix", "Prototype beads bearing the four barcode blocks",
-        MaterialKind.MOLECULAR,
-        state=Construct([*bead_seed_segments(), inferred_read1_completion(),
-                         inferred_barcode_cassette()], name="Four-block bead before capture-tail attachment"),
-        inferred=True, source=unresolved,
+        MaterialKind.MOLECULAR, state=four_block_bead, inferred=True, source=unresolved,
     )
     graph.react("bead_ligation", "Build the bead barcode by repeated split-pool ligations",
                 StepKind.LIGATION,
@@ -217,7 +220,7 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=AdapterLigationGeometry.unavailable(
                     "The published UMI–poly(T) region is shown. Its ligating end and "
                     "occupied splint register on the fourth barcode remain unassigned.",
-                    capture_tail.state, splints.state),
+                    barcode_mix.state, capture_tail.state, splints.state),
                 source=source)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)

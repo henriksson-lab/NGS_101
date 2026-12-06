@@ -282,6 +282,7 @@ def protocol_graph():
     hybridized_view.strand("DNB surface strand", list(roles("exposed nick register unresolved")))
     hybridized_view.strand("associated capture oligo", list(capture_oligo()), mod5="p",
                            label="Associated capture oligo; pairing position unresolved")
+    hybridized_view.mark("associated capture oligo", "capture handle", "Carried 5′ phosphate")
     hybridized = g.product(
         "hybridized_capture", "Decoded DNB with a local capture-oligo association",
         MaterialKind.MOLECULAR, state=hybridized_view,

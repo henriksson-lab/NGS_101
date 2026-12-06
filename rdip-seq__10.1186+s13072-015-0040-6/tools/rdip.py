@@ -149,7 +149,11 @@ def protocol_graph():
         "physical index cycles remain unassigned.")
     adapters=inp('truseq_adapters','Historical TruSeq indexed adapters;complete polymers/ends unassembled',K.ADAPTER,state=index_state)
     ligase=inp('quick_ligase','Quickligase/2xligationbuffer;roomtemperature15min')
-    geom=AdapterLigationGeometry('unavailable','unavailable',(x.state.scene(), index_state),'Source ligation reported;exact ends/historical polymers and ATP-step outcome unassembled,not claimed unreported.')
+    geom = AdapterLigationGeometry.unavailable(
+        'Supplementary procedure steps 4–5 print ATP for the Add A step and refer to DNA from step 3 '
+        'in the following ligation. The graph follows the adjacent workups provisionally. '
+        'The actual terminal base, historical adapter strands and junction remain unresolved.',
+        x.state.scene(), adapters.state)
     x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST)),state=replace(x.state,adapter_ligated=True),geometry=geom)
     x=clean('ligation_cleanup',x,'Zymo cleanup after adapter ligation')
     f=inp('forward','Source10µMforwardPCRprimer;full polymer unreviewed',K.OLIGO)

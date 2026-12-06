@@ -178,8 +178,15 @@ def protocol_graph():
  g.react('wgbs_tail','INFERRED — adenylate the ends of the repaired DNA',
          StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),
          (tailed,),source=H1_LIBRARY_SOURCE)
+ methylated_adapter=Scene()
+ methylated_adapter.strand(
+     'adapter stock',
+     [Segment('unassigned adapter structure', '[5mC-containing TruSeq genomic adapter stock]',
+              placeholder=True)],
+     label='H1 library example adapter stock',
+ )
  adapter=g.input('wgbs_adapter','Methylated TruSeq genomic adapter class; strand orders unresolved',
-                 MaterialKind.ADAPTER,inferred=True,source=H1_LIBRARY_SOURCE)
+                 MaterialKind.ADAPTER,state=methylated_adapter,inferred=True,source=H1_LIBRARY_SOURCE)
  ligase=g.input('wgbs_ligase','Ligation supply for the H1 library reference',
                 MaterialKind.CATALYST,inferred=True,source=H1_LIBRARY_SOURCE)
  ligated=g.product('wgbs_ligated','Adapter-bearing pre-conversion fragment classes',
@@ -189,7 +196,8 @@ def protocol_graph():
                             (ligase,InputRole.CATALYST)),(ligated,),
          geometry=AdapterLigationGeometry.unavailable(
              'The H1 library example names the methylated adapter class. Exact adapter '
-             'strands, mating ends and protected methylcytosine positions remain open.', tailed.state),
+             'strands, mating ends and protected methylcytosine positions remain open.',
+             tailed.state, adapter.state),
          source=H1_LIBRARY_SOURCE)
  g.annotate(DetailView(
      'wgbs_ligate', 'INFERRED — Illumina WGBS Rev B reference contact',

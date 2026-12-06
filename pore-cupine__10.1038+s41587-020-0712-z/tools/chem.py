@@ -99,8 +99,13 @@ def protocol_graph():
     b.x = production
     column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI deposit',
                      K.SELECTION)
+    rna_region = Scene()
+    rna_region.strand('recovered RNA', [
+        Segment('Tetrahymena RNA body', '[recovered RNA sequence]', placeholder=True),
+        Segment('receiving 3′ terminal interval', '[3′ terminal bases]', placeholder=True),
+    ], label='Selected column-purified RNA')
     recovered = g.product('column_rna', 'Column-purified RNA supplied for native adapter ligation',
-                          K.MOLECULAR, inferred=True)
+                          K.MOLECULAR, state=rna_region, inferred=True)
     other = g.product('column_remainder', 'Material outside the recovered RNA fraction', K.MOLECULAR)
     g.react('column_recovery', 'INFERRED — purify RNA on a column before adapter ligation', S.CLEANUP,
             ((b.x, R.TEMPLATE), (column, R.SELECTION)), (recovered, other), source=MOTOR_SOURCE)
@@ -111,8 +116,10 @@ def protocol_graph():
     b.op('native_finish', 'INFERRED — ligate the replacement adapter to the RNA 3′ end', S.LIGATION,
          inputs=((rta,R.STRUCTURAL),), product='Native RNA preparation after adapter ligation',
          geometry=AdapterLigationGeometry.unavailable(
-             'The Tetrahymena construction record specifies an RNA 3′ adapter. '
-             'The sequence-register and occupancy of this replacement RTA remain open.', rta.state),
+             'The construction record places the replacement adapter at the 3′ end '
+             'of the recovered RNA. The verified A–B duplex is internal to the '
+             'donor; RNA terminal bases, their register and the sealed junction remain open.',
+             recovered.state, rta.state),
          source=RTA_SOURCE + ' ' + MOTOR_SOURCE)
     b.op('associate_motor', 'INFERRED — associate the motor with the RNA adapter', S.BINDING,
          inputs=(b.stock('motor','Source motor-protein contribution for nanopore sequencing'),),

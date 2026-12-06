@@ -167,10 +167,18 @@ def protocol_graph():
         if kind == S.LIGATION:
             views = [x.state] if isinstance(x.state, Scene) else []
             views.extend(port.state for port in structural)
+            statement = (
+                'The available substrate and adapter views are shown. Full native contact '
+                'and sealed junction occupancy remain unresolved.'
+            )
+            if key == 'second_ligation':
+                statement = (
+                    'Figure S1A assigns the selected stalled copy 3′ end to the second '
+                    'adapter 5′-phosphorylated donor. The native pairing register and '
+                    'occupancy across the mixed reaction remain unresolved.'
+                )
             kw['geometry'] = AdapterLigationGeometry.unavailable(
-                'The available substrate and adapter views are shown. Full native contact and '
-                'sealed junction occupancy remain unresolved.',
-                *(views or [unknown_scene()]))
+                statement, *(views or [unknown_scene()]))
         if kind == S.PCR:
             reason = (
                 "The incoming preparation contains adapted single strands. The reference views "

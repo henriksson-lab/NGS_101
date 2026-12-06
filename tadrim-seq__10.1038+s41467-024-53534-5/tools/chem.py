@@ -18,7 +18,7 @@ def oligo(seq,mod5='P'):
     s=Scene();s.strand('oligo',[Segment('source_whole',seq)],mod5=mod5);return s
 def tte_adapter():
     s=Scene();s.strand('A',[Segment('A',A)],mod5='P');s.anneal('B',[Segment('B',B)],to='A',pair=('B','A'),mod5='P');return s
-def bridge(*, ligated_rna=None):
+def bridge(*, ligated_rna=None, show_reverse=True):
     forward = [
         Segment('forward_overhang', F[:1]),
         Segment('forward_stem', F[1:], note='Internal biotin-dT at strand position 10'),
@@ -30,9 +30,10 @@ def bridge(*, ligated_rna=None):
         scene.strand('forward', [ligated_rna, *forward],
                      label='Representative RNA joined to the DNA bridge')
         scene.junction('forward', ligated_rna.name, forward[0].name, 'RNA 3′ → bridge 5′')
-    scene.anneal('reverse', [Segment('reverse_stem', RBR,
-                                    note='Internal biotin-dT at strand position 7')],
-                 to='forward', pair=('reverse_stem', 'forward_stem'), mod5='P')
+    if show_reverse:
+        scene.anneal('reverse', [Segment('reverse_stem', RBR,
+                                        note='Internal biotin-dT at strand position 7')],
+                     to='forward', pair=('reverse_stem', 'forward_stem'), mod5='P')
     return scene
 
 
@@ -105,8 +106,19 @@ def protocol_graph():
             ' with no physical separation', S.GENERIC, ((x, R.TEMPLATE),), (t, p),
             changes_molecule=False)
     x = t
-    op('rt','Source400ulMMLVRNaseHminus/.5mMdNTP42C1h',S.REVERSE_TRANSCRIPTION,((p,R.STRUCTURAL),inp('mmlv','SourceMMLVRNaseHminus'),nt('rt_nt','Source.5mMdNTPmixture,perbase/totalconventionunassigned')));clean('rt_wash','Source3x500ulwashB')
-    op('proximal_ligate','SourceT4DNAligase/10mMATPbuffer16Covernight;SIalsooffers4hRTnotmixedhere',S.PROXIMITY_LIGATION,(inp('dna_ligase','SourceT4DNAligase'),cond('dna_lig_buffer','SourceATP/Triton/BSA/ligationbuffer')),AdapterLigationGeometry('unavailable','unavailable',(bridge(),),'SourceRNA-DNA/RNA-RNAproximaljoiningpositive;genomictranspositionends/wholechimerajunctionsunassembled,notabsence.'))
+    retained_bridge = bridge(ligated_rna=role('RNA fragment', inferred=True), show_reverse=False)
+    op('rt', 'Reverse-transcribe the RNA joined to the bridge', S.REVERSE_TRANSCRIPTION,
+       ((p, R.STRUCTURAL), inp('mmlv', 'Source MMLV RNase H−'),
+        nt('rt_nt', 'Source 0.5 mM dNTP mixture; per-base or total convention unassigned')),
+       state=retained_bridge)
+    clean('rt_wash', 'Wash nuclei three times after reverse transcription', state=retained_bridge)
+    op('proximal_ligate', 'Join nearby nucleic acids with T4 DNA ligase', S.PROXIMITY_LIGATION,
+       (inp('dna_ligase', 'Source T4 DNA ligase'),
+        cond('dna_lig_buffer', 'Source ATP/Triton/BSA ligation buffer')),
+       AdapterLigationGeometry.unavailable(
+           'The retained view shows the forward bridge already covalently attached to the RNA. '
+           'The cDNA, its pairing register, the other participating ends and the new '
+           'proximity bonds remain unresolved.', x.state))
     op('reverse_crosslink','SourceproteinaseK/SDS65C3h800rpm',S.DEPROTEINIZATION,(inp('pk','SourceproteinaseK'),cond('pk_buffer','SourceTris/SDS/NaCl/EDTA')))
     clean('organic','SourceequivalentphenolchloroformIAA/MaxTractcollectupperaqueousfraction')
     op('carrier_add','SourceSIstep22add2ulGlycoBluecarrierbeforeprecipitation',S.GENERIC,(inp('glycoblue','Source2ulGlycoBluemolecularcarrier;concentrationandquantitativecarryoverunassigned',K.MOLECULAR,R.STRUCTURAL),),product='SourceaqueousDNA/RNApreparationplusGlycoBluecarrier;recovery/carryoverunassigned')

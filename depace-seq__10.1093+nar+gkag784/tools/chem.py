@@ -184,10 +184,11 @@ def source_ligation(g,ident,label,template,adapter):
                       "The diagram shows one compatible junction.")
     else:
         state = downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed')
-        geometry = AdapterLigationGeometry(
-            'unavailable', 'unavailable', (adapter,),
-            'The fixed P7 adapter interval is paired from the printed strands. The occupied '
-            'degenerate register, substrate end and sealed junction remain unresolved.')
+        geometry = AdapterLigationGeometry.unavailable(
+            'The released single-stranded DNA and the separately prepared P7 adapter enter this reaction. '
+            'The fixed P7 interval pairs in the supplied adapter. Its occupied degenerate '
+            'register, the substrate end and the sealed junction remain unresolved.',
+            template.state, adapter)
     out = g.product(ident + '_product', label, K.MOLECULAR, state=state,
                     inferred=ident == "p5")
     g.react(ident, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),

@@ -53,8 +53,12 @@ def rt_binding():
     return sc
 def missing_scene(label):
     sc=Scene();sc.strand('population',[Segment('unassembled','['+label+']',placeholder=True)]);return sc
-def ligation_geometry():
-    return AdapterLigationGeometry('unavailable','unavailable',(missing_scene('Source oligo bodies known; complete RNA/substrate/end/junction geometry unassembled'),),'PublishedSI reverses the apparent adenylate/spacer end assignments; no silent repair or full ligation-ready geometry asserted.')
+def five_prime_adapter_pool(stocks):
+    sc = Scene()
+    for stock in stocks:
+        sc.strand(stock.id, stock.state.segments, label=stock.id)
+    return sc
+
 
 def first_copy():
     """One PCR1 precursor with the published RT primer at its physical 5′ end."""
@@ -142,10 +146,15 @@ def pcr(g,key,x,cycles,*,reference=(), duplex_reference=None):
 def protocol_graph():
     g=ProtocolGraph('MAD-DASH — published brain/multiplex-adapter/bead-cleanup study route',authority=SOURCE,representation='published_instance')
     x=g.input('rna','Source50ng purchased human brain totalRNA; all RNA classes retained, no initial size selection',K.MOLECULAR,primary=True)
-    a=g.input('adapter3','Published A3 ordering body; preadenylation known but SI end-polarity wording unresolved',K.ADAPTER,state=body('A3 ordering body only',A3),chemical_state=ThirdAdapterChemistry())
+    a3_view = Scene()
+    a3_view.strand('A3', [Segment('Published A3 ordering body', A3)])
+    a=g.input('adapter3','Published A3 ordering body; preadenylation known but SI end-polarity wording unresolved',K.ADAPTER,state=a3_view,chemical_state=ThirdAdapterChemistry())
     lig=g.input('ligase2','Source truncated T4RNA ligase2; source main25C1h',K.CATALYST)
     y=g.product('three_ligated','Source3prime-ligation mixture: intended RNAs, largerRNA, free adapter, failed substrates and reagents',K.MOLECULAR)
-    g.react('ligate3','Source main3prime-adapter ligation; complete end geometry unresolved',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=ligation_geometry())
+    g.react('ligate3','Source main3prime-adapter ligation; complete end geometry unresolved',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
+        'The supplement assigns adenylation and the blocking spacer to the opposite ends from '
+        'the expected chemistry. The ordering body is known, but its terminal assignments remain open.',
+        a.state))
     primer=g.input('rt_primer','Source retained RTprimer, added before5prime ligation',K.OLIGO,state=body('RTprimer',RT_PRIMER))
     primed=g.product('primed','Source adapter/RTprimer annealing mixture; includes free/primed adapter and RNA/reagents, no perfect dimer prevention',K.MOLECULAR)
     g.react('anneal_rt','Source main25C1h RTprimer annealing',S.HYBRIDIZATION,((y,R.TEMPLATE),(primer,R.STRUCTURAL)),(primed,))
@@ -153,11 +162,13 @@ def protocol_graph():
     for i,div in enumerate(DIVERSITY,1):
         seq=A5_CORE+div
         adapters.append(g.input('adapter5_'+str(i),'TableS1RNA5primeadapter'+str(i)+'; terminal diversity is not a barcode/UMI',K.ADAPTER,state=body('Source RNA body, DNA alphabet',seq),chemical_state=RNAAdapterInventory(seq)))
-    pool=g.product('adapter5_pool','Source equimolar four-RNA-adapter stock; no preferred member assigned',K.MOLECULAR)
+    pool=g.product('adapter5_pool','Source equimolar four-RNA-adapter stock; no preferred member assigned',K.MOLECULAR, state=five_prime_adapter_pool(adapters))
     g.react('pool_adapter5','Source physical four-adapter pool',S.POOL,tuple((a,R.TEMPLATE) for a in adapters),(pool,))
     lig1=g.input('ligase1','Source T4RNAligase1/ATP;adapterstock70C2min thenice before addition',K.CATALYST)
     y=g.product('five_ligated','RNA/adapter ligation mixture includes intended products and adapter dimers, original/failed substrates and reagents',K.MOLECULAR)
-    g.react('ligate5','Source main25C1h RNA5prime-adapter ligation',S.LIGATION,((primed,R.TEMPLATE),(pool,R.STRUCTURAL),(lig1,R.CATALYST)),(y,),geometry=ligation_geometry())
+    g.react('ligate5','Source main25C1h RNA5prime-adapter ligation',S.LIGATION,((primed,R.TEMPLATE),(pool,R.STRUCTURAL),(lig1,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
+        'The four pooled RNA donor bodies are known, including their different 3′ regions. '
+        'The occupied RNA partners and native sealed junctions remain unassigned.', pool.state))
     used=g.product('rt_input','Source11ul of mainstudy1:2 split proceeds toRT',K.MOLECULAR)
     rest=g.product('ligation_remainder','Other ligation preparation; mainstudy later fate unassigned',K.MOLECULAR)
     g.react('allocate_rt','Source mainstudy ligation allocation; SI26.5to11ul backup recipe not merged',S.SPLIT,((y,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Mainstudy fate unassigned; alternateSI explicitly stored backup is not silently imposed.'))

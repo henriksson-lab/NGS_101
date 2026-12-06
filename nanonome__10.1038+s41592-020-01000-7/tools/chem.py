@@ -268,7 +268,7 @@ def protocol_graph():
         'a compatible dT comparator. Exact study stock geometry and the sealed junction remain open.',
         current.state.scene(), donor.state)
 
-    g.react('ligate','INFERRED — ligate the leader at a genomic dA–adapter dT contact',
+    g.react('ligate','Ligate the named leader adapter to the recovered genomic DNA',
             S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),
                         (ligase,R.CATALYST)),(library,),geometry=geometry,source=AMX_CONTACT_SOURCE)
     bead_bound = cleanup(g, 'library_bind', 'Bind ligated DNA to 0.4× AMPure XP beads',

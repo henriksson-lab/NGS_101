@@ -393,8 +393,8 @@ def protocol_graph():
             "to expose a single-stranded overhang. Neighboring cDNA copies present complementary "
             "ends (illustrated as B and B′). The pre-mixed forward and reverse terminal adapters "
             "carry the same barcode and join the A and Q array ends, respectively. Their barcode "
-            "cores are shown for each alternative paired stock. The overhang sequences, lengths, "
-            "strand polarity and exact sealed junctions remain unresolved.",
+            "cores identify each paired stock. These cores assign barcode identity, while the "
+            "overhang sequences, lengths, strand polarity and exact sealed junctions remain unresolved.",
             array_input.state, assembly_components.state))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "repaired Kinnex arrays",
