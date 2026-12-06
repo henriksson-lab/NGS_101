@@ -88,6 +88,21 @@
       "availability": "available",
       "relevance": "relevant",
       "reason": "Article reference15 supports combinatorial-indexing analogy. Original not followed in capped pass; no transfer of adapter sequences or chromatin assay chemistry."
+    },
+    {
+      "id": "qiaquick_gel_extraction_comparator_2002",
+      "role": "other",
+      "locator": "https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "QIAGEN QIAquick Spin Handbook July 2002, vendor original mirrored at Harvard",
+      "pass_1": {
+        "reviewer": "checkpoint_3920_source_reader",
+        "date": "2026-12-06",
+        "locations": "Printed p. 4 kit contents; pp. 23\u201327 gel extraction under spin and vacuum routes",
+        "finding": "Published bulk Methods print QIAquick Gel Extraction Kit catalog #28506. The July 2002 QIAGEN handbook lists 28704/28706 for that product family. Both handbook extraction routes dissolve excised agarose before separating DNA on silica. The study stock and extraction variant are unconfirmed."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

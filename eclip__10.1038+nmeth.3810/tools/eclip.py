@@ -379,7 +379,11 @@ def protocol_graph():
     graph.declare_reviewed_scope(("minelute_gel", "recover_library"), gel_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
-                                          read_lengths=READ_LENGTHS))
+                                          read_lengths=READ_LENGTHS,
+                                          limitation="The drawn N10 reference uses the published 55-cycle configuration. "
+                                                     "The human RBFOX2 replicate archive GSM2055432/SRX1563178 has unequal, "
+                                                     "variable archived mate lengths; its precise adapter variant and processing "
+                                                     "history are unresolved."))
     graph.annotate(SourceDiscrepancy("membrane_select","Published RNA-size equivalent of the 75 kDa membrane window",
         (SourceClaim("Van Nostrand 2016 Online Methods (PMC4887338 JATS text line 123)","75 kDa (~150 nt of RNA) above the protein size"),
          SourceClaim("Van Nostrand 2016 Figure 1a legend (JATS text line 363)","75 kDa (~220 nt of RNA) above the protein size")),

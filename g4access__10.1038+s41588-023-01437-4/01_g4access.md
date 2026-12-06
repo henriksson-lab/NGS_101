@@ -75,3 +75,7 @@ now connects that recovered stock to the 50 ng library allocation and
 preserves the unallocated remainder. Native MNase-fragment end chemistry,
 adapter identities and PCR primer contacts remain open.
 [Published article copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)
+
+### Checkpoint 3920 source follow-up
+
+Raji G4access DMSO replicates GSM5665731 and GSM5665732 match SRR16700957 and SRR16700958, respectively. Both NextSeq 500 deposits are paired and average 151 deposited bases per spot. The nominal paired 75-base layout follows the published Methods. The metadata leave index acquisition and exact primer contacts open. [Official NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE187007)

@@ -172,19 +172,29 @@ def protocol_graph():
     g.react('strip','Strip Tn5 with SDS',K.DEPROTEINIZATION,((tagged,I.TEMPLATE),(other,I.TEMPLATE),(sds,I.CONDITION)),(released,),changes_molecule=False)
     ip = g.input('index_primers', 'Custom S50X index primer; selected index unassigned', M.OLIGO)
     ip_reverse = g.input('index_reverse', 'Custom N70X index primer; selected index unassigned', M.OLIGO)
-    ipol = g.input('index_polymerase', 'Phusion HF in the tagmentation PCR mixture', M.CATALYST)
+    stock_source = SOURCE + ' Author protocol, tagmentation steps 8–10 (protocols.io bcq4ivyw, pp. 16–18).'
+    premix = g.input('tagmentation_pcr_mix', 'One 3 µL Phusion HF tagmentation PCR mix',
+                     M.MOLECULAR, source=stock_source)
+    ipol = g.product('index_polymerase', 'Phusion HF polymerase in the same PCR mix', M.CATALYST)
+    dntps = g.product('index_nts', 'dNTPs in the same PCR mix', M.MOLECULAR)
+    buffer = g.product('index_buffer', 'Phusion HF buffer and water in the same PCR mix', M.CONDITION)
+    g.react('index_mix_components', 'Represent co-present components of the single PCR mix',
+            K.GENERIC, ((premix,I.TEMPLATE),), (ipol,dntps,buffer),
+            changes_molecule=False, source=stock_source)
+    g.declare_reviewed_scope((premix.id, 'index_mix_components'), stock_source)
     filled_state=Scene()
     filled_state.strand('retained_TSO',(*tagged_state.strands['retained_TSO'].segs,role('native extended opposite adapter end')))
     filled_state.strand('internal',(*tagged_state.strands['internal'].segs,role('native extended adapter boundaries')))
     filled=g.product('filled','native extension products before index amplification',M.MOLECULAR,state=filled_state)
     g.react('gap_fill', 'First 72 °C extension in the assembled indexing PCR mixture',
             K.EXTENSION, ((released, I.TEMPLATE), (ipol, I.CATALYST),
-                          (ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL)),
+                          (ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL),
+                          (dntps,I.STRUCTURAL),(buffer,I.CONDITION)),
             (filled,), source=SOURCE)
     pcr_input = filled
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
     internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=INTERNAL_LIBRARY)
-    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST)),(lib,internal),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
+    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST),(dntps,I.STRUCTURAL),(buffer,I.CONDITION)),(lib,internal),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
     pool_state = Scene()
     pool_state.strand('retained_tso', list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
     pool_state.strand('internal', list(INTERNAL_LIBRARY), label=INTERNAL_LIBRARY.name)

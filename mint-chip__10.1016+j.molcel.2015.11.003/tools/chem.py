@@ -418,7 +418,12 @@ def protocol_graph():
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,tuple((x,R.TEMPLATE)for x in libraries),(final,))
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': 'First six sequenced bases identify the T7-adapter sample barcode.'},
+        read_uses={
+            'Read 1': 'First six bases identify the T7-adapter sample barcode and are trimmed '
+                      'before paired-end alignment.',
+            'Read 2': 'The mate is recovered by read identifier after Read 1 sample demultiplexing '
+                      'and is used with the trimmed Read 1 for paired-end alignment.',
+        },
         limitation='NextSeq500/HiSeq2500 paired-end; sampleindex#1 versus assayindex#2; exact runmask/whole oligos/landing unassembled. Randomhexamer is priming class, not dedup UMI.'))
     g.add_source_item(SourceItem('identifier_scope','Source main72–86/146–170 index#1 sample identity before pooledChIP versus index#2 antibody assay at PCR2.','Table S2 defines both index families. Per-pool and per-assay assignments, occupied junctions and exact sequencing geometry remain open.'))
     return g

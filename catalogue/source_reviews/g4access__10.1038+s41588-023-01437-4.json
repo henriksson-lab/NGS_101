@@ -21,6 +21,20 @@
       "inspection_scope": "Actual PDFp1 reporting-summary identity/update23Jan2023/statistics/software only, not preparation evidence; image rendered and inspected. Other pages unreviewed.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gse187007_runinfo_checkpoint3920",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE187007",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3920_source_reader",
+        "date": "2026-12-06",
+        "locations": "GEO sample names and RunInfo for GSM5665731 and GSM5665732",
+        "finding": "Raji G4access DMSO replicates GSM5665731 and GSM5665732 match SRR16700957 and SRR16700958, respectively. Both NextSeq 500 deposits are paired and average 151 deposited bases per spot. The nominal paired 75-base layout follows the published Methods. The metadata leave index acquisition and exact primer contacts open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

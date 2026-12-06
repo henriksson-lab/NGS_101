@@ -31,6 +31,20 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "NEB E7645/E7103 manual, cover and PCR Enrichment of Adaptor-ligated DNA p. 7, version 6.1_5/20. Documents Q5 master mix as one addition and separately ordered single- and dual-index possibilities. Postdates study and applies only as kit-family reference; actual stock, protocol revision, primer bodies, and landing are open."
+    },
+    {
+      "id": "srp186446_runinfo_checkpoint3920",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP186446",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3920_source_reader",
+        "date": "2026-12-06",
+        "locations": "Defining Data availability assigns SRP186446 to yeast Top2; twelve official project rows",
+        "finding": "The selected budding-yeast Top2 archive SRP186446 contains twelve paired runs. Six MiSeq runs average 148 deposited bases per spot and six NextSeq 500 runs average 83. The published Methods report paired 75-base and paired 42-base acquisition respectively. Exact archive processing, loaded primer contacts and index acquisition remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

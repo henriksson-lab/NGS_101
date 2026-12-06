@@ -189,7 +189,12 @@ def protocol_graph():
     g.discard(spent_gel, 'Outside the recovered sequencing DNA fraction.')
     b.x = recovered
     b.aliquot('loading','Actualsequencingloadingallocation; amountunassigned')
-    lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=recovered.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceplatformsNextSeq550/2000/NovaSeq6000; exactstandardrunlengths/fullPCRprimer/strand/index/readlandingunassembled. Optionalbarcodedlowinput/tissueRead2processingnotautomaticallyassignedtobaselinerun.'))
+    lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=recovered.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 86},
+        limitation='The standard HepG2/PTBP1 replicate GSM7065962 has a single archived '
+                   '86-base NextSeq 550 read in SRR23628465. Original cycle mask and primer '
+                   'landing remain open. Other study platforms and low-input routes are separate.',
+    ))
     g.cover_source_item(SourceCoverage('proximity_scope','modelled','localize_rt'))
     g.cover_source_item(SourceCoverage('identifier_scope','modelled','adapter_ligate'))
     g.declare_reviewed_scope(REVIEWED_PREPARATION, 'Published PMC10864177 standard ARTR Methods: fixation through washed antibody-localized RTase; prepared fusion stock boundary.')
@@ -293,7 +298,7 @@ def render_page():
       panel(oligo_scene('adapter').rows(),caption='Source cDNA adapter; N8 is the molecular UMI. Only its local donor end is assembled.'),
       '<h2>Preparation</h2><p>Fix and permeabilize cells, stain with primary and secondary antibodies, then bind and wash the pAG-RTase. The retained enzyme copies nearby RNA with six specified nucleotide classes. Image the labeled cells, digest protein and RNA, and capture biotin-bearing cDNA on preblocked streptavidin beads. Ligate the adapter, release cDNA with heated formamide, amplify all 10 µl of recovered cDNA for 13 cycles and select a 180–400-bp gel band.</p>',
       info('Formaldehyde and antibody proximity can retain indirect interactions: a read does not by itself prove direct RBP–RNA contact. Whole occupied RNA/cDNA complexes, biotin positions, sealed junctions and primer landing remain unresolved. The source RT mixture is prepared in 50 µl buffer; its exact final-volume convention is not inferred. E7335S is an example primer product, not an adopted complete sequence recipe.'),
-      '<h2>Sequencing</h2><p>The publication uses NextSeq 550, NextSeq 2000 or NovaSeq 6000. Standard run lengths, index values and complete read/UMI cycle spans are unresolved here. Optional tissue/low-input barcode processing does not establish a cell barcode in this selected standard preparation.</p>',PlanLimitationSection('library'),
+      '<h2>Sequencing</h2><p>The publication uses NextSeq 550, NextSeq 2000 or NovaSeq 6000. For HepG2/PTBP1 replicate 1, <a href="https://www.ncbi.nlm.nih.gov/sra/SRR23628465">SRR23628465</a> archives a single 86-base NextSeq 550 read. The original run mask, index values and complete UMI cycle spans remain open. Optional tissue/low-input barcode processing does not establish a cell barcode in this selected standard preparation.</p>',PlanLimitationSection('library'),
       '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published standard preparation'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
       '<p><a href="01_artr-seq.html">Source notes and model limits</a></p></div>'])
 if __name__=='__main__':selftest()

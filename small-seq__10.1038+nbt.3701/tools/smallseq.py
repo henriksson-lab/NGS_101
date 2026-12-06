@@ -460,13 +460,26 @@ def protocol_graph():
         "pool_binding_buffer", "prepare_pool_binding", "pool_wash_buffer",
         "wash_pool_column_1", "wash_pool_column_2", "pool_elution_buffer", "elute_pool",
     ), cleanup_source)
-    qc = graph.product("pooled_library_qc", "Bioanalyzer size-distribution aliquot", MaterialKind.QC)
+    pool_qc_source = "Hagemann-Jensen et al. Nature Protocols 2018 Small-seq, steps 33–34"
+    quant_input = graph.product("pooled_library_quant_aliquot", "Qubit aliquot from the purified pool", MaterialKind.QC)
+    qc = graph.product("pooled_library_qc", "Bioanalyzer aliquot from the purified pool", MaterialKind.QC)
     size_input = graph.product("size_selection_input", "Purified library retained after QC sampling",
                                 MaterialKind.LIBRARY, state=cleaned.state)
-    graph.react("allocate_pool_qc", "Sample the purified pool for Bioanalyzer QC (Step 34)",
-                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qc, size_input),
-                changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical sample from the purified pool."))
+    graph.react("allocate_pool_qc", "Allocate purified pool material for concentration and size checks",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (quant_input,qc,size_input),
+                changes_molecule=False, source=pool_qc_source)
+    for key, aliquot, assay, result in (
+        ("pool_qubit", quant_input, "Qubit fluorometer", "Measured purified-pool concentration"),
+        ("pool_bioanalyzer", qc, "Agilent 2100 Bioanalyzer with High-Sensitivity DNA Kit",
+         "Checked purified-pool size distribution"),
+    ):
+        reagent = graph.input(key + "_assay", assay, MaterialKind.CONDITION, source=pool_qc_source)
+        measured = graph.product(key + "_measured", result, MaterialKind.QC)
+        graph.react(key + "_measure", result, StepKind.GENERIC,
+                    ((aliquot,InputRole.TEMPLATE),(reagent,InputRole.CONDITION)), (measured,),
+                    changes_molecule=False, source=pool_qc_source)
+        graph.mark_terminal(Terminal(measured.id,Disposition.QC,"Analytical material outside the production pool."))
+        graph.declare_reviewed_scope((reagent.id,key + "_measure"), pool_qc_source)
     size=graph.input("size_selection","130–160-bp Pippin or 120–200-bp gel selection",
                      MaterialKind.SELECTION)
     final=library()

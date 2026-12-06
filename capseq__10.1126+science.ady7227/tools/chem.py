@@ -142,6 +142,15 @@ def protocol_graph():
                     statement="The deposited strands pair over a 12-base stem and leave one 3′ dT. "
                               "The named kit end-preparation mode supplies opposed 3′ dA overhangs."))
     recovered = physical_recovery(graph, ligated, "after_ligation", "0.8× SPRI")
+    pcr_template = graph.product("pcr_template", "20 µL aliquot of the cleaned ligation product",
+                                 K.MOLECULAR, state=recovered.state, source=GEO)
+    reserve = graph.product("pcr_template_reserve", "Remaining cleaned ligation eluate",
+                            K.MOLECULAR, state=recovered.state, source=GEO)
+    graph.react("allocate_pcr_template", "Transfer 20 µL from the 40 µL ligation eluate to PCR",
+                S.SPLIT, ((recovered,R.TEMPLATE),), (pcr_template,reserve),
+                changes_molecule=False, source=GEO)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "The GEO entry does not assign subsequent use of the untransferred stock."))
     forward = graph.input("forward_index", "Forward indexing primer cited in Table S25",
                           K.OLIGO, source=GEO)
     reverse = graph.input("reverse_index", "Reverse indexing primer cited in Table S25",
@@ -149,10 +158,10 @@ def protocol_graph():
     pol = graph.input("pcr_mix", "2× KAPA HiFi HotStart ReadyMix", K.CATALYST, source=GEO)
     copied = graph.product("indexed", "Indexed library preparation", K.LIBRARY)
     graph.react("index_pcr", "Amplify with the two Table S25 primers for 12 cycles",
-                S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
+                S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (pol, R.CATALYST)), (copied,),
                 geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="Table S25 remains inaccessible; exact primer and index geometry are open."))
+                    pcr_template.state, reason="Table S25 remains inaccessible; exact primer and index geometry are open."))
     library = physical_recovery(graph, copied, "after_pcr", "0.6×–0.8× SPRIselect")
     graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                    limitation="GEO NextSeq 2000 paired-end. Acquired cycles and exact primers remain open."))

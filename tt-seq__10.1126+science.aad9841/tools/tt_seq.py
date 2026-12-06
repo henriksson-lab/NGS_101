@@ -349,7 +349,10 @@ def protocol_graph():
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50},
-                                          limitation="Published TT-seq supplement names HiSeq 1500."))
+                                          limitation=("Published TT-seq supplement names HiSeq 1500. "
+                                                      "Four matched K562 TT-seq runs average 50 and two "
+                                                      "average 100 deposited bases per paired spot. "
+                                                      "The archive does not resolve per-arm lengths.")))
     graph.declare_reviewed_scope((
         "cells","s4u","rna_polymerase","pulse_label","harvest_spin","harvest","trizol","rna_spike_ins","extract_rna",
         "split_rna","fragmentation_condition",

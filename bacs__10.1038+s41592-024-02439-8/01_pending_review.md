@@ -79,3 +79,14 @@ duplex and through AMPure recovery. A separate aliquot enters the named
 Qubit dsDNA HS assay. The retained library keeps that duplex view into
 the paired-end run. Study-specific indexed primer orders and contacts
 remain unresolved.
+
+## Reverse-transcription nucleotide handoff
+
+The version of record, Methods, “BACS for Ψ detection,” explicitly mixes
+the untreated human control RNA with the RT primer and dNTPs before the
+later buffer, RNase inhibitor and reverse transcriptase additions. The
+private schematic follows the nucleotide contribution through that same
+mixture into the cDNA extension. The route covers only the human
+untreated control. The indexed PCR contact and study-specific read
+geometry remain unresolved.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11541003/)

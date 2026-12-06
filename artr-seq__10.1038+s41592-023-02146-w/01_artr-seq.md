@@ -66,3 +66,14 @@ The two checked E7335S reference extensions define a selected duplex.
 The graph carries that view through the gel band and recovered library.
 The native primer order, amplified population and actual sequencing
 contacts remain open.
+
+## Matched standard-library sequencing endpoint
+
+The defining paper’s Data availability links GSE226161. Its sample
+[GSM7065962](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM7065962)
+is the standard HepG2 40k PTBP1 replicate 1. NCBI RunInfo and the
+[SRR23628465](https://www.ncbi.nlm.nih.gov/sra/SRR23628465)
+run XML Statistics identify a NextSeq 550 and one 86-base archived read
+per spot with zero length standard deviation. This is the standard
+library endpoint for the matched sample. Original cycle mask and
+sequencing-primer occupancy remain open. No reads were sampled.

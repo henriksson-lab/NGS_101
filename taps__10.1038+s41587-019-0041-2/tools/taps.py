@@ -233,12 +233,21 @@ def protocol_graph() -> ProtocolGraph:
                   MaterialKind.OLIGO, inferred=True)
     rev = g.input("library_reverse_primer", "NEBNext index primer, e.g. Index Set 1 E7335S (sequence and index not printed)",
                   MaterialKind.OLIGO, inferred=True)
-    pol = g.input("pcr_polymerase", "KAPA HiFi HotStart Uracil+ ReadyMix, 5 cycles", MaterialKind.CATALYST)
+    pcr_source = "Published Supplementary Information, TAPS protocol, library amplification"
+    mix = g.input("pcr_ready_mix", "KAPA HiFi HotStart Uracil+ ReadyMix (KK2801)",
+                  MaterialKind.MOLECULAR, source=pcr_source)
+    pol = g.product("pcr_polymerase", "Uracil-tolerant polymerase in the ReadyMix",
+                    MaterialKind.CATALYST)
+    nt = g.product("pcr_nucleotides", "Nucleotides in the same ReadyMix",
+                   MaterialKind.MOLECULAR)
+    g.react("describe_ready_mix", "Identify polymerase and nucleotide components of the ReadyMix",
+            StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (pol, nt),
+            changes_molecule=False, source=pcr_source)
     amplified = g.product("amplified", "amplified library (DHU copied as T)", MaterialKind.MOLECULAR,
                           state=FINAL_LIBRARY)
     g.react("library_pcr", "INFERRED — NEBNext P5/i7/P7 ends: amplify 5 cycles; DHU is copied as T", StepKind.PCR,
             ((reduced_clean, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
-             (pol, InputRole.CATALYST)), (amplified,),
+             (pol, InputRole.CATALYST), (nt, InputRole.STRUCTURAL)), (amplified,),
             geometry=PCRGeometry.unavailable(reduced_clean.state, reason=NEB_LIMIT))
     template = Construct(reduced_clean.state.strands["top"].segs,
                          name="Representative converted strand with printed ligated adapters")
@@ -280,6 +289,6 @@ def protocol_graph() -> ProtocolGraph:
         "adapter_ligation", "post_ligation_cleanup", "post_ligation_cleanup_step",
         *oxidation_targets, "pyridine_borane",
         "pyridine_borane_reduction", "zymo_cleanup", "reduction_cleanup",
-        "library_forward_primer", "library_reverse_primer", "pcr_polymerase", "library_pcr",
+        "library_forward_primer", "library_reverse_primer", "pcr_ready_mix", "describe_ready_mix", "library_pcr",
         "final_cleanup", "final_cleanup_step", "taps_library"], SUPP_NOTE_7)
     return g.require_publishable()

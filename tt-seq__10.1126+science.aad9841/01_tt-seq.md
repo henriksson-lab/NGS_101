@@ -138,3 +138,7 @@ fate of the beads and any material still bound to them remains open.
 [Dölken et al., Biotinylation and purification of 4sU-labeled RNA](https://doi.org/10.1261/rna.1136108)
 
 🟡 The NuGEN kit-family patent Example 4 quantifies the amplified library before flow-cell application, so the schematic shows a conditional separate QC allocation. The published TT-seq supplement names HiSeq 1500. Historical quantification method and aliquot volume remain unresolved.
+
+### Checkpoint 3920 source follow-up
+
+The two selected K562 TT-seq replicates, GSM1967863 and GSM1967864, each have three paired HiSeq 1500 runs. SRR2981115–SRR2981118 average 50 deposited bases per spot and SRR5243202–SRR5243203 average 100. The nominal 50/6/50 run mask follows the published supplement. The archive fields leave the exact per-arm lengths and any processing difference open. [Official NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE75792)

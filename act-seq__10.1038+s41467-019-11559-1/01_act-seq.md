@@ -86,3 +86,7 @@ Extraction Kit 28506. The graph preserves the selected library duplex
 through the excised gel, then into the recovered fraction. The source
 leaves the selected size interval unassigned.
 [Published ACT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6702168/)
+
+### Checkpoint 3920 source follow-up
+
+Published bulk Methods print QIAquick Gel Extraction Kit catalog #28506. The July 2002 QIAGEN handbook lists 28704/28706 for that product family. Both handbook extraction routes dissolve excised agarose before separating DNA on silica. The study stock and extraction variant are unconfirmed. The conditional workflow makes the dissolved gel and eluted library separate states. It leaves the precise catalog identity, buffer recipe and column handling open. [Published bulk ACT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6702168/) [QIAGEN handbook](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf)

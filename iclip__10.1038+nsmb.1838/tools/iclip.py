@@ -328,7 +328,8 @@ def protocol_graph():
         read_uses={'Read 1': 'Separate hnRNP C replicates by the inline experiment barcode; retain the random barcode for molecule handling'},
         limitation='The published GA2 lane contains the three hnRNP C replicates. The report '
                    'describes a 54-nt run and observed 2-nt experiment barcodes TG, TC and CA. '
-                   'Exact loaded primer, additional read acquisition and index mask are unresolved.'))
+                   'The study experiment ERX006813 has three single-end archived runs, '
+                   'all with uniform 54-base reads. Exact loaded primer and index mask remain unresolved.'))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
     return g.require_publishable()
 
@@ -346,7 +347,7 @@ def render_page():
     panel(second_copy.rows(), caption='INFERRED — P7 binds the copied arm of the P5 extension.'),
     '<h2>Source oligos</h2>',panel(l3_scene().rows(),caption='Source L3: 5′phosphate, mixed U/T notation and 3′Puromycin retained. Complete sugar partition is unassigned.'),
     '<p>Replicate-1 RT primer: <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer: <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7: <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5: <seq>'+PCR_PRIMERS[1]+'</seq></p>',
-    '<h2>Read setup and identifiers</h2><p>The source reports Illumina GA2 sequencing with 54-nt reads. It uses a three-base random barcode and a two-base experiment identifier introduced in RT; this graph selects replicate 1 (CA). The source calls its PCR primers paired-end, which does not alone establish acquired Read 2. No separate index-read mask or exact sequencing-primer landing is invented.</p>',
+    '<h2>Read setup and identifiers</h2><p>The source reports Illumina GA2 sequencing with 54-nt reads. <a href="https://www.ncbi.nlm.nih.gov/sra/ERX006813">ERX006813</a> archives three runs with uniform 54-base single reads. The archive labels do not map the CA code to a specific run. The source uses a three-base random barcode and a two-base experiment identifier introduced in RT; this graph selects replicate 1 (CA). The source calls its PCR primers paired-end, which does not alone establish acquired Read 2. No separate index-read mask or exact sequencing-primer landing is invented.</p>',
     info('Printed source values retained: the RT paragraph says 1 ml of 10 mM dNTPs, the gel paragraph says 400 ml TE, and a mixture named 6 µl lists components totaling 7 µl. These are unresolved source quantities/conventions, not silently repaired executable instructions. Replicate-2 GA/shorter primer and the mapping identifier set TG/TC/CA remain unreconciled; no changed primer is substituted.'),
     '<details><summary>Full selected workflow and unresolved molecular checks</summary>',WorkflowSection('Post-IP RNA → source cDNA circle → BamHI → library'),'</details>',
     '<p><a href="01_iclip.html">Source notes and limitations</a></p></div>'))

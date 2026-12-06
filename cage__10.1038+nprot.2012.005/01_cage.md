@@ -88,3 +88,14 @@ The study uses its own 10 µl elution volume. Its 96 bp CAGE tag lies
 just below the handbook's nominal 100 bp lower limit, so the diagram
 does not assign a recovery efficiency.
 [QIAGEN QIAquick Spin Handbook, July 2002](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf#page=18)
+
+## Denaturation and loading of the CAGE tag
+
+[Procedure steps 59–61](https://pmc.ncbi.nlm.nih.gov/articles/PMC4094379/)
+specify HP3 denaturation, HT1 dilution and chip loading. The graph takes
+the retained tags into loading after removal of the final Bioanalyzer
+aliquot, and preserves both strand identities in the unpaired state.
+The custom Table 1 primer site is calculated on the duplex reference.
+The procedure gives 36-cycle GAIIx and 50-cycle HiSeq 2000 single-read
+alternatives. Detailed flow-cell cluster chemistry remains delegated to
+the historical standard cluster-generation procedure.

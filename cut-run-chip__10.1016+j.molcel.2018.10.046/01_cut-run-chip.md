@@ -72,3 +72,7 @@ arms, ordered study oligos and occupied primer sites remain open.
 [KAPA Hyper Prep technical data sheet, v5.16](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf#page=2)
 
 Both the histone ChIP preparation and saved input proceed through independent DNA precipitation, ethanol pellet rinses, drying and TE dissolution. The retained material from each wash feeds that branch’s library preparation. The original methods name the TruSeq and KAPA families. The cited Skene et al. procedure, Steps 38–41, delegates library construction to the kit and gives a cycling strategy without assigning the oligo stock used in the serial ChIP study. [Associated article, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6475595/).
+
+### Checkpoint 3920 source follow-up
+
+All 63 budding-yeast GSE116853 archive records report paired HiSeq 2500 sequencing and 50 mean deposited bases per spot, consistent with the published 25 cycles per mate. These series-level fields leave the exact native adapter, primer contacts and index mask open. [Official NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE116853)

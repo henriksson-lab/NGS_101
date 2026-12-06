@@ -11,6 +11,20 @@
       "inspection_scope": "AssociatedAM107–129 nuclei, serial physical CUTRUN/ChIP, two referenceDNA stages, shared DNArecovery and25cyclePE; no final-version equivalence.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gse116853_runinfo_checkpoint3920",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE116853",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3920_source_reader",
+        "date": "2026-12-06",
+        "locations": "Source-linked GEO series, all 63 budding-yeast RunInfo records",
+        "finding": "All 63 budding-yeast GSE116853 archive records report paired HiSeq 2500 sequencing and 50 mean deposited bases per spot, consistent with the published 25 cycles per mate. These series-level fields leave the exact native adapter, primer contacts and index mask open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

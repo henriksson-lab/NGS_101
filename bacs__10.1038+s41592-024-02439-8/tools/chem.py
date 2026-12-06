@@ -48,6 +48,8 @@ def protocol_graph():
         MaterialKind.MOLECULAR, state=strand("Adapter-ligated RNA", (rna_region, RNA_ADAPTER), mod3="SpC3"),
         primary=True,
     )
+    rt_nucleotides = graph.input("rt_nucleotides", "Published dNTP mix added with the RT primer",
+                                 MaterialKind.MOLECULAR, source=SOURCE)
     rt_oligo = graph.input("rt_primer", "Published 19-base BACS RT primer", MaterialKind.OLIGO,
                            state=strand("RT primer", (RT_ARM,), mod3="OH"))
     paired = Scene()
@@ -58,15 +60,20 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=paired)
     graph.react("anneal_rt", "Pair the source RT primer to the RNA adapter",
                 StepKind.HYBRIDIZATION, ((adapted_rna, InputRole.TEMPLATE),
-                                        (rt_oligo, InputRole.STRUCTURAL)), (annealed,))
+                                        (rt_oligo, InputRole.STRUCTURAL),
+                                        (rt_nucleotides, InputRole.STRUCTURAL)), (annealed,))
     reverse_transcriptase = graph.input("rt_enzyme", "Maxima H− reverse transcriptase", MaterialKind.CATALYST)
     recovered_primer = graph.product("retained_rt_primer", "RT primer in the same annealed mixture",
                                      MaterialKind.OLIGO, state=rt_oligo.state)
     rt_template = graph.product("rt_template", "RNA template in the same annealed mixture",
                                 MaterialKind.MOLECULAR, state=annealed.state)
-    graph.react("rt_components", "Carry the annealed primer and template into reverse transcription",
+    retained_nt = graph.product("retained_rt_nucleotides", "dNTPs in the same annealed mixture",
+                                MaterialKind.MOLECULAR)
+    rt_buffer = graph.input("rt_buffer", "Maxima H− RT buffer and RiboLock RNase Inhibitor",
+                            MaterialKind.CONDITION, source=SOURCE)
+    graph.react("rt_components", "Carry the co-present template, primer and dNTPs into reverse transcription",
                 StepKind.GENERIC, ((annealed, InputRole.TEMPLATE),),
-                (rt_template, recovered_primer), changes_molecule=False)
+                (rt_template, recovered_primer, retained_nt), changes_molecule=False)
     hybrid = Scene()
     hybrid.strand("RNA template", (rna_region, RNA_ADAPTER), mod3="SpC3")
     copied = Segment("Copied HeLa cDNA window", revcomp(rna_region.top), placeholder=True)
@@ -77,6 +84,8 @@ def protocol_graph():
     graph.react("copy_rna", "Extend the RT primer into the HeLa RNA template",
                 StepKind.REVERSE_TRANSCRIPTION, ((rt_template, InputRole.TEMPLATE),
                                                  (recovered_primer, InputRole.STRUCTURAL),
+                                                 (retained_nt, InputRole.STRUCTURAL),
+                                                 (rt_buffer, InputRole.CONDITION),
                                                  (reverse_transcriptase, InputRole.CATALYST)), (mixture,))
     exoi = graph.input("exoi", "Exonuclease I for excess primer removal", MaterialKind.CATALYST)
     digested = graph.product("primer_digested", "RT mixture after excess primer digestion",
@@ -195,7 +204,7 @@ def protocol_graph():
                    "Index cycles and exact primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
-        ("adapted_control_rna", "rt_primer", "anneal_rt", "rt_enzyme", "rt_components",
+        ("adapted_control_rna", "rt_primer", "rt_nucleotides", "anneal_rt", "rt_enzyme", "rt_buffer", "rt_components",
          "copy_rna", "exoi", "remove_excess_primer", "exoi_edta", "quench_exoi", "rna_hydrolysis", "remove_rna",
          "hydrolysis_neutralizer", "neutralize_hydrolysis",
          "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "adapter_ligation_atp", "adapter_ligation_conditions", "attach_cdna_adapter",

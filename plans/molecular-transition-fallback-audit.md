@@ -2517,3 +2517,12 @@ Prioritize source-backed fixes to unexplained input and output boundaries.
 Keep operations from differing editions on their own lanes. For published
 libraries with specified read roles or physical workup, preserve those
 declarations in the graph and rerun publication checks.
+
+### Checkpoint 3940 source priorities
+
+Prioritize disabled entries with a concrete path to a visible sequence or
+a verifiable reaction boundary. Start with the defining and delegated
+methods and inspect the original table or figure when its text extraction
+drops sequence content. Record the unresolved source or graph obligation
+for each remaining gate. Use repeat visits where new evidence can change
+a publication decision or resolve a molecular claim.

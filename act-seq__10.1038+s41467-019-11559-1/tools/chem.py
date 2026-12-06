@@ -19,7 +19,11 @@ SUMMARY='Adapter-loaded Protein A–Tn5 binds the antibody before chromatin targ
 CAVEAT=('INFERRED — the A/B fragment-end assembly is derived from the printed adapters and PCR primers. Tn5 dimer composition, A/A and B/B frequencies and physical fates are unassigned. '
 'This page represents bulk ACT-seq and the index pair printed in corrected Data2, not the separate iACT single-cell endpoint. '
 'The published correction replaced duplicated Supplementary Data2 with the oligo workbook. The publisher workbook contains oligos; the local PMC mirror remains a stale mapping-statistics workbook. '
-'The source’s single-cell Results describe 5000 cells per first well whereas Methods describe 10000; neither value is used to replace the bulk method.')
+'Published bulk Methods print QIAquick Gel Extraction Kit catalog #28506. The July 2002 '
+ 'QIAGEN handbook lists 28704/28706 for that kit family. The graph shows the shared '
+ 'gel-dissolution and DNA-recovery sequence conditionally. The precise study kit stock is unassigned. '
+ '<a href="https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf">QIAGEN handbook</a>. '
+ 'The source’s single-cell Results describe 5000 cells per first well whereas Methods describe 10000; neither value is used to replace the bulk method.')
 A=nx.S5+nx.ME
 B=nx.S7+nx.ME
 I5='TAGATCGC'
@@ -142,14 +146,19 @@ def protocol_graph():
  g.react('select_band','Excise fragments in the desired size range',S.SELECTION,
          ((amplified,R.TEMPLATE),(gel,R.SELECTION)),(selected_band,off_band),changes_molecule=False)
  g.discard(off_band,'Outside the selected gel fraction.')
- extraction_kit=g.input('gel_extraction_kit','QIAquick Gel Extraction Kit 28506',K.CONDITION)
+ extraction_kit=g.input('gel_extraction_kit','Named QIAquick Gel Extraction Kit; stock identifier unresolved',K.CONDITION)
+ dissolved=g.product('dissolved_gel','INFERRED — dissolved agarose carrying the selected library',
+                     K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+ g.react('dissolve_gel','Dissolve the excised agarose before DNA recovery',S.EXTRACTION,
+         ((selected_band,R.TEMPLATE),(extraction_kit,R.CONDITION)),(dissolved,),
+         changes_molecule=False,source='Conditional QIAquick kit-family handling; QIAGEN July 2002 pp. 23–27.')
  library=g.product('library','INFERRED — gel-purified bulk A/B library',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
  outside=g.product('outside_band','material outside excised gel band and purification washes',K.WASTE)
  g.react('gel_select','Recover DNA from the excised agarose fraction',S.EXTRACTION,
-         ((selected_band,R.TEMPLATE),(extraction_kit,R.CONDITION)),(library,outside))
+         ((dissolved,R.TEMPLATE),(extraction_kit,R.CONDITION)),(library,outside))
  g.discard(outside,'Residual gel and removed purification fractions.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','target_components','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','select_band','gel_extraction_kit','library','outside_band','gel_select'),g.authority)
+ g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','target_components','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','select_band','gel_extraction_kit','dissolve_gel','dissolved_gel','library','outside_band','gel_select'),g.authority)
  return g.require_publishable()
 
 def render_page():

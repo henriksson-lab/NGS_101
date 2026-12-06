@@ -68,3 +68,16 @@ analytical branch.
 ## Preparative gel recovery
 
 Supplementary Protocol 1 separates excision of the 175–350 bp interval from recovery using the Qiagen MinElute gel extraction kit. The retained library comes from that eluate. Products outside the interval and spent extraction material remain separate. [Supplementary Protocol 1, agarose size selection and gel extraction](https://pmc-oa-opendata.s3.amazonaws.com/PMC4887338.1/NIHMS765516-supplement-2.pdf).
+
+## RBFOX2 293T archive is distinct from the drawn reference
+
+The defining paper links GSE77634 for the 293T libraries. Its RBFOX2
+replicate 1 [GSM2055432](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2055432)
+lists both possible adapter randomer lengths in the general method and
+links [SRX1563178](https://www.ncbi.nlm.nih.gov/sra/SRX1563178).
+The linked SRR3147598 and SRR3147599 XML Statistics report variable
+archived mates, each with a six-base difference between mean mate lengths.
+The archive does not identify this sample’s specific adapter version or
+establish an original cycle count. The diagram retains the published N10
+configuration as a reference and identifies the archive as a separate sample
+observation. No reads were sampled.

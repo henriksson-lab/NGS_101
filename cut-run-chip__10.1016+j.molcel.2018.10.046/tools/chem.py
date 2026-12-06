@@ -173,6 +173,7 @@ def protocol_graph():
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 25, 'Read 2': 25},
             limitation='The associated Methods report paired-end sequencing for 25 cycles. '
+                       'The 63 yeast archive records are paired and average 50 deposited bases per spot. '
                        'Exact adapter strands, native primer contacts and the index cycle mask remain open.',
         ))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))

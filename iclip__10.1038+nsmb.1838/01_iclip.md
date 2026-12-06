@@ -111,3 +111,14 @@ Other cleavage products and the experimental read-primer layout remain open.
 The published Supplementary Methods, printed p. 4, distinguish the spin that drains the resuspended G-25 column from the later spin that recovers desalted PCR products. The graph now tracks the prepared column, the removed preparation liquid and the recovered DNA eluate separately. The conditional two-primer library structure persists through desalting and loading. Actual library recovery and the exact sequencing-primer geometry remain open. [Published iCLIP article and Supplementary Methods](https://www.nature.com/articles/nsmb.1838)
 
 The graph now displays the computed BamHI-site annealing view and the conditional opened strand at their own reactions. The opened strand with a 5′ phosphate and 3′ hydroxyl then passes through the source precipitation to PCR. The actual captured RNA and product distributions remain open.
+
+## Exact hnRNP C iCLIP archive scope
+
+The published human HeLa hnRNP C study is linked by
+[GSE25681/E-MTAB-341](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25681).
+Official ERP000308 RunInfo and
+[ERX006813](https://www.ncbi.nlm.nih.gov/sra/ERX006813) run XML Statistics
+show uniform 54-base single reads in ERR018282, ERR018283, and ERR018284 on
+Illumina Genome Analyzer II. The archive confirms the represented read
+role and length. It does not assign the chapter’s CA inline sequence to
+one of those accessions or identify the loaded strand. No reads were sampled.

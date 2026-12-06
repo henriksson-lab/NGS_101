@@ -157,9 +157,17 @@ def protocol_graph():
         d=g.product('adapter'+str(number),'AlfI adapter stock with checked ordinary duplex core and 3′ NN; cap bond unassigned',
                     K.MOLECULAR,state=adapter_core_scene(body,cap),chemical_state=cap)
         g.react('prepare_adapter'+str(number),'Sourcecombinelongandcappedshortoligosseparatelyforeachadapterstock',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL)),(d,));duplexes.append(d)
-    ligase=g.input('ligase','SourceATP/T4DNAligase/buffer;20ulmastermix+5ulretaineddigest',K.CATALYST);ligated=g.product('ligated','Source25ulligationmixture:adapter-tagclassesplusflanking/uncutDNA,freeadapters,cappedshortstrandsandreagents;nodepletionassumed',K.MOLECULAR,
+    ligation_source = 'Published 2b-RAD Supplementary Protocol, SOLiD, Ligation'
+    ligase = g.input('ligase', 'T4 DNA ligase, 1 µL per ligation master mix',
+                     K.CATALYST, source=ligation_source)
+    atp = g.input('ligation_atp', '0.5 µL of 10 mM ATP in the ligation master mix',
+                  K.MOLECULAR, source=ligation_source)
+    buffer = g.input('ligation_buffer', '2 µL of 10× T4 ligase buffer and 11.5 µL nuclease-free water',
+                     K.CONDITION, source=ligation_source)
+    ligated=g.product('ligated','Source25ulligationmixture:adapter-tagclassesplusflanking/uncutDNA,freeadapters,cappedshortstrandsandreagents;nodepletionassumed',K.MOLECULAR,
         state=scene('Adapter-tag ligation mixture; native junctions and strand assemblies unresolved'))
-    g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',S.LIGATION,((remain,R.TEMPLATE),*( (a,R.STRUCTURAL) for a in duplexes),(ligase,R.CATALYST)),(ligated,),geometry=ligation_geometry())
+    g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',S.LIGATION,((remain,R.TEMPLATE),*( (a,R.STRUCTURAL) for a in duplexes),(ligase,R.CATALYST),(atp,R.STRUCTURAL),(buffer,R.CONDITION)),
+            (ligated,),geometry=ligation_geometry(),source=ligation_source)
     test=g.product('test_input','Source4ulligationfortestPCR',K.MOLECULAR,state=ligated.state);production=g.product('prep_input','Source20ulligationforpreparatoryPCR',K.MOLECULAR,state=ligated.state);rest=g.product('ligation_remainder','Unallocatedphysicalremainderof25ulligation;source laterfateunassigned',K.MOLECULAR)
     g.react('allocate_ligation','Sourceindependent4ultest/20ulprepallocationwithunallocatedremainder',S.SPLIT,((ligated,R.TEMPLATE),),(test,production,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
     primers=[]

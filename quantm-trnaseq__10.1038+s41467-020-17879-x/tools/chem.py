@@ -171,7 +171,24 @@ def protocol_graph():
     b=B('QuantM-tRNAseq selected matureCCA capture and truncatedcDNA recovery',AUTHORITY,'SourceHEK293totalRNA, selecteduntreatedbranch');g=b.g
     g.add_source_item(SourceItem('rna_variant_notation','Main189 writes5prime-adapter variant rGrT; actualData1 named5primeAD ordering has rGrU.','Model uses explicit Data1 ordering and preserves both source notations; actual ordered/used variant unverified, no silentT/U repair.'))
     g.add_source_item(SourceItem('boundary','Main59/Fig1: BOTHtRNAends captured using matureCCA-compatible adapter, PAGE retains truncated+fullcDNAs before circularization.','Combination of capture and postRT product fates, not circularization alone or a tissue panel. Mapping10nt threshold is computational, not physicalRNA sizecut.'))
-    b.aliquot('input_qc','ActualNanoDrop/integritygel analytical allocations; amounts/scheduleunassembled',qc=True)
+    initial_qc_source = 'Published QuantM-tRNAseq Methods, PMC7428014 JATS line 189'
+    nano = g.product('input_nano_aliquot', 'Total RNA for NanoDrop measurement', K.QC)
+    integrity = g.product('input_integrity_aliquot', 'Total RNA for integrity assessment', K.QC)
+    production = g.product('input_qc_remainder', 'Total RNA stock retained for deacylation', K.MOLECULAR)
+    g.react('input_qc', 'Allocate RNA to separate analytical measurements', S.SPLIT,
+            ((b.x,R.TEMPLATE),), (nano,integrity,production),
+            source=initial_qc_source, changes_molecule=False)
+    for key, aliquot, assay, result in (
+        ('input_nano', nano, 'Thermo Fisher NanoDrop', 'Measured total RNA concentration'),
+        ('input_integrity', integrity, '1.2% denaturing formaldehyde agarose gel', 'Checked RNA integrity'),
+    ):
+        instrument = g.input(key + '_assay', assay, K.CONDITION, source=initial_qc_source)
+        measured = g.product(key + '_measured', result, K.QC)
+        g.react(key + '_measure', result, S.GENERIC,
+                ((aliquot,R.TEMPLATE),(instrument,R.CONDITION)), (measured,),
+                source=initial_qc_source, changes_molecule=False)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the library.'))
+    b.x = production
     b.op('deacylate','Source20mMTris9/37C45min at1ugul',inputs=(b.cond('deacyl_conditions','Actualsourcebasicdeacylation'),),product='Source deacylated totalRNA mixture; matureCCA5P/3OH subset and other RNA classes, conversion unassembled')
     b.aliquot('one_ug','Actual1ug deacylatedRNA selected','Actual1ug selected RNA','Untransferred deacylated RNA stock')
     ad5=[source_oligo(b,'ad5_'+x,'ad5_'+x)for x in ('A','G','U','C')];ad3=source_oligo(b,'ad3','ad3')

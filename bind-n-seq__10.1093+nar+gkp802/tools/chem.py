@@ -109,6 +109,14 @@ def branch_graph(branch='resin'):
     f = g.input('pcr_forward', 'Pr4-f primer; full sequence unresolved', K.OLIGO)
     r = g.input('pcr_reverse', 'Pr3-r primer; full sequence unresolved', K.OLIGO)
     qa = g.input('qpcr_supplies', 'SYBR Green PCR Master Kit', K.CATALYST)
+    calibration_source = 'Published Bind-n-Seq, Methods, Output DNA normalization and quantification'
+    standards = g.input('qpcr_template_standards',
+                        'Template DNA standards at 300, 30, 3 and 0.3 nM',
+                        K.MOLECULAR, source=calibration_source)
+    curve = g.product('qpcr_standard_curve', 'Standard curve from the separate template DNA series', K.CONDITION)
+    g.react('calibrate_qpcr', 'Generate a standard curve from the four template concentrations',
+            S.GENERIC, ((standards, R.TEMPLATE), (qa, R.CATALYST)), (curve,),
+            changes_molecule=False, source=calibration_source)
     assay = g.product('qpcr_products', 'Analytical PCR mixture', K.MOLECULAR)
     reference = Scene()
     reference.strand('QC DNA', [
@@ -123,7 +131,8 @@ def branch_graph(branch='resin'):
     cycle_count = g.product('production_cycles', 'Production cycle count determined by analytical qPCR',
                             K.CONDITION)
     g.react('choose_cycles', 'Use the quantitative DNA assay to choose production cycles',
-            S.GENERIC, ((assay, R.TEMPLATE),), (q, cycle_count), changes_molecule=False,
+            S.GENERIC, ((assay, R.TEMPLATE), (curve, R.CONDITION)), (q, cycle_count),
+            changes_molecule=False,
             source='Published Methods, Output DNA normalization and quantification.')
     g.mark_terminal(Terminal(q.id, Disposition.QC, 'Analytical reaction excluded from sequencing.'))
     production_mix = g.input('production_polymerase', 'Polymerase supply for production PCR; '
@@ -155,7 +164,7 @@ def branch_graph(branch='resin'):
 
 # Independently curated source inventory: main Methods25-59, with actual opaque
 # production/primer/linked-original limits still behind the unassembled item.
-COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse choose_cycles production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
+COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse qpcr_template_standards calibrate_qpcr choose_cycles production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
 RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect pellet_collect_repeat'.split())
 GEL_SCOPE=tuple('emsa_reagent emsa band_selection band elute_gel gel_liquid_selection gel_liquid ethanol_selection ethanol'.split())
 

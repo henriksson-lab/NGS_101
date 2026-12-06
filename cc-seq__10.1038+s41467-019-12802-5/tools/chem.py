@@ -175,7 +175,7 @@ def protocol_graph():
             'and elute in 30 μL of 1 mM Tris-HCl, pH 8.1')
     b.clean('size_select','SourceBluePippin200–600bpactualphysicalselection')
     b.split('bioanalyzer','SourceBioanalyzermolarityQC aliquot/remainingstock; volumesunassigned',[('production','Remainingproductionlibrary',None),('qc','ActualBioanalyzerQCaliquot',Disposition.QC)])
-    return b.finish('PublishedsourceMiSeqv3PE75 orNextSeq500v2PE42; wholePCRprimers/index/readlandingunassembled. Narrowpartialcomponent, notcompleteCCvalidation.')
+    return b.finish('Published yeast Top2 acquisition is paired 75-base MiSeq v3 or paired 42-base NextSeq 500 v2. The six records for each platform average 148 and 83 deposited bases per spot, respectively. PCR primer orders, index acquisition and native read contacts remain open.')
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

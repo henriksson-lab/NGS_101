@@ -7,7 +7,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from captrap import CapTrappedHybrid
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
-                      feature, oligo, revcomp)
+                      complement_segments, feature, oligo, revcomp)
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             Disposition, SequencingPlan, SourceClaim, SourceDiscrepancy,
@@ -95,7 +95,7 @@ FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 FINAL_CAPTION = ("The 96-bp single-read product. The custom primer reads the three-base "
                  "sample barcode and EcoP15I site before the 27-nt transcript 5′ tag.")
 SEQUENCING_INTRO = ("This protocol explicitly uses its Table 1 custom CAGE sequencing "
-                    "primer, not the standard Illumina Read 1 primer.")
+                    "primer and lists 36-cycle GAIIx and 50-cycle HiSeq 2000 single-read runs.")
 
 
 def oligos():
@@ -514,11 +514,12 @@ def protocol_graph():
         "qiaquick", "qiaquick_binding", "bind_tags", "qiaquick_wash", "wash_tags",
         "qiaquick_elution", "purify_tags",
     ), qiaquick)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    retained = graph.product("retained_tags", FINAL_LIBRARY.name,
+                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     aliquot = graph.product("final_qc_aliquot", "1 µl purified eluate for Bioanalyzer DNA 1000",
                            MaterialKind.QC)
     graph.react("allocate_final_qc", "Take the final Bioanalyzer aliquot from purified CAGE tags",
-                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (library, aliquot))
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (retained, aliquot))
     assay = graph.input("final_qc_assay", "Agilent Bioanalyzer DNA 1000 assay",
                         MaterialKind.CONDITION, source=SOURCE)
     final_qc = graph.product("final_qc", "Analytical concentration and tag-size trace",
@@ -528,8 +529,41 @@ def protocol_graph():
                 (final_qc,), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(final_qc.id, Disposition.QC, "Procedure step 58 concentration check."))
     graph.declare_reviewed_scope(("final_qc_assay", "assess_final_qc"), SOURCE)
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS)))
+    loading_source = "Takahashi et al. 2012, Procedure steps 59–61"
+    alkali = graph.input("cluster_denaturant", "HP3 sodium hydroxide in Tris-diluted library",
+                         MaterialKind.CONDITION, source=loading_source)
+    separated_tags = Scene()
+    separated_tags.strand("Tag strand", FINAL_LIBRARY.segments)
+    separated_tags.strand("Complementary strand", complement_segments(FINAL_LIBRARY.segments))
+    denatured = Scene()
+    denatured.strand("Tag strand", FINAL_LIBRARY.segments)
+    reciprocal = Scene()
+    reciprocal.strand("Complementary strand", complement_segments(FINAL_LIBRARY.segments))
+    tag = graph.product("denatured_tag", "Tag strands in the denatured mixture",
+                        MaterialKind.MOLECULAR, state=denatured)
+    complement = graph.product("denatured_complement", "Reciprocal strands in the same mixture",
+                               MaterialKind.MOLECULAR, state=reciprocal)
+    graph.react("denature_tags", "Denature the purified CAGE tags for cluster generation",
+                StepKind.STRAND_SEPARATION,
+                ((retained, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)),
+                (tag, complement), source=loading_source)
+    hybridization_buffer = graph.input("cluster_buffer", "HT1 hybridization buffer",
+                                        MaterialKind.CONDITION, source=loading_source)
+    library = graph.product("library", "Denatured CAGE tags in the loading mixture",
+                            MaterialKind.LIBRARY, state=separated_tags)
+    graph.react("load_tags", "Dilute the separated tags for flow-cell loading",
+                StepKind.GENERIC,
+                ((tag, InputRole.TEMPLATE), (complement, InputRole.TEMPLATE),
+                 (hybridization_buffer, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=loading_source)
+    graph.declare_reviewed_scope(("cluster_denaturant", "denature_tags", "cluster_buffer",
+                                  "load_tags"), loading_source)
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        limitation="Step 61 specifies single-read acquisition: 36 cycles on GAIIx "
+                   "or 50 cycles on HiSeq 2000. Both use the Table 1 custom primer. "
+                   "The duplex reference locates its binding site before strand separation.",
+    ))
     graph.declare_reviewed_scope((
         "capped_rna","rt_primer","reverse_transcriptase","reverse_transcribe",
         "cap_chemistry","biotinylate_cap","rnase_i","rnase_digest","streptavidin","cap_trap",

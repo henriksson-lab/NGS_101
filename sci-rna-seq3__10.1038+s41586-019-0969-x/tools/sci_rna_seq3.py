@@ -342,16 +342,23 @@ def protocol_graph() -> ProtocolGraph:
                    state=tuple(p5_primer()))
     p7=graph.input("p7_primer","indexed P7 PCR primer",MaterialKind.OLIGO,
                    state=tuple(p7_primer()))
-    polymerase=graph.input("pcr_polymerase",
-                           "NEBNext High-Fidelity 2x PCR Master Mix; 72 C 5 min, then 12-14 cycles",
-                           MaterialKind.CATALYST)
+    pcr_source = "Cao et al. 2019, Methods, per-well PCR amplification"
+    pcr_mix = graph.input("pcr_master_mix", "20 µL NEBNext High-Fidelity 2× PCR Master Mix per well",
+                          MaterialKind.MOLECULAR, source=pcr_source)
+    polymerase = graph.product("pcr_polymerase", "Polymerase in the NEBNext master mix",
+                               MaterialKind.CATALYST)
+    nucleotides = graph.product("pcr_dntps", "Nucleotides in the same NEBNext master mix",
+                                MaterialKind.MOLECULAR)
+    graph.react("describe_pcr_mix", "Identify components of the one PCR master mix",
+                StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),), (polymerase, nucleotides),
+                changes_molecule=False, source=pcr_source)
     filled=graph.product("gap_filled","PCR mix after initial extension, selected cDNA class shown",
                          MaterialKind.MOLECULAR,state=selected_tagmented_scene(selected, opened=True, gap_filled=True),
                          chemical_state=selected,inferred=True)
     graph.react("initial_extension","INFERRED — fill the selected Tn5 gap during the 72 °C, 5-minute initial hold",
                 StepKind.EXTENSION,
                 ((eluate,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
-                 (polymerase,InputRole.CATALYST)),(filled,))
+                 (polymerase,InputRole.CATALYST),(nucleotides,InputRole.STRUCTURAL)),(filled,))
     final=final_library()
     amplified=graph.product("amplified_library","per-well PCR product",MaterialKind.MOLECULAR,
                             state=final)
@@ -360,9 +367,9 @@ def protocol_graph() -> ProtocolGraph:
         PCRPrimer("indexed P5 PCR primer",P5_1,anneal_nt=len(HANDLE)),
         PCRPrimer("indexed P7 PCR primer",P7_1,anneal_nt=len(nx.S7)),
         statement="The published primer orders locate both binding sites on paired descendants of the selected filled precursor.")
-    graph.react("library_pcr","Add the PCR-well i5/i7 pair",StepKind.PCR,
+    graph.react("library_pcr","Add the PCR-well i5/i7 pair in 12–14 cycles",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
-                 (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                 (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),(nucleotides,InputRole.STRUCTURAL)),
                 (amplified,),geometry=geometry)
     graph.annotate(DetailView("library_pcr","INFERRED — primer binding on the selected gap-filled precursor",
                              geometry.statement,state=geometry))
@@ -427,6 +434,6 @@ def protocol_graph() -> ProtocolGraph:
         "hairpin_adapter","dna_ligase","hairpin_ligation",
         "second_strand_enzyme","second_strand","n7_transposome","tn5","tagment",
         "ampure_tagment","tagment_cleanup",
-        "user_enzyme","user_digest","p5_primer","p7_primer","pcr_polymerase","initial_extension",
+        "user_enzyme","user_digest","p5_primer","p7_primer","pcr_master_mix","describe_pcr_mix","initial_extension",
         "library_pcr","other_pcr_wells","pool_pcr_wells","ampure_final","final_cleanup","library"),source)
     return graph.require_publishable()

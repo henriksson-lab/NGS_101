@@ -98,6 +98,20 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/tt-seq__10.1126+science.aad9841/aad9841-Schwalb-SM.pdf",
       "availability": "available",
       "relevance": "relevant"
+    },
+    {
+      "id": "gse75792_runinfo_checkpoint3920",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE75792",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3920_source_reader",
+        "date": "2026-12-06",
+        "locations": "GEO names these samples TT-seq replicates and RunInfo gives their six paired HiSeq 1500 records",
+        "finding": "The two selected K562 TT-seq replicates, GSM1967863 and GSM1967864, each have three paired HiSeq 1500 runs. SRR2981115\u2013SRR2981118 average 50 deposited bases per spot and SRR5243202\u2013SRR5243203 average 100. The nominal 50/6/50 run mask follows the published supplement. The archive fields leave the exact per-arm lengths and any processing difference open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

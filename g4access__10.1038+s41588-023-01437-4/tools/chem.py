@@ -142,7 +142,8 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
-        limitation="Published Raji NextSeq 500 paired 75-base acquisition. Exact sequencing primer "
+        limitation="Published Raji NextSeq 500 paired 75-base acquisition. Two matched Raji DMSO "
+                   "replicates average 151 deposited bases per paired spot. Exact sequencing primer "
                    "landings and index acquisition remain unresolved."))
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
