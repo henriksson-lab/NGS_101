@@ -245,6 +245,20 @@
         "Selected study iPCRTag and extendable native strand population. The representative two sequential primer-extension views do not establish both sites on an incoming native duplex."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5200",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC4117646 Single-Cell Library Preparation line 102. Study-linked GSE56879 family SOFT first sample, lines 120–135 and subsequent sample metadata.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native mammalian analytical materials.",
+      "findings": "The study metadata separately describes clipping the first nine bases and quality/adapter trimming. The N9 record therefore supports the raw-to-processed coordinate shift; a processed methylation table cannot establish the exact iPCRTag member used to index the cell. The observed library workflow remains the 2014 one.",
+      "deferred": [
+        "Exact original sample-to-index assignment and matching acquisition record details."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

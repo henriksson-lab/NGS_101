@@ -25,8 +25,8 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Official SOFT lines 6\u201312 and 50\u201370, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
-        "finding": "Denaturing PAGE recovers 3\u2032-ligated RNA, then 5\u2032 ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500."
+        "locations": "Official SOFT lines 6–12 and 50–70, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
+        "finding": "Denaturing PAGE recovers 3′-ligated RNA, then 5′ ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500."
       }
     },
     {
@@ -40,6 +40,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The publisher exposes the 2019 abstract and excerpts but the full Methods and reagent tables were unavailable."
+    },
+    {
+      "id": "published_table_s5_oligos",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx",
+      "source_version": "Kim et al. 2017 published original supplemental workbook Table S5, publisher PII S1097276517302034",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Kim et al. 2017 original publisher mmc6 XLSX Table S5 lines 1–7 and author follow-up Methods 2019 publisher preview and PubMed abstract.",
+        "finding": "The exact 2017 Table S5 publisher original separately lists RNA-adapter orders, RT primer, and two indexed 3′ PCR variants for fCLIP. Inventoried the original already driving the private model. The abstract of the authors’ later Methods paper agrees on the broad downstream scope but cannot assign the actual 2017 index-to-sample mapping or complete reaction steps."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -64,8 +80,8 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Defined HEK293T endogenous fCLIP-seq sample, gel-recovered RNA to cDNA handoff.",
-      "locations": "Official SOFT lines 6\u201312 and 50\u201370, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
-      "findings": "Denaturing PAGE recovers 3\u2032-ligated RNA, then 5\u2032 ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500.",
+      "locations": "Official SOFT lines 6–12 and 50–70, individual sample GSM2459873, second Sample_extract_protocol_ch1 record.",
+      "findings": "Denaturing PAGE recovers 3′-ligated RNA, then 5′ ligation precedes RT and supplies the cDNA PCR precursor. The reported sequencing instrument is HiSeq 2500.",
       "deferred": [
         "Defining Methods PDF HTTP 403; actual chemistry supplement, full ordering oligos and end/read geometry."
       ],
@@ -85,6 +101,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "8 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5200",
+      "reviewer": "bounded-source-review-5200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Kim et al. 2017 original publisher mmc6 XLSX Table S5 lines 1–7 and author follow-up Methods 2019 publisher preview and PubMed abstract.",
+      "findings": "The exact 2017 Table S5 publisher original separately lists RNA-adapter orders, RT primer, and two indexed 3′ PCR variants for fCLIP. Inventoried the original already driving the private model. The abstract of the authors’ later Methods paper agrees on the broad downstream scope but cannot assign the actual 2017 index-to-sample mapping or complete reaction steps.",
+      "deferred": [
+        "Full 2017 STAR Methods and exact library acquisition primer and index read assignment."
+      ],
+      "verification": "all 8 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

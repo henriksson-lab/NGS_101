@@ -68,8 +68,36 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original names kit; exact added bases not checked from original vendor manual.",
+      "reason": "The defining Methods name Swift 33096. The historical 2018 manual has not been recovered. Later transition and current user guide are separately recorded.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "swift_idt_transition_2021",
+      "role": "vendor",
+      "locator": "https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/miscellaneous/swift-change-notification---090721.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Official SKU transition notice, no molecular formulation claim.",
+      "pass_1": {
+        "reviewer": "checkpoint 5200 independent native source review",
+        "date": "2026-12-06",
+        "locations": "IDT/Swift 2021 notice p. 2",
+        "finding": "The row maps historical Swift 33096 to IDT 10009826."
+      }
+    },
+    {
+      "id": "current_idt_adaptase_v2",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/scmethyl-hic__10.1038+s41592-019-0502-z/xgen-adaptase-module-protocol.pdf.txt",
+      "reason": "Current manual is a product-line comparator for Version 2, outside exact 2018 formulation or study acquisition.",
+      "pass_1": {
+        "reviewer": "checkpoint 5200 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6147798 Methods lines 149–154. IDT/Swift September 2021 product-transition notice p. 2. Current xGen Adaptase Module instructions v2, product description and pp. 6–7, 17 (extracted lines 521–537, 1235).",
+        "finding": "The defining 2018 procedure already identifies historical Swift Adaptase 33096 and the later vendor notice maps its successor to IDT 10009826. The current guide supports product-line continuity and a synthetic tail plus adapter stage. It does not identify the original G1–G5 chemistry, original tail composition, or a historical lot."
+      }
     }
   ],
   "linked_information": {
@@ -89,12 +117,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Bases added by Swift Adaptase and exact original kit identity",
-      "evidence": "Published JATS and original supplement oligo table read; Adaptase manual unavailable, so proprietary assertion remains unconfirmed.",
+      "claim": "Historical Swift 33096 generated end and formulation",
+      "evidence": "The defining publication names the historical product and the 2021 manufacturer notice verifies the SKU mapping. Exact original produced bases and G1–G5 formulation remain open.",
       "disposition": "blocked"
     }
   ],
-  "conclusion": "First located reading only. No absence accepted; source gaps and independent second pass remain open.",
+  "conclusion": "The original article identifies Swift 33096, and the manufacturer transition table confirms SKU lineage. Later Version 2 instructions do not identify exact historical end chemistry.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-03",
@@ -164,6 +192,20 @@
         "Exact Adaptase junction and native P7 first-copy site remain open."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5200",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC6147798 Methods lines 149–154. IDT/Swift September 2021 product-transition notice p. 2. Current xGen Adaptase Module instructions v2, product description and pp. 6–7, 17 (extracted lines 521–537, 1235).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native mammalian analytical materials.",
+      "findings": "The defining 2018 procedure already identifies historical Swift Adaptase 33096 and the later vendor notice maps its successor to IDT 10009826. The current guide supports product-line continuity and a synthetic tail plus adapter stage. It does not identify the original G1–G5 chemistry, original tail composition, or a historical lot.",
+      "deferred": [
+        "Actual 2018 manual or lot-specific formulation and exact original generated end. Current v2 operation is a comparator."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

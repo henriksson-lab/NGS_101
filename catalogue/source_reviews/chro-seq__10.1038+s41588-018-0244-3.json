@@ -229,6 +229,12 @@
         "date": "2026-12-04",
         "locations": "Published PDF extract 2070–2113, especially 2109–2113; bibliography 1917–1923",
         "finding": "The version of record assigns the amplification method to NEB Q5 M0491L and identifies Illumina as the sequencing platform. The accepted JATS manuscript has different manufacturer wording."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5200",
+        "date": "2026-12-06",
+        "locations": "Published PMC6204104, Chromatin Run-On and sequencing library preparation, line 154",
+        "finding": "The study gives NEB M0491L for cDNA amplification and cites an unspecified Illumina library preparation protocol before NextSeq500 acquisition. The manufacturer identity and instrument do not resolve which preparation followed the Q5 stage."
       }
     },
     {
@@ -433,5 +439,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply."
 }

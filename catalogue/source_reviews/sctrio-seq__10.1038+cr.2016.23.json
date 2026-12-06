@@ -209,6 +209,20 @@
       ],
       "verification": "3 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned the cached bundle; the defining article primer hits are DNA QC primers. No library oligo added or changed by the workup repair."
+    },
+    {
+      "round": "2026-12-06-source-curation-5200",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC4783472 Methods lines 154–166. Guo scRRBS PMC3847781 Methods lines 103–105. Official NEB E7370 v9.1 manual, indexed PCR reagent table and list of required separately purchased oligos.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native mammalian analytical materials.",
+      "findings": "Confirmed two independent analytical stages. Housekeeping cDNA qPCR precedes RNA library construction, whereas the two-locus RRBS check qualifies the finished DNA library. Guo's cited pre-methylated indexed ligation adapter is from the DNA branch. E7370 is named only for fragmented RNA-derived cDNA and its documentation requires separate indexing oligos.",
+      "deferred": [
+        "Full premethylated RRBS adapter order and actual historical RNA index kit/member, since the current manual supplies possible stock types."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

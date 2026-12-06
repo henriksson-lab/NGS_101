@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC9004682 JATS lines 550–554, Bisulfite conversion and library preparation",
           "finding": "The study gives local volume substitutions before the inherited snmC-seq2 finish and gives the loop for the selected nuclear assay."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5200",
+          "date": "2026-12-06",
+          "locations": "Published PMC9004682, Key Resources line 205, native reverse transcription and cDNA amplification lines 542–550, ref. 18 at line 966",
+          "finding": "The cited Smart-seq2 supplies methodological background, while the article specifies local methyl-dCTP and native primer modifications and proceeds into bisulfite chemistry."
         }
       ]
     },
@@ -284,10 +290,16 @@
     {
       "id": "smartseq2",
       "role": "predecessor",
-      "locator": "Picelli et al. Smart-seq2 original cited in Key Resources/JATS line 205",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nmeth.2639",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Methyl-dCTP cDNA branch inherits template-switch geometry; original not independently re-read here."
+      "reason": "Exact cited publication inspected in the Smart-seq2 source bundle. No assumed transfer of precursor composition or native stock.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5200",
+        "date": "2026-12-06",
+        "locations": "Picelli et al. 2013 nmeth.2639 publisher PDF pp. 1096–1097, template switching and preamplification",
+        "finding": "The predecessor explains the template-switch design and LNA G terminus. The modern methyl-dCTP precursor and modified native primer stocks are specific to the study."
+      }
     }
   ],
   "linked_information": {
@@ -371,5 +383,6 @@
       "verification": "4 modified-source checks, build and pairing passed"
     }
   ],
-  "checkpoint_5020_scope": "Verified exact published predecessor for the nuclear-library finish. The separate Smart-seq2 delegation and native member/end assignments stay open."
+  "checkpoint_5020_scope": "Verified exact published predecessor for the nuclear-library finish. The separate Smart-seq2 delegation and native member/end assignments stay open.",
+  "checkpoint_5200_scope": "Verify exact 2013 methodological predecessor and applied native substitutions. Leave later bisulfite precursor contacts within their own evidence boundary."
 }

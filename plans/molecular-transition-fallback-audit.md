@@ -3163,3 +3163,11 @@ allocation or a version-specific protocol exception as an explicit branch
 where it affects the route shown. For disabled entries, check whether a
 source-backed change would satisfy publication verification and record
 the remaining gate if it would not.
+
+### Checkpoint 5220 source priorities
+
+Prioritize routes where a corrected model can connect a known precursor
+to the next operation or a cited original can settle a publication gate.
+Keep reference structures conditional when the study's selected member
+is unknown. If an exact manual resolves the reusable operation, record
+the inherited scope and keep any study-specific assignment open.

@@ -63,6 +63,38 @@
       "inspection_scope": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components. Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "inv_18080_400_man0001347",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscript_firststrandsupermix_man.pdf",
+      "source_version": "Invitrogen MAN0001347 Rev. A.0, Cat. 18080-400",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Mint-ChIP associated PMC4707994 JATS Methods section 6 line 164 and Thermo/Invitrogen 18080-400 MAN0001347 Rev A.0 pp. 1–2, Product Description and First-Strand Synthesis. Published Elsevier mmc1 Table S2, extracted lines 381–422.",
+        "finding": "The exact published Table S2 is available through the publisher attachment and prints the custom random-hexamer RT oligo and four separate PCR primer orders. The manufacturer verifies the distinct annealing buffer, First-Strand Reaction Mix and SuperScript III/RNaseOUT enzyme stock. The study-selected occupied register remains open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_mmc1_table_s2",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf",
+      "source_version": "Published Molecular Cell Vol. 61 Supplemental Information",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Publisher mmc1, Table S2 lines 381–422 and source cache manifest.",
+        "finding": "The custom RT primer and four distinct PCR orders are printed, with sample and assay index footnotes. The gated associated-manuscript supplement remains a separate route."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -75,7 +107,7 @@
       "locations": "AssociatedAM70–86/134–170, adapter/C3/index identities and complete local procedure order; no final-version equivalence.; Actual linked TableS2 supplement gated by sourcehost cooldown/challenge; not read. Whole oligos remain open.",
       "findings": "Sample indexing before pooledChIP; separate unlabeled carrier and four antibody assays; IVT/DNase/RT and second assay index retained.",
       "deferred": [
-        "Historical EndIt/FastLink/HiScribe/SSIII/PfuUltra original vendor recipes unread at bounded limit; kit names do not authorize whole component inheritance."
+        "The published mmc1 contains Table S2. Registered vendor references establish bounded scopes; exact historical stock editions and study assignments remain open."
       ],
       "oligo_scraper": "Mandatory wholebundle scraper; Mint/CUT0hits notabsence. ChIPselectedhit verified actualSIp26 and originalworkbookZIP/XML, nonselectedSI2 unopened."
     },
@@ -106,13 +138,27 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5200",
+      "reviewer": "bounded-source-review-5200",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Mint-ChIP associated PMC4707994 JATS Methods section 6 line 164 and Thermo/Invitrogen 18080-400 MAN0001347 Rev A.0 pp. 1–2, Product Description and First-Strand Synthesis. Published Elsevier mmc1 Table S2, extracted lines 381–422.",
+      "findings": "The exact published Table S2 is available through the publisher attachment and prints the custom random-hexamer RT oligo and four separate PCR primer orders. The manufacturer verifies the distinct annealing buffer, First-Strand Reaction Mix and SuperScript III/RNaseOUT enzyme stock. The study-selected occupied register remains open.",
+      "deferred": [
+        "Exact occupied primer registers, study-specific index allocations and associated-manuscript supplement version comparison."
+      ],
+      "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Historical EndIt/FastLink/HiScribe/SSIII/PfuUltra original vendor recipes unread at bounded limit; kit names do not authorize whole component inheritance."
+    "notes": "The published mmc1 contains Table S2. Registered vendor references establish bounded scopes; exact historical stock editions and study assignments remain open."
   },
   "missing_claims": [],
   "conclusion": "Positive source-qualified notes/private partial graph; complete molecular inventory/whole products/linked source and absence audit remain unfinished.",

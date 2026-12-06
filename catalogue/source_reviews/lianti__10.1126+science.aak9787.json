@@ -35,7 +35,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5538131/bin/NIHMS883352-supplement-Supplementary.docx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original author supplementary DOCX manual due PMC download gate; primary detailed oligo source unavailable."
+      "reason": "The defining linked PMC supplementary DOCX returned browser verification in checkpoint 5200. The publisher PDF mirrored by the author laboratory does not contain the separate attachment."
     },
     {
       "id": "upstream",
@@ -98,7 +98,7 @@
       "evidence": "Main article has reaction architecture but detailed original Supplementary DOCX inaccessible; upstream schematic cannot verify source absence."
     }
   ],
-  "conclusion": "Bounded primary-layer curation confirms amplification chemistry and corrects RNA fate and assumed acquisition. Actual SOM, exact oligos and downstream choices remain unresolved; no absence accepted.",
+  "conclusion": "The native BJ study publisher PDF confirms LIANTI amplicon handoff to DNA library construction. Study-specific oligo and sequencing evidence still requires the separate defining SOM.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first",
@@ -126,6 +126,20 @@
         "Exact historical E7370 revision, ordered adaptor and USER processing in published branches",
         "Complete historical PCR states and study-specific run layout"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5200",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Defining Science volume 356 publisher version mirrored by author laboratory, Fig. 1 / lines 24–35, and original PMC-linked SOM route.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native mammalian analytical materials.",
+      "findings": "The publisher version on the author site confirms the separation of double-stranded LIANTI amplicons from downstream DNA library preparation. It does not include that linked SOM. The PMC DOCX route again returned a browser verification page and the Science supplementary route attempted exposed no document. The upstream diagram establishes no original study sequence.",
+      "deferred": [
+        "Verified defining SOM download and contents, plus source-qualified native BJ sequencing preparation details."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5000_scope": "Source record only. The original Science supplementary DOCX remains unavailable through the inspected PMC route. The historical study stock remains unassigned; preserve the patent BJ example and 2023 vendor comparison as conditional."

@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC4770512 Online Methods lines 82\u201388, Sample collection & Single-cell sequencing",
           "finding": "The RNA branch delegates Nextera XT at one-fifth volumes and reports multiplexed pools, one HiSeq 2000 lane and PE125. The DNA branch specifies a different protocol and preparation."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5200",
+          "date": "2026-12-06",
+          "locations": "Published PMC4770512, Online Methods and Single-cell sequencing",
+          "finding": "The transcriptome and bisulfite routes share a sorted cell but retain independent library preparation and acquisition branches. The DNA route names scBS-seq changes locally."
         }
       ]
     },
@@ -99,7 +105,15 @@
         "locations": "Original Smallwood PMC4117646 JATS lines 75-115, specifically Single-Cell Library Preparation; nmeth.3035 Springer MOESM643 PDF text Supplementary Figs. 1-3 captions",
         "finding": "Original scBS Methods print biotinylated oligo1-N9, oligo2-N9, repeated first-strand priming, streptavidin capture, PE1 and indexed iPCRTag. Angermueller explicitly changes to N6 and omits first-strand capture. Previous pass_1 cited nmeth.2639/PMC3959825, which is Picelli Smart-seq2, so it cannot count as a scBS source pass."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5200",
+          "date": "2026-12-06",
+          "locations": "Published Smallwood PMC4117646, Online Methods, native scBS preparation",
+          "finding": "Supply and procedure provenance apply only to the DNA arm with study modifications. Recovered partial figure text from the historical supplement adds no reaction evidence."
+        }
+      ]
     },
     {
       "id": "nextera_xt",
@@ -127,7 +141,7 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "scbsseq",
-      "reason": "Binary Word supplement exists locally but lacks a readable text twin; LibreOffice text conversion failed in sandbox. Original JATS Methods and Springer figure-caption PDF were read independently, but this supplement remains unreviewed."
+      "reason": "Manifest-verified NIHMS59406-supplement-1.doc, 14 pages according to document metadata. Catdoc extracted only the Supplementary Figure 13 caption, and isolated LibreOffice export did not create an output. The remaining pages have not been independently inspected."
     }
   ],
   "linked_information": {
@@ -218,5 +232,6 @@
       "verification": "Protocol suite, standard page and notes builds, direct graph checks, pairing lint, source audit and diff."
     }
   ],
-  "checkpoint_5060_scope": "Read the original Rev. C kit comparator and added the reported RNA library pooling before acquisition; no common DNA/RNA pool or MiSeq loading inferred."
+  "checkpoint_5060_scope": "Read the original Rev. C kit comparator and added the reported RNA library pooling before acquisition; no common DNA/RNA pool or MiSeq loading inferred.",
+  "checkpoint_5200_scope": "Retain scoped inheritance. The manifest-verified binary supplement yielded only a partial figure-caption extract with catdoc. LibreOffice produced no export, so the complete supplement remains open."
 }

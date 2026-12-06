@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original JATS nmeth.3542_PMC4589892.xml.txt lines 58-80",
         "finding": "Methods contrast standard ChIP-seq, purified ChIP DNA tagmentation, and tagmentation on immunoprecipitated bead-bound chromatin; PCR amplification is downstream."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5200",
+          "date": "2026-12-06",
+          "locations": "Published PMC4589892, native bead-bound ChIPmentation and amplification, lines 68–76",
+          "finding": "The bead-bound route uses commercial Tagment DNA Enzyme in a locally specified reaction. The standard Nextera kit workflow belongs to the separate purified ChIP DNA comparison."
+        }
+      ]
     },
     {
       "id": "supp_fig",
@@ -148,7 +156,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Revision is listed in the 2016 Illumina guide revision history. The 2012 original has not been recovered.",
+      "reason": "July 2012 Rev B is documented in the January 2016 revision history. The study cites the kit family and does not assign that exact revision. Historical original and loaded strands remain open.",
       "discovered_from": "paper"
     },
     {
@@ -158,7 +166,13 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "inspection_scope": "January 2016 Guide 15027987 v01 revision history, workflow and Tagment Genomic DNA, and Nextera transposome diagram. The guide identifies TDE1 as Tagment DNA Enzyme. The stock strand sequence and exact pre-2016 revision remain unresolved."
+      "inspection_scope": "January 2016 Guide 15027987 v01 revision history, workflow and Tagment Genomic DNA, and Nextera transposome diagram. The guide identifies TDE1 as Tagment DNA Enzyme. The stock strand sequence and exact pre-2016 revision remain unresolved.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5200",
+        "date": "2026-12-06",
+        "locations": "Illumina Nextera DNA 15027987 v01, printed January 2016, revision history and Kit Contents",
+        "finding": "The 2016 original lists the 2012 Rev B then distinguishes the delivered kit reagents. The study selected enzyme use while specifying its own tagmentation and later KAPA enrichment conditions."
+      }
     }
   ],
   "linked_information": {
@@ -266,5 +280,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter."
 }

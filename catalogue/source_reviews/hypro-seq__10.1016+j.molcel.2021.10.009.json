@@ -25,6 +25,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5180",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published PMC8791277 JATS, RNA sequencing, lines 630–632.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review of private graphs. No public reads sampled.",
+      "findings": "Declare the reported NextSeq 500 instrument and 75-cycle kit as the run condition of the submitted pool.",
+      "deferred": [
+        "Exact Read 1 cycles, index read and loaded sequencing oligo remain open.",
+        "Existing preparation source gates remain open."
+      ],
+      "verification": "12 focused checks pass"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-36",
       "reviewer": "targeted_owner_round36",
       "date": "2026-10-30",

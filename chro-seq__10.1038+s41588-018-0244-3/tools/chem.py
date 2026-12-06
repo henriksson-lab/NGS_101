@@ -244,7 +244,7 @@ def protocol_graph():
                    "orders and acquired index geometry remain unassigned.")
     final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,
                           state=blunt_dna, inferred=True)
-    graph.react("library_pcr", "INFERRED — amplify cDNA to a blunt Illumina-compatible duplex",
+    graph.react("library_pcr", "INFERRED — amplify cDNA with Q5 to a representative blunt duplex",
                 StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
@@ -256,9 +256,10 @@ def protocol_graph():
                 source=source + "; " + Q5_REFERENCE)
     graph.declare_reviewed_scope(("pcr_dntps", "pcr_buffer"), Q5_REFERENCE)
     graph.annotate(Highlight("library_pcr", "Manufacturer PCR reference in the published article",
-                            "The final Methods refer to NEB for Q5 PCR and name Illumina for sequencing. "
-                            "The current NEB reaction component and product descriptions support the "
-                            "representative Q5 duplex. Exact study cycling and primer orders remain open."))
+                            "The Methods name NEB M0491L for cDNA amplification and refer to an unspecified "
+                            "Illumina manufacturer protocol for library preparation. The current NEB product "
+                            "description supports blunt PCR ends. Study cycling, primer orders and any "
+                            "additional Illumina preparation steps remain open."))
     rp1_contact = TRUSEQ_SMALL_RNA_RA5[:21]
     rp1 = Construct((Segment("RP1", P5 + rp1_contact, inferred=True),),
                     name="Kwak TruSeq RP1 reference")

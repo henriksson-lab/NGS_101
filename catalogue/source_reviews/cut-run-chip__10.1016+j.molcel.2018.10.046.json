@@ -47,6 +47,22 @@
       "inspection_scope": "Associated manuscript JATS line 127; Skene et al. 2018 steps 38–41; KAPA KR0961 v5.16 Library Construction Protocol steps 1–3",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_hyperprep_kr0961_v617",
+      "role": "vendor",
+      "locator": "https://www.elisabeth.cz/cmsapi.php?chunk=api&document=1714&lang=cs&method=downloadDocument&module=web&product=2227",
+      "source_version": "Original manufacturer data sheet KR0961 v6.17, effective September 2017, distributor mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Associated PMC6475595 JATS Methods line 127 and original KAPA Hyper Prep data sheet KR0961 v6.17 pp. 1–2, Kit Codes and Product Description.",
+        "finding": "The cited HyperPrep family supplies distinct end-preparation and ligation reagents. Amplification primers are bundled only in its amplification-containing variants and adapters are separate. The study explicitly names TruSeq adapters, AMPure for free-adapter removal, and omission of size selection. The new guide cannot assign a native kit code or justify replacing the stated local steps."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -90,6 +106,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "16 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-5200",
+      "reviewer": "bounded-source-review-5200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Associated PMC6475595 JATS Methods line 127 and original KAPA Hyper Prep data sheet KR0961 v6.17 pp. 1–2, Kit Codes and Product Description.",
+      "findings": "The cited HyperPrep family supplies distinct end-preparation and ligation reagents. Amplification primers are bundled only in its amplification-containing variants and adapters are separate. The study explicitly names TruSeq adapters, AMPure for free-adapter removal, and omission of size selection. The new guide cannot assign a native kit code or justify replacing the stated local steps.",
+      "deferred": [
+        "Exact study HyperPrep box and TruSeq oligo kit, with full occupied native PCR contacts."
+      ],
+      "verification": "all 16 checks passed; private build passes; visible sequence blocked; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

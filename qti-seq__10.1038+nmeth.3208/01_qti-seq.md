@@ -90,9 +90,9 @@ distribution and exact run layout open.
 
 
 The final Online Methods document the DNA 1000 Bioanalyzer measurement
-before pooling. The graph identifies the Bioanalyzer allocation as QC and
-carries the remaining library into the pool. The source inventory records
-the reviewed amplification, selection, QC, pooling and loading steps.
+before pooling. The graph carries the amount estimate into the pooling
+decision and the reserved DNA stock into the physical pool. The study does
+not assign the aliquot volumes or disclose the measured amounts.
 
 ## Selected duplex through gel recovery
 

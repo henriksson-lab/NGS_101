@@ -58,6 +58,22 @@
       "inspection_scope": "Defining miCLIP interpretation of non-tRNA sites; Sugimoto et al. Results computational cross-link-site comparison",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "biosearch_circligase_ii_original",
+      "role": "vendor",
+      "locator": "https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-003_CircLigase-II-ssDNA-Ligase",
+      "source_version": "Manufacturer NXGENZ-003 CircLigase II CL9021K/CL9025K product manual, later comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "si",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Published Cell Reports 2013 supplemental Methods on cDNA circularization and manufacturer Biosearch CircLigase II NXGENZ-003 p. 3, Introduction.",
+        "finding": "The original manufacturer manual gives a 5′ monophosphate and a 3′ hydroxyl requirement for circularization. Attached this explicit compatibility condition to the cDNA stage. The later manual version leaves the historical reagent lot and 2013 oligo order and occupancy open. This review addresses only the selected isolated RNA library downstream."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -102,6 +118,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5200",
+      "reviewer": "bounded-source-review-5200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Cell Reports 2013 supplemental Methods on cDNA circularization and manufacturer Biosearch CircLigase II NXGENZ-003 p. 3, Introduction.",
+      "findings": "The original manufacturer manual gives a 5′ monophosphate and a 3′ hydroxyl requirement for circularization. Attached this explicit compatibility condition to the cDNA stage. The later manual version leaves the historical reagent lot and 2013 oligo order and occupancy open. This review addresses only the selected isolated RNA library downstream.",
+      "deferred": [
+        "Verify the 2013 source RT primer order, exact end introduction and geometry through opening and PCR."
+      ],
+      "verification": "all 14 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

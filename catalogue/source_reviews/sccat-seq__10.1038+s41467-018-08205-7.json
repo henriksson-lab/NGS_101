@@ -110,7 +110,12 @@
       "availability": "read",
       "relevance": "relevant",
       "reason": "No exact guide/revision is in the local bundle.",
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5200 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6349937 Methods lines 217–229 and cited reference listing line 523. Huang et al. gix024 publisher PDF p. 3, Fig. 1 and linked sequencing text.",
+        "finding": "Independent check confirms the reference benchmark's circular-library and DNB precedent. scCAT-seq brings its own already prepared and quantified RNA and accessibility libraries to the pooled circularization step and separately fixes PE50 acquisition. The benchmark's upstream WGS construction and its exact adapter choices do not transfer to the scCAT preparation."
+      },
       "inspection_scope": "Exact defining study reference 36, published Huang et al. 2017 article, not a kit manual.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-4960",
@@ -139,7 +144,7 @@
     {
       "claim": "Universal/barcode endpoint primer and BGISEQ conversion oligos were not disclosed",
       "disposition": "blocked",
-      "evidence": "The defining paper names but does not sequence them at lines 1670-1682; predecessor and BGISEQ guide still need checking."
+      "evidence": "The defining Methods and two linked BGISEQ original readings establish the circle/DNB handoff but leave scCAT-specific conversion oligos and occupied endpoint primer contacts unassigned."
     }
   ],
   "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
@@ -161,6 +166,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/15 unresolved/0 contradictory with two BGISEQ MAGIC warnings; source guard 4 exact checked, 0 failed, 3 inputs without exact states (oligo_dt, tso, atac_transposome); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5200",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6349937 Methods lines 217–229 and cited reference listing line 523. Huang et al. gix024 publisher PDF p. 3, Fig. 1 and linked sequencing text.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native mammalian analytical materials.",
+      "findings": "Independent check confirms the reference benchmark's circular-library and DNB precedent. scCAT-seq brings its own already prepared and quantified RNA and accessibility libraries to the pooled circularization step and separately fixes PE50 acquisition. The benchmark's upstream WGS construction and its exact adapter choices do not transfer to the scCAT preparation.",
+      "deferred": [
+        "Exact scCAT conversion oligos and endpoint primer contacts, and remaining independent verification of the Smart-seq2 branch."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_4960_scope": "Recorded the direct originals and retained source-local Qubit observations in both branches. Cited conditional Nextera geometry does not establish actual local adapter or primer stocks."

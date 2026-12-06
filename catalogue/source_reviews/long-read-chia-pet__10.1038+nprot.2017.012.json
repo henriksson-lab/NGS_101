@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC5537732 JATS lines 88–120, 190, 222, 533–613, 1178–1219",
         "finding": "Bridge linker-F 5′-/5Phos/CGCGATATC/iBIOdT/TATCTGACT-3′ and R 5′-/5Phos/GTCAGATAAGATATCGCGT-3′ are printed; A-tailed chromatin ligated through T overhang bridge, then Nextera Tn5 tagmentation."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5200",
+          "date": "2026-12-06",
+          "locations": "Published PMC5537732, Reagents line 190 and Steps 31–38 and 67",
+          "finding": "The native protocol names FC-121-1031 and specifies its own preparation before using the supplier PCR stock."
+        }
+      ]
     },
     {
       "id": "supplement",
@@ -34,12 +42,17 @@
     {
       "id": "nextera_guide",
       "role": "linked_material",
-      "locator": "Illumina/Nextera tagmentation adapter primer source for inherited step",
-      "availability": "unavailable",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5200",
+        "date": "2026-12-06",
+        "locations": "Illumina Nextera DNA part 15027987 v01 January 2016, pp. 13–14 and 25",
+        "finding": "Product list identifies FC-121-1031, and the indexing procedure describes PPC together with distinct index-primer inputs. Study-selected members, physical primer cocktail strands and loaded transposome strands remain open."
+      },
       "pass_2": null,
-      "reason": "Kit/source-specific tagmentation oligos not checked.",
+      "reason": "Printed guide 15027987 v01 checked via original manufacturer PDF cached with ChIPmentation. The part number agrees with the study.",
       "discovered_from": "protocol"
     }
   ],
@@ -147,5 +160,6 @@
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5200_scope": "Record the historical manufacturer original already referenced by the modeled indexing reaction. Verify native junction scope separately from commercial strand assignments."
 }

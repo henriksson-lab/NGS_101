@@ -276,6 +276,7 @@ def _chia_graph(spec):
                 ((released, InputRole.TEMPLATE), (purification, InputRole.CONDITION)),
                 (recovered, excluded))
     graph.discard(excluded, "Material outside the retained DNA purification fraction; composition open.")
+    end_source = "Zheng et al., Supplementary Methods p. 6; 10x CG00043 Rev A §4.1"
     end_reagents = graph.input("end_repair_reagents", "commercial end-repair reagents",
                                MaterialKind.CATALYST)
     genomic_fragment = Segment("unknown copied genomic DNA", "XXX...XXX", placeholder=True)
@@ -287,14 +288,16 @@ def _chia_graph(spec):
     repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex", MaterialKind.MOLECULAR,
                              state=Scene.duplex(list(insert), label="Blunt-ended barcoded duplex"))
     graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
-                ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)), (repaired,))
+                ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
+                (repaired,), source=end_source)
     tail_reagents = graph.input("tail_reagents", "commercial A-tailing reagents", MaterialKind.CATALYST)
     duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
     tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
     graph.react("a_tail", "A-tail end-repaired DNA", StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)), (tailed,))
+                ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)),
+                (tailed,), source=end_source)
     ligation_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2"
     adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide references "
                           "PN-220026 and PN-220099 for different kit sizes", MaterialKind.ADAPTER,

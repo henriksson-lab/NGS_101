@@ -32,6 +32,22 @@
       "inspection_scope": "Published eTIP-seq Methods lines 162–170 and ref. 11; Sano original Figure 3A, eTIP procedure and Tiling array Methods. Inspect the delegated predecessor for the native P1/P2 separation. The original supports distinct fractions after immunoprecipitation and gives an array readout after ligation-mediated PCR. Its array substrate preparation is outside the 2020 sequencing libraries and does not resolve adapter or primer assignments.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e6053_v5_end_scope",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6053.pdf?rev=4e5ec083f1424e8bab8852634ffac48c",
+      "source_version": "NEB E6053 v5.0_6/22, comparator after study publication",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Published PMC7596052 JATS Methods line 174, eTIPb end preparation, and NEB E6053 v5.0_6/22 pp. 1–2, included components and reaction diagram.",
+        "finding": "The named vendor-product family comparator supports a single terminal 3′ dA at each eligible blunt duplex end. The later edition does not identify the study’s actual kit lot, reaction proportions, or annealed printing. Retain the distinct published eTIPa TruSeq LT route."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -79,6 +95,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "26 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5200",
+      "reviewer": "bounded-source-review-5200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC7596052 JATS Methods line 174, eTIPb end preparation, and NEB E6053 v5.0_6/22 pp. 1–2, included components and reaction diagram.",
+      "findings": "The named vendor-product family comparator supports a single terminal 3′ dA at each eligible blunt duplex end. The later edition does not identify the study’s actual kit lot, reaction proportions, or annealed printing. Retain the distinct published eTIPa TruSeq LT route.",
+      "deferred": [
+        "Period-appropriate dA module identity and precise ligation-ready eTIPb occupancy and downstream stocked indexes."
+      ],
+      "verification": "all 26 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

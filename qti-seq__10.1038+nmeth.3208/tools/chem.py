@@ -219,12 +219,28 @@ def protocol_graph():
         g.annotate(DetailView('pcr', f'INFERRED — conditional {primer_name} contact',
                               contact.statement, state=contact))
     b.recover_dna_band('pcr_band', '120 bp', '8% native TBE polyacrylamide gel')
-    b.aliquot('bioanalyzer','SourceBioanalyzerDNA1000analyticalquantification amountunassigned',qc=True)
-    own=b.aliquot('pool_input','Actualequal-amountbarcodedpool contribution, quantityunassigned')
-    others=g.input('other_barcoded_libraries','Actualotherqualifiedbarcodedlibraryaliquots; wholeindependentpreparations/stockfatesunassembled',K.MOLECULAR)
-    pool=g.product('barcoded_pool','Actualsourceequal-amountbarcodedlibrarypool',K.MOLECULAR);g.react('pool','Sourceequalamountqualifiedbarcodedsamplespooled',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
-    b.aliquot('loading','Source3–5pMHiSeqloadingallocation, volumeunassigned')
-    run_source = 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9'
+    run_source = 'Gao et al., Online Methods, Deep sequencing'
+    sample = g.product('bioanalyzer_sample', 'Bioanalyzer DNA 1000 aliquot',
+                       K.QC, state=b.x.state)
+    stock = g.product('quantified_library_stock', 'Indexed DNA stock retained for pooling',
+                      K.MOLECULAR, state=b.x.state)
+    g.react('bioanalyzer', 'Allocate an aliquot for Bioanalyzer DNA 1000 quantification',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (sample, stock),
+            changes_molecule=False, source=run_source)
+    amount = g.product('dna_amount_estimate', 'DNA amount estimate used to set pool contributions',
+                       K.CONDITION)
+    g.react('measure_dna_amount', 'Quantify the separate library aliquot', S.GENERIC,
+            ((sample, R.TEMPLATE),), (amount,), changes_molecule=False, source=run_source)
+    b.x = stock
+    own = b.aliquot('pool_input', 'Allocate the selected barcoded library contribution')
+    others = g.input('other_barcoded_libraries', 'Other quantified barcoded library aliquots',
+                     K.MOLECULAR)
+    pool = g.product('barcoded_pool', 'Barcoded library pool', K.MOLECULAR)
+    g.react('pool', 'Pool equal amounts of barcoded libraries', S.POOL,
+            ((own, R.TEMPLATE), (others, R.TEMPLATE), (amount, R.CONDITION)),
+            (pool,), changes_molecule=False, source=run_source)
+    b.x = pool
+    b.aliquot('loading', 'Source 3–5 pM HiSeq loading allocation, volume unassigned')
     device = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=run_source)
     primer = g.input('hiseq_read_primer', 'Printed custom QTI-seq read primer', K.OLIGO,
                      state=Construct([Segment('Custom read primer', READ_PRIMER)]), source=run_source)
@@ -243,7 +259,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'pcr_stock', 'pcr_components', 'pcr', 'pcr_band_gel', 'pcr_band_select',
         'pcr_band_condition', 'pcr_band',
-        'bioanalyzer', 'pool_input', 'other_barcoded_libraries', 'pool', 'loading',
+        'bioanalyzer', 'measure_dna_amount', 'dna_amount_estimate', 'pool_input', 'other_barcoded_libraries', 'pool', 'loading',
         'library_load',
     ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')
     return g
@@ -274,7 +290,9 @@ def selftest():
     c('Conditional first-contact match across all source orderings',conditional_first_copy_contact(),'CGTCGGACTGTAGAACTCT')
     c('SourceØnotordinarybase',SourceRTPrimer().parts[1][0],'abasic_residue')
     c('DistinctprimerDNAblocksnotjoined',len(SourceRTPrimer().parts),3)
-    c('Actualbarcodedpoolhastwocontributions',len(g.steps['pool'].inputs),2)
+    c('Pool has two DNA contributions and the Bioanalyzer estimate',
+      tuple(item.material for item in g.steps['pool'].inputs),
+      ('pool_input_selected', 'other_barcoded_libraries', 'dna_amount_estimate'))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nmeth.3208_PMC4344187.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1038/nmeth.3208')):
         t=''.join(p.read_text().split())

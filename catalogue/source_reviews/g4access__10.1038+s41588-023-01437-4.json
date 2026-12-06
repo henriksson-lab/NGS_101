@@ -35,6 +35,22 @@
         "finding": "Raji G4access DMSO replicates GSM5665731 and GSM5665732 match SRR16700957 and SRR16700958, respectively. Both NextSeq 500 deposits are paired and average 151 deposited bases per spot. The nominal paired 75-base layout follows the published Methods. The metadata leave index acquisition and exact primer contacts open."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7645_v70_components",
+      "role": "vendor",
+      "locator": "https://intl.neb.com/en/-/media/nebus/files/manuals/manuale7103-e7645.pdf?rev=de09eaf8fcdf45e0ac8a66bf6fee75fb",
+      "source_version": "NEB E7645/E7103 v7.0_9/22 manufacturer manual",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main_preview",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5200",
+        "date": "2026-12-06",
+        "locations": "Esnault et al. HAL-designated author copy mirror, G4access library preparation lines 1727–1744, and NEB E7645/E7103 manual v7.0_9/22 pp. 1–5.",
+        "finding": "The alternate author-copy identity and explicit Methods agree with the documented E7645S kit and selected fragment handoff. The separately stocked oligo families in v7.0 confirm why the cited E7645S number alone cannot select an adapter set or members. The actual author paper PDF route and complete substrate/contact scope remain open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -65,6 +81,20 @@
       "deferred": [
         "Official PDF acquisition, exact oligo-kit adapter and index identity, upstream recovery stock geometry and final PCR/read architecture. No raw read analysis."
       ]
+    },
+    {
+      "round": "post-5200",
+      "reviewer": "bounded-source-review-5200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Esnault et al. HAL-designated author copy mirror, G4access library preparation lines 1727–1744, and NEB E7645/E7103 manual v7.0_9/22 pp. 1–5.",
+      "findings": "The alternate author-copy identity and explicit Methods agree with the documented E7645S kit and selected fragment handoff. The separately stocked oligo families in v7.0 confirm why the cited E7645S number alone cannot select an adapter set or members. The actual author paper PDF route and complete substrate/contact scope remain open.",
+      "deferred": [
+        "Dataset-to-oligo set assignment and an independently source-traced native PCR/register."
+      ],
+      "verification": "all 4 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

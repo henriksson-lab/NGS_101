@@ -89,3 +89,7 @@ measured concentration into the pooling decision and the reserved library
 molecules into the physical pool. The manual supplies a reference assay
 identity. The study's historical manual revision, loading quantities, and
 quantification primer occupancy on the actual library remain open.
+
+The pool is submitted for single-read sequencing on a NextSeq 500 with a
+NextSeq 500/550 v2.5 75-cycle kit. The kit size alone leaves the acquired
+Read 1 and index cycle counts open.

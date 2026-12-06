@@ -201,8 +201,10 @@ def protocol_graph():
         product='Source circle preparation with other molecular classes', kind=S.CIRCULARIZATION,
         state=reference_circle, geometry=CircularizationGeometry.known(
             'single-strand intramolecular ligation',
-            statement='Supplemental Methods identify CircLigase II closure. The selected topology '
-                      'uses the cited iCLIP handle as a conditional reference; native ends remain open.'))
+            statement='Supplemental Methods identify CircLigase II closure. The manufacturer requires '
+                      'a 5′ monophosphate and a 3′ hydroxyl on the eligible single-stranded cDNA. '
+                      'The cited iCLIP handle is a conditional reference. The study oligo order '
+                      'and end occupancy across the selected cDNA fraction remain open.'))
     op('bamhi_anneal','INFERRED — the cut oligo pairs across the BamHI site',(
         inp('bamhi_oligo','Reported cut oligo; full 2013 order unresolved',K.OLIGO,R.STRUCTURAL),),
         kind=S.HYBRIDIZATION, product='Conditional local duplex from the cited iCLIP oligos',

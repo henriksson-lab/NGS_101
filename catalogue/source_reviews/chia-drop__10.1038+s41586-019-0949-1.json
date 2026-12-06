@@ -38,7 +38,15 @@
         "date": "2026-10-15",
         "locations": "MOESM1 original Supplementary Methods PDF text lines 216-227, 952",
         "finding": "Authors specify Chromium Genome v2 Library & Gel Bead Kit PN-120258, Multiplex Kit PN-120262, and example GEMcode read; not full proprietary oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5200",
+          "date": "2026-12-06",
+          "locations": "Zheng et al. published Supplementary Methods p. 6, ChIA-Drop and RNAPII ChIA-PET library preparation",
+          "finding": "The primary route names PN-120262 and the end repair, A-tailing, ligation and Index PCR order. Its RNAPII ChIA-PET workflow is a separate comparison."
+        }
+      ]
     },
     {
       "id": "rnapolii_chia_pet_ref26",
@@ -52,6 +60,12 @@
         "date": "2026-12-03",
         "locations": "ChIA-Drop Supplementary Methods p. 6, RNAPII ChIA-PET methods; Li Reagents and Procedure, proximity ligation through indexed PCR",
         "finding": "Reference 26 supplies the RNAPII ChIA-PET comparator workflow. The HindIII ChIA-Drop GEM workflow has separate Chromium kit dependencies."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5200",
+        "date": "2026-12-06",
+        "locations": "Published PMC5537732, Steps 31–38",
+        "finding": "The expressly delegated native comparator has a separate end repair, dA-tailing and bridge ligation sequence. The bridge does not supply the ChIA-Drop commercial adapter."
       }
     },
     {
@@ -61,7 +75,13 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "methods_supp",
-      "inspection_scope": "Vendor Chromium Genome Reagent Kits v2 User Guide CG00043 Rev A. Read cover, Components p. v and sections 4.2 and 4.4. The guide covers PN-120258 and PN-120262. Adaptor Mix PN-220026 is in the Genome v2 library kit; PN-120262 supplies i7 Sample Index Plate PN-220103. The paper does not confirm the specific adapter lot or index well. No sequence or absence claim follows."
+      "inspection_scope": "Vendor Chromium Genome Reagent Kits v2 User Guide CG00043 Rev A. Read cover, Components p. v and sections 4.2 and 4.4. The guide covers PN-120258 and PN-120262. Adaptor Mix PN-220026 is in the Genome v2 library kit; PN-120262 supplies i7 Sample Index Plate PN-220103. The paper does not confirm the specific adapter lot or index well. No sequence or absence claim follows.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5200",
+        "date": "2026-12-06",
+        "locations": "10x CG00043 Rev A title page and §§4.1–4.2",
+        "finding": "Original guide lists PN-120262 and the end-repair/A-tailing and ligation steps. The known substrate shape can be assigned while the exact attached commercial adapter strands remain open."
+      }
     },
     {
       "id": "hic_ref2",
@@ -141,5 +161,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open."
 }

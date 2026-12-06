@@ -61,13 +61,19 @@
       }
     },
     {
-      "id": "neb_index",
+      "id": "neb_multiplex_primer_sets_comparator",
       "role": "vendor",
-      "locator": "NEB indexed reverse primer and Illumina PE1.0 named at article lines 915-916",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Specific NEB kit/index and vendor primer table not identified from the article.",
-      "pass_2": null
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf?hash=132CB84541B80DED2A6D6C3797097FE7&rev=65665c840a79428aabd44dca154c8cdc",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The original supplier manual is a candidate-stock comparator. The defining article and published x22 protocol do not identify which commercial set supplied the selected member.",
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "checkpoint 5200 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC5539349 PDF lines 892–905. Published x22 detailed protocol lines 108–118. NEB E7335/E7500/E7710/E7730 official manual, product inventory and oligo table.",
+        "finding": "The article calls the forward primer PE1.0, and x22 uses generic Universal PCR Primer and pre-indexed PCR Index Primer labels. The NEB original lists multiple separately catalogued primer sets with different index memberships. Neither scCOOL original identifies a set or an exact selected reverse primer."
+      }
     }
   ],
   "linked_information": {
@@ -87,12 +93,12 @@
   },
   "missing_claims": [
     {
-      "claim": "Complete endpoint PCR primer sequences are unavailable",
+      "claim": "Exact historical scCOOL reverse-index PCR reagent and member",
       "disposition": "blocked",
-      "evidence": "The paper prints only reagent names at lines 915-916; vendor source and independent review are pending."
+      "evidence": "The published protocol and its x22 supplement name roles and no kit identifier. The NEB comparator confirms multiple compatible product identities and cannot select a historical reagent."
     }
   ],
-  "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
+  "conclusion": "The published x22 protocol and scoped vendor comparator have been checked. The selected reverse-index reagent and complete historical primer pair remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -124,6 +130,20 @@
       ],
       "scope": "One main-route representative precursor and initial local PCR extension, no public reads or accepted absence claim.",
       "verification": "Local source test, direct graph checks, page/notes build, pairing lint and source-review schema check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5200",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC5539349 PDF lines 892–905. Published x22 detailed protocol lines 108–118. NEB E7335/E7500/E7710/E7730 official manual, product inventory and oligo table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native mammalian analytical materials.",
+      "findings": "The article calls the forward primer PE1.0, and x22 uses generic Universal PCR Primer and pre-indexed PCR Index Primer labels. The NEB original lists multiple separately catalogued primer sets with different index memberships. Neither scCOOL original identifies a set or an exact selected reverse primer.",
+      "deferred": [
+        "Exact historical reverse-primer product and member as an open component question. No specific additional manual is established by the published label."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }
