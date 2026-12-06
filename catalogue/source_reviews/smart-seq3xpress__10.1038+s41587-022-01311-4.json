@@ -39,7 +39,15 @@
         "locations": "Author protocols.io Smart-seq3xpress PDF text lines 60-155 and 1155-1183",
         "finding": "Original author protocol prints biotinylated dT30VN and modified TSO, but explicitly refers to linked 384set_Nextera_BC_order.xls for full index pairs; workbook is unavailable."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4700",
+          "date": "2026-12-06",
+          "locations": "Registered original Protocols.io export, printed DOI 10.17504/protocols.io.yxmvmk1yng3p/v1, May 30 2022, steps 14–15 (text lines 2041–2076).",
+          "finding": "Step 14 samples the one pooled eluate for Qubit and Bioanalyzer. Step 15 permits single- or paired-end acquisition. Both represented RNA fragment classes remain present in the same retained pool. MGI historical kit identity and acquisition roles remain open."
+        }
+      ]
     },
     {
       "id": "supplements",

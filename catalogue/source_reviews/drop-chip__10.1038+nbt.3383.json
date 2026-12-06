@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "article HTML lines 1323-1353",
         "finding": "Article prints both SC-PCR primers, cites Supplementary Table 2 for 1152 barcodes, describes PacI/BciVI adapter handling, and reports 2×60 reads with first 11 cycles dark. Exact selected Illumina adapter/index remains outside those lines."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4700",
+          "date": "2026-12-06",
+          "locations": "Original Rotem et al. PMC4636926 JATS, Library preparation and Sequencing/Filtering single-cell reads, around text lines 183–193; Results paired-end description.",
+          "finding": "Final amplified DNA is bead-purified and its content measured before acquisition. The paper reports 11 initial dark cycles and gives coordinates on the reported paired-end reads. No exact index acquisition cycles, Illumina reagent identity, or final DNA assay are assigned."
+        }
+      ]
     },
     {
       "id": "supp_methods",

@@ -348,6 +348,17 @@
         "finding": "Two bead captures separate elution, rebinding, wash and scZapR-mix transfer into a new strip before digestion. Mouse mitochondrial depletion is unestablished."
       },
       "pass_2": null
+    },
+    {
+      "id": "clamer_ribolace_2018",
+      "role": "predecessor",
+      "locator": "https://www.pure.ed.ac.uk/ws/portalfiles/portal/76585519/1_s2.0_S2211124718315444_main.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Cell Reports version of record 10.1016/j.celrep.2018.09.084",
+      "inspection_scope": "STAR Methods p. e4, Purification of active polysomes and ribosomes with RiboLace. The footprint library is Ingolia-derived and has a study-specific Table S2. AHARIBO names commercial module 2 instead.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -425,6 +436,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "15 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4700",
+      "reviewer": "checkpoint_4700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Published eLife v2 AHARIBO RIBO-seq and Clamer et al. version-of-record DOI 10.1016/j.celrep.2018.09.084, STAR Methods p. e4",
+      "findings": "Close inspection of the named RiboLace predecessor for native footprints. The original delegates library preparation to Ingolia and lists its own PCR primers in Table S2. AHARIBO instead assigns commercial module 2, whose study-era orders remain separate.",
+      "deferred": [
+        "Exact historical RL001_mod2 instructions and native footprint primer and index geometry; RNA-seq mate layout and full acquisition order"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "unlinked_page_adjudication": {

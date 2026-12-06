@@ -136,6 +136,20 @@
       ],
       "verification": "2 guarded oligos, direct graph provenance check, page and pairing",
       "oligo_scraper": "2 hits in one source file"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4700",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "custom PCR ordering versus loaded transposome",
+      "locations": "PMC3959825 Methods 73–77 and MOESM200 Table S1",
+      "findings": "The Table S1 orders verify the printed PCR primer examples. Methods separately name Illumina transposase for the transposition mixture, so those orders do not establish the strands or modifications loaded on the enzyme.",
+      "deferred": [
+        "Identify applicable historical Illumina reagent original and assign study index members if evidence permits."
+      ],
+      "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
+      "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ]
 }

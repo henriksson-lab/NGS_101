@@ -38,7 +38,15 @@
         "date": "2026-10-16",
         "locations": "Original Springer Supplementary Protocol 1 PDF lines 70–106, 130–140; scraper",
         "finding": "Detailed protocol names Ad1 and Ad2 in PCR setup, while their base strings are supplied by the predecessor ATAC supplement."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4700",
+          "date": "2026-12-06",
+          "locations": "Original published MOESM3 Supplementary Protocol 1, Final amplification and cleanup and Quantify library concentration, lines 163–185.",
+          "finding": "Final library quantification uses a new dilution sample from the column eluate for the KAPA Library Quantification assay. The earlier PCR-cycle decision aliquot is a separate branch."
+        }
+      ]
     },
     {
       "id": "supp_protocol_2",

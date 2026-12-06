@@ -195,6 +195,17 @@
         "locations": "E7530 §§3.1A–3.5, §6 and revision history p. 32; published Supplementary Protocol materials list and step 79, MOESM3 text lines 138 and 615–618",
         "finding": "Step 79 delegates intact library preparation to E7530, sets 10-minute fragmentation, and restricts rRNA depletion to total-RNA controls. The later kit manual supports the inferred random-primed first strand, complementary strand, cleanup, end repair/dA-tailing and ligation order. The kit does not include specific adapter and primer stocks. The study revision and adapter-specific opening and indexing stay unresolved."
       }
+    },
+    {
+      "id": "hafner_2012_barcoded_library",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated manuscript of 10.1016/j.ymeth.2012.07.030",
+      "inspection_scope": "PCR amplification steps 49–56 define diagnostic versus preparative aliquots and comparator cleanup. Proximity-CLIP defines its own actual six-tube series and Pippin selection. No stock or sequencing settings transferred.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -282,6 +293,20 @@
       "findings": "Show the verified 21-base body shared by both Table 1 adenylated adapters on the ligated footprint. The two printed variants each have eight preceding bases; the selected prefix and terminal block remain unresolved. The direct predecessor supports the immobilized RNP branch context; the study table supplies the bases.",
       "deferred": [
         "Defining version-of-record Methods beyond the checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4700",
+      "reviewer": "checkpoint_4700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Published Supplementary Protocol MOESM3 steps 99–109 and Hafner et al. 2012 publisher-associated original PMC3508525, PCR amplification steps 49–56",
+      "findings": "Record the directly named barcoded-small-RNA library antecedent and bound its applicability. The predecessor diagnostic and preparative allocations have a different source schedule; the local published Supplementary Protocol supplies the actual PCR and Pippin branch.",
+      "deferred": [
+        "Main version-of-record Methods beyond checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"

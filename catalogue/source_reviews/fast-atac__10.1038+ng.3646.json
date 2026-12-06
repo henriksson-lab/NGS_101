@@ -99,7 +99,15 @@
         "date": "2026-10-16",
         "locations": "Original predecessor PMC4374986 Methods lines 119–125; scraper",
         "finding": "Uses Custom Nextera Primer 1 and barcode-containing Primer 2, with exact bases delegated."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4700",
+          "date": "2026-12-06",
+          "locations": "Original Buenrostro et al. PMC4374986 JATS, ATAC-seq library amplification, text line 167; defining Corces PMC5042844 Online Methods line 196.",
+          "finding": "Corces delegates post-PCR purification to the original ATAC-seq procedure. Buenrostro distinguishes drying the prepared MinElute column from collecting the library eluate; the latter stock feeds the local final qPCR. Layout remains the Corces dual-index recipe."
+        }
+      ]
     },
     {
       "id": "buenrostro_2013_supp",

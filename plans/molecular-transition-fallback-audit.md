@@ -2908,3 +2908,12 @@ the original changes a particular claim and retain the current graph when
 the new reading confirms it. If an entry has a molecular graph and no
 schematic renderer, keep that gap visible in its review. Verify source and
 sequence gates before proposing a catalogue status change.
+
+### Checkpoint 4720 source priorities
+
+Prioritize delegated library preparation where the defining method and
+predecessor distinguish the inherited chemistry from the study's own
+reagents or sequence assignments. Update the source record with the exact
+scope of that inheritance. Where sources report a run but leave the read
+mask open, preserve the known instrument and handoff without deriving
+acquired cycles from primer widths or trimmed reads.

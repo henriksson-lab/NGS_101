@@ -343,7 +343,9 @@
       "scope": "Bounded repair of visible library PCR for the soluble yeast preparation.",
       "locations": "Kasinathan 2014 Supplementary Figure 1c, Henikoff 2011 main Methods, and Illumina Adapter Sequences v00 Legacy PE DNA and TruSeq Universal Adapter entries.",
       "findings": "Shows the shared 33-base Read 1 adapter interval as inferred at the PCR product.",
-      "deferred": ["Henikoff supplementary methods, exact stock primers, first-copy landing, and selected indexes."],
+      "deferred": [
+        "Henikoff supplementary methods, exact stock primers, first-copy landing, and selected indexes."
+      ],
       "verification": "Normal page and notes built, all five local checks passed, and pairing lint and the visible-sequence gate passed."
     },
     {
@@ -362,6 +364,20 @@
       ],
       "scope": "Capped re-read of the defining article's yeast Methods, library paragraph and Appendix 2 only; no full chemistry validation and no accepted missing-information claim.",
       "verification": "local suite 5/5 checks pass; page builds; pairing 0 problems; chemistry 11 steps, 0 established/0 conditional/12 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema (audit_protocol_sources --check) pass"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4700",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "yeast soluble branch library delegation",
+      "locations": "eLife.21856 v3 Results 117 and Methods 374–376, plus existing predecessor and vendor dispositions in local source record",
+      "findings": "The two cited library precedents and the KAPA delegation apply to library preparation with a local no-size-selection exception. The 14-cycle and increased-adapter clause is limited to the separate total-DNA branch.",
+      "deferred": [
+        "Henikoff 2011 original supplement remains inaccessible in the existing source record. The exact KAPA stock revision, study adapter ordering and primer and index set remain open."
+      ],
+      "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
+      "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ],
   "checkpoint_3440": {

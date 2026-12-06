@@ -243,7 +243,10 @@ def protocol_graph():
         ((final_product,InputRole.TEMPLATE),(final_selector,InputRole.SELECTION)),(library,final_reject))
     g.discard(final_reject,"second E-gel off-size fractions are not recovered")
     g.sequence(library,SequencingPlan(library=final_library(),primers=tuple(SEQ_PRIMERS),
-        acquisition="unspecified",limitation="Methods name HiSeq2500; actual acquired read/index roles and cycle mask remain unassigned. Kit primer sites do not establish acquisition."))
+        acquisition="unspecified",
+        limitation="The source specifies HiSeq 2500 after the second gel selection. Its conditional "
+                   "paired-read filtering applies to the FFPE variant. Read and index roles and cycle "
+                   "counts of the represented single-cell preparation remain unassigned."))
     g.declare_reviewed_scope(("cell","nuclease","digest","carrier","proteinase_k","stop_buffer","stop_digest",
         "dna_extraction","extract_dna","dna_precipitant","recover_dna","end_repair_mix","end_prepare","adapters","ligase","adapter_ligation",
         "p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr",

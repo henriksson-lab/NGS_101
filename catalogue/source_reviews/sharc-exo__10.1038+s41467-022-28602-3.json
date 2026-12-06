@@ -422,6 +422,18 @@
         "finding": "The named product family binds DNA to the supplied column, performs separate washes and elutes DNA. The manual explicitly supports recovery of cDNA from RT workflows. Exact kit revision and binding/wash conditions of the study remain unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "byeon_library_pcr",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41588-021-00830-1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Published Byeon et al. 2021, identified by defining JATS CR3",
+      "inspection_scope": "The defining library-PCR paragraph links this exact source. The relevant full method could not be inspected through the DOI landing page or the associated PMC8825242 route.",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "Publisher Methods limited and PMC served an access challenge on opening the ordinary full-text page."
     }
   ],
   "linked_information": {
@@ -490,6 +502,20 @@
       "findings": "Separate published post-run trimming of the 3′ adapter, removal of duplicates, and removal of the 5′ header from the in vivo acquisition boundary. The mapping section does not provide occupied physical primer geometry.",
       "deferred": [
         "Exact native sequencer primer and cycle/index geometry for the in vivo preparations and additional relevant cited library originals"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "19 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4700",
+      "reviewer": "checkpoint_4700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Published PMC8854666 cDNA circularization and library generation, line 217 and JATS CR3",
+      "findings": "Resolve the precise PCR citation to Byeon et al. 2021 doi:10.1038/s41588-021-00830-1. Record the defining circular-cDNA input and retain applicability as an open item because the precise inherited circular-library assay was not recovered.",
+      "deferred": [
+        "Relevant full Byeon assay and possible directly applicable PCR method, native circular-library primer orders and occupied contacts"
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "19 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"

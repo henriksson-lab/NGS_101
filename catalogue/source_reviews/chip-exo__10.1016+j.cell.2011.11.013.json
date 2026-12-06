@@ -19,6 +19,14 @@
       "pass_2": null
     },
     {
+      "id": "published_main",
+      "role": "defining",
+      "locator": "https://www.cell.com/article/S0092867411013511/pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cell Experimental Procedures pp. 1416–1417 and supplementary inventory."
+    },
+    {
       "id": "barrier_0",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc",
@@ -56,6 +64,19 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescans:ChIPexo1candidate/1file,Nexus20candidates/4convertedfiles,TCC0candidates/0sequence-positivefiles. Emptyhitsnotabsenteevidence. Nexuspublishedoligostablep17rendered/5P/terminalPS/actualTverified.",
       "verification": "27localchecks(8/9/10)pass;sourceguard5checked0failed0exempt,8unassembledinputs,3graphs;chemistry2established145unresolved0contradictory;3reviewschema1in_progress2blocked(actualbarriers);6note/refpagesbuilt. IndependentcriticalimplementationreviewclosedafterNexuspublishedSIcold70%postcutwashcaptioncorrectedfromAM80%;noabsenceaudit. Fetch75285polledterminalexit0;noactiveacquisition."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4680",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "Cell version of record pp. 1416–1417, Experimental Procedures; PMC3243364 associated manuscript Experimental Procedures and Supplementary Material inventory.",
+      "findings": "Published Cell version confirms P2 extension, P1 ligation and then sequencing of gel-purified material on SOLiD. The read structure remains unspecified. The Cell PDF and the accepted manuscript are distinct sources. Exact associated DOC and final supplementary procedure remain uninspected.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Supplemental Extended Experimental Procedures; cited Venters and Pugh 2009 source scope; exact library oligos and acquired mask"
+      ]
     }
   ],
   "independent_implementation_review": {

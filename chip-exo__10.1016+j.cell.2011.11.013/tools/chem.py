@@ -200,7 +200,11 @@ def protocol_graph():
             changes_molecule=False,
             reason='The main article specifies gel purification but gives no recovery recipe.',
             source=source)
-    g.sequence(lib,SequencingPlan(limitation='SourceactualSOLiDsequencer,notIllumina. Exactreadcycles/colourspaceadapterlandingunreviewed. Shiftedtagcoordinatesandpeakpairsarecomputational;notgenomicDNAedits orproofeverymoleculestopsperfectlyatonebarrier.'))
+    g.sequence(lib, SequencingPlan(
+        acquisition="unspecified",
+        limitation="Published Experimental Procedures report an Applied Biosystems SOLiD genome "
+                   "sequencer. Read roles, cycle counts and colour-space primer placement remain "
+                   "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
     g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g
 def selftest():

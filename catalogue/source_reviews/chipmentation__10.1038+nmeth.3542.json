@@ -225,6 +225,20 @@
       ],
       "scope": "Independent critical implementation review of released code and supplied frozen source bounds;0originals inspected. Automated source suites/guards run. Does not supply independent original-source absence evidence, promote source status, or claim complete protocol chemistry validation.",
       "verification": "Suites3pass; pagebuild; chemistry17steps0contradictions; sharedguard22checked0failed7unassigned across3; pairing0; staticOUTsyntax/diagram_out and whitespace checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4700",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "custom PCR primers and native transposome provenance",
+      "locations": "PMC4589892 Methods 68 and 76; cited PMC3959825 Methods 75–77 and MOESM200 Table S1",
+      "findings": "The explicit delegation supports Buenrostro custom primer design but leaves exact ChIPmentation sample assignments and occupied Nextera ends open.",
+      "deferred": [
+        "Study index-to-sample assignment and selected ChIP variant; linked detailed ChIPmentation protocol and Nextera reagent revision require procedural applicability review."
+      ],
+      "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
+      "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ]
 }

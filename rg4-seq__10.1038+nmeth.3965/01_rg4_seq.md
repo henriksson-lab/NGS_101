@@ -94,3 +94,14 @@ The historical KAPA technical data sheet lists an Illumina Universal configurati
 The archival Oxford accepted manuscript, Online Methods pp. 12–13, separates extraction of the selected cDNA bands from cleanup and concentration with the RNA Clean & Concentrator kit. Both selected gel recoveries now reflect that order. The exact study kit revision, condition-specific index assignments and native acquisition layout remain open. [Oxford manuscript](https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c).
 
 The archival Online Methods specify excision of the 150–500 bp interval from 1.8% agarose and subsequent GeneJET extraction. The preview now separates these physical operations and carries the recovered library to the distinct qPCR aliquot. The exact study kit revision remains open. [Oxford accepted manuscript, p. 13](https://ora.ox.ac.uk/objects/uuid%3A0a7ec504-3650-4c6b-831f-73ccffdf60a4/files/mfa064c54470265fd03bddc543ad5826c#page=13)
+
+### GeneJET recovery source
+
+The Oxford accepted manuscript, p. 13, names GeneJET for recovery
+after excision of the 150–500 bp gel interval. Thermo Fisher
+MAN0012661 Rev. B documents agarose dissolution, silica-column
+binding, washing and elution for K0691/K0692. Its revision history
+identifies A.0 as October 2015. The accessed Rev. B is a later
+kit-family reference and leaves the study revision and actual
+workup decisions open.
+[Thermo Fisher GeneJET guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012661_GeneJET_Gel_Extraction_UG.pdf)

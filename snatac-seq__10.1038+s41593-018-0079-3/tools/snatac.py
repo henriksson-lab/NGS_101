@@ -264,7 +264,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Untransferred library volume and fate are unassigned."))
     graph.declare_reviewed_scope(("allocate_library_qc", "allocate_loading"), qc_source)
-    graph.sequence(library,SequencingPlan(
+    spike_in = graph.input("base_diversity_library", "Separate base-diversity library from Supplementary Table 5",
+                           MaterialKind.LIBRARY, source=qc_source)
+    lane = graph.product("main_lane_library_mix", "snATAC library and independent base-diversity control",
+                         MaterialKind.LIBRARY, state=final)
+    graph.react("mix_base_diversity_library", "Combine the selected lane contribution with the sequencing spike-in",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (spike_in, InputRole.TEMPLATE)),
+                (lane,), changes_molecule=False, source=qc_source,
+                reason="The published Methods use different transposon and PCR oligos for the control library.")
+    graph.declare_reviewed_scope(("base_diversity_library", "mix_base_diversity_library", "main_lane_library_mix"), qc_source)
+    graph.sequence(lane,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50},
         limitation="Main HiSeq run50/43/37/50 is shown; the human–mouse mixture used13 PCR cycles and44/43/37/44 on MiSeq.",

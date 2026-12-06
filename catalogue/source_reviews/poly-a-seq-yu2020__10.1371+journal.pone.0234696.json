@@ -292,6 +292,17 @@
         "finding": "Related GnomeGen and ScriptSeq NextSeq route documents ethanol recovery after adaptor ligation. This supports a labeled comparison step; the exact workup and orders of the published 2020 preparation remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "smarter_634837_050714",
+      "role": "vendor",
+      "locator": "https://doczz.net/doc/6546668/smarter%C2%AE-stranded-rna-seq-kit-user-manual",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Clontech SMARTer Stranded RNA-Seq Kit User Manual, printed 050714, kit 634837",
+      "inspection_scope": "Figure 2 and sections V.A–C. Standard modified random priming and first-strand template switching precede PCR. The study overrides the standard entry substrate, leaving adaptation evidence open.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -369,6 +380,20 @@
       "findings": "Attach NextSeq 500, HiSeq X Ten or NovaSeq 6000 to its own submission, preserving the prepared library state and source read-length distinctions. The ScriptSeq manual is a kit reference, with study-specific upstream adaptation.",
       "deferred": [
         "Exact historical GnomeGen and adapted SMARTer oligos, documented occupied sites, sample window assignments and index acquisition"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "8 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4700",
+      "reviewer": "checkpoint_4700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Published PMC7297374 Materials and Methods and original Clontech SMARTer Stranded RNA-Seq manual revision 050714, kit 634837, Figure 2 and sections V.A–C",
+      "findings": "Identify accessible original historical vendor instructions. Standard first-strand priming and template switching give no basis for filling contacts on the study own GnomeGen-adapter-primed first strand used for the adapted second-strand reaction.",
+      "deferred": [
+        "Exact GnomeGen orders, study application of SMARTer to the adapter-primed cDNA, PCR occupied sites and sample/index assignments"
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "8 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"

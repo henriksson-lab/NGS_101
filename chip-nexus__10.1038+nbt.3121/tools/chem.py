@@ -263,7 +263,14 @@ def protocol_graph():
     x = op(g, 'bamhi', hybrid, 'Digest with FastDigest BamHI', S.DIGESTION,
            reagent='Source BamHI preparation', catalyst=True, state=linearized,
            product='Selected relinearized strand plus cut oligo fragments, remaining circles and reagents')
-    x=cleanup(g,'postcut_ethanol',x,'SourceTE/NaOAc/ethanolprecipitation,pellet/cold70%wash,dry/resuspend36ul',state=x.state)
+    x = cleanup(g, 'postcut_ethanol', x, 'Precipitate the reopened DNA and retain the pellet', state=x.state)
+    x = cleanup(g, 'postcut_wash', x, 'Wash the pellet with cold 70% ethanol and spin', state=x.state)
+    water = g.input('postcut_resuspend_stock', 'Water for the published DNA resuspension', K.CONDITION)
+    dissolved = g.product('postcut_resuspend_product', 'Redissolved reopened DNA before PCR',
+                          K.MOLECULAR, state=x.state)
+    g.react('postcut_resuspend', 'Air-dry and resuspend the pellet in water', S.GENERIC,
+            ((x, R.TEMPLATE), (water, R.CONDITION)), (dissolved,), changes_molecule=False)
+    x = dissolved
     pcr_geometry, amplified = library_pcr_geometry(x.state)
     f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','SourcePhusion/HFbuffer/dNTP',K.CATALYST);xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
     g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(xout,),geometry=pcr_geometry)
@@ -307,7 +314,8 @@ def protocol_graph():
         'pk_stock', 'pk', 'phenol_condition', 'phenol', 'ethanol_condition', 'ethanol',
         'allocate_qpcr', 'denature_stock', 'denature', 'circle_stock', 'circle_conditions',
         'circle', 'cut_oligo', 'anneal_cut', 'bamhi_stock', 'bamhi',
-        'postcut_ethanol_condition', 'postcut_ethanol', 'forward', 'reverse', 'phusion',
+        'postcut_ethanol_condition', 'postcut_ethanol', 'postcut_wash_condition',
+        'postcut_wash', 'postcut_resuspend_stock', 'postcut_resuspend', 'forward', 'reverse', 'phusion',
         'pcr', 'gel_condition', 'gel', 'dissolve_gel_stock', 'dissolve_gel',
         'minelute_bind_condition', 'minelute_bind', 'minelute_wash_condition', 'minelute_wash',
         'minelute_elute_condition', 'minelute_elute', 'bioanalyzer', 'library_identity', 'library',

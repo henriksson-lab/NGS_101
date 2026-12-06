@@ -223,20 +223,25 @@ def index_pcr(graph, released, polymerase):
     graph.discard(residual, "Cleanup beads separated from the library eluate.")
 
     qc_source = "Author protocol v1, step 14, Final Library QC."
-    pooled = graph.product("library", "Retained pooled 5-prime library", MaterialKind.LIBRARY, state=five)
-    pooled_internal = graph.product("internal_library", "Retained pooled internal library",
+    pooled = graph.product("library", "5-prime fragment class in the retained pool", MaterialKind.LIBRARY, state=five)
+    pooled_internal = graph.product("internal_library", "Internal fragment class in the retained pool",
                                     MaterialKind.LIBRARY, state=internal)
+    remaining_stock = graph.product("retained_library_stock", "One pooled library retained after QC sampling",
+                                    MaterialKind.MOLECULAR, state=eluate.state)
     sizing = graph.product("final_sizing", "Aliquot for Bioanalyzer fragment sizing", MaterialKind.QC)
     quantification = graph.product("final_quantification", "Aliquot for Qubit quantification", MaterialKind.QC)
     graph.react("allocate_final_qc", "Reserve sizing and concentration samples from the pooled library",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
-                (pooled, pooled_internal, sizing, quantification), changes_molecule=False, source=qc_source)
+                (remaining_stock, sizing, quantification), changes_molecule=False, source=qc_source)
+    graph.react("represent_retained_library_classes", "Track the 5-prime and internal fragments in the same pool",
+                StepKind.GENERIC, ((remaining_stock, InputRole.TEMPLATE),), (pooled, pooled_internal),
+                changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Agilent High Sensitivity DNA chip."))
     graph.mark_terminal(Terminal(quantification.id, Disposition.QC, "Qubit dsDNA HS or equivalent."))
-    graph.declare_reviewed_scope(("allocate_final_qc",), qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc", "represent_retained_library_classes"), qc_source)
     for material, construct in ((pooled, five), (pooled_internal, internal)):
         graph.sequence(material, SequencingPlan(library=construct, primers=SEQ_PRIMERS,
-                       acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
+                       acquisition="unspecified",
                        limitation="Published Methods report NextSeq 500 or MGI acquisition. "
                                   "This graph ends at the Illumina-compatible library before any conversion. "
                                   "Experiment-specific read cycles remain unassigned."))
@@ -251,7 +256,7 @@ def render_page():
         heading = "5-prime fragments" if five_prime else "Internal fragments"
         finals.extend(["<h3>" + heading + "</h3>", panel(Scene.duplex(con.segments).rows(), cls="long")])
         sequencing.append(sp.section(con, SEQ_PRIMERS, heading="Sequencing: " + heading,
-                                     show_read_content=True))
+                                     show_read_content=True, acquisition_unspecified=True))
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),

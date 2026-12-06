@@ -16,7 +16,15 @@
         "locations": "PublishedDecember2014SupplementaryProtocol1PartsC–E/oligostableoriginalp17rendered;actualsource-modifiedoligos andbranchQC/libraryoperations",
         "finding": "Scopedpositiveidentity/chemistryread;notfullsourceorabsenceaudit."
       },
-      "pass_2": null
+      "pass_2": null,
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4700",
+          "date": "2026-12-06",
+          "locations": "Original published MOESM434 Supplementary Protocol 1, post-BamHI precipitation, decant, cold wash, dry/resuspend, lines 717–728; original AAM Methods 153–155.",
+          "finding": "Published protocol describes transfer to sodium acetate, pellet recovery, a cold 70% ethanol wash, and water resuspension before PCR. The AAM prints 80% ethanol. The existing public discrepancy policy retains the published 70%."
+        }
+      ]
     },
     {
       "id": "read_1",

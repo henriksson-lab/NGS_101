@@ -443,6 +443,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "18 focused checks pass; graph has open publication blockers; no local schematic renderer"
+    },
+    {
+      "round": "post-4700",
+      "reviewer": "checkpoint_4700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the physical handoff boundary in the private route.",
+      "locations": "Published PMC10307641, Methods line 248 and Cenik lab Ribo-ITP online protocol §4.10 items 6–7",
+      "findings": "Model a separate Bioanalyzer aliquot of the BluePippin eluate on the supported 100-cell MNase route. The retained library proceeds independently to the documented NovaSeq submission.",
+      "deferred": [
+        "Exact historical D-Plex revision actually used, native primer ends and contacts, and run and index masks"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "18 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "unlinked_page_adjudication": {

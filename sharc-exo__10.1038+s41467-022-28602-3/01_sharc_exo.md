@@ -104,3 +104,12 @@ The later methods chapter's oligo table supplies the primer ending TACTGAACCGC a
 ### Checkpoint 3960 source follow-up
 
 The final SHARC-exo Methods require physical crushing of the retained native TBE gel slice before extraction. The selected band now passes through a crushed gel intermediate and then yields the recovered DNA preparation. The extraction recipe and native PCR or sequencing contacts remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)
+
+### Citation scope for the library PCR
+
+The published cDNA circularization section links reference 3 to Byeon et al.
+(2021), DOI 10.1038/s41588-021-00830-1. The defining Methods explicitly
+start library PCR from the heat-stopped circularized cDNA. The citation
+does not by itself identify a circular-library primer order. The relevant
+assay and its applicability to this PCR remain open.
+[Published SHARC-exo Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)

@@ -113,12 +113,18 @@
     {
       "id": "amini2014_oligo_origin",
       "role": "linked_material",
-      "locator": "Amini et al. Nature Genetics 2014 doi:10.1038/ng.3119 PMC4409979, cited by defining article ref 51 and Supplementary Table 5 line 116",
-      "availability": "unavailable",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fng.3119/MediaObjects/41588_2014_BFng3119_MOESM2_ESM.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Amini article/supplement fetch pending; source is explicitly named as origin of non-spike-in transposon and PCR oligos.",
+      "reason": "Original publisher workbook cached in the cpt-seq bundle with manifest URL and printed title.",
       "pass_2": null,
-      "discovered_from": "table5"
+      "discovered_from": "table5",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4700",
+        "date": "2026-12-06",
+        "locations": "Original Amini et al. Nature Genetics supplement workbook MOESM2, Supplementary Table 3 oligonucleotides, printed article title and publisher DOI locator 10.1038/ng.3119. Compared with Preissl Supplementary Table 5 rows 52, 87, 98, 111, and 116 and main snATAC Methods.",
+        "finding": "The cited Amini sheet describes the precursor oligo inventory. Preissl Table 5 explicitly excludes its spike-in oligos from the Amini attribution. The main HiSeq route has a separate spike-in for cycle base diversity."
+      }
     }
   ],
   "linked_information": {

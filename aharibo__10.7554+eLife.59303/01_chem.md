@@ -120,3 +120,12 @@ The published data table describes GSE167865 as ribosome profiling and PRJNA6928
 
 The period AHA003-R manual v260220 lists sBlock as RM8 and uses ligand-functionalized sBeads at the click step. The published experiment instead adds soluble dibenzocyclooctyne-PEG4-biotin before streptavidin capture. Sigma's product record independently identifies the cited soluble 760749 reagent. The vendor kit does not establish a substitution for the study's capture order and leaves the proprietary sBlock formulation open. Direct archive views for the article's PRJNA692822 processed BAM accession did not expose a matching intact RNA-seq sample manifest in this pass.
 [Period AHARIBO manual](https://www.sambomed.co.kr/jboard/data/data/binary/Protocol_AHARIBO-RNA-v260220.pdf) · [Sigma 760749](https://www.sigmaaldrich.com/DE/en/product/aldrich/760749) · [Published Methods](https://elifesciences.org/articles/59303)
+
+### RiboLace predecessor and commercial library module
+
+The cited Clamer et al. (2018) original describes active ribosome selection
+and then an Ingolia-derived ribosome footprint library. AHARIBO explicitly
+uses commercial RiboLace module 2 for library preparation. The 2018
+preparation establishes the predecessor's procedure, while the actual
+module 2 instructions and AHARIBO library orders remain open.
+[Clamer et al., STAR Methods](https://www.pure.ed.ac.uk/ws/portalfiles/portal/76585519/1_s2.0_S2211124718315444_main.pdf)

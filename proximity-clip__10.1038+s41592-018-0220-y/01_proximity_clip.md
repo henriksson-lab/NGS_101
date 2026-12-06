@@ -112,3 +112,15 @@ In published Supplementary Protocol steps 88–91, the ligated size marker guide
 
 The published protocol lists the same CSD3010 cassette as the historic Sage Science cassette quick guide. Size selection now has the actual cassette as a selection input and produces a recovered elution fraction separately from material outside that fraction. The source's expected library sizes do not establish the exact programmed windows.
 [Published Supplementary Protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf) · [CSD3010 Quick Guide](https://n-genetics.com/files/co/Documents/manual/sage_13311.pdf)
+
+### Footprint library predecessor limits
+
+The published Supplementary Protocol names Hafner et al. (2012) as a
+predecessor for barcoded small-RNA library preparation. In that original,
+the initial diagnostic PCR selects an amplification cycle count and
+the preparative PCR uses separate tubes. The local Proximity-CLIP
+Supplementary Protocol specifies the actual diagnostic six-tube series
+and the downstream size selection. The predecessor's marker and
+cleanup details apply only to its own route unless the local Methods
+identify their use.
+[Hafner et al., PCR amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/)

@@ -149,3 +149,14 @@ paired poly(T)/poly(A) window derives from the preceding copied tail.
 The unknown primer-derived ends and fragment length remain symbolic.
 The later HiSeq and NovaSeq SMARTer routes do not inherit this
 ScriptSeq-derived intermediate.
+
+### SMARTer vendor original and the study adaptation
+
+The printed Clontech SMARTer Stranded RNA-Seq manual revision 050714 covers
+kit 634837. Figure 2 and sections V.A–C describe modified random priming,
+template switching during first-strand synthesis, and downstream PCR.
+Yu et al. start the kit-associated step with their own GnomeGen
+adapter-primed first strand and expressly describe second-strand
+synthesis. Exact kit reaction applicability, enzyme and contacts on that
+study precursor remain open.
+[Clontech manual, revision 050714](https://doczz.net/doc/6546668/smarter%C2%AE-stranded-rna-seq-kit-user-manual)

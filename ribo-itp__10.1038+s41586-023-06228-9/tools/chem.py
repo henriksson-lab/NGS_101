@@ -291,6 +291,25 @@ def graph_for_mode(mode='single_cell_mnase'):
             changes_molecule=False,source=cassette_source)
     g.discard(excluded, 'Outside the collected size-selected library; exact compositions remain open.')
     g.declare_reviewed_scope(('size_select','size_select_condition'),cassette_source)
+    if mode == '100_cell_mnase':
+        recovery_qc_source = 'Cenik lab Ribo-ITP protocol, §4.10 item 7'
+        retained = g.product('selected_library_stock', 'Recovered production library',
+                             K.LIBRARY, state=selected.state)
+        aliquot = g.product('selected_library_qc', 'Analytical sample from the recovered library',
+                            K.QC, state=selected.state)
+        g.react('allocate_recovery_qc', 'Allocate an aliquot from the BluePippin eluate',
+                S.SPLIT, ((selected, R.TEMPLATE),), (retained, aliquot),
+                changes_molecule=False, source=recovery_qc_source)
+        device_qc = g.input('recovery_bioanalyzer', 'Agilent High Sensitivity DNA Bioanalyzer',
+                             K.CONDITION, source=recovery_qc_source)
+        result = g.product('recovery_qc_result', 'Post-selection analytical library profile', K.QC)
+        g.react('measure_recovery_qc', 'Check the recovered library on the Bioanalyzer',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (device_qc, R.CONDITION)), (result,),
+                changes_molecule=False, source=recovery_qc_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Separate analytical sample.'))
+        g.declare_reviewed_scope(('allocate_recovery_qc', device_qc.id, 'measure_recovery_qc'),
+                                 recovery_qc_source)
+        selected = retained
     sequencing_source = 'Published Ribo-ITP Methods, library preparation, PMC10307641'
     device = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
                      source=sequencing_source)

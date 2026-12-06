@@ -118,6 +118,20 @@
       "deferred": [
         "Exact historical kit lot/transposome partners, PPC oligos, study-assigned i5/i7 member and width, actual product distribution and acquired index cycles. No public reads sampled."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4700",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Nextera-loaded ends and indexed PCR",
+      "locations": "PMC5537732 reagent line 190 and procedure steps 49 and 67",
+      "findings": "FC-121-1031, NPM, PPC, i7 and i5 are named for the long-read route. The defining procedure does not assign exact loaded strand geometry or index members in these steps.",
+      "deferred": [
+        "Earlier capped review inspected Illumina reference guide 15027987-01 and the oligo reference. Historical FC-121-1031 lot applicability, loaded strand partners, exact PPC and index members remain open."
+      ],
+      "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
+      "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ]
 }

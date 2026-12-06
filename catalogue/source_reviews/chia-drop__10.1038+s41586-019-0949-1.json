@@ -113,6 +113,20 @@
       ],
       "scope": "Capped defining-source pass; not complete chemistry validation or missing-information acceptance. Existing independent review history/status preserved.",
       "verification": "local suite2/2/page build pass; pairing0problems; chemistry0established/0conditional/11unresolved/0contradictory,1warned recovery boundary; source guard0exact checked,0failed,3unrepresented(adapter,two PCR primers),inferred bead excluded; Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4700",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Genome v2 and multiplex kit scope",
+      "locations": "PMC7001875 main 64, published MOESM1 Supplementary Methods lines 213–226, CG00043 printed Rev A notice",
+      "findings": "The source assigns the v2 library and gel bead stock and separately assigns PN-120262 to indexing. The custom chromatin load is a study exception to the genomic-DNA route.",
+      "deferred": [
+        "Confirm matching historical manual procedures and exact ligated adapter and index stock. ChIA-PET comparison does not assign molecules to ChIA-Drop."
+      ],
+      "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
+      "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ]
 }

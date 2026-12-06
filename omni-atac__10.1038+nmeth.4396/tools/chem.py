@@ -201,6 +201,15 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (final_column, InputRole.SELECTION)),
                 (final, final_waste))
     graph.discard(final_waste, "is removed in the column flow-through and washes")
+    quant_source = "Published Omni-ATAC Supplementary Protocol 1, Quantify library concentration."
+    quant_aliquot = graph.product("final_qpcr_sample", "Aliquot for KAPA library quantification", MaterialKind.QC)
+    retained = graph.product("quantified_library", "Indexed library retained for pooling", MaterialKind.LIBRARY,
+                             state=final.state)
+    graph.react("allocate_final_qpcr", "Reserve a dilution aliquot for final library quantification",
+                StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (quant_aliquot, retained),
+                changes_molecule=False, source=quant_source)
+    graph.mark_terminal(Terminal(quant_aliquot.id, Disposition.QC, "Final KAPA Library Quantification assay."))
+    graph.declare_reviewed_scope(("allocate_final_qpcr",), quant_source)
     sequencing_source = 'Published Omni-ATAC Online Methods, Sequencing, JATS lines 265–272.'
     other_libraries = graph.input("other_indexed_libraries",
                                   "Other separately prepared libraries in the deep sequencing pool",
@@ -208,7 +217,7 @@ def protocol_graph():
     pooled = graph.product("deep_library_pool", "Pooled Omni-ATAC libraries before PAGE",
                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("pool_libraries", "Pool the indexed libraries before preparative PAGE", StepKind.POOL,
-                ((final, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pooled,),
+                ((retained, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pooled,),
                 changes_molecule=False, source=sequencing_source)
     page_gel = graph.input("page_gel", "PAGE gel size selection of pooled libraries (>100 bp)",
                            MaterialKind.SELECTION, source=sequencing_source)

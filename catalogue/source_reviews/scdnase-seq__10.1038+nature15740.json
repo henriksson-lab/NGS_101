@@ -136,6 +136,19 @@
         "Original migration evidence limits and deferred targets remain unchanged."
       ],
       "verification": "Local suite and page build pass; scoped chemistry total across four protocols:1established5conditional44unresolved0contradictory (limited coverage). Source guard8exact strands checked0failed,1existing cross-bundle exemption,11inputs without exact states. Pairing0problems. Source-review schema and focused note builds pass. Independent population rows checked directly; legacy DISCOVER workflow also constructs successfully."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4680",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "DOI-matched PMC4697938 JATS Protocol and Data analysis lines 121, 153, and 191.",
+      "findings": "The standard single-cell preparation sends the selected second-gel fraction to HiSeq 2500. Conditional paired-read treatment in the FFPE analysis does not establish a read mask for the representative single-cell library. The plan retains unassigned acquisition with explicit source scope.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact historical oligo kit selection and actual sequencing mask"
+      ]
     }
   ]
 }

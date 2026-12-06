@@ -182,14 +182,26 @@ def protocol_graph():
                     statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."), relations=(MolecularRelation.PCR_PRODUCT,))
     final_column = graph.input("final_column", "QIAGEN MinElute PCR purification column (cited 2015 workflow)",
                                MaterialKind.SELECTION)
+    bound = graph.product("library_on_column", "Washed and dried MinElute column carrying the indexed library",
+                          MaterialKind.MOLECULAR, state=amplified.state)
     cleaned = graph.product("cleaned_library", "purified ATAC sequencing library (20 µl elution)",
                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     pcr_waste = graph.product("pcr_waste", "removed primers, polymerase and PCR reagents",
                               MaterialKind.WASTE)
     graph.react("final_cleanup", "Purify the amplified library", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (final_column, InputRole.SELECTION)),
-                (cleaned, pcr_waste))
+                (bound, pcr_waste))
     graph.discard(pcr_waste, "is removed during the post-PCR column cleanup")
+    column_source = "Buenrostro et al. 2015, ATAC-seq library amplification, final MinElute cleanup."
+    elution_buffer = graph.input("final_elution_buffer", "Elution buffer from the cited MinElute workup",
+                                 MaterialKind.CONDITION, source=column_source)
+    spent_column = graph.product("spent_final_column", "Used column outside the collected eluate",
+                                 MaterialKind.WASTE)
+    graph.react("elute_final_library", "Collect the DNA eluate from the prepared MinElute column",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (elution_buffer, InputRole.CONDITION)),
+                (cleaned, spent_column), changes_molecule=False, source=column_source)
+    graph.discard(spent_column, "The collection tube contains the retained DNA eluate.")
+    graph.declare_reviewed_scope(("final_elution_buffer", "elute_final_library"), column_source)
     quant_source = "Corces et al., Online Methods, Fast-ATAC sequencing"
     assay_input = graph.product("library_qpcr_input", "Final-library quantitation aliquot",
                                 MaterialKind.QC, state=cleaned.state)

@@ -260,6 +260,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Oxford author manuscript, Online Methods pp. 12–13, gel extraction and RNA Clean & Concentrator. Library workup order checked; exact kit revision not assigned."
+    },
+    {
+      "id": "genejet_rev_b",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012661_GeneJET_Gel_Extraction_UG.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Thermo Fisher GeneJET K0691/K0692 MAN0012661 Rev. B, April 2025",
+      "inspection_scope": "Revision history and methods for agarose dissolution and recovery. Identifies the kit-family method and October 2015 baseline, while exact study guide remains open.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -354,6 +365,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "10 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4700",
+      "reviewer": "checkpoint_4700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Oxford archival manuscript Online Methods p. 13; Thermo Scientific GeneJET MAN0012661 Rev. B, revision history and methods pp. 7–8",
+      "findings": "Identify the later GeneJET kit-family workup and dated 2015 baseline revision without treating the 2025 manual as the study revision. Keep physical gel excision and recovery distinct.",
+      "deferred": [
+        "Exact historical GeneJET revision and other cited kit originals, condition/replicate inventory and study-specific index assignments"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "10 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "unlinked_page_adjudication": {

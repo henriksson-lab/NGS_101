@@ -392,6 +392,20 @@
         "Native 5′ adapter order and exact RT/PCR footprints"
       ],
       "verification": "Nine focused checks including acceptor state continuity, public build and pairing"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4700",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "delegated PRO-seq ligation reagents",
+      "locations": "PMC6204104 Methods 154 and reference 28; Mahat PMC5502525 ligation protocol and oligo table lines 2876–2880",
+      "findings": "Both VRA oligos are printed in the delegated PRO-seq original. The defining ChRO-seq route specifies local exceptions and a ligase but does not map those two exact orderings to Jurkat.",
+      "deferred": [
+        "Study-specific 5′ adapter, exact PCR primers, predecessor supplement and identity of Illumina manufacturer procedure."
+      ],
+      "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
+      "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ]
 }
