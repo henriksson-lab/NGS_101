@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "tapestri_v2_pn3354g_step5",
+      "role": "vendor",
+      "locator": "https://missionbio.com/wp-content/uploads/Tapestri_Single-Cell_DNA_Sequencing_V2_User_Guide_PN_3354G.pdf",
+      "source_version": "Mission Bio Tapestri Single-Cell DNA Sequencing V2 User Guide, PN 3354G, compared with delegated SDR-seq workflow",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7420",
+        "date": "2026-12-06",
+        "locations": "Step 5, UV Treatment and Targeted PCR Amplification, p. 31; SDR-seq cited protocols.io v1 step 9",
+        "finding": "The delegated step releases barcode-bearing forward primers from beads into the existing lysate emulsion before amplification. Neither the actual guide revision used nor exact photocleavable linkage and ordered primer species are assigned."
+      },
+      "pass_2": null
+    },
+    {
       "id": "original",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/sdr-seq__10.1038+s41592-025-02805-0/s41592-025-02805-0_PMC12510883.xml.txt",

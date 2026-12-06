@@ -135,6 +135,18 @@
         "Exact lot, occupied primer footprints and per-library index pairs. Independently confirm the manufacturer's insert and audit remaining linked sources."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7420",
+      "reviewer": "audit_7420_native_terminal",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical terminal ancestry and retained library handoffs",
+      "documents": 1,
+      "locations": "PMC11925928 published Methods §§3.13.3–3.13.4 and 3.18",
+      "findings": "Preserved the native indexed library class through first retained supernatant, second bead recovery, physical eluate split and loading. Kept the RNA-derived and DNA libraries separate. Selected vendor index primer orders and native occupied contacts remain unresolved.",
+      "deferred": [
+        "Selected vendor index primer orders and native occupied contacts remain unresolved."
+      ]
     }
   ],
   "linked_information": {

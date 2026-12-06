@@ -35,6 +35,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7420",
+      "reviewer": "checkpoint_7420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Human native mapping fragmented pooled amplicons",
+      "locations": "de Vree et al. defining article Online Methods and Supplementary Figure 1a caption lines 96–104",
+      "findings": "The retained random fragments proceed to an unresolved manufacturer workflow, now recorded as a procedural condition rather than a known structurally incorporated reagent supply.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study-specific kit, its reaction sequence, native primer orders and adapter geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-22-inverse-pcr-cloning",
       "reviewer": "primary-curator",
       "date": "2026-10-22",

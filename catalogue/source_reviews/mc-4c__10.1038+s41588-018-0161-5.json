@@ -96,6 +96,18 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "7420",
+      "reviewer": "audit_7420_native_terminal",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical terminal ancestry and retained library handoffs",
+      "documents": 1,
+      "locations": "Published 10.1038/s41588-018-0161-5, Methods, pooling PCR products and MinION library preparation",
+      "findings": "Kept the native PCR duplex class visible across pooling, selected cleanup aliquot, bead recovery and Pippin selection. No upstream targeting or guide steps were reviewed or edited. Exact historical kit/flow-cell mapping and adapter ends remain open.",
+      "deferred": [
+        "Exact historical kit/flow-cell mapping and adapter ends remain open."
+      ]
     }
   ],
   "linked_information": {

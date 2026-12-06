@@ -517,6 +517,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7420",
+      "reviewer": "checkpoint_7420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native barcoded cDNA concentration-driven Kinnex PCR mass",
+      "locations": "PacBio 103-238-700 Rev09 AUG2026 pp. 13–14 sections 3.2.14–3.3.1",
+      "findings": "Modeled the recommended separate cDNA QC withdrawal and measured concentration supporting the Kinnex PCR allocation from retained cDNA.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Guide multiplexing is optional and the chosen graph follows one barcoded cDNA preparation; exact reagent oligos and primer footprints remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

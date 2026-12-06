@@ -174,9 +174,18 @@ def protocol_graph():
         prior=_clean(g,f'cleanup_{n}',prior,'SourceStep15column,elute32uL; final3OH/3P distinction retained' if final else 'SourceStep12RNAcolumn,elute32uL before nextcycle')
     pnk=g.input('pnk','Source1uLT4PNK3primephosphatase-minus,10U',K.CATALYST)
     atp=g.input('atp','Source5uL10mMATP,1mM final',K.MOLECULAR)
-    pnk_buffer=g.input('pnk_buffer','Source5uL10xPNKbuffer;RNA/water39uL,total50uL;37C30min',K.CONDITION)
+    preparation_source = 'Published Supplementary Protocol 1, MOESM3 steps 15–17'
+    water = g.input('pnk_rna_water', 'Water to bring the RNA contribution to 39 µL',
+                    K.CONDITION, source=preparation_source)
+    pnk_input = g.product('pnk_rna_input', 'Adjusted-volume column-recovered RNA stock',
+                          K.MOLECULAR, state=prior.state, chemical_state=prior.chemical_state)
+    g.react('adjust_pnk_input', 'Adjust the recovered RNA volume before adding the kinase mix',
+            S.GENERIC, ((prior, R.TEMPLATE), (water, R.CONDITION)), (pnk_input,),
+            changes_molecule=False, source=preparation_source)
+    g.declare_reviewed_scope((water.id, 'adjust_pnk_input'), preparation_source)
+    pnk_buffer=g.input('pnk_buffer','Source PNK reaction buffer; 50 µL final kinase reaction',K.CONDITION)
     ready=g.product('prepared','Source5primephosphorylated RNA with final3OH/3P classes retained',K.MOLECULAR,state=end_classes(),chemical_state={'RNA_ends3':prior.chemical_state['RNA_ends3'],'end5_expected':'phosphate','scope':'selected endclasses, no completeconversion/purityclaim'})
-    g.react('phosphorylate5','Source5primephosphorylation, not removal of final3primeP',S.PHOSPHORYLATION,((prior,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL),(pnk_buffer,R.CONDITION)),(ready,))
+    g.react('phosphorylate5','Source5primephosphorylation, not removal of final3primeP',S.PHOSPHORYLATION,((pnk_input,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL),(pnk_buffer,R.CONDITION)),(ready,))
     kit_rna=_clean(g,'post_pnk_cleanup',ready,'ActualpublishedStep18RNAcolumn;elute8uL forlibraryprep')
     kit = g.input('kit_supply', 'Historical NEBNext E7330S small-RNA library reagent collection',
                   K.MOLECULAR, source='Published Supplementary Protocol 1, Materials and '

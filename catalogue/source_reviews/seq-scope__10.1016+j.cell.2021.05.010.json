@@ -260,6 +260,20 @@
   "conclusion": "The defining article, actual publisher marker Table S1 and same-year M1.0.0 author protocol have located source reads. Other publisher annexes and the distinct later protocol remain pending.",
   "bounded_checks": [
     {
+      "round": "post-7420",
+      "reviewer": "checkpoint_7420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native spatial transcript library second-strand eluate",
+      "locations": "Cho et al. published PMC8238917 STAR Methods lines 273–281",
+      "findings": "Declared transfer of the recovered 40 µL eluate to first-round PCR. The actual transferred material now supplies the checked first contact, independently of the 10 µL indexing-PCR allocation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "On-instrument first-run cluster molecular recipe and linearization remain separate unresolved boundaries."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6280",
       "reviewer": "checkpoint_6280_source_reader",
       "date": "2026-12-06",

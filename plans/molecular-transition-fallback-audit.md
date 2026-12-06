@@ -4334,3 +4334,11 @@ disconnected reference examples out of the initial ranking. Check
 the selected experimental route and exact source scope before
 assigning work. Retain the stock and reaction distinctions established
 in checkpoints 7380 and 7400.
+
+### Checkpoint 7440 source priorities
+
+Trace reagent custody through reactions that run in the same tube
+and through allocations from a shared stock. Use the source to
+distinguish a fresh reagent addition from a contribution already
+present in the mixture. Keep the primer species and contacts open
+when the cited source names only a commercial stock.

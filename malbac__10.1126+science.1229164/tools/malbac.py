@@ -155,16 +155,13 @@ def protocol_graph() -> ProtocolGraph:
         "pcr", "INFERRED — first PCR copy from the opened common handle",
         first_copy.statement, state=first_copy.rows(),
     ))
-    library_kit=graph.input("library_kit","unspecified downstream sequencing-library kit",
-                            MaterialKind.ADAPTER,inferred=True,
-                            source=source+" (kit identity and adapter chemistry unassigned; original SOM remains uninspected)")
     unresolved=unresolved_sequencing_library()
     library=graph.product("library",unresolved.name,MaterialKind.LIBRARY,state=unresolved,
                           inferred=True,source=source+" (downstream kit unspecified)")
     graph.react("downstream_library_prep",
                 "INFERRED — convert amplified DNA with the unassigned sequencing-library route",
                 StepKind.MAGIC,
-                ((amplified,InputRole.TEMPLATE),(library_kit,InputRole.STRUCTURAL)),(library,),
+                ((amplified,InputRole.TEMPLATE),),(library,),
                 reason="Original SOM and downstream library-preparation choices remain uninspected/unassigned. This boundary does not assume ligation, tagmentation, a kit or a run layout.",
                 source=source+" (downstream preparation unresolved in this model)")
     graph.sequence(library,SequencingPlan(
@@ -172,6 +169,6 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "genome","random_primer","strand_displacing_polymerase","first_extension",
         "semi_heat","melt_semi","second_extension","loop_temperature","loop","pcr_primer","pcr_polymerase",
-        "pcr_denaturation","open_loop","pcr","library_kit","downstream_library_prep","library"),source)
+        "pcr_denaturation","open_loop","pcr","downstream_library_prep","library"),source)
     return graph.require_publishable()
 

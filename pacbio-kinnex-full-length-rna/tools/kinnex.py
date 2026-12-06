@@ -232,6 +232,25 @@ def protocol_graph():
                   "90 µL beads (86 µL for longer cDNA), 24 µL eluate; ≥25 ng (55 ng "
                   "recommended) enters Kinnex PCR; equal-mass pooling of barcoded cDNA "
                   "to 55 ng is not drawn as a separate step.")
+    qc_source = "PacBio 103-238-700 Rev09 steps 3.2.14–3.2.16 and 3.3.1"
+    qc_aliquot = graph.product("cdna_qc_aliquot", "Separate analytical cDNA aliquot",
+                               MaterialKind.MOLECULAR,state=cdna_clean.state)
+    production = graph.product("cdna_production", "Purified cDNA remaining for Kinnex PCR",
+                               MaterialKind.MOLECULAR,state=cdna_clean.state)
+    graph.react("allocate_cdna_qc", "Withdraw the recommended 1 µL cDNA QC aliquot",
+                StepKind.SPLIT,((cdna_clean,InputRole.TEMPLATE),),(qc_aliquot,production),
+                changes_molecule=False,source=qc_source)
+    qc_assays = graph.input("cdna_qc_assays", "Qubit dsDNA HS and Bioanalyzer High Sensitivity DNA",
+                            MaterialKind.CONDITION,source=qc_source)
+    qc_result = graph.product("cdna_qc_result", "Measured analytical cDNA sample",
+                              MaterialKind.QC,state=qc_aliquot.state)
+    mass_estimate = graph.product("cdna_mass_estimate", "Measured cDNA concentration",
+                                  MaterialKind.CONDITION)
+    graph.react("measure_cdna_qc", "Measure concentration and size distribution on the QC branch",
+                StepKind.GENERIC,((qc_aliquot,InputRole.TEMPLATE),(qc_assays,InputRole.CONDITION)),
+                (qc_result,mass_estimate),changes_molecule=False,source=qc_source)
+    graph.mark_terminal(Terminal(qc_result.id, Disposition.QC, "The analyzed aliquot is separate from production cDNA."))
+    graph.declare_reviewed_scope(("allocate_cdna_qc",qc_assays.id,"measure_cdna_qc"),qc_source)
     kinnex_input_source = "PacBio 103-238-700 Rev09 steps 3.2.16, 3.3 and 4.1.3"
     kinnex_input = graph.product("kinnex_input", "Selected 55 ng barcoded cDNA for Kinnex PCR",
                                  MaterialKind.MOLECULAR, state=cdna_clean.state,
@@ -240,7 +259,7 @@ def protocol_graph():
                                     MaterialKind.MOLECULAR, state=cdna_clean.state,
                                     source=kinnex_input_source)
     graph.react("select_kinnex_input", "Allocate the recommended cDNA mass for Kinnex PCR",
-                StepKind.SPLIT, ((cdna_clean, InputRole.TEMPLATE),),
+                StepKind.SPLIT, ((production, InputRole.TEMPLATE), (mass_estimate, InputRole.CONDITION)),
                 (kinnex_input, cdna_remainder), changes_molecule=False, source=kinnex_input_source)
     graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.STORED,
                                  "Rev09 allows storage of remaining purified cDNA."))

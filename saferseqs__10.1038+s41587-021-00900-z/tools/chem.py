@@ -305,8 +305,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                  (lib_primer2, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    sealed_end, reason="The local diagram resolves one end. The whole-fragment "
-                    "substrate and both primer placements are outside this model."))
+                    sealed.state, reason="The retained sealed duplex carries the local copied UID. "
+                    "The model leaves the opposite end and complete primer footprints unresolved."))
     recovery_source = "PMC8627329 Methods, Library preparation and Anchored hemi-nested PCR"
     post_pcr_beads = graph.input("library_pcr_beads", "1.8× SPRI before strand-specific enrichment",
                                 MaterialKind.SELECTION, source=recovery_source)
@@ -348,7 +348,7 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                      (anchor, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                     (first,), geometry=PCRGeometry.unavailable(template.state, reason=limitation))
         second_template = graph.product(prefix + "_gsp1_transfer",
-                                        prefix.title() + " first-round PCR aliquot for round two",
+                                        prefix.title() + " 1% first-round PCR aliquot for round two",
                                         MaterialKind.MOLECULAR, state=first.state)
         remainder = graph.product(prefix + "_gsp1_remainder",
                                   prefix.title() + " first-round PCR remainder",

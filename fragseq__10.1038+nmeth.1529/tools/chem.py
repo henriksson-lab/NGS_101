@@ -213,13 +213,25 @@ def protocol_graph():
         g.react(prefix + "_rt", "Reverse-transcribe the adapter-primed " + label + " RNA",
                 StepKind.REVERSE_TRANSCRIPTION, ((ligated, InputRole.TEMPLATE), (ligated, InputRole.SELF_PRIMER),
                                                 (rt, InputRole.CATALYST)), (hybrid,))
+        rt_processing_source = "Applied Biosystems Small RNA Expression Kit guide, RNase H digestion, p. 11"
+        rt_aliquot = g.product(prefix + "_rt_aliquot", label + " RT aliquot for RNase H treatment",
+                               MaterialKind.MOLECULAR, state=hybrid.state, inferred=True)
+        rt_remainder = g.product(prefix + "_rt_remainder", label + " RT mixture outside the aliquot",
+                                  MaterialKind.MOLECULAR, state=hybrid.state)
+        transfer = prefix + "_allocate_rt"
+        g.react(transfer, "INFERRED — transfer the kit-reference RT aliquot", StepKind.SPLIT,
+                ((hybrid, InputRole.TEMPLATE),), (rt_aliquot, rt_remainder),
+                changes_molecule=False, source=rt_processing_source)
+        g.mark_terminal(Terminal(rt_remainder.id, Disposition.UNRESOLVED,
+                                 "The detailed handling of any RT remainder is unassigned."))
+        g.declare_reviewed_scope((transfer,), rt_processing_source)
         rnase = g.input(prefix + "_rnase_h", "RNase H from the cited ABI protocol", MaterialKind.CATALYST)
         cdna = g.product(prefix + "_cdna", label + " cDNA after kit RNase H treatment",
                          MaterialKind.MOLECULAR, state=cdna_state)
         residual_rna = g.product(prefix + "_rt_template_rna", label + " RNA and hydrolysis products",
                                  MaterialKind.MOLECULAR)
         g.react(prefix + "_digest_rt_rna", "Digest template RNA after reverse transcription", StepKind.DIGESTION,
-                ((hybrid, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (cdna, residual_rna))
+                ((rt_aliquot, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (cdna, residual_rna))
         g.mark_terminal(Terminal(residual_rna.id, Disposition.UNRESOLVED,
                                  "RNase H digests RNA in the RNA/cDNA hybrid. Recovery of RNA or "
                                  "hydrolysis products is unassigned."))

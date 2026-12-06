@@ -82,6 +82,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7420",
+      "reviewer": "checkpoint_7420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native single-human-cell amplified genome to sequencing",
+      "locations": "Zong et al. DOI 10.1126/science.1229164 PMC3600412 lines 38–46 and Fig. 1; publisher supplement locator 338.6114.1622.DC1 identified",
+      "findings": "Removed the phantom structural kit input from the unresolved conversion. The defining text describes common-handle PCR to provide genomic DNA for sequencing and delegates details to the original supplement.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact original SOM remains inaccessible through reviewed routes, so library reactions and physical adapter supply stay unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

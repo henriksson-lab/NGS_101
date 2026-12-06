@@ -41,16 +41,30 @@ def cleanup(g,key,current,label,selection=False):
  g.discard(waste,'Physically removed source fraction; no species-specific complete depletion claimed.')
  return kept
 
-def commercial_stages(g,key,template):
- pool=g.input(key+'_preamp_pool','source SurePlex Pre-amp Buffer; oligo components and their location unassigned',M.CONDITION)
- enzyme=(g.materials['sample_preamp_enzyme'] if key=='control' else g.input(key+'_preamp_enzyme','SurePlexPreAmpEnzyme stock; shared reagent source across parallel reactions',M.CATALYST))
+def cocktail_allocations(g, key, label, table, *, with_water=False):
+ source = f"Illumina SurePlex reference guide 15053626 v02, Table {table}"
+ buffer = g.input(key + "_buffer", f"SurePlex {label} Buffer", M.MOLECULAR, source=source)
+ enzyme = g.input(key + "_enzyme", f"SurePlex {label} Enzyme", M.CATALYST, source=source)
+ inputs = ((buffer, I.TEMPLATE), (enzyme, I.CATALYST))
+ if with_water:
+  water = g.input(key + "_water", "Nuclease-free water", M.CONDITION, source=source)
+  inputs += ((water, I.CONDITION),)
+ stock = g.product(key + "_cocktail", f"Prepared SurePlex {label} Cocktail", M.MOLECULAR)
+ g.react(key + "_mix", f"Mix the SurePlex {label} Cocktail", K.GENERIC, inputs,
+         (stock,), changes_molecule=False, source=source)
+ sample = g.product("sample_" + key + "_pool", f"{label} Cocktail for the sample", M.CONDITION)
+ control = g.product("control_" + key + "_pool", f"{label} Cocktail for the no-cell control", M.CONDITION)
+ g.react(key + "_allocate", f"Allocate {label} Cocktail to separate tubes", K.SPLIT,
+         ((stock, I.TEMPLATE),), (sample, control), changes_molecule=False, source=source)
+ g.declare_reviewed_scope((*[item.id for item, _ in inputs], key + "_mix", key + "_allocate"), source)
+ return sample, control
+
+def commercial_stages(g,key,template,pool,pool2):
  pre=g.product(key+'_preamp','12-cycle '+key+' proprietarypreamp material',M.MOLECULAR,state=ss(key+' preamp',(role('possible no-cell amplificationproducts; identity unassigned' if key=='control' else 'genomicDNA-derived native12cycle preamp molecules; ends unassigned'),)))
- g.react(key+'_preamp_stage','NativeSurePlex '+key+' preamplification12cycles',K.MAGIC,((template,I.TEMPLATE),(pool,I.CONDITION),(enzyme,I.CATALYST)),(pre,),reason='Source supplies12-cycle program and named commercialbuffer/enzyme; native primerpool species, first-copy chemistry and strand geometry remain unassigned. This does not assert one symmetric primer species.')
- pool2=g.input(key+'_amp_pool','source SurePlex Amplification Buffer; oligo components and their location unassigned',M.CONDITION)
- enzyme2=(g.materials['sample_amp_enzyme'] if key=='control' else g.input(key+'_amp_enzyme','SurePlexAmplificationEnzyme stock; shared reagent source across parallel reactions',M.CATALYST))
+ g.react(key+'_preamp_stage','NativeSurePlex '+key+' preamplification12cycles',K.MAGIC,((template,I.TEMPLATE),(pool,I.CONDITION)),(pre,),reason='Source supplies a 12-cycle program and a commercial cocktail. Primer species and first-copy geometry remain unassigned.')
  wga=g.product(key+'_wga','14-cycle '+key+' nativeWGA material',M.MOLECULAR,state=ss(key+' WGA',(role('possible no-cell/background artifact products; no genomicidentity assigned' if key=='control' else 'native genomicDNA-derived WGA population; exact primerjunctions unassigned'),)))
  if key=='sample':wga.state.strand('oppositeWGA',[role('opposite native WGA DNAstrand; terminal andpairing coordinatesunassigned')],label='source double-stranded WGA strandclass')
- g.react(key+'_wga_stage','NativeSurePlex '+key+' amplification14cycles',K.MAGIC,((pre,I.TEMPLATE),(pool2,I.CONDITION),(enzyme2,I.CATALYST)),(wga,),reason='Source supplies14-cycle program and commercialAmplificationBuffer/Enzyme. Native pool/strand architecture and product-class chemistry are unassigned; no inferred isothermal mechanism or symmetricPCR is supplied.')
+ g.react(key+'_wga_stage','NativeSurePlex '+key+' amplification14cycles',K.MAGIC,((pre,I.TEMPLATE),(pool2,I.CONDITION)),(wga,),reason='Source supplies a 14-cycle program and a separate commercial cocktail. Native primer and strand architecture remain unassigned.')
  return wga
 
 def protocol_graph():
@@ -60,8 +74,10 @@ def protocol_graph():
  dna=g.product('released','released source genomicDNA',M.MOLECULAR,state=ss('released DNA',(role('native extracted genomicDNA'),)))
  g.react('extract','SurePlexcell lysis/extraction',K.EXTRACTION,((cell,I.TEMPLATE),(lysis,I.CONDITION)),(dna,))
  blank=g.input('no_cell','parallel1XPBS no-cell reaction; no samplemixing',M.MOLECULAR,state=ss('parallelno-cell control',(role('PBScontrol; possible backgroundtemplate unassigned'),)))
- wga=commercial_stages(g,'sample',dna)
- artifact=commercial_stages(g,'control',blank)
+ sample_preamp, control_preamp = cocktail_allocations(g, "preamp", "Pre-amp", 8)
+ sample_amp, control_amp = cocktail_allocations(g, "amp", "Amplification", 10, with_water=True)
+ wga=commercial_stages(g,'sample',dna,sample_preamp,sample_amp)
+ artifact=commercial_stages(g,'control',blank,control_preamp,control_amp)
  g.mark_terminal(Terminal(artifact.id,Disposition.UNRESOLVED,'GuidanceNote allows possible no-cell artifacts to generate unmapped sequencingreads which are computationally filtered. Their exact material/decision to sequence/recovery remains unassigned; this is not physical discard.'))
  amount=g.input('input_amount','5µl diluted0.2ng/µl unpurifiedSurePlex product;1nginput',M.CONDITION)
  chosen=g.product('chosen','1ngWGA aliquot',M.MOLECULAR,state=wga.state)
@@ -129,4 +145,4 @@ def protocol_graph():
  g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cell','lysis','extract','no_cell','sample_preamp_pool','sample_preamp_enzyme','sample_preamp_stage','sample_amp_pool','sample_amp_enzyme','sample_wga_stage','control_preamp_pool','control_preamp_stage','control_amp_pool','control_wga_stage','control_wga','input_amount','sample_input','transposome','tn5','tagment','nt','neutralize','index5','index7','npm','initial_extension','index_pcr','ampure_reagent','ampure','norm_bind_reagent','norm_bind','norm_wash1_reagent','norm_wash1','norm_wash2_reagent','norm_wash2','naoh','elute_ss','lns1','transfer_lns1','pool_context','pool','ht1','prepare_loading','library')
+REVIEWED=('cell','lysis','extract','no_cell','sample_preamp_pool','sample_preamp_stage','sample_amp_pool','sample_wga_stage','control_preamp_pool','control_preamp_stage','control_amp_pool','control_wga_stage','control_wga','input_amount','sample_input','transposome','tn5','tagment','nt','neutralize','index5','index7','npm','initial_extension','index_pcr','ampure_reagent','ampure','norm_bind_reagent','norm_bind','norm_wash1_reagent','norm_wash1','norm_wash2_reagent','norm_wash2','naoh','elute_ss','lns1','transfer_lns1','pool_context','pool','ht1','prepare_loading','library')

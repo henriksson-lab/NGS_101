@@ -296,13 +296,22 @@ def protocol_graph():
     g.mark_terminal(Terminal("other_wells",Disposition.UNRESOLVED,
         "each other well is processed identically with its own well-unique index primers; drawn once"))
 
-    pk=g.input("proteinase_k","1 µL proteinase K + 5 µL EB (55 °C 10 min, 85 °C 5 min)",MaterialKind.CATALYST)
+    recovery_source = "Wang et al. published Methods, Release of cells from droplets and splitting"
+    pk=g.input("proteinase_k","Proteinase K and EB for each reallocated well",MaterialKind.CATALYST)
     digested=g.product("digested","deproteinized well contents",MaterialKind.MOLECULAR)
-    g.react("deproteinize","Proteinase K digestion and heat inactivation",StepKind.DEPROTEINIZATION,
-            ((well,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(digested,))
+    g.react("deproteinize","Digest proteins in the reallocated well",StepKind.DEPROTEINIZATION,
+            ((well,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(digested,),source=recovery_source)
+    pk_heat = g.input("proteinase_k_stop", "85 °C treatment followed by a cold hold",
+                      MaterialKind.CONDITION, source=recovery_source)
+    heat_treated = g.product("deproteinized_input", "Heat-treated well contents for SILANE recovery",
+                             MaterialKind.MOLECULAR, state=digested.state)
+    g.react("heat_well_digest", "Heat the digest before recovering nucleic acids",
+            StepKind.THERMAL_TREATMENT,
+            ((digested, InputRole.TEMPLATE), (pk_heat, InputRole.CONDITION)), (heat_treated,),
+            changes_molecule=False, source=recovery_source)
     purified=g.product("purified","SILANE-purified nucleic acids (10 µL EB)",MaterialKind.MOLECULAR,
                        state=precursor, inferred=True, source=ATAC_KIT)
-    _cleanup(g,"silane","Dynabeads SILANE purification",digested,purified,"SILANE supernatant and washes")
+    _cleanup(g,"silane","Dynabeads SILANE purification",heat_treated,purified,"SILANE supernatant and washes")
 
     i5=g.input("truseq_i5","Truseq-i5 index primer (well-unique)",O,state=tuple(truseq_i5_index_primer()))
     i7w=g.input("nextera_i7_well","Nextare-i7 index primer (well-unique)",O,state=tuple(nextera_i7_index_primer()))
@@ -316,7 +325,7 @@ def protocol_graph():
             ((purified,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),
              (p5,InputRole.STRUCTURAL),(i7w,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(indexed,),
             geometry=PCRGeometry.unavailable(
-                precursor, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
+                purified.state, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
                 "The opposite native ATAC terminus and RNA primer sites remain unassigned."))
     pool_input = g.product("pool_input", "Selected half-volume per indexed well",
                            MaterialKind.MOLECULAR)

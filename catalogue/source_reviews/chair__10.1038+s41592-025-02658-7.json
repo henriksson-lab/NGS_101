@@ -188,6 +188,18 @@
         "Exact Qubit and Bioanalyzer allocation, kit revision and remaining NIHMS-to-publisher attachment equivalence."
       ],
       "verification": "Source review schema validated. Targeted ChAIR self-test and schematic build passed."
+    },
+    {
+      "round": "7420",
+      "reviewer": "audit_7420_native_terminal",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical terminal ancestry and retained library handoffs",
+      "documents": 1,
+      "locations": "PMC12955729 published ChAIR Methods, post-ligation nuclei preparation line 179",
+      "findings": "Separated ATAC-RSB washing, 10x buffer resuspension and declumping, and physical filtration. The source discrepancy annotation now follows declumping. Selected vendor transposase adapters and later occupied library ends remain unassigned.",
+      "deferred": [
+        "Selected vendor transposase adapters and later occupied library ends remain unassigned."
+      ]
     }
   ],
   "checkpoint_5360_scope": "Show separate samples of each final library for Qubit and Bioanalyzer. Keep the final stock distinct without transferring assay amounts."

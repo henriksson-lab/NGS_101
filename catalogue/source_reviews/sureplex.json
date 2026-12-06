@@ -213,6 +213,20 @@
       ],
       "scope": "Regional example in indexed PCR product only. No public reads sampled or confirmed absence claim.",
       "verification": "Normal build, five checks, pairing lint and sequence gate."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7400",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Illumina SurePlex Summary Protocol Reference Guide 15053626 v02, Pre-amplification and Amplification pp. 9–10, Tables 8 and 10.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Model each commercial cocktail as a prepared stock with distinct sample and no-cell control allocations; both thermocycling stages consume the corresponding allocated stock.",
+      "deferred": [
+        "Commercial native primer composition and molecular geometry remain unassigned."
+      ],
+      "scope": "Bounded native analytical route and physical custody review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

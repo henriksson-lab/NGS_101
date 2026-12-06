@@ -262,12 +262,22 @@ def _local_graph():
                         "AMPure XP 1.8×, 40 µL elution", "purified second strand",
                         "AMPure supernatant", "not bound by the beads",
                         state=neutralized.state.rows(), chemical_state=neutralized.chemical_state)
+    pcr1_source = "Cho et al. STAR Methods, PMC8238917 JATS lines 275–279"
+    volume = graph.input("pcr1_volume", "40 µL recovered second-strand eluate for the 100 µL PCR",
+                         MaterialKind.CONDITION, source=pcr1_source)
+    pcr1_template = graph.product("pcr1_template", "Recovered 40 µL second-strand input in PCR 1",
+                                  MaterialKind.MOLECULAR,state=purified.state,
+                                  chemical_state=purified.chemical_state)
+    graph.react("transfer_pcr1_template", "Transfer the recovered second-strand eluate to PCR 1",
+                StepKind.GENERIC,((purified,InputRole.TEMPLATE),(volume,InputRole.CONDITION)),
+                (pcr1_template,),changes_molecule=False,source=pcr1_source)
+    graph.declare_reviewed_scope((volume.id,"transfer_pcr1_template"),pcr1_source)
     kapa = graph.input("kapa_pcr1", "KAPA HiFi HotStart ReadyMix, 13–15 cycles", MaterialKind.CATALYST)
     f1 = graph.input("pcr1_forward", "first-round forward primer (3′ phosphorothioates)",
                      MaterialKind.OLIGO, state=exact["pcr1_forward"])
     r1 = graph.input("pcr1_reverse", "first-round reverse primer (3′ phosphorothioates)",
                      MaterialKind.OLIGO, state=exact["pcr1_reverse"])
-    first = PrimerExtension(purified.chemical_state, f1.state, len(sc.PCR1_FORWARD),
+    first = PrimerExtension(pcr1_template.chemical_state, f1.state, len(sc.PCR1_FORWARD),
                             "The first forward primer binds the copied TR1 site on the eluted N9 strand.")
     forward_copy = first.product("Representative PCR1 forward copy")
     forward_scene = Scene()
@@ -275,7 +285,7 @@ def _local_graph():
     copied = graph.product("pcr1_forward_copy", forward_copy.name, MaterialKind.MOLECULAR,
                            state=forward_scene, chemical_state=forward_copy)
     graph.react("copy_pcr1_forward", "Extend the forward primer on the eluted strand",
-                StepKind.EXTENSION, ((purified, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((pcr1_template, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
                                      (kapa, InputRole.CATALYST)), (copied,), geometry=first)
     reverse = PrimerExtension(forward_copy, r1.state, len(sc.PCR1_REVERSE),
                               "The first reverse primer can bind after copying the N9 primer's Read 2 handle.")

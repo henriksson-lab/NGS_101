@@ -240,8 +240,14 @@ def protocol_graph():
                        MaterialKind.MOLECULAR,
                        state=mixed_population("after the initial hold", "selected gap-filled ATAC fragments",
                                               "co-carried barcoded cDNA"), inferred=True)
+    remaining = tuple(
+        (g.product(port.id + "_carried", port.label + " in the same incubation", port.kind,
+                   inferred=True), role)
+        for port, role in pre_reagents
+    )
     g.react("preamp_fill", "Fill ATAC gaps in mixed pre-amplification (timing inferred)",
-            StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents), (filled,),
+            StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents),
+            (filled, *(port for port, _ in remaining)),
             source=SOURCE+" Step 4 overview and Step 4.2")
     g.annotate(DetailView(recovered.id, "INFERRED — local ATAC template before gap fill",
                           "Rev G says the mixed pre-amplification fills gaps. This local view represents one ATAC template carried with barcoded cDNA. Native adapter arms and gap length remain unassigned.",
@@ -253,7 +259,7 @@ def protocol_graph():
                         MaterialKind.MOLECULAR, state=mixed_population(
                             "pre-amplified products", "ATAC DNA", "barcoded cDNA"))
     g.react("preamp_pcr", "Amplify both modalities in the same program for seven cycles",
-            StepKind.PCR, ((filled, InputRole.TEMPLATE), *pre_reagents), (preamp,),
+            StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining), (preamp,),
             geometry=PCRGeometry.unavailable(filled.state,
                 reason="Rev G names PN-2000271 as one stock; individual primer identities and locations remain unassigned."))
     atac=g.product("atac_branch","40 µl pre-amplified aliquot for ATAC",MaterialKind.MOLECULAR,state=preamp.state)

@@ -271,6 +271,18 @@
         "Actual sizing and concentration aliquot amounts and study index remain open."
       ],
       "verification": "10 source checks, graph lineage, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "7420",
+      "reviewer": "audit_7420_native_terminal",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical terminal ancestry and retained library handoffs",
+      "documents": 1,
+      "locations": "PMC5845169 published library preparation Methods lines 244–256",
+      "findings": "Verified purified ligation product enters indexing PCR and the final library is divided for independent sizing and concentration measurements. Existing graph already represents both physical handoffs. The first-cycle relation of the complete heterogeneous ligated material remains unresolved.",
+      "deferred": [
+        "The first-cycle relation of the complete heterogeneous ligated material remains unresolved."
+      ]
     }
   ],
   "checkpoint_5220_scope": "Label the actual v3.2 four-plate bulk pool before the eight physical recovery paths. The selected v3.2 cDNA branch and study-selected sequencing index limits remain unchanged."

@@ -149,6 +149,18 @@
       "deferred": [],
       "scope": "Identity/supersession check of the preprint row; no source-content reading pass and no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "7420",
+      "reviewer": "audit_7420_native_terminal",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical terminal ancestry and retained library handoffs",
+      "documents": 1,
+      "locations": "Published PMC5561429 Figure 1 and Results on amplification and purification",
+      "findings": "Confirmed amplification and purification as distinct native operations and preserved the current bounded centrifugal-filtration and column model. Figure and nearby descriptions are less specific than the graph’s noted historical Methods reference. Purification-device distinction and historical PacBio preparation remain explicitly conditional.",
+      "deferred": [
+        "Purification-device distinction and historical PacBio preparation remain explicitly conditional."
+      ]
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the author preprint is now treated as superseded (not_relevant); the preprint-versus-article anchor amount is an ordinary revision, and the page no longer presents it as a discrepancy (round 20). The conclusion above is kept as the earlier state."

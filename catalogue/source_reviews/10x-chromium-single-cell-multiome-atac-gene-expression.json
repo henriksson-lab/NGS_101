@@ -181,6 +181,20 @@
       "deferred": [
         "The precise native transferred adapter arms, gap lengths and occupied contacts remain open."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7400",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "10x CG000338 Rev G §§4.1–4.2, pre-amplification mix and thermal program.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Pass the co-carried primer contributions and enzyme from the initial gap-fill hold into the same mixed pre-amplification PCR.",
+      "deferred": [
+        "Historical stock sequences, individual occupied sites and ATAC gel-bead joining mechanism remain open."
+      ],
+      "scope": "Bounded native analytical route and physical custody review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_3460": {

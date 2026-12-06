@@ -202,13 +202,29 @@ def tagment(t,key,testing=False):
     if testing:
         t.clean(key+'_test_clean','Source1xAMPureaftertestingPCR')
         t.take(key+'_test_analysis','ActualQubit/QseptestingQC; source250–600bp/>30ngsuitabilitycriteria, not imposed yield','UntransferredTn5teststockafteranalysis',qc=True);t.g.mark_terminal(Terminal(t.x.id,Disposition.UNRESOLVED,'Remaininganalyticalteststock, notsequenced'));return
-    t.op(key+'_volume','EBadjustPCRproductto100ul',ports=(t.stock(key+'_eb','ActualEBadjustmentallocation; amountunassigned',K.MOLECULAR,R.STRUCTURAL),),kind=S.GENERIC)
-    sup=t.g.product(key+'_first_supernatant','ActualRETAINEDfirst0.61xsupernatant',K.MOLECULAR);beads=t.g.product(key+'_first_beads','Actualexcludedfirstbeadboundfraction',K.WASTE);t.g.react(key+'_first_size','61ulAMPureto100ulPCR/10minrotation/5minmagnet; RETAINsupernatant',S.CLEANUP,((t.x,R.TEMPLATE),t.stock(key+'_first_selection','Actual61ulAMPure',K.SELECTION,R.SELECTION)),(sup,beads));t.g.discard(beads,'Actualfirstbeadboundfractionexcluded');t.x=sup
-    t.clean(key+'_second_size','Actual19ulAMPure(.8-.61)xORIGINAL100ul; RETAINbeads/two800ul80percentEtOH/elute8ulEB',ports=(t.stock(key+'_second_selection','Actual19ulAMPure',K.SELECTION,R.SELECTION),))
-    t.take(key+'_library_collect','Actual6ulof8ulfinishedlibraryeluate','Untransferred2ulfinishedlibraryeluate')
-    t.take(key+'_library_quant','ActualQubit4analyticalallocation','Finallibraryremainingafterquantification',qc=True)
-    t.take(key+'_loading','Selectedfinalsequencingloadingaliquot; amountunassigned','UntransferredQCedfinishedlibrarystock')
-    lib = t.g.product(key + '_library', 'Selected ' + key + ' library loading aliquot', K.LIBRARY)
+    indexed = t.x.state
+    t.op(key+'_volume','Adjust the PCR product volume with EB',
+         ports=(t.stock(key+'_eb','EB volume adjustment',K.MOLECULAR,R.STRUCTURAL),),
+         kind=S.GENERIC,state=indexed)
+    sup=t.g.product(key+'_first_supernatant','Retained first 0.61× supernatant',
+                    K.MOLECULAR,state=indexed)
+    beads=t.g.product(key+'_first_beads','Excluded first bead-bound fraction',K.WASTE)
+    first_selection=t.stock(key+'_first_selection','61 µL AMPure',K.SELECTION,R.SELECTION)
+    t.g.react(key+'_first_size','Retain the first selection supernatant',
+              S.SELECTION,((t.x,R.TEMPLATE),first_selection),(sup,beads),changes_molecule=False)
+    t.g.discard(beads,'Actual first bead-bound fraction excluded.')
+    t.x=sup
+    t.clean(key+'_second_size','Add beads to the transferred supernatant and recover the bead eluate',
+            ports=(t.stock(key+'_second_selection','19 µL AMPure',K.SELECTION,R.SELECTION),),
+            state=indexed)
+    t.take(key+'_library_collect','Actual 6 µL of 8 µL finished library eluate',
+           'Untransferred 2 µL finished library eluate',state=indexed)
+    t.take(key+'_library_quant','Actual Qubit 4 analytical allocation',
+           'Final library remaining after quantification',qc=True,state=indexed)
+    t.take(key+'_loading','Selected final sequencing aliquot; amount unassigned',
+           'Untransferred finished library stock',state=indexed)
+    lib = t.g.product(key + '_library', 'Selected ' + key + ' library loading aliquot',
+                      K.LIBRARY,state=indexed)
     t.g.react(key + '_load', 'Load the NovaSeq 6000 paired-end run',
               S.GENERIC, ((t.x, R.TEMPLATE),), (lib,), changes_molecule=False)
     t.g.sequence(lib, SequencingPlan(

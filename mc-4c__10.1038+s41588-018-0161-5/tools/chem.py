@@ -22,8 +22,9 @@ class B:
     def clean(self,key,label,extra=(),*,retained_state=None):
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=retained_state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
-    def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+    def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED,*,state=None):
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=state)
+        r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 def unknown_scene():
@@ -91,8 +92,20 @@ def protocol_graph():
         key='pcr'+str(i);b.x=start
         ins=components(b,key,'Actualone25ulsourcePhireIIPCRpreparation; enzyme/NT/bufferdosesunassembled',[('f',K.OLIGO,R.STRUCTURAL,'ActualHS2forwardprimer',scene('HS2forward',ORDERS['FWD'])),('r',K.OLIGO,R.STRUCTURAL,'ActualHS2reverseprimer',scene('HS2reverse',ORDERS['REV'])),('enzyme',K.CATALYST,R.CATALYST,'ActualPhireII',None),('nt',K.MOLECULAR,R.STRUCTURAL,'Same-PCRdNTPcomponents, sourceamountsunassembled',None),('buffer',K.CONDITION,R.CONDITION,'Same-PCRbuffer, fullformulationunassembled',None)])
         b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(start.state,reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'));products.append(b.x)
-    pool=g.product('pcr_pool','Actualpoolofall96PCRreactions, nominal96x25ul',K.MOLECULAR);g.react('pool96','SourcepoolALL96PCRproducts',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
-    b.split('select_1ml','Actual1mLselectedfrompooledPCRstock','Actual1mLcleanup/size-selectioninput','ActualuntransferredPCRpoolremainder, quantity/fateunassembled');clean(b,'pcr_cleanup_size','.6xAMPuresimultaneouscleanupandsizeselection')
+    pool_state = Scene.duplex(
+        [Segment('Amplified native concatemer; length, sequence and occupied ends unresolved',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected PCR duplex class in the pooled material',
+    )
+    pool = g.product('pcr_pool', 'Pool of all 96 PCR preparations',
+                     K.MOLECULAR,state=pool_state)
+    g.react('pool96','Pool the independent native PCR products',S.POOL,
+            tuple((x,R.TEMPLATE)for x in products),(pool,))
+    b.x=pool
+    b.split('select_1ml','Select 1 mL of pooled PCR stock','Selected cleanup and size-selection input',
+            'Untransferred PCR stock; amount and fate unassigned',state=pool.state)
+    clean(b,'pcr_cleanup_size','Simultaneous 0.6× AMPure cleanup and size selection',
+          retained_state=b.x.state)
     pippin = g.input('pippin_selection', 'Pippin HT, programmed 1.5–8 kb window', K.SELECTION)
     selected = g.product('pippin_product', 'Recovered PCR products in the selected size fraction',
                          K.MOLECULAR, state=b.x.state)

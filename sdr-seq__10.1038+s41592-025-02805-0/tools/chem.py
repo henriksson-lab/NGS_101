@@ -85,10 +85,19 @@ def protocol_graph():
  pcrpol=inp('droplet_polymerase','Tapestriv2 nativePCRpolymeraseunassigned',M.CATALYST)
  fuse=inp('fusion_conditions','Second dropletfusion addsforwardpools/PCRreagents/barcodingbead; nativefusionconditionsunassigned')
  x=op('fuse','Second droplet:addbarcodebead/forwardPCRmix toactualmixedlysate',K.GENERIC,x,((f,I.STRUCTURAL),(rf,I.STRUCTURAL),(dr,I.STRUCTURAL),(rr,I.STRUCTURAL),(bead,I.STRUCTURAL),(fuse,I.CONDITION)),x.state)
- uv=inp('uv_condition','sourceTapestriv2Step5UVtreatment; releaseidentity/conditionsunread')
- x=op('uv','UVtreat sourcebarcodingreaction; nativephotochemistrybounded',K.MAGIC,x,((uv,I.CONDITION),),x.state,reason='Directprotocol namesUVtreatment but nativeguide/linkerchemistryunread; no inventedphotolinker.')
+ release_source = 'SDR-seq cited protocols.io v1 step 9; Mission Bio Tapestri V2 PN 3354G, step 5'
+ uv=g.input('uv_condition','UV exposure of the intact barcoding droplet',M.CONDITION,source=release_source)
+ barcode_primer = g.product('released_barcode_primer', 'Cleaved barcode-bearing primer contribution',
+                            M.OLIGO, state=bead.state, inferred=True)
+ released = g.product('uv_out', 'Mixed droplets after barcode-primer release',
+                      M.MOLECULAR, state=x.state)
+ g.react('uv', 'Release bead barcode primers within the droplet before PCR', K.CHEMICAL_CONVERSION,
+         ((x, I.TEMPLATE), (uv, I.CONDITION)), (released, barcode_primer), source=release_source,
+         reason='The primer is a co-present product of photorelease. Its linker and exact '
+                'native sequence remain open, and no separate primer recovery is asserted.')
+ x = released
  y=g.product('mixed_amplicons','jointcellbarcodedgDNA/cDNAamplicons pluspossibleoriginals',M.MOLECULAR,state=mixture('dropletPCR'))
- g.react('droplet_pcr','TargetedmultiplexPCR inactualmixedbarcodingdroplet',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(rf,I.STRUCTURAL),(dr,I.STRUCTURAL),(rr,I.STRUCTURAL),(bead,I.STRUCTURAL),(pcrpol,I.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='ActualgDNA/ss-cDNA/RNA/nativebead mixture; panel-specific firstcycles/complete beadgeometryunassigned.'))
+ g.react('droplet_pcr','TargetedmultiplexPCR inactualmixedbarcodingdroplet',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(rf,I.STRUCTURAL),(dr,I.STRUCTURAL),(rr,I.STRUCTURAL),(barcode_primer,I.STRUCTURAL),(pcrpol,I.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The actual droplets contain genomic DNA, first-strand cDNA, RNA and released barcode primers. Panel-specific first copies and full primer contacts remain unassigned.'))
  breaker=inp('breaker','Emulsion-breaking condition; native workup details outside the modeled scope')
  y=op('break_emulsion','Break the emulsion to release the mixed PCR products',K.GENERIC,y,((breaker,I.CONDITION),),y.state)
  y=clean('recover_amplicons','Clean up the mixed PCR products (Tapestri v2 guide, step 6)',y)

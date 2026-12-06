@@ -244,6 +244,20 @@
   "conclusion": "The 2023 original publishes full oligo and spatial barcode tables; missing claims about these are false. Full linked-source coverage and second independent pass remain outstanding.",
   "bounded_checks": [
     {
+      "round": "post-7420",
+      "reviewer": "checkpoint_7420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA retained solution after on-bead PCR",
+      "locations": "Zhang et al. final PMC10076218 Methods lines 276–282",
+      "findings": "Verified the five-cycle bead-associated RNA-branch mixture loses beads before dye addition to the continuing production solution. The separate DNA-branch decision withdrawal does not transfer to this RNA branch.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete PCR footprint, bead-free residual class identity and exact indexing-primer placement remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7120",
       "reviewer": "checkpoint_7120_source_reader",
       "date": "2026-12-06",

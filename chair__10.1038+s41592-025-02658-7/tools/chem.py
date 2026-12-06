@@ -208,16 +208,31 @@ def protocol_graph():
     g.react("proximity_ligation", "Ligate the bridge linker in situ (RT ≥4 h or 16 °C overnight)",
             StepKind.PROXIMITY_LIGATION, ((stopped, R), (linker, S), (ligase, C)), (contacts,))
 
-    buffers = g.input("nuclei_buffer", "ATAC-RSB wash; 10x Diluted Nuclei Buffer",
-                      MaterialKind.CONDITION)
-    strainer = g.input("strainer", "brief sonication and 20 µm strainer", MaterialKind.SELECTION)
-    nuclei = g.product("filtered_nuclei", "washed, declumped ligated nuclei", M)
-    clumps = g.product("aggregates", "nuclear aggregates retained by the strainer",
+    nuclei_wash_source = "Published ChAIR Methods, PMC12955729, post-ligation nuclei preparation"
+    buffers = g.input("nuclei_buffer", "ATAC-RSB wash with RNase inhibitor",
+                      MaterialKind.CONDITION, source=nuclei_wash_source)
+    washed_nuclei = g.product("washed_nuclei", "Washed nuclei carrying ligated material", M)
+    nuclei_wash_waste = g.product("nuclei_wash_waste", "Removed nuclei wash supernatant",
+                                  MaterialKind.WASTE)
+    g.react("wash_ligated_nuclei", "Wash the ligated nuclei and retain the pellet",
+            StepKind.CLEANUP, ((contacts, R), (buffers, T)),
+            (washed_nuclei, nuclei_wash_waste), changes_molecule=False,
+            source=nuclei_wash_source)
+    g.discard(nuclei_wash_waste, "The washed pellet feeds nuclei resuspension.")
+    suspension_buffer = g.input("nuclei_suspension_buffer", "10x 1× resuspension buffer",
+                                MaterialKind.CONDITION, source=nuclei_wash_source)
+    dispersed = g.product("dispersed_nuclei", "Resuspended and declumped nuclei", M)
+    g.react("declump_nuclei", "Resuspend and briefly sonicate the washed nuclei",
+            StepKind.GENERIC, ((washed_nuclei, R), (suspension_buffer, T)), (dispersed,),
+            changes_molecule=False, source=nuclei_wash_source)
+    strainer = g.input("strainer", "20 µm strainer", MaterialKind.SELECTION)
+    nuclei = g.product("filtered_nuclei", "Filtered, declumped ligated nuclei", M)
+    clumps = g.product("aggregates", "Nuclear aggregates retained by the strainer",
                        MaterialKind.WASTE)
-    g.react("wash_filter", "Wash, resuspend, sonicate briefly and filter (20 µm)",
-            StepKind.SELECTION, ((contacts, R), (buffers, T), (strainer, InputRole.SELECTION)),
+    g.react("wash_filter", "Collect nuclei passing through the 20 µm strainer",
+            StepKind.SELECTION, ((dispersed, R), (strainer, InputRole.SELECTION)),
             (nuclei, clumps), changes_molecule=False)
-    g.discard(clumps, "physically retained on the 20 µm strainer")
+    g.discard(clumps, "Physically retained on the 20 µm strainer.")
     tn5_ends = g.input("atac_transposome_ends", "Tn5 adapter ends loaded in ATAC Enzyme B ("
                        + kit + ")", MaterialKind.ADAPTER)
     tn5 = g.input("atac_enzyme_b", "ATAC Enzyme B in ATAC Buffer B (" + kit + ")",
@@ -468,7 +483,7 @@ def protocol_graph():
         "Both are published originals for the same assay.",
         "Not resolved by the inspected sources."))
     g.annotate(SourceDiscrepancy(
-        "wash_filter", "Declumping sonication differs",
+        "declump_nuclei", "Declumping sonication differs",
         (SourceClaim("Methods 'ChAIR' (JATS line 179)", "sonicated for 1 second"),
          SourceClaim("Supplementary Information step 27", "sonicate with 43% for 1.5 s")),
         "The graph records a brief sonication without a duration or power.",

@@ -282,6 +282,20 @@
   "conclusion": "Independent original-source reads confirm CG000674/CG000477 guide order, CG000621 custom physical probe architecture, and the official human v1.0.1 WTA reference CSV. The CSV resolves 50-nt target-region sequences for this kit version; it does not establish the physical commercial LHS/RHS ordering oligos, their modifications, or an experiment-specific target subset. Independent reads also covered the linked CG000528 planner, CG000478 fixation, CG000529 antibody labeling, CG000396 instrument and CG000479 clogging documents; the latter two were excluded only from missing molecular-oligo claims with reasons. CG000529 adds a source-backed protein branch with /5AmMC12/ TotalSeq-C oligo and Nextera Read 2; the AB attachment transition remains unresolved and warned. No remaining missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7420",
+      "reviewer": "checkpoint_7420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Antibody-multiplexing feature readout inside GEM",
+      "locations": "10x CG000674 Rev C Inside Individual GEMs lines 1148–1170",
+      "findings": "Verified that the guide describes a bound oligo context followed by transfer via extension. Kept the attachment edge source-limited because the guide does not establish a linkage mechanism or end pairing.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native antibody-multiplexing oligo order, physical attachment and exact contact."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-06",
       "reviewer": "root",
       "date": "2026-10-17",

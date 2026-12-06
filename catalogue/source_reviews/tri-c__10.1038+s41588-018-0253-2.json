@@ -391,13 +391,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Published Tri-C PMC6265079, Library preparation and computational read cleaning, PDF lines 650\u2013670.",
+      "locations": "Published Tri-C PMC6265079, Library preparation and computational read cleaning, PDF lines 650–670.",
       "findings": "Declare paired acquisition independently of unplaced primers. The reported first experiment is MiSeq PE250 and the second NextSeq PE150. Do not select one cycle tuple for the illustrated route or substitute a trimmed and merged read length.",
       "deferred": [
         "Specific run selection and executed index cycles for the representative library."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks and public build"
+    },
+    {
+      "round": "7420",
+      "reviewer": "audit_7420_native_terminal",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical terminal ancestry and retained library handoffs",
+      "documents": 1,
+      "locations": "PMC6265079 published Methods, double oligonucleotide capture of 3C library fragments",
+      "findings": "Verified that two capture rounds operate on the selected native library. The current graph separates wash recovery, capture-bead resuspension, PCR aliquots and preservation of fractions. Manufacturer guide applicability and complete occupied PCR register remain open.",
+      "deferred": [
+        "Manufacturer guide applicability and complete occupied PCR register remain open."
+      ]
     }
   ],
   "checkpoint_5400_scope": "Native murine contact-library scope. Kept historical kit discrepancy visible and actual vendor oligo version and composition open."

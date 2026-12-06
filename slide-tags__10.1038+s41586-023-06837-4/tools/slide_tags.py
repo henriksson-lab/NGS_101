@@ -366,9 +366,23 @@ def protocol_graph():
  amplified=g.product("multi_preamplified","mixedcDNA+ATAC+spatialcopy preampmaterial",MaterialKind.MOLECULAR,state=mixed("multi","preamp"))
  g.react("multi_preamp","Supplement the mixed pre-amplification reaction in §4.1, then run seven cycles in §4.2",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),(spike,InputRole.STRUCTURAL),(premix,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(recovered.state,reason="The recovered GEM material is mixed. The native primer sequences, the Multiome tag-copy precursor and the first-cycle primer contacts remain unassigned."))
  spri=g.input("multi_spri160","CG338§4.3 160µlSPRI; recover160µleluate",MaterialKind.SELECTION)
- eluate=g.product("multi_eluate160","160µlrecovered mixedcDNA/ATAC eluate",MaterialKind.MOLECULAR,state=amplified.state)
+ recovery_source = "Russell et al. published multiomic library preparation and CG000338 Rev F §4.3"
+ pellet = g.product("multi_preamp_pellet", "Retained preamplified cDNA and ATAC material on beads",
+                    MaterialKind.MOLECULAR, state=amplified.state)
  short=g.product("multi_tag_supernatant","retained spatialcopy-containing SPRIsupernatant§4.3",MaterialKind.MOLECULAR,state=amplified.state)
- g.react("multi_preamp_spri","Step4.3 recovereluate andretain spatialtagsupernatant",StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(eluate,short),changes_molecule=False)
+ g.react("multi_preamp_spri","Separate the retained bead pellet and spatial-tag supernatant",StepKind.SELECTION,
+         ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(pellet,short),
+         changes_molecule=False,source=recovery_source)
+ bead_workup = g.input("multi_preamp_wash", "Ethanol washes and Buffer EB for the retained pellet",
+                       MaterialKind.SELECTION, source=recovery_source)
+ eluate=g.product("multi_eluate160","160µlrecovered mixedcDNA/ATAC eluate",MaterialKind.MOLECULAR,state=pellet.state)
+ excluded = g.product("multi_preamp_excluded", "Excluded beads and retained-pellet wash fractions",
+                      MaterialKind.WASTE)
+ g.react("multi_preamp_elution", "Wash and elute the retained bead pellet", StepKind.CLEANUP,
+         ((pellet, InputRole.TEMPLATE), (bead_workup, InputRole.SELECTION)), (eluate, excluded),
+         changes_molecule=False, source=recovery_source)
+ g.discard(excluded, "Excluded from the 160 µL eluate; the spatial-tag supernatant follows its own route.")
+ g.declare_reviewed_scope((bead_workup.id,"multi_preamp_elution"),recovery_source)
  atac=g.product("multi_atac40","40µl mixedeluate assignedATACindexPCR",MaterialKind.MOLECULAR,state=eluate.state)
  cdna=g.product("multi_cdna35","35µl mixedeluate assignedcDNAPCR",MaterialKind.MOLECULAR,state=eluate.state)
  stored=g.product("multi_stored85","remaining85µl sourceeluate",MaterialKind.MOLECULAR,state=eluate.state)
