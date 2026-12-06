@@ -70,7 +70,7 @@ XT_TARGETS = ('xt_atm', 'xt_atm_inventory', 'xt_transposase', 'xt_loaded_adapter
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
 TRANSCRIBED=(RANDOM_PRIMER,)
-ENDPOINTS = (('Genomic DNA library', 'genomic_xt_cleanup_kept'), ('Transcript-derived library', 'transcript_xt_cleanup_kept'))
+ENDPOINTS = (('Genomic DNA library', 'genomic_loaded'), ('Transcript-derived library', 'transcript_loaded'))
 
 
 def random_primer_segments():
@@ -292,11 +292,22 @@ def protocol_graph():
     clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered Gel-seq cDNA for Nextera XT; carryover unquantified',
                   'SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned',
                   state=amplified.state)
+    run_source = "Published Gel-seq ESI, sequencing and sample indexing"
+    instrument = g.input('miseq_v3', 'Illumina MiSeq, Reagent Kit v3',
+                         K.CONDITION, source=run_source)
+    g.declare_reviewed_scope((instrument.id,), run_source)
     for branch, material in (('genomic', gcon), ('transcript', clean)):
         prepared = nextera_xt_library(g, branch, material)
         g.declare_reviewed_scope((branch + '_' + target for target in XT_TARGETS), XT_SOURCE)
-        g.sequence(prepared, SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2'),
-            read_lengths={'Index 1': 8, 'Index 2': 8},
+        loaded = g.product(branch + '_loaded', f'{branch.capitalize()} library supplied to MiSeq',
+                           K.LIBRARY, state=prepared.state, chemical_state=prepared.chemical_state)
+        submit = branch + '_load_miseq'
+        g.react(submit, 'Submit this recovered library for sequencing',
+                S.GENERIC, ((prepared, R.TEMPLATE), (instrument, R.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((submit, loaded.id), run_source)
+        g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)'),
+            read_lengths={'Index 1 (i7)': 8, 'Index 2 (i5)': 8},
             limitation='Supplemental sequencing methods report MiSeq v3, at least 50 '
                        'Read 1 cycles and two 8-cycle index reads. Exact Read 1 count, '
                        'additional read layout and primer/index identities remain open.'))

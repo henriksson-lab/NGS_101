@@ -120,6 +120,9 @@ def protocol_graph():
                              MaterialKind.CATALYST, source=SOURCE)
     beads = graph.input("ampure_library", "AMPure cleanup beads", MaterialKind.SELECTION,
                         source=SOURCE)
+    instrument = graph.input("sequencer", "Illumina Genome Analyzer II or HiSeq 2000",
+                             MaterialKind.CONDITION, source=SOURCE)
+    graph.declare_reviewed_scope((instrument.id,), SOURCE)
     for prefix, gel_slice in slices.items():
         fraction = graph.product(prefix + "_gel_eluate", "DNA recovered from this agarose slice",
                                  MaterialKind.MOLECULAR, state=gel_slice.state)
@@ -154,7 +157,14 @@ def protocol_graph():
                     ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                     (library, waste), changes_molecule=False, source=SOURCE)
         graph.discard(waste, "Removed during recovery of this library.")
-        graph.sequence(library, SequencingPlan(
+        loaded = graph.product(prefix + "_loaded_library", "Recovered size fraction submitted for sequencing",
+                               MaterialKind.LIBRARY, state=library.state)
+        submit = prefix + "_load_library"
+        graph.react(submit, "Submit this independently amplified size fraction for acquisition",
+                    StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                    (loaded,), changes_molecule=False, source=SOURCE)
+        graph.declare_reviewed_scope((submit, loaded.id), SOURCE)
+        graph.sequence(loaded, SequencingPlan(
             acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 36, "Read 2": 36},
             read_uses={"Read 1": "Map to SmaI sites and count restriction-end signatures",
@@ -185,9 +195,9 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info(SOURCE), '<p><a href="01_dream.html">Research notes</a></p>',
         info("Private preview follows both gel fractions through independent amplification and recovery. Study-specific adapter orders and sequencing-primer geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "short_library")),
-        workflow_panel(workflow_from_protocol_graph(graph, "long_library")),
-        info(graph.sequencing["long_library"].limitation),
+        workflow_panel(workflow_from_protocol_graph(graph, "short_loaded_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "long_loaded_library")),
+        info(graph.sequencing["long_loaded_library"].limitation),
         "</main>",
     ))
 
@@ -201,5 +211,5 @@ def selftest():
     check("XmaI starts the representative fragment at CCGGG", XMAI.right_top, "CCGGGN")
     check("XmaI recess fill derives from the cohesive end", XMAI_FILL.right_new_bottom, "CCGG")
     check("Separate gel fractions enter separate sequencing libraries",
-          tuple(graph.sequencing), ("short_library", "long_library"))
+          tuple(graph.sequencing), ("short_loaded_library", "long_loaded_library"))
     check.report()

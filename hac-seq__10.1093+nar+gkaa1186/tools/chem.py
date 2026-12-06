@@ -37,7 +37,7 @@ def finish(g, x, limitation):
     g.react('library_identity', 'Submit the recovered library to the NextSeq 500', S.GENERIC,
             ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,), changes_molecule=False,
             source=acquisition_source)
-    g.declare_reviewed_scope((instrument.id, 'library_identity'), acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), acquisition_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim adapters and filter low-quality sequence before mature tRNA alignment'},

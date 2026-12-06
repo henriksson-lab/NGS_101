@@ -386,7 +386,8 @@ def protocol_graph():
             'Read 2': 'Require a 12 T prefix and Phred >20 at every base. Exclude alignments with more than 40% T in the upstream 20 bases, then call the break at the first base after the prefix.',
         },
         limitation='The raw-read filters define read-relative landmarks for selected pairs. '
-                   'The published method specifies PE150 at Novogene. Loading allocation is unassigned. '
+                   'The cleaned production stock sent to Novogene is the method input for PE150. The '
+                   'instrument loading allocation remains unassigned. '
                    'The K562 example GSM4126144 links to paired HiSeq X Ten run SRR10298718, '
                    'which reports 278 bases per spot on average. A bounded ENA FASTQ check found '
                    '140 bases in mate 1 and 138 in mate 2. The published G/T filtering tracts '

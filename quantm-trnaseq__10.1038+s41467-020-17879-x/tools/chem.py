@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition, SourceCoverage
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -221,6 +221,7 @@ def protocol_graph():
          product='SourcecDNA preparation afterRNAhydrolysis; freeRNAhydrolysisproducts/carryoverunassembled')
     b.clean('post_rt_precip','Sourceethanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_rt','ActualGlycoBluecarrier'),))
     b.op('page','Source7Murea6percentPAGE/SYBRGold15min/UVexcision of alltRNAderivedcDNA bands',inputs=(b.stock('sybr_gold','ActualSYBRGold stain'),b.cond('page_conditions','Actual gel/excision conditions')),product='SourceexcisedfullandtruncatedcDNA region; no forcedfull-lengthselection',state=linear_view)
+    g.cover_source_item(SourceCoverage('boundary', 'modelled', 'page'))
     b.clean('elute_cdna', 'Recover cDNA from crushed PAGE slices by freeze and overnight elution',
             inputs=(b.cond('page_elution', 'NaCl/Tris/EDTA; dry ice for 30 min, then room temperature overnight'),))
     b.clean('extract_cdna', 'Isopropanol-precipitate the eluted cDNA, wash twice and resuspend',

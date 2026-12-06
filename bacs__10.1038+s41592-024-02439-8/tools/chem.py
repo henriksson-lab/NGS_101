@@ -230,7 +230,7 @@ def protocol_graph():
         read_uses={
             "Read 1": "Trim the published adapter motifs and retain the insert mate.",
             "Read 2": "In the released human workflows, extract the six-base UMI from the "
-                      "start of the trimmed mate, then retain the insert mate.",
+                      "start of the trimmed mate before merging the two insert mates.",
         },
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
                    "The matched HeLa total-RNA control SRR27276083 reports 120 bases "

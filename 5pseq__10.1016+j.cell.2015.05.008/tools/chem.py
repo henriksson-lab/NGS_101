@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
 from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
@@ -284,9 +284,14 @@ def protocol_graph():
             changes_molecule=False, source=size_source)
     g.declare_reviewed_scope((sequencer.id, 'library_load'), size_source)
     g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(DepositedReadLayout(
+            'SRR1646629', (('Read 1', 43),),
+            'https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml'),),
         limitation='GSM1541704 links to paired HiSeq 2000 run SRR1646629. NCBI and ENA '
-                   'report a mean of 87 deposited bases per paired spot. The archive totals '
-                   'leave individual mate lengths, physical cycles and index acquisition open. '
+                   'report a mean of 87 deposited bases per paired spot. The ENA descriptor '
+                   'starts the two application reads at positions 1 and 44. Read 2 length, '
+                   'physical cycles and index acquisition remain open. '
                    'Barcode collapse, stop offset and periodicity are computational.'))
     g.declare_reviewed_scope(
         ("source", "barcode_oligo", "rna_ligase", "native_ligation",

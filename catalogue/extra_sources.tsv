@@ -2242,3 +2242,4 @@ g-t-seq__10.1038+nmeth.3370	https://ega-archive.org/datasets/EGAD00001001332	Ori
 slic-cage__10.1101+gr.235937.118	https://www.ebi.ac.uk/biostudies/files/E-MTAB-6519/E-MTAB-6519.sdrf.txt	Original SLIC-CAGE sample and run metadata	Match two 10 ng yeast SLIC-CAGE libraries to their archive experiment records without retrieving sequence reads.
 slic-cage__10.1101+gr.235937.118	https://www.ebi.ac.uk/ena/browser/api/xml/ERX2372893?format=xml	Original SLIC-CAGE experiment ERX2372893 metadata	Archive record for sc_slic_10ng_t1_r1 and MiSeq instrument.
 slic-cage__10.1101+gr.235937.118	https://www.ebi.ac.uk/ena/browser/api/xml/ERX2372895?format=xml	Original SLIC-CAGE experiment ERX2372895 metadata	Archive record for sc_slic_10ng_t2_r1 and MiSeq instrument.
+5pseq__10.1016+j.cell.2015.05.008	https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml	Original ENA run descriptor for GSM1541704	Inspect application-read boundaries for the selected yeast SRA run.

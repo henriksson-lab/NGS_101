@@ -212,8 +212,15 @@ def protocol_graph():
     p7_primer = graph.input("library_p7", "Additional source P7 PCR primer", MaterialKind.OLIGO,
                             state=p7)
     pfx = graph.input("library_pfx", "Source Pfx PCR mixture", MaterialKind.CATALYST)
+    indexed_copy = PrimerExtension(
+        final_rt_copy.product(), indexed, len(TRUSEQ_READ1),
+        "The indexed P5 primer copies the illustrated cDNA if its complete contact is present.",
+    )
+    indexed_product = Scene()
+    indexed_product.strand("indexed daughter", list(indexed_copy.product()),
+                           label="INFERRED — P5-indexed daughter from the illustrated contact")
     final_pcr = graph.product("final_pcr_product", "Indexed PCR reaction products",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=indexed_product, inferred=True)
     graph.react("library_pcr", "Amplify with P7 and the P5 index primer", StepKind.PCR,
                 ((final_cdna, InputRole.TEMPLATE), (p7_primer, InputRole.STRUCTURAL),
                  (p5_primer, InputRole.STRUCTURAL), (pfx, InputRole.CATALYST)),
@@ -228,7 +235,7 @@ def protocol_graph():
     gel = graph.input("size_selection_gel", "Source agarose gel for 130–300 bp recovery",
                       MaterialKind.SELECTION)
     gel_slice = graph.product("library_gel_slice", "130–300 bp DNA in the excised gel",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=final_pcr.state, inferred=True)
     gel_remainder = graph.product("remaining_gel", "Gel outside the excised interval",
                                   MaterialKind.WASTE)
     graph.react("select_gel_slice", "Excise the 130–300 bp DNA from the gel",
@@ -238,11 +245,12 @@ def protocol_graph():
     gel_kit = graph.input("gel_extraction_kit", "Source Qiagen Gel Extraction Kit",
                           MaterialKind.SELECTION)
     library = graph.product("gel_extracted_library", "Library DNA recovered from the gel slice",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=gel_slice.state, inferred=True)
     graph.react("extract_library", "Recover DNA from the excised gel",
                 StepKind.EXTRACTION, ((gel_slice, InputRole.TEMPLATE), (gel_kit, InputRole.SELECTION)),
                 (library,))
-    loading = graph.product("sequencing_stock", "Retained sequencing library", MaterialKind.LIBRARY)
+    loading = graph.product("sequencing_stock", "Retained sequencing library",
+                            MaterialKind.LIBRARY, state=library.state, inferred=True)
     library_qc = graph.product("library_qc", "Qubit dsDNA HS analytical sample", MaterialKind.QC)
     graph.react("sample_final_qc", "Sample the recovered library for Qubit dsDNA HS",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (loading, library_qc),
@@ -259,7 +267,7 @@ def protocol_graph():
     platform = graph.input("sequencing_platform", "Illumina HiSeq 2500 or NextSeq 500",
                            MaterialKind.CONDITION, source=acquisition_source)
     acquired = graph.product("library_on_instrument", "Retained low-input library at single-end acquisition",
-                             MaterialKind.LIBRARY, state=loading.state)
+                             MaterialKind.LIBRARY, state=loading.state, inferred=True)
     graph.react("submit_library", "Submit the retained library for single-end acquisition",
                 StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
                 (acquired,), changes_molecule=False, source=acquisition_source)

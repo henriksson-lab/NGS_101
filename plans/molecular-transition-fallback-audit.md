@@ -4907,3 +4907,14 @@ Keep conditional comparisons and visible reaction states explicit.
 For disabled entries, check whether the recovered evidence resolves
 the existing publication hold and verify the full route before any
 catalogue change.
+
+### Checkpoint 8500 remaining evidence for publication candidates
+
+Start with 5PSeq, whose private preview passed the graph and visible
+sequence checks at checkpoint 8480. Verify the defining and delegated
+library originals and determine what remains open for its selected
+sample index and library ends. In parallel, identify disabled entries
+with comparably specific blockers and a recoverable original. A
+preview passing both checks is a candidate for review. Change its
+catalogue status only after verifying the selected source-backed route
+and the publication requirements.

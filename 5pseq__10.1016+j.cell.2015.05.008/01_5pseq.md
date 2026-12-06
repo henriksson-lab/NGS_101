@@ -101,9 +101,12 @@ remain under review.
 
 GEO GSM1541704 links to experiment SRX756027 and paired HiSeq 2000
 run SRR1646629. NCBI and ENA report a mean of 87 deposited bases per
-paired spot. The archive statistics leave the individual mate lengths,
-physical cycle counts and index acquisition open.
+paired spot. The ENA descriptor starts the forward application read
+at base 1 and the reverse application read at base 44, giving a
+43-base deposited Read 1 span. Read 2 length, physical cycle counts
+and index acquisition remain open.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX756027)
+[ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml)
 
 The PE2_MPX 3′ arm is now checked against the representative
 sealed adapter. The paired interval includes the complementary

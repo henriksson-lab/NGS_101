@@ -114,6 +114,22 @@
       },
       "pass_2": null,
       "discovered_from": "native_geo_sample"
+    },
+    {
+      "id": "native_ena_run_descriptor",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA run XML for SRR1646629",
+      "pass_1": {
+        "reviewer": "bounded-source-review-8500",
+        "date": "2026-12-06",
+        "locations": "RUN, EXPERIMENT_REF, and both READ_SPEC entries",
+        "finding": "The selected GSM1541704 run references SRX756027 and lists forward and reverse application reads with base coordinates 1 and 44. Read 1 spans 43 deposited bases. No terminal boundary or separate index read is stated in this descriptor."
+      },
+      "pass_2": null,
+      "discovered_from": "native_runinfo"
     }
   ],
   "bounded_checks": [
