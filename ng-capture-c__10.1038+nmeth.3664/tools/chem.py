@@ -317,7 +317,8 @@ def protocol_graph() -> ProtocolGraph:
         cleanup_beads = graph.input(cleanup_id + "_beads", "AMPure XP", MaterialKind.SELECTION)
         recovered = graph.product("sequencing_library" if last else "first_capture_eluate",
                                   f"Recovered round-{n} library",
-                                  MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=final)
+                                  MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR,
+                                  state=amplified.state)
         excluded = graph.product(cleanup_id + "_excluded", "Fractions not recovered in the eluate",
                                  MaterialKind.WASTE)
         graph.react(cleanup_id, f"Recover round-{n} PCR products with AMPure",
@@ -329,9 +330,9 @@ def protocol_graph() -> ProtocolGraph:
         template = recovered
         if not last:
             template = graph.product("second_capture_input", "Selected library portion for recapture",
-                                     MaterialKind.MOLECULAR, state=final)
+                                     MaterialKind.MOLECULAR, state=recovered.state)
             remainder = graph.product("first_capture_remainder", "Recovered library outside recapture",
-                                      MaterialKind.MOLECULAR, state=final)
+                                      MaterialKind.MOLECULAR, state=recovered.state)
             graph.react("allocate_recapture", "Select the reported portion for the second capture",
                         StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, remainder),
                         changes_molecule=False)

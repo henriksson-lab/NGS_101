@@ -280,12 +280,12 @@ def protocol_graph():
     beads = graph.input("ampure", "AMPure XP beads, 1.0x bead-to-sample ratio",
                         MaterialKind.CONDITION, source=SI_PCR)
     final = graph.product("sequencing_library", "purified BotSeqS library",
-                          MaterialKind.LIBRARY, state=library)
+                          MaterialKind.LIBRARY, state=amplified.state)
     pcr_waste = graph.product("pcr_cleanup_waste", "1.0x AMPure supernatant (primers, short products)",
                               MaterialKind.WASTE)
     graph.react("pcr_cleanup", "Purify the PCR product with 1.0x AMPure XP", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
-                (final, pcr_waste), source=SI_PCR)
+                (final, pcr_waste), source=SI_PCR, changes_molecule=False)
     graph.discard(pcr_waste, "AMPure supernatant removed")
     acquisition_source = ('Hoang et al. published BotSeqS Supplementary Information, sequenced '
                           'BotSeqS library and Figure S1; EGA study EGAS00001001838')

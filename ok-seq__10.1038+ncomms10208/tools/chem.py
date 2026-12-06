@@ -198,7 +198,7 @@ def protocol_graph():
                      "Purify PCR products on MinElute columns",waste_label="column flow-through",
                      reason="unbound material removed by the column")
     gel=graph.input("gel_selection","4% small-fragment agarose gel, 150–400 bp excision, Qiagen gel extraction",MaterialKind.SELECTION)
-    library=graph.product("size_selected_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    library=graph.product("size_selected_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=columned.state)
     off=graph.product("gel_excluded","products outside 150–400 bp",MaterialKind.WASTE)
     graph.react("gel_select","Gel-select 150–400 bp fragments",StepKind.SELECTION,
                 ((columned,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(library,off))

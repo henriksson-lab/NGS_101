@@ -93,7 +93,7 @@ def converted_footprint():
     return sc
 
 
-def amplified_footprint(*, pooled=False):
+def amplified_footprint():
     sc = Scene()
     sc.strand('library', (
         Segment('first library end', '[D-Plex end]', placeholder=True),
@@ -104,10 +104,6 @@ def amplified_footprint(*, pooled=False):
         Segment('copied footprint', 'xxxx', placeholder=True),
     ), to='library', pair=('copied footprint', 'footprint-derived DNA'))
     sc.note('library', 'The insert is paired; exact adapter, UMI and index boundaries remain open.')
-    if pooled:
-        sc.strand('other libraries', (
-            Segment('other selected library molecules', '[other pool members]', placeholder=True),
-        ))
     return sc
 
 
@@ -214,7 +210,7 @@ def graph_for_mode(mode='single_cell_mnase'):
     pcr_water = g.input('cdna_replacement_water', 'Nuclease-free water replacing '
                         'the reserved aliquot volume', K.CONDITION)
     adjusted = g.product('cdna_for_pcr', 'Volume-adjusted selected cDNA aliquot',
-                         K.MOLECULAR, state=cdna.state)
+                         K.MOLECULAR, state=amplified_half.state)
     g.react('replace_cdna_volume', 'Replace the reserved volume with water before PCR',
             S.GENERIC, ((amplified_half, R.TEMPLATE), (pcr_water, R.CONDITION)),
             (adjusted,), changes_molecule=False, source=library_source)
@@ -276,9 +272,14 @@ def graph_for_mode(mode='single_cell_mnase'):
             S.GENERIC, ((diluted, R.TEMPLATE), (assay_supply, R.CONDITION)), (assay, estimate),
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'The measured sample remains on the analytical route.'))
-    other_libraries = g.input('other_libraries', 'Other selected source libraries', K.MOLECULAR)
+    peer_state = Scene()
+    peer_state.strand('other libraries', [
+        Segment('other selected library molecules', '[other pool members]', placeholder=True),
+    ])
+    other_libraries = g.input('other_libraries', 'Other selected source libraries', K.MOLECULAR,
+                              state=peer_state, source=qc_source)
     x = g.product('pooled_library', 'Pool of the retained production library and selected peers',
-                  K.LIBRARY, state=amplified_footprint(pooled=True))
+                  K.LIBRARY, state=(*xkeep.state.rows(), *other_libraries.state.rows()))
     g.react('pool', 'Use target peak concentration estimates to pool production libraries', S.POOL,
             ((xkeep, R.TEMPLATE), (other_libraries, R.TEMPLATE), (estimate, R.CONDITION)),
             (x,), source=qc_source)

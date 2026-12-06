@@ -162,7 +162,7 @@ def protocol_graph() -> ProtocolGraph:
                 "INFERRED — convert amplified DNA with the unassigned sequencing-library route",
                 StepKind.MAGIC,
                 ((amplified,InputRole.TEMPLATE),),(library,),
-                reason="Original SOM and downstream library-preparation choices remain uninspected/unassigned. This boundary does not assume ligation, tagmentation, a kit or a run layout.",
+                reason="Figure 1 identifies amplification of the full-amplicon class. It does not specify which purified or allocated portion entered library preparation. The original SOM is still required to establish that handoff, the preparation chemistry and the run layout.",
                 source=source+" (downstream preparation unresolved in this model)")
     graph.sequence(library,SequencingPlan(
         limitation="Downstream library preparation, physical primer sites and acquired run layout remain unassigned pending original SOM review."))

@@ -162,7 +162,7 @@ def protocol_graph():
     zap=graph.input('zapr','conditional dated-kit ZapR cleavage enzyme',MaterialKind.CATALYST,inferred=True)
     probes=graph.input('rprobes','conditional dated-kit mammalian R-Probes',MaterialKind.OLIGO,inferred=True)
     depleted_view = Scene()
-    depleted_view.strand('intact library cDNA', list(FINAL_LIBRARY),
+    depleted_view.strand('intact library cDNA', list(indexed_clean2.state),
                          label='INFERRED — representative intact indexed cDNA')
     depleted_view.strand('cleaved rRNA cDNA',
                          [role('cleaved ribosomal cDNA fragments',inferred=True)],
@@ -182,8 +182,15 @@ def protocol_graph():
                        MaterialKind.CATALYST,inferred=True)
     graph.react('pcr2_components','INFERRED — identify PCR2 components in the added mix',
                 StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(f2,r2,pol2),changes_molecule=False)
+    intact = depleted.state.strands['intact library cDNA']
+    amplified_view = Scene.duplex(
+        intact.segs, label='INFERRED — selected indexed PCR2 daughter duplex',
+        unpaired=tuple(part.name + "'" for part in intact.segs if part.is_role_token()),
+    )
+    amplified_view.strand('cleaved rRNA cDNA', depleted.state.strands['cleaved rRNA cDNA'].segs,
+                          label='Cleavage products still in the mixture before final cleanup')
     library=graph.product('library','PCR2 reaction with amplified DNA and carried cleavage fragments',
-                          MaterialKind.MOLECULAR,state=depleted_view,inferred=True)
+                          MaterialKind.MOLECULAR,state=amplified_view,inferred=True)
     graph.react('pcr2','INFERRED — enrich intact indexed libraries in the ZapR tube',
         StepKind.PCR,((depleted,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),
                       (pol2,InputRole.CATALYST)),(library,),

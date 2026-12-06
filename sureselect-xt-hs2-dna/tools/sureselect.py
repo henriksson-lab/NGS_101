@@ -8,8 +8,8 @@ from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Row, Scene, Workflow
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from batch_ngs import index_window, seg
 import illumina as il
 import seqprimers as sp
@@ -288,13 +288,24 @@ def protocol_graph():
                 StepKind.CLEANUP, ((pcr_mixture, InputRole.TEMPLATE),),
                 (amplified, spent_beads), changes_molecule=False, source=capture_source)
     graph.discard(spent_beads,"beads removed on the magnetic stand; the supernatant is kept")
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
-    final_waste=graph.product("final_cleanup_waste","AMPure supernatant",MaterialKind.WASTE)
-    graph.react("final_cleanup","AMPure XP clean-up of the final pool (50 µL beads)",StepKind.CLEANUP,
-                ((amplified,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),
-                (library,final_waste))
-    graph.discard(final_waste,"bead supernatant removed")
+    cleaned = graph.product("cleaned_postcapture_pool", "Purified post-capture pool",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    final_waste = graph.product("final_cleanup_waste", "Removed AMPure supernatant, washes and beads",
+                                MaterialKind.WASTE)
+    graph.react("final_cleanup", "Recover the final pool from AMPure XP beads", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+                (cleaned, final_waste), changes_molecule=False)
+    graph.discard(final_waste, "The cleared Low TE eluate is the retained pool.")
+    qc_source = src("Chapter 4 Steps 6–7, Table 43")
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=cleaned.state, source=qc_source)
+    qc_sample = graph.product("postcapture_qc_aliquot", "Library aliquot for size and concentration QC",
+                              MaterialKind.QC, state=cleaned.state, source=qc_source)
+    graph.react("allocate_postcapture_qc", "Take a QC aliquot from the purified library pool",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, qc_sample),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Separate analytical sample."))
+    graph.declare_reviewed_scope(("allocate_postcapture_qc", qc_sample.id), qc_source)
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),

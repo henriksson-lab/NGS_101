@@ -225,21 +225,23 @@ def protocol_graph():
     b.clean('unseal_wash','Sourcewashbuffer/.02UulSUPERaseINunseals/removesuncapturedRNA')
     t=g.product('retained_rna','Co-retainedRNAtemplatecomponent',K.MOLECULAR);primer=g.product('retained_bead_primer','Samephysicallyretainedbead-boundpolyTprimercomponent; fullcommercialsequenceunassembled',K.OLIGO);g.react('capture_components','RepresentcopresentRNAandbeadprimer, nofreshcaptureprimer/intramolecularSELFclaim',S.GENERIC,((b.x,R.TEMPLATE),),(t,primer),changes_molecule=False);b.x=t
     tso=g.input('tso','Source2.5uMTSO; wholeorderingunassembled, noDropseqinheritance',K.OLIGO)
-    b.op('rt','SourceMaximaHMinus10Uul/dNTP1mM/SUPERaseIN1Uul/Tween.1percent25C30min42C90min',S.REVERSE_TRANSCRIPTION,((primer,R.STRUCTURAL),(tso,R.STRUCTURAL),b.stock('maxima','SourceMaximaHMinusEP0752'),b.stock('rt_nt','Source1mMdNTPmolecularsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('rt_conditions','Source1xMaximaRTbuffer/SUPERaseIN/Tween')))
+    b.op('rt','SourceMaximaHMinus10Uul/dNTP1mM/SUPERaseIN1Uul/Tween.1percent25C30min42C90min',S.REVERSE_TRANSCRIPTION,((primer,R.STRUCTURAL),(tso,R.STRUCTURAL),b.stock('maxima','SourceMaximaHMinusEP0752'),b.stock('rt_nt','Source1mMdNTPmolecularsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('rt_conditions','Source1xMaximaRTbuffer/SUPERaseIN/Tween')),state=bead_cdna())
     protect=[]
     for n,c in enumerate(CODES):protect.append(b.stock('protect'+str(n+1),'SourceunlabeledOBOcomplement1uMeach, distinctfromCy5opticalprobe',K.OLIGO,R.STRUCTURAL,chemical_state={'source_binding_target':c,'whole_unlabeled_ordering':'unassembled; samewholebodyasCy5probe notestablished'}))
-    b.op('protect','Source12unlabeledcomplements1uMeach/washbuffer1hRT',S.HYBRIDIZATION,protect)
+    b.op('protect','Source12unlabeledcomplements1uMeach/washbuffer1hRT',S.HYBRIDIZATION,protect,
+         state=b.x.state)
     b.clean('protect_wash','Sourcewashbufferafterunlabeledcomplements')
-    b.op('exoi','SourceExoI1Uul1xbuffer37C45min',S.DIGESTION,(b.stock('exoi_enzyme','SourceExoIM0293L'),))
+    b.op('exoi','SourceExoI1Uul1xbuffer37C45min',S.DIGESTION,(b.stock('exoi_enzyme','SourceExoIM0293L'),),
+         product='Treated bead preparation with selected retained first-strand cDNA',state=b.x.state)
     b.clean('exoi_wash', 'Rinse the device with TE/TW after exonuclease treatment')
     b.clean('exoi_alkaline_rinse', 'Rinse the retained beads with 150 mM NaOH before optical decoding')
     for n,c in enumerate(CODES):
-        p=g.input('cy5probe'+str(n+1),'Sourceopticalcycle'+str(n+1)+'200nMCy5probe',K.OLIGO,state=oligo_scene(revcomp(c),mod5='Cy5'));b.op('optical'+str(n+1),'Sourcecyclebackgroundscan/probehybridRT10min/wash/probescan',S.HYBRIDIZATION,((p,R.STRUCTURAL),),product='Sourceprobehybridizedbead/cDNAmixture; exactoccupancyunassigned')
+        p=g.input('cy5probe'+str(n+1),'Sourceopticalcycle'+str(n+1)+'200nMCy5probe',K.OLIGO,state=oligo_scene(revcomp(c),mod5='Cy5'));b.op('optical'+str(n+1),'Sourcecyclebackgroundscan/probehybridRT10min/wash/probescan',S.HYBRIDIZATION,((p,R.STRUCTURAL),),product='Sourceprobehybridizedbead/cDNAmixture; exactoccupancyunassigned',state=b.x.state)
         b.clean('optical_strip'+str(n+1),'Source150mMNaOHRT10minstrip/wash; retainbeads/cDNA, fluorescentprobephysicalreleasedfraction')
     region,otherregions=b.split('regions','Sourcecutdeviceinto10separateregions',[('selected','SelectedregionPDMS/beads, indexidentityunassigned',None),('other9','Other9physicallyseparateregions forindependentlibraryprep',None)])
     extraction = b.cond('extract_conditions', 'Ethanol, vortexing, sonication and centrifugation')
     pellet = g.product('region_extract_product', 'Regional bead pellet carrying cDNA',
-                       K.MOLECULAR, state=bead_cdna())
+                       K.MOLECULAR, state=region.state)
     pdms = g.product('region_pdms', 'Separated PDMS slab removed with tweezers', K.WASTE)
     g.react('region_extract', 'Recover beads from the selected PDMS region',
             S.EXTRACTION, ((region, R.TEMPLATE), extraction), (pellet, pdms),

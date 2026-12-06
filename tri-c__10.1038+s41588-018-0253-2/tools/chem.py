@@ -103,7 +103,7 @@ ARTICLE = ("Oudelaar et al., Nature Genetics 50:1744 (2018), doi:10.1038/s41588-
            "Online Methods 'Tri-C - Experimental procedure'")
 PROTEX = ("Oudelaar et al. 2018 Tri-C Protocol Exchange v1, doi:10.1038/protex.2018.113, "
           "'Sonication and addition of Illumina sequencing adaptors' and 'Capture enrichment' "
-          "pp. 5-8, Tables 3 and 5 pp. 10-11 (cited as defining-article reference 49)")
+          "pp. 5–9, Tables 3 and 5 pp. 10–11 (cited as defining-article reference 49)")
 
 
 def _tri_c_graph(definition, final: Construct,
@@ -346,15 +346,12 @@ def _tri_c_graph(definition, final: Construct,
                     ((current, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL),
                      (blockers, InputRole.CONDITION)), (hybrid,), source=PROTEX,
                     changes_molecule=False)
-        bound = graph.product(f"captured_round{n}", f"round-{n} bead-bound captured library",
-                              MaterialKind.MOLECULAR, state=capture_state(n), source=PROTEX)
-        reject = graph.product(f"capture_round{n}_reject", f"Round-{n} unbound capture mixture",
-                               MaterialKind.MOLECULAR, source=PROTEX)
-        graph.react(f"capture_round{n}_step", f"Round-{n} streptavidin capture",
-                    StepKind.AFFINITY_CAPTURE,
+        bound = graph.product(f"captured_round{n}", f"Round-{n} capture beads and binding liquid",
+                              MaterialKind.MOLECULAR, state=hybrid.state, source=PROTEX)
+        graph.react(f"capture_round{n}_step", f"Bind the round-{n} hybrids to streptavidin beads",
+                    StepKind.GENERIC,
                     ((hybrid, InputRole.TEMPLATE),(beads, InputRole.SELECTION)),
-                    (bound, reject), source=PROTEX, changes_molecule=False)
-        inputs = ((bound, InputRole.TEMPLATE), (reject, InputRole.TEMPLATE))
+                    (bound,), source=PROTEX, changes_molecule=False)
         for number, buffer in enumerate(
             ("warmed Wash Buffer I", "warm Stringent Wash Buffer", "warm Stringent Wash Buffer",
              "Wash Buffer I", "Wash Buffer II", "Wash Buffer III"), start=1,
@@ -366,12 +363,12 @@ def _tri_c_graph(definition, final: Construct,
             waste = graph.product(step + "_waste", "Physically separated wash supernatant",
                                   MaterialKind.WASTE)
             graph.react(step, f"Wash the round-{n} capture with {buffer} (wash {number})",
-                        StepKind.CLEANUP, (*inputs, (stock, InputRole.SELECTION)), (retained, waste),
+                        StepKind.AFFINITY_CAPTURE if number == 1 else StepKind.CLEANUP,
+                        ((bound, InputRole.TEMPLATE), (stock, InputRole.SELECTION)), (retained, waste),
                         changes_molecule=False, source=PROTEX)
             graph.discard(waste, "Physical wash supernatant.")
             replicate_scope.extend((step, stock.id))
             bound = retained
-            inputs = ((bound, InputRole.TEMPLATE),)
         water = graph.input(f"capture_round{n}_water", "PCR-grade water for bead resuspension",
                             MaterialKind.CONDITION, source=PROTEX)
         suspension = graph.product(f"capture_round{n}_resuspended", "Washed capture beads in water",
@@ -417,14 +414,26 @@ def _tri_c_graph(definition, final: Construct,
                         ((product, InputRole.TEMPLATE), (pcr_cleanup, InputRole.SELECTION)),
                         (recovered, waste), changes_molecule=False, source=PROTEX)
             graph.discard(waste, "Removed during AMPure cleanup of the PCR replicate")
-            recovered_replicates.append(recovered)
             replicate_scope.extend((pcr_id, cleanup_id))
+            if replicate == 1:
+                qc_id = f"allocate_tapestation_round{n}"
+                analysis = graph.product(f"{qc_id}_sample", "TapeStation sizing aliquot",
+                                         MaterialKind.QC, state=recovered.state, source=PROTEX)
+                retained = graph.product(f"{qc_id}_retained", "Purified PCR stock retained for pooling",
+                                         MaterialKind.MOLECULAR, state=recovered.state, source=PROTEX)
+                graph.react(qc_id, "Reserve a TapeStation aliquot from the first purified PCR",
+                            StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),),
+                            (retained, analysis), changes_molecule=False, source=PROTEX)
+                graph.mark_terminal(Terminal(analysis.id, Disposition.QC, "Library size profile."))
+                replicate_scope.append(qc_id)
+                recovered = retained
+            recovered_replicates.append(recovered)
         last = n == 2
         current = graph.product(
             "sequencing_library" if last else f"amplified_capture_round{n}",
             definition.title + " captured library" if last else f"Round-{n} pooled PCR products",
             MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR,
-            state=post_pcr_state(capture_round=n), source=PROTEX)
+            state=recovered_replicates[0].state, source=PROTEX)
         pool_id = f"pool_capture_pcr_round{n}"
         graph.react(pool_id, f"Pool the purified round-{n} PCR replicates", StepKind.POOL,
                     tuple((replicate, InputRole.TEMPLATE) for replicate in recovered_replicates),

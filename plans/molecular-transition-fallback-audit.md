@@ -5146,3 +5146,12 @@ tracked strand across the reaction. Represent a covalent junction only
 where reported chemistry supports it, and track independent template,
 donor, or helper strands separately. Check the first downstream copy
 or cleanup against that state.
+
+### Checkpoint 9000 track aliquots through selection
+
+Start with PCR or ligation fallbacks downstream of a split or cleanup.
+Follow the retained material into the next reaction and distinguish
+discarded or measured aliquots from that material. Keep computational
+selection on the readout path. Where a physical selection is documented,
+carry forward the same selected strands and preserve the source's limits
+on composition and geometry.

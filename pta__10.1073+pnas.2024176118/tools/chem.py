@@ -151,8 +151,10 @@ def protocol_graph():
     qc_source = "Gonzalez-Pena et al., published Methods, Library Preparation (PMC8214697, line 177)"
     retained = g.product("sequencing_stock", "Recovered PTA library retained for NovaSeq",
                          M.LIBRARY,state=selected.state)
-    qubit_sample = g.product("qubit_sample", "Separate analytical sample for Qubit", M.QC)
-    bioanalyzer_sample = g.product("bioanalyzer_sample", "Separate sample for Bioanalyzer", M.QC)
+    qubit_sample = g.product("qubit_sample", "Separate analytical sample for Qubit", M.QC,
+                             state=selected.state)
+    bioanalyzer_sample = g.product("bioanalyzer_sample", "Separate sample for Bioanalyzer", M.QC,
+                                   state=selected.state)
     g.react("allocate_library_qc", "Withdraw samples for Qubit and Bioanalyzer assays",
             K.SPLIT, ((selected,I.TEMPLATE),), (retained,qubit_sample,bioanalyzer_sample),
             source=qc_source, changes_molecule=False)

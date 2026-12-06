@@ -21,8 +21,9 @@ class B:
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
+        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=self.x.state)
+        r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
+        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r),changes_molecule=False)
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
 
@@ -215,7 +216,7 @@ def protocol_graph():
     g.discard(spent_gel, 'Outside the recovered sequencing DNA fraction.')
     b.x = recovered
     b.aliquot('loading','Actualsequencingloadingallocation; amountunassigned')
-    lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=recovered.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
+    lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=b.x.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 86},
         limitation='The standard HepG2/PTBP1 replicate GSM7065962 has a single archived '
                    '86-base NextSeq 550 read in SRR23628465. Original cycle mask and primer '

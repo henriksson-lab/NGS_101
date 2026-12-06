@@ -214,9 +214,8 @@ def protocol_graph():
                 ((suspended, InputRole.TEMPLATE), (sds, InputRole.CONDITION),
                  (proteinase, InputRole.CATALYST)), (released,), source=SOURCE)
     extraction = graph.input("extraction", "Acid phenol–chloroform", MaterialKind.CONDITION)
-    footprints = graph.product("footprint_rna", "Extracted RNA containing ribosome-protected fragments",
-                               MaterialKind.MOLECULAR,
-                               state=molecule("Recovered RNA", (role("ribosome-protected RNA fragments"),)))
+    footprints = graph.product("footprint_rna", "Recovered aqueous RNA containing ribosome-protected fragments",
+                               MaterialKind.MOLECULAR, state=released.state)
     remainder = graph.product("extraction_remainder", "Separated extraction remainder", MaterialKind.WASTE)
     graph.react("extract", "Recover footprint RNA by acid phenol–chloroform extraction", StepKind.EXTRACTION,
                 ((released, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (footprints, remainder),
@@ -226,6 +225,8 @@ def protocol_graph():
     gel = graph.input("native_page", "8% native TBE polyacrylamide", MaterialKind.SELECTION)
     selected_duplex = Scene.duplex(amplified.state.strands["top"].segs,
                                    label="INFERRED — library duplex from the approximately 175 nt band")
+    selected_duplex.note("top", "The gel selects a physical library interval. These drawn "
+                                "segments are symbolic; native primer contacts remain unassigned.")
     band = graph.product("selected_library_band", "Native PAGE band containing the selected library",
                          MaterialKind.MOLECULAR, state=selected_duplex, inferred=True)
     excluded = graph.product("gel_remainder", "Other gel fractions", MaterialKind.WASTE)

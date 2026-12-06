@@ -373,7 +373,7 @@ def protocol_graph() -> ProtocolGraph:
     beads = graph.input('pcr_cleanup_beads', 'Guide bead supply for post-PCR cleanup',
                         MaterialKind.SELECTION, source=post_pcr_scope)
     captured = graph.product('pcr_bead_fraction', 'Representative amplified library retained on beads',
-                             MaterialKind.MOLECULAR, state=final, inferred=True)
+                             MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
     washes = graph.product('pcr_wash_fraction', 'Separated PCR cleanup supernatant and washes',
                            MaterialKind.WASTE)
     graph.react('capture_pcr_library', 'INFERRED — bind amplified DNA to beads and wash',
@@ -382,7 +382,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(washes, 'Separated guide-reference fractions; recovery remains open.')
     buffer = graph.input('pcr_elution_buffer', 'Guide elution buffer', MaterialKind.CONDITION,
                          source=post_pcr_scope)
-    library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final, inferred=True)
+    library = graph.product('library', final.name, MaterialKind.LIBRARY, state=captured.state, inferred=True)
     residual = graph.product('pcr_residual_beads', 'Separated post-elution bead fraction',
                              MaterialKind.WASTE)
     graph.react('elute_pcr_library', 'INFERRED — recover the amplified library eluate',

@@ -127,7 +127,7 @@ def _column_cleanup(graph, current):
 
 def protocol_graph() -> ProtocolGraph:
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    rna = graph.input("input", "1–250 ng total or purified RNA (source study sample)", MaterialKind.BIOLOGICAL,
+    rna = graph.input("input", "Purified S. cerevisiae rRNA (Table S2 sample 2; exact input mass unassigned)", MaterialKind.BIOLOGICAL,
                       state=molecule("source RNA", (role("RNA with 2′-O-methylated sites"),)), primary=True)
     hydrolysis = graph.input("hydrolyse_condition", "50 mM bicarbonate pH9.2, 95 °C 4–10 min (drawn alkaline branch)",
                              MaterialKind.CONDITION, source=M16)
@@ -275,12 +275,18 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CONDITION, source=RUN_SOURCE)
     pe = graph.product("pe75_pool_input", "Representative library for a MiSeq PE2×75 run",
                        MaterialKind.LIBRARY, state=retained.state)
-    sr = graph.product("sr50_pool_input", "Representative library for a HiSeq 1000 SR50 run",
-                       MaterialKind.LIBRARY, state=retained.state)
-    graph.react("run_variants", "Trace the study's alternative sample and run assignments",
-                StepKind.SPLIT, ((retained, InputRole.TEMPLATE), (run_choice, InputRole.CONDITION)),
-                (pe,sr), changes_molecule=False,
-                reason="Table S2 assigns distinct source samples to different run settings.")
+    sr_source = graph.input("sr50_independent_library", "Separately prepared yeast total-RNA library for HiSeq 1000 (Table S2 sample 4)",
+                            MaterialKind.LIBRARY, state=FINAL_LIBRARY, source=RUN_SOURCE, primary=True)
+    sr = graph.product("sr50_pool_input", "Independently prepared SR50 library assigned to the HiSeq run",
+                       MaterialKind.LIBRARY, state=sr_source.state)
+    graph.react("assign_sr50_run", "Assign the distinct library to its HiSeq run",
+                StepKind.GENERIC, ((sr_source, InputRole.TEMPLATE), (run_choice, InputRole.CONDITION)),
+                (sr,), changes_molecule=False, source=RUN_SOURCE)
+    graph.declare_reviewed_scope((sr_source.id, "assign_sr50_run"), RUN_SOURCE)
+    graph.react("run_variants", "Assign the represented library to its MiSeq run",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (run_choice, InputRole.CONDITION)),
+                (pe,), changes_molecule=False, source=RUN_SOURCE,
+                reason="Table S2 assigns the HiSeq library to a distinct preparation, not a division of this stock.")
     for prefix, preparation, instrument, lengths, limitation in (
         ("pe75",pe,"MiSeq",{"Read 1":75,"Read 2":75},
          "Paired-end reads support RNA-end counting. Exact primer landing and index cycles remain open."),

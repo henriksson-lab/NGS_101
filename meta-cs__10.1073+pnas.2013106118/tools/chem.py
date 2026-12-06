@@ -82,11 +82,11 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('lysis','2ul50C1h/70C15min',S.DEPROTEINIZATION,'METAlysisbuffer20mMTris/20mMNaCl/0.15percentTriton/25mMDTT/1mMEDTA/Qiagenprotease1.5mgml','Source cell lysate with genomic DNA/proteolysis products/reagents; optional-80C storage not imposed',('Carrier ssDNA500nM TCAGGTTTTCCTGAA',))
     op('tag','Add8ul;55C10min',S.TAGMENTATION,'META16-tagTn5transposome0.38nM/10mMTAPS/5mMMgCl2/8percentPEG8000','Tn5-tagged genomic fragments plus unprocessed DNA; randomtagpair combinations, off-products and exact junctions unassembled',('Source equal16 META tags annealed5uM each thenpooled;Tn5equimolar30minRT/125nMstock-80C',))
     op('strip','Add2ulstopbuffer50C30min/70C15min',S.DEPROTEINIZATION,'Source printed300nMNaCl/45mMEDTA/0.01percentTriton/Qiagenprotease1mgml','Proteolyzed source transposition preparation; cleavage products/remnants retained')
@@ -95,14 +95,21 @@ def protocol_graph():
     op('adp2','Add4ulQ5mix;98C30s/62C5min/72C1min',S.EXTENSION,'Q5polymerase0.05ul/buffer/GCenhancer/dNTP','Source second tagged-strand extension products plus earlier species/reagents',('Adp2 source16primer pool1ul50uMtotal',),
        state=paired_tagging_products())
     op('exo2','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source doublytagged strand preparations plus primer fragments/reagents',state=x.state)
-    op('pcr','Add19ulQ5mix;98C20s;10cycles diploid/11haploid98C10s72C2min;72C2minfinal',S.PCR,'Q5polymerase0.2ul/buffer/GCenhancer/dNTP','Source amplified libraries; no fragment recovery/duplex fidelity guarantee',('NEBMultiplexUniversalPrimer5ul exacthistoricalidentityunassembled','NEBIndexPrimer5ulE7335S/E7500S/E7710S/E7730S exactidentityunassembled'))
+    amplified_state = Scene()
+    amplified_state.strand(
+        "production_libraries",
+        [Segment("amplified tagged genomic library", "[amplified tagged genomic library]",
+                 placeholder=True)],
+        label="Amplified META-CS DNA; historical outer primer intervals unassigned",
+    )
+    op('pcr','Add19ulQ5mix;98C20s;10cycles diploid/11haploid98C10s72C2min;72C2minfinal',S.PCR,'Q5polymerase0.2ul/buffer/GCenhancer/dNTP','Source amplified libraries; no fragment recovery/duplex fidelity guarantee',('NEBMultiplexUniversalPrimer5ul exacthistoricalidentityunassembled','NEBIndexPrimer5ulE7335S/E7500S/E7710S/E7730S exactidentityunassembled'), state=amplified_state)
     clean('column','DCC5columncleanup')
     qc('bioanalyzer','SourceBioanalyzer amplificationefficiency QC')
-    other=g.input('other_cells','Other independently prepared single-cell libraries; identities/masses unassigned',K.LIBRARY,primary=True);pool=g.product('cell_pool','Physicalsource single-cell library pool',K.MOLECULAR);g.react('pool_cells','Sourcepool BEFORE sizefractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
+    other=g.input('other_cells','Other independently prepared single-cell libraries; identities/masses unassigned',K.LIBRARY,primary=True);pool=g.product('cell_pool','Physicalsource single-cell library pool',K.MOLECULAR,state=x.state);g.react('pool_cells','Sourcepool BEFORE sizefractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
     def size_fraction(key, template, label, retention, bead_charge):
         beads = g.input(key + '_beads', bead_charge, K.SELECTION)
-        kept = g.product(key, retention, K.LIBRARY)
-        liquid = g.product(key + '_supernatant', 'Supernatant after ' + label.lower(), K.MOLECULAR)
+        kept = g.product(key, retention, K.LIBRARY, state=template.state)
+        liquid = g.product(key + '_supernatant', 'Supernatant after ' + label.lower(), K.MOLECULAR, state=template.state)
         g.react(key + '_cut', label, S.CLEANUP,
                 ((template, R.TEMPLATE), (beads, R.SELECTION)), (kept, liquid))
         return kept, liquid

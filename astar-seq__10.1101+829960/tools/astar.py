@@ -246,10 +246,12 @@ def protocol_graph():
                               "representative switched duplex can bind the single Table 5 primer."))
     mixed=graph.product("mixed_modalities","mixed tagmented DNA and biotinylated cDNA",
                         MaterialKind.MOLECULAR)
-    graph.react("combine_modalities","Retain both products in the same chamber output",
-                StepKind.POOL,
-                ((tagged_dna,InputRole.TEMPLATE),(amplified,InputRole.TEMPLATE)),(mixed,),
-                changes_molecule=False)
+    chamber_source = "Published ASTAR-seq Methods, on-IFC then off-IFC processing, PMC7397874 line 162"
+    graph.react("combine_modalities", "Carry both co-present products out of the C1 chamber",
+                StepKind.GENERIC, ((tagged_dna, InputRole.TEMPLATE),
+                                   (amplified, InputRole.TEMPLATE)), (mixed,),
+                changes_molecule=False, source=chamber_source,
+                reason="The products share one chamber output before streptavidin separation.")
     beads=graph.input("streptavidin","streptavidin beads",MaterialKind.SELECTION)
     bead_cdna=graph.product("bead_cdna","streptavidin-bound biotinylated cDNA",
                             MaterialKind.MOLECULAR, state=amplified.state)

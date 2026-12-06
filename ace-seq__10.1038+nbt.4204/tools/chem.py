@@ -212,13 +212,24 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     beads = graph.input('library_cleanup', 'Post-PCR bead purification', MaterialKind.SELECTION,
                         source=SWIFT_MANUAL)
     library = graph.product('sequencing_library', 'Purified ACE-seq sequencing library',
-                            MaterialKind.LIBRARY, state=final, inferred=True)
+                            MaterialKind.LIBRARY, state=amplified.state, inferred=amplified.inferred)
     excluded = graph.product('library_cleanup_residue', 'Post-PCR cleanup residue', MaterialKind.WASTE)
     graph.react('purify_library', 'Purify indexed library', StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                (library, excluded), source=SWIFT_MANUAL)
+                (library, excluded), source=SWIFT_MANUAL, changes_molecule=False)
     graph.discard(excluded, 'Physical cleanup fraction outside the recovered library.')
-    graph.sequence(library, SequencingPlan(acquired_roles=('Read 1',), limitation=SPEC.SEQUENCING_UNAVAILABLE + ' Single-end NextSeq 500 with a 150-cycle kit does not establish a 150-cycle acquisition mask.'))
+    run_source = "Schutsky et al., published ACE-seq Methods, PMC6453757 line 118"
+    platform = graph.input('nextseq_platform', 'Illumina NextSeq 500, single-end mode',
+                           MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product('submitted_ace_library', 'Purified library submitted for sequencing',
+                              MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+    graph.react('submit_ace_library', 'Submit the recovered library for NextSeq sequencing',
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, 'submit_ace_library', submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
+        limitation=SPEC.SEQUENCING_UNAVAILABLE +
+        ' The source reports single-end NextSeq 500 with a 150-cycle kit. Acquired cycle mask remains open.'))
     graph.declare_reviewed_scope((
         'genomic_dna', 'conversion_controls', 'shearing_condition', 'fragment',
         'beta_gt', 'udp_glucose', 'glucosylate_5hmc', 'denaturing_condition',
