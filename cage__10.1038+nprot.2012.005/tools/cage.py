@@ -454,9 +454,9 @@ def protocol_graph():
                         ((chosen_cycles, InputRole.CONDITION),))
     peers = graph.input("bulk_pcr_peers", "Products from two other bulk PCRs of the same library",
                         MaterialKind.MOLECULAR)
-    pool = graph.product("bulk_pcr_pool", "One of two independent three-reaction PCR pools",
+    pool = graph.product("bulk_pcr_pool", "One of two three-reaction pools from the same CAGE library",
                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("pool_bulk_pcr", "Combine three bulk PCRs per tube to make two separate pools",
+    graph.react("pool_bulk_pcr", "Combine three bulk PCRs for the selected representative tube",
                 StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pool,))
     exo = graph.input("exonuclease_i", "Exonuclease I for each three-reaction PCR pool",
@@ -564,8 +564,10 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
-        limitation="This plan selects the Step 61 HiSeq 2000 single-read run. "
-                   "The GAIIx alternative uses 36 cycles. Both use the Table 1 custom primer. "
+        limitation="The selected Step 61 HiSeq 2000 run uses 50 single-read cycles. "
+                   "The GAIIx 36-cycle option uses the same Step 59–60 CAGE tag preparation "
+                   "and Table 1 custom primer. Step 61 presents alternative instruments "
+                   "without assigning a split of this physical stock. "
                    "The duplex reference locates its binding site before strand separation. "
                    "Steps 62–68 process raw reads after acquisition; TagDust filters linker-derived "
                    "artifacts before mapping and tag-start counting.",

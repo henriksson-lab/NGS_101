@@ -114,6 +114,20 @@
       ],
       "scope": "Source-specific graph/ownership migration; bounded original-reading scope only, no full reaction validation or accepted missing-information claim. Historical independent passes retained.",
       "verification": "Native suite passes (4 explicit original-source checks), page builds, source guard3 checked0 failed, pairing0; chemistry0 established/0 conditional/13 unresolved/0 contradictory. Source-review schema and note build checked."
+    },
+    {
+      "round": "post-6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native analytical acquisition and stock allocation. No public reads sampled.",
+      "locations": "Published PMC4224642 Methods lines 56–64 and Fig. 1b; publisher supplementary figures",
+      "findings": "Identify the graph output as one treated library; mock treatment follows its own preparation. State that the documented pooled technical replicate reads are an analysis result.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Physical multiplexing, native primer contacts and exact acquisition lengths remain open."
+      ],
+      "verification": "Local suite/build, direct graph and visible sequence checks"
     }
   ],
   "checkpoint_5320_scope": "Expose the three RNA precipitations and keep the delegated historical CMC original open. Publisher MOESM55 is present, so the prior bundle-level missing entry cannot represent all supplements."

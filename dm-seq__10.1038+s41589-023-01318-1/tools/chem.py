@@ -222,7 +222,7 @@ def graph_for_branch(branch='optimized_gbm'):
         x = retained
     else:
         x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
-    loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',K.MOLECULAR)
+    loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',K.LIBRARY)
     untransferred=g.product('load_remainder','Untransferred postQC production stock; amount unassigned',K.MOLECULAR)
     g.react('load_allocate','Select actual loading contribution without assuming whole library stock consumed',S.SPLIT,((x,R.TEMPLATE),),(loading,untransferred),changes_molecule=False)
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'Untransferred source production stock, not silently discarded.'));x=loading
@@ -230,7 +230,7 @@ def graph_for_branch(branch='optimized_gbm'):
                   'Unamplified copies and computational filtering do not physically remove DNA.')
     if branch=='optimized_gbm':
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
-                              limitation='GBM Illumina NextSeq High Output v2.5. '+limitation)
+                              limitation='GBM Illumina NextSeq High Output v2.5; the BS-Seq comparison was independently prepared and used the same reported acquisition configuration. '+limitation)
     else:
         plan = SequencingPlan(limitation='Commercial APOBEC comparison for Extended Data 7 and 8. '
                               'The supplement kit list does not identify a sample run. '+limitation)

@@ -3655,3 +3655,12 @@ states that it was reused, with separate physical allocations and
 acquisition roles. Review the cited library methods before sampling
 any public reads. Keep unresolved exact primers and adapter identities
 on the affected preparation branch.
+
+### Checkpoint 6080 source priorities
+
+Inspect acquisition boundaries where a preparation is also split for
+quality control, comparison, or size selection. Record which material
+actually enters the sequencing pool and the fate of the other branches.
+Separate physical sample or stock splits from software filters.
+Preserve known molecular states on the retained path and use source run
+metadata only for the matching preparation.

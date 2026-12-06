@@ -131,5 +131,10 @@
     }
   ],
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_6060_acquisition_check": {
+    "source_scope": "Defining PMC4686381 associated manuscript, DNA sequencing Methods lines 111–113.",
+    "assessment": "Confirmed the graph’s separate indexed-library inputs, normalized physical pool, and selected MiSeq loading contribution.",
+    "open": "Exact pool membership and sequencing primer identities remain open."
+  }
 }

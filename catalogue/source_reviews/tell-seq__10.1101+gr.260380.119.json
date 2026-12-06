@@ -170,6 +170,20 @@
         "Complete amplification/sequence-primer bodies and binding footprints, bead junction chemistry and exact study primer mix or lot."
       ],
       "verification": "Protocol suite, page, independent pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "post-6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical acquisition and stock allocation. No public reads sampled.",
+      "locations": "Published PMC7370886 TELL-seq library construction and sequencing line 180",
+      "findings": "Draw pooling of separately quantified human library contributions before the existing NovaSeq run plan.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "The exact pool membership, index orders, loading allocation and native landings remain unassigned."
+      ],
+      "verification": "Local suite/build, direct pooled endpoint and visible sequence checks"
     }
   ],
   "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route.",

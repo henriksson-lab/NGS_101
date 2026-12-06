@@ -116,7 +116,7 @@ def workflow():
 
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
-    dna=graph.input("hmw_dna","high-molecular-weight genomic DNA",
+    dna=graph.input("hmw_dna","high-molecular-weight human genomic DNA",
                     MaterialKind.MOLECULAR,state=LONG_DNA,primary=True)
     bead_adapter=graph.input("bead_adapter","clonally barcoded TELL bead oligos (3-µm magnetic beads)",
                              MaterialKind.ADAPTER,inferred=True,
@@ -197,9 +197,18 @@ def protocol_graph():
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical aliquot for library quantification."))
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Chen et al. 2020, TELL-seq library construction and sequencing, PMC7370886 line 180."
+    peers = graph.input("other_human_libraries", "Other independently prepared human libraries",
+                        MaterialKind.LIBRARY, source=acquisition_source)
+    pool = graph.product("human_novaseq_pool", "Pool of separately quantified human TELL-seq libraries",
+                         MaterialKind.LIBRARY, state=library.state)
+    graph.react("pool_human_libraries", "Pool the human libraries for NovaSeq",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((peers.id, "pool_human_libraries", pool.id), acquisition_source)
+    graph.sequence(pool, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
-        limitation=SEQUENCING_UNAVAILABLE + " Quantified libraries were pooled before sequencing.",
+        limitation=SEQUENCING_UNAVAILABLE + " The selected acquisition is the pooled human NovaSeq route.",
         read_lengths={"Read 1": 146, "Index 1 (i7)": 18, "Index 2 (i5)": 8, "Read 2": 146},
         read_uses={"Read 1": "include", "Index 1 (i7)": "extract",
                    "Index 2 (i5)": "demultiplex", "Read 2": "include"}))

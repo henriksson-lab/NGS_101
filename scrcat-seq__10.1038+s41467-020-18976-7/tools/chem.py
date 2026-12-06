@@ -6,7 +6,7 @@ library construction, 169-171 TSS/TES read processing; rendered Fig. 1a on PDF p
 The cited Picelli et al. 2014 Smart-seq2 reagent setup establishes the shared
 TSO and ISPCR handle used for the inherited preamplification.
 """
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, duplex_rows, feature, revcomp
 import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
@@ -161,13 +161,27 @@ def protocol_graph():
                 statement="INFERRED — the 2014 Smart-seq2 ISPCR handle is present at both "
                           "ends of the representative duplex after first copying."))
     purification = g.input("purification", "cDNA purification (method not stated)", MaterialKind.SELECTION)
-    purified = g.product("purified_cdna", "purified cDNA (0.1 ng taken for tagmentation)",
+    purified = g.product("purified_cdna", "Purified full-length single-cell cDNA stock",
                          MaterialKind.MOLECULAR, state=amplified.state)
     pur_waste = g.product("purification_waste", "material removed by purification", MaterialKind.WASTE)
     g.react("purify_cdna", "Purify amplified cDNA", StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (purification, InputRole.SELECTION)), (purified, pur_waste),
             source=METHODS)
     g.discard(pur_waste, "removed by the unspecified purification")
+    assay_input = g.product("end_capture_input", "0.1 ng cDNA for scRCAT-seq",
+                            MaterialKind.MOLECULAR, state=purified.state)
+    validation = g.product("smartseq2_validation_input", "Separate 0.1 ng cDNA for Smart-seq2 validation",
+                           MaterialKind.MOLECULAR, state=purified.state)
+    remainder = g.product("remaining_cdna", "Remaining prepared cDNA",
+                          MaterialKind.MOLECULAR, state=purified.state)
+    g.react("allocate_cdna", "Allocate scRCAT-seq and separate validation preparations",
+            StepKind.SPLIT, ((purified, InputRole.TEMPLATE),),
+            (assay_input, validation, remainder), changes_molecule=False, source=METHODS)
+    g.mark_terminal(Terminal(validation.id, Disposition.STORED,
+                             "Input to the independent Smart-seq2 comparison preparation."))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "The source uses the remainder for PacBio Iso-Seq in the mouse oocyte and DRG neuron cohorts."))
+    g.declare_reviewed_scope(("allocate_cdna",), METHODS)
 
     nxt = g.input("nextera_xt_adaptors", "Nextera XT transposome adaptors (kit; original not inspected)",
                   MaterialKind.ADAPTER, inferred=True,
@@ -178,7 +192,7 @@ def protocol_graph():
                           state=molecule("tagmented cDNA", (role("capture tag + cDNA end"), role("insert"),
                                                             role("Nextera adaptor end"))))
     g.react("tagment", "Tagment 0.1 ng cDNA with Nextera XT", StepKind.TAGMENTATION,
-            ((purified, InputRole.TEMPLATE), (nxt, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
+            ((assay_input, InputRole.TEMPLATE), (nxt, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
             (tagmented,), source=METHODS)
 
     p5 = g.input("p5_index_primer", "tag-specific P5 index primer ([8 bps of index])", MaterialKind.OLIGO,
@@ -190,8 +204,10 @@ def protocol_graph():
         Segment("Retained RT handle", RT_HANDLE),
         *TES_LIBRARY.segments[5:-2],
     ], name="INFERRED filled TES-end precursor")
+    library_population = tuple(duplex_rows(TES_LIBRARY, "TES-end molecule class")
+                               + duplex_rows(TSS_LIBRARY, "TSS-end molecule class"))
     captured = g.product("captured_library", "one indexed library holding TSS-end and TES-end molecules",
-                         MaterialKind.LIBRARY, state=TES_LIBRARY, inferred=True,
+                         MaterialKind.LIBRARY, state=library_population, inferred=True,
                          source=METHODS + " (assembly derived; P7-side mosaic end inferred)")
     unselected = g.product("unselected_fragments",
                            "candidate fragments without a capture-tag end (internal Tn5 fragments)",
@@ -211,28 +227,28 @@ def protocol_graph():
 
     ampure = g.input("ampure", "1.8× AMPure XP beads", MaterialKind.SELECTION)
     cleaned = g.product("cleaned_library", "bead-purified library", MaterialKind.LIBRARY,
-                        state=TES_LIBRARY, inferred=True)
+                        state=captured.state, inferred=True)
     sup = g.product("ampure_supernatant", "bead supernatant and washes", MaterialKind.WASTE)
     g.react("ampure_cleanup", "Purify with 1.8× AMPure XP", StepKind.CLEANUP,
             ((captured, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (cleaned, sup), source=METHODS)
     g.discard(sup, "removed with the bead supernatant")
     egel = g.input("egel", "E-Gel 2% SizeSelect, 200–300 bp", MaterialKind.SELECTION)
     selected = g.product("size_selected_library", "200–300 bp scRCAT-seq library", MaterialKind.LIBRARY,
-                         state=TES_LIBRARY, inferred=True)
+                         state=cleaned.state, inferred=True)
     rejected = g.product("rejected_sizes", "fragments outside 200–300 bp", MaterialKind.WASTE)
     g.react("size_select", "Select 200–300 bp fragments on E-Gel SizeSelect", StepKind.SELECTION,
             ((cleaned, InputRole.TEMPLATE), (egel, InputRole.SELECTION)), (selected, rejected), source=METHODS)
     g.discard(rejected, "left outside the collected size window")
     qc = g.product("bioanalyzer_sample", "Library assessment aliquot", MaterialKind.QC)
     retained = g.product("retained_cell_library", "Size-selected library retained after QC",
-                         MaterialKind.LIBRARY, state=TES_LIBRARY, inferred=True)
+                         MaterialKind.LIBRARY, state=selected.state, inferred=True)
     g.react("allocate_bioanalyzer", "Reserve material for Bioanalyzer assessment", StepKind.SPLIT,
             ((selected, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False, source=METHODS)
     g.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for assessment on the Agilent Bioanalyzer 2100."))
     peers = g.input("other_indexed_libraries", "Other indexed libraries for multiplexed sequencing",
                     MaterialKind.LIBRARY)
     pool = g.product("sequencing_pool", "Multiplexed scRCAT-seq library pool",
-                     MaterialKind.LIBRARY, state=TES_LIBRARY, inferred=True)
+                     MaterialKind.LIBRARY, state=retained.state, inferred=True)
     g.react("pool_indexed_libraries", "Pool indexed libraries for sequencing", StepKind.POOL,
             ((retained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
             (pool,), changes_molecule=False, source=AUTHORITY + " (Fig. 1a legend)")

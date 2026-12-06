@@ -280,6 +280,20 @@
         "Supplementary Figures 1–2 and 6 for remaining applicable scope, exact historical ONT kit configuration, Akron detailed protocol and precursor geometry."
       ],
       "verification": "15 checks passed. Source review schema validated."
+    },
+    {
+      "round": "post-6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native analytical acquisition and stock allocation. No public reads sampled.",
+      "locations": "Published PMC8599856 Results line 197, Supplementary Table 2 and Methods line 73",
+      "findings": "Show the single flow cell per independently generated TERA-Seq library in the selected native 5TERA3 preview.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact motor and occupied attachment geometry; existing publication gate retained."
+      ],
+      "verification": "Private suite and preview, runtime and source-review checks"
     }
   ],
   "implementation_review": {

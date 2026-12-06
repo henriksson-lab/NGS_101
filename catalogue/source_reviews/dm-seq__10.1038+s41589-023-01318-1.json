@@ -81,5 +81,10 @@
   "qpcr_cycle_feedback_review": {
     "locator": "Published MOESM1 Supplementary Note, qPCR steps 1–3 and Indexing PCR, extracted lines 752–784; associated optimized JATS Methods line 199",
     "finding": "The detailed guide names KK4621 and instructs the reader to estimate the half-maximum qPCR cycle and use it to set preparative indexing cycles. An independent analytical template now feeds the terminal qPCR result and only its cycle decision enters PCR on retained DNA. The optimized main text states a different deamination branch; no primer stock or numerical cycle result is projected."
+  },
+  "checkpoint_6060_acquisition_check": {
+    "source_scope": "Defining PMC10763687 Methods, GBM tissue library comparison and acquisition line 227 only.",
+    "assessment": "Typed the selected loading aliquot as a library; the separately prepared BS-Seq comparative library shares the reported NextSeq acquisition configuration.",
+    "open": "Exact adapter and historical primer assignments and source-attribution gate remain open. No upstream tagging or enzyme work."
   }
 }

@@ -170,6 +170,20 @@
         "Versioned historical SQK-LSK108 and SQK-LSK109 kit operations and exact sample-specific kit assignment. Relevant figure scripts remain for computational scope."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical acquisition and stock allocation. No public reads sampled.",
+      "locations": "Published PMC11211341 Methods lines 254–258",
+      "findings": "Clarify that the shared enriched cDNA is split upstream of platform-specific library assembly. Reviewed existing separate ONT and PacBio sequencing endpoints.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact ONT kit assignment by preparation, occupied ends and actual PacBio loading details."
+      ],
+      "verification": "Local suite/build, direct branch and visible sequence checks"
     }
   ]
 }

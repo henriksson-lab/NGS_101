@@ -676,6 +676,20 @@
         "Exact branch-specific physical junction and reconciliation of printed barcode width with parser behavior."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of physical library allocation and published acquisition scope.",
+      "locations": "Published PMC10764288 Methods, Sequencing and RNA/spatial barcode library sections, text 1767\u20131813.",
+      "findings": "Independent RNA and spatial barcode library products share a reported acquisition platform class. Explicitly document NextSeq 1000 P2 and reported higher-depth NovaSeq S Prime resequencing while leaving precise allocations unassigned. No common pooled stock inferred for the modalities.",
+      "deferred": [
+        "Branch-specific cycle masks, co-pooling and resequenced set membership."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks; build, pairing lint and source guard"
     }
   ]
 }

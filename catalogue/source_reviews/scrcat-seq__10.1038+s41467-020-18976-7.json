@@ -113,5 +113,10 @@
       "verification": "Graph suite, built page and pairing",
       "oligo_scraper": "20 hits across six files; cited original read from predecessor bundle"
     }
-  ]
+  ],
+  "checkpoint_6060": {
+    "source": "Published PMC7555861 Results on a single library, lines 129–133, single-cell construction line 149 and TSS/TES data-processing lines 169–171.",
+    "finding": "Represents the documented tagmentation aliquot separately from the independently prepared Smart-seq2 comparison and the cohort-specific PacBio remainder. Both captured end classes stay in the one multiplexed sequencing pool.",
+    "remaining": "Within-library proportions, exact reagent stocks and alternate comparison-library assembly are outside the represented scRCAT-seq route. No genotype or public reads were analyzed."
+  }
 }

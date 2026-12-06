@@ -192,5 +192,10 @@
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
-  "checkpoint_5500_scope": "Native R9 human telomere measurement only. Retained actual AMII source and the unresolved historical guide; only registered latest LSK110 as a comparison."
+  "checkpoint_5500_scope": "Native R9 human telomere measurement only. Retained actual AMII source and the unresolved historical guide; only registered latest LSK110 as a comparison.",
+  "checkpoint_6060_acquisition_check": {
+    "source_scope": "Defining PMC11189511 Methods, Whole-genome and Telomere capture sequencing nanopore library preparation lines 150–160; selected native R9.4.1 branch.",
+    "assessment": "Clarified in the public acquisition limitation that multiplex combines independently prepared post-capture stocks before adapter ligation, while the visible endpoint follows simplex.",
+    "open": "Exact historical motor assembly and individual library contributions remain open."
+  }
 }

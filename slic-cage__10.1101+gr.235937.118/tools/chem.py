@@ -252,7 +252,9 @@ def graph_for_cleanup(short_fragments=None):
     elif short_fragments is None:
         x=opaque(g,'optional_size',x,'Source conditional0.8xAMPure/repeatBioanalyzer if<300bp DNA present; actual QC outcome and intervening fractions unassigned')
     x=diagnostic(g,'final_qc',x,'Source final leftover-carrier qPCR and FigS20PicoGreen concentration measurements; actual aliquot counts/amounts unassigned')
-    others=g.input('other_libraries','Other source independently prepared/QCchecked libraries; exact batchmembership/amounts unassigned',K.MOLECULAR)
+    others = g.input('other_libraries', 'Other independently prepared and QC-checked yeast '
+                     'library contributions; exact batch membership and amounts unassigned',
+                     K.LIBRARY, source='Published SLIC-CAGE Methods, PMC6280763 lines 185 and 201')
     pool=g.product('sequencing_pool','Source sequencing library pool, no covalent joining of independent samples',K.LIBRARY)
     g.react('pool','Source child libraries pooled only before sequencing',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
     acquisition_source = 'SLIC-CAGE, published Methods, PMC6280763 JATS lines 185 and 201'
@@ -264,7 +266,7 @@ def graph_for_cleanup(short_fragments=None):
             ((pool,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(('miseq','load_pool','loaded_pool'),acquisition_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, limitation='SourceMiSeqforS.cerevisiae/HiSeq2500forM.musculus;SE50. Exact source linker/index/read-primer geometry and actual batch QC outcomes unassembled. Carrier qPCR measures a separate physical aliquot. After sequencing, CAGEr handles extra 5′ G bases and the analysis retains uniquely mapped reads. The two carrier digestions are physical library-preparation steps.'))
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, limitation='The selected yeast pool uses MiSeq single-end 50 bp. Mouse libraries use a separate HiSeq 2500 route. Exact source linker/index/read-primer geometry and actual batch QC outcomes unassembled. Carrier qPCR measures a separate physical aliquot. After sequencing, CAGEr handles extra 5′ G bases and the analysis retains uniquely mapped reads. The two carrier digestions are physical library-preparation steps.'))
     g.add_source_item(SourceItem('pending','Remaining Murata 2014 preparation sections and full carrier, cap, RT and library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
     return g
 def protocol_graph():return graph_for_cleanup()
@@ -284,7 +286,8 @@ def render_page():
         '<p><a href="01_slic_cage.html">Research notes</a></p>',
         info('Private schematic. Inferred sequence shows the retained second-strand oligo from the '
              'delegated nAnT-iCAGE method. The study library and primer geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_pool')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
+        info(graph.sequencing['loaded_pool'].limitation),
         '<h2>Cycle-selection qPCR</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'whole_assay',
                                                     stop_steps={'diagnostic_allocate'})),

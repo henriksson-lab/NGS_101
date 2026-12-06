@@ -218,5 +218,10 @@
       "verification": "Native suite passes (6 explicit original-source checks), page builds, source guard3 checked0 failed, pairing0; chemistry0 established/0 conditional/18 unresolved/0 contradictory. Source-review schema and note build checked."
     }
   ],
-  "checkpoint_5320_scope": "Verify original native chemical states and independently scope the later protocol purification and optional assay boundary."
+  "checkpoint_5320_scope": "Verify original native chemical states and independently scope the later protocol purification and optional assay boundary.",
+  "checkpoint_6060_acquisition_check": {
+    "source_scope": "Defining Nature Biotechnology version of record, Methods, RNA library construction pp. covering text-conversion lines 2650–2685.",
+    "assessment": "Sequencing limitation now scopes the endpoint to modified eCLIP. E7300 and SMARTer Pico Input libraries have distinct construction paths despite the same instrument and paired-end layout.",
+    "open": "Actual multiplex and sample-index cycle assignments remain unestablished."
+  }
 }

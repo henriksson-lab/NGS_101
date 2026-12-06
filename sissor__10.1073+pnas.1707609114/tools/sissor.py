@@ -233,10 +233,12 @@ def graph_for_route(route='core'):
         if route == 'core' else ''
     )
     g.sequence(pooled, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
-        limitation='The main paper reports deep paired-end 100-base sequencing. SI pilot and other '
-                   'acquisition alternatives remain separate. Full primer, adapter and index placement '
-                   'remain unresolved.' + selected_archive))
+        acquisition='unspecified',
+        limitation='SI Appendix §I.5 reports successive sequencing rounds on the existing libraries: '
+                   'a 36- or 50-base single-end pilot, a 100-base single-end HiSeq round, and further '
+                   '100-base single- or paired-end acquisition when needed. The main article reports '
+                   'paired-end 100-base sequencing. This pooled endpoint does not select one round '
+                   'or establish primer, adapter or index placement.' + selected_archive))
 
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
     g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','Source main164 andSI I.3–I.5;Peters 2012 main Methods and Adey 2010 transposase Methods were checked. Peters supplementary handoff and study-specific native end assignments remain open.'))
@@ -250,8 +252,15 @@ CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill ne
 TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
+def _route_page(route):
+    graph = graph_for_route(route)
+    return ('<h2>' + route + '</h2>'
+            + workflow_panel(workflow_from_protocol_graph(graph, 'cell_pool'))
+            + info(graph.sequencing['cell_pool'].limitation))
+
+
 def render_page():
-    return head('SISSOR — source-limited strand/compartment model')+'<main class="wrap"><h1>SISSOR</h1><p><a href="01_sissor.html">Research notes</a></p>'+info('Private incomplete published-source model. Two source library routes are independent options for chamber products. No loss-free strand separation,one-haplotype chamber,full primer geometry or error-free amplification is claimed.')+info(PRIMER_NOTE)+''.join('<h2>'+r+'</h2>'+workflow_panel(workflow_from_protocol_graph(graph_for_route(r),'cell_pool')) for r in ('core','transposon'))+'</main>'
+    return head('SISSOR — source-limited strand/compartment model')+'<main class="wrap"><h1>SISSOR</h1><p><a href="01_sissor.html">Research notes</a></p>'+info('Private incomplete published-source model. Two source library routes are independent options for chamber products. No loss-free strand separation,one-haplotype chamber,full primer geometry or error-free amplification is claimed.')+info(PRIMER_NOTE)+''.join(_route_page(route) for route in ('core','transposon'))+'</main>'
 
 def selftest():
     from checks import Check

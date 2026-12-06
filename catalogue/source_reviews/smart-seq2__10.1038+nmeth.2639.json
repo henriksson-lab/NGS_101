@@ -299,6 +299,20 @@
         "Historical stock formulations and complete PPC orders; selected indexes and actual cycle mask."
       ],
       "verification": "4 focused checks, public build, zero chemistry contradictions."
+    },
+    {
+      "round": "6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of physical library allocation and published acquisition scope.",
+      "locations": "Published nmeth.2639 Online Methods, Nextera library preparation and Read alignments and gene-expression estimation.",
+      "findings": "Separately indexed production libraries are normalized before pooling and a 10 pmol allocation goes to HiSeq 2000. The reported 43 bases are read length after demultiplexing. Current graph preserves the stock boundaries and leaves unverified acquired cycle counts open.",
+      "deferred": [
+        "Study Read 1 and index cycle mask. No change to protocol status."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks; build, pairing lint and source guard"
     }
   ]
 }

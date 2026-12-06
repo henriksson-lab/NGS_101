@@ -256,9 +256,9 @@ def protocol_graph():
     graph.discard(excluded, "Excluded by post-PCR purification; composition unspecified")
     controls_source = SI + "; ‘Preparation of spike-ins’, printed p. 6"
     phix = graph.input("phix_library", "Prepared PhiX sequencing control library (FC-110-3001)",
-                       MaterialKind.MOLECULAR, source=controls_source)
+                       MaterialKind.LIBRARY, source=controls_source)
     controls = graph.input("poly_a_controls", "Independently amplified and gel-purified barcoded poly(A) calibrators",
-                           MaterialKind.MOLECULAR, source=controls_source)
+                           MaterialKind.LIBRARY, source=controls_source)
     library = graph.product("library", "TAIL-seq sequencing mixture with independent controls",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, source=controls_source)
     graph.react("pool_controls", "Combine the sample library with the prepared PhiX and poly(A) controls",

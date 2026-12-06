@@ -59,7 +59,9 @@ FINAL_LIBRARY = Construct([
 ],name='source-qualified scSPLAT endpoint')
 SEQ_PRIMERS = ()
 FINAL_CAPTION = 'INFERRED native outer ends — source SSO_H/barcode/H8/copy/ss1b components; no default index widths or completed canonical shell.'
-SEQUENCING_UNAVAILABLE = 'Native sequencing-primer sites and outer adapter/index architecture remain unassigned. Source PE150 and inline six-base Read1 barcode do not establish physical index widths or acquired index cycles.'
+SEQUENCING_UNAVAILABLE = ('Native sequencing-primer sites and outer adapter/index architecture remain unassigned. '
+                          'The K562 batch 1 lane carried independently prepared scSPLAT and snmC-seq2 libraries. '
+                          'The study reports PE150 without establishing physical index widths or the lane index cycle mask.')
 SEQUENCING_ENDING = 'The graph follows K562 batch 1, sequenced on a NovaSeq 6000 lane shared with independently prepared snmC-seq2 libraries. Liver nuclei batch 1 used HiSeq X. Both used PE150. Read 1 begins with the six-base cell barcode. Native index acquisition and primer-site geometry remain unassigned.'
 SHOW_READ_CONTENT = False
 READ_SPECS = (sp.read_spec('Read 1',150,'six-base inline cell barcode followed by random-primer/copied-DNA sequence','extract_then_include'),sp.read_spec('Read 2',150,'opposite copied-DNA end','include'),sp.read_spec('Index 1 (i7)','unassigned','Native pool index; acquisition/cycles unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native pool index; acquisition/cycles unassigned','undetermined'))
@@ -341,11 +343,10 @@ def protocol_graph():
     graph.declare_reviewed_scope((companion.id, "pool_k562_batch1_lane", lane.id), lane_source)
     graph.sequence(lane, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
-        # PE150 is stated; index-read cycles are not. Pools carrying unique dual
-        # indices were combined before sequencing, so the index reads demultiplex pools.
+        # The study reports PE150. The primer map includes physical dual-index
+        # sites, but the executed lane index acquisition mask remains open.
         read_lengths={"Read 1": 150, "Read 2": 150},
-        read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
-                   "Index 2 (i5)": "demultiplex", "Read 2": "include"}))
+        read_uses={"Read 1": "extract_then_include", "Read 2": "include"}))
     graph.declare_reviewed_scope(REVIEWED_TARGETS, src)
     graph.annotate(SourceDiscrepancy(
         "splat_adapter", "Published SPLAT-adapter partner name differs",

@@ -404,8 +404,10 @@ def protocol_graph():
             source=ont_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
-        limitation="The native cDNA was run on MinION R9.4. The basecalled strand reports transcript cDNA; "
-                   "exact adapter entry and a fixed read length are unassigned."))
+        limitation="The ONT aliquot of the shared enriched cDNA is separately adapter-ligated "
+                   "and run on MinION R9.4. The separate PacBio aliquot enters SMRTbell preparation. "
+                   "The basecalled strand reports transcript cDNA; exact adapter entry and a "
+                   "fixed read length are unassigned."))
     pacbio_source = (source + "; PacBio Express Template Prep 2.0 amplicon checklist "
                      "101-791-800 v02, Fig. 2, same-kit comparator")
     pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",

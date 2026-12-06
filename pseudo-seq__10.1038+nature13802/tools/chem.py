@@ -126,11 +126,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("fragment", "Fragment RNA using the sample-matched zinc condition", StepKind.FRAGMENTATION,
                 ((rna, InputRole.TEMPLATE), (zinc, InputRole.CONDITION)), (fragments,))
     fragments = precipitate("precipitate_fragmented_rna", fragments, "Recover fragmented RNA")
-    cmc = graph.input("cmc_condition", "0.2/0.4 M CMC in BEU, 40 °C 30 min; parallel BEU mock without CMC",
+    cmc = graph.input("cmc_condition", "0.2/0.4 M CMC in BEU, 40 °C 30 min",
                       MaterialKind.CONDITION)
-    modified = graph.product("cmc_product", "CMC-modified RNA (with parallel mock control)", MaterialKind.MOLECULAR,
+    modified = graph.product("cmc_product", "Selected CMC-treated RNA preparation", MaterialKind.MOLECULAR,
                              state=molecule("CMC-treated RNA", (role("RNA with CMC adducts on U/G/Ψ"),)))
-    graph.react("cmc", "Derivatize RNA with CMC, retaining a matching mock comparison", StepKind.CHEMICAL_CONVERSION,
+    graph.react("cmc", "Derivatize the selected RNA preparation with CMC", StepKind.CHEMICAL_CONVERSION,
                 ((fragments, InputRole.TEMPLATE), (cmc, InputRole.CONDITION)), (modified,))
     modified = precipitate("precipitate_after_cmc", modified, "Recover RNA after CMC derivatization",
                             solvent="RNA ethanol precipitation")
@@ -218,7 +218,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_recovery", "Precipitate and recover the gel-purified library", StepKind.EXTRACTION,
                 ((purified, InputRole.TEMPLATE), (precip, InputRole.CONDITION)), (library,), changes_molecule=False)
     graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
-                    " Study-specific read length, read type and primer landing remain unassigned."))
+                    " The −CMC mock passes through separate library preparation. "
+                    "The displayed route follows the +CMC library. The source also combines "
+                    "reads from technical replicates for Fig. 1b; physical multiplexing details, "
+                    "read length, read type and primer landing remain unassigned."))
     graph.declare_reviewed_scope(("input", "fragment_condition", "fragment", "cmc_condition", "cmc", "reverse_cmc_condition", "reverse_cmc",
         "repair_enzyme", "repair", "rna_size_gel", "rna_size", "ligate_adapter", "ligate_ligase", "ligate", "rt_primer", "rt_enzyme", "rt",
         "cdna_size_gel", "cdna_size", "circle_enzyme", "circle", "library_forward", "library_reverse", "library_polymerase", "library_pcr",

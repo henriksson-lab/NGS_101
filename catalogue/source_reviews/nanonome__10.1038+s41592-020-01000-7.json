@@ -182,6 +182,20 @@
       ],
       "verification": "all 12 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of physical library allocation and published acquisition scope.",
+      "locations": "Associated PMC7704922 manuscript Results p. 5 and Nanopore sequencing Methods.",
+      "findings": "GM12878 data aggregate 12 MinION and 3 PromethION acquisitions. Native sequencing Methods allocate a measured library input to each flow cell. Source evidence does not establish common molecular stock across every loading; preserve the representative loaded endpoint and keep the aggregate flow-cell counts contextual.",
+      "deferred": [
+        "Exact library-to-flow-cell allocations, historical kit revision and leader adapter geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks; private build, pairing lint and source guard; remains disabled"
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

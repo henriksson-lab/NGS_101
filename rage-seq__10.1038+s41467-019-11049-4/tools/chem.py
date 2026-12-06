@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Highlight, Terminal
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from rage_seq_chem import R1_PRIMER, TSO_PRIMER, oligos as rage_seq_oligos
@@ -172,7 +172,7 @@ def protocol_graph():
     pre = _pcr(graph, "pre_capture_pcr", "re-amplified cDNA", receptor,
                "5 cycles cell lines / 20 primary cells", "3 µM", reviewed)
     beads = graph.input("ampure", "AMPure XP beads", MaterialKind.SELECTION)
-    cleaned = graph.product("pre_capture_clean", "purified cDNA (500 ng–1 µg into capture)",
+    cleaned = graph.product("pre_capture_clean", "Purified re-amplified receptor-branch cDNA stock",
                             MaterialKind.MOLECULAR, state=pre.state)
     spent = graph.product("pre_capture_spent", "primers, nucleotides and reagents not bound by beads",
                           MaterialKind.WASTE)
@@ -180,13 +180,24 @@ def protocol_graph():
                 ((pre, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (cleaned, spent),
                 changes_molecule=False)
     graph.discard(spent, "left in the AMPure XP supernatant and washes")
-    c1 = _capture(graph, "capture1", "first-round captured receptor cDNA", cleaned, reviewed)
+    capture_input = graph.product("capture_input", "Selected 500 ng–1 µg for capture",
+                                  MaterialKind.MOLECULAR, state=cleaned.state)
+    remainder = graph.product("remaining_capture_stock", "Any purified cDNA outside the capture allocation",
+                              MaterialKind.MOLECULAR, state=cleaned.state)
+    capture_source = "Singh et al. 2019, Targeted capture, PMC6635368 JATS line 174"
+    graph.react("allocate_capture", "Allocate purified cDNA for the first capture", StepKind.SPLIT,
+                ((cleaned, InputRole.TEMPLATE),), (capture_input, remainder),
+                changes_molecule=False, source=capture_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "The unallocated amount and fate are unreported."))
+    graph.declare_reviewed_scope(("allocate_capture",), capture_source)
+    c1 = _capture(graph, "capture1", "first-round captured receptor cDNA", capture_input, reviewed)
     p1 = _pcr(graph, "post_capture1_pcr", "first-round enriched cDNA", c1, "5 cycles", "1 µM", reviewed)
     c2 = _capture(graph, "capture2", "second-round captured receptor cDNA", p1, reviewed)
     p2 = _pcr(graph, "post_capture2_pcr", "double-captured receptor cDNA (0.6–2 kb)", c2, "20 cycles", "1 µM", reviewed)
     long_library = lsk108_library(graph, p2)
     nanopore_source = "Singh et al. 2019, Nanopore sequencing, PMC6635368 JATS line 178"
-    flowcell = graph.input("r941_flowcell", "Oxford Nanopore R9.4.1 flow cell, FLO-MIN106",
+    flowcell = graph.input("r941_flowcell", "Oxford Nanopore FLO-MIN106 for the represented LSK108 route",
                            MaterialKind.CONDITION, source=nanopore_source)
     long_loaded = graph.product("long_loaded", "Motor-adapted cDNA presented for Nanopore acquisition",
                                 MaterialKind.LIBRARY, state=long_library.state)

@@ -307,7 +307,7 @@ def protocol_graph() -> ProtocolGraph:
             changes_molecule=False,source=METHODS)
     g.sequence(loaded, SequencingPlan(acquired_roles=("Sequencing output",), limitation=
         "R9.4.1 PromethION/P2Solo for 24–72 h, per methods inherited by host telomere capture. "
-        "Platform motor entry. The later R10.4 adapter and the multiplex pool are outside this loading view."))
+        "Platform motor entry. The published multiplex route combines individually prepared, barcoded post-capture stocks before sequencing-adapter ligation. This graph shows the simplex loading route."))
     # Explicit curator-written scope; newly generated nodes do not enrol themselves.
     g.declare_reviewed_scope(("capture", "tether"), TABLE)
     g.declare_reviewed_scope((

@@ -151,6 +151,20 @@
       ],
       "oligo_scraper": "Ran the full protocol bundle and verified Table 1 and the physical single-strand handoff in the published Methods.",
       "verification": "7 total checks, page build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of physical library allocation and published acquisition scope.",
+      "locations": "Published Methods, cDNA indexing and library preparation through Illumina high-throughput sequencing, text 317\u2013346.",
+      "findings": "Distinct well-indexed cDNA intermediates are pooled upstream of final amplification. HiSeq 2000 or 2500 uses a nominal 50-cycle kit and the authors report 45 template bases plus 8/5 index bases. Existing plan keeps the unresolved Read 1 contact and preserves the announced acquisition.",
+      "deferred": [
+        "Well-to-instrument assignment and occupied degenerate DI-Read1-Seq site."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Wrapper self-test; build, pairing lint and source guard"
     }
   ]
 }

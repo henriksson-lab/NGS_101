@@ -275,5 +275,10 @@
       "verification": "Five checks, normal public build, both sequencing outputs plus transition and sequence assertions, duplex lint, source registry and diff validation."
     }
   ],
-  "checkpoint_5520_scope": "Downstream acquired native RNA/cDNA analytical readout only. Recorded historical v2 original while keeping ONT revision, capture-probe members and precise study allocation open."
+  "checkpoint_5520_scope": "Downstream acquired native RNA/cDNA analytical readout only. Recorded historical v2 original while keeping ONT revision, capture-probe members and precise study allocation open.",
+  "checkpoint_6060": {
+    "source": "Singh et al., PMC6635368 Methods Droplet-based scRNA-Seq, Targeted capture and Nanopore sequencing, extracted lines 166–178, and published Supplementary Table 8.",
+    "finding": "The graph retains the purified receptor-branch stock before allocating its selected input to first capture. The depicted FLO-MIN106 acquisition applies to its LSK108 route.",
+    "remaining": "The remaining stock amount and handling are unreported. The other flow-cell chemistry and one LSK308 cell-line sample remain source-described alternatives outside the represented preparation."
+  }
 }

@@ -209,5 +209,10 @@
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2 checks pass (Vogel QC adapter; cited DamID2 adapter transcription) plus page render; page builds; pairing 0 problems; chemistry 0 established/6 conditional/12 unresolved/0 contradictory; source guard 3 exact checked (RandomhexRT, RNA PCR 1, RNA PCR index), 0 failed, 2 inputs without exact states (CEL-Seq2 primer, DamID2 adapter with N placeholders/cited outside bundle); Markdown built; review schema (audit --check) pass"
     }
-  ]
+  ],
+  "checkpoint_6060_acquisition_check": {
+    "source_scope": "Defining PMC9153956 Methods, Single-cell Dam&T-seq and Processing DamID and scDam&T-seq data; directly cited Markodimitraki PMC7779467 Fig. 1k and endpoint text line 61. Downstream analytical readout only.",
+    "assessment": "Both molecular classes remain in one derived endpoint. Demultiplexing by the Read 1 identifiers is computational; the separate ChIP-seq preparation and its instrument do not supply joint-library acquisition metadata.",
+    "open": "Exact selected acquisition and sequencing primer placements remain open."
+  }
 }

@@ -211,5 +211,10 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6060_acquisition_check": {
+    "source_scope": "Defining Mol Cell article acquisition paragraph and Published SI, printed p. 6 Construction of TAIL-seq library and Preparation of spike-ins.",
+    "assessment": "Classified independently amplified calibrators and prepared PhiX as library inputs. The three contributions feed one paired-end run; Hire-PAT is an ancillary assay.",
+    "open": "Separate exact calibrator pooling allocations and index/run mask remain unassigned."
+  }
 }

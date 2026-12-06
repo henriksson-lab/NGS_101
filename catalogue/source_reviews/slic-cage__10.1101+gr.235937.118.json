@@ -189,6 +189,20 @@
         "Actual study formulation, full occupied historical library geometry and independent complete source coverage for the currently private workflow."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical acquisition and stock allocation. No public reads sampled.",
+      "locations": "Published PMC6280763 Methods lines 185 and 201",
+      "findings": "Identify independently prepared and QC-checked yeast library peers. Show selected MiSeq loading in the preview and explicitly keep mouse HiSeq acquisition separate.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact contemporaneous pool membership, remaining Murata source obligations, native acquisition geometry."
+      ],
+      "verification": "Private suite/build, direct graph and source-review checks"
     }
   ],
   "independent_implementation_recheck": {

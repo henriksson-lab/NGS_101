@@ -164,6 +164,20 @@
         "Exact NIHMS595870 PDF remains gated. Continue independent source checks for the software and article-linked originals."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical acquisition and stock allocation. No public reads sampled.",
+      "locations": "Takahashi Nature Protocols VOR PMC4094379 Procedure Steps 54–61",
+      "findings": "The graph depicts one three-reaction pool of the same original library. GAIIx and HiSeq 2000 are protocols for alternative instruments using the common preparation.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "An actual split or paired run of one historical stock remains unassigned."
+      ],
+      "verification": "Local suite/build, direct graph and visible sequence checks"
     }
   ],
   "final_analytical_handoff_review": {

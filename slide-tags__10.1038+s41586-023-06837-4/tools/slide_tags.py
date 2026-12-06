@@ -136,7 +136,7 @@ SLAC_TAG=Construct([role("nativeSTAG_P701_NEX/P5TruseqHybrid end A"),role("cell 
 FINAL_LIBRARIES=(*FINAL_LIBRARIES,("RNA library (SLAC brain)",SLAC_RNA,(),"Native3′GEX endpoint for separateSLACbrain experiment; internalCG317orderunassigned.","Study runallocationunassigned."),("Spatial-tag library (SLAC brain)",SLAC_TAG,(),"Named10cyclecustomPCR from10µlcleaned3′supernatant; nativeprimerstrands unassigned.","NoTAGS orMultiome shell substituted."),("Spatial-tag library (Multiome branch)",MULTI_TAG,(),"Source15cyclemodifiedcustomPCR from5µlcleaned4.3supernatant.","Puckdesign/capturejunction unassigned."))
 SHOW_READ_CONTENT=False
 READ_SPECS={name:tuple(sp.read_spec(r,"unassigned","NextSeq1000P2 100cyclekit or someNovaSeqSP reported; branch-specific acquired cycle allocation unassigned","undetermined") for r in ("Read 1","Read 2","Index 1 (i7)","Index 2 (i5)")) for name,*_ in FINAL_LIBRARIES}
-READ_SPECS_NOTE="HistoricalCG317TAGS/CSP andCG338ATAC primer geometry is a source-qualified reference, not evidence of study index/read acquisition. Published article names instruments/kit but no branch run mask is assigned here."
+READ_SPECS_NOTE="HistoricalCG317TAGS/CSP andCG338ATAC primer geometry is a source-qualified reference, not evidence of study index/read acquisition. The study reports NextSeq 1000 with a P2 100-cycle kit for RNA and spatial barcode libraries. Some libraries were resequenced on NovaSeq S Prime for greater depth. These are separate library products. The Methods do not assign branch-specific cycle masks, flow-cell co-pooling, or resequenced library members."
 
 
 def _tag_parts(design):

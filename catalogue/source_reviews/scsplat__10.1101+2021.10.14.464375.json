@@ -308,6 +308,20 @@
         "Native study NEBNext dual-index members remain open. Predecessor specifies a different elution primer."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "6060",
+      "reviewer": "checkpoint_6060_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of physical library allocation and published acquisition scope.",
+      "locations": "Defining published s41598-022-09798-2 Methods, pp. 8\u20139, bulk indexing, final pool QC and sequencing.",
+      "findings": "Liver batch 1 used HiSeq X. NovaSeq K562 batch 1 shares a lane with independently constructed snmC-seq2 libraries. Preserve the explicit lane pool and PE150 acquisition without assigning index-read uses for the unverified cycle mask.",
+      "deferred": [
+        "Exact sequencing primer landing, lane index cycle mask and companion pool member allocations."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks and public build; pairing lint and source guard"
     }
   ]
 }
