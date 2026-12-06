@@ -377,7 +377,16 @@ def protocol_graph():
                 (library,spent_gel),source=gel_source)
     graph.discard(spent_gel,"Outside the recovered sequencing library.")
     graph.declare_reviewed_scope(("minelute_gel", "recover_library"), gel_source)
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
+    run_source = "Van Nostrand et al. eCLIP-seq library preparation, PMC4887338 JATS line 123"
+    platform = graph.input("hiseq_context", "Illumina HiSeq 2500 or 4000 sequencing",
+                           MaterialKind.CONDITION)
+    submitted = graph.product("submitted_library", "Recovered eCLIP library submitted for sequencing",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Submit the recovered eCLIP library for paired-end HiSeq sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
+    graph.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths=READ_LENGTHS,
                                           limitation="The drawn N10 reference uses the published 55-cycle configuration. "

@@ -130,3 +130,6 @@ chilled diluted nuclei buffer. The schematic tracks fixation supernatant
 and wash liquids separately and uses the resuspended nuclei for
 chromatin tagmentation. Molecular carryover from each wash remains
 unassigned.
+
+
+The cited UDA Multiome protocols.io v1 places Quenching Agent addition and mixing in steps 4.1–4.2, before GEM cleanup in step 5. The graph preserves the barcoded GEM state through the reaction stop and then opens the emulsion. Occupied RNA and barcode-ligation geometry remain open.

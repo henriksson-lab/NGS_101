@@ -73,3 +73,6 @@ described in the Methods and supplementary protocol.
 The regional duplex preserves the physical spacer boundary of the first-copy
 projection. The model leaves strand behavior at the spacer, original-circle
 carryover, exact index member and full subsequent duplex occupancy unresolved.
+
+
+The finished library has a separate Qubit dsDNA HS analytical allocation before NextSeq sequencing (STAR Methods, cDNA circularization and library construction PCR, JATS line 410). The sequencing input is the retained library, with the assayed amount and subsequent loading allocation unassigned.

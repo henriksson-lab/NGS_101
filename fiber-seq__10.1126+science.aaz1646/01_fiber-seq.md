@@ -149,3 +149,6 @@ open. No public sequencing reads were examined.
 [PacBio 2020 sequencing setup checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf)
 [PacBio adapter comparison](https://www.pacb.com/wp-content/uploads/HiFi-Microbial-Assembly-HiFiViral-SARS-CoV-2-Kit-SMRT-Link-v10.2-Technical-Overview-for-Sequel-II-System-and-Sequel-IIe-System-Users-01.pdf#page=95)
 [PacBio patent US9290800B2](https://patents.google.com/patent/US9290800B2/en)
+
+
+The original supplementary sequencing description assigns the selected marked-DNA library to Sequel II. The workflow separates submission for sequencing from library preparation and leaves the historical kit, primer occupancy and native junction unresolved. It does not import the untreated control’s separate preparation.

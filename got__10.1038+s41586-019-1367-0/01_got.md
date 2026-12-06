@@ -102,3 +102,14 @@ prints two primer species for that mix. The two vendor documents print
 different part numbers, PN-220106 and PN-22016, respectively. The graph
 shows the printed reference components and leaves the study stock lot
 and native first-cycle geometry unresolved.
+
+### Expression remainder
+
+The original GoT Methods send the expression remainder through standard
+10x library preparation after the genotyping aliquot is removed.
+CG00052 Rev D §§3.1–3.6 show fragment and end preparation, SPRIselect
+selection, adapter ligation, cleanup, index PCR and final size selection.
+CG000108 Rev A Fig. 4 shows the local dA/dT adapter junction.
+The expression branch shows these operations as a conditional 3′ v2
+reference. The complete pre-index duplex, study index well and occupied
+primer sites remain unassigned.

@@ -166,6 +166,21 @@ def protocol_graph():
     lib=g.product('library_library','purified mim-tRNAseq library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     w=g.product('library_cleanup_waste','column/gel/precipitation excluded material',MaterialKind.WASTE)
     g.react('library_purify','Purify and gel-select PCR library',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(lib,w),changes_molecule=False);g.discard(w,'source physical column/gel/precipitation transfers')
-    g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
+    qc_source = 'Behrens et al. STAR Methods, cDNA circularization and library construction PCR, JATS line 410'
+    qc_sample = g.product('library_qc_sample', 'Analytical aliquot of the purified library',
+                          MaterialKind.MOLECULAR, state=lib.state)
+    retained = g.product('library_retained', 'Purified library retained for sequencing',
+                         MaterialKind.LIBRARY, state=lib.state)
+    g.react('sample_library_qc', 'Reserve a separate library aliquot for quantification',
+            StepKind.SPLIT, ((lib, InputRole.TEMPLATE),), (qc_sample, retained),
+            changes_molecule=False, source=qc_source)
+    assay = g.input('library_qubit', 'Qubit dsDNA HS assay', MaterialKind.CONDITION)
+    measurement = g.product('library_qc', 'Measured dsDNA library concentration', MaterialKind.QC)
+    g.react('measure_library_qc', 'Measure dsDNA concentration on the analytical aliquot',
+            StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+            (measurement,), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measurement.id, Disposition.QC, 'Source quantification before NextSeq.'))
+    g.declare_reviewed_scope(('sample_library_qc', retained.id, assay.id, 'measure_library_qc'), qc_source)
+    g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
     return g.require_publishable()

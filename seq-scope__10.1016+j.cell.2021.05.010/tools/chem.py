@@ -239,7 +239,7 @@ def _local_graph():
     washed = _cleanup(graph, r, "wash_unbound", "Wash away DNA not bound to the array",
                       duplex, "three water washes", "array-bound second-strand duplexes",
                       "unbound primers and unanchored products", "washed off before elution")
-    naoh3 = graph.input("naoh_elute", "2× 30 µL 0.1 N NaOH 5 min, neutralized with 3 M KOAc",
+    naoh3 = graph.input("naoh_elute", "2× 30 µL 0.1 N NaOH, 5 min per elution",
                         MaterialKind.CONDITION)
     eluted = graph.product("eluted", "eluted second strand", MaterialKind.MOLECULAR,
                            state=native("eluted"))
@@ -248,7 +248,17 @@ def _local_graph():
                 StepKind.STRAND_SEPARATION,
                 ((washed, InputRole.TEMPLATE), (naoh3, InputRole.CONDITION)), (eluted, surface))
     graph.discard(surface, "remains attached to the HDMI-array, which is not used further")
-    purified = _cleanup(graph, r, "ampure_18", "AMPure XP 1.8× cleanup", eluted,
+    neutralizer = graph.input("elution_neutralizer", "Potassium acetate and water for neutralization and volume adjustment",
+                              MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized_eluate", "Neutralized second-strand eluate for bead cleanup",
+                                 MaterialKind.MOLECULAR, state=eluted.state)
+    graph.react("neutralize_eluate", "Neutralize the pooled second-strand eluate and adjust its volume",
+                StepKind.GENERIC,
+                ((eluted, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
+                (neutralized,), changes_molecule=False)
+    graph.declare_reviewed_scope((neutralizer.id, "neutralize_eluate"),
+                                 "Cho et al. STAR Methods, PMC8238917 JATS lines 273–275")
+    purified = _cleanup(graph, r, "ampure_18", "AMPure XP 1.8× cleanup", neutralized,
                         "AMPure XP 1.8×, 40 µL elution", "purified second strand",
                         "AMPure supernatant", "not bound by the beads",
                         state=eluted.state.rows(), chemical_state=eluted_reference())

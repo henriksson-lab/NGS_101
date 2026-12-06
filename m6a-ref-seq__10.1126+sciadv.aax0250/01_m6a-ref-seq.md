@@ -128,3 +128,10 @@ six-base example. The exact study index, loaded primers and kit
 revision remain open.
 [Vazyme index guide](https://shop.helicon.ru/upload/iblock/3cc/yzz0oickbhevovv2n0o4urzsms0edfh0/N813.pdf) ·
 [UC Davis primer reference](https://dnatech.ucdavis.edu/faqs/can-i-use-custom-sequencing-primers)
+
+The candidate NR801 route now shows the Version 7.1 preadenylated RL3
+stock at the conditional 3′ ligation step. Both products carry their
+inferred RNA–adapter junctions into subsequent reactions. The RT
+primer enters before 5′ ligation as a retained reagent with unassigned
+occupancy. The historical adapter orders and actual RNA termini remain
+unresolved, so the protocol stays disabled.

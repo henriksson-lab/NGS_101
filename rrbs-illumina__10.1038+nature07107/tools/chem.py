@@ -368,7 +368,17 @@ def protocol_graph():
         full_duplex,
     ))
     library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
-    g.sequence(library, SequencingPlan(
+    acquisition_source = "Study sample GSM278888; matched SRA experiment SRX000295"
+    analyzer = g.input('genome_analyzer', 'Illumina Genome Analyzer for the selected MEF runs',
+                       K.CONDITION, source=acquisition_source)
+    submitted = g.product('submitted_library', 'Selected MEF library at single-end acquisition',
+                          K.LIBRARY, state=library.state)
+    g.react('submit_library', 'Send the selected library to Genome Analyzer acquisition',
+            S.GENERIC, ((library, R.TEMPLATE), (analyzer, R.CONDITION)),
+            (submitted,), changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope(('genome_analyzer', 'submit_library', 'submitted_library'),
+                             acquisition_source)
+    g.sequence(submitted, SequencingPlan(
         library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Align to a bisulfite-converted MspI fragment reference'}))

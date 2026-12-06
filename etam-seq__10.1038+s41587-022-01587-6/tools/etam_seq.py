@@ -153,16 +153,16 @@ def render_page():
     from page import head, info
     from protocol_views import render_annotations, sequencing_limitation
     graph = protocol_graph()
-    preview = workflow_panel(workflow_from_protocol_graph(graph, 'clean_library'))
+    preview = workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library'))
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Partial workflow from prepared bead-bound RNA through library PCR and its cleanup.'),
+        info('Partial workflow from prepared bead-bound RNA through sequencing submission.'),
         info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. The manuscript '
              'extracts the first six Read 2 bases as a UMI before deduplication. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'), preview,
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        sequencing_limitation(graph.sequencing['clean_library']),
+        sequencing_limitation(graph.sequencing['submitted_library']),
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -312,7 +312,11 @@ def graph_for_control(control):
         if matched_sample else
         'The published Reporting Summary identifies Illumina NovaSeq for this route. '
     )
-    g.sequence(library, SequencingPlan(
+    submitted = g.product('submitted_library', 'Purified eTAM-seq library submitted for sequencing',
+                          MaterialKind.LIBRARY, state=library.state)
+    g.react('submit_library', 'Submit the purified library for sequencing', StepKind.GENERIC,
+            ((library, InputRole.TEMPLATE),), (submitted,), changes_molecule=False)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
         read_uses={'Read 2': 'extract_then_include'},
         limitation=acquisition_source + 'The manuscript analyzes Read 2 and extracts its '
@@ -330,7 +334,7 @@ def graph_for_control(control):
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',
               'pcr_q5', 'pcr_nucleotides', 'library_pcr',
-              'library_beads', 'library_cleanup', 'clean_library']
+              'library_beads', 'library_cleanup', 'clean_library', 'submit_library']
     g.declare_reviewed_scope(scope,SOURCE)
     return g
 

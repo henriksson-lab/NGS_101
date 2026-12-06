@@ -322,9 +322,17 @@ def protocol_graph():
         g.react(group+'_pool_pcr','INFERRED — retained primer-end view; sourcepoolfiveactualPCRproductsBEFOREAMPurepurification',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool;b.cleanup(group+'_ampure','INFERRED — retained primer-end view; sourceAMPureXPpurification; ratio/elutionvolumeunassigned',preserve=True)
         b.allocation(group+'_loading','INFERRED — retained primer-end view; actualPacBioRSfinishing/loadingcontribution; amountunassigned','Actualsourceampliconallocationforsequencing','Untransferredsampleampliconstock')
         finishing=g.input(group+'_ngs_supplies','ActualreportedPacBioRSfinishing/loadinginventory; precisechemistry/SMRTbell/primer/polymerasedosesunassembled',K.MOLECULAR)
-        library=g.product(group+'_library','ActualsamplePacBioRSsequencinglibraryclass; fullmolecules/readgeometryunassembled',K.LIBRARY)
+        library=g.product(group+'_prepared_library','PacBio RS preparation; native library geometry unresolved',K.LIBRARY)
         g.react(group+'_ngs_finish','AMsourcePCRampliconssequencedonPacBioRS; finishingunassembled',S.MAGIC,((b.x,R.TEMPLATE),(finishing,R.STRUCTURAL)),(library,),reason='ActualNGSendpointreported; no modernSMRTbell/adapter/primer/lengthdefaultimported. Upstreamconstruct/FACSstagesnotsequencing.')
-        g.sequence(library,SequencingPlan(limitation='ActualsourcePacBioRSampliconsequencing; exactSMRTfinishing/runlength/primerlanding/barcodesunassembled. Sortedversusinputcomparisoncomputational, no physicalmixingofthese2libraries.'))
+        acquisition_source = 'Dickel et al. Methods, PMC4008384 JATS line 145'
+        instrument = g.input(group+'_pacbio_rs', 'PacBio RS sequencing context', K.CONDITION)
+        loaded = g.product(group+'_library', 'Source amplicon library delivered for PacBio RS sequencing',
+                           K.LIBRARY, state=library.state)
+        g.react(group+'_pacbio_handoff', 'Submit this sample library for PacBio RS sequencing',
+                S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((instrument.id, group+'_pacbio_handoff'), acquisition_source)
+        g.sequence(loaded,SequencingPlan(limitation='ActualsourcePacBioRSampliconsequencing; exactSMRTfinishing/runlength/primerlanding/barcodesunassembled. Sortedversusinputcomparisoncomputational, no physicalmixingofthese2libraries.'))
     reviewed_inventory(g)
     return g
 

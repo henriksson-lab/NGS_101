@@ -54,3 +54,6 @@ The schematic follows both the input DNA and immunoprecipitate
 through those separate stages. The source reports a single read
 longer than 50 bases and leaves the exact cycle count open.
 [Published ChIP and sequencing methods](https://doi.org/10.1371/journal.pbio.2005542)
+
+
+The published ChIP Methods specify custom sequencing primer supply for single-end acquisition on HiSeq 2500 or MiSeq. The mixed UP/DN reference shows the selected pool supplied alongside both relevant primer classes. Native occupied primer contacts and index-read assignment remain unresolved.

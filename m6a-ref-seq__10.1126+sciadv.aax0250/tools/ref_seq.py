@@ -187,32 +187,34 @@ def add_library_boundary(graph, arm, recovered):
     current = kit_rna
     inventory = []
     for end, name in (('3′', 'rl3'), ('5′', 'rl5')):
-        adapter_view = molecule(end + ' adapter stock', (role('commercial oligo order unresolved'),))
+        adapter_region = role(name.upper() + ' order unresolved', inferred=True)
+        adapter_view = Scene()
+        adapter_view.strand(name, [adapter_region], mod5='App' if name == 'rl3' else '')
         adapter = graph.input(arm + '_' + name, 'Guide ' + name.upper() + ' adapter',
                               K.ADAPTER, state=adapter_view, inferred=True, source=guide)
         ligase = graph.input(arm + '_' + name + '_ligase', 'Guide ' + name.upper() + ' enzyme mix',
                              K.CATALYST, inferred=True, source=guide)
-        regions = [role('selected RNA fragment'), role('3′ adapter region')]
-        if end == '5′':
-            regions.insert(0, role('5′ adapter region'))
+        regions = [role('selected RNA fragment'), role('3′ adapter region', inferred=True)]
+        junctions = [(regions[0].name, regions[1].name, 'inferred 3′ adapter junction')]
+        if name == 'rl5':
+            regions.insert(0, role('5′ adapter region', inferred=True))
+            junctions.insert(0, (regions[0].name, regions[1].name, 'inferred 5′ adapter junction'))
         product = graph.product(arm + '_' + name + '_joined', end + '-adapted RNA preparation',
-                                K.MOLECULAR, state=molecule(end + '-adapted RNA', regions),
+                                K.MOLECULAR, state=molecule(end + '-adapted RNA', regions,
+                                                           junctions=tuple(junctions)),
                                 inferred=True)
         operation = arm + '_ligate_' + name
         limitation = 'Exact study adapter chemistry and occupied junction remain open.'
-        substrate_view = current.state
-        if end == '3′':
-            substrate_view = molecule('Recovered RNA', (role('end-repaired RNA; termini unassigned'),))
-            limitation += (' The Version 7.1 reference uses preadenylated RL3 at an eligible '
-                           'RNA 3′ hydroxyl. The historical reagent and occupied contact are unverified.')
+        if name == 'rl3':
+            limitation += (' Version 7.1 uses preadenylated RL3 at an eligible RNA 3′ hydroxyl. '
+                           'The actual post-PNK population does not establish an eligible terminus.')
         graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
                     ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                     (product,), geometry=AdapterLigationGeometry.unavailable(
-                        limitation, substrate_view, adapter_view),
-                    source=guide)
+                        limitation, adapter_view), source=guide)
         inventory.extend((adapter.id, ligase.id, operation))
         current = product
-        if end == '3′':
+        if name == 'rl3':
             rt_primer = graph.input(arm + '_rt_primer', 'Guide RT primer',
                                     K.OLIGO, inferred=True, source=guide)
             primed = graph.product(arm + '_primed_rna', 'RNA and the retained RT primer',
@@ -220,10 +222,10 @@ def add_library_boundary(graph, arm, recovered):
             retained_primer = graph.product(arm + '_retained_rt_primer',
                                             'Previously added RT primer in the same tube',
                                             K.OLIGO, inferred=True)
-            operation = arm + '_bind_rt_primer'
+            operation = arm + '_add_rt_primer'
             graph.react(operation, 'INFERRED — add RT primer before 5′ adapter ligation',
-                        S.HYBRIDIZATION, ((current, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
-                        (primed, retained_primer), source=guide)
+                        S.GENERIC, ((current, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
+                        (primed, retained_primer), changes_molecule=False, source=guide)
             inventory.extend((rt_primer.id, operation))
             current = primed
     rt = graph.input(arm + '_rt_mix', 'Guide reverse transcription enzyme mix',

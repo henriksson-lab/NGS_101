@@ -116,3 +116,11 @@ are single-end HiSeq 2000 runs averaging 100 deposited bases per
 spot. The physical index cycles, lane assignments and ordered
 primers remain open. No reads were sampled.
 [Matched run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3538917%2CSRR3538918%2CSRR3538919)
+
+The published library Methods (PMC6219710 JATS line 260) identify
+the Bioanalyzer size determination and CFX Connect qPCR concentration
+measurement. The graph shows each measurement on its allocated aliquot,
+with the remaining stock available for pooling. The exact assay inputs
+stay open. The visible reaction sequence gate still fails: the KAPA
+guide supplies compatible end geometry, and the published Methods give
+the barcode width, without specifying the ordered study adapters.

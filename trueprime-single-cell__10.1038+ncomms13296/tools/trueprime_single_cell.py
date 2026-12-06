@@ -129,13 +129,21 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 StepKind.MAGIC, ((fragments, InputRole.TEMPLATE),), (library,),
                 reason="The paper names only 'NebNext (NEB)'; kit generation, end repair/adapter geometry, indexes and PCR are not reported.",
                 source=seq_src)
-    graph.sequence(library, SequencingPlan(
+    instrument = graph.input("sequencer", "GATC Biotech Illumina HiSeq 2500 v4",
+                             MaterialKind.CONDITION, source=seq_src)
+    submitted = graph.product("submitted_library", "NEBNext library at paired-end acquisition",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Send the NEBNext library to HiSeq acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=seq_src)
+    graph.declare_reviewed_scope(("sequencer", "submit_library", "submitted_library"), seq_src)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 125, "Read 2": 125},
         limitation=("The article reports paired 125-base reads on HiSeq 2500 v4. "
                     "The matched TruePrime run SRR4159313 reports paired reads and a mean "
                     "of 250 deposited bases per spot. The NEBNext kit version, adapter "
                     "bases and primer sites remain unresolved.")))
-    return library
+    return submitted
 
 
 def protocol_graph() -> ProtocolGraph:

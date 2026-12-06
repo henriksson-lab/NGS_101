@@ -118,10 +118,18 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                         "amplified for 6 h and sequenced on Ion Torrent; fragmentation, library kit and "
                         "adapters are not described."),
                 source=supp)
-    graph.sequence(library, SequencingPlan(
+    instrument = graph.input("ion_torrent", "Ion Torrent platform in Supplementary Fig. 2",
+                             MaterialKind.CONDITION, source=supp)
+    submitted = graph.product("submitted_library", "Prepared library at Ion Torrent acquisition",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Send the prepared library to Ion Torrent acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=supp)
+    graph.declare_reviewed_scope(("ion_torrent", "submit_library", "submitted_library"), supp)
+    graph.sequence(submitted, SequencingPlan(
         limitation=("Ion Torrent reads used to show >95% human-assigned reads; read layout and length are not "
                     "reported.")))
-    return library
+    return submitted
 
 
 def protocol_graph() -> ProtocolGraph:

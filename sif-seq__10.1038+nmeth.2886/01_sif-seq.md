@@ -58,3 +58,6 @@ fractions leave each sample's DNA route separately. Each eluate feeds
 the five PCR allocations for its own population. The study's handbook
 revision, input amount, eluent and exact settings remain open.
 [QIAGEN handbook, June 2012](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1550143/download-documents?artifactId=uGAy1mb5oXS2g9nk5ICMCcrbXbWv-3F4kYgICrtMfuePqrlni20w3_E#page=51)
+
+
+The selected and unsorted amplicon preparations enter separate PacBio RS sequencing handoffs after their unresolved historical finishing stage (PMC4008384, Methods JATS line 145). Loaded strand and adapter geometry remain unassigned.

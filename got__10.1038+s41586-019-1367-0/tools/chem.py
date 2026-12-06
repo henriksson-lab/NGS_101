@@ -4,6 +4,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
+from adapter_ligation import AdapterLigationGeometry
 import seqprimers as sp
 SEQ_PRIMERS=()
 SEQUENCING_INTRO=''
@@ -89,6 +90,74 @@ def oligos():
  yield oligo('P5generic',[Segment('sourceP5generic',P5)])
  yield oligo('RPI-X',[Segment('P7',illumina.P7),Segment('sampleindex','N'*8,placeholder=True,feature=INDEX),Segment('RPI3prime',RPI)])
  yield oligo('selected zero-stagger CALR reverse',[Segment('handle',STAGGER),Segment('CALR',CALR)])
+def native_expression_library(g, expression):
+    source = ("Nam et al. Methods, PMC6782071 JATS line 196; 10x CG00052 Rev D §§3.1–3.6 "
+              "and CG000108 Rev A Fig. 4, conditional Chromium 3′ v2 reference")
+    mix = g.input("expression_frag_mix", "Reference v2 fragmentation and end preparation mix",
+                  M.CATALYST, inferred=True, source=source)
+    insert = Segment("unknown cDNA duplex interval", "N" * 24, placeholder=True)
+    tail = Segment("3′ dA tail", "A", inferred=True)
+    prepared = Scene()
+    prepared.strand("fragment", [insert, tail])
+    prepared.anneal("opposite fragment", [insert, tail], to="fragment", pair=(insert.name, insert.name))
+    for strand in ("fragment", "opposite fragment"):
+        prepared.overhang(strand, tail.name, polarity="3-prime", owner="substrate")
+    ends = g.product("expression_prepared_ends", "Representative A-tailed cDNA fragments",
+                     M.MOLECULAR, state=prepared, inferred=True)
+    g.react("expression_fragment_and_prepare", "INFERRED — fragment, repair and A-tail expression cDNA",
+            K.FRAGMENTATION, ((expression, I.TEMPLATE), (mix, I.CATALYST)), (ends,), source=source)
+    selected = recover(g, "expression_fragment_selection", ends,
+                       "Reference double-sided SPRIselect size selection")
+    arm = illumina.INDEX1_PRIMER
+    paired = Segment("Reference adapter paired arm", arm[:12], inferred=True)
+    distal = Segment("Reference unpaired Read 2 arm", arm[12:], inferred=True)
+    opposite = Segment("Reference opposite arm", revcomp(paired.top), inferred=True)
+    d_t = Segment("Reference 3′ dT", "T", inferred=True)
+    adapter_view = Scene()
+    adapter_view.strand("adapter", [paired, distal])
+    adapter_view.anneal("opposite adapter", [opposite, d_t], to="adapter",
+                        pair=(opposite.name, paired.name), unpaired=(d_t.name,))
+    adapter_view.overhang("opposite adapter", d_t.name, polarity="3-prime", owner="adapter")
+    joined = Scene()
+    joined.strand("joined fragment", [insert, tail, paired, distal])
+    joined.anneal("joined opposite", [opposite, d_t, insert], to="joined fragment",
+                  pair=(insert.name, insert.name))
+    joined.junction("joined fragment", tail.name, paired.name)
+    joined.junction("joined opposite", d_t.name, insert.name)
+    adapter = g.input("expression_adapter", "Reference Chromium v2 adaptor PN-220026",
+                      M.ADAPTER, state=adapter_view, inferred=True, source=source)
+    ligase = g.input("expression_ligase", "Reference Chromium v2 DNA ligase",
+                     M.CATALYST, inferred=True, source=source)
+    ligated = g.product("expression_ligated", "Representative v2 cDNA–adapter junction",
+                        M.MOLECULAR, state=joined, inferred=True)
+    g.react("expression_ligate", "INFERRED — ligate the reference v2 adapter",
+            K.LIGATION, ((selected, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
+            (ligated,), source=source, geometry=AdapterLigationGeometry.known(
+                "cohesive", prepared, adapter_view,
+                statement="Figure 4 shows a local cDNA 3′ dA and adapter 3′ dT junction. "
+                          "The view shows one end; native fragment boundaries remain unassigned."))
+    purified = recover(g, "expression_ligation_cleanup", ligated,
+                       "Reference post-ligation SPRIselect recovery")
+    forward = g.input("expression_index_forward", "Reference SI-PCR Primer PN-220111",
+                      M.OLIGO, inferred=True, source=source)
+    reverse = g.input("expression_index_reverse", "Reference i7 index primer, well unassigned",
+                      M.OLIGO, inferred=True, source=source)
+    pol = g.input("expression_index_mix", "Reference v2 sample-index PCR master mix",
+                  M.CATALYST, inferred=True, source=source)
+    indexed = pcr(g, "expression_index", purified, native_state("indexed expression-library population"),
+                  "INFERRED — amplify and index the expression library", forward, reverse, pol)
+    retained = recover(g, "expression_index_cleanup", indexed,
+                       "Reference post-index double-sided SPRIselect size selection", kind=M.LIBRARY)
+    g.declare_reviewed_scope((
+        mix.id, "expression_fragment_and_prepare", "expression_fragment_selection_selection",
+        "expression_fragment_selection", adapter.id, ligase.id, "expression_ligate",
+        "expression_ligation_cleanup_selection", "expression_ligation_cleanup",
+        forward.id, reverse.id, pol.id, "expression_index",
+        "expression_index_cleanup_selection", "expression_index_cleanup", retained.id,
+    ), source)
+    g.sequence(retained, SequencingPlan(limitation=SOURCE_LIMITATION))
+
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  first=g.input('first_cdna','selected3′v2 native recovered first-strand10x cDNA; prior version-native kit chemistry bounded',M.MOLECULAR,state=native_state('recovered single-stranded firstcopy'),primary=True)
@@ -125,9 +194,7 @@ def protocol_graph():
  genotype=g.product('genotype_aliquot','3µl native3′v2 cDNA genotyping aliquot',M.MOLECULAR,state=amp.state)
  expression=g.product('expression_remainder','independent remaining native10x cDNA expression allocation',M.MOLECULAR,state=amp.state)
  g.react('allocate','Physically allocate genotyping aliquot and transcriptome remainder',K.SPLIT,((amp,I.TEMPLATE),),(genotype,expression))
- native_lib=g.product('expression_library','native10x expression library',M.LIBRARY,state=native_state('source expression-library daughter'))
- g.react('expression_boundary','Remainder follows standard10x library preparation',K.MAGIC,((expression,I.TEMPLATE),),(native_lib,),reason='The authors delegate the expression workflow to standard 10x library preparation. Native adapter-to-product assembly remains outside this branch model. This is a separate aliquot from targeted GoT.')
- g.sequence(native_lib,SequencingPlan(limitation=SOURCE_LIMITATION))
+ native_expression_library(g, expression)
  reamp=g.product('reamplified','3′v2 extra3–4cycle copies plusoriginals',M.MOLECULAR,state=native_state('extra amplified copies'))
  kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix", M.CATALYST)
  g.react("reamp", "Amplify the 3′ v2 genotyping aliquot for 3–4 additional cycles",
@@ -147,4 +214,4 @@ def protocol_graph():
  finish(g,x,'genotype_library','native linearGoT genotyping library',{'acquired_roles':('Read 1','Read 2','Index 1 (i7)'),'read_lengths':{'Read 1':26,'Index 1 (i7)':8}})
  declare_input_origin(g,'first_cdna',protocol='10x-chromium-single-cell-3-ge-v2',stage='Recovered first-strand cDNA after emulsion breakage, before bulk amplification',page='10x-3prime-v2.html',source='Nam et al. 2019, associated author manuscript PMC6782071 Methods, GoT 3′ v2 (text196).',limitation='The inspected associated author manuscript names 3′ v2 recovered cDNA; final-publication equivalence is not established here. Exact guide revision and complete native first-strand/end compatibility with the linked reference model are not established; its state is not silently imported.')
  return manual_scope(g)
-REVIEWED=('first_cdna','native_amp_kit','native_amp_boundary','native_cleanup_selection','native_cleanup','allocate','expression_boundary','expression_library','kapa','reamp','reamp_cleanup_selection','reamp_cleanup','si_pcr','locus_primer','target_pol','target_pcr','target_cleanup_selection','target_cleanup','p5','rpi','index_pcr','genotype_library_retain','genotype_library')
+REVIEWED=('first_cdna','native_amp_kit','native_amp_boundary','native_cleanup_selection','native_cleanup','allocate','kapa','reamp','reamp_cleanup_selection','reamp_cleanup','si_pcr','locus_primer','target_pol','target_pcr','target_cleanup_selection','target_cleanup','p5','rpi','index_pcr','genotype_library_retain','genotype_library')

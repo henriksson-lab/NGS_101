@@ -48,3 +48,6 @@ native branch depicted in the schematic.
 ## Recovery into the historical kit
 
 The published “Separation by PFGE” Methods separates digestion of the dissolved agarose matrix from precipitation of the recovered DNA. The example now carries the agarase digest into precipitation and tracks the resuspended pellet separately from the discarded supernatant and ethanol wash. DNA recovery and purity remain open. The article delegates the next step to the low input expansion pack and SQK-MAP007 R9 instructions. The applicable historical instructions were not located in the cached originals or the bounded search by kit names, so the precise kit preparation and adapter geometry remain unresolved. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6101500/)
+
+
+The native, unamplified K-12 preparation includes an explicit transfer onto the R9.4 flow cell before acquisition (PMC6101500, Nanopore sequencing, JATS line 64). The SQK-MAP007 and low-input kit preparation remains a separate unresolved boundary.

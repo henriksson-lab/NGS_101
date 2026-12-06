@@ -73,10 +73,9 @@ def allocate_library_qc(g, key, library, size_assay, concentration_assay):
         ('size', size_sample, size_assay), ('concentration', concentration_sample, concentration_assay),
     ):
         result = g.product(key + '_' + assay_key + '_result', aliquot.label + ' result', MaterialKind.QC)
-        g.react(key + '_' + assay_key + '_assay', assay.label, StepKind.MAGIC,
+        g.react(key + '_' + assay_key + '_assay', assay.label, StepKind.GENERIC,
                 ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
-                reason='The source describes this analytical measurement. Exact assay '
-                       'reagents and the analytical aliquot volume remain unresolved.')
+                changes_molecule=False)
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material outside the library pool.'))
     return retained
 

@@ -274,12 +274,19 @@ def protocol_graph():
                           "CG000338 Rev B prints the P5, N16 barcode window and eight-base spacer for PN-2000261. The occupied ligation geometry remains unassigned.",
                           state=atac_bead_scene()))
 
+    quench = g.input("gem_quench_agent", "Quenching Agent added before GEM cleanup", MaterialKind.CONDITION)
+    quenched = g.product("quenched_gems", "Barcoded GEMs after reaction stop",
+                         MaterialKind.MOLECULAR, state=barcoded.state)
+    g.react("quench_gems", "Stop the in-GEM reactions before breaking the emulsion",
+            StepKind.QUENCHING, ((barcoded, InputRole.TEMPLATE), (quench, InputRole.CONDITION)),
+            (quenched,), changes_molecule=False,
+            source="Cited UDA Multiome protocols.io v1, steps 4.1–4.2")
     recovery=g.input("recovery_agent","125 µL recovery agent; oil removed; 120 µL PBS added",
                      MaterialKind.CONDITION)
     released=g.product("released","released intact droplet-barcoded nuclei",MaterialKind.MOLECULAR)
     oil=g.product("recovery_waste","recovery agent/partitioning oil phase",MaterialKind.WASTE)
     g.react("release","Break the emulsion and keep the aqueous phase with intact nuclei",
-            StepKind.EXTRACTION,((barcoded,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
+            StepKind.EXTRACTION,((quenched,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
             (released,oil),changes_molecule=False)
     g.discard(oil,"pink oil phase removed from the bottom of the tube and discarded")
     well=g.product("well","representative well (2 µL of nuclei)",MaterialKind.MOLECULAR)

@@ -86,3 +86,6 @@ chain bodies/lengths are schematic placeholders, not a source-defined receptor.
 ## Public preparation page
 
 The public page uses actual copresent reaction-stock provenance for Table5 components, with no extra CHrev/CLrev dose. Source coproduct classes enter recovery with linked material and may persist later. Actual4µl of40µl recovered cDNA is selected for nested PCR; no unsourced QC is added. Receptor-body placeholders are symbolic and inferred by default, with no assigned biological gene lengths. The full downstream library remains an unassembled positive sequencing handoff.
+
+
+The published memory B-cell Methods report paired-end MiSeq sequencing of the gel-extracted linked preparation. The graph separates delivery to that instrument from the unresolved molecular finishing of the selected material.

@@ -78,12 +78,19 @@ def finish_graph(g,native):
     g.declare_reviewed_scope(('allocate_kit_input',), loading_source)
     kit=g.input('kit','source low input expansion pack plus SQK-MAP007 R9',K.ADAPTER)
     unknown=AdapterLigationGeometry.unavailable('The article identifies SQK-MAP007 R9 plus a low input expansion pack. The applicable historical kit protocol and adapter-end geometry have not been reviewed; modern ONT chemistry is not substituted.')
-    library=g.product('library','historical-kit library boundary',K.LIBRARY,state=limitation(unknown.statement + ' Final molecule classes remain unassigned. The neutral DNA above is a substrate reference.'),inferred=True,source=SOURCE)
+    library=g.product('kit_library','historical-kit library boundary',K.LIBRARY,state=limitation(unknown.statement + ' Final molecule classes remain unassigned. The neutral DNA above is a substrate reference.'),inferred=True,source=SOURCE)
     other=g.product('kit_other','unresolved kit products and residual substrates',K.MOLECULAR,state=limitation('Adapter excess, losses and alternative products are unexpanded.'))
     g.react('prepare','Historical kit preparation boundary; source branch is unamplified',S.MAGIC,[(selected,R.TEMPLATE),(kit,R.STRUCTURAL)],[library,other],geometry=unknown,reason='Kit identity and sequencing endpoint are source-established. Historical kit chemistry remains unresolved; no end-prep, ligase, motor or hairpin geometry is inferred.')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Historical-kit byproducts and complete conversion remain unassigned.'))
-    g.sequence(library,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells for 48 h. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are outside scope.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
-    g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','agarase','agarose_conditions','digest_agarose','recovery','ethanol_wash','resuspension_water','recover','kit','prepare','library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
+    flow_cell = g.input('native_r94_flow_cell', 'Oxford Nanopore R9.4 flow cell', K.CONDITION)
+    loaded = g.product('library', 'Native-DNA library loaded onto the R9.4 flow cell',
+                       K.LIBRARY, state=library.state)
+    g.react('load_native_library', 'Load the native-DNA preparation onto the R9.4 flow cell',
+            S.GENERIC, ((library, R.TEMPLATE), (flow_cell, R.CONDITION)),
+            (loaded,), changes_molecule=False, source=loading_source)
+    g.declare_reviewed_scope((flow_cell.id, 'load_native_library', loaded.id), loading_source)
+    g.sequence(loaded,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells for 48 h. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are outside scope.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
+    g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','agarase','agarose_conditions','digest_agarose','recovery','ethanol_wash','resuspension_water','recover','kit','prepare','kit_library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
     return g.require_publishable()
 
 def render_page():

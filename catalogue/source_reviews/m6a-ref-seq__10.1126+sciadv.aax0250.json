@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "round05_coordinator",
         "date": "2026-10-28",
-        "locations": "Identity/manifest;JATS49\u201369,139\u2013169,171\u2013175,177\u2013183",
+        "locations": "Identity/manifest;JATS49–69,139–169,171–175,177–183",
         "finding": "Published matched FTO and minus-enzyme source preparation differs from MAZTER adapter/RT recipe. Two physical prefixes preserve treatment history, uncut RNA and unassigned conversion/cleavage/end chemistry; stop before historical NR801 kit. Validation assay oligos are not library adapters."
       },
       "pass_2": null
@@ -29,7 +29,7 @@
       "pass_1": {
         "reviewer": "round05_coordinator",
         "date": "2026-10-28",
-        "locations": "Printed identity/contents;FigS1\u2013S3/S15captions,TableS1 headings/treatments;TableS2/S3 validation-only headings",
+        "locations": "Printed identity/contents;FigS1–S3/S15captions,TableS1 headings/treatments;TableS2/S3 validation-only headings",
         "finding": "Published matched FTO and minus-enzyme source preparation differs from MAZTER adapter/RT recipe. Two physical prefixes preserve treatment history, uncut RNA and unassigned conversion/cleavage/end chemistry; stop before historical NR801 kit. Validation assay oligos are not library adapters."
       },
       "pass_2": null
@@ -64,7 +64,7 @@
       "locator": "https://shop.helicon.ru/upload/iblock/3cc/yzz0oickbhevovv2n0o4urzsms0edfh0/N813.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Vazyme N813\u2013N816 index guide v8.1, Components, Sequence Information and Structure of libraries, compared to NR801 v7.1 FAQ 1. Six-base single-index library and sample N813 index 1 support reference geometry. Exact study lot and index selection remain unassigned."
+      "inspection_scope": "Vazyme N813–N816 index guide v8.1, Components, Sequence Information and Structure of libraries, compared to NR801 v7.1 FAQ 1. Six-base single-index library and sample N813 index 1 support reference geometry. Exact study lot and index selection remain unassigned."
     }
   ],
   "linked_information": {
@@ -72,7 +72,7 @@
     "pass_1": {
       "reviewer": "round05_coordinator",
       "date": "2026-10-28",
-      "locations": "JATS49\u201369; Methods139\u2013169; read analysis171\u2013175; separate validation177\u2013183. SI identity/contents,FigS1\u2013S3/S15captions,TableS1 headings/treatments,TableS2/S3 headings.",
+      "locations": "JATS49–69; Methods139–169; read analysis171–175; separate validation177–183. SI identity/contents,FigS1–S3/S15captions,TableS1 headings/treatments,TableS2/S3 headings.",
       "finding": "Published matched FTO and minus-enzyme source preparation differs from MAZTER adapter/RT recipe. Two physical prefixes preserve treatment history, uncut RNA and unassigned conversion/cleavage/end chemistry; stop before historical NR801 kit. Validation assay oligos are not library adapters."
     },
     "pass_2": null
@@ -109,7 +109,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Defining published article and chemistry supplement before linked-source following.",
-      "locations": "JATS49\u201369; Methods139\u2013169; read analysis171\u2013175; separate validation177\u2013183. SI identity/contents,FigS1\u2013S3/S15captions,TableS1 headings/treatments,TableS2/S3 headings.",
+      "locations": "JATS49–69; Methods139–169; read analysis171–175; separate validation177–183. SI identity/contents,FigS1–S3/S15captions,TableS1 headings/treatments,TableS2/S3 headings.",
       "findings": "Published matched FTO and minus-enzyme source preparation differs from MAZTER adapter/RT recipe. Two physical prefixes preserve treatment history, uncut RNA and unassigned conversion/cleavage/end chemistry; stop before historical NR801 kit. Validation assay oligos are not library adapters.",
       "deferred": [
         "Historical kit/reagent originals",
@@ -123,7 +123,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Published main only; not a supplemental/linked-source/absence completion.",
-      "locations": "PMC6609220 Methods139\u2013175, especially Library construction167\u2013169 and read analysis171\u2013175.",
+      "locations": "PMC6609220 Methods139–175, especially Library construction167–169 and read analysis171–175.",
       "findings": "Source-positive matchedFTO/MazF/PNK and10ngNR801/15cyclePCR/ureaPAGE/HiSeqX10 verified; actual required historical_nr801 and RNA terminal retained.",
       "deferred": [
         "HistoricalNR801 original identity/revision, full source-local producer and molecular/read geometry.",
@@ -141,7 +141,7 @@
       "locations": "Published Figure 2B printed page 3 reference strip and library Methods 169; Takara 2415A v201901Da Description/Note 4; Vazyme NR801 Version 7.1 Sections 5/8 and FAQ 1.",
       "findings": "Observed 18S reference inserted into private cleavage diagrams. Takara product sheet resolves the scission end types. Added actual downstream preparation allocations and treated the kit assembly as explicitly unresolved. Candidate NR801 guide scope distinct from study conditions.",
       "deferred": [
-        "Exact study NR801 revision and index kit or lot; Vazyme PNK 1\u00d7 buffer historical identity and post-PNK ends; cited Imanishi 2017 original and acquisition/read mask."
+        "Exact study NR801 revision and index kit or lot; Vazyme PNK 1× buffer historical identity and post-PNK ends; cited Imanishi 2017 original and acquisition/read mask."
       ],
       "oligo_scraper": "Cached defining and supplement bundle rescanned. Applied data from the published reference strip, not a validation oligo.",
       "verification": "7 focused tests, private HTML build, visible sequence-step verifier, zero pairing issues and source audit passed."
@@ -152,7 +152,7 @@
       "date": "2026-12-04",
       "documents": 2,
       "scope": "Native RNA stock continuity and cited preparation source scope.",
-      "locations": "Defining Introduction ref. 29, Results Fig. 1E and adjacent text, JATS 167\u2013175 and 201; published supplement Table S2/S3 control-oligo context.",
+      "locations": "Defining Introduction ref. 29, Results Fig. 1E and adjacent text, JATS 167–175 and 201; published supplement Table S2/S3 control-oligo context.",
       "findings": "Qubit and NR801 sample splits preserve the original arm-specific RNA state. Results identify NGS adapter ligation without specifying ends or order. Data availability names GSE125240; no public reads were sampled.",
       "deferred": [
         "Resolve study-specific NR801 revision, oligos, PCR and library/read geometry and Vazyme PNK end chemistry.",
@@ -160,6 +160,20 @@
       ],
       "oligo_scraper": "Ran on published source bundle and checked defining RNA materials and supplement oligo-table context.",
       "verification": "7 focused checks pass; private HTML builds; zero pairing issues; publication hold retained."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4200",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Candidate NR801 RNA adaptor junctions on matched human RNA branches",
+      "locations": "Zhang PMC6609220 RNA Materials and m6A-REF-seq library construction and published supplement Table S2; Vazyme NR801 Version 7.1 §§7–8.4",
+      "findings": "Carry the inferred adapter junctions in the reaction graph and show the comparator RL3 stock preadenylation. Retain the previously added RT primer as a structural reagent with unassigned binding.",
+      "deferred": [
+        "historical_nr801 source item remains the publication blocker: study revision, ordered adapters and native assembly",
+        "Loaded read primers and cycle mask"
+      ],
+      "verification": "Seven local checks, source guard, private build and pairing. Source item keeps graph unpublishable."
     }
   ],
   "superseded_sources": [

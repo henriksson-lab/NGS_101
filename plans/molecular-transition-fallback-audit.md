@@ -2656,3 +2656,13 @@ the reaction where it participates, with any native kit geometry still
 qualified. A complete recorded checklist does not establish that the
 checklist contains every procedural original. Recheck that scope before
 closing an audit or starting a public-read analysis.
+
+### Checkpoint 4240 source priorities
+
+Prioritize disabled entries with a recent preview that passes the visible
+sequence check and has a small set of explicit graph publication blockers.
+For each blocker, identify the procedural claim and check the matching
+original. Account for a source item only after the graph shows the supported
+reaction or explicitly narrows the represented route with source evidence.
+Keep a record of both publication gates. A newly modelled handoff or an
+inferred vendor comparator alone does not settle a historical kit identity.

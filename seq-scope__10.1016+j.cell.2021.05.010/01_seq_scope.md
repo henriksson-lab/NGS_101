@@ -92,3 +92,6 @@ on the retrieved flow cell. Three water washes precede DraI digestion.
 The schematic carries the DNA-bearing flow cell through retrieval and
 washing, with a separate discarded wash fraction. The surface-bound
 cluster amplification and strand preparation remain unresolved.
+
+
+The pooled second-strand eluate is neutralized with potassium acetate and adjusted with water before magnetic-bead cleanup (PMC8238917, STAR Methods JATS lines 273–275). The graph preserves the eluted strand through this change of solution conditions.

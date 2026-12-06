@@ -188,6 +188,20 @@
       ],
       "verification": "3 source checks, 2 direct source-guard matches, build and pairing",
       "oligo_scraper": "22 collapsed hits across four cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4200",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Independent native expression aliquot after the physical split",
+      "locations": "Nam PMC6782071 Methods line 196; 10x CG00052 Rev D §§3.1–3.6; CG000108 Rev A Fig. 4",
+      "findings": "Replace expression library fallback with conditional 3′ v2 fragment and end preparation, SPRIselect workup, regional dA/dT adapter ligation, sample-index PCR, and recovery.",
+      "deferred": [
+        "Exact study guide revision and selected index primer",
+        "Native complete pre-index duplex and actual primer occupancy"
+      ],
+      "verification": "Focused suite, source-oligo guard, public build and pairing"
     }
   ]
 }

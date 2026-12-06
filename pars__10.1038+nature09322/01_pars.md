@@ -53,3 +53,6 @@ selects nuclease-created RNA 5′ P and requires the adapter-side 3′ OH. After
 phosphatase, the second ligation uses the RNA 3′ OH and adapter-side 5′ P.
 The kit guide describes a degenerate hybridization end, but its exact
 annealing footprints and adapter strands remain unresolved.
+
+
+The published supplementary SOLiD Sequencing section (lines 137–143) distinguishes amplification on beads by emulsion PCR from deposition of those beads on glass. The V1 and S1 diagrams now show both stages. The exact historical SOLiD guide revision and bead tether, primer occupancy, and cycle chemistry remain open.

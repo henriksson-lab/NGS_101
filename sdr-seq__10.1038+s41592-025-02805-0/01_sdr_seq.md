@@ -48,3 +48,6 @@ Deferred scope: ExactnativeTapestribeadbases/linker/photo-releasechemistry/PCRen
 Verification: 4 originalV2primer tests;17steps/20unresolved0contradictory. Allfourpages build; sourceguard17checked/0failed/9unassigned; pairing0; review schema checked. No sourceabsence/status upgrade follows.
 
 The detailed v1 protocol names emulsion breaking before PCR product cleanup (primer section and step 8), then directs readers to the Tapestri v2 guide for indexed-library cleanup (step 10.3). The graph preserves the mixed molecular state during emulsion breaking and distinguishes cleanup waste from the retained mixture. The chemistry of the native workup and the composition of its fractions are outside the modeled scope. Quantification and normalization follow indexed-library cleanup.
+
+
+Step 10.3 of the cited SDR-seq protocols.io v1 shows a Bioanalyzer trace for each cleaned library. The graph allocates analytical aliquots from each modality and carries the retained stocks to sequencing. Aliquot volumes, normalization targets and the historical Tapestri UV linker chemistry remain open.

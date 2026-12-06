@@ -176,9 +176,15 @@ def protocol_graph():
     g.react('gel_select','Gel-purify linked-size product',S.CLEANUP,
         ((amplified,R.TEMPLATE),(gel,R.SELECTION)),(selected,rejected))
     g.discard(rejected,'Excluded by band selection; no assertion that the Fig.1c class is quantitatively removed')
-    lib=g.product('library','Actual linked-repertoire preparation submitted for MiSeq; whole finishing and residual coproduct classes unassembled',K.LIBRARY,chemical_state=amplified.chemical_state)
+    finished=g.product('finished_repertoire','Actual linked-repertoire preparation; whole finishing and residual coproduct classes unassembled',K.MOLECULAR,chemical_state=amplified.chemical_state)
     g.react('sequencing_handoff','Source-limited library preparation handoff',S.MAGIC,
-        ((selected,R.TEMPLATE),),(lib,),reason='The inspected workflow ends at gel extraction and submission for MiSeq. Exact sequencing-adapter construction/primer geometry remains unreviewed; no ligation or kit recipe is invented.')
+        ((selected,R.TEMPLATE),),(finished,),reason='The inspected workflow ends at gel extraction and submission for MiSeq. Exact sequencing-adapter construction/primer geometry remains unreviewed; no ligation or kit recipe is invented.')
+    instrument=g.input('miseq_loading_context','Illumina MiSeq paired-end acquisition',K.CONDITION)
+    lib=g.product('library','Linked-repertoire preparation submitted for MiSeq',K.LIBRARY,
+                  chemical_state=finished.chemical_state)
+    g.react('load_miseq','Deliver the prepared repertoire library to the MiSeq',
+            S.GENERIC,((finished,R.TEMPLATE),(instrument,R.CONDITION)),(lib,),changes_molecule=False)
+    g.declare_reviewed_scope((instrument.id,'load_miseq'),SOURCE+'; Methods line 107')
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':250,'Read 2':250},
         limitation='2×250 paired-end MiSeq interrogates CDR-H3/CDR-L3 at opposite outer portions. Sequencing adapters/priming sites and exact cycle coordinates remain unassigned in this pass.'))
     g.declare_reviewed_scope(('cells','lysis_buffer','lysate','lysis','poly_dt','captured','unbound','capture',

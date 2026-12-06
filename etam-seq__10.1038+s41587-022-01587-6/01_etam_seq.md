@@ -199,3 +199,9 @@ fixed cDNA adapter body. The next copy pairs the standard TruSeq Read 1 region
 with the reciprocal RT-primer interval. The checked contacts use the
 study's printed adapter and RT orders. The exact historical E6440S primer
 strands and sample well remain open.
+
+The private preview now carries the post-AMPure library through the
+sequencing submission stated in the associated manuscript Methods
+(PMC10625715 JATS line 211). The visible RNA adapter and RT-primer
+sequence passes the presentation gate. Full published library Methods
+and the native historical order and occupancy remain unresolved.

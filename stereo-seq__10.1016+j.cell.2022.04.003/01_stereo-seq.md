@@ -122,3 +122,6 @@ reported 20 ng input to Tn5. The graph leaves the analytical aliquot
 outside the library and the amount and fate of any leftover stock
 unassigned. The author-linked MOSTA protocol corroborates measurement of
 the PCR product, with its own aliquot and downstream cleanup details.
+
+
+The published STAR Methods distinguish transcript-library DNB generation from sequencing on the MGI DNBSEQ-Tx. The workflow preserves that handoff. The source does not establish how the published amplification primer initiates on the selected native template.

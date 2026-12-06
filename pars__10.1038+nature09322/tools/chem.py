@@ -154,10 +154,27 @@ def protocol_graph():
   r=g.input(prefix+'_pcr_reverse','SOLiD reverse-primer set member unassigned;kit6nt barcode',MaterialKind.OLIGO)
   pol=g.input(prefix+'_polymerase','source kit PCR;18–20rounds',MaterialKind.CATALYST)
   final=endpoint(label)
-  lib=g.product(prefix+'_library',label+' amplified SOLiD library',MaterialKind.LIBRARY,state=final)
+  lib=g.product(prefix+'_pcr_library',label+' amplified SOLiD library',MaterialKind.LIBRARY,state=final)
   residual=g.product(prefix+'_pcr_residual',label+' other nucleic acids following PCR',MaterialKind.MOLECULAR)
   g.react(prefix+'_pcr','Amplify actual '+label+' first-strand target18–20cycles',StepKind.PCR,((target,InputRole.TEMPLATE),(debris,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,residual),geometry=PCRGeometry.unavailable(target.state,reason='Actual postRNaseH ss cDNA enters PCR. Native adapter/RT/reverse-primer species and first-copy geometry are not reconstructed; the expected final endpoint is not the template.'))
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Product identity and recovery outside the tracked library class are unassigned.'))
-  g.sequence(lib,SequencingPlan(library=final,acquired_roles=('Read 1',),limitation=label+' branch. '+SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+  acquisition_source = "Kertesz et al. published Supplementary Information, SOLiD Sequencing, lines 137–143"
+  bead_stock = g.input(prefix+'_solid_beads', 'SOLiD emulsion PCR sequencing beads', MaterialKind.MOLECULAR)
+  templated_beads = g.product(prefix+'_solid_templated', label+' sequence-bearing beads',
+                              MaterialKind.MOLECULAR, state=lib.state, inferred=True)
+  g.react(prefix+'_solid_epcr', 'Amplify the '+label+' library on sequencing beads',
+          StepKind.MAGIC, ((lib, InputRole.TEMPLATE), (bead_stock, InputRole.STRUCTURAL)),
+          (templated_beads,), source=acquisition_source,
+          reason='Published Supplementary Information identifies on-bead emulsion PCR. '
+                 'The historical bead-tether geometry, primer occupancy and recovery remain unassigned.')
+  slide = g.input(prefix+'_solid_slide', 'SOLiD glass sequencing slide', MaterialKind.CONDITION)
+  deposited = g.product(prefix+'_library', label+' sequencing beads deposited onto glass',
+                        MaterialKind.LIBRARY, state=templated_beads.state)
+  g.react(prefix+'_solid_deposit', 'Deposit the '+label+' sequencing beads onto the glass slide',
+          StepKind.GENERIC, ((templated_beads, InputRole.TEMPLATE), (slide, InputRole.CONDITION)),
+          (deposited,), changes_molecule=False, source=acquisition_source)
+  g.declare_reviewed_scope((bead_stock.id, prefix+'_solid_epcr', slide.id, prefix+'_solid_deposit',
+                            lib.id), acquisition_source)
+  g.sequence(deposited,SequencingPlan(library=final,acquired_roles=('Read 1',),limitation=label+' branch. '+SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('input',*selection_scope,'folded_rna_controls','add_control_rna','folding','refold','split','v1_nuclease','v1_digest','v1_alkaline','v1_fragment','v1_rna_page','v1_size_select','v1_mixa','v1_ligase','v1_ligate5','v1_phosphatase','v1_dephosphorylate','v1_second_mixa','v1_ligate3','v1_rt_primer','v1_array_script','v1_rt','v1_rnaseh','v1_remove_rna','v1_pcr_forward','v1_pcr_reverse','v1_polymerase','v1_pcr','v1_library','s1_nuclease','s1_digest','s1_alkaline','s1_fragment','s1_rna_page','s1_size_select','s1_mixa','s1_ligase','s1_ligate5','s1_phosphatase','s1_dephosphorylate','s1_second_mixa','s1_ligate3','s1_rt_primer','s1_array_script','s1_rt','s1_rnaseh','s1_remove_rna','s1_pcr_forward','s1_pcr_reverse','s1_polymerase','s1_pcr','s1_library'),SOURCE)
  return g.require_publishable()

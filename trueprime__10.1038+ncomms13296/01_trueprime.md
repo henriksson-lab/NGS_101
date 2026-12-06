@@ -21,3 +21,10 @@ The graph now represents that addition and follows repeated priming
 and displacement within the same Figure 4 reaction. Supplementary
 Figure 2 describes its 6 h Ion Torrent experiment separately.
 [Published article, Whole genome amplification Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)
+
+The private preview now shows the Supplementary Figure 2 library
+handoff to Ion Torrent separately from its unresolved library
+preparation. The original shows no sample-linked adapter, and the
+printed Figure 3a oligo belongs to a separate enzyme assay. The
+purified-DNA workflow therefore still lacks a source-positive visible
+reaction sequence.

@@ -81,3 +81,6 @@ The archive does not identify this sample’s specific adapter version or
 establish an original cycle count. The diagram retains the published N10
 configuration as a reference and identifies the archive as a separate sample
 observation. No reads were sampled.
+
+
+The selected cDNA-adapter route carries the MinElute-recovered library into paired-end HiSeq sequencing (PMC4887338, eCLIP-seq library preparation, JATS line 123). The source lists HiSeq 2500 and 4000 as alternatives. The run assignment and cluster preparation for the representative library remain open.

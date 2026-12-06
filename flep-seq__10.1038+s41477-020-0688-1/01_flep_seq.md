@@ -142,3 +142,13 @@ decision into production PCR on the remaining cDNA, while the pilot
 material follows its own recovery. The cited Iso-Seq checklist Version 05
 and the study-specific schedule remain open.
 [Published Methods, Library construction and sequencing](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7)
+
+The defining long-read library Methods state a separate 1 µg
+double-stranded cDNA input for SMRTbell Template Prep Kit 1.0-SPv3
+and Sequel II. The graph shows that branch independently of the
+MinION allocation. The supplier's currently located Iso-Seq Express
+checklist has a different product number from 101-070-200 Version 05.
+The specific SMRTbell procedure and the older pilot PCR checklist
+remain open source items.
+[Defining Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7) ·
+[Iso-Seq Express checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf)

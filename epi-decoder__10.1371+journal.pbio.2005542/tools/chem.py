@@ -139,8 +139,12 @@ def protocol_graph():
     b.x = masterpool
     b.split('load_select','Selected final pooled loading allocation','Actual loading aliquot','Untransferred sequencing masterpool')
     seq=[b.stock('read_'+loc,'Actual custom sequencing primer '+name,K.OLIGO,R.STRUCTURAL,state=oligo(name))for loc,name in [('up','2B_UP_Seq'),('dn','2B_DN_Seq')]]
-    lib=g.product('library','Selected barcode library loading mixture; actual complete allele/index geometry unassembled',K.LIBRARY);g.react('load','Custom UP/DN primer mixture; single-end HiSeq2500/MiSeq',S.MAGIC,((b.x,R.TEMPLATE),)+tuple(seq),(lib,),reason='Source custom primers one or mixture; selected mixed UP/DN library uses both. Complete selected genomic insert and landing/read-index allocation unresolved.')
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Source single-end >50bp; exact cycle count unassigned; index read-cycle allocation and whole allele remain unassembled. Computational six-index/20barcode extraction is not a physical trim.'))
+    lib=g.product('library','Selected barcode library supplied for sequencing',
+                  K.LIBRARY,state=b.x.state)
+    g.react('load','Supply the pooled library alongside the custom sequencing primers',
+            S.GENERIC,((b.x,R.TEMPLATE),)+tuple(seq),(lib,),changes_molecule=False,
+            source='Published ChIP and Barcode data preprocessing Methods')
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Source single-end >50bp; exact cycle count unassigned; primer contacts, index read-cycle allocation and whole allele remain unassembled. Computational six-index/20barcode extraction is not a physical trim.'))
     declare_page_scope(g)
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Source-qualified partial graph; barcode identifies clone-linked protein/locus, not a cell or molecular deduplication UMI.'))
     g.add_source_item(SourceItem('run_scope','Source single-end >50bp; exact cycle count unassigned.','No invented integer cycle count or sequencing construct/landing proof.'))

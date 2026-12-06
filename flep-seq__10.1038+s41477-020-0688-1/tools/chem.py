@@ -395,6 +395,22 @@ def protocol_graph():
          "ligase", "ligation_buffer", "ligation_peg", "ligation_rnaseout", "ligation_incubation",
          "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
     )
+    sequel_source = "Published Methods, Library construction and sequencing using Nanopore and PacBio"
+    sequel_input = graph.input("sequel_cdna", "Separate 1 µg double-stranded cDNA for Sequel II",
+                                MaterialKind.MOLECULAR, primary=True, source=sequel_source)
+    sequel_kit = graph.input("sequel_kit", "SMRTbell Template Prep Kit 1.0-SPv3",
+                              MaterialKind.CONDITION, source=sequel_source)
+    sequel_library = graph.product("sequel_library", "Separate Sequel II library preparation",
+                                    MaterialKind.LIBRARY)
+    graph.react("sequel_prepare", "Prepare the separate Sequel II library",
+                StepKind.MAGIC, ((sequel_input, InputRole.TEMPLATE), (sequel_kit, InputRole.CONDITION)),
+                (sequel_library,), source=sequel_source,
+                reason="The article names the kit and cDNA input. The exact kit workflow and "
+                       "library geometry remain under source review.")
+    graph.sequence(sequel_library, SequencingPlan(
+        limitation="The Methods identify the Sequel II System. Library topology and study loading remain open."))
+    graph.declare_reviewed_scope(("sequel_cdna", "sequel_kit", "sequel_prepare", "sequel_library"),
+                                 sequel_source)
     for item in OBLIGATIONS:
         graph.add_source_item(item)
     graph.cover_source_item(SourceCoverage(
@@ -422,6 +438,8 @@ def render_page():
         "<h2>Pilot PCR and quality control</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation, cleanup and buffer priming before loading through the separate SpotON sample port. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
+        "<h2>Separate Sequel II preparation</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "sequel_library")),
         "</main>",
     ])
 

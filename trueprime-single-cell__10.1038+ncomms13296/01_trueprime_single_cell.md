@@ -50,3 +50,9 @@ HiSeq 2500 data and an average of 250 deposited bases per spot.
 This agrees with the article's 125-base paired strategy. The
 metadata does not establish a specific NEBNext workflow or index.
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR4159313)
+
+The private preview separates GATC's paired HiSeq 2500 acquisition
+from the unresolved NEBNext library-preparation step, following the
+published Sequencing Methods. The associated run record identifies
+paired acquisition without resolving the NEBNext product or historical
+oligo stock. The visible reaction sequence gate still fails.

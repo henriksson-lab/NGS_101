@@ -165,3 +165,9 @@ Published Online Methods separate excision of two SYBR-green-stained size classe
 ### Alignment copy and methylation calls
 
 The published Online Methods, Sequence alignments and data analysis, describes converting residual read C to T for alignment against similarly converted 36-base ends of predicted 40–220 bp MspI fragments. The original C/T calls supply the methylation estimates. The alignment conversion is computational. [Published Online Methods](https://courses.cs.duke.edu/spring13/compsci662/pdf/meissner.2008.pdf#page=6)
+
+The private preview follows the selected loading aliquot into the
+Genome Analyzer context recorded for GSM278888 and SRX000295.
+It keeps the 36-base single-end study read distinct from the separate
+historical comparator primer. Visible reaction sequence is available,
+but the exact historical kit applicability remains an open source item.

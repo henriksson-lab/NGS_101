@@ -417,14 +417,23 @@ def protocol_graph():
                           "Native strand selection remains open.", state=closure_scene))
     mda = g.input("mda_primer", "Published Stereo-seq MDA primer",
                   MaterialKind.OLIGO, state=Construct([Segment("MDA primer", MDA_PRIMER)]))
-    library = g.product("library", "Reported sequencing DNB endpoint", MaterialKind.LIBRARY,
+    dnbs = g.product("sequencing_dnbs", "Reported sequencing DNB endpoint", MaterialKind.MOLECULAR,
                         state=roles("sequencing DNB; native copy geometry unresolved"))
     g.react("form_dnbs", "Reported amplification to the sequencing DNB endpoint", StepKind.MAGIC,
             ((circle, InputRole.TEMPLATE), (other_library, InputRole.TEMPLATE),
-             (mda, InputRole.STRUCTURAL)), (library,),
+             (mda, InputRole.STRUCTURAL)), (dnbs,),
             reason="The published MDA primer is same-sense with the R-derived end on the "
                    "inferred F-strand circle. Its pairing partner, order of strand selection "
                    "and initiation of native DNB amplification remain unresolved.")
+    sequencer = g.input("sequencing_platform", "MGI DNBSEQ-Tx sequencing context",
+                        MaterialKind.CONDITION)
+    library = g.product("library", "Transcript-library DNB preparation for sequencing",
+                        MaterialKind.LIBRARY, state=dnbs.state)
+    g.react("handoff_sequencing_dnbs", "Transfer the transcript-library DNB preparation to DNBSEQ-Tx",
+            StepKind.GENERIC, ((dnbs, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
+            (library,), changes_molecule=False)
+    g.declare_reviewed_scope((sequencer.id, "handoff_sequencing_dnbs"),
+                             SOURCE + " STAR Methods, Stereo-seq library preparation.")
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope((
         "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "ligate_cid_oligos", "chip_ampure", "purify_cid",

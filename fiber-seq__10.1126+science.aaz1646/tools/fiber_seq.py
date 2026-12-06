@@ -81,8 +81,14 @@ def protocol_graph():
  shear=g.input('shear_conditions','Megaruptor, 10–15 kb target',M.CONDITION)
  x=op(g,'shear',x,'Mechanically shear original markedDNA to source10–15kb target',K.FRAGMENTATION,fiber(True),shear,I.CONDITION)
  kit=g.input('native_kit','original2020 PacBio preparation referenced withoutkitname',M.CONDITION)
- lib=g.product('library','native original markedDNA PacBiolibrary; exact topology/ends unassigned',M.LIBRARY,state=library_region(),inferred=True)
- g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(lib,),reason='The Science supplement names Sequel II System 2.0 and the PacBio library endpoint. The inferred region is the documented SMRTbell primer target. The original modified DNA is retained through the vendor preparation; exact kit, end-processing and junctions remain open.')
+ prepared=g.product('prepared_library','Native marked-DNA PacBio library; exact topology and ends unassigned',M.MOLECULAR,state=library_region(),inferred=True)
+ g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(prepared,),reason='The Science supplement names Sequel II System 2.0 and the PacBio library endpoint. The inferred region is the documented SMRTbell primer target. The original modified DNA is retained through the vendor preparation; exact kit, end-processing and junctions remain open.')
+ instrument=g.input('sequel_context','PacBio Sequel II sequencing context for the selected marked-DNA route',M.CONDITION)
+ lib=g.product('library','Native marked-DNA library submitted for Sequel II sequencing',M.LIBRARY,
+               state=prepared.state,inferred=True)
+ g.react('load_sequel','Submit the prepared marked-DNA library for Sequel II sequencing',
+         K.GENERIC,((prepared,I.TEMPLATE),(instrument,I.CONDITION)),(lib,),changes_molecule=False)
+ g.declare_reviewed_scope((instrument.id,'load_sequel'),SOURCE+'; published supplement, library preparation and sequencing')
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
