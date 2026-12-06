@@ -109,3 +109,11 @@ The qualified production aliquot now carries the representative PCR
 duplex into the reported pool. It preserves the same molecular state
 as the remaining stock. The native adapter arms and exact multiplex
 primer assignments stay symbolic.
+
+## Carryover from primer annealing and quality control
+
+The bead-bound template entering extension retains the annealed primer
+view and the primer already added to that tube. The ligation quality check
+keeps its allocated molecular view separately from the retained production
+stock. The source does not establish a molecular change during the quality
+check or specify the selected indexing oligos.

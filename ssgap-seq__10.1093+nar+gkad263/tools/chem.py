@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene, Segment, complement_segments
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
@@ -37,24 +37,27 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
 
 from pcr import PCRGeometry
-def adapted_precursor(stage='r1'):
+def adapted_precursor(stage, prior=None):
     """Regional library precursor from the IDT workflow, with unknown oligo orders."""
+    parent = tuple(prior.strands['parent'].segs) if prior is not None else (
+        Segment('Bisulfite-treated original', 'X' * 24, placeholder=True,
+                note='Sequence, length and uracil positions unassigned'),
+        Segment('Adaptase tail', 'X' * 8, placeholder=True, inferred=True,
+                note='Variable low-complexity tail; length unassigned'),
+        Segment('R2 Stubby adapter', 'X' * 12, placeholder=True, inferred=True,
+                note='Historical oligo order and modeled interval length unassigned'),
+    )
     s = Scene()
-    s.strand('parent', [
-        Segment('bisulfite-treated original', '[converted DNA; U positions unassigned]', placeholder=True),
-        Segment('Adaptase tail', '[variable low-complexity tail]', placeholder=True, inferred=True),
-        Segment('3′ stubby R2 adapter', '[R2 adapter]', placeholder=True, inferred=True),
-    ], label='INFERRED adapted parent strand')
+    s.strand('parent', parent, label='INFERRED adapted parent strand')
     if stage != 'r2':
-        copied = [
-            Segment('copied R2 region', '[R2 primer region]', placeholder=True, inferred=True),
-            Segment('copied Adaptase tail', '[tail complement]', placeholder=True, inferred=True),
-            Segment('converted-DNA copy', '[uracil-free DNA copy]', placeholder=True, inferred=True),
-        ]
+        copied = complement_segments(parent) if stage == 'copy' else list(prior.strands['copy'].segs)
         if stage == 'r1':
-            copied.append(Segment('3′ stubby R1 adapter', '[R1 adapter]',
+            copied.append(Segment('R1 Stubby adapter', '[R1 adapter]',
                                   placeholder=True, inferred=True))
-        s.strand('copy', copied, label='INFERRED complementary library strand')
+        s.anneal('copy', copied, to='parent', pair=(copied[0].name, parent[-1].name),
+                 label='INFERRED complementary uracil-free library strand',
+                 unpaired=('R1 Stubby adapter',) if stage == 'r1' else ())
+
     return s
 
 def amplified_library():
@@ -139,7 +142,7 @@ def protocol_graph():
                      K.OLIGO, R.STRUCTURAL, inferred=True, source=xgen_source),
              b.stock('extension_enzyme', 'Vendor extension enzyme', inferred=True,
                      source=xgen_source),
-         ), state=adapted_precursor('copy'))
+         ), state=adapted_precursor('copy', b.x.state))
     b.clean('xgen_extension_cleanup',
             'INFERRED kit reference — recover copied DNA after extension',
             source=xgen_source)
@@ -152,7 +155,7 @@ def protocol_graph():
          ), geometry=AdapterLigationGeometry.unavailable(
              'The matching kit diagram establishes the acceptor strand. '
              'Exact covalent end geometry and study oligo orders remain open.', b.x.state),
-         state=adapted_precursor())
+         state=adapted_precursor('r1', b.x.state))
     b.clean('xgen_ligation_cleanup',
             'INFERRED kit reference — recover ligation products before indexing',
             source=xgen_source)

@@ -197,8 +197,23 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                       K.ADAPTER, state=adapter_end.scenes[-1], inferred=True, source=adapter_source)
     ligase = g.input('cdna_ligase', 'Comparator ligation enzyme mix', K.CATALYST,
                       inferred=True, source=adapter_source)
+    template_body, terminal_a = prepared.state.strands['top'].segs
+    unopened_arm = Segment('Unassigned unopened adaptor arm', 'N' * 8,
+                           placeholder=True, inferred=True)
+    ligation_view = Scene()
+    ligation_view.strand('ligated', (template_body, terminal_a, unopened_arm),
+                          label='INFERRED — one compatible junction before USER treatment')
+    partner = prepared.state.strands['bottom'].segs
+    ligation_view.anneal('retained cDNA partner', partner, to='ligated',
+                         pair=(partner[0].name, template_body.name),
+                         unpaired=(partner[-1].name,))
+    ligation_view.overhang('retained cDNA partner', partner[-1].name,
+                           polarity='3-prime', owner='substrate',
+                           text='Opposite cDNA 3′ dA in this one-junction view')
+    ligation_view.junction('ligated', terminal_a.name, unopened_arm.name,
+                            'Conditional adaptor junction before USER')
     ligated = g.product('ligated_cdna', 'Representative adapter-ligated cDNA',
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, state=ligation_view, inferred=True)
     g.react('ligate_cdna_adapter', 'INFERRED — ligate compatible adapters onto prepared cDNA',
             S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=adapter_end, source=adapter_source)

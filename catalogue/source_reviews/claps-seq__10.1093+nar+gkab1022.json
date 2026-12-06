@@ -88,6 +88,19 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "17 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "8800",
+      "reviewer": "bounded-source-review-8800",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical library and molecular handoff only.",
+      "locations": "Published Affinity purification and primer extension and Second adaptor ligation, PCR amplification and high-throughput sequencing, PMC8643665.",
+      "findings": "Carry the annealed view and the same primer into extension, and preserve the allocated ligation-product view during its analytical quality check.",
+      "deferred": [
+        "Binding and read geometry for the exact NEBNext multiplex kit and loaded indexes."
+      ],
+      "verification": "Scoped self-test, private render and pairing."
     }
   ],
   "linked_information": {

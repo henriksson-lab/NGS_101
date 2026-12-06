@@ -179,11 +179,27 @@ def protocol_graph(*, gel_purification=True):
     p7_forward = inp('adapter_p7_forward', 'P7 forward primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     p5_reverse = inp('adapter_p5_reverse', 'P5 reverse primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     adapter_mix = inp('adapter_pcr_readymix', '1× KAPA HiFi HotStart ReadyMix')
+    umi = next(part for part in probe_scene().strands['right'].segs if part.feature is not None)
+    barcode_parts = [
+        Segment(f'Round {round_number} cell barcode', 'N' * 7, placeholder=True,
+                feature=feature(f'hybri_bc{round_number}', 'cell_barcode', 'unknown'))
+        for round_number in (1, 2, 3)
+    ]
     library_view = Scene.duplex(
-        [Segment('Indexed reporter DNA; terminal orders unresolved', 'XXXXXX', placeholder=True)],
-        label='Representative adapter-PCR product')
+        [Segment('Unassigned probe-side interval', 'X' * 6, placeholder=True),
+         umi,
+         Segment('Unassigned region before round 1 barcode', 'X' * 6, placeholder=True),
+         barcode_parts[0],
+         Segment('Unassigned span between ligated barcodes', 'X' * 6, placeholder=True),
+         barcode_parts[1],
+         Segment('Unassigned span before PCR barcode', 'X' * 6, placeholder=True),
+         barcode_parts[2],
+         Segment('Unassigned barcode-side terminal arm', 'X' * 6, placeholder=True)],
+        label='INFERRED — identifier-bearing reporter subclass after adapter PCR')
+    library_view.note('top', 'Barcode widths follow the source orders. The other widths are '
+                             'schematic. Actual sample values and terminal contacts remain open.')
     adapter_product = g.product('adapter_pcr_product', 'Illumina adapter PCR product',
-                                K.MOLECULAR, state=library_view)
+                                K.MOLECULAR, state=library_view, inferred=True)
     g.react('adapter_pcr', 'Illumina adapter addition PCR (10 cycles)', S.PCR,
             ((x, R.TEMPLATE), p7_forward, p5_reverse, adapter_mix), (adapter_product,),
             geometry=PCRGeometry.unavailable(

@@ -26,10 +26,10 @@ class B:
         r = self.g.product(key + '_remainder', remainder, K.MOLECULAR, state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
-def adapted_fragment():
+def adapted_fragment(tailed):
     scene = Scene()
-    insert = Segment('Genomic fragment interior', 'XXXX', placeholder=True)
-    opposite = Segment('Opposite genomic strand', 'xxxx', placeholder=True)
+    insert = tailed.strands['top'].segs[0]
+    opposite = tailed.strands['bottom'].segs[0]
     scene.strand('adapted strand', (
         Segment('First adapter region', '[adapter region]', placeholder=True, inferred=True),
         insert,
@@ -92,7 +92,7 @@ def protocol_graph():
     ])
     geometry=AdapterLigationGeometry('unavailable','unavailable',(b.x.state,adapter_view),
         'The prepared genomic duplex is shown. Historical adapter strands and sealed junctions remain unresolved.')
-    b.op('adapter_ligate','Source.1ulIlluminaadaptormix/1000UT4ligaseRT30min',S.LIGATION,(b.stock('adapters','Sourceactualhistorical.1ulIlluminaadaptormix, wholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),b.stock('ligase','Source1000UT4DNAligase',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','SourceRT30min')),geometry=geometry,state=adapted_fragment())
+    b.op('adapter_ligate','Source.1ulIlluminaadaptormix/1000UT4ligaseRT30min',S.LIGATION,(b.stock('adapters','Sourceactualhistorical.1ulIlluminaadaptormix, wholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),b.stock('ligase','Source1000UT4DNAligase',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','SourceRT30min')),geometry=geometry,state=adapted_fragment(b.x.state))
     b.clean('postligation','SourceQIAquickPCRpurification')
     b.clean('pre_pcr_gel','Source2percentEGel200–400bpband/MinElutegelcleanup/elute12ul; rejectedgel physicallyseparate')
     stock=g.input('pcr_stock','Sourceprepared18cyclePCRstock, exactquantitiesunassembled',K.MOLECULAR);f=g.product('fw','SourcewholeFw',K.OLIGO,state=oligo(FW));r=g.product('rv','SourcewholeRv23nt',K.OLIGO,state=oligo(RV));nts=g.product('pcr_nts','SamepreparedPCR nucleotidecomponent',K.MOLECULAR);enzyme=g.product('pcr_enzyme','SamePCR enzymecomponent, identityunassembled',K.CATALYST);buf=g.product('pcr_buffer','SamepreparedPCRconditions',K.CONDITION)

@@ -201,9 +201,23 @@ def protocol_graph():
             S.EXTENSION, ((x, R.TEMPLATE), (polymerase, R.CATALYST), (bases, R.STRUCTURAL),
                           (buffer, R.CONDITION)), (filled,), source=source_fill)
     x = cleanup(g, 'wash_fill', filled, 'Source A–D and Tris washes after fill-in', state=filled.state)
-    x=op(g,'trim',x,'Trim DNA ends with T4 DNA polymerase, 12 °C for 5 min',
-         S.DIGESTION,reagent='T4 DNA polymerase and dNTPs',catalyst=True)
-    x=cleanup(g,'wash_trim',x,'Wash A–D and Tris after end trimming')
+    trim_source = 'He et al., published Supplementary Protocol 1, Part C: 5′ end trim'
+    trim_enzyme = g.input('trim_stock', 'T4 DNA polymerase for end trimming', K.CATALYST,
+                          source=trim_source)
+    trim_nucleotides = g.input('trim_nts', 'dNTPs in the source end-trim mix',
+                               K.MOLECULAR, source=trim_source)
+    trim_buffer = g.input('trim_buffer', 'NEB Buffer 2 and water in the end-trim mix',
+                          K.CONDITION, source=trim_source)
+    trimmed = g.product('trim_product', 'End-trimmed bead-associated DNA and reaction companions',
+                        K.MOLECULAR)
+    g.react('trim', 'Trim filled DNA ends with the T4 DNA polymerase mix', S.DIGESTION,
+            ((x, R.TEMPLATE), (trim_enzyme, R.CATALYST), (trim_nucleotides, R.STRUCTURAL),
+             (trim_buffer, R.CONDITION)), (trimmed,), source=trim_source,
+            reason='The source defines a separate end treatment. The precise trimmed strand '
+                   'boundary on the retained preparation remains unassigned.')
+    x = cleanup(g, 'wash_trim', trimmed, 'Wash A–D and Tris after end trimming')
+    g.declare_reviewed_scope(('trim_stock', 'trim_nts', 'trim_buffer', 'trim', 'wash_trim_condition', 'wash_trim'),
+                             trim_source)
     protected = Scene()
     protected.strand('retained library strand', list(precursor),
                      label='INFERRED selected strand after resection to a crosslink boundary')
@@ -322,7 +336,6 @@ def protocol_graph():
         'adapter_u', 'adapter_b', 'anneal_adapter', 'ligase', 'adapter_ligate',
         'wash_ligate_condition', 'wash_ligate',
         'fill_stock', 'fill_nts', 'fill_buffer', 'fill', 'wash_fill_condition', 'wash_fill',
-        'trim_stock', 'trim', 'wash_trim_condition', 'wash_trim',
         'wash_lambda_condition', 'wash_lambda', 'wash_recj_condition', 'wash_recj',
         'elution_stock', 'elution', 'collect_supernatant_condition', 'collect_supernatant',
         'reverse_crosslink_stock', 'reverse_crosslink', 'rnase_stock', 'rnase',

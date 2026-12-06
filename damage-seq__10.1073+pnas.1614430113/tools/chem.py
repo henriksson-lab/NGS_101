@@ -373,7 +373,8 @@ def protocol_graph():
          ((amplicons,R.TEMPLATE),(beads,R.SELECTION)),(recovered,after_waste),
          source=GEO_METHOD)
  g.discard(after_waste, 'The recovered bead-cleaned DNA is carried forward.')
- aliquot = g.product('picogreen_aliquot', 'Library portion for PicoGreen quantification', K.QC)
+ aliquot = g.product('picogreen_aliquot', 'Library portion for PicoGreen quantification', K.QC,
+                     state=recovered.state, chemical_state=recovered.chemical_state)
  library = g.product('library', 'Indexed library retained for paired-end sequencing',
                      K.LIBRARY, state=recovered.state, chemical_state=recovered.chemical_state)
  g.react('allocate_picogreen', 'Allocate purified library for PicoGreen quantification',

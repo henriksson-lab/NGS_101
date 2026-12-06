@@ -263,14 +263,28 @@ def protocol_graph() -> ProtocolGraph:
         Segment("protected indexed adapter end", "[adapter]", placeholder=True,
                 feature=SAMPLE_INDEX),
     ], label="bisulfite-converted adapter-ligated strand")
-    converted = Material("converted_template", "bisulfite-converted ligated template",
-                         MaterialKind.MOLECULAR, state=converted_template, source=source)
+    conversion_scope = source + ", Procedure step 35"
+    converted = Material("converted_template", "Bisulfite-converted ligated DNA before elution",
+                         MaterialKind.MOLECULAR, state=converted_template, source=conversion_scope)
     graph.add_step(Step(
         "bisulfite_conversion", "Denature and bisulfite-convert the ligated DNA",
         StepKind.CHEMICAL_CONVERSION,
         (Input(conversion_input.id, InputRole.TEMPLATE),
          Input(bisulfite.id, InputRole.CONDITION)),
-        (converted.id,), source=source), (converted,))
+        (converted.id,), source=conversion_scope), (converted,))
+    eluent = add_input("conversion_eluent", "Elution buffer from the selected conversion kit",
+                       MaterialKind.CONDITION)
+    recovered = graph.product("converted_eluate", "Recovered adapter-ligated DNA for PCR",
+                              MaterialKind.MOLECULAR, state=converted.state)
+    residual = graph.product("conversion_residual", "Unrecovered kit material and possible DNA carryover",
+                             MaterialKind.MOLECULAR)
+    graph.react("recover_converted", "Elute the converted DNA for transfer to PCR",
+                StepKind.EXTRACTION, ((converted, InputRole.TEMPLATE),
+                                      (eluent, InputRole.CONDITION)),
+                (recovered, residual), changes_molecule=False, source=conversion_scope)
+    graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                                 "Outside the transferred eluate. Recovery yield is unassigned."))
+    graph.declare_reviewed_scope((eluent.id, "recover_converted", recovered.id), conversion_scope)
 
     primer_stock = add_input("nextflex_primer_stock", "Supplied 25× NEXTflex PCR primer mix",
                              MaterialKind.MOLECULAR)
@@ -289,12 +303,12 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=source)
     graph.add_step(Step(
         "library_pcr", "Four-cycle uracil-tolerant library PCR", StepKind.PCR,
-        (Input(converted.id, InputRole.TEMPLATE),
+        (Input(recovered.id, InputRole.TEMPLATE),
          Input(forward.id, InputRole.STRUCTURAL),
          Input(reverse.id, InputRole.STRUCTURAL),
          Input(polymerase.id, InputRole.CATALYST)),
         (amplified.id,), geometry=PCRGeometry.unavailable(
-            converted.state,
+            recovered.state,
             reason="The recovered uracil-bearing DNA retains the protected index installed before "
                    "conversion. That stock, with both primer contributions from one NEXTflex "
                    "mix, enters the four-cycle production PCR. Complete arms drawn on the "

@@ -207,7 +207,11 @@ def protocol_graph():
         return p
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Source production material',K.MOLECULAR);q=g.product(key+'_aliquot',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Independent analytical aliquot; no return to library.'));x=y
+        y = g.product(key+'_retained', 'Source production material', K.MOLECULAR, state=x.state)
+        q = g.product(key+'_aliquot', label, K.QC, state=x.state)
+        g.react(key, label, S.SPLIT, ((x,R.TEMPLATE),), (y,q))
+        g.mark_terminal(Terminal(q.id,Disposition.QC,'Independent analytical aliquot; no return to library.'))
+        x = y
     op('fragment','Source CovarisS220fragmentation median300bp',S.FRAGMENTATION,'Sourceultrasonication','Genomic fragments plusunfragmentedDNA; adductlocation/state unassigned')
     model=g.input('model','Source1ng modelsequencepreparation;exactspecies/platinatedfractionunassigned;independent preparation boundary',K.MOLECULAR,primary=True);pool=g.product('model_pool','Physical genomicDNA/modelsequencepool',K.MOLECULAR);g.react('model_spike','Source1ngmodeladdition beforelibrarypreparation',S.POOL,((x,R.TEMPLATE),(model,R.TEMPLATE)),(pool,));x=pool
     op('end_prep','Source NEBE7546 endrepair/dAtailingcomponent',S.END_REPAIR,'HistoricalE7546 module;conditions/reactioninternalsunreviewed','Source end-conditioned DNA plusunprocessedsubstrates/reagents; fulladduct/endsgeometryunassembled')

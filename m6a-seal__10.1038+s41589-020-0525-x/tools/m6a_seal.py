@@ -144,7 +144,7 @@ def add_library(graph, prefix, preparation):
     finish_source = 'NEB E7760/E7765 purified-mRNA protocol, §§4.5–4.9, kit-family reference'
     end_mix = graph.input(prefix + '_end_mix', 'Kit end-prep enzyme mix', K.CATALYST, inferred=True)
     repaired = graph.product(prefix + '_end_prepared', 'End-prepared cDNA duplex',
-                             K.MOLECULAR, inferred=True)
+                             K.MOLECULAR, state=view, inferred=True)
     graph.react(prefix + '_end_prep', 'INFERRED — prepare duplex ends', S.END_REPAIR,
                 ((duplex, R.TEMPLATE), (end_mix, R.CATALYST)), (repaired,), source=finish_source)
 
@@ -162,7 +162,9 @@ def add_library(graph, prefix, preparation):
     graph.react(prefix + '_ligate', 'INFERRED — attach library adapters', S.LIGATION,
                 ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (adapted,), geometry=AdapterLigationGeometry(
-                    'unavailable', 'unavailable', (view,), 'Study adapter ends and junctions are open.'),
+                    'unavailable', 'unavailable', (repaired.state,),
+                    'The paired, dUTP-marked body carries through end preparation. '
+                    'Study adapter ends, prepared terminal chemistry and junctions are open.'),
                 source=finish_source)
 
     def recover_input(key, material, label, kind, state=None):

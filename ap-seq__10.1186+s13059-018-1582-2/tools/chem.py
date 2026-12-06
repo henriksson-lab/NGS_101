@@ -219,7 +219,7 @@ def protocol_graph():
                     S.END_REPAIR, ((x, R.TEMPLATE), (end_mix, R.CATALYST)), (prepared,))
             geometry = reported_adapter_end(
                 'Representative adapter proximal strand', kind='cohesive', polarity='3-prime',
-                terminal_sequence='T', inferred=True, substrate_scenes=(tail_state,),
+                terminal_sequence='T', inferred=True, substrate_scenes=(prepared.state,),
                 statement='KR0961 specifies a 3′ dTMP overhang on compatible duplex adapters. '
                           'The study-supplied adapter body and stock identity remain open. The product shows the guide-compatible local contact.')
             adapter = g.input(branch + '_adapter', 'Separately supplied adapter for this library',
@@ -261,7 +261,8 @@ def protocol_graph():
             library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
             g.react(branch + '_kit', 'Resolve the library-finishing route',
                     S.MAGIC, ((recovered, R.TEMPLATE), (kit, R.CONDITION)), (library,),
-                    reason='KK8504 includes the optional amplification module. The supplied primer mix '
+                    reason='The recovered kit-reference ligation class is the input to finishing. '
+                           'KK8504 includes the optional amplification module. The supplied primer mix '
                            'requires full-length P5 and P7 ends. The study does not identify its adapter '
                            'stock or state whether this PCR branch was used; both remain open.')
             acquisition_source = 'Poetsch et al., Library preparation and sequencing, PMC6284305 line 183'

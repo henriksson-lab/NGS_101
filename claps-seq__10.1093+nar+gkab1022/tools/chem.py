@@ -204,11 +204,19 @@ def protocol_graph():
     p=g.input('extension_primer','Source30pmol '+EXTENSION,K.OLIGO,state=primer_scene,chemical_state={'source_ordering':EXTENSION})
     op('primer_anneal','Anneal Extension Primer to bead-bound biotinylated DNA',
        S.HYBRIDIZATION,((p,R.STRUCTURAL),),state=ad1_product(primer_bound=True))
-    t=g.product('extension_template','Same-tubebeadboundDNA component',K.MOLECULAR);p=g.product('retained_extension_primer','Same-tube previously added ExtensionPrimer',K.OLIGO);g.react('extension_components','Same-tube components,no newstock orphysicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+    template = g.product('extension_template', 'Bead-bound DNA with the primer annealed',
+                         K.MOLECULAR, state=x.state)
+    retained_primer = g.product('retained_extension_primer',
+                                'Extension Primer already present in the tube',
+                                K.OLIGO, state=p.state)
+    g.react('extension_components', 'Identify the annealed template and retained primer',
+            S.GENERIC, ((x, R.TEMPLATE),), (template, retained_primer),
+            changes_molecule=False)
+    x = template
     extension_stock=g.input('extension_reaction_stock','Source prepared KAPAHiFi extension reaction reagents; nucleotide formulation and original supply mode unassembled, no separate fresh dose inferred',K.MOLECULAR);extension_cat=g.product('extension_catalyst','Catalyst component of same source extension preparation',K.CATALYST);extension_nt=g.product('extension_nucleotides','Molecular nucleotide substrate component of same source extension preparation; amounts/convention unassigned',K.MOLECULAR);g.react('extension_reagent_components','Represent source extension preparation components, not separate invented additions',S.GENERIC,((extension_stock,R.TEMPLATE),),(extension_cat,extension_nt),changes_molecule=False)
     extended_view, released_view = extension_reference()
     op('extend','INFERRED — extend the bead-bound primer; selected stall shown',S.EXTENSION,
-       ((p,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL),
+       ((retained_primer,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL),
         cond('extension_program','KAPA HiFi programme: 98 °C for 21 s, then 68 °C for 2 min')),
        product='Bead-bound DNA preparation with stalled, read-through and unextended classes',
        state=extended_view)
@@ -235,7 +243,8 @@ def protocol_graph():
                      K.MOLECULAR, state=x.state)
     g.react('qc_split', 'Separate the analytical aliquot from the production ligation stock',
             S.SPLIT, ((x, R.TEMPLATE),), (qc, prod), changes_molecule=False, source=qc_source)
-    analyzed = g.product('ligation_qc_assayed', 'Ligation quality-check material outside production', K.QC)
+    analyzed = g.product('ligation_qc_assayed', 'Ligation quality-check material outside production',
+                         K.QC, state=qc.state)
     g.react('assess_ligation_quality', 'Check the quality of the reserved ligation aliquot',
             S.GENERIC, ((qc, R.TEMPLATE),), (analyzed,),
             changes_molecule=False, source=qc_source)

@@ -247,10 +247,27 @@ def graph_for_control(control):
     pf=g.product('pcr_forward','Forward functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     pr=g.product('pcr_reverse','Reverse functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     g.react('pcr_oligo_inventory','Actual copresent functional primer classes; no extra fresh oligo dose',StepKind.GENERIC,((oligos,InputRole.TEMPLATE),),(pf,pr),changes_molecule=False)
-    b.op('pcr','Amplify the separate production library; cycle count unassigned',StepKind.PCR,supplies+((pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL),(cycles,InputRole.CONDITION)),geometry=PCRGeometry.unavailable(production.state,reason='The selected ligated first-strand class represents the incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))
+    barcode = next(part for part in production.state.strands['ligated cDNA'].segs
+                   if part.feature is not None)
+    barcode_duplex = Scene.duplex(
+        [Segment('Unassigned amplified cDNA and proximal arm', 'N' * 8, placeholder=True),
+         barcode,
+         Segment('Unassigned distal amplification arm', 'N' * 8, placeholder=True)],
+        label='INFERRED — tracked adapter-window-bearing PCR class')
+    barcode_duplex.note('top', 'Exact amplicon arms, adapter-window read placement and '
+                               'identifier function remain open.')
+    b.op('pcr', 'Amplify the separate production library; cycle count unassigned', StepKind.PCR,
+         supplies + ((pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL),
+                     (cycles, InputRole.CONDITION)),
+         state=barcode_duplex, inferred=True,
+         geometry=PCRGeometry.unavailable(
+             production.state, reason='The selected ligated first-strand class represents the '
+             'incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))
     b.clean('ampure','Actual 0.8× AMPure library purification',(b.material('ampure_beads','Actual source AMPure cleanup beads',MaterialKind.SELECTION),))
-    loading=g.product('loading','Actual selected HiSeq X Ten library loading contribution; amount unassigned',MaterialKind.LIBRARY)
-    library_stock=g.product('library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
+    loading=g.product('loading','Actual selected HiSeq X Ten library loading contribution; amount unassigned',
+                      MaterialKind.LIBRARY, state=b.x.state, inferred=True)
+    library_stock=g.product('library_stock','Untransferred prepared library stock; amount/fate unassigned',
+                            MaterialKind.LIBRARY, state=b.x.state, inferred=True)
     g.react('loading_allocate','Actual library sequencing allocation; no inferred final DNA QC aliquot',StepKind.SPLIT,((b.x,InputRole.TEMPLATE),),(loading,library_stock));g.mark_terminal(Terminal(library_stock.id,Disposition.UNRESOLVED,'Untransferred source library stock'))
     transfer_source = "PMC9378555 Methods, cDNA 3′-adapter ligation, library construction, purification and sequencing; publisher Reporting Summary, Data collection"
     received = g.product("sequencing_facility_library", "Purified library sent for HiSeq X Ten sequencing",

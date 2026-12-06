@@ -85,7 +85,7 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically retainedpreparation; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Source separatedworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physicalworkup, no perfect molecular specificity.');x=a
+        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically retainedpreparation; recovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Source separatedworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physicalworkup, no perfect molecular specificity.');x=a
     def pcr(key,label,primers):
         nonlocal x
         ins=[stock(key+'_enzyme','SourcefreshKAPAHiFiHS'if key!='dna_index'and key!='rna_index'else'SourcefreshNEBQ5'),stock(key+'_nts','Sourcefresh'+('1ul10mMdNTPs'if key in{'dna_index','rna_index'}else'0.5ul10mMdNTPs')+'; per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)]
@@ -123,7 +123,12 @@ def protocol_graph():
         else:
             template = unknown_scene()
             reason = 'Complete post-selection template and primer geometry remain open.'
-        op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(template,reason=reason))
+        product = None
+        if key == 'dna_index':
+            product = Scene.duplex([
+                Segment('Unassigned indexed native DNA amplicon interval', 'N' * 24, placeholder=True),
+            ], label='Selected paired DNA-library interval after indexing')
+        op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(template,reason=reason),state=product)
     # Independent source stock assembly, chosen1ul and explicitremainder.
     da=g.input('dna_adapter','SourcebarcodedDNAadapterfamily, selectedtubeidentityunassigned; Table1 DNA#01 wholeordering '+DNA1,K.OLIGO,state=dna_scene(),chemical_state={'source_representative':'/5Phos/'+DNA1,'source_role':'R01cellbarcode, exactsample/tubeunassigned','source_codes':R01_CODES})
     pm=g.input('pments','Source5Phos/'+ME_RC+'ddC',K.OLIGO,state=pments_scene(),chemical_state={'five_prime':'P','three_prime':'ddC','additional_terminal_modified_base':(len(ME_RC),'ddC'),'source_ordering':'5Phos/'+ME_RC+'ddC'})
@@ -184,7 +189,7 @@ def protocol_graph():
             clean('rna_tag_clean','SourceQIAquickPCRpurification/elute30ul0.1xelutionbuffer')
         pcr(modality+'_index','Cycle the preheated indexing mixture: 98 °C for 30 s; 8–10 cycles of 98 °C 10 s, 63 °C 30 s and 72 °C 1 min; final 72 °C 1 min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')
-        lib=g.product(modality+'_library','Source'+modality+'librarypreparation',K.LIBRARY);g.react(modality+'_load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+        lib=g.product(modality+'_library','Source'+modality+'librarypreparation',K.LIBRARY,state=x.state);g.react(modality+'_load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             limitation='GSE268554 reports paired NovaSeq 6000 for the selected HeLa DNA and RNA '

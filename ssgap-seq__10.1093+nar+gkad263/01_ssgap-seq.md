@@ -58,3 +58,11 @@ K-12 analytical library graph follows those three stages separately.
 The figure establishes the kit-family order without identifying the
 historical study's oligos, exact contacts or product distributions.
 The input is already converted.
+
+## Paired extension intermediate
+
+In the conditional xGen reference, the uracil-free extension strand is
+paired with the Adaptase-treated parent. The schematic carries this duplex
+through extension cleanup and shows R1 Stubby on the copied strand after
+ligation. The drawing leaves historical oligo sequences, terminal chemistry,
+and the selected study indexes open.

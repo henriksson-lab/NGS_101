@@ -117,8 +117,8 @@ def protocol_graph():
              fragment_a.state, other_fragments.state),
          product='Chimeric DNA with residual unligated fragments and other products')
     clean(b,'concat_clean','1.6xAMPureXP');polish(b,'polish2')
-    inserts = Construct([Segment('Unassigned concatemer interior', 'XXXXXXXX', placeholder=True)])
-    tailed = dA_tailed_scene(EndPreparedDuplex(inserts, five_prime_phosphate=False),
+    inserts = Construct(b.x.state.strands['top'].segs)
+    tailed = dA_tailed_scene(EndPreparedDuplex(inserts, five_prime_phosphate=None),
                              label='Selected dA-tailed concatemer')
     b.op('a_tail','Add a single 3′ dA to polished fragments',S.TAILING,(b.stock('tail_klenow','PrintedKlenowfragment(3prime→5primeexo); sourceenzymeformunassigned'),b.stock('tail_supplies','ActualA-tailingreactionbuffer/nucleotidesupplies; identities/amounts/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),product='DNA preparation with 3′ dA-tailed fragments; Klenow variant and end distribution remain unassigned', state=tailed)
     clean(b,'tail_clean','1.6xAMPureXP')

@@ -5057,3 +5057,12 @@ graphs with few remaining publication errors and a concrete evidence
 target. Validate the coverage behind each error before changing any
 requirement. Keep a separate source-recovery lane for entries whose
 defining supplement can unlock the visible sequence gate.
+
+### Checkpoint 8800 start from available reaction evidence
+
+When a broad publication hold remains, start with an accessible defining
+table or exact kit reference that can resolve a concrete operation.
+Prioritize cases where the graph can carry an observed oligo or retained
+molecule into the actual next reaction. Use the resulting graph and page
+to check whether the publication hold can be closed. Preserve any remaining
+constraints at the step they affect.

@@ -117,6 +117,19 @@
       "deferred": [
         "Exact historical kit revision, number of cleanups in the selected sample, native primers and discrepancies with the supplement remain open."
       ]
+    },
+    {
+      "round": "8800",
+      "reviewer": "bounded-source-review-8800",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical library and molecular handoff only.",
+      "locations": "Published Methods, Library preparation, PMC10287960 line 85 and IDT xGen Methyl-Seq protocol v4 Fig. 1.",
+      "findings": "Derived the copied region from the Adaptase-treated strand as a paired placeholder duplex. The duplex is retained across cleanup, with R1 assigned to the copy on the conditional route.",
+      "deferred": [
+        "Exact study kit edition, adapter end chemistry, and PCR/indexing oligos."
+      ],
+      "verification": "Scoped self-test, private render and pairing."
     }
   ],
   "independent_implementation_recheck": {
