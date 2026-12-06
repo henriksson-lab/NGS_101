@@ -186,5 +186,10 @@
       "verification": "Protocol test, private build, PCR precursor-state check and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
-  ]
+  ],
+  "checkpoint_6040_publication_check": {
+    "source_scope": "Defining PMC5291818 native human Genomic library preparation and Key Resources; Thermo MAN0012666 K0771 p. 1 end-repair product.",
+    "assessment": "Typed the retained post-PCR / MagJet fraction as the acquired library. The named blunt end-repair reference supplies no information about the later index/primer ends.",
+    "open": "Connected native PCR geometry, LNA/PS oligos and the published TO discrepancy remain open."
+  }
 }

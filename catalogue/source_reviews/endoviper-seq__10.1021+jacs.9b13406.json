@@ -143,6 +143,20 @@
       ],
       "verification": "all 14 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Associated NIHMS manuscript PMC7286354, Methods line 96, post-cleanup human brain mRNA library and sequencing.",
+      "findings": "The final cleanup precedes the 8-ng replicate aliquot into the named SMARTer Pico Input v2 kit. The 8-base i5/i7 orders characterize physical library components and reported PE150 does not supply an index acquisition mask. No actual historical branch can be selected from package family alone.",
+      "deferred": [
+        "Final article reconciliation with the associated manuscript, selected kit revision/branch, sample indexes and exact occupied geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "14 focused checks; graph only because no page module; publication blocked"
     }
   ],
   "linked_information": {

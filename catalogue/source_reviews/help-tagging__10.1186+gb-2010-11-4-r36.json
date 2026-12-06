@@ -99,5 +99,10 @@
     "scope": "CachedpublishedmainMethods103–111/publishedSITableS9 source107474–107501; selected critical implementationreview,notabsenceaudit.",
     "finding": "12checks pass,no consequentialdefect. ActualAE/ASorder/phosphates/AS1terminalPSbondT,retainedEcoP15Idaughters,NEWRNAIVTwithoutinstantDNA/AS-ASdiscard andnoinventedRNAhydrolysis;RT/PCRgeometryunassembled."
   },
-  "checkpoint_5680_scope": "Verified native human ES downstream library handoffs. Some exact reaction/reagent registrations and complete acquisition geometry remain open."
+  "checkpoint_5680_scope": "Verified native human ES downstream library handoffs. Some exact reaction/reagent registrations and complete acquisition geometry remain open.",
+  "checkpoint_6040_publication_check": {
+    "source_scope": "Defining PMC2884539 HELP-tagging methods and published supplement Table S9.",
+    "assessment": "Retained separate RNA/cDNA boundary. Named SuperScript III identifies the enzyme; Table S9 supports PCR oligos and does not assign the primer actually used for first-strand synthesis.",
+    "open": "Actual RT primer and full PCR contacts remain open."
+  }
 }

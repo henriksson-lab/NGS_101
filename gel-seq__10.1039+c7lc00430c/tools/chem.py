@@ -106,7 +106,7 @@ def nextera_xt_library(g, branch, material):
     tagged = g.product(prefix + 'xt_tagged', f'Tagmented {branch} DNA', K.MOLECULAR, state=tagged_state)
     g.react(prefix + 'xt_tagment', f'Tagment the {branch} DNA at half volume', S.TAGMENTATION,
             ((material, R.TEMPLATE), (transposase, R.CATALYST), (adapters, R.STRUCTURAL),
-             (tagment_buffer, R.CONDITION)), (tagged,))
+             (tagment_buffer, R.CONDITION)), (tagged,), source=XT_SOURCE)
     stop = g.input(prefix + 'xt_neutralizer', 'NT Neutralize Tagment Buffer', K.CONDITION)
     neutralized = g.product(prefix + 'xt_neutralized', f'Neutralized {branch} fragments',
                             K.MOLECULAR, state=tagged_state)
@@ -196,9 +196,14 @@ def protocol_graph():
         g.react(key+'_elution','Diffuse nucleic acids out of excised/crushed gel',S.EXTRACTION,((x,R.TEMPLATE),(soak,R.CONDITION)),(soluble,))
         recovered[key]=cleanup(g,key+'_filter',soluble,'Gel-filtered '+key+' fraction','8µm mesh filter;2600RCF5min',state=soluble.state)
     protease=g.input('protease','Qiagen protease0.9AU/ml;50°C15min then70°C15min',K.CATALYST)
-    deproteinized=g.product('deproteinized','Genomic DNA plus proteolysis products; nucleosomes depleted, not physically purified by protease',K.MOLECULAR)
+    gdna_view = Scene.duplex([Segment('Variable genomic duplex interval', 'N', placeholder=True)],
+                             label='Genomic duplex interval before Nextera XT')
+    gdna_view.note('top', 'Native termini and the total DNA length are unassigned.')
+    deproteinized=g.product('deproteinized','Genomic DNA plus proteolysis products; nucleosomes depleted, not physically purified by protease',
+                            K.MOLECULAR, state=gdna_view)
     g.react('deproteinize','Proteolyse genomic fraction before NexteraXT',S.DEPROTEINIZATION,((recovered['genomic'],R.TEMPLATE),(protease,R.CATALYST)),(deproteinized,))
-    gcon=g.product('gdna_concentrated','5µl concentrated genomic fraction, including nonvolatile proteolysis products',K.MOLECULAR)
+    gcon=g.product('gdna_concentrated','5µl concentrated genomic fraction, including nonvolatile proteolysis products',
+                   K.MOLECULAR, state=deproteinized.state)
     water=g.product('genomic_water','Evaporated water fraction',K.WASTE)
     vacuum=g.input('vacuum','Source vacufuge; do not equate concentration with DNA purification',K.CONDITION)
     g.react('genomic_concentration', 'Concentrate genomic stock to the 5 µL target',

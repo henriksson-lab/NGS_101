@@ -209,6 +209,20 @@
       ],
       "verification": "all 25 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Published Methods Direct-RNA sequencing p. 16; ONT legacy SQK-RNA002 guide Overview and initial material class.",
+      "findings": "The paper sequences tailed RNA transcribed from the captured DNA. The vendor guide describes generic RNA substrates and the RNA strand readout, so its native RNA description does not imply the study sequenced endogenous transcripts. Clarify the actual sequenced substrate at loading and keep historical adapter contacts open.",
+      "deferred": [
+        "Exact historical RNA002 received strands/junctions and actual procedural source and evidence coverage across the native assay."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "25 focused checks; private build and pairing lint; publication graph blocked"
     }
   ],
   "linked_information": {

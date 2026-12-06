@@ -266,7 +266,7 @@ def graph_for_group(group):
   x=op(g,'aniline',x,'Source100ulH2O:glacialacid:aniline7:3:1,RTdark2h;RNA classes includeuncleaved plus3prime5P/3OHfragments and5primefragmentswithdamaged3ends; exactblockedterminalchemistry notassigned',S.CHEMICAL_CONVERSION,'Sourceanilinecleavageconditions; component classes remain together in same tube',state=rna_end_classes(cleaved=True))
   x=cleanup(g,'aniline_ethanol',x,'Sourceethanolprecipitationafteraniline,redissolveH2O; no perfect removal of blocked5primefragments')
  if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'SourceHAC namedgroup post-cleavageAlkB;Fig2A onlyHAC hasthisstage')
- used,rest=split(g,'library_allocation',x,('Source100ngRNAfragments tolibrarypreparation','Untransferred treatedRNAstock; amount/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'100ng isactual libraryallocation,notentire2ugfragmentationinput.'))
+ used,rest=split(g,'library_allocation',x,('100 ng recovered RNA fragments for the named NEBNext small-RNA library kit','Untransferred treated RNA stock; amount and fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'The Methods assign the library allocation separately for each treated preparation.'))
  template_region=Segment('RNA insert','[RNA insert]',placeholder=True)
  ligated3,parts=ligate_library_adapter(g,used,group,(template_region,),add_five_prime=False)
  rt=g.input('kit_rt_primer','Source kit RT primer; sequence and landing unassigned',K.OLIGO)

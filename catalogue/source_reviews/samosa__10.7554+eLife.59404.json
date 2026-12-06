@@ -55,6 +55,20 @@
       ],
       "oligo_scraper": "/tmp/samosa11-oligos.log; whole-bundle scan run, relevant hits read in sources; no absence conclusions.",
       "verification": "32localchecks(7nanoNOMe/10NSCR/7D-NAscent/8SAMOSA) passed;4privatebuilds and scopeddocs/pairing/schema passed. Chemistry0established/59unresolved/0contradictory. Sourceguard0checked/0failed,3historicaladapterinputs without exactstates, not exactoligovalidation. Root independentlyspotreviewed nanoNOMe/SAMOSA; multi reviewedNSCR/D-NAscent, identifiedsavedRcontrol/Ccollection omissions now fixed with regressions. These implementation reviews are not independent absence-audit passes. Retrievalsessions42535 interruptedgracefullyexit130/cachepreserved and2412completedexit0; finalscrapers66705completedexit0. No retrievalrunning."
+    },
+    {
+      "round": "post-6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream library kit boundary. No public reads sampled.",
+      "locations": "Abdulhay VOR PMC7735760 Materials and Methods lines 254 and 270",
+      "findings": "Use the separately annealed working adapter stock in the actual ligation view and scope the native chromatin route separately from the array/naked-DNA preparations.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact historical kit SKUs and revisions, adapter ends and occupied hairpin junctions. Retain the disabled gate."
+      ],
+      "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

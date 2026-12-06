@@ -136,5 +136,10 @@
     "source": "Published Lab Chip article institutional qt4120h56x PDF Experimental workflow text lines 232–242 and named Nextera XT Rev E post-PCR cleanup.",
     "finding": "The physical post-PCR recovered stocks now feed both acquisition declarations directly. Unsupported additional loading splits are removed; the native SMART first-copy PCR gate remains.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "checkpoint_6040": {
+    "source": "Published institutional VOR text lines 484–498, and Nextera XT 15031942 Rev. E January 2015, Tagmentation of Input DNA.",
+    "finding": "The deproteinized genomic fraction now carries its paired DNA interval through concentration to the standard Nextera XT input. Both tagmentation steps cite the same documented guide revision.",
+    "remaining": "Native termini, transposome arm polymers and study index assignments remain open. The SMART-Seq Primer II A and first-copy contact gate remains required."
   }
 }

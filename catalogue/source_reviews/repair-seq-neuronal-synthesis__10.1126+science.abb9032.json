@@ -97,6 +97,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "10 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Author-posted neuronal Repair-Seq companion protocol, materials and steps 45\u201356; previously read published supplement comparison in checkpoint 4760.",
+      "findings": "The named Swift Accel-NGS 2S example pools recovered adapter-prepared libraries before the later bead enrichment and places production PCR on the washed bead-associated material. Existing published supplement evidence supports both template reads on NextSeq 500. Encode the two reads on the acquired library graph while leaving cycles and index acquisition open.",
+      "deferred": [
+        "Study-confirmed Swift manual revision and exact primer contacts, conflicting bead input volumes, read and index cycle masks."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "10 focused checks; graph only because no page module; publication blocked"
     }
   ],
   "linked_information": {

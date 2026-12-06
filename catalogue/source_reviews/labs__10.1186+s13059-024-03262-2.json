@@ -108,5 +108,10 @@
     "combined_scope_cap_overrun": true,
     "reason": "Independent reader accidentally displayed the separate MOESM4 peer-review DOCX text through a glob. It was not among the own pass main/MOESM1/MOESM2 originals and is excluded as active chemistry authority. No further reading."
   },
-  "checkpoint_5640_scope": "Reviewed source-match of the existing RNA measurement and post-IVT library input. Exact kit workflow revision, oligo contacts and sequencer read coordinates remain open."
+  "checkpoint_5640_scope": "Reviewed source-match of the existing RNA measurement and post-IVT library input. Exact kit workflow revision, oligo contacts and sequencer read coordinates remain open.",
+  "checkpoint_6040_publication_check": {
+    "source_scope": "Defining PMC11177480 cfDNA preparation, LABS sequencing and WGBS comparison; MOESM2 mESC A24:E27; Roche June 2023 KK8541 steps 2–9 as reference.",
+    "assessment": "Recorded that TruSeq DNA Methylation is the WGBS comparator and KAPA RNA HyperPrep is the actual post-IVT reference for native LABS output.",
+    "open": "Exact study RNA kit revision, adapter/index stock and complete PCR geometry remain open."
+  }
 }

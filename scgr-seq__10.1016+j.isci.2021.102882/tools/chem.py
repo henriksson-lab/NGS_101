@@ -25,7 +25,13 @@ def operations(g):
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
-    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
+    g.add_source_item(SourceItem(
+        'unassembled', 'Study-specific linked kit revisions and occupied products',
+        'The scRNA-seq Methods and Key Resources name TOYOBO RMD-101 for the '
+        'single-cell pellet route. The 202011 manual supports the reference Nextera '
+        'XT continuation; exact study revision and occupied primer sites remain open. '
+        'The glycan-tag supernatant is separate. ' + LIMIT))
+    return g
 
 
 from dataclasses import dataclass,replace

@@ -194,9 +194,10 @@ def build_library(b):
     ))
     g.add_source_item(SourceItem(
         "kit_family", KIT_GUIDE,
-        "Kit-family input ends, ligation order, first-strand cDNA, indexed PCR and PAGE selection. "
-        "The guide does not establish the study’s kit revision, actual oligos, "
-        "enzyme conditions, gel selection or sequencing settings.",
+        "The 2015 English issue, pp. 1587–1588, enters the named TruSeq Small RNA "
+        "kit with purified RNA fragments prepared with 5′ phosphate and 3′ hydroxyl. "
+        "The guide supports the conditional library continuation. Exact study revision, "
+        "oligo orders, gel window and sequencing settings remain open.",
     ))
 
 

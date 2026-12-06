@@ -155,6 +155,20 @@
         "Historical adapter-mix identity, study reaction revision and occupied sequencing contacts."
       ],
       "verification": "3 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native analytical downstream library kit boundary. No public reads sampled.",
+      "locations": "Squires VOR NAR gks144 p. 5025 Library preparation and SOLiD sequencing; Applied Biosystems SOLiD Whole Transcriptome PN 4409491 Rev F workflow",
+      "findings": "Identify the already fragmented and kinase-treated RNA that enters adapter hybridization; distinguish the skipped guide fragmentation stage and conditional reference continuation.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Historical adapter mix and exact study guide revision, occupied ligation and bead geometry. Retain the disabled gate."
+      ],
+      "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
   ]
 }

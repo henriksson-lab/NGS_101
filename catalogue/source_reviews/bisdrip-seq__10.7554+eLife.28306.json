@@ -88,5 +88,10 @@
     "finding": "Made the two source instruments and separate assays explicit before lane pooling. Kit revision, primer/contact and acquired index details remain unresolved.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   },
-  "checkpoint_5660_scope": "Verified observed QC and acquisition without assuming concentration-normalization instructions absent from this Methods section."
+  "checkpoint_5660_scope": "Verified observed QC and acquisition without assuming concentration-normalization instructions absent from this Methods section.",
+  "checkpoint_6040_publication_check": {
+    "source_scope": "Defining eLife 28306 v2 Methods, standard IP and Library preparation; Zymo D5455/D5456 v1.2.0 §§2–5 as the vendor version reference.",
+    "assessment": "Retained already sonicated and bisulfite-treated DNA as the supplied substrate and kept manufacturer treatment stages out of the selected route.",
+    "open": "Study revision, PCR/index and ligation contacts remain open; private graph did not pass visible sequence gate."
+  }
 }

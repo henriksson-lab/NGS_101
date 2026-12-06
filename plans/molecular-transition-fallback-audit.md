@@ -3644,3 +3644,14 @@ stage, local exceptions, and the step it supplies. Record confirmed
 primer or adapter intervals where they land in the reaction. A
 compatible kit reference can clarify what the missing evidence is
 without assigning a study reagent or restoring publication.
+
+### Checkpoint 6060 source priorities
+
+Review library endpoints where multiple runs or branches are shown.
+Use the study's sample and run metadata to determine whether branches
+consume one prepared stock, independently constructed libraries, or
+an unassigned comparison. Draw the preparation once when the source
+states that it was reused, with separate physical allocations and
+acquisition roles. Review the cited library methods before sampling
+any public reads. Keep unresolved exact primers and adapter identities
+on the affected preparation branch.

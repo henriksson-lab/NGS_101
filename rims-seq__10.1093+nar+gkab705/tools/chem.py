@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
 import illumina as il
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
 from pcr import PCRGeometry
 
 def unknown(label):
@@ -114,6 +114,15 @@ def protocol_graph():
  x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')
  x=cleanup(g,'zymo',x,'Source ZymoOligoCleanandConcentratorD4060;20ul0.1xTE eluate. No skip-cleanup shortcut imported from an untested discussion suggestion',state=selected_pcr_template())
  x=pcr(g,'library_pcr',x,'Source historicalUltraII ER7645 protocol with E7337A multiplexoligos; sample-specificPCRcycles optimized, actual study primer orders and cycle count unassigned',(('Source multiplex PCR primer 1; exact historical oligo unassembled',None),('Source multiplex PCR primer 2; exact historical oligo and sample index unassembled',None)))
+ g.annotate(SourceDiscrepancy(
+     'library_pcr', 'E7337A component assignment in the PCR method',
+     (SourceClaim('RIMS-seq, Materials and Methods, RIMS-seq library preparation',
+                  'The PCR paragraph names ER7645 and NEBNext multiplex oligos E7337A.'),
+      SourceClaim('NEB E7335 revision 3.1, pp. 5 and 7–9',
+                  'E7337A is the adaptor. The Universal PCR Primer E6861A and index primers are separate components.')),
+     'The study PCR primer inputs remain unresolved; the vendor contact is a conditional reference.',
+     'The historical component table establishes the adaptor assignment.',
+     'The actual study multiplex set, index member and full primer contacts remain open.'))
  g.annotate(DetailView(
      'library_pcr', 'INFERRED — regional indexed primer contact on an opened E7337A reference',
      'The 2016 NEB E7335 v3.1 manual pp. 5 and 8 prints the E7337A hairpin and the shared '

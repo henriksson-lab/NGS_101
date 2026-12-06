@@ -269,13 +269,13 @@ def protocol_graph():
          'kit_bead_wash', 'kit_cleanup_conditions', 'kit_cleanup'), cleanup_source,
     )
     allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
-    lib=g.product('native_rna_library','ActualNano-CnativeRNAsequencinglibraryreportingDNAcontacts; wholegeometryunassembled',K.LIBRARY,state=x.state)
+    lib=g.product('native_rna_library','Nano-C library made from RNA transcribed from the captured DNA; whole geometry unresolved',K.LIBRARY,state=x.state)
     flowcell_source = 'Published Nano-C Methods, Direct-RNA sequencing, PMC10497529 line 245'
     flowcell = g.input('minion_flowcell','FLO-MIN106 flow cell with R9 chemistry',K.CONDITION,
                        source=flowcell_source)
     duration = g.input('minion_run_duration', 'Reported 48–72-hour acquisition window',
                        K.CONDITION, source=flowcell_source)
-    g.react('load','Load the native RNA library on a MinION MK 2.0 flow cell',
+    g.react('load','Load the Nano-C RNA library on a MinION MK 2.0 flow cell',
             S.GENERIC,((x,R.TEMPLATE),(flowcell,R.CONDITION),(duration,R.CONDITION)),(lib,),
             changes_molecule=False,source=flowcell_source)
     g.declare_reviewed_scope((flowcell.id,duration.id,'load'),flowcell_source)
@@ -285,7 +285,7 @@ def protocol_graph():
         limitation='The published Methods specify 48–72 hours of MinION R9 direct RNA acquisition. ENA '
                    'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. SRA '
                    'labels their source as genomic. The model follows the Methods, which specify '
-                   'IVT RNA as the sequenced substrate. '
+                   'RNA transcribed in vitro from captured DNA as the sequenced substrate. '
                    'Historical RNA002 adapter strands and native read entry remain unresolved.',
     ))
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))

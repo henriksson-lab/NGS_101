@@ -159,6 +159,20 @@
       ],
       "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Published original p. 266, Library preparation and deep sequencing.",
+      "findings": "Distinct GeneWorks kit branches are 200-ng I-RNA with TruSeq Small RNA RS-200-0012 and 500-ng B-RNA with TruSeq RNA FC-122-1001. Both produce independent PE65, two lanes each. The I-RNA Methods report AMPure selection for inserts over 100 nt whereas the Results report no size selection. No generic historical kit geometry resolves that discrepancy.",
+      "deferred": [
+        "Original Supplemental Protocol and actual I-RNA size-selection history; sample index acquisition still unresolved."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks; private build and pairing lint; two source items block publication"
     }
   ],
   "linked_information": {

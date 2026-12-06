@@ -198,5 +198,10 @@
       "graph input/step 'udp_azidoglucose' has no source-inventory item"
     ],
     "verification": "hmC-Seal9PASS/PORE-cupine10PASS; sourceguard0checked0failed0exceptions0unknown (no exact oligo inputs); chemistry5+5unresolved0contradictory. No PAGE_FILE or builder exists, no new failing builder introduced."
+  },
+  "checkpoint_6040_publication_check": {
+    "source_scope": "Defining PMC3107705 Online Methods and publisher MOESM6 selected native library sequence; Pierce 53146 reference, MAN0011221 scope.",
+    "assessment": "Recorded that the historical ChIP-seq DNA Sample Prep kit was used with local modifications; the monomeric avidin guide does not establish a generic protein workflow for the study DNA.",
+    "open": "Exact historical library chemistry and adapters remain open; private graph did not pass visible sequence gate."
   }
 }

@@ -185,8 +185,10 @@ def protocol_graph():
                    "and the exact study sequencing-primer geometry remain unresolved."))
     graph.add_source_item(SourceItem(
         "open", "Study-specific adapter and bead workflow",
-        "The historical Rev. F kit manual is a reference. Squires et al. names the kit "
-        "without recording the adapter mix or revision."))
+        "Squires et al. 2012, p. 5025, enters kit adapter hybridization with already "
+        "fragmented bisulfite-converted RNA after decapping, kinase treatment and workup. "
+        "Rev. F supports the reference continuation. The actual adapter mix and "
+        "historical kit revision remain unassigned."))
     return graph
 
 

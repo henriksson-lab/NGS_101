@@ -93,11 +93,12 @@ def protocol_graph():
         precursor, reason='The study primer members, contacts and exact bead allocation remain open.'),
         product='Amplified library mixture')
     b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
-    g.sequence(b.x, SequencingPlan(limitation=(
-        'The published supplement reports pooled dual-index libraries with paired-end '
-        'acquisition on Illumina NextSeq 500. The read and index cycle counts, study '
-        'primer orders and occupied contacts remain open.'
-    )))
+    g.sequence(b.x, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published supplement reports paired-end acquisition on Illumina '
+                   'NextSeq 500 using pooled dual-index libraries. Read and index cycle '
+                   'counts, index acquisition and physical primer contacts remain open.',
+    ))
     g.add_source_item(SourceItem(
         'matmeth', 'Reconcile the published library preparation with the associated author protocol.',
         PUBLISHED_SUPPLEMENT + ' Historical kit geometry and applicability remain open.',

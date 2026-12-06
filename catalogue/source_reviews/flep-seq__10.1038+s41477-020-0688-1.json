@@ -240,6 +240,20 @@
         "Actual selected PacBio and MinION kit lots/flowcell geometry and complete production primer contacts."
       ],
       "verification": "5 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream library kit boundary. No public reads sampled.",
+      "locations": "Jia published typeset Methods p. 7, Library construction and sequencing; named Iso-Seq PN 101-070-200 Version 05 locator",
+      "findings": "Specify the PacBio kit delegation as pilot cycle optimization. Separate leftover production cDNA from pilot gel, cloning and Sanger material.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact PacBio Version 05 original and SMARTer occupied switch/PCR geometry. Retain the disabled gate."
+      ],
+      "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
   ],
   "integration_verification": {

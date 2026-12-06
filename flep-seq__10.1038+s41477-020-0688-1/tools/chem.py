@@ -33,7 +33,11 @@ SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", in
 OBLIGATIONS = (
     SourceItem("smarter", "Study-specific switch junction and cDNA amplification",
                SMARTER_REFERENCE + "; study kit revision, switch terminal bases and PCR geometry unresolved"),
-    SourceItem("isoseq", "PCR cycle optimization", "PacBio Iso-Seq Template Preparation for Sequel Systems PN 101-070-200 Version 05"),
+    SourceItem("isoseq", "Delegated pilot PCR cycle optimization",
+               "Jia et al. Methods identify PacBio Iso-Seq PN 101-070-200 Version 05 "
+               "for the pilot. Pilot products proceed to gel recovery, TA cloning "
+               "and Sanger QC. The production library uses the independently retained "
+               "cDNA and the selected cycle count. Exact guide revision remains unread."),
     SourceItem("nanopore", "MinION library assembly", "Oxford Nanopore SQK-LSK109 1D Lambda Control Experiment protocol"),
     SourceItem("pacbio", "Sequel II library assembly", "PacBio SMRTbell Template Prep Kit 1.0-SPv3 protocol"),
 )

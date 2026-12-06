@@ -108,6 +108,20 @@
         "Published supporting information NIHMS676610-supplement-1.pdf, native kit edition and actual readout layout."
       ],
       "verification": "12 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream library kit boundary. No public reads sampled.",
+      "locations": "Chen Wiley English issue typeset pp. 1587–1588, Scheme 1 and library paragraph; published supporting-information listing",
+      "findings": "Identify purified 5′P/3′OH RNA as the input to the named TruSeq small-RNA kit and preserve the vendor workflow as conditional.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "English Wiley supplement inaccessible. Exact historical kit, ordered oligos, occupied junctions and study-specific gel and run configuration remain open."
+      ],
+      "verification": "Private suite, direct graph gates and source review validator; no renderer"
     }
   ],
   "linked_information": {

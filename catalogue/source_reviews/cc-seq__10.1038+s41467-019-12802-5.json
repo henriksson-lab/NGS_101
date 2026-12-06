@@ -98,6 +98,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "18 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Published Gittens et al., pp. 13\u201314 End repair/adapter ligation, PCR and deep sequencing Methods.",
+      "findings": "The NEBNext Ultra II documentation applies to sheared-end preparation and enrichment at the boundaries named by the authors. The study substitutes a custom P7 adapter at that first end, then adds P5 after TDP2 without repeating end repair. MiSeq PE75 and NextSeq PE42 are pooled schedules, so neither is assigned to the selected human library.",
+      "deferred": [
+        "Exact historical kit primer assignments, partner-strand ends and the selected human instrument and index mask."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "18 focused checks; private build and pairing lint; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

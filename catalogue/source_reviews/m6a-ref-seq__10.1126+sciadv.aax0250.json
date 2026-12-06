@@ -187,6 +187,20 @@
         "Exact study NR801 revision, oligo and assembly geometry unresolved; NR811 is a distinct product"
       ],
       "verification": "7 checks, private build and pairing"
+    },
+    {
+      "round": "6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Published original NGS library construction Methods p. 9; Vazyme NR801 Version 7.1, cover, Introduction and Contents.",
+      "findings": "The selected HEK293T route uses 10 ng of previously fragmented mRNA and the reported 15-cycle production amplification. The NR801 v7.1 manual also describes total or purified small RNA from a broader generic kit scope. This comparison supports the existing separate candidate reference and does not establish exact historical library reagent orders or a received gel band range.",
+      "deferred": [
+        "Exact historical NR801 revision, study-selected index and substrate/kit boundaries. Historical kit source item remains the publication blocker."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "7 focused checks; private build and pairing lint; historical NR801 graph gate remains"
     }
   ],
   "superseded_sources": [

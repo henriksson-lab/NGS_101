@@ -324,15 +324,39 @@ def protocol_graph_for(mode='nextseq'):
                        "after the adapted second-strand step."))
     if mode=='nextseq':x=op(g,'storage',x,'Store the source library at −80 °C until use',S.THERMAL_TREATMENT,
         reagent='Source −80 °C storage condition',product='Stored NextSeq library preparation',state=x.state)
-    lib=g.product('library','Source Poly(A)-seq library with unassigned ends and sequencing primers',
-                  K.LIBRARY,state=x.state)
+    if mode == 'nextseq':
+        add_acquisition(g, x, 'nextseq', library_id='library')
+    else:
+        aliquots = []
+        for instrument_mode in ('hiseq', 'novaseq'):
+            instrument = ACQUISITIONS[instrument_mode][0]
+            aliquots.append(g.product(instrument_mode + '_aliquot',
+                                      'Prepared library allocated to ' + instrument,
+                                      K.LIBRARY, state=x.state))
+        graph_source = 'Yu et al. 2020, Methods lines 97–99 and Results line 314, PMC7297374'
+        g.react('allocate_acquisitions', 'Allocate the same prepared library set to both runs',
+                S.SPLIT, ((x, R.TEMPLATE),), tuple(aliquots), changes_molecule=False,
+                source=graph_source,
+                reason='The source identifies reuse of the library set. Withdrawn volumes and any stock remainder are unassigned.')
+        g.declare_reviewed_scope(('allocate_acquisitions',), graph_source)
+        for instrument_mode, aliquot in zip(('hiseq', 'novaseq'), aliquots):
+            add_acquisition(g, aliquot, instrument_mode, library_id=instrument_mode + '_library')
+    g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Published Methods lines 95–101 name the later laboratory handoff. '
+        'Supplementary Table S4A and Figure S4 describe spike-in recovery and '
+        'run or tail outcomes; they leave the native junction and exact ordered '
+        'historical kit components unassigned.'));return g
+
+
+def add_acquisition(g, stock, mode, *, library_id):
     instrument, lengths = ACQUISITIONS[mode]
     sequencing_source = 'Yu et al. 2020, Methods and platform comparison, PMC7297374'
-    device = g.input('sequencing_device', instrument, K.CONDITION, source=sequencing_source)
-    g.react('identity', 'Submit this preparation to ' + instrument, S.GENERIC,
-            ((x, R.TEMPLATE), (device, R.CONDITION)), (lib,),
-            changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((device.id, 'identity'), sequencing_source)
+    lib = g.product(library_id, 'Library submitted to ' + instrument, K.LIBRARY, state=stock.state)
+    device = g.input(mode + '_sequencing_device', instrument, K.CONDITION, source=sequencing_source)
+    load = mode + '_load'
+    g.react(load, 'Submit this preparation to ' + instrument, S.GENERIC,
+            ((stock, R.TEMPLATE), (device, R.CONDITION)), (lib,), changes_molecule=False,
+            source=sequencing_source)
+    g.declare_reviewed_scope((device.id, load), sequencing_source)
     archive = (
         ' GEO GSM2522818 identifies the matching HeLa NextSeq library as SRX2614223. '
         'RunInfo lists SRR5314571 as single-end with a mean of 301 bases per spot. The Methods report '
@@ -353,10 +377,6 @@ def protocol_graph_for(mode='nextseq'):
         read_uses={'Read 1': 'include'} if mode == 'nextseq' else {},
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
                    'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
-    g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Published Methods lines 95–101 name the later laboratory handoff. '
-        'Supplementary Table S4A and Figure S4 describe spike-in recovery and '
-        'run or tail outcomes; they leave the native junction and exact ordered '
-        'historical kit components unassigned.'));return g
 
 def protocol_graph():return protocol_graph_for()
 
@@ -382,12 +402,18 @@ def render_page():
                   'the exact primer contacts remain open.'),
              info('The later HiSeq X Ten and NovaSeq panels show two acquisitions of the same '
                   'prepared library set. The Results describe sequencing that set again on NovaSeq.')]
-    for mode, (instrument, lengths) in ACQUISITIONS.items():
-        graph = protocol_graph_for(mode)
-        reads = ' + '.join(f'{name} {length} nt' for name, length in lengths.items())
-        parts.extend((f'<h2>{instrument} · {reads}</h2>',
-                      workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-                      render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)))
+    nextseq = protocol_graph_for('nextseq')
+    later = protocol_graph_for('hiseq')
+    parts.extend(('<h2>NextSeq 500 · Read 1 300 nt</h2>',
+                  workflow_panel(workflow_from_protocol_graph(nextseq, 'library')),
+                  render_annotations(nextseq, AnnotationSlot.AFTER_WORKFLOW),
+                  '<h2>Shared HiSeq X Ten and NovaSeq 6000 preparation</h2>',
+                  workflow_panel(workflow_from_protocol_graph(later, 'hiseq_library'),
+                                 caption='HiSeq X Ten · paired 150 nt'),
+                  workflow_panel(workflow_from_protocol_graph(
+                      later, 'novaseq_library', stop_steps={'allocate_acquisitions'}),
+                      caption='NovaSeq 6000 · paired 250 nt'),
+                  render_annotations(later, AnnotationSlot.AFTER_WORKFLOW)))
     parts.append(panel(reported_spike_adapter_interval().rows(),
                        caption='HiSeq X Ten and NovaSeq spike-in reference, published Fig. 6M'))
     parts.append(info('Fig. 6M prints the first 30 adapter bases after the final ten poly(A) bases. '
@@ -407,6 +433,11 @@ def selftest():
       ('selected_rna_input', 'selected_rna_input'))
     c('NextSeqhasnoinventedspike','spike'in a.steps,False)
     c('LaterRNAspikeaddedaftercapture',b.steps['spike'].inputs[0].material,'poly_kept')
+    c('Both high-throughput runs consume aliquots of the one prepared stock',
+      (tuple(b.steps['allocate_acquisitions'].outputs),
+       b.steps['hiseq_load'].inputs[0].material,
+       b.steps['novaseq_load'].inputs[0].material),
+      (('hiseq_aliquot', 'novaseq_aliquot'), 'hiseq_aliquot', 'novaseq_aliquot'))
     c('Laterrouteavoidseighteencycleinheritance','pcr'in b.steps,False)
     c('NextSeqcDNApurifiedbeforePCR',a.steps['pcr'].inputs[0].material,'cdna_clean_kept')
     c('PhysicalnonretainedRNAremoved',a.terminals['poly_removed'].disposition,Disposition.DISCARD)

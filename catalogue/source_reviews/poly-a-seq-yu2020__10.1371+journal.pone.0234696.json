@@ -535,5 +535,10 @@
     "scope": "TERApublishedmain59–73/wholeTableS1; circpublishedmain150–160/SupplementaryMethod1–12/TableS1originalp2rendered;Yupublishedmain77–99/126–130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
     "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu−80Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
   },
-  "checkpoint_5060_scope": "Scoped the actual input RNA quality assays and extraction provenance to NextSeq; exact later-protocol prep and historical vendor end/primer geometry remain open."
+  "checkpoint_5060_scope": "Scoped the actual input RNA quality assays and extraction provenance to NextSeq; exact later-protocol prep and historical vendor end/primer geometry remain open.",
+  "checkpoint_6040": {
+    "source": "Published PMC7297374 lines 97–99 and 314, with previously reviewed period SMARTer 634837 050714 and ScriptSeq v2 EPILIT329 Rev. C as route-specific context.",
+    "finding": "The later HeLa library set is prepared once. Each platform load receives a distinct aliquot of that stock. The separate NextSeq route retains its original graph.",
+    "remaining": "Withdrawal volumes and unused balance, historical kit internals and study oligo contacts remain open. No reads were sampled."
+  }
 }

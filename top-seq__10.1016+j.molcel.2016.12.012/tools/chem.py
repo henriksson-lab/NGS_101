@@ -193,7 +193,7 @@ def protocol_graph():
             state=top_pcr_contacts(side=side)))
     column_recovered = cleanup(g, 'post_pcr_column', y, 'Purify PCR products through Zymo columns')
     magjet = g.input('magjet', 'MagJet NGS Cleanup and Size-selection kit', K.SELECTION)
-    x = g.product('size_kept', 'Library fragments selected around 250 bp', K.MOLECULAR)
+    x = g.product('size_kept', 'Library fragments selected around 250 bp', K.LIBRARY)
     excluded = g.product('size_waste', 'Excluded size-selection fractions', K.WASTE)
     g.react('size', 'Select library fragments around 250 bp', S.SELECTION,
             ((column_recovered, R.TEMPLATE), (magjet, R.SELECTION)), (x, excluded),

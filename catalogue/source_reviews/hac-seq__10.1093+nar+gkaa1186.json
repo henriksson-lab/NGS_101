@@ -122,6 +122,20 @@
         "Exact selected NEB kit and historical protocol revision, actual adapter/index stock and complete read contacts."
       ],
       "verification": "14 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream library kit boundary. No public reads sampled.",
+      "locations": "Published NAR PMC7969016 HAC-seq Methods line 85 and library selection context",
+      "findings": "Identify the 100 ng recovered RNA allocation for each preparation as the kit substrate.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact historical NEBNext SKU/revision and occupied adapter, PCR and read contacts. Retain the disabled gate."
+      ],
+      "verification": "Private suite, direct graph gates and source review validator; no renderer"
     }
   ],
   "linked_information": {

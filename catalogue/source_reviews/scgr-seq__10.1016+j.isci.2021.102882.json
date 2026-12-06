@@ -108,6 +108,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-6040",
+      "reviewer": "checkpoint_6040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native analytical downstream library kit boundary. No public reads sampled.",
+      "locations": "Oki VOR PMC8349903 Key Resources line 274 and scRNA-seq line 350; TOYOBO RMD-101 original English instructions 202011 §§3.1–3.6",
+      "findings": "Specify RMD-101 evidence for the native pellet route and keep Nextera XT reference separate from actual lot and other assay branch.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact study revision, occupied primer sites and the separate glycan tag chemistry. Retain the disabled gate."
+      ],
+      "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
   ],
   "linked_information": {

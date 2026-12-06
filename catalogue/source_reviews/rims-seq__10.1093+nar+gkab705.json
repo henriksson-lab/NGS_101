@@ -97,5 +97,10 @@
     "scope": "Published mainMethods114–120 vs separateBS122–130; Results188–212; publishedSItext1/FigS1caption. Selectedcriticalimplementation only; no full linked-source orabsenceaudit.",
     "finding": "Source USER-before-alkaline,unmethylatedadapter,NaOH/acid/column/PCR/QC/PEorder andphysicalfates preserved; noQ5U/methylatedBS/lambda/LCMScontrol inheritance. U-blocking sourceexplanation distinguishedfromperfectphysicaldepletion/readout guarantees. Adaptergeometry defaultnotreportedmarker correctedtoexplicitunassembledhistoricalsourcegeometry;8checks pass. No further consequential selected-scope defect."
   },
-  "checkpoint_5640_scope": "Native laboratory K-12 analytical readout only. Complete occupied precursor and index assignment remain unresolved."
+  "checkpoint_5640_scope": "Native laboratory K-12 analytical readout only. Complete occupied precursor and index assignment remain unresolved.",
+  "checkpoint_6040_publication_check": {
+    "source_scope": "Defining PMC8565308 native RIMS-seq library preparation; historical NEB E7335 v3.1 pp. 5 and 7–9 component assignments; official E7335 component table.",
+    "assessment": "Added typed source discrepancy at PCR. E7337A identifies the adaptor, with separately catalogued PCR oligos; the existing contact remains conditional.",
+    "open": "Actual study multiplex set, index member and full primer contacts remain open."
+  }
 }
