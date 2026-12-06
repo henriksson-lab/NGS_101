@@ -206,8 +206,8 @@ def inferred_library(g, rna):
     g.discard(waste, 'QIAquick physical separation; partition unquantified.')
     final = g.product('library', 'Library retained for sequencing', K.LIBRARY,
                       state=cleaned.state, inferred=True)
-    size_qc = g.product('size_qc_aliquot', 'Aliquot for Bioanalyzer or ScreenTape sizing', K.QC,
-                        source=LIBRARY_SOURCE, inferred=True)
+    size_qc = g.product('size_qc_aliquot', 'Aliquot of the purified DNA library for sizing', K.QC,
+                        state=cleaned.state, source=LIBRARY_SOURCE, inferred=True)
     g.react('library_qc', 'Allocate purified library for size QC and sequencing', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (size_qc, final), source=LIBRARY_SOURCE)
     size_method = g.input('library_sizing_method', 'Bioanalyzer or ScreenTape sizing',

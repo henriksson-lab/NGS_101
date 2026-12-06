@@ -88,7 +88,7 @@ def pe1_contact(rt_primer):
                  label='PE1 on the complementary copy')
     return scene
 
-def conditional_fill_contact(rt_primer):
+def conditional_fill_contact(rt_primer, *, primed=True):
     """Show the compatible historical oligo on a representative copied P5 end."""
     arm, poly_t, anchor = rt_primer.strands["BioP5_dT16VN"].segs
     primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
@@ -106,8 +106,9 @@ def conditional_fill_contact(rt_primer):
     view = Scene()
     view.strand('cluster template', [downstream, stop, added_tail, target],
                 label='INFERRED — representative strand on the flow cell')
-    view.anneal('priming strand', [primer], to='cluster template', pair=(primer.name, target.name),
-                label='INFERRED — compatible legacy primer before fill')
+    if primed:
+        view.anneal('priming strand', [primer], to='cluster template', pair=(primer.name, target.name),
+                    label='INFERRED — compatible legacy primer before fill')
     return view
 
 
@@ -323,9 +324,10 @@ def protocol_graph():
                        K.MOLECULAR, state=x.state)
     g.react('load_cbot', 'Load the recovered library onto the cBot', S.GENERIC,
             ((x, R.TEMPLATE), (loading, R.CONDITION)), (loaded,), changes_molecule=False)
-    x = op(g, 'cluster', loaded, 'Prepare surface-bound cluster templates for cBot priming',
+    x = op(g, 'cluster', loaded, 'INFERRED — representative cluster strand before cBot priming',
            reagent='Source cBot flow cell and cluster reagents; exact recipe unresolved',
-           product='Surface-bound templates before priming; exact preparation remains open')
+           product='Surface-bound templates before priming; exact preparation remains open',
+           state=conditional_fill_contact(rt_state, primed=False))
     fill_source = 'Main Methods, The 3′T-fill reaction, and Figure 1b'
     fill_stock = g.input('fill_solution', 'Published cBot T-fill solution', K.MOLECULAR)
     sequencing_primer = g.product('seq_primer', 'Illumina Genomic DNA Sequencing primer V2',
@@ -339,7 +341,8 @@ def protocol_graph():
             (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
             changes_molecule=False, source=fill_source)
     primer_environment = g.product(
-        'fill_template', 'Surface-bound template in the replacement T-fill solution', K.MOLECULAR)
+        'fill_template', 'Surface-bound template in the replacement T-fill solution',
+        K.MOLECULAR, state=x.state, inferred=True)
     replaced_buffer = g.product('replaced_priming_buffer', 'Displaced original cBot priming buffer',
                                 K.WASTE)
     g.react('exchange_fill_buffer', 'Replace the cBot priming buffer with the T-fill solution',

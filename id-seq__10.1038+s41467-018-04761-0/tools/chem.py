@@ -254,14 +254,15 @@ def protocol_graph():
             ((second,R.TEMPLATE),(final_exo,R.CATALYST)),(finaldig,))
     selected=cleanup(g,'pkis_size_selection',finaldig,'PKIS branch only: Zymo selection for fragments greater than150bp')
     out=cleanup(g,'minelute',selected,'Final Qiagen MinElute purification')
-    qa=g.product('final_qa','Actual source BioAnalyzer analytical allocation from10µl finalMinElute; amountunassigned',K.QC)
+    qa = g.product('final_qa', 'Analytical aliquot from the final MinElute library',
+                   K.QC, state=out.state, source=SOURCE)
     stock=g.product('final_stock','Actual library stock after analytical allocation; one conditional component shown',K.LIBRARY,state=out.state)
     g.react('qa_allocate', 'Allocate library material for the reported Bioanalyzer sizing option',
             S.SPLIT, ((out,R.TEMPLATE),), (qa,stock))
     instrument = g.input('final_bioanalyzer', '2100 Bioanalyzer (Agilent)', K.CONDITION,
                          source=SOURCE)
     qc_result = g.product('final_size_result', 'Analytical fragment size; expected library near 185 bp',
-                          K.QC)
+                          K.QC, source=SOURCE)
     g.react('measure_final_size', 'Confirm the fragment size on the independent analytical aliquot',
             S.GENERIC, ((qa,R.TEMPLATE),(instrument,R.CONDITION)), (qc_result,),
             changes_molecule=False, source=SOURCE)

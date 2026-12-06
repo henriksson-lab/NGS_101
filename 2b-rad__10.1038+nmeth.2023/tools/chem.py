@@ -64,7 +64,7 @@ def alfi_tag():
     return tag
 
 
-def ligation_geometry():
+def ligation_geometry(tag):
     statement = ('The AlfI cleavage register predicts opposing 3′ dinucleotides. '
                  'The published adapter pools can match these ends. Actual genomic '
                  'overhang bases, inverted-cap bonds and occupied products remain open.')
@@ -72,7 +72,7 @@ def ligation_geometry():
                                  polarity='3-prime', terminal_sequence='NN', body_sequence=body,
                                  statement=statement) for n, body in ((1,LONG1),(2,LONG2))]
     return AdapterLigationGeometry.known('cohesive', *(sc for end in ends for sc in end.scenes),
-                                        alfi_tag(), statement=statement)
+                                        tag, statement=statement)
 
 
 from chemdraw import Construct,feature,revcomp
@@ -166,10 +166,15 @@ def protocol_graph():
                   K.MOLECULAR, source=ligation_source)
     buffer = g.input('ligation_buffer', '2 µL of 10× T4 ligase buffer and 11.5 µL nuclease-free water',
                      K.CONDITION, source=ligation_source)
-    ligated=g.product('ligated','Source25ulligationmixture:adapter-tagclassesplusflanking/uncutDNA,freeadapters,cappedshortstrandsandreagents;nodepletionassumed',K.MOLECULAR,
-        state=scene('Adapter-tag ligation mixture; native junctions and strand assemblies unresolved'))
-    g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',S.LIGATION,((remain,R.TEMPLATE),*( (a,R.STRUCTURAL) for a in duplexes),(ligase,R.CATALYST),(atp,R.STRUCTURAL),(buffer,R.CONDITION)),
-            (ligated,),geometry=ligation_geometry(),source=ligation_source)
+    tag_interior = remain.state.strands['central top'].segs[:-1]
+    ligated_view = Scene.duplex(tag_interior, label='Selected AlfI tag duplex interior')
+    ligated_view.note('top', 'Adapter arms, inverted caps and occupied junctions lie outside this view.')
+    ligated = g.product('ligated', 'Adapter-tag ligation mixture with a selected duplex interior',
+                        K.MOLECULAR, state=ligated_view, inferred=True)
+    g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',
+            S.LIGATION, ((remain,R.TEMPLATE), *((a,R.STRUCTURAL) for a in duplexes),
+                         (ligase,R.CATALYST), (atp,R.STRUCTURAL), (buffer,R.CONDITION)),
+            (ligated,), geometry=ligation_geometry(remain.state), source=ligation_source)
     test=g.product('test_input','Source4ulligationfortestPCR',K.MOLECULAR,state=ligated.state);production=g.product('prep_input','Source20ulligationforpreparatoryPCR',K.MOLECULAR,state=ligated.state);rest=g.product('ligation_remainder','Unallocatedphysicalremainderof25ulligation;source laterfateunassigned',K.MOLECULAR)
     g.react('allocate_ligation','Sourceindependent4ultest/20ulprepallocationwithunallocatedremainder',S.SPLIT,((ligated,R.TEMPLATE),),(test,production,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
     primers=[]
@@ -277,6 +282,9 @@ def selftest():
     c('testreactionisanalyticalQCkind',g.materials['test_pcr_mixture'].kind,K.QC)
     c('testPCRnotpreparative',{i.material for i in g.steps['prep_pcr'].inputs if i.role==R.TEMPLATE},{'prep_input'})
     c('unallocatedligationfractionunresolved',g.terminals['ligation_remainder'].disposition,Disposition.UNRESOLVED)
+    digest = g.materials['digest_remaining'].state.strands['central top'].segs[:-1]
+    c('Preparative PCR retains the selected paired digest interior',
+      g.materials['prep_input'].state.strands['top'].segs, digest)
     c('fullgeometrypreventspromotion',bool(g.publication_problems()),True)
     source=Source(sources_root()/'2b-rad__10.1038+nmeth.2023'/'nmeth.2023_41592_2012_BFnmeth2023_MOESM591_ESM.pdf.txt','PublishedTable10andAppendix;originaltablep11rendered')
     if have(c,source,label='publishedSI'):

@@ -256,8 +256,13 @@ def protocol_graph():
     aliquot('loading','Actualsequencerloadingallocation fromfinishedstock')
     lib=g.product('library','Source aa-tRNA direct RNA library; exact motor junction unassigned',
                   K.LIBRARY,state=x.state)
+    acquisition_source = 'Published aa-tRNA-seq Sequencing, PMC12368100 JATS line 248'
+    platform = g.input('promethion', 'PromethION P2 Solo or P2 Integrated with RNA flow cell',
+                       K.CONDITION, source=acquisition_source)
     g.react('load', 'Load the native RNA library on a PromethION RNA flow cell', S.GENERIC,
-            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+            ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
+            source=acquisition_source)
+    g.declare_reviewed_scope((platform.id,), acquisition_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Nanopore strand',),
         read_uses={'Nanopore strand': 'Native RNA passes through the pore 3′ to 5′. Basecalled reads are displayed 5′ to 3′.'},

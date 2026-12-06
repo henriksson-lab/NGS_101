@@ -19,7 +19,7 @@ XMAI = Digest(RestrictionEnzyme("XmaI", "CCCGGG", 1, 5), "N", "N")
 XMAI_FILL = XMAI.fill_in()
 
 
-def end_classes(*, after_xmai=False, tailed=False):
+def end_classes(*, after_xmai=False, tailed=False, joined=False, filled=False):
     """Show one right-hand end from each selected product class."""
     scene = Scene()
     for cut in (SMAI, XMAI):
@@ -34,16 +34,22 @@ def end_classes(*, after_xmai=False, tailed=False):
                   Segment("opposite paired restriction end", revcomp(paired.top))]
         if cut is XMAI:
             top.insert(0, Segment("XmaI cohesive end", cut.enzyme.overhang))
-            if tailed:
+            if tailed or filled:
                 bottom.append(Segment("new fill-in bases", XMAI_FILL.right_new_bottom))
         if tailed:
-            bottom.append(Segment("unpaired 3′ dA tail", "A"))
-        scene.strand(name, top, label=f"Representative {name} end")
+            bottom.append(Segment("fragment 3′ dA", "A", inferred=joined))
+        if joined:
+            top.insert(0, Segment("Reference adapter terminal dT", "T", inferred=True))
+        label = f"Copied {name} signature" if filled else f"Representative {name} end"
+        scene.strand(name, top, label=label)
         scene.anneal(name + " opposite", bottom, to=name,
                      pair=("opposite paired restriction end", paired.name),
-                     unpaired=("unpaired 3′ dA tail",))
-        if tailed:
-            scene.overhang(name + " opposite", "unpaired 3′ dA tail",
+                     unpaired=("fragment 3′ dA",) if tailed and not joined else ())
+        if joined:
+            scene.note(name, "Representative paired-end adapter contact. The remaining "
+                       "adapter material and exact strand seals lie outside this view.")
+        elif tailed:
+            scene.overhang(name + " opposite", "fragment 3′ dA",
                            polarity="3-prime", owner="substrate")
     return scene
 
@@ -81,8 +87,9 @@ def protocol_graph():
     adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
                           MaterialKind.ADAPTER, source=guide, inferred=True)
     ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
+    available = end_classes(after_xmai=True, tailed=True, joined=True)
     adapted = graph.product("adapted_dna", "Adapter-ligation products and reaction companions",
-                            MaterialKind.MOLECULAR, inferred=True)
+                            MaterialKind.MOLECULAR, state=available, inferred=True)
     geometry = reported_adapter_end(
         "Paired-end adapter reference", kind="cohesive", polarity="3-prime",
         terminal_sequence="T", substrate_scenes=(ready.state,), inferred=True,
@@ -93,10 +100,6 @@ def protocol_graph():
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=guide)
     gel = graph.input("size_selection_gel", "Agarose gel with a 100-bp DNA ladder", MaterialKind.SELECTION)
-    available = Scene()
-    available.strand("ligated fragment", [
-        Segment("adapter-bearing DNA", "[Illumina adapter-bearing DNA]", placeholder=True),
-    ])
     short = graph.product("short_gel_eluate", "DNA recovered from the 250–350 bp slice",
                           MaterialKind.MOLECULAR, state=available)
     long = graph.product("long_gel_eluate", "DNA recovered from the 350–500 bp slice",
@@ -115,8 +118,12 @@ def protocol_graph():
     beads = graph.input("ampure_library", "AMPure cleanup beads", MaterialKind.SELECTION,
                         source=SOURCE)
     for prefix, fraction in (("short", short), ("long", long)):
+        copy = end_classes(after_xmai=True, filled=True)
+        for cut in (SMAI, XMAI):
+            copy.note(cut.enzyme.name, "Restriction-derived interval used for classification. "
+                      "The complete primer-derived library ends remain open.")
         amplified = graph.product(prefix + "_amplified", "Amplified library from the selected slice",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=copy, inferred=True)
         graph.react(prefix + "_pcr", "Amplify this gel eluate independently for 18 cycles",
                     StepKind.PCR,
                     ((fraction, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
@@ -126,7 +133,7 @@ def protocol_graph():
                         fraction.state, reason="The original specifies paired-end PCR primers. "
                         "Complete occupied template ends and the selected stock remain unresolved."))
         library = graph.product(prefix + "_library", "AMPure-recovered library for sequencing",
-                                MaterialKind.LIBRARY)
+                                MaterialKind.LIBRARY, state=amplified.state, inferred=True)
         waste = graph.product(prefix + "_library_removed", "Removed library-cleanup fraction",
                               MaterialKind.WASTE)
         graph.react(prefix + "_library_cleanup", "Recover the amplified library using AMPure",

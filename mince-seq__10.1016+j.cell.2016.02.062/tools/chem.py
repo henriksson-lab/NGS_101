@@ -220,8 +220,14 @@ def protocol_graph():
         fwd = g.input(branch+'_forward', 'Legacy forward primer; study order unassigned', K.OLIGO)
         rev = g.input(branch+'_reverse', 'Legacy reverse primer; study order unassigned', K.OLIGO)
         pol = g.input(branch+'_polymerase', 'Library PCR polymerase; study stock unassigned', K.CATALYST)
-        amplified = g.product(branch+'_amplified', 'Representative amplified legacy library', K.MOLECULAR,
-                               state=inferred_adapter_interval(), inferred=True, source=SOURCE)
+        amplicon = Scene.duplex(
+            [Segment('Inferred legacy PE Read 1 handle', TRUSEQ_READ1, inferred=True),
+             Segment('Copied MNase fragment and opposite end', 'X' * 24, placeholder=True)],
+            label='INFERRED — amplified reference duplex at the legacy adapter boundary',
+        )
+        amplicon.note('top', 'The study-specific opposite adapter, exact primers and cycles remain open.')
+        amplified = g.product(branch+'_amplified', 'Representative amplified legacy library',
+                               K.MOLECULAR, state=amplicon, inferred=True, source=HENIKOFF_PCR)
         pcr_id = branch+'_library_pcr'
         pcr_conditions = g.input(
             branch+'_library_pcr_conditions',

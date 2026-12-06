@@ -53,7 +53,7 @@ def measure(g,key,x,label):
     g.react(key+'_split', 'Separate analytical sample: '+label, S.SPLIT,
             ((x,R.TEMPLATE),), (aliquot,keep), changes_molecule=False)
     measured=g.product(key+'_qc','Analytically assayed aliquot: '+label,K.QC)
-    estimate = g.product(key+'_estimate', 'qPCR quantification result; pooling rule unassigned', K.CONDITION)
+    estimate = g.product(key+'_estimate', 'qPCR quantification result; pooling rule unassigned', K.QC)
     forward = g.input(key+'_forward', 'Forward primer for library quantification; order unassigned', K.OLIGO)
     reverse = g.input(key+'_reverse', 'Reverse primer for library quantification; order unassigned', K.OLIGO)
     enzyme = g.input(key+'_polymerase', 'Library qPCR enzyme role; reagent identity unassigned', K.CATALYST)

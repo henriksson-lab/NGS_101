@@ -414,9 +414,16 @@ def protocol_graph():
         *wash_steps, 'pcr_elution_buffer', 'pcr_clean',
     ), cleanup_source)
     x = recovered
-    transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube for storage at −20 °C')
-    lib=g.product('library','Selectedm6AORLHiSeqXTenlibrary; wholemolecules/index/readlandingunassembled',K.LIBRARY)
-    g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube')
+    stored = g.product('stored_library', 'Recovered eluate held for sequencing',
+                       K.LIBRARY, state=x.state, source=cleanup_source)
+    g.react('store_library', 'Store the recovered library at −20 °C', S.GENERIC,
+            ((x, R.TEMPLATE),), (stored,), changes_molecule=False, source=cleanup_source)
+    g.declare_reviewed_scope(('store_library', stored.id), cleanup_source)
+    lib = g.product('library', 'Library at HiSeq X Ten acquisition; exact primer landing unresolved',
+                    K.LIBRARY, state=stored.state)
+    g.react('load', 'Submit the recovered library for HiSeq X Ten sequencing', S.GENERIC,
+            ((stored, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={'Read 1': 'Paired reads undergo computational deduplication and trimming before mapping.',

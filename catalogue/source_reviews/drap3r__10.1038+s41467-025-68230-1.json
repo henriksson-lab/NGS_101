@@ -59,6 +59,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6700",
+      "reviewer": "checkpoint_6700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA concentration to selected production mass",
+      "locations": "Published PMC12775064 Methods line 204",
+      "findings": "Carry the Qubit measurement into the separately retained 500 ng allocation and keep the assayed material separate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Volume implied by the measured concentration, exact historical kit and native motor junction remain open."
+      ],
+      "verification": "15 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-37",
       "reviewer": "targeted_owner_round37",
       "date": "2026-10-30",

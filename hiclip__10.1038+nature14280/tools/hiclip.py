@@ -497,6 +497,8 @@ def protocol_graph():
                               recovered.id), recovery_source)
     g.sequence(recovered, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
+        read_uses={'Read 1': 'Extract inline identifiers, then trim and locate hybrid arms '
+                            'on each side of the internal adapter'},
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
                    'In High-throughput DNA sequencing, the manuscript reports 196 cycles on '

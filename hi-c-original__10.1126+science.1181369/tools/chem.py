@@ -43,7 +43,14 @@ def render_page():
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     from protocol_views import render_annotations
-    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
+    parts.extend([
+        '<h2>Production PCR cleanup check</h2>',
+        '<p>The comparison gel receives two analytical samples, taken before and after the production cleanup.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'production_cleanup_comparison',
+            stop_steps={'post_cleanup_qc', 'pre_cleanup_qc'})),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>',
+    ])
     return '\n'.join(parts)
 
 def selftest():

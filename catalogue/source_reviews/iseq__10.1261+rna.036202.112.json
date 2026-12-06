@@ -89,6 +89,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6700",
+      "reviewer": "checkpoint_6700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Two separate native mouse RNA libraries entering acquisition",
+      "locations": "Published RNA VOR Results lines 104–111 and Methods lines 255–265. Supplemental Protocol linked DC1 access rechecked.",
+      "findings": "Connect both independent retained preparations to the reported Genome Analyzer IIx platform. Preserve each selected library.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Conflicting I-RNA size-selection history and exact supplemental preparation remain open."
+      ],
+      "verification": "5 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-38",
       "reviewer": "targeted_owner_round38",
       "date": "2026-10-30",

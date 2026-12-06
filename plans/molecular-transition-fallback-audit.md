@@ -3978,3 +3978,13 @@ Use the remaining requirements and visible reaction sequence check to
 identify what would make the route publishable. If a checked original
 supports only a local contact, carry that state through the physical
 handoff and record separately what still prevents promotion.
+
+### Checkpoint 6720 source priorities
+
+Prioritize a remaining disabled route where the author specifies a
+stock, kit revision or library method that can settle the next
+ligation or copying state. Compare the original with the modeled
+substrate and trace it through cleanup into the actual next reaction.
+Preserve separate analytical material and computational read
+selection. Recheck the visible reaction sequence and all remaining
+publication requirements after each supported repair.

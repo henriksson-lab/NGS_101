@@ -173,10 +173,33 @@ def variant_graph(variant):
         genomic_pcr_input = Scene.duplex(
             [Segment('Doubly adapter-ligated genomic DNA', 'XXXXXXXX', placeholder=True)],
             label='Selected duplex; end junctions unresolved')
+    estimate_ports = ()
+    if not variant.startswith('rna'):
+        quant_source = 'Stapleton et al., Complexity determination, PMC4720449 JATS line 200'
+        measurement_input = g.product('complexity_sample', 'Analytical doubly barcoded stock sample',
+                                      K.QC, state=genomic_pcr_input)
+        retained = g.product('complexity_retained', 'Doubly barcoded stock available for selection',
+                             K.MOLECULAR, state=genomic_pcr_input)
+        g.react('reserve_complexity_sample', 'Reserve analytical material for complexity estimation',
+                S.SPLIT, ((x,R.TEMPLATE),), (measurement_input,retained),
+                changes_molecule=False, source=quant_source)
+        assay = g.input('complexity_assay', 'One source concentration-estimation method; selected assay unassigned',
+                    K.CONDITION, source=quant_source)
+        measured = g.product('complexity_result', 'Analysed complexity sample', K.QC)
+        estimate = g.product('complexity_estimate', 'Estimated doubly barcoded molecule concentration',
+                             K.CONDITION)
+        g.react('estimate_complexity', 'Estimate doubly barcoded molecule concentration',
+                S.GENERIC, ((measurement_input,R.TEMPLATE),(assay,R.CONDITION)), (measured,estimate),
+                changes_molecule=False, source=quant_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical contribution.'))
+        g.declare_reviewed_scope(('reserve_complexity_sample', assay.id, 'estimate_complexity'),
+                                 quant_source)
+        x = retained
+        estimate_ports = ((estimate,R.CONDITION),)
     chosen = g.product('chosen', 'Approximately 100,000 doubly barcoded molecule input',
                        K.MOLECULAR, state=genomic_pcr_input)
     unused = g.product('untransferred', 'Untransferred quantified preparation', K.MOLECULAR)
-    g.react('molecule_bottleneck','SourceqPCR/dilution-series estimate then dilute/select input',S.SPLIT,((x,R.TEMPLATE),),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred material not presumed disposed;no destructiveQC aliquot is returned to library.'))
+    g.react('molecule_bottleneck','Dilute and select the reported molecule input',S.SPLIT,((x,R.TEMPLATE), *estimate_ports),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred material not presumed disposed;no destructiveQC aliquot is returned to library.'))
     aliquots = tuple(g.product(f'long_pcr_input_{i}', f'Source LongAmp PCR tube {i + 1} input',
                                K.MOLECULAR, state=chosen.state) for i in range(8))
     g.react('long_pcr_split', 'Divide source material among eight physical LongAmp PCR tubes',
@@ -374,8 +397,25 @@ PAIR_TARGETS = tuple("""
 def protocol_graph():return variant_graph('dna_two_tube')
 
 def render_page():
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_stapleton.html">Research notes</a></p>',
-        ''.join('<h2>'+v+'</h2>'+workflow_panel(workflow_from_protocol_graph(variant_graph(v),'run_pool' if v.endswith('two_tube') else 'main_loading')) for v in ('dna_two_tube','rna_two_tube','dna_single_tube')),'</main>'])
+    parts = [head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>', info(LIMIT),
+             '<p><a href="01_stapleton.html">Research notes</a></p>']
+    for variant, label in (
+        ('dna_two_tube', 'Genomic DNA, two-tube barcode pairing'),
+        ('rna_two_tube', 'RNA-derived cDNA, two-tube barcode pairing'),
+        ('dna_single_tube', 'Genomic DNA, single-tube barcode pairing'),
+    ):
+        graph = variant_graph(variant)
+        endpoint = 'run_pool' if variant.endswith('two_tube') else 'main_loading'
+        parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))
+        if variant.startswith('dna'):
+            parts.extend((
+                '<h3>Analytical estimate of doubly barcoded molecules</h3>',
+                workflow_panel(workflow_from_protocol_graph(
+                    graph, 'complexity_result', stop_steps={'reserve_complexity_sample'})),
+            ))
+    parts.append('</main>')
+    return '\n'.join(parts)
+
 
 def selftest():
     from checks import Check

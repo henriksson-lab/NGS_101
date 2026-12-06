@@ -164,7 +164,16 @@ def protocol_graph():
     heat=inp('heat','98°C10min',K.CONDITION)
     x=op('ung_heat',x,'INFERRED eligible strand — heat the post-UNG mixture',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
     pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')
-    x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),geometry=PCRGeometry.unavailable(
+    copied = Scene.duplex(
+        [Segment('New genomic DNA copy', 'X' * 24, placeholder=True)],
+        label='Representative duplex interior after directional library amplification',
+    )
+    copied.strand('assigned index interval', index_state.strands['index_component'].segs,
+                  label='Separate view of the source IMR-90 RDIP adapter index')
+    copied.note('top', 'This view preserves the copied duplex and the reported index interval. '
+                'Their exact position relative to the primers and companion template fates remain open.')
+    x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,
+         ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),state=copied,geometry=PCRGeometry.unavailable(
         x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
                "and separate products of uracil excision and heating. Historical adapter and primer sequences "

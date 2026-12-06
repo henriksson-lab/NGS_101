@@ -241,11 +241,13 @@ def protocol_graph():
                       b_lib, selection, state=b_lib.state, output_kind=M.LIBRARY,
                       reason='Results report B-RNA library size selection; its placement and range remain unassigned.')
 
+    platform = g.input('gaiix', 'Illumina Genome Analyzer IIx', M.CONDITION,
+                       source=AUTHORITY)
     for prefix, output in (('i', i_lib), ('b', b_lib)):
         loading = g.product(prefix + '_sequencing', 'Independent Genome Analyzer IIx library',
                             M.LIBRARY, state=output.state)
         g.react(prefix + '_load', 'Submit this library independently for paired-end sequencing',
-                K.GENERIC, ((output, R.TEMPLATE),), (loading,),
+                K.GENERIC, ((output, R.TEMPLATE), (platform, R.CONDITION)), (loading,),
                 source=AUTHORITY, changes_molecule=False)
         g.sequence(loading, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LAYOUT,

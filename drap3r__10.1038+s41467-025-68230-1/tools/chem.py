@@ -20,9 +20,9 @@ class B:
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
-    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
+    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False,conditions=()):
         y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
+        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),*conditions),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
     def finish(self, key, label, plan, *, instrument, source):
@@ -117,13 +117,17 @@ def protocol_graph():
             ((b.x,R.TEMPLATE),), (assay_input,library_stock), source=assay_source)
     fluorometer = g.input('qubit_instrument', 'Qubit fluorometer; assay kit unassigned',
                           K.CONDITION, source=assay_source)
-    measured = g.product('qubit_measured', 'Concentration determined for depleted RNA', K.QC)
+    measured = g.product('qubit_measured', 'Assayed RNA aliquot', K.QC)
+    concentration = g.product('qubit_concentration', 'Measured concentration of the depleted RNA',
+                              K.CONDITION)
     g.react('qubit_measure', 'Measure depleted RNA concentration', S.GENERIC,
-            ((assay_input,R.TEMPLATE),(fluorometer,R.CONDITION)), (measured,),
+            ((assay_input,R.TEMPLATE),(fluorometer,R.CONDITION)), (measured,concentration),
             changes_molecule=False, source=assay_source)
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
     b.x = library_stock
-    rna=b.aliquot('library_input','Source500ngselecteddepletedRNAforDRAP3R','Actual500ngRNA','UntransferredpolyA/rRNAdepletedRNAstock')
+    rna=b.aliquot('library_input','Select the reported mass of depleted RNA for DRAP3R',
+                  'Actual 500 ng RNA','Untransferred poly(A)- and rRNA-depleted RNA stock',
+                  conditions=((concentration,R.CONDITION),))
     a=g.input('oligo_a','Sourcewhole5P OligoA',K.OLIGO,state=a_scene(),chemical_state={'source_ordering':'/5PHOS/'+A})
     bb=g.input('oligo_b','Oligo B-TN, Supplementary Table 4',K.OLIGO,state=b_scene(),chemical_state={'known_stem':B_STEM,'three_prime_terminal':'AAAANN','source_reverse_reading':'3primeNNAAAA5prime','five_prime_arm':B_TAIL})
     pair=g.product('adapter_stock','Source-preannealed custom DRAP3R adapter stock',K.ADAPTER,state=adapter_scene())

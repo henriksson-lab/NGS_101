@@ -211,6 +211,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6700",
+      "reviewer": "checkpoint_6700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native cBot template through priming-buffer exchange",
+      "locations": "Published PMC3597643 Methods line 56 and Fig. 1b; selected existing Supplementary Table 3 reference",
+      "findings": "Show the representative unprimed cluster strand on the physical input to the buffer exchange and preserve it before the modeled primer alignment.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical Genomic DNA Sequencing primer V2 and occupied register remain open."
+      ],
+      "verification": "11 scoped checks and built preview."
+    },
+    {
       "round": "post-6180",
       "reviewer": "checkpoint_6180_source_reader",
       "date": "2026-12-06",

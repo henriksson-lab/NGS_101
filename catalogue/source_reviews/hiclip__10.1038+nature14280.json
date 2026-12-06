@@ -300,6 +300,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-6700",
+      "reviewer": "checkpoint_6700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native STAU1 hiCLIP single acquired read handling",
+      "locations": "Associated author manuscript PMC4376666 Methods High-throughput DNA sequencing line 206 and data processing. Version-of-record body checked via publisher and King's and MDC repository entries.",
+      "findings": "Make the reported inline identifier extraction and internal-adapter-separated hybrid mapping explicit on one acquired read.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact final Methods scope and study-to-accession acquisition assignment remain open."
+      ],
+      "verification": "13 scoped checks and built preview."
+    },
+    {
       "round": "post-6400",
       "reviewer": "checkpoint_6400_source_reader",
       "date": "2026-12-06",

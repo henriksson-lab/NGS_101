@@ -42,6 +42,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6700",
+      "reviewer": "checkpoint_6700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native aminoacyl-tRNA retained library to acquisition",
+      "locations": "Published PMC12368100 Sequencing Methods line 248",
+      "findings": "Attach the reported PromethION instrument alternatives to the same recovered native library loading step.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected instrument option and exact RNA004 RLA motor junction remain open."
+      ],
+      "verification": "22 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-37",
       "reviewer": "targeted_owner_round37",
       "date": "2026-10-30",

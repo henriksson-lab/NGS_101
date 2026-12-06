@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Scene, Segment,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 PAGE_FILE = 'pore-cupine.html'
 OLIGO_A = 'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC'
 TETRA_OLIGO_B = 'GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCCGAGTACTCC'
@@ -71,6 +71,10 @@ AUTHORITY='Published main Nature HTML abstract/ExtendedData4 caption; actual aut
 def protocol_graph():
     b=B('PORE-cupine selected chemical-probed native-RNA preparation',AUTHORITY,'Source in-vitro transcribed full-length Tetrahymena RNA; synthesis/whole sequence/ends unassembled');g=b.g
     g.add_source_item(SourceItem('author_correction','Published AuthorCorrection10.1038/s41587-020-00755-w actual body707: missing Lambert affiliation and acknowledgment.','Retain stated correction scope only; does not establish complete article/recipe equivalence.'))
+    g.cover_source_item(SourceCoverage(
+        'author_correction', 'not applicable',
+        reason='The correction supplies a missing author affiliation and acknowledgment. '
+               'Its body contains no correction to the selected library preparation.'))
     g.add_source_item(SourceItem('publisher_correction','Published PublisherCorrection10.1038/s41587-021-00889-5 actual body713: initially attached ReportingSummary belonged to another paper.','Use current main caption only for selected preparation; corrected summary not read or inherited.'))
     g.add_source_item(SourceItem('selected_scope','Published main ExtendedData4f–i caption: NAI-N3 100mM5min and25min comparison with Bioanalyzer/mapping/readlength results.','Model selects source5min condition; no inference of complete adduct occupancy, RNA ends, library recipe or modification-to-signal specificity. Unmodified and25min comparisons are not pooled into this branch.'))
     b.op(
@@ -167,7 +171,11 @@ def selftest():
     c('QC sample is separate physical allocation',g.terminals['bioanalyzer_profile'].disposition,Disposition.QC)
     c('Source Bioanalyzer analytical fraction has QC material kind',g.materials['bioanalyzer_aliquot'].kind,K.QC)
     c('Analytical fraction does not enter native RNA finishing',g.steps['column_recovery'].inputs[0].material,'probed_rna_stock')
-    c('Actual selected source and both correction gates remain open',all(any(repr(k) in p for p in g.publication_problems()) for k in ('author_correction','publisher_correction','selected_scope')),True)
+    c('Author metadata correction does not introduce a procedural gate',
+      any("'author_correction'" in p for p in g.publication_problems()), False)
+    c('Selected preparation and replacement-summary requirements remain open',
+      all(any(repr(k) in p for p in g.publication_problems())
+          for k in ('publisher_correction', 'selected_scope')), True)
     c('Loading stock remainder retained','loading_remainder' in g.terminals,True)
     c('No copied cDNA transition imported',all(x.kind!=S.REVERSE_TRANSCRIPTION for x in g.steps.values()),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41587-020-0712-z.html.txt'

@@ -306,7 +306,13 @@ def protocol_graph():
             (library_input, remainder), changes_molecule=False, source=SI_SOURCE)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Amount and subsequent fate of any remaining stock are unassigned.'))
-    library = swift_library(g, library_input)
+    core_input = g.product('core_library_input', 'Complementary DNA received for kit preparation',
+                           K.MOLECULAR, state=library_input.state, source=SI_SOURCE)
+    g.react('transfer_to_core', 'Send the selected DNA to the core facility for library preparation',
+            S.GENERIC, ((library_input, R.TEMPLATE),), (core_input,),
+            changes_molecule=False, source=SI_SOURCE)
+    g.declare_reviewed_scope(('transfer_to_core', core_input.id), SI_SOURCE)
+    library = swift_library(g, core_input)
     run_source = SI_SOURCE + '; matched WT-MEF OG-enriched sample SRR5140161'
     hiseq = g.input('hiseq', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
     submitted = g.product('submitted_library', 'Indexed WT-MEF library submitted for paired acquisition',

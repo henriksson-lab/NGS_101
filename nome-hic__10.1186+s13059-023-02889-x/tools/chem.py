@@ -392,9 +392,17 @@ def protocol_graph():
     g.react('allocate_converted_dna_qc', 'Separate converted DNA for pre-library Bioanalyzer assessment',
             S.SPLIT, ((eluate, R.TEMPLATE),), (checked, qc_aliquot),
             changes_molecule=False, source=physical_qc_source)
-    g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC,
-                             'Analytical material outside the retained library stock.'))
-    g.declare_reviewed_scope(('allocate_converted_dna_qc',), physical_qc_source)
+    analyzer = g.input('converted_dna_analyzer', 'BioAnalyzer 2000',
+                       K.CONDITION, source=physical_qc_source)
+    converted_profile = g.product('converted_dna_profile', 'Measured converted DNA quantity and quality',
+                                 K.QC)
+    g.react('measure_converted_dna_qc', 'Measure the converted DNA on the analytical aliquot',
+            S.GENERIC, ((qc_aliquot, R.TEMPLATE), (analyzer, R.CONDITION)),
+            (converted_profile,), changes_molecule=False, source=physical_qc_source)
+    g.mark_terminal(Terminal(converted_profile.id, Disposition.QC,
+                             'Analytical result from a separate aliquot.'))
+    g.declare_reviewed_scope(('allocate_converted_dna_qc', analyzer.id, 'measure_converted_dna_qc'),
+                             physical_qc_source)
     selected = g.product('index_pcr_input', 'Reported 100 ng converted DNA allocated to PCR',
                          K.MOLECULAR, state=converted)
     reserve = g.product('index_pcr_input_remainder', 'Any recovered DNA outside the selected PCR aliquot',
@@ -515,6 +523,9 @@ def render_page():
         '<p><a href="01_nome_hic.html">Research notes</a></p>',
         '<h2>DNA library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'dna_sequencing_pool')),
+        '<h3>Analytical check of the converted DNA</h3>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'converted_dna_profile', stop_steps={'allocate_converted_dna_qc'})),
         '<h2>RNA library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, rna, stop_steps={'split_branches'})),
         '</main>',

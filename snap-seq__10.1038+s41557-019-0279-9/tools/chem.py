@@ -1,5 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -156,6 +156,7 @@ def oligos():
 @dataclass(frozen=True)
 class APHistory:
     stage:str
+    representative_copy: Construct | None = None
     def __post_init__(self):
         if self.stage not in {'input','hips','biotin','p7','captured','cold','hot_eluent','bead_residue','second_bound','supernatant','primed','copied','p5_ligated','library'}:
             raise ValueError('unsupported snAP-seq stage')
@@ -184,6 +185,9 @@ class APHistory:
                       label='Klenow product before custom P5 ligation', mod5='Me(source primer notation)')
         else:
             sc.strand('library',[role('source P5-derived end; full geometry unassembled'),role('AP-boundary-derived genomic DNA'),role('P7-derived end with source6nt index; exact placement unassigned',length_bp=None,molecular_feature=INDEX)],label='source copied/PCR library roles')
+            if self.representative_copy is not None:
+                sc.strand('reverse primer copy', [replace(part, inferred=True) for part in self.representative_copy],
+                          label='INFERRED — conditional reverse-primer extension')
             sc.strand('carryover',[role('residual templates/off-target DNA; complete removal not asserted')],label='possible physical carryover')
         if self.stage in {'captured','cold','hot_eluent','supernatant','second_bound','primed','copied','p5_ligated','library'}:
             sc.strand('blocker',[role('possible poly(dI:dC) blocking DNA carryover; partition/recovery unquantified')],label='independent blocking DNA, not joined to genomic sequence')
@@ -345,14 +349,14 @@ def protocol_graph():
     retained_original = Construct(clean.state.strands['sealed original'].segs,
                                    name='Selected recovered strand after P5 ligation')
     local_reverse = PrimerExtension(
-        retained_original, Construct([Segment('Source reverse PCR primer', PCR_REVERSE)]),
+        retained_original, Construct(next(iter(reverse.state.strands.values())).segs),
         len(PCR_REVERSE),
         'The source reverse primer places its 3′ end on the retained P7-bottom interval. '
         'The opposite native end and complete product remain unresolved.',
     )
     g.annotate(DetailView(clean.id, 'INFERRED — reverse PCR contact on the recovered P7-bearing strand',
                           local_reverse.statement, state=local_reverse.rows()))
-    library=g.product('library','source amplified library roles',K.LIBRARY,state=APHistory('library'))
+    library=g.product('library','source amplified library roles',K.LIBRARY,state=APHistory('library', local_reverse.product()), inferred=True)
     g.react('pcr','Source libraryPCR with verified oligos; full product unassembled',S.PCR,((clean,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(q5,R.CATALYST),(q5nts,R.STRUCTURAL),(q5buffer,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason='Exact oligos known locally, but full adapter/template/product geometry and runmask remain unresolved.'))
     qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)
     stock=g.product('library_stock','Actual source library stock after analytical allocation',K.LIBRARY,state=library.state)
@@ -448,5 +452,8 @@ def selftest():
     c('HIPS is a molecular reactant',g.materials['hips'].kind,K.MOLECULAR)
     c('CuAAC catalyst is separate from azide reagent',g.materials['click'].kind,K.CATALYST)
     c('Prepared Q5 nucleotide component provenance',g.producer_of('q5_nts').id,'q5_inventory')
+    representative = g.materials['library_stock'].state.representative_copy
+    c('Recovered library retains the conditional reverse-primer copy',
+      representative.segments[0].top, PCR_REVERSE)
     c('Actual KAPA fraction terminates as QC',g.terminals['qa_result'].disposition,Disposition.QC)
     c.report(exit_on_fail=True)

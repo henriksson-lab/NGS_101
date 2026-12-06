@@ -179,7 +179,7 @@ def conditional_full_first_strand():
     return view
 
 
-def conditional_flowcell_contact(*, extended=False):
+def conditional_flowcell_contact(*, extended=False, primed=True):
     """Use the printed RT and capture sequences to derive the compatible primer site."""
     start, _ = rt_register()
     copied_adapter = RT + revcomp(CAPTURE[:start])
@@ -195,10 +195,11 @@ def conditional_flowcell_contact(*, extended=False):
     ], label='INFERRED — representative complementary cluster strand')
     fill = [Segment('Extended pyrimidine tract', revcomp(tail.top), inferred=True,
                     note='T denotes the complementary base class. A subset can be biotin-dU.')] if extended else []
-    view.anneal('priming strand', [primer, *fill], to='cluster template',
-                pair=(primer.name, site.name),
-                label='INFERRED — compatible primer after extension' if extended
-                else 'INFERRED — compatible primer before extension')
+    if primed:
+        view.anneal('priming strand', [primer, *fill], to='cluster template',
+                    pair=(primer.name, site.name),
+                    label='INFERRED — compatible primer after extension' if extended
+                    else 'INFERRED — compatible primer before extension')
     return view
 
 
@@ -355,14 +356,15 @@ def protocol_graph():
     linearization = g.input('cluster_linearization', 'Reference cBot linearization solution',
                            K.CONDITION, inferred=True, source=cbot)
     linearized = g.product('linearized_cbot', 'Linearized surface-associated sequencing templates',
-                           K.MOLECULAR, inferred=True)
+                           K.MOLECULAR, state=conditional_flowcell_contact(primed=False),
+                           inferred=True)
     g.react('linearize_clusters', 'INFERRED — linearize the cluster templates',
             S.CHEMICAL_CONVERSION, ((clusters, R.TEMPLATE), (linearization, R.CONDITION)),
             (linearized,), source=cbot)
     blocker = g.input('cluster_blocker', 'Reference cBot Blocking Mix', K.CONDITION,
                       inferred=True, source=cbot)
     blocked = g.product('blocked_cbot', 'Surface template preparation after 3′ end blocking',
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, state=linearized.state, inferred=True)
     g.react('block_clusters', 'INFERRED — block exposed 3′ ends before sequencing-primer annealing',
             S.CHEMICAL_CONVERSION, ((linearized, R.TEMPLATE), (blocker, R.CONDITION)), (blocked,),
             source=cbot)
@@ -377,7 +379,7 @@ def protocol_graph():
                               'cluster_sequencing_primer', 'anneal_cluster_primer'), cbot)
     run_source = SOURCE
     transferred = g.product('cluster_station_flowcell', 'Clustered flow cell on the Genome Analyzer Cluster Station',
-                            K.MOLECULAR, state=conditional_flowcell_contact(), inferred=True)
+                            K.MOLECULAR, state=x.state, inferred=True)
     g.react('transfer_flowcell', 'Move the clustered flow cell from cBot to the Cluster Station',
             S.GENERIC, ((x, R.TEMPLATE),), (transferred,), changes_molecule=False, source=run_source)
     polymerase = g.input('tail_extension_reagent', 'Klenow polymerase', K.CATALYST)
