@@ -65,21 +65,30 @@ def pcr_contacts():
 def unknown(label):
     s=Scene();s.strand('mixture',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source conditions; full mixture unassembled'):
+def prepared_rna_end(*, five_prime=False):
+    view = Scene()
+    view.strand('selected RNA', [Segment('RNA interval', '[RNA fragment]', placeholder=True,
+                                         inferred=True)],
+                label='INFERRED — selected PNK-treated RNA end',
+                mod5='P' if five_prime else '', mod3='' if five_prime else 'OH')
+    return view
+
+
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source conditions; full mixture unassembled', *, state=None):
     role=R.CATALYST if kind==S.DEPROTEINIZATION else R.CONDITION
     stock=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.CONDITION)
-    y=g.product(key+'_product',label+'; physical substrate, products and reagent remnants retained until source separation',K.MOLECULAR)
+    y=g.product(key+'_product',label+'; physical substrate, products and reagent remnants retained until source separation',K.MOLECULAR,state=state)
     kw={'reason':'Source operation known; complete substrate/product/condition inventory unassembled.'}if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,role)),(y,),**kw);return y
 
 def clean(g,key,x,label):
-    r=g.input(key+'_reagent',label,K.SELECTION);y=g.product(key+'_kept','Source physically retained fraction; no perfect recovery/purity assertion',K.MOLECULAR);w=g.product(key+'_removed','Actual separated source wash/unbound fractions',K.WASTE)
+    r=g.input(key+'_reagent',label,K.SELECTION);y=g.product(key+'_kept','Source physically retained fraction; no perfect recovery/purity assertion',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Actual separated source wash/unbound fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.SELECTION)),(y,w));g.discard(w,'Physical separation only; no molecular classification or perfect selection prediction.');return y
 
 def ligate(g,key,x,label,adapter_label):
     a=g.input(key+'_adapter',adapter_label,K.ADAPTER);e=g.input(key+'_enzyme','Source T4RNA ligaseI/ATP/PEG400/DTT/RNaseinhibitor; exact reaction mixture/end geometry unassembled',K.CATALYST)
     y=g.product(key+'_product','Ligated/partly ligated/unligated RNA-protein classes, unused adapters and all reaction remnants',K.MOLECULAR)
-    geom=AdapterLigationGeometry('unavailable','unavailable',(unknown('Source RNA/DNA/dye/end inventory not fully assembled'),),'Actual ligation known; incomplete model geometry is not a publication-absence claim.')
+    geom=AdapterLigationGeometry('unavailable','unavailable',(x.state,),'Actual ligation known; incomplete model geometry is not a publication-absence claim.')
     g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def protocol_graph():
@@ -90,11 +99,12 @@ def protocol_graph():
     x=clean(g,'clarify',x,'14krcf10min4C; transfer source supernatant')
     x=clean(g,'ip',x,'AntiHA orantibodyProteinG beadIP1h4C;highstringency/highsalt/lowsalt washes')
     e=g.input('rnase','WorkbookRNaseONE0.01–0.1Uul,30C3–10min;main0.025Uul8–12min separate',K.CATALYST);y=g.product('digested','Cleaved RNAs, protein complexes and reagent remnants; no predicted exact fragments',K.MOLECULAR);g.react('rnase_digest','Selected workbook on-bead RNA digestion',S.DIGESTION,((x,R.TEMPLATE),(e,R.CATALYST)),(y,));x=clean(g,'rnase_wash',y,'RemoveRNasemixture/addcoldHighStr then2NT2washes')
-    x=op(g,'pnk3',x,'Source PNK3prime dephosphorylation37C30min; ATP-freepH6.8mix')
+    x=op(g,'pnk3',x,'Source PNK3prime dephosphorylation37C30min; ATP-freepH6.8mix',
+         state=prepared_rna_end())
     x=clean(g,'pnk3_remove',x,'Magnetic removalPNKreaction; no extra wash before3ligation')
     x=ligate(g,'lig3',x,'Workbook3prime ligation16C2h-to-overnight','Source L3barcoded/IR800labelled reagent; precursor azide/3biotin inventory known, final conjugate/end state unassembled')
     x=clean(g,'lig3_wash',x,'OneHighSaltorHighStr and2NT2 washes')
-    x=op(g,'pnk5',x,'Source5primePNK/ATP37C15min')
+    x=op(g,'pnk5',x,'Source5primePNK/ATP37C15min',state=prepared_rna_end(five_prime=True))
     x=clean(g,'pnk5_wash',x,'Source2NT2 washes')
     x=ligate(g,'lig5',x,'Workbook5prime ligation16C2h','Source L5/IR680labelled chimeric reagent;7rNprecursor window versus hexamerprocessing retained; no precursor-dye equivalence assumed')
     x=clean(g,'postlig_wash',x,'Source1–2NT2 washes;stepdownNT1. Optional10percentWB branch not selected')

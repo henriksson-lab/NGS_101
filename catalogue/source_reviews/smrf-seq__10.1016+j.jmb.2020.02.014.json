@@ -203,6 +203,20 @@
       ],
       "verification": "17 local checks, source guard, private build/duplex lint, direct rendered reference and publication hold checks, source review validator and diff check",
       "oligo_scraper": "Ran the cached bundle scraper (0 sequence hits). The preprint p. 12 original graphical table was visually inspected and OCR was used as a transcription check."
+    },
+    {
+      "round": "6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+      "locations": "Defining PMC7669280, SMRTbell library construction JATS line 148; Malig and Chedin native amplicon comparator \u00a73.5 steps 5\u20139 and Note 9.",
+      "findings": "Preserve the previously opaque PCR daughter interval as the selected blunt-end amplicon during bead recovery and show that same DNA in the SMRTbell blunt ligation boundary. Companion classes remain distinct.",
+      "deferred": [
+        "Original historical PacBio 001-143-835-08 manual and exact hairpin chemistry remain open."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "17 focused checks, private build and end-geometry inspection"
     }
   ],
   "unlinked_page_adjudication": {

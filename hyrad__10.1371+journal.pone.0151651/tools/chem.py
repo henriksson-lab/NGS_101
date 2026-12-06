@@ -8,6 +8,7 @@ import seqprimers as sp
 from illumina import P5,P7
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
+from endprep import blunt_duplex_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SourceItem,SequencingPlan
 PAGE_FILE = 'hyrad.html'
 AUTHORITY = ('Published PMC4801390 Methods and Table 3. References 15 and 24 reviewed '
@@ -136,7 +137,7 @@ def protocol_graph():
     def anneal(k,one,two,which):
         a=g.input(k+'_a','SourceTable3 '+one,K.OLIGO,state=oligo_scene(one));b=g.input(k+'_b','SourceTable3 '+two,K.OLIGO,state=oligo_scene(two));p=g.product(k+'_stock','Actualannealedsourceadapterstock; occupancynotperfect',K.ADAPTER,state=adapter_scene(which))
         g.react(k+'_anneal','Source95Cheat/gradualcoolannealing',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL),inp(k+'_conditions','Sourceannealingconditions; amount/untransferredstockunassigned')),(p,))
-        used=g.product(k+'_used','Actualadapterallocation; samestockcomponentclasses, amountperselectedreaction',K.ADAPTER);rest=g.product(k+'_rest','Unusedannealedadapterstock; amountunassigned',K.ADAPTER)
+        used=g.product(k+'_used','Actualadapterallocation; samestockcomponentclasses, amountperselectedreaction',K.ADAPTER,state=p.state);rest=g.product(k+'_rest','Unusedannealedadapterstock; amountunassigned',K.ADAPTER,state=p.state)
         g.react(k+'_split','Allocateactualannealedstock, notrepeatfreshstrands',S.SPLIT,((p,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unusedannealedadapterstock'));return used
     def pcr_supplies(k,label,prepared=False):
         return supplies(k,label,[('f',K.OLIGO,R.STRUCTURAL,'ActualwholeprintedILLPCR1, no canonicalrepair',oligo_scene('ILLPCR1')),('r',K.OLIGO,R.STRUCTURAL,'ActualsourceILLPCR2family; studyindexunassigned',index_scene()),('enzyme',K.CATALYST,R.CATALYST,'ActualsourceQ5HotStartenzymecomponent'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualsourcedNTPcomponent'),('buffer',K.CONDITION,R.CONDITION,'ActualsourceQ5buffer/remainingconditions')],prepared)
@@ -197,10 +198,18 @@ def protocol_graph():
     second=supplies('second_mix','ONEactual10ulsecondstrandmixaddedtoENTIRE20ulTdTmix',[('primer',K.OLIGO,R.STRUCTURAL,'Actual1ulP2atprinted15mM',oligo_scene('P2')),('polymerase',K.CATALYST,R.CATALYST,'Actual2ul5UulKlenowexo-minus'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actual.6ul25mMeachdNTP'),('buffer',K.CONDITION,R.CONDITION,'Actual1ul10xNEB4/5.4ulwater')],prepared=True)
     op('second_strand','Sourcecarry20ulTdTmix+10ulsecondmix/23C3h75C20min',second,kind=S.EXTENSION)
     blunt=supplies('blunt_mix','Actual5ulbluntingmixaddedtocarriedsecondstrandreaction',[('polymerase',K.CATALYST,R.CATALYST,'Actual.2ul3UulT4DNApolymerase'),('bsa',K.MOLECULAR,R.STRUCTURAL,'Actual.35ul10mgmlBSAcarrier'),('conditions',K.CONDITION,R.CONDITION,'Actual.5ul10xNEB4/3.95ulwater')],prepared=True)
-    op('blunt','SourceT4polymeraseblunting12C15min',blunt,kind=S.END_REPAIR,product='Source5P/blunt-treatedDNAclassplusotherclasses; whole5Pdistribution/productstrandsunassembled')
-    clean('blunt_clean','Source2xAMPure/elute10ulTris')
+    blunt_target = blunt_duplex_scene(
+        Construct([Segment('Selected copied museum DNA fragment', 'X' * 24,
+                           placeholder=True, note='Variable genomic coordinates and length')]),
+        label='Selected blunt target-library substrate',
+        five_prime_phosphates=(True, None),
+    )
+    blunt_target.note('top', 'The original DNA strand supplies the phosphorylated P1-facing end. '
+                      'The end chemistry of the copied strand remains unassigned.')
+    op('blunt','SourceT4polymeraseblunting12C15min',blunt,kind=S.END_REPAIR,product='Source5P/blunt-treatedDNAclassplusotherclasses; whole5Pdistribution/productstrandsunassembled',state=blunt_target)
+    clean('blunt_clean','Source2xAMPure/elute10ulTris',state=x.state)
     tp1=anneal('target_p1','P1.1','P1.2','shotgun_p1')
-    op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(),geometry=AdapterLigationGeometry.known('blunt',adapter_scene('shotgun_p1'),statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
+    op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(),geometry=AdapterLigationGeometry.known('blunt',x.state,tp1.state,statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
     clean('target_lig_clean', 'Purify ligated target DNA with 1× AMPure', state=x.state)
     reference = target_pcr_reference()
     filled = Scene.duplex(list(reference.template),

@@ -49,10 +49,20 @@ class MixedAdapter:
     def selected_rt_extension(self,polyA_length):
         if type(polyA_length)is not int or polyA_length<0:raise ValueError('ExplicitpolyAlengthrequired')
         return RT_PRIMER+'T'*polyA_length
-def capture_ligation_geometry(adapter):
+def poly_a_acceptor(adapter=None):
+    adapter = MixedAdapter() if adapter is None else adapter
+    tail = Segment('terminal poly(A)', 'A' * (len(SPLINT) - len(adapter.rna)), inferred=True)
+    view = Scene()
+    view.strand('mRNA', [tail], label='INFERRED — representative native terminal poly(A) window',
+                mod3='OH')
+    return view
+
+
+def capture_ligation_geometry(adapter, substrate=None):
     """Check a representative local poly(A) end against the printed splint."""
     adapter_site, tail_site = SPLINT[:len(adapter.rna)], SPLINT[len(adapter.rna):]
-    tail = Segment('terminal poly(A)', 'A' * len(tail_site), inferred=True)
+    substrate = poly_a_acceptor(adapter) if substrate is None else substrate
+    tail = substrate.strands['mRNA'].segs[0]
     rna_arm = Segment('RNAarm', adapter.rna)
     dna_arm = Segment('DNAarm', adapter.dna)
     sc = Scene()
@@ -104,7 +114,8 @@ def protocol_graph():
     g=ProtocolGraph('3P-seq — associatedoriginal2010/2011libraryMethods',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','Source30ugnematodetotalRNA;growth/extractionreference29unreviewed',K.MOLECULAR,primary=True)
     selection = g.input('oligo_dt_beads', 'Dynabeads Oligo(dT)25', K.SELECTION)
-    enriched = g.product('poly_a_enriched', 'Recovered poly(A)-enriched RNA', K.MOLECULAR)
+    enriched = g.product('poly_a_enriched', 'Recovered poly(A)-enriched RNA', K.MOLECULAR,
+                         state=poly_a_acceptor(), inferred=True)
     excluded = g.product('poly_a_excluded', 'Material excluded by poly(A) enrichment', K.WASTE)
     g.react('poly_a', 'Poly(A) RNA enrichment', S.AFFINITY_CAPTURE,
             ((x, R.TEMPLATE), (selection, R.SELECTION)), (enriched, excluded))
@@ -113,19 +124,19 @@ def protocol_graph():
     wash_buffer = g.input('poly_a_wash_buffer', 'Low-salt Buffer B from the lab protocol',
                           K.CONDITION, source=enrichment_guide, inferred=True)
     washed = clean(g, 'poly_a_wash', enriched, 'INFERRED — wash retained beads twice with Buffer B',
-                   condition=wash_buffer)
+                   condition=wash_buffer, state=enriched.state)
     elution = g.input('poly_a_elution_buffer', 'Prewarmed Tris elution buffer from the lab protocol',
                       K.CONDITION, source=enrichment_guide, inferred=True)
     eluted = clean(g, 'poly_a_elute', washed, 'INFERRED — warm and collect poly(A) RNA supernatant',
-                   condition=elution)
+                   condition=elution, state=washed.state)
     x = clean(g, 'poly_a_precipitate', eluted,
-              'INFERRED — precipitate recovered poly(A) RNA before adapter ligation')
+              'INFERRED — precipitate recovered poly(A) RNA before adapter ligation', state=eluted.state)
     g.declare_reviewed_scope(('poly_a_wash_buffer', 'poly_a_wash', 'poly_a_elution_buffer',
                              'poly_a_elute', 'poly_a_precipitate_condition',
                              'poly_a_precipitate'), enrichment_guide)
     a=MixedAdapter();adapter=g.input('capture_adapter','Source5P-RNA/DNAchimera-3biotin',K.ADAPTER,state=a.scene(),chemical_state=a);splint=g.input('splint','SourceDNApolydTsplint',K.OLIGO,state=Scene());g.materials[splint.id].state.strand('splint',[Segment('sourceSplint',SPLINT)])
     enzyme=g.input('rnl2','SourceRnlIIRNAligase1U16h',K.CATALYST);mix=g.product('ligated','SourceRNA3endmixedadapterclassesplusunligatedRNA/adapters/splint/remnants',K.MOLECULAR)
-    g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a))
+    g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a, x.state))
     extracted = clean(g, 'ligation_phenol_extract', mix,
                       'Recover the RNA fraction by phenol extraction')
     x = clean(g, 'ligation_workup', extracted,

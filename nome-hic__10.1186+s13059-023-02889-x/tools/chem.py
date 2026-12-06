@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -289,13 +289,14 @@ def protocol_graph():
     ), endprep_source)
     insert = Construct([Segment('Selected contact DNA', 'NNNNNNNN', placeholder=True,
                                 note='Unknown insert sequence and length')])
-    repaired = Scene.duplex(list(insert), label='Selected end-repaired blunt DNA duplex')
+    repaired = blunt_duplex_scene(insert, label='Selected end-repaired blunt DNA duplex',
+                                  five_prime_phosphates=(True, True))
     dna = op(g, 'repair', dna, 'Repair the ends of DNA retained on the beads', S.END_REPAIR,
              reagent='T4 PNK, T4 DNA polymerase, Klenow and dNTPs', state=repaired,
              product='Bead-associated preparation after end repair; selected blunt duplex shown')
     dna = clean(g, 'repair_wash', dna, 'Wash the bead-associated, end-repaired DNA twice',
                 state=repaired)
-    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=True),
                              label='Selected duplex with opposing 3′ dA overhangs')
     d_atp = g.input('tail_datp', 'dATP for the two 3′ additions', K.MOLECULAR)
     dna = op(g, 'a_tail', dna, 'Add 3′ dA overhangs to the bead-associated DNA', S.TAILING,
@@ -310,8 +311,10 @@ def protocol_graph():
                       K.ADAPTER, state=adapter_view)
     ligase = g.input('stubby_ligate_ligase', 'Quick Ligase', K.CATALYST)
     buffer = g.input('stubby_ligate_buffer', 'Quick Ligase buffer', K.CONDITION)
+    adapted_state = Scene.duplex(list(insert), label='Paired interval retained in the Stubby-associated class')
+    adapted_state.note('top', 'The native adapter strands and occupied junction remain unassigned.')
     ligated = g.product('stubby_ligate_product', 'Stubby-ligated DNA and retained reaction companions',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=adapted_state, inferred=True, source=endprep_source)
     g.react('stubby_ligate', 'Ligate the methylated Stubby adapter to the prepared DNA',
             S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
                          (buffer, R.CONDITION)), (ligated,),

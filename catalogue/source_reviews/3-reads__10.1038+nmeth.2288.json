@@ -114,6 +114,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "5′-phosphorylated RNA across RNeasy cleanup",
+      "locations": "Defining PMC3560312 JATS Methods line 131, selected 3′READS preparation",
+      "findings": "Keep the source 5′ phosphorylation and inferred eligible 3′ hydroxyl on the actual RNeasy-recovered RNA in the first ligation. Preserve the distal blocking chemistry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No transfer of the separate comparison RNA-seq phosphatase step. Actual tail and end distributions unresolved."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6180",
       "reviewer": "checkpoint_6180_source_reader",
       "date": "2026-12-06",

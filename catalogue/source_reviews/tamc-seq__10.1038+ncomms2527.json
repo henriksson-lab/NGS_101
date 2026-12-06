@@ -90,6 +90,20 @@
       ],
       "scope": "Private regional ChIP-library substrate",
       "verification": "12 protocol checks, direct scene topology and source schema passed"
+    },
+    {
+      "round": "6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+      "locations": "Defining Song et al. PMC3679896, TAmC-Seq library generation, JATS line 152.",
+      "findings": "Show the selected captured genomic DNA after end repair and make its actual adenylated state participate in the scoped adapter-contact view. The compatible adapter dT is inferred; the paired insert remains visible after gel recovery.",
+      "deferred": [
+        "Exact historical Illumina adapter strands, input-class occupancy and PCR contacts. No configured private page wrapper."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Graph/self-test and end-geometry inspection"
     }
   ]
 }

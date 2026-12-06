@@ -119,7 +119,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
-      "locations": "Defining Gittens et al. PMC6813358, human CC-seq end repair and first ligation, PDF lines 2346\u20132365; published Supplementary Table 5, P7 ordering and pairing roles.",
+      "locations": "Defining Gittens et al. PMC6813358, human CC-seq end repair and first ligation, PDF lines 2346–2365; published Supplementary Table 5, P7 ordering and pairing roles.",
       "findings": "Carry the existing source-positive paired genomic interval into the first P7 junction projection and its retained post-TDP2 state. The local companion strand remains distinct from the adapter partner, with the distal native chemistry unresolved.",
       "deferred": [
         "Opposite Top2-side/P5 contact and full native ligand-bearing strand geometry."
@@ -140,5 +140,11 @@
     "assessment": "Added explicit Bioanalyzer molarity assessment on separate size-selected DNA. Typed the two existing Qubit allocations as QC; the reserved material goes to the pool.",
     "open": "Full source inventory, actual molarity-to-loading rule, historical primer assignments and native contacts remain open.",
     "verification": "Private graph tests and preview passed; 6 visible sequence-bearing states; publication blocked."
+  },
+  "checkpoint_6420_retained_ligation": {
+    "source_scope": "Published PMC6813358 DNA end repair and adapter ligation line 217 and Supplementary Table 5, native human downstream scope.",
+    "assessment": "P5 ligation displays the actual TDP2-cleaned substrate, with the opposite P7 junction intact and no second repair.",
+    "open": "Known adapter 3′ dT does not establish a paired Top2-side end or a covalent seal.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

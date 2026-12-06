@@ -21,6 +21,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "native RNA hydroxyl after PNK and nuclei washes",
+      "locations": "Defining PMC11811046 JATS line 185 and Supplementary Methods MOESM1 pp. 11–12, extracted lines 413–447",
+      "findings": "Carry the inferred RNA 3′ acceptor through the nuclei washes into bridge ligation and use the actual supplied bridge geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Genome-facing ligation and whole-occupied preparation unresolved. No changes to reagent preparation."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-31",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

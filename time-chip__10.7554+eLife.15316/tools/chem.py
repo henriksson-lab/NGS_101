@@ -3,10 +3,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 
 CONTROLS={'GC30': 'CAATTTGTGTTAGAATCGTTTGATTATACATAGTTTTCTGCTAATGACTCAACATATGCTATCTTTCTATATTCAGAGTCACCTTCATAATTGTCTATCATAGTTCGTATTATACAGTATATTAGTCGTGACTATTAATGTGGAATACCA', 'GC40': 'CCTATTCTCCTACGATACTATATATGATCCGCGTTATGGAACGTCCATATAAGTAGAAGTAAGTAGTTGATTGGTACTACGTAGAGCCAAGTGTCCGTTATACCCGAACGTGCTACACTTGCACATCAGGTAATTATAGAACGTCATTAA', 'GC50': 'CCTCATAGATACTTGTCCTTGCGAGGAAGTTTCGTTCGCTTGGCTTCTGCAAGAAGGCCGAAGCGCGCCTTAGCTAAGTTGTATCGGGGTCTTATACCTTGTAGCGACGGATAATGTGCGCACTAAGCAATAACGTTGCAACGACCCTAG', 'GC60': 'CGGCTACCGCTGCCATGCCGTATTATCGATAGGAACACGGGTCAGGGAGGACCTGCTCCACTGCCACGTTTGCAGCGACATCTCGGTCGTCGTCGCATAGGGTTGCTTCGGTTAGCGCCTACTGTGCGCTATTCCAAGTTCGCCGCCGAG', 'GC70': 'CGGCGGAATTGCCAGCACCGCGTGGGCTCTGGGAGCTTCACCCGCCCAACACGGTCACGCCGCCGGATACTGCGTGGATTGGCTCGGCCAGCGCTCCACCGGCTCCCTGCTGCCCGCGGTTGGGTTTTGTGGCTGCGCGGTGAGGCCAGA'}
@@ -106,17 +105,24 @@ def protocol_graph():
  g.react('bowman_tail','INFERRED from cited method — dA-tail ChIP DNA',S.TAILING,
          ((blunt,R.TEMPLATE),(tail_mix,R.CATALYST)),(tailed,),source=bowman)
  tailed=cleanup(g,'bowman_tail_cleanup',tailed,'Bowman SPRI recovery after dA-tailing')
- adapter_view=molecule('Bowman universal adapter',(role('Annealed adapter; ordered strands unresolved'),))
- adapter=g.input('bowman_adapter','Bowman universal adapter',K.ADAPTER,state=adapter_view,source=bowman)
+ # The directly delegated method ligates its universal adapter to the recovered
+ # A-tailed DNA. Show the compatible end as an inference, with the body open.
+ adapter_geometry = reported_adapter_end(
+     'Bowman universal adapter end', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', substrate_scenes=(tailed.state,), inferred=True,
+     statement='Bowman Methods use an annealed universal adapter directly on the '
+               'recovered A-tailed library. The compatible 3′ dT shown here is inferred. '
+               'The exact ordered adapter strands and occupied junction remain unresolved.')
+ adapter=g.input('bowman_adapter','Bowman universal adapter',K.ADAPTER,
+                 state=adapter_geometry.scenes[0],source=bowman,inferred=True)
  ligase=g.input('bowman_ligase','Bowman rapid T4 ligase',K.CATALYST,source=bowman)
+ adapted_state = Scene.duplex(list(insert), label='Selected duplex from the adapter-bearing class')
+ adapted_state.note('top', 'Adapter-associated region; complete junction and end occupancy unassigned.')
  adapted=g.product('bowman_adapted','Representative adapter-bearing ChIP DNA',K.MOLECULAR,
-                   state=molecule('Adapter-bearing ChIP DNA',(role('Left adapter region'),*insert,
-                                                            role('Right adapter region'))),inferred=True)
+                   state=adapted_state,inferred=True,source=bowman)
  g.react('bowman_ligation','INFERRED from cited method — attach universal adapters',
          S.LIGATION,((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
-         geometry=AdapterLigationGeometry.unavailable(
-             'The cited method identifies the universal adapter. The exact ordered strands remain open.',
-             tailed.state,adapter.state),source=bowman)
+         geometry=adapter_geometry,source=bowman)
  adapted=cleanup(g,'bowman_ligation_cleanup',adapted,'Bowman SPRI recovery after adapter ligation')
  universal=g.input('bowman_universal_primer','Bowman universal PCR primer',K.OLIGO,source=bowman)
  indexed=g.input('bowman_index_primer','Bowman barcoded PCR primer',K.OLIGO,source=bowman)

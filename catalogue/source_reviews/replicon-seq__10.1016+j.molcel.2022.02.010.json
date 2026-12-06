@@ -67,6 +67,20 @@
       ],
       "scope": "Removal of unused PCR fallback only. Current LSK110 vendor guide corroborates PCR-free route class without establishing historical revision equivalence.",
       "verification": "Local suite, graph chemistry, source guard, notes build, schema, diff check."
+    },
+    {
+      "round": "6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+      "locations": "Defining associated yeast author manuscript PMC8995386, Replicon-seq Methods JATS line 144; historical SQK-LSK109 Rev AJ scope follows existing review.",
+      "findings": "Carry the repaired duplex and dA tails through the kit recovery into the native ligation reference. Keep 5\u2032 groups and AMX compatibility unresolved, preserving the regional duplex in the resulting cleanup path.",
+      "deferred": [
+        "Exact published supplement and applied historical kit revision, AMX ligating ends and junctions. No configured private page wrapper."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Graph/self-test and end-geometry inspection"
     }
   ],
   "independent_implementation_review": {

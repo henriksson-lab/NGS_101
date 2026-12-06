@@ -36,10 +36,13 @@ def bridge(*, ligated_rna=None):
     return scene
 
 
-def rna_geometry(*,inferred=True):
-    s=bridge();s.strand('rna',[Segment('rna','[RNAfragment]',placeholder=True,inferred=inferred,note='Intended3OHacceptorclassafterPNK; actualenddistributionunassembled')],mod3='OH')
-    s.ligation_end('forward','forward_overhang',kind='single-strand',polarity='5-prime',owner='adapter',text='Sourcebridge5App/unpairedfirstC, notborrowedChRDPETterminalT')
-    s.ligation_end('rna','rna',kind='single-strand',polarity='3-prime',owner='substrate',text='ConditionalRNA3OHclass;wholeligatedRNA/bridgeproductunassembled');return s
+def rna_geometry(*, inferred=True):
+    view = Scene()
+    view.strand('rna', [Segment('rna', '[RNA fragment]', placeholder=True, inferred=inferred)],
+                label='INFERRED — selected RNA 3′ acceptor after PNK', mod3='OH')
+    view.ligation_end('rna', 'rna', kind='single-strand', polarity='3-prime', owner='substrate')
+    return view
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('cells','Sourceabout1millionK562cellsatselectedCTCFtargetingboundary; otherantibodies/celltypesnotmerged',K.BIOLOGICAL,primary=True)
@@ -75,13 +78,20 @@ def protocol_graph():
     op('tag_stop','Source500ul40mMEDTA',S.QUENCHING,(cond('edta','SourceEDTA'),));clean('tag_wash','Source2xPBS')
     op('sds','Source200ul.5percentSDS62C10min',S.PERMEABILIZATION,(cond('sds_buffer','SourceSDS'),));op('sds_quench','Source580ulwater+100ul10percentTriton37C15min',S.QUENCHING,(cond('triton','SourceTritonX100'),));clean('rnase_prepare','Source2xwashB')
     op('rnase','Source1.6ultenfolddilutedRNaseIf/500ulCutSmart37C3minice5min',S.DIGESTION,(inp('rnase_if','SourceRNaseIf'),));clean('rnase_pellet','Sourcecentrifuge/retainnuclei')
-    op('pnk','Source400ulPNKsolution/ATP/RNaseinhibitor37C40min',S.PHOSPHORYLATION,(inp('pnk_enzyme','SourceT4PNK'),nt('pnk_atp','Source1mMATPphosphatedonor')));clean('pnk_wash','Source2x500ulwashB')
+    rna_ends = rna_geometry()
+    op('pnk', 'Prepare RNA ends with source T4 PNK and ATP', S.PHOSPHORYLATION,
+       (inp('pnk_enzyme', 'Source T4 PNK and RNase inhibitor, 37 °C for 40 min'),
+        nt('pnk_atp', 'Source 1 mM ATP phosphate donor')), state=rna_ends)
+    clean('pnk_wash', 'Source two washes in wash buffer B', state=rna_ends)
+    loaded_bridge = ready.state
+    loaded_bridge.ligation_end('forward', 'forward_overhang', kind='single-strand',
+                              polarity='5-prime', owner='adapter')
     attached = bridge(ligated_rna=role('RNA fragment', inferred=True))
     op('rna_ligate', 'INFERRED — attach the bridge to a representative RNA 3′ end', S.LIGATION,
        ((ready, R.STRUCTURAL), inp('rnl2', 'Source T4 RNA ligase 2 truncated'),
         cond('rna_lig_buffer', 'Source PEG, RNase inhibitor, Triton and ligation buffer')),
        AdapterLigationGeometry.known(
-           'single-strand', rna_geometry(),
+           'single-strand', x.state, loaded_bridge,
            statement='The source bridge 5′ App and a conditional RNA 3′ hydroxyl supply '
                      'the local ligation interface. The full occupied population remains open.'),
        state=attached)

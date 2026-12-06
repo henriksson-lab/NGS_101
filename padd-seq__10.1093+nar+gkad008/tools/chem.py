@@ -61,14 +61,17 @@ def eligible_extension_parts():
     ]
 
 
-def extension_scene():
+def extension_scene(*, denatured=True):
     scene = Scene()
     scene.strand("extension", eligible_extension_parts(),
-                 label="eligible denatured O3P extension", mod3="OH")
+                 label=("eligible denatured O3P extension" if denatured else
+                        "representative retained O3P extension backbone"), mod3="OH")
+    if not denatured:
+        scene.note("extension", "The partner strand and its pairing extent remain unassigned.")
     return scene
 
 
-def ad2_ligation_geometry():
+def ad2_ligation_geometry(substrate=None):
     scene = adapter_scene(2)
     scene.anneal("extension", eligible_extension_parts(), to="bottom",
                  pair=("extension terminal five bases", "Ad2 random splint"),
@@ -80,8 +83,9 @@ def ad2_ligation_geometry():
     scene.stack("extension", "top", "bottom")
     scene.ligation_end("extension", "extension terminal five bases",
                        kind="splinted", polarity="3-prime", owner="substrate")
+    views = (substrate, scene) if substrate is not None else (scene,)
     return AdapterLigationGeometry.known(
-        "splinted", scene,
+        "splinted", *views,
         statement="An appropriately complementary Ad2 random-five member places the "
                   "extension 3′OH next to the Ad2T 5′ phosphate. The terminal bases and "
                   "occupancy of individual products are unassigned.")
@@ -202,12 +206,13 @@ def protocol_graph():
     clean('cpd_clean','Sourceisolateeluate/phenolchloroform/ethanol;dissolve6ul0.1xTE')
     op('extend','Source6ulDNA+7.5ulQ5mix+1.5ul30pmolO3P;98C50s65C5min',S.EXTENSION,(inp('o3p','SourceO3P '+O3P,K.OLIGO,R.STRUCTURAL,state=inventory('o3p')),inp('q5_extension','SourcefreshNEBNextUltraIIQ5')),product='SourceO3Pextensionstrands, lesion-stalledandfulllength/unextendedclasses plusoriginaldamagedtemplates; no perfectstopfrequency or fragment disappearance')
     op('exoi','Source1ulExoI37C15min; nucleaseactionnotphysicalcleanup',S.DIGESTION,(inp('exoi_enzyme','SourceExoI;SIprintsExo1,mainExoI'),))
-    clean('extension_clean','Sourceadd25ulTE,1.1xFragSelect45.6ul/elute100ul;ethanolconcentrate6.5ul')
+    clean('extension_clean','Sourceadd25ulTE,1.1xFragSelect45.6ul/elute100ul;ethanolconcentrate6.5ul',
+          state=extension_scene(denatured=False))
     op('denature2','INFERRED eligible strand — denature O3P extension products',S.THERMAL_TREATMENT,
        (condition('denature2_condition','Source 98 °C for 3 min, then 1 min on ice'),),state=extension_scene())
     op('ligate2','INFERRED eligible strand — ligate Ad2 to the denatured extension',S.LIGATION,
        ((ad2,R.STRUCTURAL),inp('ligase2','Source 1 µL of 40 µM Ad2 plus 7.5 µL of 2× Instant Sticky-Ends Ligase, 4 °C overnight')),
-       geometry=ad2_ligation_geometry(),state=sealed_ad2_scene())
+       geometry=ad2_ligation_geometry(x.state),state=sealed_ad2_scene())
     clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul',state=sealed_ad2_scene(show_splint=False))
     production=g.product('qc_used','Source15ul productionligationproduct',K.MOLECULAR,state=x.state);analytical=g.product('qc_rest','Source0.3ul analytical22cycleQ5PCR/5percentPAGE',K.QC);unused=g.product('qc_unused','Nominal0.2uluntransferredligationeluate;laterfateunassigned',K.MOLECULAR)
     g.react('qc','Physical15.5ul eluate allocation:15ulproduction,0.3ulQC,nominal0.2ulunused',S.SPLIT,((x,R.TEMPLATE),),(production,analytical,unused));g.mark_terminal(Terminal(analytical.id,Disposition.QC,'Source0.3ulQCworkflow'));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferrednominal0.2ul, not analyticalQC'));x=production

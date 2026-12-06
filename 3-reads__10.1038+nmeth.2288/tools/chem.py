@@ -15,9 +15,9 @@ import seqprimers as sp
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -135,12 +135,19 @@ def cross_labelled_rt_contact():
     return reference
 
 
-def three_prime_join(rna, adapter):
-    parts = adapter.construct().segments + [Segment('terminal_ddC', 'C')]
-    ready = adapter.scene()
-    ready.strand('RNA fragment', [rna], mod5='phosphate', mod3='OH')
+def phosphorylated_fragment(rna):
+    ready = Scene()
+    ready.strand('RNA fragment', [rna], label='Selected ligation-competent RNA',
+                 mod5='phosphate', mod3='OH')
     ready.ligation_end('RNA fragment', rna.name, kind='single-strand',
                        polarity='3-prime', owner='substrate')
+    return ready
+
+
+def three_prime_join(rna, adapter, substrate=None):
+    parts = adapter.construct().segments + [Segment('terminal_ddC', 'C')]
+    ready = adapter.scene()
+    substrate = phosphorylated_fragment(rna) if substrate is None else substrate
     ready.ligation_end('adapter', parts[0].name, kind='single-strand',
                        polarity='5-prime', text='Activated adapter 5′ end')
     joined = Scene()
@@ -148,7 +155,7 @@ def three_prime_join(rna, adapter):
                   mod5='phosphate', mod3='2′,3′-dideoxy (blocked)')
     joined.junction('selected ligation product', rna.name, parts[0].name)
     return AdapterLigationGeometry.known(
-        'single-strand', ready,
+        'single-strand', substrate, ready,
         statement='Local inferred 3′ hydroxyl on a compatible RNA fragment joins the '
                   'printed 5′ preadenylated adapter. The terminal ddC remains at the distal end.',
     ), joined
@@ -266,11 +273,12 @@ def graph_for_direction(direction='reverse'):
     x=op(g,'rnase_h',washed,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
     released=g.product('released','SourcecollectedelutedRNAfraction',K.MOLECULAR);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))
     x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH')
-    x=op(g,'pnk',x,'SourceT4kinase5endphosphorylation',S.END_REPAIR,reagent='SourceT4kinase',catalyst=True,product='5phosphorylatedRNAclassesplusenzymaticremnants;notadjacentRNAseqSAP3enddephosphorylation')
-    x=clean(g,'rneasy',x,'SourceRNeasycleanup')
+    rna = Segment('RNA fragment', '[RNA fragment]', placeholder=True, inferred=True)
+    x=op(g,'pnk',x,'SourceT4kinase5endphosphorylation',S.END_REPAIR,reagent='SourceT4kinase',catalyst=True,product='5phosphorylatedRNAclassesplusenzymaticremnants;notadjacentRNAseqSAP3enddephosphorylation',
+         state=phosphorylated_fragment(rna))
+    x=clean(g,'rneasy',x,'SourceRNeasycleanup',state=x.state)
     adapter = BlockedAdapter(direction)
-    rna = Segment('RNA fragment', '[RNA fragment]', placeholder=True)
-    geometry, joined = three_prime_join(rna, adapter)
+    geometry, joined = three_prime_join(rna, adapter, x.state)
     a = g.input('three_adapter', f'Published Table 1 {direction} 3′ adapter',
                 K.ADAPTER, state=adapter.scene(), chemical_state=adapter)
     cat = g.input('rnl2', 'Source truncated T4 RNA ligase II', K.CATALYST)

@@ -185,6 +185,20 @@
       ],
       "verification": "Protocol test, private build, PCR precursor-state check and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+      "locations": "Defining linked accepted manuscript PMC5291818, downstream end preparation Methods lines 161\u2013163 and Key Resources oligos.",
+      "findings": "Use the actual cleaned A-tailed duplex in the conditional local A2 dT geometry. Preserve a regional paired interval through ligase heat inactivation and the subsequent cleanup without assigning sealed junctions.",
+      "deferred": [
+        "Final-version applicability, occupied A1/A2 seals and complete native PCR geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks, private build and end-geometry inspection"
     }
   ],
   "checkpoint_6040_publication_check": {

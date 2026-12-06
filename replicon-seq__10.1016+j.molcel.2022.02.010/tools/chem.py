@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
 
@@ -67,11 +67,12 @@ def protocol_graph():
     x=kit_input
     insert = Construct([Segment('representative yeast DNA duplex', 'XXXX', placeholder=True,
                                 note='Local unknown sequence and length; fork-relative ends unassigned')])
-    repaired = Scene.duplex(list(insert), label='Representative repaired DNA duplex')
+    repaired = blunt_duplex_scene(insert, label='Representative repaired DNA duplex with unassigned 5′ groups')
     op('repair', 'Repair and end-prepare extracted DNA', S.END_REPAIR,
        'Historical LSK109/110 repair and end-prep supplies; exact stock unassigned',
        'End-prepared DNA preparation', state=repaired)
-    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None,
+                                                  five_prime_phosphates=(None, None)),
                              label='Representative dA-tailed duplex; 5′ chemistry unassigned')
     op('tail', 'Add dA to the repaired DNA', S.TAILING,
        'Historical LSK109/110 A-tailing supplies; exact stock unassigned',
@@ -87,8 +88,8 @@ def protocol_graph():
     g.react('kit','Ligate AMX in the selected LSK109 reference path',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The guide identifies AMX and the recovered end-prepared DNA. '
-                'The native ends and sealed junction remain open.', x.state, donor_view),
+                'The ligation consumes the bead-recovered DNA with the shown 3′ dA class. '
+                'AMX strands and ligating ends and the sealed junction remain open.', x.state, donor_view),
             source=LSK109)
     x=ligated
     clean('post_ligation_cleanup','Recover the ligated LSK109 preparation with AMPure')

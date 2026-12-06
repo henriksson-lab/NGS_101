@@ -7,7 +7,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
 import seqprimers as sp
 from page import head, info
@@ -155,7 +155,10 @@ def protocol_graph():
         ("rnase_h", "RNase H", MaterialKind.CATALYST, InputRole.CATALYST),
         ("pol_i", "DNA polymerase I", MaterialKind.CATALYST, InputRole.CATALYST)))
     insert = Segment("Transcript-derived cDNA", "X" * 24, placeholder=True)
-    duplex = Scene.duplex([insert], label="INFERRED — repaired cDNA duplex")
+    duplex = blunt_duplex_scene(
+        Construct([insert]), label="INFERRED — repaired cDNA duplex",
+        five_prime_phosphates=(True, True),
+    )
     cleaned = prep_step("clean_cdna", "Purify duplex cDNA", second, StepKind.CLEANUP,
                         (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
                         authority=PE_PREP)
@@ -164,7 +167,7 @@ def protocol_graph():
                          state=duplex, authority=PE_PREP)
     repaired_clean = prep_step("clean_repaired", "Recover the end-repaired duplex", repaired, StepKind.CLEANUP,
                                (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
-                               state=duplex, authority=PE_PREP)
+                               state=repaired.state, authority=PE_PREP)
     tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), overhang_inferred=True))
     tailed = prep_step("tail_cdna", "INFERRED — add opposing 3′ dA overhangs", repaired_clean, StepKind.TAILING, (
         ("enzyme", "Klenow exo-minus", MaterialKind.CATALYST, InputRole.CATALYST),
@@ -172,16 +175,27 @@ def protocol_graph():
         state=tailed_view, authority=PE_PREP)
     tailed_clean = prep_step("clean_tailed", "Recover dA-tailed cDNA before ligation", tailed, StepKind.CLEANUP,
                              (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
-                             state=tailed_view, authority=PE_PREP)
-    adapted = prep_step("ligate_adaptors", "INFERRED end view — ligate the paired-end adapters", tailed_clean, StepKind.LIGATION, (
-        ("adapter", "Legacy PE adaptor mix", MaterialKind.ADAPTER, InputRole.STRUCTURAL),
-        ("ligase", "DNA ligase", MaterialKind.CATALYST, InputRole.CATALYST)),
+                             state=tailed.state, authority=PE_PREP)
+    adapter_reference = legacy_pe_adapter_reference()
+    adapter = graph.input("ligate_adaptors_adapter", "Legacy PE adaptor mix",
+                          MaterialKind.ADAPTER, state=adapter_reference, inferred=True, source=PE_PREP)
+    ligase = graph.input("ligate_adaptors_ligase", "DNA ligase", MaterialKind.CATALYST, source=PE_PREP)
+    adapted = graph.product(
+        "ligate_adaptors_product", "Adapter-ligated cDNA", MaterialKind.MOLECULAR,
         state=molecule("Adapter-ligated cDNA", (role("human-brain cDNA with sequencing adaptors"),)),
+    )
+    graph.react(
+        "ligate_adaptors", "INFERRED end view — ligate the paired-end adapters",
+        StepKind.LIGATION,
+        ((tailed_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+         (ligase, InputRole.CATALYST)), (adapted,),
         geometry=AdapterLigationGeometry.unavailable(
             "The historical guide identifies the PE adapter mix and dA-tailed precursor. "
-            "The legacy ordering table yields the conditional complementary 3′ dT; "
-            "native stock and ligated junction remain open.", tailed_view, legacy_pe_adapter_reference()),
-        authority=PE_PREP)
+            "The legacy ordering table yields the conditional complementary 3′ dT. "
+            "Native stock and ligated junction remain open.", tailed_clean.state, adapter.state),
+        source=PE_PREP,
+    )
+    prep_scope.extend((adapter.id, ligase.id, "ligate_adaptors"))
     dna = prep_step("clean_adaptor_ligation", "Recover adapter-ligated cDNA before the first gel cut",
                     adapted, StepKind.CLEANUP,
                     (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),),

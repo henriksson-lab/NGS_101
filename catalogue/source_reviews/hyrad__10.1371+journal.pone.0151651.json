@@ -46,5 +46,11 @@
     "scope": "Same one selected published original only: PMC4801390 main149–250 and actual same-article Table3 original PDFp7/p8 independently rendered/viewed. No updated GitHub protocol, cited predecessor, BioNick/vendor or supplement original read.",
     "findings": "Independently verified all24 whole Table3 orders and source6-position inline barcode notation/12PCR sample indexes/four blockers; sixI positions are physical inosines rather than random sample bases. Computed local SbfI3TGCA/MseI5TA and shotgun paired-blunt adapter classes retain whole source strands without invented chemical-end states/full sealed products. Probe-factory RAD library reference aliquot is distinct from remaining stock redigested/biotin nick-labelled for baits; target intact and sonicated aliquots remain physically separate. Preserved source4mMGTP wording and15mMP2stock without dGTP/uM repair, carried20ulTdTmix through second-strand synthesis, actual10ul of40ul Bst stock and15ul of30ul capture eluate, and target library release off biotin probes. Corrected actual empirical PCR replicate provenance: pre-PCR template is allocated into distinct representative/other-reaction classes, separately amplified and QC-allocated, then pooled; one PCR product is no longer relabelled as other reactions. Normalized target/capture pool contributions retain stock remainders and source-specific sequencing branches.",
     "verification": "Independently reran51focused checks PASS including24whole published oligo fixtures and three adapter whole-strand reconstructions. Source guard4exact0failed/4narrow sourcex6-format exceptions/2 unrepresented physicalI6 blocker states; chemistry2established4conditional70unresolved0contradictory. Selected implementation closure only, not full molecular/source or accepted absence audit."
+  },
+  "checkpoint_6420_retained_ligation": {
+    "source_scope": "Published PMC4801390 target-library preparation lines 232–238 and Table 3, native butterfly target DNA analytical scope.",
+    "assessment": "Models the blunt target duplex and inherited 5′ phosphate through its actual recovered stock and the allocated annealed P1 adapters.",
+    "open": "The copied strand’s 5′ chemistry and exact ligated junction remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

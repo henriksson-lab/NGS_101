@@ -151,5 +151,11 @@
     "corrections": "Use the shared blunt duplex constructor to show selected 5′ phosphates on both strands after the named PNK-containing end repair. The recovered product feeds the existing dA tailing.",
     "deferred": "The native historical adapter identity, occupied junction and complete source inventory remain open.",
     "verification": "12 graph checks passed and both 5′ phosphate labels verified."
+  },
+  "checkpoint_6420_retained_ligation": {
+    "source_scope": "Published PMC3782096 and original MOESM22 Supplementary Methods lines 1745–1756, native GM12878 aliquots.",
+    "assessment": "All five independently handled aliquots carry a selected blunt filled duplex through EDTA and two tether washes into proximity ligation.",
+    "open": "Actual sequence of each fragment and the identity or yield of individual pairings remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

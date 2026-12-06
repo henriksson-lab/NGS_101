@@ -3822,3 +3822,11 @@ prepared substrate has known end geometry but the next reaction
 loses that state. Carry the retained material through workup and
 into the actual ligation input. Show source-qualified contacts and
 separate modeled products from remaining unknown junctions.
+
+### Checkpoint 6440 source priorities
+
+Prioritize ligation inputs where a verified local end contact is
+already displayed but the product becomes an opaque state. Preserve
+the source-established strand topology in the selected ligation
+product while leaving unresolved adapter arms and sealed junction
+coordinates open. Verify the retained product and its next reaction.

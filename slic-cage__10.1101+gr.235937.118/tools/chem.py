@@ -105,7 +105,7 @@ def opaque(g,key,x,label):
     g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Source-known continuation; complete source component chemistry/conditions/geometry not assembled.');return y
 def cleanup(g,key,x,label):
     z=g.input(key+'_selection',label,K.SELECTION)
-    kept=g.product(key+'_kept','Actual source-retained DNA preparation; purity/yield not predicted',K.MOLECULAR)
+    kept=g.product(key+'_kept','Actual source-retained DNA preparation; purity/yield not predicted',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_removed','Source physically separated fractions; carrier/target purity not assumed',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
 def digest(g,key,x):
@@ -129,6 +129,9 @@ def graph_for_cleanup(short_fragments=None):
     x = opaque(g, 'cage', x, 'Murata nAnT-iCAGE reverse transcription and cap trapping. '
                'SLIC-CAGE samples stay separate without complete centrifugal drying.')
     linker_source = 'Murata et al. 2014 §§3.15–3.18 as delegated in SLIC-CAGE Methods'
+    cdna = Segment('cDNA interval', '[cDNA interval]', placeholder=True)
+    five_linker = Segment('5′ CAGE linker', '[cap-proximal linker]', placeholder=True)
+    three_linker = Segment('3′ CAGE linker', '[opposite linker]', placeholder=True)
     for side, cleanup_label in (
         ('5', 'Recover 5′-linker cDNA after two AMPure cleanups'),
         ('3', 'Recover dual-linker cDNA after AMPure cleanup'),
@@ -138,14 +141,23 @@ def graph_for_cleanup(short_fragments=None):
                          source=linker_source)
         ligase = g.input(key + '_ligase', 'Source DNA ligase for this linker', K.CATALYST,
                          source=linker_source)
+        sealed = Scene()
+        parts = [cdna, five_linker] if side == '5' else [three_linker, cdna, five_linker]
+        sealed.strand('selected first-strand cDNA', parts, label='Selected linker-bearing first-strand cDNA')
+        sealed.junction('selected first-strand cDNA', cdna.name, five_linker.name,
+                        'Cap-proximal linker junction')
+        if side == '3':
+            sealed.junction('selected first-strand cDNA', three_linker.name, cdna.name,
+                            'Opposite-end linker junction')
         ligated = g.product(key + '_product',
                             f'cDNA bearing the {side}′ CAGE linker and residual reagents',
-                            K.MOLECULAR)
+                            K.MOLECULAR, state=sealed)
         g.react(key, f'Ligate the {side}′ CAGE linker to the recovered cDNA', S.LIGATION,
                 ((x, R.TEMPLATE), (linker, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The source establishes the ordered ligations and recoveries; '
-                    'the complete ligation-ready pairing and exact sealed junction remain open.'),
+                    'the complete ligation-ready pairing and junction bases remain open.',
+                    *((x.state,) if x.state is not None else ())),
                 source=linker_source)
         x = cleanup(g, key + '_cleanup', ligated, cleanup_label)
     inherited = 'Murata et al. 2014 §§2.3, 3.19–3.23 as delegated in SLIC-CAGE Methods'

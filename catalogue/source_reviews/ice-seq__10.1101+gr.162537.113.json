@@ -131,5 +131,11 @@
       ],
       "verification": "4 checks passed. Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6420": {
+    "sources_checked": "Defining PMC3941116 ICE-seq Methods and historical Illumina RNA-Seq PE v3.6 §§5–7, including the PNK and dA-tail workup.",
+    "corrections": "Draw both selected 5′ phosphates after end repair and carry the recovered dA-tailed state into ligation. Show the legacy adapter reference on the actual structural reagent port and retain the conditional contact.",
+    "deferred": "Historical study adapter stock, complete covalent junction, and actual occupied primer sites remain open.",
+    "verification": "4 focused checks, private build and pairing passed."
+  }
 }

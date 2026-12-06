@@ -115,17 +115,20 @@ def protocol_graph():
            reagent_kind=K.CATALYST, reagent_role=R.CATALYST, state=tailed,
            additional=((datp, R.STRUCTURAL),))
     x = cleanup(g, "tail_cleanup", x, "INFERRED — recover dA-tailed DNA by MinElute")
-    adapter = g.input("library_adapter", "Illumina ChIP DNA adapter mix", K.ADAPTER)
+    ligation_geometry = reported_adapter_end(
+        "Illumina ChIP adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(x.state,), inferred=True,
+        statement="Rev. A specifies 3′ dA and complementary 3′ dT. Complete adapter strands "
+                  "and the sealed study product remain open.",
+    )
+    adapter = g.input("library_adapter", "Illumina ChIP DNA adapter mix", K.ADAPTER,
+                      state=ligation_geometry.scenes[0], inferred=True, source=GUIDE)
     ligase = g.input("library_ligase", "DNA ligase", K.CATALYST)
     ligated = g.product("ligated_library", "Adapter-ligated genomic fragments", K.MOLECULAR,
                         state=scene("Adapter-ligated genomic DNA; exact geometry unresolved"))
     g.react("ligate_library", "Ligate Illumina adapters", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (ligated,), geometry=reported_adapter_end(
-                "Illumina ChIP adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-                substrate_scenes=(tailed,), inferred=True,
-                statement="Rev. A specifies 3′ dA and complementary 3′ dT. Complete adapter strands "
-                          "and the sealed study product remain open."), source=GUIDE)
+            (ligated,), geometry=ligation_geometry, source=GUIDE)
     x = cleanup(g, "ligation_cleanup", ligated, "MinElute cleanup of the ligation reaction")
     x = cleanup(g, "gel_select", x, "Gel-purify the study's approximately 150–300 bp ligation products")
     forward = g.input("library_forward", "Illumina PCR primer 1.1", K.OLIGO)

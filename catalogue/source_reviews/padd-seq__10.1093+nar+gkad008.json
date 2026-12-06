@@ -83,5 +83,11 @@
     "assessment": "Added the named Qubit dsDNA HS analytical operation using a separate sample of the size-selected library. The reserved stock proceeds to acquisition.",
     "open": "The sizing and Qubit source do not assign a load calculation. Exact PCR roles on the native precursor and printed concentration discrepancy remain open.",
     "verification": "Private graph tests and preview passed with 7 sequence-bearing states; publication blockers remain."
+  },
+  "checkpoint_6420_retained_ligation": {
+    "source_scope": "Published PMC10085696 Methods and original Supplementary Protocol steps 43–50, native damage readout.",
+    "assessment": "Selected extension backbone survives SPRI/ethanol recovery, retains unassigned pairing, and feeds the separately denatured Ad2 ligation-ready state.",
+    "open": "Individual target-end bases, partner pairing extent and product occupancy remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

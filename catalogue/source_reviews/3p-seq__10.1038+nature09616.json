@@ -380,6 +380,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "native poly(A) acceptor after wash, elution and precipitation",
+      "locations": "Associated PMC3057491 Methods 84–86 and defining lab November 2010 original 3P-Seq protocol Step 1, p. 3",
+      "findings": "Carry the representative terminal poly(A) window through bead wash, elution and precipitation. The conditional annealed register uses that recovered RNA segment.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact native tail length, occupied register and remaining preparation provenance stay open."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6180",
       "reviewer": "checkpoint_6180_source_reader",
       "date": "2026-12-06",

@@ -18,9 +18,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state,inferred=x.inferred if state is not None else False)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -103,15 +103,16 @@ def sequencing_adapter_end():
     return sc
 
 
-def sequencing_ligation_geometry():
+def sequencing_ligation_geometry(substrate=None):
     sc = sequencing_adapter_end()
     sc.anneal('selected DNA end', [Segment('Contact DNA flank', '[contact DNA]', placeholder=True),
                                     Segment('Selected 3′ dA tail', 'A', inferred=True)],
               to='Y-R', pair=('Selected 3′ dA tail', 'Y-R terminal dT'))
     sc.ligation_end('selected DNA end', 'Selected 3′ dA tail', kind='cohesive',
                     owner='substrate', polarity='3-prime')
+    views = (substrate, sc) if substrate is not None else (sc,)
     return AdapterLigationGeometry.known(
-        'cohesive', sc, statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
+        'cohesive', *views, statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
         'The local reference checks pairing to the second A-tailing product. Full contact DNA remains unassigned.')
 
 def split(g,key,x,label,storage=False):
@@ -151,11 +152,11 @@ def protocol_graph():
     mix=g.product('capture_mix','BeadboundbiotinDNA and freeDNA/blocker/other companions',K.MOLECULAR);g.react('capture','Source45minRTstreptavidin capture',S.BINDING,((x,R.TEMPLATE),(b,R.STRUCTURAL)),(mix,));x=cleanup(g,'capture_wash',mix,'Source5xSSC/SDSwash,2xB&W,EB; beadassociatedDNA retained, blocker recovery unassigned')
     blunt, tailed = end_preparation_views('Contact DNA fragment')
     x=op(g,'repair',x,'INFERRED — blunt ends after on-bead repair',S.END_REPAIR,reagent='PNK, T4 DNA polymerase and Klenow, 37 °C for 30 min',catalyst=True,product='Selected repaired genomic ends plus possible blockingDNA/enzymes/remnants',state=blunt,inferred=True)
-    x=cleanup(g,'repair_wash',x,'Source2xTWB55C2min')
+    x=cleanup(g,'repair_wash',x,'Source2xTWB55C2min',state=x.state)
     x=op(g,'second_a',x,'INFERRED — opposing 3′ dA ends after on-bead tailing',S.TAILING,reagent='Klenow exo− and dATP, 37 °C for 30 min',catalyst=True,product='Selected3Aends plus unprocessedDNA/possibleblockingDNA and remnants',state=tailed,inferred=True)
-    x=cleanup(g,'a_wash',x,'Source2xTWB/Quickligationbufferwash')
+    x=cleanup(g,'a_wash',x,'Source2xTWB/Quickligationbufferwash',state=x.state)
     yf=g.input('y_f','Source5P Y-adapter-F',K.OLIGO,state=oligo_state('y_f'));yr=g.input('y_r','SourceY-adapter-R;5P not asserted',K.OLIGO,state=oligo_state('y_r'));ya=g.product('y_adapter','Source annealed Y adapter with 3′ dT',K.ADAPTER,state=sequencing_adapter_end());temp=g.input('anneal_temperature','SourceTNE/95C2min then programmed cooling',K.CONDITION);g.react('anneal_y','SourceYadapter annealing',S.HYBRIDIZATION,((yf,R.TEMPLATE),(yr,R.STRUCTURAL),(temp,R.CONDITION)),(ya,))
-    lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST);y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',K.MOLECULAR);g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=sequencing_ligation_geometry());x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB')
+    lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST);y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',K.MOLECULAR);g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=sequencing_ligation_geometry(x.state));x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB')
     x=split(g,'pcr_allocate',x,'Source60ulEBdivided20ulaliquots;selectone20ul,othersstored−20C',True)
     inputs=[(x,R.TEMPLATE)]
     for name in ('universal','index','ntr_f','ntr_r'):

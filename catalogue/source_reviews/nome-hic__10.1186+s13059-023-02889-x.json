@@ -278,6 +278,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks; private build and pairing lint; visible sequence passes; direct QC independence checks and pending graph source hold"
+    },
+    {
+      "round": "6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+      "locations": "Defining Lee et al. PMC10018866, library construction JATS line 151; existing period xGen Stubby guide applicability scope.",
+      "findings": "Retain the intended PNK end class through dA tailing and the two washes into ligation. Preserve the regional paired duplex after Stubby addition through the sequential washes and resuspension, leaving seals unresolved.",
+      "deferred": [
+        "Exact historical methylated Stubby strand configuration, site occupancy and complete PCR contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks, private build and end-geometry inspection"
     }
   ]
 }

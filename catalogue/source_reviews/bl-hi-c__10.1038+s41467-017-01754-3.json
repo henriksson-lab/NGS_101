@@ -117,8 +117,14 @@
   "independent_implementation_review": {
     "reviewer": "independent_rna_reader",
     "date": "2026-10-29",
-    "scope": "Selected published main90\u2013106 and SI865\u2013957; report-only implementation review, not missing-information audit.",
+    "scope": "Selected published main90–106 and SI865–957; report-only implementation review, not missing-information audit.",
     "finding": "No consequential physical-flow/strand/fate defect;11checks pass. Minor Q5 catalytic-input caption fixed to source0.5ulQ5HotStartpolymerase, not ready-mix."
   },
-  "checkpoint_5060_scope": "Assigned two separate final-library analytical samples and retained stock without asserting assay amounts. Full-junction, assay loading and source fixing issues remain open."
+  "checkpoint_5060_scope": "Assigned two separate final-library analytical samples and retained stock without asserting assay amounts. Full-junction, assay loading and source fixing issues remain open.",
+  "checkpoint_6420_retained_ligation": {
+    "source_scope": "Published PMC5696378 and MOESM1 Supplementary Methods §9 steps a–g, native chromatin library finishing.",
+    "assessment": "Both washes preserve the selected repaired or tailed bead-associated duplex. Y-adapter ligation shows that actual retained state and the local A:T contact.",
+    "open": "Complete contact insert and sealed adapter junctions are unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

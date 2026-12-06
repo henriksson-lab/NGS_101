@@ -99,6 +99,20 @@
   "conclusion": "Positive publishedsourceworkflow/privateincompletegraph;fullmolecular/end/read/coverage remains unassembled,no publicpromotion or acceptedabsence.",
   "bounded_checks": [
     {
+      "round": "post-6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "selected RNA hydroxyl and phosphate survive source magnetic workups",
+      "locations": "Defining PMC7946914 Methods lines 229–231; published Supplementary Data 1 MOESM3 LysisToRT lines 18–24",
+      "findings": "Carry a selected PNK-generated 3′ hydroxyl through magnetic removal and selected 5′ phosphate through its wash to their respective joins. Use the actual prepared state in the unassembled geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact dye-conjugated stock, paired contacts and whole junction remain open; no newly inferred fluorescent construct."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6200",
       "reviewer": "checkpoint_6200_source_reader",
       "date": "2026-12-06",

@@ -92,6 +92,20 @@
   "conclusion": "Private incomplete source-qualifiedcarrier-depletiongraph;twooriginalscapclosed,nopublicpromotion/fullsourceorabsenceclaim.",
   "bounded_checks": [
     {
+      "round": "post-6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "first-strand cDNA retained between ordered linker ligations",
+      "locations": "Defining PMC6280763 Methods lines 183–187; Murata 2014 DOI 10.1007/978-1-4939-0805-9_7 Fig. 1 and §§3.15–3.18 pp. 79–80, publisher-formatted chapter mirror lines 3067–3072 and 3583–3634",
+      "findings": "Carry the sealed cap-proximal linker on selected first-strand cDNA through AMPure into the opposite-end ligation. Linkers and insert remain placeholder intervals and the ligation-ready pairing remains unavailable.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No new construct or carrier workflow. Exact native orders, precursor contacts and acquisition remain open."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6220",
       "reviewer": "checkpoint_6220_source_reader",
       "date": "2026-12-06",

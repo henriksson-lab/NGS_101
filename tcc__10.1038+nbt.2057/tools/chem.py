@@ -152,13 +152,21 @@ def protocol_graph():
     bead_parts=[g.product('t1_part_'+str(i),'Source400ulonefifthofwashed2mlT1suspension',K.MOLECULAR) for i in range(5)]
     g.react('allocate_t1','SourcefivealiquotsofpreviouslywashedT1suspension',S.SPLIT,((t1,R.TEMPLATE),),tuple(bead_parts))
     recovered=[]
+    filled_end = blunt_duplex_scene(
+        Construct([Segment("Selected filled HindIII fragment", "X" * 16, placeholder=True,
+                           note="Representative interval; genomic length and sequence unassigned")]),
+        label="Selected blunt tethered DNA after fill-in",
+    )
+    filled_end.note("top", "The supplement reports biotin-dC and an adjacent phosphorothioate bond. "
+                    "The individual modified termini in the preparation remain unassigned.")
     for i,a in enumerate(aliquots):
         k='a'+str(i)+'_';beads=bead_parts[i]
         z=bind(g,k+'tether',a,beads,'Sourceproteinbiotin-streptavidintether30minRT;unboundchromatinstillintube')
         blocker=g.input(k+'blocker','SourceIPBneutralizedequimolar2-mercaptoethanol;5ulperaliquot',K.MOLECULAR);z=bind(g,k+'block',z,blocker,'Source15minRTblocksremainingbeadbiotinsitesbeforeDNA-biotinfill')
         z=cleanup(g,k+'wash_tether',z,'SourceTPBS/washbufferphysicalremovalofunboundchromatin/reagents')
-        z=op(g,k+'fill',z,'SourceKlenowRT40minbluntfillusingdATP/dTTP/dGTPalphaS/Biotin14dCTP',S.EXTENSION,reagent='SourceKlenow/SpdGTPalphaS/Biotin14dCTP;selectednewDNAmarkpositionsunassembled',catalyst=True,product='SelectedDNAcopieswithPSbond5primetoGandbiotinC3primetoPSplusoriginalDNA/uncopiedends/nucleotides/beads/proteins')
-        z=op(g,k+'stop_fill',z,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA');z=cleanup(g,k+'wash_fill',z,'Sourcetwowashes/resuspend500ul/transfernew15mltube')
+        z=op(g,k+'fill',z,'SourceKlenowRT40minbluntfillusingdATP/dTTP/dGTPalphaS/Biotin14dCTP',S.EXTENSION,reagent='SourceKlenow/SpdGTPalphaS/Biotin14dCTP;selectednewDNAmarkpositionsunassembled',catalyst=True,product='SelectedDNAcopieswithPSbond5primetoGandbiotinC3primetoPSplusoriginalDNA/uncopiedends/nucleotides/beads/proteins',state=filled_end)
+        z=op(g,k+'stop_fill',z,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA',state=z.state)
+        z=cleanup(g,k+'wash_fill',z,'Sourcetwowashes/resuspend500ul/transfernew15mltube',state=z.state)
         lig = g.input(k+'ligase', 'Source T4 DNA ligase and ligation mix', K.CATALYST)
         out = g.product(k+'ligated', 'Bead-tethered contact mixture', K.MOLECULAR,
                         state=hindiii_contact(), inferred=True)

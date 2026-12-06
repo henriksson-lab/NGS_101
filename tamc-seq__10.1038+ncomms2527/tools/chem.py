@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 
 def scene(label):
@@ -23,7 +23,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
 
@@ -31,20 +30,21 @@ def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
-def chip_library_fragment(*, ligated=False):
+def chip_library_fragment(*, ligated=False, tailed=True):
     sc = Scene()
     top = [Segment('genomic duplex', 'N' * 30, placeholder=True)]
     bottom = [Segment('genomic complement', 'n' * 30, placeholder=True)]
     if ligated:
         top = [Segment('left adapter region', '[adapter]', placeholder=True), *top,
                Segment('right adapter region', '[adapter]', placeholder=True)]
-    else:
+    elif tailed:
         top.append(Segment('top 3′ dA', 'A'))
         bottom.append(Segment('bottom 3′ dA', 'A'))
-    sc.strand('fragment', top, label='Representative adapter-bearing fragment' if ligated else 'dA-tailed duplex')
+    sc.strand('fragment', top, label=('Representative adapter-bearing fragment' if ligated else
+                               'dA-tailed duplex' if tailed else 'Representative repaired duplex'))
     sc.anneal('complement', bottom, to='fragment',
               pair=('genomic complement', 'genomic duplex'))
-    if not ligated:
+    if tailed and not ligated:
         sc.overhang('fragment', 'top 3′ dA', polarity='3-prime')
         sc.overhang('complement', 'bottom 3′ dA', polarity='3-prime')
     return sc
@@ -135,10 +135,24 @@ def protocol_graph():
     remainder=g.product('library_input_remainder','Untransferred capturedDNA stock; amount unassigned',K.MOLECULAR)
     g.react('library_allocate','Allocate actual25ng to library, not whole captured stock',S.SPLIT,((x,R.TEMPLATE),),(selected,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred captured stock; recovery not normalized.'));x=selected
-    x=op(g,'library_endrepair',x,'Source25ngenrichedDNAhistoricalIlluminagenomicChIPlibraryendprep',S.END_REPAIR,reagent='SourcehistoricalIlluminaendprepenzymesunreviewed',catalyst=True)
+    x=op(g,'library_endrepair',x,'Source25ngenrichedDNAhistoricalIlluminagenomicChIPlibraryendprep',S.END_REPAIR,reagent='SourcehistoricalIlluminaendprepenzymesunreviewed',catalyst=True,
+         state=chip_library_fragment(tailed=False))
     x=op(g,'atail',x,'Sourceadenylation',S.TAILING,reagent='SourcehistoricalIlluminaadenylationenzymesunreviewed',catalyst=True,state=chip_library_fragment())
-    adapter=g.input('adapter','SourceIlluminaGenomicDNAadapteroligomix; fullbody/endgeometryunreviewed',K.ADAPTER);cat=g.input('ligase','SourcehistoricalIlluminaligase',K.CATALYST);y=g.product('ligated','Adapter-ligated enriched DNA with remaining ligation components',K.MOLECULAR,state=chip_library_fragment(ligated=True));g.react('ligate','Sourcegenomicadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
-    x=cleanup(g,'size',y,'Source2%agarose~200–350bpfragmentgelpurification')
+    end_reference = reported_adapter_end(
+        'Historical genomic DNA adapter', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', inferred=True, substrate_scenes=(x.state,),
+        statement='The source adenylates the DNA and ligates a historical Illumina genomic '
+                  'adapter mix. The compatible dT is an inferred contact; exact stock '
+                  'strands and occupied junctions remain open.')
+    adapter = g.input('adapter','Historical Illumina genomic DNA adapter mix',K.ADAPTER,
+                      state=end_reference.scenes[0],inferred=True)
+    ligase = g.input('ligase','Source historical Illumina ligase',K.CATALYST)
+    ligated = g.product('ligated','Adapter-ligated enriched DNA with remaining ligation components',
+                       K.MOLECULAR,state=chip_library_fragment(ligated=True))
+    g.react('ligate','Ligate the genomic adapter to the adenylated DNA',S.LIGATION,
+            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+            geometry=end_reference)
+    x=cleanup(g,'size',ligated,'Source2%agarose~200–350bpfragmentgelpurification')
     x=unknown_pcr(g,'pcr',x,'Source18PCRcycles','SourcehistoricalIlluminagenomicChIP-libraryPCRenzymesunreviewed')
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzerDNA1000quality/quantificationaliquot')
     load=g.product('load_selected','Selected production library contribution for actual loading; volume unassigned',K.MOLECULAR)

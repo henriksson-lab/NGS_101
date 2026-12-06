@@ -85,6 +85,20 @@
   "conclusion": "Source-positive private incomplete operational graph through selected source-known acquisition; notes status, no public promotion.",
   "bounded_checks": [
     {
+      "round": "post-6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected native decay RNA phosphate across poly(A) retention",
+      "locations": "Defining publisher Supplementary Fig. 1 nbt1417 MOESM9 lines 1–9",
+      "findings": "The retained polyadenylated material carries a selected native 5′ monophosphate. Ligation uses that material state and separately drawn adapter stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole parent transcript and historical oligo/reagent details remain open. No model changes to line derivation."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-18",
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",

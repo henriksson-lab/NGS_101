@@ -153,6 +153,20 @@
       ],
       "verification": "Protocol test, private build and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6420",
+      "reviewer": "checkpoint_6420_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of retained geometry across cleanup and local ligation contacts.",
+      "locations": "Defining eLife.15316 v2 library preparation, JATS line 385; explicitly delegated published Bowman 2013 DOI 10.1186/1471-2164-14-466, Methods End preparation and adapter ligation.",
+      "findings": "Tie the inherited local 3\u2032 dA/dT contact to the SPRI-recovered ChIP DNA. The compatible adapter end is inferred and the washed adapter-associated class retains its paired insert through PCR allocation.",
+      "deferred": [
+        "Complete ordered Bowman adapter supplement and occupied time-ChIP primer contacts remain unresolved."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "6 focused checks, private build and end-geometry inspection"
     }
   ],
   "linked_information": {

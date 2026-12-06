@@ -155,8 +155,14 @@ def protocol_graph():
     x=g.input('rna','TRIzol-extracted Arabidopsis inflorescence RNA from the xrn4 preparation',
               K.MOLECULAR, primary=True)
     g.declare_reviewed_scope(('rna',), 'Author-deposited preparation GSM280227, Extraction protocol')
+    decay = role('native polyadenylated RNA')
+    substrate = Scene()
+    substrate.strand('RNA template', [decay], mod5='p',
+                     label='Selected native RNA 5′ monophosphate')
+    substrate.ligation_end('RNA template', decay.name, kind='single-strand',
+                           polarity='5-prime', owner='substrate')
     kept = g.product('poly_a_rna', 'Retained polyadenylated RNA containing native decay products',
-                     K.MOLECULAR)
+                     K.MOLECULAR, state=substrate)
     other = g.product('poly_a_other', 'Nonretained isolation material; composition unassigned',
                       K.MOLECULAR)
     selection = g.input('poly_a_selection', 'Source oligo(dT) cellulose',
@@ -165,19 +171,13 @@ def protocol_graph():
             S.SELECTION, ((x, R.TEMPLATE), (selection, R.SELECTION)), (kept, other),
             source='Published Supplementary Figure 1, step 1.')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Nonretained material outside the library route'))
-    decay = role('native polyadenylated RNA')
     adapter = role('Published 5′ RNA adapter')
     stock = Scene()
     stock.strand('adapter RNA', [adapter], mod3='OH')
+    stock.ligation_end('adapter RNA', adapter.name, kind='single-strand', polarity='3-prime')
     a = g.input('five_rna_adapter', 'Source RNA adapter for the native RNA 5′ end',
                 K.ADAPTER, state=stock)
     catalyst = g.input('rna_ligase', 'Source T4 RNA ligase', K.CATALYST)
-    ends = Scene()
-    ends.strand('RNA template', [decay], mod5='p')
-    ends.strand('RNA adapter', [adapter], mod3='OH')
-    ends.ligation_end('RNA template', decay.name, kind='single-strand',
-                      polarity='5-prime', owner='substrate')
-    ends.ligation_end('RNA adapter', adapter.name, kind='single-strand', polarity='3-prime')
     ligated = Scene()
     ligated.strand('Representative product', [adapter, decay])
     ligated.junction('Representative product', adapter.name, decay.name,
@@ -188,7 +188,7 @@ def protocol_graph():
     g.react('ligate_five', 'Ligate the RNA adapter to the native 5′ phosphate',
             S.LIGATION, ((kept,R.TEMPLATE),(a,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,),
             geometry=AdapterLigationGeometry.known(
-                'single-strand', ends,
+                'single-strand', kept.state, a.state,
                 statement='The selected native RNA has a ligation-competent 5′ phosphate. '
                           'The printed RNA adapter contributes a 3′ hydroxyl.'))
     x = clean(g, 'rna_adapter_recovery', y, 'Recover ligated poly(A) RNA on oligo(dT) cellulose', state=y.state)

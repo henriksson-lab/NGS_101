@@ -97,6 +97,8 @@ def adapter_duplex():
                          Segment('A2 terminal T', A2[-1:])],
                    to='A1', pair=('A2 stem', 'A1 stem'),
                    unpaired=('A2 arm', 'A2 terminal T'))
+    duplex.ligation_end('A2', 'A2 terminal T', kind='cohesive',
+                        polarity='3-prime', owner='adapter')
     return duplex
 
 
@@ -137,7 +139,8 @@ def protocol_graph():
     insert = Construct([Segment('unknown genomic insert', 'XXX...XXX', placeholder=True)],
                        name='Azide-tagged genomic DNA')
     blunt = Scene.duplex(list(insert), label='Selected blunt end-repaired duplex')
-    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None,
+                                                    five_prime_phosphates=(None, None)),
                              label='Selected genomic duplex with opposing 3′ dA overhangs')
     x=op(g,'end_repair',x,'Source DNAEndRepairKit end filling',S.END_REPAIR,reagent='historical DNAEndRepairKit enzymes',catalyst=True,state=blunt)
     x=cleanup(g,'end_clean',x,'Source GeneJetpurification',state=blunt)
@@ -150,17 +153,21 @@ def protocol_graph():
     g.react('anneal_adapters', 'INFERRED — pair A1 and A2 in the reported adapter stock',
             S.BINDING, ((a, R.TEMPLATE), (b, R.STRUCTURAL)), (paired,),
             source='Associated manuscript PMC5291818, Methods Step 2 and Key Resources')
-    y=g.product('ligated','Source A1/A2-adapter-ligatedDNA classes plus unligatedDNA/adapters/reagents; exact fork/junction geometry unassembled',K.MOLECULAR)
+    regional_product = Scene.duplex(list(insert), label='Selected DNA interval in the adapter-bearing class')
+    regional_product.note('top', 'A1/A2-associated product; occupied ends and sealed junction remain open.')
+    y = g.product('ligated', 'A1/A2-adapter-ligated DNA and retained reaction companions',
+                  K.MOLECULAR, state=regional_product, inferred=True)
     g.react('ligate', 'Ligate the annealed A1/A2 stock to dA-tailed genomic fragments',
             S.LIGATION, ((x,R.TEMPLATE),(paired,R.STRUCTURAL),(enzyme,R.CATALYST)), (y,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The inferred adapter placement leaves an A2 3′ T compatible with the '
-                'insert dA tail. The sealed junction and residual strand fates remain open.',
-                x.state, paired.state))
+            geometry=AdapterLigationGeometry.known(
+                'cohesive', x.state, paired.state,
+                statement='The inferred 13-base paired register of the printed adapters places '
+                          'the A2 terminal T opposite the recovered DNA dA. The contact is '
+                          'conditional; the sealed product remains unassembled.'))
     stopped = op(g, 'inactivate_ligase', y, 'Heat-inactivate ligase before column recovery',
                  S.THERMAL_TREATMENT, reagent='Source 65 °C for 10 min', state=y.state,
                  product='Adapter-bearing DNA and inactivated ligation mixture')
-    x=cleanup(g,'lig_clean',stopped,'Source ZymoDNAcleanConcentrator5')
+    x=cleanup(g,'lig_clean',stopped,'Source ZymoDNAcleanConcentrator5',state=stopped.state)
     to=g.input('to','Source alkyneU-bearingTO; Methods165 leadingT versus KeyResources333 unresolved; neither body silently selected',K.OLIGO)
     catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST);y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',K.MOLECULAR)
     g.react('tether','Source CuAAC45°C2.5or6h',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,))

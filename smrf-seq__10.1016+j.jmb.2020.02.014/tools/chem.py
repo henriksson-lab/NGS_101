@@ -123,12 +123,20 @@ class SMRFPopulation:
     stage:str
     control:bool=False
     def scene(self):
-        if self.stage not in {'native','restricted','bisulfite','amplified','library'}:raise ValueError('unsupported SMRF-seq population')
+        if self.stage not in {'native','restricted','bisulfite','amplified','polished','library'}:raise ValueError('unsupported SMRF-seq population')
         sc=Scene()
-        sc.strand('dna',[role('original looped-out genomic strand with selected exposed C-to-U class; full desulfonation intermediates unassembled' if self.stage in {'bisulfite','amplified','library'} else 'original genomic DNA strands with native R-loop class; no coordinates assigned')],label='original genomic DNA')
+        sc.strand('dna',[role('original looped-out genomic strand with selected exposed C-to-U class; full desulfonation intermediates unassembled' if self.stage in {'bisulfite','amplified','polished','library'} else 'original genomic DNA strands with native R-loop class; no coordinates assigned')],label='original genomic DNA')
         sc.strand('paired_dna',[role('other original genomic DNA including hybrid-paired strand; no ideal protection or conversion rate asserted')],label='other original DNA')
         sc.strand('rna',[role('original hybrid-associated RNA and possible residual/degraded RNA; no physical RNA deletion by DNA bisulfite/PCR assumed')],label='RNA-associated material')
-        if self.stage in {'amplified','library'}:sc.strand('daughter',[role('selected PCR descendant duplexes; DNA-U copying yields reference-orientedT calls, no remaining uracil required in descendants')],label='daughter DNA, independent molecules')
+        if self.stage == 'polished':
+            forward = Segment('Selected PCR duplex interval', 'X' * 16, placeholder=True,
+                              note='Unknown sequence and length')
+            reverse = Segment('Complementary PCR interval', 'X' * 16, placeholder=True)
+            sc.strand('daughter', [forward], label='Selected blunt PCR amplicon; terminal groups unassigned')
+            sc.anneal('daughter_partner', [reverse], to='daughter',
+                      pair=(reverse.name, forward.name), label='Paired genomic-copy interval')
+        elif self.stage in {'amplified','library'}:
+            sc.strand('daughter',[role('selected PCR descendant duplexes; DNA-U copying yields reference-orientedT calls, no remaining uracil required in descendants')],label='daughter DNA, independent molecules')
         if self.control:sc.strand('plasmid_control',[role('source linearized/denatured plasmid spike and possible descendants; conversion, recovery and any copying unassembled')],label='source plasmid-control material')
         sc.strand('other',[role('other nucleic acids, protein/reagent fragments and possible background; recovery unquantified')],label='other physical material')
         return sc
@@ -213,7 +221,8 @@ def graph_for_branch(direct=False,enriched=False):
     end_prep = g.input('pacbio_end_prep', 'Historical SMRTbell end-polishing supplies',
                        K.CATALYST, source=comparator)
     polished = g.product('pacbio_polished', 'Representative blunt-end amplicon preparation',
-                         K.MOLECULAR, state=current.state, inferred=True, source=comparator)
+                         K.MOLECULAR, state=SMRFPopulation('polished',control=not direct and not enriched),
+                         inferred=True, source=comparator)
     g.react('polish_pacbio_ends', 'INFERRED — polish PCR product ends before blunt ligation',
             S.END_REPAIR, ((current,R.TEMPLATE),(end_prep,R.CATALYST)),
             (polished,), source=comparator)
@@ -230,6 +239,7 @@ def graph_for_branch(direct=False,enriched=False):
             S.LIGATION, ((recovered,R.TEMPLATE),(hairpins,R.STRUCTURAL),(ligase,R.CATALYST)),
             (ligation,), geometry=reported_adapter_end(
                 'SMRTbell hairpin', kind='blunt', inferred=True,
+                substrate_scenes=(recovered.state.scene(),),
                 statement='The same-authors comparator adapts the explicitly named historical '
                           'PacBio revision and describes blunt ligation. Study-specific adapter '
                           'bases, junction occupancy and amounts remain open.'), source=comparator)

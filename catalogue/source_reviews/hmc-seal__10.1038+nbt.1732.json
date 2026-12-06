@@ -203,5 +203,11 @@
     "source_scope": "Defining PMC3107705 Online Methods and publisher MOESM6 selected native library sequence; Pierce 53146 reference, MAN0011221 scope.",
     "assessment": "Recorded that the historical ChIP-seq DNA Sample Prep kit was used with local modifications; the monomeric avidin guide does not establish a generic protein workflow for the study DNA.",
     "open": "Exact historical library chemistry and adapters remain open; private graph did not pass visible sequence gate."
+  },
+  "checkpoint_6420": {
+    "sources_checked": "Published Online Methods, Deep sequencing of mouse cerebellum genomic DNA; already reviewed Illumina 11257047 Rev. A pp. 7–9.",
+    "corrections": "Build the partial adapter-end view from the same geometry passed to ligation and use the actual retained MinElute substrate in that view.",
+    "deferred": "Exact study adapter strand orders, sealed junction and primer contacts remain open.",
+    "verification": "11 focused checks, private build and pairing passed."
   }
 }
