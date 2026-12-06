@@ -302,6 +302,20 @@
         "UIUC sequencing-core adapter/primer order or run worksheet for the actual selected samples. Visible-sequence gate remains blocked."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
+      "locations": "Defining Chen et al. PMC6219710, Library preparation, JATS line 260; KAPA Hyper Prep KR0961 v2.15, workflow end repair and A-tailing, extracted lines 137\u2013152.",
+      "findings": "Derive paired blunt geometry for the actual source input and pulldown paths, then carry each same duplex interval into the existing opposing dA tails. Glycogen remains an independent carrier species. Intermediate 5\u2032 groups are unassigned.",
+      "deferred": [
+        "Exact native adapter strand configuration and ligation/PCR junctions."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "6 focused checks, private build and end-geometry inspection"
     }
   ]
 }

@@ -112,6 +112,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "18 focused checks; private build and pairing lint; publication graph blocked"
+    },
+    {
+      "round": "6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
+      "locations": "Defining Gittens et al. PMC6813358, human CC-seq end repair and first ligation, PDF lines 2346\u20132365; published Supplementary Table 5, P7 ordering and pairing roles.",
+      "findings": "Carry the existing source-positive paired genomic interval into the first P7 junction projection and its retained post-TDP2 state. The local companion strand remains distinct from the adapter partner, with the distal native chemistry unresolved.",
+      "deferred": [
+        "Opposite Top2-side/P5 contact and full native ligand-bearing strand geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "18 focused checks, private build and end-geometry inspection"
     }
   ],
   "independent_implementation_recheck": {

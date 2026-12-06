@@ -300,6 +300,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "bead-bound RNA first 3′ end repair",
+      "locations": "PMC4376666 accepted manuscript Methods lines 122–132; first PNK and bead wash",
+      "findings": "Add first dephosphorylation and physical wash before adapter A/B ligation. The first ligation consumes the washed RNA carrying the selected 3′ acceptor.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Publisher VOR applicability, pairing and remaining preparation/read scope stay open."
+      ],
+      "verification": "Local suite and private graph preview"
+    },
+    {
       "round": "2026-10-28-ngs-expansion-06",
       "reviewer": "rna_round06_reader",
       "date": "2026-10-29",

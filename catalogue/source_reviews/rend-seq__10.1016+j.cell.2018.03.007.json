@@ -228,6 +228,20 @@
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Source-qualified private partial graph; no public promotion. Actual needed original architecture/oligo supplement has a recorded access barrier; source-positive selected preparation remains counted, no absence claim.",
   "bounded_checks": [
     {
+      "round": "post-6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "fragmented native RNA 3′ acceptor",
+      "locations": "Cell PMC5978003 STAR Methods lines 152 and 302",
+      "findings": "Use the same dephosphorylated RNA substrate scene in the actual linker1 ligation. The adapter stock remains separate and the sealed bond remains a separate product.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Table S4 orders and historical exact full library/read layout remain open."
+      ],
+      "verification": "Local suite and private graph preview"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-23",
       "reviewer": "round23_RNA_source_reader",
       "date": "2026-10-30",

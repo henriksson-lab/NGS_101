@@ -35,7 +35,7 @@ SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
 READ_SPECS=tuple(sp.read_spec(r,'unassigned','Native whole-genome read/index acquisition not assigned by this scoped reconstruction','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
 
-def sites(stage, context=False, include_controls=True):
+def sites(stage, context=False, include_controls=True, *, ends=None):
     """Draw the informative physical base without assigning its genomic flanks."""
     reaction = ("initial", "protected", "oxidized", "converted", "copied").index(stage)
     scene = Scene()
@@ -56,13 +56,19 @@ def sites(stage, context=False, include_controls=True):
             if context:
                 parts = [role("unassigned WGBS end A"), *parts, role("unassigned WGBS end B")]
             name = f"{population}, original {origin}"
-            scene.strand(name, parts, label=f"{name} → {state}")
+            end_class = {"blunt": "; blunt reference", "tailed": "; 3′ dA-tailed reference"}.get(ends, "")
+            tail = [Segment("3′ dA", "A", inferred=True)] if ends == "tailed" else []
+            scene.strand(name, [*parts, *tail], label=f"{name} → {state}{end_class}")
             if paired:
                 opposite = complement_segments(parts)
                 opposite_base = opposite[1]
-                scene.anneal(name + ", opposite strand", opposite, to=name,
+                partner = name + ", opposite strand"
+                scene.anneal(partner, [*opposite, *tail], to=name,
                              pair=(opposite_base.name, base.name),
                              label="Representative paired genomic window")
+                if tail:
+                    for strand in (name, partner):
+                        scene.overhang(strand, "3′ dA", polarity="3-prime", owner="substrate")
     return scene
 
 def wgbs_rev_b_contact(*, sealed=False):
@@ -155,14 +161,16 @@ def protocol_graph():
  repair=g.input('wgbs_repair_mix','End repair supply for the H1 library reference',MaterialKind.CATALYST,
                 inferred=True,source=H1_LIBRARY_SOURCE)
  repaired=g.product('wgbs_repaired','End-repaired genomic and spike-in DNA',
-                    MaterialKind.MOLECULAR,state=purified.state,inferred=True)
+                    MaterialKind.MOLECULAR,state=sites("oxidized", ends="blunt"),
+                    inferred=True,source=H1_LIBRARY_SOURCE)
  g.react('wgbs_repair','INFERRED — end-repair treated human DNA before bisulfite',
          StepKind.END_REPAIR,((purified,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),
          (repaired,),source=H1_LIBRARY_SOURCE)
  tail=g.input('wgbs_tail_mix','Adenylation supply for the H1 library reference',MaterialKind.CATALYST,
               inferred=True,source=H1_LIBRARY_SOURCE)
  tailed=g.product('wgbs_tailed','Adenylated pre-conversion fragments',
-                  MaterialKind.MOLECULAR,state=sites('oxidized'),inferred=True)
+                  MaterialKind.MOLECULAR,state=sites("oxidized", ends="tailed"),
+                  inferred=True,source=H1_LIBRARY_SOURCE)
  g.react('wgbs_tail','INFERRED — adenylate the ends of the repaired DNA',
          StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),
          (tailed,),source=H1_LIBRARY_SOURCE)

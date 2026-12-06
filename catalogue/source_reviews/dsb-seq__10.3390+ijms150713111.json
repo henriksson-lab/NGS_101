@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5600",
         "date": "2026-12-06",
-        "locations": "Published PMC4139894 sections 3.5\u20133.7 and Figure 1",
+        "locations": "Published PMC4139894 sections 3.5–3.7 and Figure 1",
         "finding": "The common finish applies to DSB selected genomic preparation after its distinct enrichment. The published 36-base alignment interval does not uniquely establish the historical run mask, and the supplier is identified without an exact sequencing-manual version."
       },
       "pass_2": null
@@ -50,5 +50,11 @@
     "findings": "Verified TdT/dCTP/biotin-dUTP before physical sonication, streptavidin capture/washes/release before S1 and source common library preparation. Independent negative-label stock remains separate from production reads. Whole FW22/RV23, known local substrate3A, literal200mL and Methods20min versus Fig5caption5min are retained without repair or exact-end claims. No critical defect found.",
     "verification": "12 focused checks independently rerun PASS. Selected implementation review only; no complete reaction/source review or missing-information absence audit."
   },
-  "checkpoint_5600_scope": "Native human analytical library and acquisition scope only. The common library finish does not resolve actual adapter identity or support assignment of a specific manufacturer manual."
+  "checkpoint_5600_scope": "Native human analytical library and acquisition scope only. The common library finish does not resolve actual adapter identity or support assignment of a specific manufacturer manual.",
+  "checkpoint_6400_retained_geometry": {
+    "source_scope": "Baranello et al. 2014 PMC4139894 Experimental section 3.5 with PDF lines 294–299, HCT116 library downstream.",
+    "assessment": "The selected product retains its paired insert interior without treating unassigned adapter arms as drawn single-stranded tails. Its input keeps the two opposed 3′ dA ends.",
+    "open": "Historical adapter stocks and joined ends unavailable; no native adapter base assignment.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

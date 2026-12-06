@@ -106,7 +106,11 @@ def ligate(g,ident,label,x,adapter_label):
     adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=unassembled('source adapter-ligated product roles; no exact sealed junction claimed'))
+    insert = Segment("Selected converted and copied DNA interior", "N" * 12,
+                     placeholder=True, note="Sequence, uracil positions and length unassigned")
+    ligated = Scene.duplex([insert], label="Representative duplex interior after adapter ligation")
+    ligated.note("top", "Historical adapter arms and sealed junctions lie outside this view.")
+    out=g.product(ident+'_product',label,K.MOLECULAR,state=ligated)
     geometry=AdapterLigationGeometry.unavailable(
         'The source establishes the dA-tailed substrate. The historical E7600 adapter end and sealed junction remain open.',
         x.state, adapter_scene)

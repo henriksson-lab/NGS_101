@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -152,15 +152,26 @@ def protocol_graph():
     clean('nick_clean','1.5xAMPure')
     op('displace','20ul60C1h',S.EXTENSION,'DNA16ul/Isothermalbuffer2ul/dNTP1ul2.5mM/Bst2WarmStart1ul','Source nick-controlled strand-displacement products; full end geometry/copy count distribution unassembled')
     clean('displace_clean','1xAMPure')
-    op('endprep2','20C30min/65C30min',S.END_REPAIR,'RecoveredDNA18.5ul/buffer2.17ul/EnzymeMix1ul','Source repaired/dA-tailed displacement product mixture')
-    adapted = Scene.duplex([
-        Segment('Displacement-derived insert interior', 'X' * 24, placeholder=True),
-    ], label='Representative NEXTflex-ligated DNA interior')
+    processed_insert = Construct([
+        Segment('Displacement-derived insert interior', 'X' * 24, placeholder=True,
+                note='Variable genomic sequence, length and copy boundaries'),
+    ])
+    tail_view = dA_tailed_scene(EndPreparedDuplex(processed_insert, five_prime_phosphate=None),
+                               label='Selected end-prepared displacement-derived duplex')
+    op('endprep2', 'Repair and A-tail recovered displacement product', S.END_REPAIR,
+       'RecoveredDNA18.5ul/buffer2.17ul/EnzymeMix1ul; source20C30min/65C30min',
+       'Source repaired/dA-tailed displacement product mixture', drawing=tail_view)
+    adapted = Scene.duplex(processed_insert.segments,
+                           label='Representative NEXTflex-ligated DNA interior')
     adapted.note('top', 'Adapter bodies, junctions and strand ends are outside this view.')
     op('adapter2', 'Ligate NEXTflex barcode adapters', S.LIGATION,
        'Blunt/TA Ligase Master Mix and ligation enhancer',
        'NEXTflex-ligated and unligated DNA',
-       ('Bioo NEXTflex 514102 barcode adapter; exact index unassigned',), drawing=adapted)
+       ('Bioo NEXTflex 514102 barcode adapter; exact index unassigned',),
+       geometry=AdapterLigationGeometry.unavailable(
+           'Known prepared duplex. Exact selected NEXTflex adapter and joined ends remain unassigned.',
+           x.state,
+       ), drawing=adapted)
     clean('adapter2_clean', 'Recover ligated DNA with 0.8× AMPure', drawing=adapted)
     primer_mix = g.input('nextflex_primer_mix', 'One NEXTflex 514102 Primer Mix aliquot',
                          K.MOLECULAR)

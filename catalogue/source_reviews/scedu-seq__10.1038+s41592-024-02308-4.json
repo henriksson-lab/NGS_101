@@ -125,5 +125,11 @@
     "scope": "Published main54/150–188 only; no new original acquisition or deferred workbook reading.",
     "finding": "Selected click/PNK-buffer duplicate and both-enzymes wording/complement retrieval/RNA5of12 allocation/literal100cycleR1R2 labels independently match. No invented formulation or index-layout repair; no consequential selected-scope issue. Selected critical implementation only, not full linked-source or absence audit."
   },
-  "checkpoint_5640_scope": "Made Qubit and Bioanalyzer explicit operations on separate aliquots. Production material and index uncertainty are preserved."
+  "checkpoint_5640_scope": "Made Qubit and Bioanalyzer explicit operations on separate aliquots. Production material and index uncertainty are preserved.",
+  "checkpoint_6400_retained_geometry": {
+    "source_scope": "van den Berg et al. 2024 PMC11239516 Methods lines 174–176 and source Supplementary Table 2, native human analytical branch.",
+    "assessment": "Ligation geometry now includes the actual preceding duplex alongside the local A:T contact; neither requires a guessed longer insert or adapter body.",
+    "open": "Ligated population, full adapter arm and native genomic sequence remain open.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

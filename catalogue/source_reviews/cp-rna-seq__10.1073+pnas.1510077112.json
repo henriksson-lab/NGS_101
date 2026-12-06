@@ -133,6 +133,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected cyclic-phosphate-derived RNA acceptor",
+      "locations": "Nature Protocols PMC4852555 Figure 1 line 1235 and detailed Procedure PNK through first ligation",
+      "findings": "The 2016 RA3 geometry uses the actual transferred PNK-treated RNA state. Its selected 3′ hydroxyl acceptor remains distinct from retained oxidized RNA.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical 2015 kit revision and RA3 study-wide endpoint remain outside this repair."
+      ],
+      "verification": "Local suite and private graph preview"
+    },
+    {
       "round": "post-6180",
       "reviewer": "checkpoint_6180_source_reader",
       "date": "2026-12-06",

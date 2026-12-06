@@ -165,12 +165,25 @@ def protocol_graph():
        (reagent('fragment_reagent', 'Ambion RNA fragmentation reagent', K.MOLECULAR, R.STRUCTURAL),
         reagent('fragment_conditions', '70 °C for 10 min')),
        product='Fragmented RNA with unresolved cleavage positions and ends')
+    repaired_ends = Scene()
+    repaired_ends.strand('selected RNA', [Segment('repaired RNA interval', '[RNA fragment]',
+                         placeholder=True, inferred=True)],
+                         label='INFERRED — a selected periodate-reactive RNA end',
+                         mod3='2′,3′-cis-diol')
     op('pnk', 'Process the fragmented RNA ends with T4 PNK before periodate oxidation',
        S.END_REPAIR,
        (reagent('pnk_enzyme', 'T4 PNK', K.CATALYST, R.CATALYST),
-        reagent('pnk_conditions', 'Source PNK conditions and ATP use unassigned')))
+        reagent('pnk_conditions', 'Source PNK conditions and ATP use unassigned')),
+       state=repaired_ends,
+       product='End-repaired RNA mixture; one periodate-reactive 3′ class shown')
+    oxidized_ends = Scene()
+    oxidized_ends.strand('selected RNA', [Segment('oxidized RNA interval', '[RNA fragment]',
+                          placeholder=True)],
+                          label='Selected old RNA terminus after periodate oxidation',
+                          mod3='2′,3′-dialdehyde')
     op('periodate','Source50mMNaIO4/25C30min/dark blocksoldRNA3ends',S.CHEMICAL_CONVERSION,
        (reagent('periodate_reactant','Preparedperiodatereactant, notcatalyst',K.MOLECULAR,R.STRUCTURAL),reagent('periodate_conditions','Source25C30mindark')),
+       state=oxidized_ends,
        product='SourceoxidizedoldterminalaldehydeRNAclasses plusunreacted/backgroundRNA; no perfectoxidationassumed',chemical_state={'selected_old_end':'oxidized-aldehyde','other_classes':'unreacted/otherendsunassigned'})
     op('endov','SourceEndoV37C60min;10mMTris7.5/.5mMMn/50mMK/1mMDTT/5percentglycerol',S.DIGESTION,
        (reagent('endov_enzyme','SourceEndonucleaseV NEBM0305S',K.CATALYST,R.CATALYST),reagent('endov_conditions','SourceMn-containingbuffer; noMg/Ca substitution')),

@@ -117,5 +117,11 @@
     "finding": "Publishedmain121–147: first adapter→sscircle→ExoI/III/Fpg→T4secondstrand→USER→Bst→separateNGSadapter/PCR correct; comparatorPhi29Cir-seq not imported."
   },
   "checkpoint_5660_scope": "Only the downstream native genomic library finish was inspected. The exact study-selected product, occupied adapter and historical stock geometry remain open.",
-  "checkpoint_5800_scope": "Kept isolated native genomic downstream library references. No use of the target-capture or other routes to fill geometry."
+  "checkpoint_5800_scope": "Kept isolated native genomic downstream library references. No use of the target-capture or other routes to fill geometry.",
+  "checkpoint_6400_retained_geometry": {
+    "source_scope": "Wang et al. 2017 PMC5458117 Methods lines 137–141, endogenous human DNA library finishing scope.",
+    "assessment": "Models the second recovered-and-end-prepared substrate with opposing dA tails and paired variable insert; NEXTflex ligation explicitly consumes the represented prepared state.",
+    "open": "Exact adapter geometry, repeat population and selected sealed ends remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

@@ -93,6 +93,20 @@
       "scope": "Bounded molecular and routing review of the downstream kit for recovered yeast genomic DNA.",
       "verification": "13 local graph checks and source-review checks passed",
       "oligo_scraper": "Bundle scrape run; no new oligo declarations."
+    },
+    {
+      "round": "6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
+      "locations": "Defining NAR gkaf671 PMC12276009, measurement library preparation, JATS line 98; existing review of the historical SQK-LSK110 guide sections 4\u20135.",
+      "findings": "Render the downstream loop\u2019s incoming DNA as a paired unknown duplex with two explicitly marked opposing 3\u2032 dA overhangs. Keep 5\u2032 group states and Adapter Mix F ligating contact unresolved.",
+      "deferred": [
+        "Exact historical AMX-F ligating strands and matching sealed physical ends. No page wrapper exists."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "13 focused checks and end-geometry inspection in graph"
     }
   ],
   "independent_implementation_recheck": {

@@ -45,7 +45,7 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
-def t7_local_join():
+def t7_local_join(tailed=None):
     flank = Segment('genomic flank','X'*12,placeholder=True)
     a_tail = Segment('genomic 3′ dA','A')
     t_tip = Segment('adapter 3′ dT','T')
@@ -55,8 +55,11 @@ def t7_local_join():
                  label='Local tip of the source T7 adapter')
     ready.ligation_end('DNA',a_tail.name,kind='cohesive',polarity='3-prime',owner='substrate')
     ready.ligation_end('T7 adapter tip',t_tip.name,kind='cohesive',polarity='3-prime')
+    substrate_views = (tailed, ready) if tailed is not None else (ready,)
     geometry = AdapterLigationGeometry.known(
-        'cohesive',ready,statement='Published Methods describe a T-overhang adapter for dA-tailed genomic fragments.')
+        'cohesive', *substrate_views,
+        statement='The selected dA-tailed duplex and one local T7 adapter contact are shown. '
+                  'The overall ligation population and complete adapter ends are unassigned.')
     product = Scene()
     arm = Segment('T7 adapter arm','[T7 adapter arm]',placeholder=True,inferred=True)
     product.strand('joined DNA',[flank,a_tail,arm],label='INFERRED local ligation product')
@@ -166,7 +169,7 @@ def protocol_graph():
     op('atail', 'INFERRED — opposing 3′ dA overhangs after A-tailing', S.TAILING,
        'AmpliTaq 360, dATP, KCl, PEG and BSA, 72 °C for 15 min',
        'Selected A-tailed fragments and other reaction material', state=tailed, inferred=True)
-    ligation_geometry, ligated = t7_local_join()
+    ligation_geometry, ligated = t7_local_join(x.state)
     op('ligate','Source50nl5mM T7adapters+150nl ligasemix;4C20min16C16h65C20min',S.LIGATION,'Source T4 DNA ligase/Mg/Tris/DTT/ATP/PEG/BSA','Source T7/cellbarcode/UMI-bearing ligation classes; all physical molecules retained beforeworkup',('Source T7 promoter T-overhang adapter with cell barcode and UMI',),
        geometry=ligation_geometry,state=ligated)
     peers=g.input('other_ligated_wells','Other separately indexed and ligated wells',

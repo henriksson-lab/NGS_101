@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
-from chemdraw import Scene,Segment,bases_pair,revcomp
+from chemdraw import Scene,Segment,bases_pair,complement_segments,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import closed_circle, role
@@ -126,12 +126,13 @@ def protocol_graph():
     ordered = hairpin_sequence()
     prefix, uid = ordered[:11], ordered[11:17]
     stem, primer_tip = ordered[17:30], ordered[-13:]
-    folded_view = Scene()
-    folded_view.strand('Ordered 5′ arm', [
+    template_arm = [
         Segment('Fixed 5′ extension', prefix),
         Segment('UID extension', uid, placeholder=True, feature=feature('smm_uid', 'umi', 'random')),
         Segment('Template stem interval', stem, inferred=True),
-    ])
+    ]
+    folded_view = Scene()
+    folded_view.strand('Ordered 5′ arm', template_arm)
     folded_view.anneal('Same oligo 3′ arm', [Segment('3′ terminal stem interval', primer_tip, inferred=True)],
                        to='Ordered 5′ arm', pair=('3′ terminal stem interval', 'Template stem interval'))
     folded_view.note('Ordered 5′ arm', 'Local intramolecular pairing. The loop connects the displayed arms outside this view.')
@@ -142,11 +143,22 @@ def protocol_graph():
     enzyme = g.input('hp_klenow', '10 U Klenow exo-minus', K.CATALYST)
     dntps = g.input('hp_dntp', '2 µL of 10 mM dNTP mix', K.MOLECULAR)
     fill_condition = g.input('hp_fill_conditions', '10 µL CutSmart buffer, 37 °C for 30 min', K.CONDITION)
-    filled = g.product('filled_hp', 'Fill-in reaction products from the self-annealed hairpin', K.MOLECULAR)
+    filled_end = Scene()
+    filled_end.strand('Ordered 5′ arm', template_arm)
+    copies = complement_segments(template_arm[:-1])
+    filled_end.anneal(
+        'Extended 3′ arm',
+        [Segment('3′ terminal stem interval', primer_tip, inferred=True), *copies],
+        to='Ordered 5′ arm', pair=('3′ terminal stem interval', 'Template stem interval'),
+    )
+    filled_end.note('Ordered 5′ arm', 'The daughter extension pairs across the UID and fixed prefix. '
+                    'The same oligo connects the paired arms via the omitted loop.')
+    filled = g.product('filled_hp', 'Selected filled hairpin end and other reaction products',
+                       K.MOLECULAR, state=filled_end, inferred=True)
     g.react('hairpin_fill', 'Extend the hairpin 3′ arm along the protruding 5′ template', S.EXTENSION,
             ((fold, R.TEMPLATE), (enzyme, R.CATALYST), (dntps, R.STRUCTURAL),
              (fill_condition, R.CONDITION)), (filled,))
-    c=g.input('hp_workup','SourceQIAquickNucleotideRemoval workup; finalelute100ulEB',K.CONDITION);pre=g.product('hp_preclean','Sourcephysicallyrecoveredfilledhairpin',K.MOLECULAR);firstw=g.product('hp_first_waste','FirstNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_first_cleanup','SourcecleanupbeforeHpyCH4III',S.CLEANUP,((filled,R.TEMPLATE),(c,R.CONDITION)),(pre,firstw));g.discard(firstw,'Actualfirstadapterworkup.');e=g.input('hp_hpy','SourceHpyCH4III10U',K.CATALYST);cut=g.product('cut_hp_mix','Source cut adapter mixture, with selected fixed-site end shown',K.MOLECULAR,state=cut_end);g.react('hairpin_cut','INFERRED end — cut the filled hairpin with HpyCH4III',S.DIGESTION,((pre,R.TEMPLATE),(e,R.CATALYST)),(cut,));ready=g.product('ready_hp','Source recovered adapter preparation',K.ADAPTER,state=cut_end);w=g.product('hp_waste','SourceNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_workup','INFERRED end — recover the cut hairpin preparation',S.CLEANUP,((cut,R.TEMPLATE),(c,R.CONDITION)),(ready,w));g.discard(w,'Actualphysicalworkup; no perfectadapterpurityasserted.')
+    c=g.input('hp_workup','SourceQIAquickNucleotideRemoval workup; finalelute100ulEB',K.CONDITION);pre=g.product('hp_preclean','Sourcephysicallyrecoveredfilledhairpin',K.MOLECULAR,state=filled.state,inferred=True);firstw=g.product('hp_first_waste','FirstNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_first_cleanup','SourcecleanupbeforeHpyCH4III',S.CLEANUP,((filled,R.TEMPLATE),(c,R.CONDITION)),(pre,firstw));g.discard(firstw,'Actualfirstadapterworkup.');e=g.input('hp_hpy','SourceHpyCH4III10U',K.CATALYST);cut=g.product('cut_hp_mix','Source cut adapter mixture, with selected fixed-site end shown',K.MOLECULAR,state=cut_end);g.react('hairpin_cut','INFERRED end — cut the filled hairpin with HpyCH4III',S.DIGESTION,((pre,R.TEMPLATE),(e,R.CATALYST)),(cut,));ready=g.product('ready_hp','Source recovered adapter preparation',K.ADAPTER,state=cut_end);w=g.product('hp_waste','SourceNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_workup','INFERRED end — recover the cut hairpin preparation',S.CLEANUP,((cut,R.TEMPLATE),(c,R.CONDITION)),(ready,w));g.discard(w,'Actualphysicalworkup; no perfectadapterpurityasserted.')
     dumbbell = closed_circle(
         'Selected SMM-seq dumbbell backbone (Fig. 1A)',
         (role('first hairpin with intact dU'), role('one original insert strand'),

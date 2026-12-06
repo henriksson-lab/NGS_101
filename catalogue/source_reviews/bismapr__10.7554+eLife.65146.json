@@ -96,5 +96,11 @@
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "8 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
-  ]
+  ],
+  "checkpoint_6400_retained_geometry": {
+    "source_scope": "Wulfridge and Sarma 2021 PMC7901872, Library preparation and sequencing line 152; isolated native converted/copied library DNA.",
+    "assessment": "Retains an explicitly paired insert interior after ligation and through size selection while preserving the original dA-tailed MinElute input.",
+    "open": "Historical E7600 arms, exact sealed junctions and insert sequence/length are unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

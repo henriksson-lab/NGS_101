@@ -3814,3 +3814,11 @@ tailing or ligation operation whose diagram hides known duplex or
 overhang geometry behind an opaque state. Preserve the unknown insert
 and reagent details. Follow the actual retained state into the next
 reaction and verify pairing and the corresponding graph gate.
+
+### Checkpoint 6420 source priorities
+
+Prioritize source-supported ligation and cleanup chains where the
+prepared substrate has known end geometry but the next reaction
+loses that state. Carry the retained material through workup and
+into the actual ligation input. Show source-qualified contacts and
+separate modeled products from remaining unknown junctions.

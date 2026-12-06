@@ -169,14 +169,14 @@ def protocol_graph():
                                     note='Unknown sequence and variable length')])
     blunt = Scene.duplex(fragment.segments, label='Reference blunt repaired duplex')
     end_prepared = dA_tailed_scene(EndPreparedDuplex(
-        fragment, five_prime_phosphate=None, overhang_inferred=True,
-    ), label='Reference dA-tailed duplex')
+        fragment, five_prime_phosphate=None,
+    ), label='Selected dA-tailed duplex before Ad1 ligation')
     endprep_source = ('Published CLAPS-seq end preparation; NEB E6040 §§1.1–1.4, '
                       'catalog-matched kit-family reference')
-    op('endprep', 'INFERRED — end-repair the source fragments', S.END_REPAIR,
+    op('endprep', 'End-repair the source fragments', S.END_REPAIR,
        (inp('endprep_mix', 'NEBNext E6040 end-repair enzyme mix'),), state=blunt)
     clean('endprep_recovery', 'INFERRED — recover the end-repaired DNA by bead cleanup', state=blunt)
-    op('add_da', 'INFERRED — add 3′ dA to the repaired duplex',
+    op('add_da', 'Add 3′ dA to the repaired duplex',
        S.TAILING, (inp('tailing_enzyme', 'Reference Klenow fragment (3′→5′ exo−)'),
                    cond('tailing_buffer', 'Reference dA-tailing reaction buffer')),
        state=end_prepared)
@@ -186,8 +186,8 @@ def protocol_graph():
         ('endprep_recovery', 'endprep_recovery_condition', 'tailing_enzyme', 'tailing_buffer',
          'add_da', 'post_tailing_recovery', 'post_tailing_recovery_condition'),
         endprep_source)
-    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',ad1_end(),statement='SourceAd1terminalT/dA-fragment local pair andtop5P available; whole sealed duplexproduct unassembled.'), state=ad1_product())
-    clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE')
+    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',x.state,ad1_end(),statement='Selected retained duplex and local Ad1 contact. The source Ad1 terminal T pairs to the dA overhang, adjacent to the Ad1 top-strand 5′ phosphate. The whole sealed duplex remains unassembled.'), state=ad1_product())
+    clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE',state=x.state)
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))
     capture_washes=('1× B&W buffer','1× B&W buffer','Wash Buffer II','Wash Buffer II',
                     'Wash Buffer III','Wash Buffer III','1× TE','0.1× TE')

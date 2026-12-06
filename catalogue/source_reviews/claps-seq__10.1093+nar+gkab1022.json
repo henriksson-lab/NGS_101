@@ -105,5 +105,11 @@
     "assessment": "Added the documented quality assessment on the reserved ligation aliquot before the remaining stock enters PCR. The source does not identify a specific assay chemistry or acceptance threshold.",
     "open": "Exact manufacturer primer stock and occupied PCR/native read contacts remain open.",
     "verification": "Private graph tests and preview passed with 23 sequence-bearing states; publication blockers remain."
+  },
+  "checkpoint_6400_retained_geometry": {
+    "source_scope": "An et al. 2021 PMC8643665 Methods line 111 and original Supplementary Table S1, native sheared DNA downstream.",
+    "assessment": "Models the source-reported A-tail as known on each strand; Ad1 geometry shows the actual retained duplex alongside its local cohesive contact. The selected ligated state persists through bead recovery.",
+    "open": "Complete paired ligation product, native insert sequence/length and detailed historical kit revision remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

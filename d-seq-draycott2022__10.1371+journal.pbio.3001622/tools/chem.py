@@ -12,11 +12,21 @@ NOTICE='PUBLISHEDSOURCE DIFFERENCE: Fig1D saysRNA100–120nt selection, mainMeth
 def unknown(label):
  sc=Scene();sc.strand('unassembled',[Segment('unassembled','['+label+']',placeholder=True)]);return sc
 
-def first_interface(*,inferred=True):
- sc=Scene();sc.strand('rna',[Segment('RNA','[selectedRNAsequenceunassembled]',placeholder=True,inferred=inferred)],mod3='OH');sc.strand('adapter',[Segment('RNA_adapter','[sourcepreadenylatedadapterbodyunassembled]',placeholder=True)],mod5='App')
- sc.ligation_end('adapter','RNA_adapter',kind='single-strand',polarity='5-prime',owner='adapter',text='Sourcepreadenylatedadapter5App')
- sc.ligation_end('rna','RNA',kind='single-strand',polarity='3-prime',owner='substrate',text='Inferredligation-compatibleRNA3OHclass')
- sc.note('rna','INFERRED ligation-compatibleRNA3OHclass, notallendprocessedRNA. Source3adapter/preactivationknown; blocked3end/wholeordering andsealedjunctionunassembled.');return sc
+def selected_rna_acceptor():
+    sc = Scene()
+    sc.strand('rna', [Segment('RNA', '[selected RNA fragment]', placeholder=True, inferred=True)],
+              label='INFERRED — selected RNA 3′ acceptor', mod3='OH')
+    sc.ligation_end('rna', 'RNA', kind='single-strand', polarity='3-prime', owner='substrate')
+    return sc
+
+
+def source_rna_adapter():
+    sc = Scene()
+    sc.strand('adapter', [Segment('RNA adapter', '[source RNA adapter]', placeholder=True)],
+              label='Source preadenylated adapter', mod5='App')
+    sc.ligation_end('adapter', 'RNA adapter', kind='single-strand', polarity='5-prime', owner='adapter')
+    return sc
+
 
 def stop_cdna(*, ligated=False):
  sc = Scene()
@@ -45,11 +55,11 @@ def protocol_graph():
           S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(selected,rejected))
   g.discard(rejected,'Physical selection fractions; recovery by species is unassigned.')
   x=selected
- def op(key,label,kind,items,product,geometry=None,reason=None,extra=()):
+ def op(key,label,kind,items,product,geometry=None,reason=None,extra=(),state=None):
   nonlocal x
   ins=[(x,R.TEMPLATE)]
   for ident,text,mk,role in items:ins.append((g.input(ident,text,mk),role))
-  y=g.product(key+'_product',product,K.MOLECULAR);kw={}
+  y=g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
   if geometry is not None:kw['geometry']=geometry
   if reason:kw['reason']=reason
   g.react(key,label,kind,ins+list(extra),(y,),**kw);x=y
@@ -66,14 +76,15 @@ def protocol_graph():
  op('quench','Source4ul6Naceticacid',S.QUENCHING,(c('acid','SourceCH3COOHquench'),),'SourcequenchedRNAreaction; degradationproductsnotphysicallygone');clean('reduce_precip','Sourceprecipitationafterborohydridequench')
  op('end_process', 'Dephosphorylate and repair RNA ends with CIP and PNK', S.END_REPAIR,
     (e('cip', 'Source CIP'), e('pnk', 'Source PNK')),
-    'Processed and residual RNA end classes. Enzyme order, ATP and exact end distributions unassigned.')
+    'Processed and residual RNA end classes. Enzyme order, ATP and exact end distributions unassigned.',
+    state=selected_rna_acceptor())
  size_select('rna_select', 'Excise the Methods 70–80 nt RNA interval on 8% urea–TBE PAGE. '
              'Figure 1D depicts a different interval of 100–120 nt.')
  clean('rna_gel_elute', 'Elute RNA from the selected gel slices overnight at 4 °C in '
        '400 µL of 300 mM sodium acetate pH 5.5, 1 mM EDTA and 100 U/mL RNasin')
  clean('rna_precip','SourceprecipitationafterRNAgelelution')
- a=g.input('three_adapter','SourcepreadenylatedIDTRNA3adapter;wholebody/modificationsunassembled',K.ADAPTER,chemical_state={'source_activation':'preadenylated','terminal_blocking':'unassigned'})
- geom=AdapterLigationGeometry.known('single-strand',first_interface(),statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exactadapterbody/blocking/stateandsealedjunctionunassembled.')
+ a=g.input('three_adapter','SourcepreadenylatedIDTRNA3adapter;wholebody/modificationsunassembled',K.ADAPTER,state=source_rna_adapter(),chemical_state={'source_activation':'preadenylated','terminal_blocking':'unassigned'})
+ geom=AdapterLigationGeometry.known('single-strand',x.state,a.state,statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exactadapterbody/blocking/stateandsealedjunctionunassembled.')
  op('rna_ligate','SourceT4RNAligaseinATP-freebuffer50mMTris7.8/10mMMg/10mMDTT,22C2.5h',S.LIGATION,(e('rna_ligase','SourcefirstT4RNAligaseNEB;isoformunassigned,notborrowedfromsecondreaction'),c('rna_lig_buffer','SourceATP-freebuffer')),'RNA3adapterligationmixture,unligatedRNA/adapterandbyproductsretained',geometry=geom,extra=((a,R.STRUCTURAL),))
  clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
  primer=g.input('rt_primer','SourceRTprimer,wholeordering/modificationsunassembled',K.OLIGO);b=g.input('rt_anneal_condition','Source95C5minthenice5minRNA/primeranneal',K.CONDITION);template=g.product('rt_template','Same-tubeRNAtemplatecomponentafterannealing',K.MOLECULAR);ret=g.product('rt_retained_primer','Co-retainedexternalRTprimercomponent;notanotherstockaddition',K.OLIGO);g.react('rt_anneal','SourceRNA/primerannealing',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(b,R.CONDITION)),(template,ret))

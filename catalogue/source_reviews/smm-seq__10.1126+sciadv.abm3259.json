@@ -85,5 +85,11 @@
   },
   "text_matching_exceptions": {
     "hairpin_oligo": "Whole original ordering including internaldeoxyU checked independently against publishedPDFp4 andlocalactual-source normalization."
+  },
+  "checkpoint_6400_retained_geometry": {
+    "source_scope": "Maslov et al. 2022 PMC8993124 Methods lines 134–140, Figure 1A, and original SI Table S1, native genomic route.",
+    "assessment": "Derives the selected filled stem/prefix region from the published fold and fill-in. The UID stays paired and unknown. The filled end persists through the cleanup into the local cleavage.",
+    "open": "Full loop topology, cleavage population and exact ligated daughter junctions remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

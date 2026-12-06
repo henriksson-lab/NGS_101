@@ -109,6 +109,20 @@
       ],
       "oligo_scraper": "Mandatoryfull-bundlescraperoutputread;hitsvalidatedagainstsourcecontext. HydEnTable1rendered. Damagezero-hitsnotabsenceevidence;relevantSIunavailable.",
       "verification": "Graph/render/build/pairingpass;5sourceoligoinputsunrepresented;0exactoligoclaims;relevantSIunavailable;noabsenceacceptance."
+    },
+    {
+      "round": "6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
+      "locations": "Defining Hu et al. PMC5068337, Figure 1 and library readout description, HTML extraction line 1146; reuse the previously checked GSM2186611 historical library handoff.",
+      "findings": "Match repaired and dA-tailed views using one schematic paired interval. Preserve source-supported end shape while leaving both 5\u2032 groups unassigned. The typed ligation continues to consume the retained A-tailed duplex.",
+      "deferred": [
+        "Defining SI Appendix, exact intermediate end chemistry and later PCR contacts remain open."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "6 focused checks, private build and end-geometry inspection"
     }
   ],
   "publication_review_2026_10_30": {

@@ -91,6 +91,20 @@
   "conclusion": "The publisher supplement resolves the five library orders. Three checked extensions derive the selected duplex within the source PCR. Publication remains blocked on native sequencing geometry and remaining procedural sources.",
   "bounded_checks": [
     {
+      "round": "post-6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native post-cleavage RNA acceptor",
+      "locations": "Cell VOR STAR Methods RNA barcoding, extracted lines 3345–3355",
+      "findings": "Record the selected repaired 3′ hydroxyl in the managed material carried through cleanup and preligation heating.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other terminal classes and downstream full library geometry remain unresolved."
+      ],
+      "verification": "Local suite and private graph preview"
+    },
+    {
       "round": "2026-10-28-ngs-expansion-05",
       "reviewer": "round05_coordinator",
       "date": "2026-10-28",

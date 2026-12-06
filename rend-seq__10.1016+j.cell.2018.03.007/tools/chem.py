@@ -106,12 +106,12 @@ def protocol_graph_for(exonuclease=False):
     repaired_rna = Scene()
     repaired_rna.strand('RNA', [rna], mod3='OH',
                         label='Representative 3′-dephosphorylated RNA fragment')
+    repaired_rna.ligation_end('RNA', rna.name, kind='single-strand',
+                              polarity='3-prime', owner='substrate')
     x=op(g,'pnk',x,'T4 PNK removes RNA 3′ phosphate',S.DEPHOSPHORYLATION,
          reagent='Source T4 PNK; 5′ end status unassigned',state=repaired_rna)
     ends = Scene()
-    ends.strand('RNA', [rna], mod3='OH')
     ends.strand('linker1', [linker], mod5='adenylated', mod3='blocked')
-    ends.ligation_end('RNA', rna.name, kind='single-strand', polarity='3-prime', owner='substrate')
     ends.ligation_end('linker1', linker.name, kind='single-strand', polarity='5-prime')
     linker_stock = Scene()
     linker_stock.strand('linker1', [linker], mod5='adenylated', mod3='blocked')
@@ -128,7 +128,7 @@ def protocol_graph_for(exonuclease=False):
     g.react('ligate','Ligate 100 pmol linker1 to 3 pmol RNA at 37 °C for 2.5 h in 25% PEG 8000',
             S.LIGATION, ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
             geometry=AdapterLigationGeometry.known(
-                'single-strand',ends,
+                'single-strand',x.state,ends,
                 statement='The selected Methods specify a dephosphorylated RNA 3′ end and '
                           'a 5′-adenylated, 3′-blocked single-stranded DNA linker.'))
     x=ligated

@@ -31,6 +31,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected native yeast terminal acceptor",
+      "locations": "PLOS Biology PMC9129914 Methods line 160",
+      "findings": "Draw the inferred ligation-ready 3′ RNA end through size selection and elution. The ligation geometry consumes the recovered scene and the source preadenylated adapter stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Order of repair enzymes, ATP status, full adapters and sealed junction remain unresolved."
+      ],
+      "verification": "Local suite and private graph preview"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-29",
       "reviewer": "coordinator_round29",
       "date": "2026-10-30",

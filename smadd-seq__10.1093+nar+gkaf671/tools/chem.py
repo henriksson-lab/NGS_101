@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
@@ -69,12 +70,13 @@ def protocol_graph():
     b.x = eluate
     b.split('dna_qc','ActualQubitBroadRange/TapeStationQC aliquotsseparatefromDNAproductionstock',[('production','RemainingHMWDNAstock',None),('qubit','SourceQubitBroadRangeQCaliquot; volumeunassigned',Disposition.QC),('tapestation','SourcegenomicDNAQCaliquot; volumeunassigned',Disposition.QC)])
     b.split('library_input','Source3–4ugHMWDNAselectedforONTkit; otherstockretained',[('selected','Source3–4ugselectedDNA',None),('remainder','UntransferredHMWDNAstock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
-    insert=Segment('unknown genomic insert','N'*20,placeholder=True,inferred=True)
-    opposite=Segment('opposite genomic strand','N'*20,placeholder=True,inferred=True)
-    tail=Segment('3′ dA','A',inferred=True)
-    ends=Scene()
-    ends.strand('top',[insert,tail],label='Representative end-prepared DNA')
-    ends.anneal('bottom',[opposite,tail],to='top',pair=(opposite.name,insert.name),unpaired=(tail.name,))
+    insert = Construct([Segment('Unknown genomic duplex interval', 'N' * 20,
+                                placeholder=True, inferred=True)],
+                       name='Schematic genomic duplex')
+    ends = dA_tailed_scene(
+        EndPreparedDuplex(insert, five_prime_phosphate=None,
+                          five_prime_phosphates=(None, None), overhang_inferred=True),
+        label='INFERRED — Opposing 3′ dA ends; native 5′ groups unassigned')
     b.op('ont_end_prep','INFERRED — repair and dA-tail the selected DNA using the SQK-LSK110 guide',
          S.END_REPAIR,(b.stock('ont_repair_mix','NEBNext FFPE DNA Repair Mix'),
                        b.stock('ont_end_prep_mix','NEBNext Ultra II End Repair/dA-Tailing module')),

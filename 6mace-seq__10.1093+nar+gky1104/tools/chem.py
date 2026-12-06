@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
+from endprep import blunt_duplex_scene
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PrimerExtension
@@ -92,14 +93,18 @@ def protocol_graph():
     g.discard(other,'Actual source isolation/washes; no perfect specificity asserted.')
     current=product
     reagent=g.input('endrepair_reagent','T4DNA polymerase12C30min then source bead washes',K.CATALYST)
-    product=g.product('endrepair_product','T4DNA polymerase12C30min then source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('end-repaired captured DNA; exact strand architecture unassembled'),)))
+    core = Construct([Segment('Genomic duplex', 'N' * 12, placeholder=True,
+                              note='Schematic width')], name='Representative captured genomic DNA')
+    product = g.product('endrepair_product', 'On-bead end-repaired captured DNA',
+                        K.MOLECULAR, state=blunt_duplex_scene(
+                            core, label='Selected blunt end class; pre-PNK terminal groups unassigned'))
     g.react('endrepair','T4DNA polymerase12C30min',S.END_REPAIR,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'endrepair_wash','Actual source sequential bead washes after endrepair',current,current.state)
     reagent=g.input('pnk_reagent','T4PNK37C30min then source bead washes',K.CATALYST)
-    reverse_substrate = Scene.duplex(
-        [Segment('Genomic duplex', 'N' * 12, placeholder=True, note='Schematic width')],
-        label='Selected blunt, phosphorylated genomic fragment', mod5='p')
+    reverse_substrate = blunt_duplex_scene(
+        core, label='Selected blunt duplex with phosphorylated ligating end',
+        five_prime_phosphates=(True, None))
     reverse_substrate.ligation_end('top', 'Genomic duplex', kind='blunt',
                                   polarity='5-prime', owner='substrate')
     product=g.product('pnk_product','T4PNK37C30min then source bead washes',K.MOLECULAR,state=reverse_substrate)

@@ -8,7 +8,7 @@ import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from restriction import Digest, RestrictionEnzyme
 
 
@@ -184,7 +184,10 @@ def protocol_graph():
     x=cleanup(g,'qiaquick_shear',x,'SourceQIAquickafterCovariselute50ul')
     insert = Construct([Segment("Sheared TCC DNA; sequence and length unassigned",
                                 "N" * 12, placeholder=True, note="Schematic width")])
-    blunt = Scene.duplex(list(insert), label="Selected blunt end-repaired TCC fragment", mod5="p")
+    blunt = blunt_duplex_scene(
+        insert, label="Selected blunt end-repaired TCC fragment",
+        five_prime_phosphates=(True, True),
+    )
     x=op(g,'end_repair',x,'SourceKlenow/T4DNApolymerase/PNK20C30min',S.END_REPAIR,
          reagent='Sourceenzymes/dNTPs',catalyst=True,state=blunt)
     x=cleanup(g,'qiaquick_repair',x,'SourceQIAquickelute40ul',state=x.state)

@@ -219,6 +219,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "1 focused checks pass; private build passes; visible sequence blocked; publication graph passes"
+    },
+    {
+      "round": "6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
+      "locations": "Defining Yu et al. PMC3589129 Experimental Procedures; study authors\u2019 US9611510B2, H1 Library Generation, Google Patents lines 3136\u20133142.",
+      "findings": "The H1 library reference now renders the end-repaired and dA-tailed genomic and independent control duplex classes separately, retaining the conversion-state bases and leaving unassigned flanks as paired placeholders. The next modeled ligation consumes that A-tailed state.",
+      "deferred": [
+        "Exact source methylated adapters, 5\u2032 modifications and PCR contacts remain open."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "1 focused check, private build and end-geometry inspection"
     }
   ],
   "checkpoint_5580_scope": "Corrected a false linked-source requirement. Historical guide and defining Cell supplements remain unresolved."

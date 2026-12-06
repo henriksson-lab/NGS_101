@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -148,10 +148,16 @@ def protocol_graph():
  guide = "KAPA Hyper Prep KR0961 v2.15, workflow and §§2–4"
  for key,template,is_carrier in (('input',inp,False),('pulldown',recovered,True)):
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
-  repaired=g.product(key+'_repaired','blunt-ended '+key+' DNA',MaterialKind.MOLECULAR,state=dna_state(key+' blunt',is_carrier))
-  g.react(key+'_end_repair','Blunt-end source DNA',StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(repaired,))
-  core=Construct([Segment(key+' end-repaired genomic body', 'XXXX', placeholder=True,
-                          note='Representative paired region; original biotin may remain')],name=key+' body')
+  core = Construct([Segment(key + ' genomic duplex interval', 'XXXX', placeholder=True,
+                            note='Schematic span; original biotin may remain')], name=key + ' genomic duplex')
+  blunt_state = blunt_duplex_scene(core, label='Representative blunt duplex; intermediate 5′ groups unassigned')
+  if is_carrier:
+   blunt_state.strand('glycogen', [role('independent glycogen carrier; retention unassigned')],
+                      label='carbohydrate polymer')
+  repaired = g.product(key + '_repaired', 'Blunt-ended ' + key + ' DNA',
+                       MaterialKind.MOLECULAR, state=blunt_state, source=SOURCE)
+  g.react(key + '_end_repair', 'Blunt-end source DNA', StepKind.END_REPAIR,
+          ((template, InputRole.TEMPLATE), (erat, InputRole.CATALYST)), (repaired,), source=SOURCE)
   da = EndPreparedDuplex(core, five_prime_phosphate=True, three_prime_overhang='A',
                          overhang_inferred=True)
   tail_state = dA_tailed_scene(da, label='INFERRED — kit-reference 5′ phosphates and two 3′ dA tails')

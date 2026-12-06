@@ -187,11 +187,12 @@ def protocol_graph():
 
     clean_rna = cleanup_rna('clean_rna', digest, 'Purified RNA including both fragments and uncut molecules', '1')
     repair = g.input('repair_enzymes', 'FastAP, T4 PNK and Turbo DNase in source FastAP/PNK buffer mixture', K.CATALYST)
-    repaired = g.product('repaired', 'Source-described end-repaired/dephosphorylated RNA; exact end chemistry unassembled',
-                         K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment', mod3='OH'))
+    repaired = g.product('repaired', 'Dephosphorylated RNA with a selected 3′ hydroxyl acceptor; other termini unassigned',
+                         K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment', mod3='OH'),
+                         chemical_state={'selected_three_prime': 'OH', 'five_prime': 'unassigned'})
     repaired.state.ligation_end('repaired RNA', 'selected RNA fragment', kind='single-strand',
                                 polarity='3-prime', owner='substrate')
-    g.react('repair', 'End-repair RNA before adapter ligation', S.END_REPAIR,
+    g.react('repair', 'End-repair RNA to expose a selected 3′ acceptor before ligation', S.END_REPAIR,
             ((clean_rna, R.TEMPLATE), (repair, R.CATALYST)), (repaired,))
     repaired = cleanup_rna('repair_clean', repaired, 'Purified end-repaired RNA', '1')
     rna_adapter = Scene()

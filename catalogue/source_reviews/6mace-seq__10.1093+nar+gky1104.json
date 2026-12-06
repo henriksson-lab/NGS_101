@@ -96,6 +96,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped; no new oligo transcription.",
       "verification": "12 protocol checks, private build with visible sequence and no completion marker, duplex lint and source-review validation."
+    },
+    {
+      "round": "6400",
+      "reviewer": "checkpoint_6400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of verified geometry and unresolved junctions on retained material.",
+      "locations": "Defining Koh et al. PMC6294517, 6mACE-seq library preparation and progressive on-bead reactions, JATS line 84.",
+      "findings": "Draw the selected endogenous genomic fragment as a blunt duplex before phosphorylation and carry the same interval into the post-PNK reverse-adapter ligation. Assign only the selected ligating phosphate in this reference.",
+      "deferred": [
+        "Actual distribution of physical end groups, native library PCR contacts and study index acquisition remain open."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks, private build and end-geometry inspection"
     }
   ]
 }

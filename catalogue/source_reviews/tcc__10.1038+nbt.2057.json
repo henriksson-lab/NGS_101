@@ -145,5 +145,11 @@
     "source_scope": "Corrected published July 2012 Supplementary Information pp. 44–45, Quantification and paired-end sequencing.",
     "assessment": "Confirmed the existing separate analytical qPCR and retained size-selected library. The source does not provide a normalization calculation for production loading.",
     "open": "Exact loading concentration, historical primer identity and full source attribution remain open."
+  },
+  "checkpoint_6400": {
+    "sources_checked": "Corrected publisher Supplementary Methods, End-repair and adding the A-overhangs lines 1861–1867; defining bundle scraper rerun.",
+    "corrections": "Use the shared blunt duplex constructor to show selected 5′ phosphates on both strands after the named PNK-containing end repair. The recovered product feeds the existing dA tailing.",
+    "deferred": "The native historical adapter identity, occupied junction and complete source inventory remain open.",
+    "verification": "12 graph checks passed and both 5′ phosphate labels verified."
   }
 }

@@ -181,13 +181,32 @@ def pcr_initial_copies(reopened, forward, reverse):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    rna=g.input('bound_duplex','STAU1-associated RNA duplex on beads after source3′dephosphorylation; pairing/arm sequences variable',K.MOLECULAR,primary=True)
+    captured = g.input('captured_duplex', 'Bead-bound STAU1-associated RNA after immunoprecipitation',
+                       K.MOLECULAR, primary=True)
+    first_pnk = g.input('first_pnk', 'T4 PNK in the source pH 6.5 dephosphorylation mixture', K.CATALYST)
+    acceptor = Scene()
+    acceptor.strand('selected arm', [Segment('RNA arm', '[RNA arm]', placeholder=True)],
+                    label='One ligation-ready arm of bead-bound RNA', mod3='OH')
+    acceptor.ligation_end('selected arm', 'RNA arm', kind='single-strand',
+                          polarity='3-prime', owner='substrate')
+    repaired = g.product('first_repaired_duplex', 'Bead-bound RNA after 3′ end dephosphorylation',
+                         K.MOLECULAR, state=acceptor)
+    g.react('first_dephosphorylation', 'Dephosphorylate the RNA 3′ ends before adapter A/B ligation',
+            S.DEPHOSPHORYLATION, ((captured, R.TEMPLATE), (first_pnk, R.CATALYST)),
+            (repaired,), source=SOURCE)
+    wash = g.input('first_repair_wash', 'Source PNK and PGB wash buffers', K.CONDITION)
+    rna = g.product('bound_duplex', 'Washed bead-bound RNA with a selected 3′ hydroxyl acceptor',
+                    K.MOLECULAR, state=repaired.state)
+    wash_waste = g.product('first_repair_waste', 'Separated preligation washes', K.WASTE)
+    g.react('first_repair_cleanup', 'Wash the beads after RNA end repair', S.CLEANUP,
+            ((repaired, R.TEMPLATE), (wash, R.CONDITION)), (rna, wash_waste), source=SOURCE)
+    g.discard(wash_waste, 'The preligation washes are removed; RNA recovery is unquantified.')
     a=g.input('adapter_a','Source PAGE-purified preadenylated A, terminal ddC retained',K.ADAPTER,state=Adapter('A').adenylate().construct(),chemical_state=Adapter('A').adenylate())
     b=g.input('adapter_b','Source PAGE-purified preadenylated B,3′phosphate blocked',K.ADAPTER,state=Adapter('B').adenylate().construct(),chemical_state=Adapter('B').adenylate())
     ligase=g.input('truncated_ligase','T4RNA ligase2 truncatedK227Q,16°C overnight',K.CATALYST)
     attached=g.product('attached','Selected one-A/one-B duplex class; AA/BB/unligated populations not assigned proportions',K.MOLECULAR,chemical_state={'A':Adapter('A').adenylate().attach_to_rna3(),'B':Adapter('B').adenylate().attach_to_rna3(),'arm5':'unassigned'})
     ends=[reported_adapter_end('source'+name+'5′rApp',kind='single-strand',polarity='5-prime',terminal_sequence=seq[0],body_sequence=seq[1:].replace('U','T'),statement='Source preadenylated adapter donor; exact transcript arm sequence variable') for name,seq in [('A',A_RNA+'C'),('B',B_RNA)]]
-    geo=AdapterLigationGeometry.known('single-strand',*(e.scenes[0] for e in ends),statement='Source A/B5′rApp donor nucleotides attach to prepared RNA3′OH; typed adapter state preserves terminal blocks')
+    geo=AdapterLigationGeometry.known('single-strand',rna.state,*(e.scenes[0] for e in ends),statement='Source A/B5′rApp donor nucleotides attach to prepared RNA3′OH; typed adapter state preserves terminal blocks')
     g.react('first_ligation','Source equimolar A/B; displayed class is conditional, not guaranteed50% recovery',S.LIGATION,((rna,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(ligase,R.CATALYST)),(attached,),geometry=geo)
     def clean(identifier,prior,label):
         keep=g.product(identifier,label,K.MOLECULAR,state=prior.state,chemical_state=prior.chemical_state)
@@ -487,7 +506,8 @@ def protocol_graph():
                    'after trimming one acquired read.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
-        'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
+        'captured_duplex', 'first_pnk', 'first_dephosphorylation', 'first_repair_wash',
+        'first_repair_cleanup', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
         'washed_first_wash', 'pnk', 'pnk_deblock', 'washed_pnk_wash', 'ligase1',
         'second_ligation', 'washed_hybrid_wash', 'urea_denaturant', 'denature_rnp',
         'urea_release_reagent', 'urea_release', 'urea_diluent', 'dilute_urea',

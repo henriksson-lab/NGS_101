@@ -61,6 +61,9 @@ def end_selection(cyclic_end, other_end, *, cyclic_5prime='OH', other_5prime='OH
                 mod5=cyclic_5prime, mod3=cyclic_end)
     view.strand('cis-diol-derived RNA', [role('Representative cis-diol-derived RNA')],
                 mod5=other_5prime, mod3=other_end)
+    if cyclic_end == 'OH' and cyclic_5prime == 'P':
+        view.ligation_end('cP-derived RNA', 'Representative cP-derived RNA',
+                          kind='single-strand', polarity='3-prime', owner='substrate')
     return view
 
 
@@ -95,9 +98,10 @@ def add_rna_adapter(graph, template, key, label, reagent, *, incoming, adapter, 
                                           placeholder=True)], label="Other RNA and adapters")
     out = graph.product(key + "_product", label, K.MOLECULAR, state=product,
                         source=ADAPTER_SOURCE, inferred=True)
+    ready = (adapter_scene,) if at_five_prime else (template.state, adapter_scene)
     graph.react(key, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
                 (ligase, R.CATALYST)), (out,),
-                geometry=AdapterLigationGeometry.known("single-strand", adapter_scene,
+                geometry=AdapterLigationGeometry.known("single-strand", *ready,
                                                        statement=ADAPTER_SOURCE))
     return out
 

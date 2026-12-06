@@ -167,5 +167,11 @@
     "corrections": "Model fragmentation, end repair and dA tailing as the combined large-cDNA preparation, upstream of the unresolved ligation and indexing operation.",
     "deferred": "Exact kit revision, post-preparation fragment distribution and native indexed product geometry remain open.",
     "verification": "22 checks and private build passed."
+  },
+  "checkpoint_6400": {
+    "sources_checked": "PMC12276002 published Library preparation line 81 and Supplementary Figure S1B; defining bundle scraper rerun.",
+    "corrections": "Draw opposite 3′ dA overhangs on a selected large-cDNA duplex. Keep the 5′ groups and insert length open, and display this actual branch separately in the private preview.",
+    "deferred": "Exact kit revision, adapter contacts, index and source inventory still block publication.",
+    "verification": "22 checks, private build and pairing passed."
   }
 }

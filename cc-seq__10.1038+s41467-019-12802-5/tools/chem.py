@@ -67,12 +67,16 @@ def sealed_p7_reference(sheared, *, tdp2_unmasked=False):
                 label='INFERRED — P7 sealed to the sheared end',
                 mod5='P after TDP2' if tdp2_unmasked else 'Top2-linked end',
                 mod3=donor.strands['top'].mod3)
+    genomic_partner = sheared.strands["Companion strand"].segs[0]
+    genomic_interval = sheared.strands["Tailed strand"].segs[0]
+    view.anneal("Regional genomic partner", [genomic_partner], to="sealed strand",
+                pair=(genomic_partner.name, genomic_interval.name),
+                label="Retained local duplex interval; distal end unresolved")
     view.anneal('P7 opposing strand', donor.strands['bottom'].segs, to='sealed strand',
                 pair=('core_rc', 'core'), mod5=donor.strands['bottom'].mod5, mod3=donor.strands['bottom'].mod3)
     view.junction('sealed strand', 'Sheared-end dA', 'core',
                   'Genomic 3′ hydroxyl sealed to P7 5′ phosphate')
-    view.note('sealed strand', 'This local projection leaves the genomic partner strand and '
-                              'its Top2-side terminus open.')
+    view.note('sealed strand', 'This local projection retains the paired genomic interval. The partner’s terminal groups and the Top2-side geometry remain unassigned.')
     return view
 
 

@@ -2,7 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,complement_segments,revcomp,feature
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -178,9 +180,12 @@ def protocol_graph():
     fragmentation = g.input(
         'large_fragmentation_reagent', 'Chromium v3.1 fragmentation, end-repair and dA-tailing reaction',
         K.CATALYST)
+    insert = Construct([role('large cDNA fragment, sequence and length unassigned')])
+    prepared_ends = EndPreparedDuplex(insert, five_prime_phosphate=None)
     fragmented = g.product(
-        'large_fragmented_cdna', 'End-repaired, dA-tailed large cDNA fragments; exact ends unresolved',
-        K.MOLECULAR)
+        'large_fragmented_cdna', 'Selected end-repaired, dA-tailed large cDNA',
+        K.MOLECULAR, state=dA_tailed_scene(prepared_ends),
+        chemical_state=prepared_ends)
     g.react('large_fragmentation', 'Fragment, end-repair and dA-tail the large cDNA fraction', S.FRAGMENTATION,
             ((large, R.TEMPLATE), (fragmentation, R.CATALYST)), (fragmented,))
     b.x = fragmented
@@ -234,6 +239,9 @@ def render_page():
         info("Private schematic for the selected PBMC workflow. "
              "The published NovaSeq 6000 run acquired both 150 bp mates. For the long and short RNA libraries, Figure S1B assigns the cell barcode and UMI to Read 1 and the transcript to Read 2. Exact cycle boundaries and index acquisition remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        "<h2>Large cDNA fraction</h2>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "large_pool_input_selected", stop_steps={"large_select"})),
         info('The <a href="https://doi.org/10.1093/nar/gkaf699">study Methods</a> report '
              'two depletion reactions for 50 ng of selected input. '
              f'<a href="{SEQUOIA_IFU}">Bio-Rad document 10000132295, Ver B, Table 4</a> '

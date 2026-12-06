@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 import seqprimers as sp
 from page import head, info, caveat, table
@@ -148,14 +148,17 @@ def protocol_graph():
  fragments=g.product('fragments','Sonicated DNA fragments',K.MOLECULAR,state=dna.state)
  g.react('fragment','Sonicate isolated genomic DNA',S.FRAGMENTATION,((dna,R.TEMPLATE),(sonication,R.CONDITION)),(fragments,))
  enzyme=g.input('endrepair','Source end-repair reagents; exact identity awaits SI',K.CATALYST)
- repaired=g.product('endrepaired','End-repaired DNA',K.MOLECULAR,state=Scene.duplex((Segment('Internal genomic duplex region','XXXX',placeholder=True),),
-                                                   label='Representative repaired fragment; termini unassigned'))
+ core = Construct([Segment('Unassigned genomic duplex interval', 'XXXX', placeholder=True)],
+                  name='Representative source DNA')
+ repaired=g.product('endrepaired','End-repaired DNA',K.MOLECULAR,
+                    state=blunt_duplex_scene(core, label='Representative blunt end class; 5′ groups unassigned'),
+                    inferred=True,source=SOURCE)
  g.react('repair_ends','Repair fragment ends',S.END_REPAIR,((fragments,R.TEMPLATE),(enzyme,R.CATALYST)),(repaired,))
  tailing=g.input('da_tailing','NEBNext dA-tailing activity',K.CATALYST,source=GEO_METHOD)
- core=Construct(repaired.state.strands['top'].segs)
  tailed=g.product('da_tailed','End-repaired dA-tailed DNA',K.MOLECULAR,
                   state=dA_tailed_scene(EndPreparedDuplex(
-                      core, five_prime_phosphate=False, overhang_inferred=True)), inferred=True)
+                      core, five_prime_phosphate=None, five_prime_phosphates=(None, None),
+                      overhang_inferred=True)), inferred=True, source=GEO_METHOD)
  g.react('tail_ends','Add 3′ dA to repaired DNA',S.TAILING,
          ((repaired,R.TEMPLATE),(tailing,R.CATALYST)),(tailed,),source=GEO_METHOD)
  a1=g.input('adapter1','Ad1 oligo pair',K.ADAPTER,state=ad1_stock(),source=GEO_METHOD)
