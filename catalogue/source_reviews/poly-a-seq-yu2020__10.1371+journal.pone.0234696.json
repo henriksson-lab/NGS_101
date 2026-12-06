@@ -192,11 +192,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s003.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s003.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published Yu et al. Supplementary Table S3, PMC7297374.1 copy",
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Sheet1 title, sample and read-count columns",
+        "finding": "Post-sequencing poly(A)-read counts by sample; no study stock or sequencing primer geometry in this sheet."
+      },
       "pass_2": null
     },
     {

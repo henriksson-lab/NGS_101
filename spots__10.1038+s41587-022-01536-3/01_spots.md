@@ -110,3 +110,7 @@ Visium Rev B second-strand contact alongside its gene-expression workflow.
 [Published supplementary methods](https://www.nature.com/articles/s41587-022-01536-3)
 
 Supplementary Note 2, “FB Antibody Sequencing Library Amplification,” permits Qubit, Bioanalyzer or qPCR after final elution. The graph distinguishes the analytical material and its result from sequencing stock, leaving the choice among those assays unassigned.
+
+## Source follow-up
+
+The associated manuscript Methods specifies NextSeq 500 for both library types in mouse spleen and NovaSeq 6000 for both in the mouse breast cancer samples. The graph now preserves the tissue-to-instrument assignment. Exact acquired cycles and study primer landing remain open.

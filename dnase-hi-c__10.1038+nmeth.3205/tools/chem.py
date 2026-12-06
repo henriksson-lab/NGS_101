@@ -227,6 +227,17 @@ def protocol_graph():
     g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry.known(
         'cohesive', ready.state.scene(), bio.state, block.state,
         statement='The bridge has a complementary 3′ dT at the ligating end. The nonbiotin blocker has a blunt ligating end for residual blunt fragments. Exact sealing states remain unresolved.'))
+    bridge_arm = Segment('Bridge bottom-strand polymer', BIO_BOTTOM, inferred=True)
+    genomic_arm = Segment('Genomic DNA strand', 'X' * 24, placeholder=True)
+    selected_seal = Scene()
+    selected_seal.strand('bridge and genomic strand', [bridge_arm, genomic_arm],
+                         label='INFERRED — one sealed bridge-to-genomic DNA strand')
+    selected_seal.junction('bridge and genomic strand', bridge_arm.name, genomic_arm.name,
+                           'Bridge 3′ end to genomic 5′ end')
+    g.annotate(DetailView('bridge_ligation', 'INFERRED — selected bridge strand after sealing',
+                          'The Table 23 bottom-strand 3′ dT can seal to the opposing genomic '
+                          '5′ end at the prepared A/T contact. The opposite strand and the later '
+                          'proximity junction remain outside this reference.', state=selected_seal))
     ready=cleanup(g,'bridge_clean','SDS stop and source PEG/NaCl bead recovery',bridged,bridged.state)
     phosphorylated=treatment(g,'phosphorylate','T4PNK37C1h',S.PHOSPHORYLATION,ready,'source T4PNK in ligation buffer',K.CATALYST,R.CATALYST,ready.state)
     gel=g.input('gel','0.4%low-melting agarose in source T4ligation buffer; solidify on ice',K.CONDITION)

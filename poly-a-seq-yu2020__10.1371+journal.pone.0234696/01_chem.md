@@ -125,3 +125,5 @@ method and aliquot volume remain unresolved.
 GEO GSM2522818 identifies HeLa_PolyA_seq_1 as a NextSeq 500 library and links SRX2614223. RunInfo lists its single-end run SRR5314571 with a mean of 301 bases per spot, alongside the 300-nt acquisition described in the Methods. Neither value establishes the exact run cycle mask or the library’s assigned size window. No reads were sampled.
 
 [GEO GSM2522818](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2522818) · [NCBI RunInfo SRX2614223](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2614223)
+
+The preparation graph records the assay result independently of the material used for each measurement. The published S3 workbook reports read counts by sample after sequencing and provides no preparation geometry.

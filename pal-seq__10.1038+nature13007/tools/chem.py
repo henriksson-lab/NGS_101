@@ -200,7 +200,18 @@ class MixedLeftAdapter:
 
 def protocol_graph():
     g=ProtocolGraph('PAL-seq — selected published 2014 preparation',authority=SOURCE,representation='published_instance')
-    x=g.input('rna','Source totalRNAorcytoplasmicallyenrichedRNA plus tail-lengthstandards/traceisotopeRNA',K.MOLECULAR,primary=True)
+    rna = g.input('rna', 'Sample RNA before addition of standards', K.MOLECULAR, primary=True)
+    standards = [g.input(f'tail_standard_mix_{number}', f'Tail-length standard mix {number}',
+                         K.MOLECULAR) for number in (1, 2)]
+    marker = g.input('trace_rna', 'RNA with an internal ³²P marker', K.MOLECULAR)
+    x = g.product('supplemented_rna', 'Sample RNA, two tail-length standard mixes and trace RNA',
+                  K.MOLECULAR)
+    g.react('add_standards', 'Add both tail-length standard mixes and the trace RNA',
+            S.GENERIC, ((rna, R.TEMPLATE), *((stock, R.SPIKE_IN) for stock in (*standards, marker))),
+            (x,), changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope(('rna', 'tail_standard_mix_1', 'tail_standard_mix_2',
+                              'trace_rna', 'add_standards'),
+                             SOURCE + ' Extended Data Fig. 1b qualifies tail heterogeneity.')
     adapter=g.input('capture_adapter','Source5Pall-DNAadapter3biotin',K.ADAPTER,state=scene('capture','[exactcaptureadapterbelow]'))
     adapter.state.strands.clear();adapter.state.strand('capture',[Segment('CaptureDNA',CAPTURE)],mod5='phosphate',mod3='biotin')
     splint=oligo(g,'splint','SourceDNApolyAsplint',SPLINT)

@@ -262,7 +262,7 @@ def graph_for_mode(mode='single_cell_mnase'):
                   'RT-derived positions. Physical index, priming and junction geometry remain open.')
     if mode == '100_cell_mnase':
         g.sequence(x, SequencingPlan(
-            acquired_roles=('Read 1',),
+            acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},
             limitation=limitation+' GEO GSM5622911 identifies the 100-cell K562 preparation. Its '
                        'SRX12578706 runs SRR16299886 and SRR16299887 are listed as single-end '
                        'with 100 mean bases per deposited spot. The instrument cycle mask remains open.'))

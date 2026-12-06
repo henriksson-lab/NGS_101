@@ -161,3 +161,7 @@ steps and complete library history remain open.
 [Published PDF, Online Methods p. 6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6)
 
 The historical CG000026 Rev B §4.3 places two successive incubations on the same cDNA preparation: end repair followed by A-tailing, with polymerase stock supplied once. The graph shows these as inferred v1 operations following the retained post-shearing fraction. Native study adapter ligation, oligo contacts and the rest of the RNA route remain open.
+
+## Source follow-up
+
+Published Supplementary File 6 is a Reporting Summary. The Methodological details section lists sample categories and flow cytometry instruments, and directs the reader to the main Methods for sample preparation. This source is now accounted for as reporting metadata. The cited Zheng et al. GemCode procedure (PMC5241818 Fig. 1 and “Sequencing library construction using the GemCode platform”) corroborates the predecessor’s molecular operation order. The exact stock, timing, sequencing cycles and geometry of the modified REAP RNA library remain open.

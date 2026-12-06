@@ -374,7 +374,8 @@ def protocol_graph():
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
     g.react('size_separate','0.6xSPRI physically separates two retained branches',S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(gene,adt))
     gene = gex_library(g, gene, clean)
-    end(g, gene, 'Source GEX NextSeq 500 or NovaSeq 6000. The Rev B comparator '
+    end(g, gene, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
+        'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '
         'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
         'Exact study indexing and acquired cycles remain unassigned.')
     adt = clean("adt_cleanup1", adt,
@@ -417,7 +418,9 @@ def protocol_graph():
             changes_molecule=False, source=adt_workup_source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from library loading.'))
     g.declare_reviewed_scope((method.id, 'measure_adt_library'), adt_workup_source)
-    end(g,library,'Source ADT NextSeq500/Novaseq6000; spatial address, UMI and antibody barcode are distinct. Full read-primer geometry remains unresolved.')
+    end(g, library, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
+        'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
+        'are distinct. Full read-primer geometry remains unresolved.')
     return incomplete(g)
 def selftest():
     from checks import Check

@@ -88,3 +88,7 @@ length of the selected tail are unassigned.
 [RNA Tagging, Fig. 1b and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)
 
 The associated manuscript’s “Polymerase chain reactions” section designates the 20 µL water eluate after the second RNA Clean XP purification as the recovered sequencing library. The graph types that material as the library entering HiSeq paired-end acquisition. The exact product arms and final-version applicability remain open.
+
+### Conditional product through final library recovery
+
+The associated manuscript specifies pooled PCR followed by two RNA Clean XP selections. The checked RP1 contact yields a representative copied strand that the diagram now carries through both workups. The source-version, selected index, opposite endpoint and entire native amplicon remain open. The publisher's final Methods route could not be inspected in this pass. [Associated manuscript, transcriptome-wide library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/).

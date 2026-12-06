@@ -137,33 +137,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files_TableS1.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8887463.1/gkab1185_supplemental_files.zip#TableS1.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and initial records; main Results figure linkage",
+        "finding": "Transcript-level enrichment and adjusted p-values are study results."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Transcript-level enrichment and adjusted p-values are study results.",
+      "source_version": "Published Supplementary Table S1"
     },
     {
       "id": "source_12",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files_TableS2.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8887463.1/gkab1185_supplemental_files.zip#TableS2.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and initial records; main Results figure linkage",
+        "finding": "Transcript-level enrichment and adjusted p-values are study results."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Transcript-level enrichment and adjusted p-values are study results.",
+      "source_version": "Published Supplementary Table S2"
     },
     {
       "id": "source_13",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files_TableS3.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8887463.1/gkab1185_supplemental_files.zip#TableS3.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and initial records; main Results Figure 3C callout",
+        "finding": "Gene-level enrichment statistics for the Fibrillarin comparison are downstream study results."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Gene-level enrichment statistics for the Fibrillarin comparison are downstream study results.",
+      "source_version": "Published Supplementary Table S3"
     },
     {
       "id": "source_14",

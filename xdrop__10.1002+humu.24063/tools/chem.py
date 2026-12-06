@@ -44,7 +44,17 @@ def finish_sequencing(g, library):
     g.react('rsii_bind_polymerase', 'INFERRED — bind P6 polymerase before acquisition',
             S.BINDING, ((primed, R.TEMPLATE), (polymerase, R.STRUCTURAL)),
             (complex_,), source=binding_reference)
-    g.sequence(complex_, SequencingPlan(
+    loaded = g.product('rsii_loading_contribution', 'Jurkat sequencing contribution loaded to one SMRT Cell',
+                       K.LIBRARY, state=complex_.state, inferred=True)
+    remainder = g.product('rsii_unloaded_preparation', 'Unassigned remainder of the prepared SMRTbell stock',
+                          K.MOLECULAR, state=complex_.state, inferred=True)
+    g.react('allocate_rsii_loading', 'Allocate the selected template preparation to one PacBio RS II SMRT Cell',
+            S.SPLIT, ((complex_, R.TEMPLATE),), (loaded, remainder), changes_molecule=False,
+            source=SOURCE)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'The Methods give neither the loaded amount nor the remaining stock fate.'))
+    g.declare_reviewed_scope(('allocate_rsii_loading', loaded.id), SOURCE)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Polymerase read',),
         read_uses={'Polymerase read': 'Generate CCS for downstream analysis'},
         limitation=ACQUISITION + ' The exact loading preparation and sequencing primer contact remain open.'))
@@ -99,7 +109,7 @@ TP53_DETECTOR_REFERENCE = (
     "AACAAAAGAAATGCAGGG"
 )
 TRANSCRIBED=('GGTGTGAT','GGGATGGATAAA','CCCTGCATTTCTT','TTGTTTG')
-ENDPOINTS=('rsii_bound_template',)
+ENDPOINTS=('rsii_loading_contribution',)
 
 
 def detector_reference():

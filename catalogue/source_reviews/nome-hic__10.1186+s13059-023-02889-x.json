@@ -73,24 +73,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM2_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM2_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifestinventory; originalnotchemistryread",
-      "pass_1": null,
+      "source_version": "Published original, selected sections",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Additional file 2, Table S1 public-data inventory and Table S2–S5 headings",
+        "finding": "Data/analysis inventory. No native adapter assignment follows from these headings."
+      },
       "pass_2": null,
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "Scoped read of the original; no source-absence claim."
     },
     {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_supp_13059_2023_2889_MOESM3_ESM.docx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/13059_2023_2889_MOESM3_ESM.docx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifestinventory; originalnotchemistryread",
-      "pass_1": null,
+      "source_version": "Published original, selected sections",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Additional file 3, peer-review response, lines 245–257, reply on quality controls",
+        "finding": "Authors report Bioanalyzer after conversion before and after DNA library construction and a separate shallow MiSeq QC. Exact aliquot volumes and read schedule remain open."
+      },
       "pass_2": null,
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "Scoped read of the original; no source-absence claim."
     },
     {
       "id": "methyl_hic_predecessor",

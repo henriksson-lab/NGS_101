@@ -23,18 +23,19 @@
       "id": "moesm6",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/reap-seq__10.1038+nbt.3973/nbt.3973_41587_2017_BFnbt3973_MOESM6_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "inspection_scope": "Provisionally retained as chemistry-relevant pending identity/content inspection; not inspected or judged irrelevant."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Publisher Reporting Summary, extracted lines 168–213. Lists sample categories and flow cytometry instruments, and refers to main Methods for sample preparation. No molecular library procedure is furnished in this reporting form.",
+      "reason": "For the selected PBMC library schematic, this form supplies reporting metadata and defers the relevant procedure to the main Methods."
     },
     {
       "id": "zheng2017",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ncomms14049",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Explicitly cited in published supplementary Discussion and Fig3 for inherited 10x v1 processing. Original not retrieved/read during this capped pass; availability not tested.",
-      "reason": "Not available to this capped reading pass because retrieval was deferred; actual network accessibility untested, not asserted inaccessible."
+      "inspection_scope": "Published Zheng et al. PMC5241818, Fig. 1 caption and Methods “Sequencing library construction using the GemCode platform”, JATS lines 30 and 250–252. Verifies the predecessor GemCode stock, RT/cleanup, shearing and indexed library order. REAP-specific handling and actual study index/read lengths still require its study method.",
+      "reason": "Cited predecessor read at the relevant library construction section. Its settings and sequencing recipe are scoped to that study and are not assigned to REAP."
     }
   ],
   "bounded_checks": [

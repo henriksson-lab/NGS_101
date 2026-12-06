@@ -72,33 +72,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/holo-seq__10.1186+s13059-018-1553-7/s13059-018-1553-7_supp_13059_2018_1553_MOESM2_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6193298.1/13059_2018_1553_MOESM2_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Human and mouse NotI-site inventories, mapping statistics and cost calculations. The human motif inventory informs interpretation of susceptible cellular cDNA without specifying a library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Tables S1\u2013S4, workbook sheet titles and headers",
+        "finding": "Human and mouse NotI-site inventories, mapping statistics and cost calculations. The human motif inventory informs interpretation of susceptible cellular cDNA without specifying a library preparation."
+      },
+      "pass_2": null,
+      "source_version": "Published Additional file 2"
     },
     {
       "id": "deferred_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/holo-seq__10.1186+s13059-018-1553-7/s13059-018-1553-7_supp_13059_2018_1553_MOESM3_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6193298.1/13059_2018_1553_MOESM3_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Antisense/transcript feature, expression and association results. The HCC tables are downstream analyses.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Tables S5\u2013S22, workbook sheet titles and headers",
+        "finding": "Antisense/transcript feature, expression and association results. The HCC tables are downstream analyses."
+      },
+      "pass_2": null,
+      "source_version": "Published Additional file 3"
     },
     {
       "id": "deferred_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/holo-seq__10.1186+s13059-018-1553-7/s13059-018-1553-7_supp_13059_2018_1553_MOESM5_ESM.docx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6193298.1/13059_2018_1553_MOESM5_ESM.docx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Documents the review exchange about endogenous NotI matches and limited fragment-level effects. Holo-seq uses the final article and Additional file 4 for the bench recipe.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Review History; second-round author response, Reviewer 1 major concern 1",
+        "finding": "Documents the review exchange about endogenous NotI matches and limited fragment-level effects. Holo-seq uses the final article and Additional file 4 for the bench recipe."
+      },
+      "pass_2": null,
+      "source_version": "Published Additional file 5"
     },
     {
       "id": "neb_e7530_2020",

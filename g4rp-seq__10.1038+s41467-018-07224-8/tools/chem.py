@@ -388,10 +388,28 @@ def protocol_graph():
             S.REVERSE_TRANSCRIPTION, ((input_primed, R.TEMPLATE), (input_hexamers, R.STRUCTURAL),
                                       (input_rt, R.CATALYST)),
             (input_first_strand,), source=first_reference)
+    input_second_mix = g.input('input_second_mix', 'Guide-reference input second-strand enzyme mixture',
+                               K.CATALYST, inferred=True, source=duplex_reference)
+    input_duplex = g.product('input_duplex', 'Representative double-stranded input-control cDNA',
+                             K.MOLECULAR, state=duplex_view, inferred=True)
+    g.react('input_second_strand', 'INFERRED — make the input-control cDNA duplex',
+            S.EXTENSION, ((input_first_strand, R.TEMPLATE), (input_second_mix, R.CATALYST)),
+            (input_duplex,), source=duplex_reference)
+    input_beads = g.input('input_duplex_beads', 'Guide-reference input duplex recovery beads',
+                          K.SELECTION, inferred=True, source=duplex_reference)
+    input_recovered = g.product('input_recovered_duplex', 'Recovered input-control cDNA duplex',
+                               K.MOLECULAR, state=input_duplex.state, inferred=True)
+    input_removed = g.product('input_duplex_waste', 'Excluded input duplex workup liquid', K.WASTE)
+    g.react('input_duplex_cleanup', 'INFERRED — recover the input-control DNA duplex',
+            S.CLEANUP, ((input_duplex, R.TEMPLATE), (input_beads, R.SELECTION)),
+            (input_recovered, input_removed), source=duplex_reference)
+    g.discard(input_removed, 'Outside the input-control duplex preparation.')
+    g.declare_reviewed_scope(('input_second_mix', 'input_second_strand', 'input_duplex_beads',
+                              'input_duplex_cleanup'), duplex_reference)
     input_library = g.product('input_library', 'Untreated input-control sequencing library', K.LIBRARY)
     g.react('input_library_prep', 'Complete the independent TruSeq input-control library',
-            S.MAGIC, ((input_first_strand, R.TEMPLATE),), (input_library,), source=input_source,
-            reason='Both guide references support the depicted first-strand preparation. '
+            S.MAGIC, ((input_recovered, R.TEMPLATE),), (input_library,), source=input_source,
+            reason='Both guide references support the depicted first- and second-strand preparation. '
                    'The exact edition and remaining input-specific reactions and oligo contacts remain open.')
     g.declare_reviewed_scope(('input_truseq_hexamers', 'input_truseq_prime', 'input_truseq_rt',
                               'input_truseq_first_strand'), first_reference)

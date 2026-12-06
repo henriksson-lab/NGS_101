@@ -131,3 +131,5 @@ that cleanup. Historical primer and index identities remain open. The
 defining article points to CRA001133 and CRA001131. The archive pages
 were not reachable during this pass, so a matched mRNA run layout could
 not be established from their metadata. No reads were sampled.
+
+Additional file 2 contains mouse and human NotI-site inventories, mapping statistics and cost calculations. Additional file 3 contains transcript and expression analyses, including HCC results. Additional file 5 records the authors’ exchange about possible native cDNA cleavage. The library graph uses the published Additional file 4 for the final bench procedure and continues to show susceptible cellular cDNA as an outcome.

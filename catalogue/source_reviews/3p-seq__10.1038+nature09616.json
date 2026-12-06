@@ -5,14 +5,19 @@
     {
       "id": "source_1",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/(manual) nature09616_41586_2011_BFnature09616_MOESM40_ESM_nature09616-s4.html",
+      "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM40_ESM.zip#nature09616-s4.html",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM40_ESM.zip#nature09616-s4.html",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "nature09616-s4.html header and displayMirtronInfo/table data construction",
+        "finding": "Interactive annotation and read-summary display outside the library procedure."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file (from the zip); no article content (73 characters of text)"
+      "source_version": "Published Supplementary Dataset 3 HTML member",
+      "reason": "Read directly inside the verified publisher ZIP. The HTML stores content in JavaScript, which explains the earlier sparse-text extraction."
     },
     {
       "id": "source_2",
@@ -212,12 +217,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM40_ESM.zip",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM40_ESM.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "ZIP directory, nature09616-s4.html header and table-construction program",
+        "finding": "Interactive browser view of annotated small-RNA loci and alignment summaries. Displays genomic annotations and processed results; no procedural inheritance."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "source_version": "Published Supplementary Dataset 3 ZIP",
+      "reason": "Interactive browser view of annotated small-RNA loci and alignment summaries. Displays genomic annotations and processed results; no procedural inheritance."
     },
     {
       "id": "source_17",

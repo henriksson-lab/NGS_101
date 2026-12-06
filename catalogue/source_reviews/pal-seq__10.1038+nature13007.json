@@ -113,24 +113,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_supp_NIHMS555414-supplement-Extended_Data.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4086860.1/NIHMS555414-supplement-Extended_Data.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Extended Data Fig. 1b text and panel legend",
+        "finding": "Gel analysis distinguishes actual length distributions from nominal synthetic standards; the supplement does not set the study kit revision."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud)"
+      "source_version": "Associated PMC4086860 Extended Data supplement",
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1."
     },
     {
       "id": "source_11",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_supp_NIHMS555414-supplement-Supplementary_Table_1.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4086860.1/NIHMS555414-supplement-Supplementary_Table_1.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Sheet1 title and alignment row labels",
+        "finding": "Reports alignment outcomes for PAL-seq, RNA-seq and ribosome profiling; no molecular preparation assignments in the inspected sheet."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud)"
+      "source_version": "Associated PMC4086860 Supplementary Table 1",
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1."
     },
     {
       "id": "illumina_legacy_genomic_v01",

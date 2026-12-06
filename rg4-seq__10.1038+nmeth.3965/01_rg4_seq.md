@@ -84,3 +84,5 @@ graph follows the aliquot for its own condition.
 🟢 Online Methods describe separate denaturing TBE gel selections before and after cDNA adaptor ligation. The first retains the 35–500 nt interval and the second 75–500 nt. Each selected slice is crushed, extracted in 1× TEN 250 at 80 °C for 30 minutes, then cleaned and concentrated. Material outside the cut interval remains in the gel.
 
 The published Online Methods name the KAPA Universal Quant Kit. The diagram distinguishes the kit’s amplification activity on the analytical aliquot from the library carried into the pool. The assigned primer roles leave their original orders and study-template contacts unresolved.
+
+The concentration estimate from KAPA qPCR informs pooling while the assayed aliquot remains on its analytical path. Published supplementary workbook MOESM360 reports genomic reverse-transcription-stop results, which do not establish native primer assignments.

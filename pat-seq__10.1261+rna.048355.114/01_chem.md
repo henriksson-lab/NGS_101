@@ -153,3 +153,7 @@ aliquot, pool cleanup and sequencing handoff. The analytical gel and
 quantification aliquots remain separate. The actual ScriptSeq index,
 occupied native precursor and mixed-ribose tract chemistry remain open.
 [Published article and supplementary protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+### Nucleotide contribution to reverse transcription
+
+Published Supplemental Methods Step 5 includes dNTPs in the preparation added before temperature equilibration, with SuperScript III added on the block. The model tracks that nucleotide contribution from the single premix through reverse transcription. The supplementary figures compare full and censored tail measurements, and the differential-expression workbook reports analyzed peaks. Those sources do not resolve the actual ScriptSeq index member in the inspected sections. [Published supplementary materials](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/).

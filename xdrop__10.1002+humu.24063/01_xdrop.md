@@ -92,3 +92,7 @@ using the P6 polymerase named in the published Methods. The exact
 5 kb checklist, primer order, occupied contact and loading parameters
 remain open.
 [PacBio template-preparation guide](https://www.pacb.com/wp-content/uploads/2014/04/TemplatePreparation.pdf)
+
+## Source follow-up
+
+The article’s Methods 2.9 reports one RS II SMRT Cell with C4 chemistry and P6 polymerase for the nominal 5 kb Jurkat TP53 library. The graph follows the selected loading contribution into that run separately from any untransferred material. Exact loading conditions and primer contact remain open. CCS is a computational read product.

@@ -217,10 +217,14 @@ def graph_for_reaction_count(reaction_count=9):
     g.annotate(DetailView("pcr_1", "INFERRED — RP1 on the subsequent PCR copy",
                           rp1.statement + " The actual contact population and full amplicon remain open.",
                           state=rp1.rows()))
-    amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR)
+    reference_copy = rp1.product('Representative RP1 extension product')
+    pooled_reference = Scene()
+    pooled_reference.strand('conditional RP1 copy', list(reference_copy),
+                            label='INFERRED — selected copy from PCR; full opposing end unassigned')
+    amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR,state=pooled_reference,inferred=True)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
-    amp = clean(g, 'size_first', amp, 'First 0.8:1 RNA Clean XP size selection of pooled PCR products')
-    amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection and final elution in about 20 µL water', retained_kind=K.LIBRARY)
+    amp = clean(g, 'size_first', amp, 'First 0.8:1 RNA Clean XP size selection of pooled PCR products', drawing=amp.state)
+    amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection and final elution in about 20 µL water', drawing=amp.state, retained_kind=K.LIBRARY)
     g.sequence(amp, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':50, 'Read 2':50},
         read_uses={'Read 1':'Gene identification', 'Read 2':'Terminal U-tag analysis'},
@@ -230,6 +234,11 @@ def graph_for_reaction_count(reaction_count=9):
     for i in range(1,reaction_count+1):
         key='pcr_'+str(i)
         g.declare_reviewed_scope(tuple(key+suffix for suffix in ('_forward','_reverse','_mix','_water','_components','')),SOURCE+'; actual per-reaction recipe with explicitly illustrative array count.')
+    g.declare_reviewed_scope((
+        'cdna_cleanup_condition', 'cdna_cleanup', 'second_cleanup_first_condition',
+        'second_cleanup_condition', 'size_kept',
+    ), 'Associated manuscript PMC4707952, transcriptome-wide library preparations, '
+       'Selective reverse transcription and RNase H digestion through Polymerase chain reactions')
     g.add_source_item(SourceItem('pending','Main final-VOR and historical kit/predecessor/source-version reconciliation','Published main and named Methods119–181 vendor procedures; no claimed absence.'))
     return g
 

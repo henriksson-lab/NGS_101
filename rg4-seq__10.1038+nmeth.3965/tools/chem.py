@@ -272,12 +272,17 @@ def graph_for_condition(condition='K+'):
              (qpcr_polymerase, R.CATALYST)), (measured,),
             geometry=PCRGeometry.unavailable(assay.state, reason='The study-era kit formulation '
                                                   'and occupied study primer sites remain open.'))
-    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material from library quantification.'))
+    assayed = g.product('qpcr_reaction', 'Analyzed qPCR material outside the sequencing stock', K.QC)
+    estimate = g.product('library_concentration', 'Library concentration estimate', K.CONDITION)
+    g.react('read_qpcr', 'Record the library concentration from the qPCR assay',
+            S.GENERIC, ((measured, R.TEMPLATE),), (assayed, estimate),
+            changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material from library quantification.'))
     other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
                   K.MOLECULAR)
     pool=g.product("sequencing_pool","Quantified sequencing pool",K.LIBRARY,state=library.state)
     g.react("pool","Pool independently indexed libraries after quantification",S.POOL,
-            ((stock,R.TEMPLATE),(other,R.TEMPLATE)),(pool,),changes_molecule=False)
+            ((stock,R.TEMPLATE),(other,R.TEMPLATE),(estimate,R.CONDITION)),(pool,),changes_molecule=False)
     g.sequence(pool,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
                limitation="NextSeq 500, single-end 150 bases. Exact acquired index layout and per-condition index assignments remain open."))
     g.declare_reviewed_scope((
@@ -291,7 +296,7 @@ def graph_for_condition(condition='K+'):
        "second_cdna_gel_extract", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",
        "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "qpcr_inventory", "quantify_library",
-       "other_libraries", "pool", "sequencing_pool",
+       "read_qpcr", "other_libraries", "pool", "sequencing_pool",
     ), SOURCE)
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)

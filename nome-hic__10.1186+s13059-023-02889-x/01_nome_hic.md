@@ -124,3 +124,7 @@ revision and handling at the bead-to-column boundary remain open, as do
 the methylated stubby adapter and indexing-primer contacts.
 [Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/) ·
 [Zymo D5005/D5006 guide, Sample Processing](https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf#page=9)
+
+### Pre-library quality assessment
+
+The authors' published peer-review response states that converted DNA was assessed by Bioanalyzer before library construction, in addition to assessment of the amplified libraries. The diagram separates an analytical aliquot before the 100 ng preparative allocation. The response also reports shallow MiSeq QC of RNA and DNA libraries, separate from the deep library route shown. Exact allocation volumes and the shallow read layout remain open. Additional file 2 catalogs comparison datasets and analytical tables. [Published Additional files 2 and 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/).

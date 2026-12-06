@@ -179,3 +179,7 @@ random-hexamer priming and first-strand synthesis. The private
 control branch shows these steps on its own recovered RNA as a
 guide-based reference. Exact input-specific reagents and finishing
 geometry remain unresolved.
+
+### Input-control cDNA duplex recovery
+
+The shared second-strand stages in the TruSeq RNA v2 and Stranded Total RNA guides support a conditional cDNA duplex and recovered DNA fraction on the independently extracted input route. These remain guide-based because GSM3090949 does not identify the kit edition. MOESM4 contains gene-enrichment results and MOESM5 reports mapped-read counts and computational filtering. Neither resolves the study's preparation stocks or read geometry in the inspected sections. [Input metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949). [Published supplementary inventory](https://pmc.ncbi.nlm.nih.gov/articles/PMC6226477/).

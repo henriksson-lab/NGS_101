@@ -96,3 +96,5 @@ extension and later biotin fluorescence readout remain distinct from
 standard sequencing by synthesis. Exact cluster topology and study
 primer occupancy remain open.
 [Published PAL-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4086860/)
+
+The preparation starts with two tail-length standard mixes and a distinct ³²P trace marker RNA added to the sample. Extended Data Fig. 1b distinguishes the length distributions of the standards from the nominal tail labels. Supplementary Table 1 reports alignment outcomes across libraries and does not specify their molecular preparation.

@@ -340,13 +340,25 @@ def protocol_graph():
             (desulphonated,), source=zymo_reference)
     eluate = clean(g, 'bisulfite_column_elute', desulphonated,
                    'INFERRED — wash and elute the converted DNA', state=converted)
+    physical_qc_source = ('Published Additional file 3, peer-review response, '
+                          'DNA quantity and quality after bisulfite conversion')
+    checked = g.product('checked_converted_dna', 'Converted DNA stock retained for library construction',
+                        K.MOLECULAR, state=eluate.state)
+    qc_aliquot = g.product('converted_dna_qc', 'Bioanalyzer aliquot of converted DNA',
+                           K.QC, state=eluate.state)
+    g.react('allocate_converted_dna_qc', 'Separate converted DNA for pre-library Bioanalyzer assessment',
+            S.SPLIT, ((eluate, R.TEMPLATE),), (checked, qc_aliquot),
+            changes_molecule=False, source=physical_qc_source)
+    g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC,
+                             'Analytical material outside the retained library stock.'))
+    g.declare_reviewed_scope(('allocate_converted_dna_qc',), physical_qc_source)
     selected = g.product('index_pcr_input', 'Reported 100 ng converted DNA allocated to PCR',
                          K.MOLECULAR, state=converted)
     reserve = g.product('index_pcr_input_remainder', 'Any recovered DNA outside the selected PCR aliquot',
                         K.MOLECULAR)
     pcr_source = 'Published Additional file 1, Library amplification and sequencing.'
     g.react('allocate_index_pcr', 'Allocate the reported 100 ng DNA input for indexing PCR',
-            S.SPLIT, ((eluate, R.TEMPLATE),), (selected, reserve),
+            S.SPLIT, ((checked, R.TEMPLATE),), (selected, reserve),
             changes_molecule=False, source=pcr_source)
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, 'Amount and fate of the remainder are unassigned.'))
     g.declare_reviewed_scope(('bisulfite_spin_column', 'bisulfite_column_bind', 'desulphonation_buffer',
@@ -395,6 +407,23 @@ def protocol_graph():
     g.declare_reviewed_scope(('cells','crosslink_reagent','crosslink_conditions','crosslink','quench_reagent','quench_conditions','quench','sam','mcvi','footprint_buffer','footprint_first','sam_second','mcvi_second','footprint_second_conditions','footprint','stop_footprint_reagent','stop_footprint_conditions','stop_footprint','split_branches','rna_digestion_buffer','rna_decrosslink_reagent','rna_decrosslink','rna_library_allocation'),'Published main preparativeMethods and published SI text73–104. Literal inspected subset only; internal kit recipes, whole products and source allocation discrepancy remain unresolved.')
     g.declare_reviewed_scope(('balancing_library', 'balance_dna_pool', 'dna_sequencing_pool'),
                              'Published main Methods and Additional file 1, DNA library sequencing.')
+    g.declare_reviewed_scope((
+        'isolate_nuclei_reagent', 'isolate_nuclei', 'wash_cells_condition', 'wash_cells',
+        'dpnii_enzyme', 'dpnii_reagent', 'dpnii', 'heat_inactivate_reagent', 'heat_inactivate',
+        'biotin_datp', 'klenow', 'fill', 'contact_ligation_enzyme', 'contact_ligation_reagent',
+        'contact_ligation', 'pellet_ligated_condition', 'pellet_ligated',
+    ), 'Published Additional file 1, Nuclei isolation through M.CviPI treatment')
+    g.declare_reviewed_scope((
+        'rna_capture_beads', 'rna_capture', 'rna_wash_condition', 'rna_wash', 'rna_dnase_enzyme',
+        'rna_dnase_reagent', 'rna_dnase', 'rna_recapture_binding_conditions', 'rna_recapture',
+        'dna_decrosslink_reagent', 'dna_decrosslink', 'dna_precipitate_condition', 'dna_precipitate',
+        'sonicate_reagent', 'sonicate', 'size_cleanup_condition', 'size_cleanup',
+    ), 'Published Additional file 1, Nuclei RNA isolation and DNA recovery through sonication')
+    g.declare_reviewed_scope((
+        'lambda', 'spike', 'bisulfite_reagent', 'bisulfite', 'converted_recover_condition',
+        'converted_recover', 'index_pcr_primer_f', 'index_pcr_primer_r', 'index_pcr_reagent',
+        'index_pcr_magnesium', 'index_pcr', 'dna_qc',
+    ), 'Published Additional file 1, Bisulfite conversion, library amplification and sequencing')
     g.add_source_item(SourceItem('pending','Remaining predecessor and vendor methods and study-specific library geometry',
                                  'Historical MagMAX, IDT Stubby, TruSeq and Zymo methods and exact DNA/RNA oligo, end and read geometry remain open.'))
     return g

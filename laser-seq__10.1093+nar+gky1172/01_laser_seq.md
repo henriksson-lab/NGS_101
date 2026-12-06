@@ -105,3 +105,13 @@ product boundaries remain open.
 ## Gel-purified sequencing stock
 
 The published Library preparation Methods, page 47, report final PCR gel purification before HiSeq 2500 single-end 50 bp acquisition. The graph now preserves the library type from the amplified preparation through gel recovery and the sequencing allocation. The retained library population can still contain off-products. The source does not establish exact final-gel boundaries or the occupied primer contacts. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326810/).
+
+The published supplement ZIP contains the independently reviewed oligo workbook and figure document, plus Supplementary Tables S2 and S3. Those two tables contain bacterial protection outcomes and coordinate comparisons, outside the selected human library preparation. They do not resolve the human finishing chemistry.
+
+GEO GSM3108543 identifies the one-minute K562 sample and links
+SRX3988466. Its run SRR7057440 reports HiSeq 2500 single-end and a mean
+of 50 bases per deposited spot, consistent with the final Methods.
+The sequencing-primer position, index cycles and native finishing
+contacts remain open. No reads were sampled.
+
+[GEO GSM3108543](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3108543) · [NCBI RunInfo SRX3988466](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3988466)

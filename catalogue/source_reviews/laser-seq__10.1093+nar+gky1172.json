@@ -40,12 +40,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/laser-seq__10.1093+nar+gky1172/nar_gky1172_supp_gky1172_supplemental_files.zip",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6326810.1/gky1172_supplemental_files.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "ZIP central directory and four member identities",
+        "finding": "Transport bundle for published figures, oligos and the two protection data tables. Already reviewed chemistry-bearing members retain their own checklist entries."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published supplementary ZIP",
+      "reason": "Transport bundle for published figures, oligos and the two protection data tables. Already reviewed chemistry-bearing members retain their own checklist entries."
     },
     {
       "id": "source_4",
@@ -84,24 +89,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/laser-seq__10.1093+nar+gky1172/nar_gky1172_supp_gky1172_supplemental_files_Table_S2_EFG_protections.tsv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6326810.1/gky1172_supplemental_files.zip#Table_S2_EFG_protections.tsv",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and sample-column structure",
+        "finding": "Tabulates experimental protection outcomes on bacterial ribosomes. The selected human library preparation is specified separately."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published Supplementary Table S2",
+      "reason": "Tabulates experimental protection outcomes on bacterial ribosomes. The selected human library preparation is specified separately."
     },
     {
       "id": "source_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/laser-seq__10.1093+nar+gky1172/nar_gky1172_supp_gky1172_supplemental_files_Table_S3_onc112_protections.tsv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6326810.1/gky1172_supplemental_files.zip#Table_S3_onc112_protections.tsv",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and column structure",
+        "finding": "Tabulates protection calls and coordinate crosswalks in a bacterial comparison. It is outside the selected human library method."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published Supplementary Table S3",
+      "reason": "Tabulates protection calls and coordinate crosswalks in a bacterial comparison. It is outside the selected human library method."
     },
     {
       "id": "shape_map_predecessor",

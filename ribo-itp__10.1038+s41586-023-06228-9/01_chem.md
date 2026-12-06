@@ -101,3 +101,5 @@ and specifies freezing half the cDNA reaction as a backup. Water
 replaces that volume in the portion that goes to PCR. The exact kit
 revision and physical oligo and sequencing geometry remain open.
 [Online Ribo-ITP protocol](https://ceniklab.github.io/ribo_itp/)
+
+The selected 100-cell MNase Read 1 supplies extracted UMI bases followed by sequence used for analysis, after the reported removal of four RT-derived positions. Supplementary Gel Source Data describes assay controls and marker comparisons. Those controls are separate from the sequenced production branch, and the deposited mean spot length does not resolve instrument cycles.

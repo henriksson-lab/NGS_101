@@ -104,3 +104,7 @@ occupancy and the native Y-adapter and primer junctions open.
 ## Library sizing for the untargeted route
 
 Published Supplemental Figure 5A shows the 250 bp-sonication Methyl-SNP-seq library on Agilent High Sensitivity DNA ScreenTape. The model keeps its sizing aliquot separate from the retained amplified library used for acquisition. Figure 5B is the separate NEB Ultra II comparison preparation. The sizing trace does not assign an adapter sequence, sample index, or sequencing primer. [Published supplemental materials](https://pmc-oa-opendata.s3.amazonaws.com/PMC9808626.1/supp_gr.277080.122_Supplemental_Materials.pdf).
+
+## Source follow-up
+
+The published code archive’s Read_Processing/TrimRead.py, Trim() paired Cutadapt invocation, confirms that the two trimming motifs already represented in the private PCR view are processing settings. This confirms the role of the conditional hairpin-copy interval. The study oligo contacts and exact read-primer landing remain open. The code was inspected as text.

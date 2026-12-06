@@ -102,3 +102,5 @@ Both candidate KAPA guides support paired dA/dT ligation junctions and a supplie
 ## Before- and after-pulldown RNA dot blot
 
 The defining Methods' RNA dot blot section describes separate pre-pulldown and post-pulldown RNA samples spotted on Hybond-N+. Methylene blue reports total RNA and streptavidin–HRP detects biotin. The model routes those analytical portions to the blot and keeps both library stocks separate. The exact archived kit revisions and occupied adapter and primer contacts remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/).
+
+Supplementary Tables S1–S3 report transcript enrichment and adjusted p-values, including the Fibrillarin result cited with Figure 3C. They are downstream datasets for this source review. Exact vendor revisions and native library contacts remain open.

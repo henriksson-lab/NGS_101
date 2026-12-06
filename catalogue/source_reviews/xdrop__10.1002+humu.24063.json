@@ -28,9 +28,9 @@
       "id": "orphan-xml",
       "role": "other",
       "locator": "/husky/henriksson/NGS101_papers/sources/xdrop__10.1002+humu.24063/humu.24063_PMC7496172.xml",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Orientation only. Standard revalidation adopted this file with empty manifestURL; URL-qualified original reconciliation remains unresolved. Canonical articlePDF,not this orphan cache,authorizes source facts."
+      "inspection_scope": "PMC7496172 JATS lines 159–161, Methods 2.9. Associated alternate representation of the already-read primary article; confirms the selected 5 kb Jurkat SMRTbell kit, one RS II cell, C4/P6, 240-minute movie, and CCS. Other sample routes are excluded."
     },
     {
       "id": "pacbio-kit-1-insert",

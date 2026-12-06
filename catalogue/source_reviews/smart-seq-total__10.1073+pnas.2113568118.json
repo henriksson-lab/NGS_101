@@ -72,33 +72,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/smart-seq-total__10.1073+pnas.2113568118/pnas.2113568118_supp_pnas.2113568118.sd01.csv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8713755.1/pnas.2113568118.sd01.csv",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Gene and feature cluster labels are analysis outputs from the transcriptome comparison.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "CSV schema and first records; main Results, Figure 2B linkage",
+        "finding": "Gene and feature cluster labels are analysis outputs from the transcriptome comparison."
+      },
+      "pass_2": null,
+      "source_version": "Published Dataset S1"
     },
     {
       "id": "deferred_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/smart-seq-total__10.1073+pnas.2113568118/pnas.2113568118_supp_pnas.2113568118.sd02.csv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8713755.1/pnas.2113568118.sd02.csv",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Regulator/target association data and expression statistics are downstream results.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "CSV schema and first records; main Results miRNA target-correlation section",
+        "finding": "Regulator/target association data and expression statistics are downstream results."
+      },
+      "pass_2": null,
+      "source_version": "Published Dataset S2"
     },
     {
       "id": "deferred_6",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/smart-seq-total__10.1073+pnas.2113568118/pnas.2113568118_supp_pnas.2113568118.sd03.csv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8713755.1/pnas.2113568118.sd03.csv",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Differential expression statistics by embryo cell cluster are downstream results.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "CSV schema and first records; main Results SI Fig. S17\u2013S18 linkage",
+        "finding": "Differential expression statistics by embryo cell cluster are downstream results."
+      },
+      "pass_2": null,
+      "source_version": "Published Dataset S3"
     },
     {
       "id": "deferred_7",

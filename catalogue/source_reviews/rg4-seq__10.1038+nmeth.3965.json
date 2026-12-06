@@ -120,11 +120,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM360_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM360_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Li_hits.lm.plus.sorted.only.bed sheet labels and columns",
+        "finding": "The workbook enumerates analyzed reverse-transcription stops; the listed coordinates do not identify structural primers."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
+      "source_version": "Published rG4-seq MOESM360 workbook"
     },
     {
       "id": "source_11",

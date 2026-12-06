@@ -115,22 +115,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM49_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM49_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Sheet1 table headers and hiCLIP mapping rows",
+        "finding": "Maps sequencing results by high/low RNase and ligation-minus conditions. No preparation recipe in this workbook."
+      },
+      "pass_2": null,
+      "source_version": "Published hiCLIP Supplementary Table 1"
     },
     {
       "id": "deferred_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM50_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM50_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1.",
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "snps_and_annotation header and annotation columns",
+        "finding": "These strings describe targets identified in data analysis; they are not library oligos."
+      },
+      "pass_2": null,
+      "source_version": "Published hiCLIP Supplementary Table 2"
     },
     {
       "id": "deferred_8",

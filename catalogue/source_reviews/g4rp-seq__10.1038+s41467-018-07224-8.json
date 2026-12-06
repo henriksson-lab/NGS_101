@@ -87,22 +87,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_supp_41467_2018_7224_MOESM4_ESM.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6226477.1/41467_2018_7224_MOESM4_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "MOESM4 extraction, four worksheet titles and representative expression/enrichment columns",
+        "finding": "Differential gene enrichment results. The inspected rows concern gene abundance and omit study kit identifiers."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Scoped read of the original; no source-absence claim.",
+      "source_version": "Published original, selected sections"
     },
     {
       "id": "source_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_supp_41467_2018_7224_MOESM5_ESM.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6226477.1/41467_2018_7224_MOESM5_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "MOESM5 reporting summary, Experimental Design and Methodological Details",
+        "finding": "Reports uniquely mapped reads and computational filtering. This supports neither physical library cycle counts nor adapter stocks."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Scoped read of the original; no source-absence claim.",
+      "source_version": "Published original, selected sections"
     },
     {
       "id": "truseq_v2_candidate",

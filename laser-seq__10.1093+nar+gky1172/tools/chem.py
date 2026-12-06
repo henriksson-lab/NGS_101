@@ -316,7 +316,13 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         state=read_contact.rows()))
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.LIBRARY)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='Published mainMethods76 HiSeq2500 single-end50bp; exact sequencing-primer landing and circle-to-PCR topology remain unassembled.'))
+    acquisition = ('Published Library preparation Methods, HiSeq 2500 single-end 50 bp. '
+                   'Exact sequencing-primer landing and circle-to-PCR topology remain unresolved.')
+    if sample == 'k562' and branch == 'map':
+        acquisition += (' The one-minute K562 NAz sample GSM3108543 links SRX3988466/SRR7057440. '
+                        'RunInfo lists HiSeq 2500 single-end and a mean of 50 bases per deposited spot.')
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+                                     limitation=acquisition))
     g.declare_reviewed_scope(('final_gel_condition', 'final_gel', 'loading', loaded.id),
                              'Published Methods, Library preparation, PMC6326810 PDF p. 47')
     g.add_source_item(SourceItem(

@@ -21,7 +21,8 @@
       "locator": "https://doi.org/10.1016/j.ymeth.2009.03.003",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisher original not compared against author manuscript."
+      "reason": "Publisher original not compared against author manuscript.",
+      "inspection_scope": "The DOI resolves to Elsevier PII S1046202309000504. The accessible publisher abstract preview does not expose Methods or the separate one-page cultured-cell bench attachment. The associated manuscript, Methods opening paragraph, establishes that this bench document is a genuine linked original. Exact attachment identity and comparison with VOR remain open."
     },
     {
       "id": "faire_2007",

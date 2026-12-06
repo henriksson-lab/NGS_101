@@ -248,13 +248,20 @@ def protocol_graph():
               recovered_state=ligated_fragment(splint_retained=False))
     rt_source = 'Published Supplemental Methods Step 5, Reverse Transcribe'
     preincubation = g.input('rt_preincubation_mix',
-                             'Water, SSIII buffer, DTT, dNTPs and RNaseOUT', K.CONDITION,
-                             source=rt_source)
+                             'One premix of water, SSIII buffer, DTT, dNTPs and RNaseOUT',
+                             K.MOLECULAR, source=rt_source)
+    conditions = g.product('rt_preincubation_conditions', 'Other components of that same premix',
+                           K.CONDITION)
+    dntps = g.product('rt_dntps', 'dNTPs carried in the same preincubation mixture', K.MOLECULAR)
+    g.react('rt_mix_inventory', 'Identify the nucleotide contribution in the preincubation mixture',
+            S.GENERIC, ((preincubation, R.TEMPLATE),), (conditions, dntps), changes_molecule=False,
+            source=rt_source)
+    g.declare_reviewed_scope(('rt_mix_inventory',), rt_source)
     warmed = g.product('rt_warmed', 'Preincubated bead-associated templates and Bio-EE primer',
                         K.MOLECULAR, state=bio_ee_scene(extended=True), inferred=True,
                         source=rt_source)
     g.react('rt_preincubation', 'Heat at 70 °C, then equilibrate the bead-associated mixture at 55 °C',
-            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (preincubation, R.CONDITION)),
+            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (conditions, R.CONDITION)),
             (warmed,), source=rt_source)
     rt_enzyme = g.input('rt_enzyme', 'SuperScript III added on the block', K.CATALYST,
                         source=rt_source)
@@ -266,7 +273,7 @@ def protocol_graph():
                              K.MOLECULAR, state=cdna, source=rt_source)
     g.react('rt', 'Extend the bead-bound Bio-EE primer with SuperScript III',
             S.REVERSE_TRANSCRIPTION, ((warmed, R.TEMPLATE), (warmed, R.SELF_PRIMER),
-                                     (rt_enzyme, R.CATALYST)),
+                                     (rt_enzyme, R.CATALYST), (dntps, R.STRUCTURAL)),
             (transcribed,), source=rt_source)
     x = op(g, 'rt_inactivate', transcribed, 'Heat-inactivate reverse transcriptase',
            S.THERMAL_TREATMENT, reagent='70 °C hold and cooling', state=cdna)

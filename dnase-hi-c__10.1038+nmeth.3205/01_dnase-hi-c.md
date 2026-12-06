@@ -111,3 +111,7 @@ HiSeq sequencing. The source leaves the volume withdrawn for the assay
 unspecified.
 
 🟢 The associated Methods distinguish PBS wash, cold lysis-buffer resuspension, snap-freezing and thawing on ice before SDS lysis. Fixed chromatin stock is carried through these separate physical operations.
+
+### One mature T-bridge ligation strand
+
+The selected junction shows the Table 23 bottom-strand polymer sealed to the genomic 5′ end across the reported dA/dT contact. It leaves the genomic bases, the opposite sealing state, and the later in-gel proximity junction open. [Published Methods and Table 23 reference](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf).

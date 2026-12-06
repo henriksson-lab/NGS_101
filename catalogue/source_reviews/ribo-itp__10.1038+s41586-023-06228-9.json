@@ -197,12 +197,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM1_ESM.docx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM1_ESM.docx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3660_source_reader",
+        "date": "2026-12-06",
+        "locations": "Fig. 2a and Extended Data Fig. 1c, 1e, 1g gel annotations",
+        "finding": "Lists validation inputs and fluorescent or radiolabeled markers used in controls. No evidence that these control stocks belong in the 100-cell production library."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud)"
+      "source_version": "Published Ribo-ITP figure source-data document MOESM1",
+      "reason": "Inspected for the selected preparation; exact scope recorded in pass 1."
     },
     {
       "id": "source_17",

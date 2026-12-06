@@ -387,7 +387,15 @@ def protocol_graph():
                         K.OLIGO, state=Construct([Segment('P3Solexa', P3_SOLEXA)]))
     g.react('solexa_components', 'Identify the two co-present primer species', S.GENERIC,
             ((stock, R.STRUCTURAL),), (forward, reverse), changes_molecule=False)
-    polymerase = g.input('pcr_polymerase', 'AccuPrime SuperMix 1 polymerase contribution', K.CATALYST)
+    supermix = g.input('pcr_supermix', 'AccuPrime SuperMix 1', K.MOLECULAR, source=pcr_source)
+    polymerase = g.product('pcr_polymerase', 'Polymerase from the supplied SuperMix', K.CATALYST)
+    nucleotides = g.product('pcr_nucleotides', 'Nucleotides from the supplied SuperMix', K.MOLECULAR)
+    buffer = g.product('pcr_buffer', 'Buffer from the supplied SuperMix', K.CONDITION)
+    g.react('pcr_supermix_inventory', 'Identify the co-present AccuPrime SuperMix contributions',
+            S.GENERIC, ((supermix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
+            changes_molecule=False, source=pcr_source)
+    water = g.input('pcr_water', 'Water added separately to the PCR mixture', K.CONDITION,
+                    source=pcr_source)
     first, second = pcr_initial_copies(allocation.state, forward.state, reverse.state)
     indexed_reference = Scene.duplex(
         [replace(part, inferred=True) for part in second.product()],
@@ -396,7 +404,8 @@ def protocol_graph():
                         state=indexed_reference, inferred=True)
     g.react('library_pcr', 'INFERRED — amplify the hiCLIP library for 24 cycles', S.PCR,
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (library,),
+             (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+             (water, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(allocation.state,
                 reason='The incoming material contains a selected single-strand precursor. '
                        'The two checked contacts apply to successive conditional copies. '
@@ -427,7 +436,8 @@ def protocol_graph():
         'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
         'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'pellet_resuspension_water', 'resuspend_cdna', 'allocate_pcr',
-        'solexa_mix', 'solexa_components', 'pcr_polymerase', 'library_pcr', 'library',
+        'solexa_mix', 'solexa_components', 'pcr_supermix', 'pcr_supermix_inventory',
+        'pcr_water', 'library_pcr', 'library',
     ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))
     return g

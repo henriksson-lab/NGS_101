@@ -143,3 +143,5 @@ and contact on the acquired library remain unassigned.
 [Published article and Supplementary Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
 
 The main Methods section “Library Pooling, Ribosomal Sequence Digestion, and Sequencing” specifies a PhiX spike-in at a nominal 10%. The graph draws the PhiX contribution from its independent stock and places mixed-pool loading after the spike-in. The nominal value does not establish a fraction of acquired reads.
+
+Dataset S1 records gene-cluster labels, Dataset S2 tabulates miRNA–target associations, and Dataset S3 reports embryo-cluster differential expression. These are downstream results. Dataset S4 is deferred to a separate source pass. The Supplemental Methods and Table S2 still govern the library workflow and the unresolved Read 1 contact.

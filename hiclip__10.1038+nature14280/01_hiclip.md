@@ -193,3 +193,5 @@ metadata does not settle the sample-level platform or read mask. The
 ArrayExpress SDRF response could not be opened during this pass. Final
 version-of-record Methods applicability remains open. No reads were sampled.
 [E-MTAB-2937 indexed submitter description](https://www.omicsdi.org/dataset/biostudies-arrayexpress/E-MTAB-2937)
+
+The accepted manuscript distinguishes separately added water from the named AccuPrime SuperMix 1. The graph exposes the catalytic and supporting components as views of that single SuperMix. Published Supplementary Tables 1 and 2 contain mapping statistics and target-duplex annotations, respectively. Neither supplies the original reagent formulation or acquired read mask.

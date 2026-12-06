@@ -154,3 +154,7 @@ The remaining cleared lysate proceeds to phenol extraction. The later
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)
 
 🟢 Sonication starts after dispensing the recovered lysate into 300 µL portions in 1.5 mL tubes. The schematic follows a representative tube through sonication and clearing.
+
+## Source follow-up
+
+The publisher DOI resolves to PII S1046202309000504. The preview exposes the abstract. The linked one-page cultured-cell bench protocol remains inaccessible from the checked publisher preview and PMC article. The associated manuscript Methods identifies this attachment, so it remains a publication obligation. [Publisher preview](https://www.sciencedirect.com/science/article/abs/pii/S1046202309000504).

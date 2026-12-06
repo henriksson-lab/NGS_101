@@ -65,11 +65,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pat-seq__10.1261+rna.048355.114/rna.048355.114_supp_supp_048355.114_SuppFigures.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4509939.1/supp_048355.114_SuppFigures.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published original, selected sections",
+      "reason": "Scoped read of the original; no source-absence claim.",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Figures, Fig. S1 and the full-tail versus censored-tail discussion around lines 241–251",
+        "finding": "Biological and computational tail-length checks. No independent ScriptSeq index assignment follows."
+      },
       "pass_2": null
     },
     {
@@ -77,11 +82,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pat-seq__10.1261+rna.048355.114/rna.048355.114_supp_supp_048355.114_SuppFile3_DGE_wt_vs_dccr4.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4509939.1/supp_048355.114_SuppFile3_DGE_wt_vs_dccr4.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published original, selected sections",
+      "reason": "Scoped read of the original; no source-absence claim.",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary File 3, Notes and DGE peaks BY4741 vs Dccr4 headers",
+        "finding": "Differential-expression and analyzed tail counts, distinct from library primer and barcode documentation."
+      },
       "pass_2": null
     },
     {

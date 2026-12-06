@@ -123,12 +123,13 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/methyl-snp-seq__10.1101+gr.277080.122/gr.277080.122_supp_supp_gr.277080.122_SupplementaryCode.tar.gz",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9808626.1/supp_gr.277080.122_SupplementaryCode.tar.gz",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Manifestinventory; originalnotchemistryread",
       "pass_1": null,
       "pass_2": null,
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "supplementary file (PMC Cloud)",
+      "inspection_scope": "Published code archive, Read_Processing/TrimRead.py, Trim() paired Cutadapt invocation. Read original Python as text without executing. Mate-trimming motifs support the existing conditional hairpin-copy view, not a physical sequencing-primer contact."
     },
     {
       "id": "abcam_kit_product_family",

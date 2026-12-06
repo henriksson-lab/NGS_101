@@ -2405,3 +2405,13 @@ specific reaction. Check restored candidates against the normal publication
 and visible-sequence gates. Advance the source checklist as each original
 is read, and leave the exact blocker in the ledger when the evidence
 supports only a local repair.
+
+### Checkpoint 3680 source priorities
+
+Prioritize disabled protocols where the open identifier points to a single
+specific original or delegated instruction that could establish a visible
+reaction sequence. Use supplementary analysis files to settle checklist
+scope when they are part of the same capped review. Record the blocking
+reagent, sequence, or version explicitly when a source only establishes
+the reaction order. Recheck the public build only after the remaining
+source obligations and visible sequence are supported.
