@@ -266,10 +266,12 @@ def protocol_graph():
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, sequencing_limitation
 
     title = 'hyRAD'
     graph = protocol_graph()
+    capture = graph.sequencing['captured_library']
+    reference = graph.sequencing['rad_reference_library']
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>hyRAD</h1>',
@@ -277,7 +279,21 @@ def render_page():
         info('Private preview of the selected intact butterfly target library. '
              'Inferred diagrams show local geometry and a conditional filled PCR template. '
              'The occupied products and full read geometry remain unresolved.'),
+        '<h2>Butterfly capture library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'captured_library')),
+        sequencing_limitation(capture),
+        sp.unresolved_read_content_table(
+            capture.library, capture.limitation, capture.read_lengths, capture.acquired_roles,
+            declared_only=True, read_uses=capture.read_uses),
+        '<h2>Separate butterfly RAD reference acquisition</h2>',
+        '<p>The RAD pool contributes a separate reference sequencing aliquot. '
+        'The retained portion supplies the capture probes.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'rad_reference_library', stop_steps={'rad_branches'})),
+        sequencing_limitation(reference),
+        sp.unresolved_read_content_table(
+            reference.library, reference.limitation, reference.read_lengths, reference.acquired_roles,
+            declared_only=True, read_uses=reference.read_uses),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         sp.diagram(conditional_capture_amplicon(), (sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
                    caption='INFERRED — candidate Read 1 and Read 2 sites on the butterfly capture product.'),

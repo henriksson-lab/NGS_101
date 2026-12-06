@@ -149,14 +149,16 @@ def protocol_graph():
                               "The exact 2015 donor oligo remains open."), source=KIT_AUTHORITY)
         rt = g.input(prefix + "kit_rt_enzyme", "NEBNext kit reverse transcriptase, exact formulation open",
                      MaterialKind.CATALYST)
-        cdna_parts = (RT_PRIMER, role("RNA-derived cDNA"), role("Copy of 5′ RNA adapter"))
+        adapted_rna = ligated5.state.strands["ligated RNA"]
+        retained_primer = ligated5.state.strands["retained primer"].segs[0]
+        cdna_parts = (retained_primer, role("RNA-derived cDNA"), role("Copy of 5′ RNA adapter"))
         hybrid = Scene()
-        hybrid.strand("adapted RNA", (ADAPTER_5, RNA, ADAPTER_3), mod3="NH2",
-                      label="INFERRED — adapter-ligated RNA template")
+        hybrid.strand("adapted RNA", adapted_rna.segs, mod3=adapted_rna.mod3,
+                      label="INFERRED — retained adapter-ligated RNA template")
         hybrid.anneal("first cDNA strand", cdna_parts, to="adapted RNA",
-                      pair=(RT_PRIMER.name, ADAPTER_3.name),
+                      pair=(retained_primer.name, ADAPTER_3.name),
                       unpaired=tuple(part.name for part in cdna_parts if part.is_role_token()),
-                      label="INFERRED — copied strand from the SR RT primer")
+                      label="INFERRED — copied strand from the retained SR RT primer")
         copied = g.product(prefix + "kit_cdna", "Reference first-strand cDNA with RNA template",
                            MaterialKind.MOLECULAR, state=hybrid, inferred=True)
         g.react(prefix + "kit_rt", "INFERRED — extend the retained adapter-bound RT primer",
@@ -169,7 +171,7 @@ def protocol_graph():
         heated_view = Scene()
         heated_view.strand("retained first cDNA", cdna_parts,
                            label="INFERRED — first cDNA in the PCR input")
-        heated_view.strand("retained RNA", (ADAPTER_5, RNA, ADAPTER_3), mod3="NH2",
+        heated_view.strand("retained RNA", adapted_rna.segs, mod3=adapted_rna.mod3,
                            label="INFERRED — source RNA remains in the same tube")
         heated_view.note("retained RNA", "Post-heating RNA–cDNA pairing is unassigned.")
         heated = g.product(prefix + "kit_rt_inactivated", "cDNA and RNA in the same heated RT mixture",

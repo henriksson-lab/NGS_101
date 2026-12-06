@@ -68,13 +68,12 @@ def smarter_rna_library(g, rna):
             S.TEMPLATE_SWITCHING, ((first,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),
             (switched,), source=SMARTER_GUIDE, reason='The reverse transcriptase is already present in the RT reaction.')
 
-    def amplify(key, template, label, meaning):
+    def amplify(key, template, label, meaning, product_state):
         primers = tuple(g.input(key + '_' + end, meaning + ' ' + end + ' primer', K.OLIGO,
                                 source=SMARTER_GUIDE) for end in ('forward','reverse'))
         enzyme = g.input(key + '_polymerase', 'SeqAmp DNA polymerase',
                          K.CATALYST, source=SMARTER_GUIDE)
-        view = scene('Indexed cDNA', '[adapter and index geometry unassigned]')
-        copied = g.product(key + '_product', label, K.MOLECULAR, state=view)
+        copied = g.product(key + '_product', label, K.MOLECULAR, state=product_state)
         g.react(key, label, S.PCR,
                 ((template,R.TEMPLATE), *((primer,R.STRUCTURAL) for primer in primers),
                  (enzyme,R.CATALYST)), (copied,), source=SMARTER_GUIDE,
@@ -83,7 +82,8 @@ def smarter_rna_library(g, rna):
         g.declare_reviewed_scope((key, *(primer.id for primer in primers), enzyme.id), SMARTER_GUIDE)
         return copied
 
-    indexed = amplify('rna_pcr1', switched, 'Install indexed Illumina ends in PCR 1', 'Indexing')
+    pcr1_view = scene('PCR 1 cDNA', '[first-PCR indexed cDNA, including rRNA-derived copies]')
+    indexed = amplify('rna_pcr1', switched, 'Install indexed Illumina ends in PCR 1', 'Indexing', pcr1_view)
     pcr1_eluate = clean(g, 'rna_pcr1_cleanup', indexed, 'Purify the PCR 1 products on AMPure beads and elute them',
                         state=indexed.state)
     cleaned = clean(g, 'rna_depletion_bead_cleanup', pcr1_eluate,
@@ -91,12 +91,15 @@ def smarter_rna_library(g, rna):
                     state=indexed.state)
     probes = g.input('rna_r_probes', 'Mammalian R-Probes v2', K.OLIGO, source=SMARTER_GUIDE)
     zapr = g.input('rna_zapr', 'ZapR v2 depletion nuclease', K.CATALYST, source=SMARTER_GUIDE)
+    depleted_view = scene('PCR 2 input', '[intact indexed cDNA and cleaved rRNA-derived cDNA]')
     depleted = g.product('rna_zapr_treated', 'Uncut cDNA and cleaved rRNA-derived cDNA in the same reaction',
-                         K.MOLECULAR, state=cleaned.state)
+                         K.MOLECULAR, state=depleted_view)
     g.react('rna_deplete_cdna', 'Use R-Probes v2 and ZapR v2 to cleave rRNA-derived cDNA',
             S.DIGESTION, ((cleaned,R.TEMPLATE),(probes,R.STRUCTURAL),(zapr,R.CATALYST)),
             (depleted,), source=SMARTER_GUIDE, reason='Cleavage changes amplifiability. Physical removal is a separate workup.')
-    amplified = amplify('rna_pcr2', depleted, 'Enrich intact indexed DNA in PCR 2', 'Final amplification')
+    pcr2_view = scene('PCR 2 DNA', '[enriched, amplified intact indexed cDNA]')
+    amplified = amplify('rna_pcr2', depleted, 'Enrich intact indexed DNA in PCR 2',
+                        'Final amplification', pcr2_view)
     library = clean(g, 'rna_library_cleanup', amplified, 'Recover the final RNA-derived DNA library using AMPure beads',
                     state=amplified.state, kind=K.LIBRARY)
     g.declare_reviewed_scope((

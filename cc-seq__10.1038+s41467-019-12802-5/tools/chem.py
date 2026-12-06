@@ -95,6 +95,9 @@ def render_page():
              'Table 5 adapters. The opposite partner-strand terminus and its P5 ligation '
              'geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Library molarity assessment</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'bioanalyzer_measured', stop_steps={'bioanalyzer'})),
         '</main>',
     ))
 

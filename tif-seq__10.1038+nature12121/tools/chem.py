@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
@@ -301,7 +301,7 @@ def protocol_graph():
                                   cleanup_id, assay.id, assessment), noti_workup_source)
     a, b = recovered
     pooled = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations',
-                       K.MOLECULAR, state=Drawing(tuple(a.state.rows() + b.state.rows())))
+                       K.MOLECULAR, state=Drawing((*a.state.rows(), Row(), *b.state.rows())))
     g.react('pool', 'Pool the separately digested sticky-ended preparations', S.POOL,
             ((a, R.TEMPLATE), (b, R.TEMPLATE)), (pooled,))
     ligase = g.input('circle_reagent', 'Source T4 DNA ligase for dilute ligation', K.CATALYST)

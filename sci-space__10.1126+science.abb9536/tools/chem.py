@@ -4,7 +4,7 @@ import sys
 H=Path(__file__).resolve().parent
 sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from dataclasses import replace
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
+from chemdraw import Construct,Row,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
@@ -156,7 +156,7 @@ def protocol_graph():
  loaded=op("rt_anneal", "Prepare indexed RT wells (55 °C for 5 min, then ice)",
            StepKind.HYBRIDIZATION, ((nuclei,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
                                     (dntp,InputRole.CONDITION)),
-           (*hash_capture_scene("spot").rows(), *hash_capture_scene("sector").rows()))
+           (*hash_capture_scene("spot").rows(), Row(), *hash_capture_scene("sector").rows()))
 
  rt=inp("ssiv","SuperscriptIV ramp10/20/30/40/50°C2mineach,55°C15min")
  first=op("rt","INFERRED register — copy RNA and each separate DNA hash from the resident RT primer",StepKind.REVERSE_TRANSCRIPTION,((loaded,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),copies())

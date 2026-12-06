@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,complement_segments,revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
     def __init__(self,title,authority,start):
@@ -184,6 +184,12 @@ def protocol_graph():
     p7=g.input('lookup_p7','SourceTableS2P7primer1; selectedexemplar/actualwellpositionunassigned',K.OLIGO,state=lookup_p7_scene());p5=g.input('lookup_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,state=oligo_scene(UNIVERSAL,mod3='PSatfinal2internucleotidebonds'))
     stock=g.input('lookup_pcr_stock','Source8ulKAPAreadyPCRmix; componentamountsunassembled',K.MOLECULAR);cat=g.product('lookup_pcr_cat','KAPAcatalystcomponent',K.CATALYST);nt=g.product('lookup_pcr_nt','NucleotidesofsamePCRmix',K.MOLECULAR);g.react('lookup_pcr_components','OnepreparedsourcePCRmix, notnewNTaddition',S.GENERIC,((stock,R.TEMPLATE),),(cat,nt),changes_molecule=False)
     b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. The printed P7 3′ arm matches the NexterapolyA prefix and requires its complement. Occupied P5 registers and full products remain open.'))
+    g.annotate(DetailView('lookup_extend', 'INFERRED — selected bead-free lookup copy',
+        'The Klenow daughter shares the bead-derived identifiers in this selected class.',
+        state=g.materials[g.steps['lookup_extend'].outputs[0]].state))
+    g.annotate(DetailView('lookup_pcr', 'INFERRED — P7 contact on a copied NexterapolyA tract',
+        'Contact requires copying the matching tract. Primer 1 is a stock example and the assigned well remains open.',
+        state=lookup_p7_contact()))
     b.split('lookup_pcr5','Source5ulperPCRforpool',[('selected','Source5ulPCRproductforpool',None),('rest','UntransferredselectedwellPCRstock',Disposition.UNRESOLVED)])
     selected_lookup=b.x
     otherpool=g.product('other_lookup127_aliquots','127separatelyindexedlookupPCR5ulaliquots; atthisoutputstillseparate',K.MOLECULAR);otherrest=g.product('other_lookup127_remainders','UntransferredDNA/extension/PCRstocksforother127separatewells',K.MOLECULAR)
@@ -291,6 +297,9 @@ def protocol_graph():
              b.x.state, reason='The source prints the universal P5 primer. The occupied '
                                'precursor may retain the complementary bead tract shown in the reference panel. '
                                'Actual contacts and the selected regional i7 member remain open.'))
+    g.annotate(DetailView('regional_index_pcr', 'INFERRED — regional universal P5 contact',
+        'The footprint uses a conditional retained complementary bead tract. Actual primer occupancy and the regional i7 member remain open.',
+        state=regional_p5_contact()))
     b.clean('index_spri1','SourceSPRI.6:1');b.clean('index_spri2','SourceSPRI1:1');b.split('regional_load','SourcequalifiedregionalRNA-libraryaliquotforpool',[('selected','Selectedregionlibraryaliquot',None),('rest','Untransferredregionlibrarystock',Disposition.UNRESOLVED)])
     otherlib=g.product('other_region_aliquots','Sourceother9separatelypreparedqualifiedRNA-libraryaliquotsforpool',K.MOLECULAR);otherrest=g.product('other_region_remainders','Untransferredotherregionpreparedlibrary/cDNAstocksandphysicalworkupfractions',K.MOLECULAR)
     g.react('other_region_libraries','Other9physicalregionlibraries:beadextraction/2PCR12cycles/0.6ngXT/universalP5+i7/2SPRI; per-regionwholeproductsunassembled',S.MAGIC,((otherregions,R.TEMPLATE),b.stock('other_region_preparation','ActualotherregionseparateRNA-libraryreagentpreparations',K.MOLECULAR,R.STRUCTURAL)),(otherlib,otherrest),reason='Sourceparallelregionpreparationpositive; nocrossregionDNAtemplatepoolinvented.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Otherregionstocks/workupfractions.'))
@@ -302,8 +311,9 @@ PAGE_FILE = 'scope-seq.html'
 
 
 def render_page():
-    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     title = 'SCOPE-Seq'
@@ -315,15 +325,10 @@ def render_page():
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
         '<h2>Bead-free DNA lookup</h2>',
-        panel(lookup_extension_view().rows(), caption="INFERRED — selected Klenow copy shares the bead-derived identifiers"),
-        panel(lookup_p7_contact().rows(),
-              caption="INFERRED — P7 contacts the complement of the NexterapolyA handle "
-                      "if that region is copied. Primer 1 is a stock example; the assigned well remains open."),
         workflow_panel(workflow_from_protocol_graph(graph, 'lookup_library')),
         '<h2>Regional RNA library</h2>',
-        panel(regional_p5_contact().rows(),
-              caption='INFERRED — universal P5 contact on a retained complementary bead tract'),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

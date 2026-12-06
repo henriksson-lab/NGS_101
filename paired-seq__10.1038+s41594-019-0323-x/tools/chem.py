@@ -250,7 +250,6 @@ def _founding_preamp(pf: Construct, pr: Construct):
     """Derive both representative duplexes made within the shared PCR mixture."""
     products = Scene()
     geometries = {}
-    first_copy_views = []
     for kind in ("RNA", "ATAC"):
         first = PrimerExtension(_anchor_copy(kind), pf, len(PA_F),
                                 statement="PA-F binds the copied R04 Read 2 arm.")
@@ -274,13 +273,11 @@ def _founding_preamp(pf: Construct, pr: Construct):
             duplex, PCRPrimer("PA-R", PA_R, len(PA_R)), PCRPrimer("PA-F", PA_F, len(PA_F)),
             statement=f"Both Table 1 primers face inward on the founding {kind} duplex.")
         if kind == "ATAC":
-            first_copy_views.extend(first.rows())
-            first_copy_views.append(Row())
-            first_copy_views.extend(second.rows())
+            atac_contacts = first, second
     products.strand(
         "other", [role("other parental and incomplete copy classes; abundance unassigned")],
         label="co-carried preamp mixture")
-    return products, geometries, first_copy_views
+    return products, geometries, atac_contacts
 
 
 def _final_core(kind: str) -> list[Segment]:
@@ -497,14 +494,16 @@ def protocol_graph():
     pr=g.input("pa_r","source PA-R",MaterialKind.OLIGO,state=Construct([Segment("PA-R", PA_R)]))
     preamp_pol = g.input("preamp_pol", "Additional KAPA HiFi HS in the Preamplification Mix",
                          MaterialKind.CATALYST, source=tailing_source)
-    duplex_scene, pcr_geometry, founding_views = _founding_preamp(pf.state, pr.state)
+    duplex_scene, pcr_geometry, (first, second) = _founding_preamp(pf.state, pr.state)
     duplexes=g.product("founding_duplexes","selected first duplexes in the mixed PA-F/PA-R tube",MaterialKind.MOLECULAR,state=duplex_scene,inferred=True)
     g.react("found_pa_duplexes","INFERRED within preamp — establish both primer sites",
             StepKind.EXTENSION,((extended,InputRole.TEMPLATE),(pf,InputRole.STRUCTURAL),
                                 (pr,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(duplexes,))
-    g.annotate(DetailView("found_pa_duplexes", "INFERRED — representative ATAC founding copies",
-                          "PA-F copies a productive Anchor strand first. PA-R copies the new opposite strand within the same PCR.",
-                          state=founding_views))
+    g.annotate(DetailView("found_pa_duplexes", "INFERRED — PA-F on the ATAC Anchor copy",
+                          first.statement, state=first.rows()))
+    g.annotate(DetailView("found_pa_duplexes", "INFERRED — PA-R on the PA-F daughter",
+                          second.statement + " This contact follows the PA-F copy within the same PCR.",
+                          state=second.rows()))
     preamp=g.product("preamp","preamplified mixed RNA/DNA products",MaterialKind.MOLECULAR,state=duplex_scene)
     g.react("preamp_pcr","Preamplify PA-F/PA-R10cycles",StepKind.PCR,((duplexes,InputRole.TEMPLATE),(pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(preamp,),geometry=pcr_geometry["ATAC"])
     g.annotate(DetailView("preamp_pcr", "INFERRED — RNA primer-bound cycling template",

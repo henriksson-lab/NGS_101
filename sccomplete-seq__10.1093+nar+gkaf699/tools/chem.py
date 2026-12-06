@@ -246,6 +246,12 @@ def render_page():
         "<h2>Large cDNA fraction</h2>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "large_pool_input_selected", stop_steps={"large_select"})),
+        '<h2>Library size and concentration checks</h2>',
+        '<p>Bioanalyzer checks use separate aliquots. The retained library stocks feed the indexed pool.</p>',
+        *(f'<h3>{label}</h3>' + workflow_panel(workflow_from_protocol_graph(
+            graph, f'{name}_qc_measured', stop_steps={f'{name}_qc'}))
+          for name, label in (('large', 'Large cDNA'), ('small', 'Small cDNA'),
+                              ('adt', 'Antibody tags'), ('hto', 'Sample hashtags'))),
         info('The <a href="https://doi.org/10.1093/nar/gkaf699">study Methods</a> report '
              'two depletion reactions for 50 ng of selected input. '
              f'<a href="{SEQUOIA_IFU}">Bio-Rad document 10000132295, Ver B, Table 4</a> '

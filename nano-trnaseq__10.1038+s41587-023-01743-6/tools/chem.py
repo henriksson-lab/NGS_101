@@ -5,7 +5,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp, MolecularState, Workflow, workflow_panel
+from chemdraw import Row, Scene, Segment, complement_segments, revcomp, MolecularState, Workflow, workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -439,10 +439,12 @@ def rmx_ligation_geometry(prepared, stock):
 
 
 def molecular_walkthroughs():
-    reagents=Workflow(MolecularState('Separate source padding oligos',tuple(oligo_scene('rna5').rows()+oligo_scene('rna3').rows())),track_graph=False)
+    reagents=Workflow(MolecularState('Separate source padding oligos',
+                                   (Row(chunks=[('RNA5 and mixed RNA3:DNA stocks shown above', None, False)]),)),track_graph=False)
     reagents.react('1R · Anneal RNA5 and mixed RNA3:DNA padding oligos',padding_scene().rows(),
         note='1:1 molar ratio, final 50 ng/µl, 10 mM Tris pH7.5 / 50 mM NaCl and RNasin. Heat 75°C 15 s, then cool to 25°C at 0.1°C/s. RNA3 has a source 5′ phosphate and three terminal DNA A residues. The calculated paired core preserves whole orders and sugar blocks; it is a reagent duplex, not a complete tRNA ligation product.')
-    rta=Workflow(MolecularState('Separate source RTA A/B DNA oligos',tuple(oligo_scene('rta_a').rows()+oligo_scene('rta_b').rows())),track_graph=False)
+    rta=Workflow(MolecularState('Separate source RTA A/B DNA oligos',
+                              (Row(chunks=[('RTA A and RTA B stocks shown above', None, False)]),)),track_graph=False)
     rta.react('1T · Anneal the source RTA A/B pair independently',rta_scene().rows(),
         note='The paper orders the source RTA-equivalent DNA oligos from IDT and anneals them under the padding annealing conditions. RTA A is 5′ phosphorylated. The divergent arms are not forced into an extra duplex; unused prepared stock remains distinct from the aliquot added to tRNA.')
     sample=Workflow(MolecularState('INFERRED — commercial native total yeast tRNA, selected branch',tuple(tRNA_class('input'))),track_graph=False)
@@ -469,12 +471,22 @@ def render_page():
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
+    reagent_workflow, rta_workflow, sample_workflow = molecular_walkthroughs()
     return assemble_page(g,[head('Nano-tRNAseq — padded native tRNA sequencing'),
       '<main class="wrap" data-protocol-complete="true"><h1>Nano-tRNAseq</h1><p>RNA splint adapters pad native tRNAs before RNA002 motor-adapter preparation. Reverse transcription adds protective cDNA; the RNA remains the nanopore sequencing substrate.</p><p><a href="https://doi.org/10.1038/s41587-023-01743-6">Defining published article</a> · <a href="01_nano-trnaseq.html">Research note and source scope</a></p>',
       caveat('<strong>Selected published preparation.</strong> This page follows the commercial total yeast tRNA branch in Methods202/206 and the original TableS25 oligos. The RTA landing and protective-copy panels show an inferred productive molecule class. The exact tRNA sequence, ligation yield, copy extent and historical RNA002 RMX/motor complex remain open.'),
       '<h2>Preparation</h2><ol><li>Deacylate commercial total yeast tRNA and recover RNA with the source ≥17-nt cleanup; allocate a separate TapeStation assay.</li><li>Anneal the RNA5 and mixed RNA3:DNA splint adapters, allocate prepared stock and ligate with T4 RNA ligase2. Clean up, quantify an analytical aliquot and select 200 ng padded RNA.</li><li>Ligate the preannealed RTA duplex in 15 µl. Add the entire 25 µl Maxima RT master directly to that reaction, then clean up.</li><li>Add historical RNA002 RMX with a fresh 3 µl T4 DNA ligase contribution, recover in 20 µl ELB and add water/RRB. Prime the checked flow cell separately, then transfer the prepared library through SpotON.</li></ol>',
       '<h2>Step by step</h2><p>INFERRED — reagent duplexes use the published oligos. Product-class drawings follow Figure 1b. The inferred RTA register presents the RTA B 3′ end for protective copying. Native tRNA sequence, actual RT extent and RMX/motor geometry remain open. T represents U only in displayed RNA sequence blocks; the complete modified orders below retain source sugar notation.</p>',
-      *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Prepare the padding reagent','Prepare RTA separately','Selected native yeast tRNA preparation: padding, protective RT and nanopore loading'))),
+      '<h3>Padding oligos before annealing</h3>',
+      panel(oligo_scene('rna5').rows(), caption='Separate source RNA5 stock'),
+      panel(oligo_scene('rna3').rows(), caption='Separate source mixed RNA3:DNA stock'),
+      workflow_panel(reagent_workflow, caption='Prepare the padding reagent'),
+      '<h3>RTA oligos before annealing</h3>',
+      panel(oligo_scene('rta_a').rows(), caption='Separate source RTA A stock'),
+      panel(oligo_scene('rta_b').rows(), caption='Separate source RTA B stock'),
+      workflow_panel(rta_workflow, caption='Prepare RTA separately'),
+      workflow_panel(sample_workflow,
+                     caption='Selected native yeast tRNA preparation: padding, protective RT and nanopore loading'),
       '<h2>Published complete oligo orders</h2>',table(('Component','Modified source order, 5′ to 3′'),tuple(RAW.items())),
       '<p>r prefixes denote RNA sugars; bare bases denote DNA. /5Phos/ is a source 5′ phosphate. The RNA5 terminal N is a discriminator-binding class, not a barcode. Order notation is retained rather than replaced with a DNA-only sequence.</p>',
       '<h2>Known molecular parts</h2>',table(('Part','Source-supported role and limit'),(('RNA5','24 RNA residues, including the terminal source N discriminator-binding class. It is not a UMI.'),('RNA3:DNA','30 RNA residues followed by three DNA A residues. Source written rA followed by AAAA includes one RNA A plus three DNA A, not four DNA residues.'),('RTA A/B','Known whole DNA oligos and paired stem with divergent arms. A nick-adjacent register places its T tail opposite the final ten source adenosines.'),('RMX','Historical motor-adapter inventory. Figure 1b shows the local attachment to the RTA A arm; the RMX strands and motor assembly remain unresolved.'))),

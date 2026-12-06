@@ -87,14 +87,15 @@ def _lt_reference_extensions(junction):
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import PlanLimitationSection, render_annotations
 
     graph = protocol_graph()
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info("Private schematic for endogenous genomic DNA. The two-ended LT adapter 1 "
              "example is inferred; the study's kit format and oligo identities remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
+        PlanLimitationSection("submitted_library").render(graph),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_radd-seq.html">Research notes</a></p></main>',
     ))

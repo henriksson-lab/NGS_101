@@ -197,5 +197,11 @@
   },
   "checkpoint_4880_scope": "Historical NEBNext kit version, exact oligo stocks and linked primer-extension workbook remain open. The existing BioAnalyzer aliquot and retained MiSeq stock match the checked publication.",
   "checkpoint_5120_scope": "Registered original source targets for the RNA-only preparation. Library kit revision and stock assignments remain open.",
-  "checkpoint_5300_scope": "Record independent read of original family inventory. Exact study revision remains open and no vendor recipe substitution applied."
+  "checkpoint_5300_scope": "Record independent read of original family inventory. Exact study revision remains open and no vendor recipe substitution applied.",
+  "checkpoint_6520": {
+    "sources_checked": "Previously reviewed defining Methods and NEB E7300S/L January 2013 manual v1.2 steps 14–15. Defining bundle primer scrape rerun.",
+    "corrections": "Build the conditional RT copy and subsequent heated input from the actual retained ligated RNA and its co-carried SR RT primer.",
+    "deferred": "Historical ordered PCR primers, loaded instrument primers and heat-state hybrid occupancy remain open.",
+    "verification": "13 focused checks, build and zero pairing errors."
+  }
 }

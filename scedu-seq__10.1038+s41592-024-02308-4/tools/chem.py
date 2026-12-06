@@ -236,6 +236,11 @@ def protocol_graph():
                 x.state, reason='Both conditional contacts require that the cDNA copied the adapter region. '
                                 'The study RPIx member and the allocation of the reported 2 µL '
                                 'of 10 µM RP1/RPIx remain open.'))
+    daughter = second.product('Conditional RPI1 daughter')
+    g.annotate(DetailView('pcr', 'INFERRED — separate RPI1 founding copy',
+                          'A complete copy of the representative RP1 strand retains the selected '
+                          'Table 3 index-bearing arm. The actual RPIx member remains open.',
+                          daughter))
     x = amplified
     clean('final_clean1','SourceAMPure sample:beads0.8:1 first cleanup')
     clean('final_clean2','SourceAMPure sample:beads0.8:1 second cleanup/elute10ulwater')

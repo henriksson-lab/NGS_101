@@ -179,9 +179,12 @@ def protocol_graph():
  amplified=g.product('amplified','circle-derived PCR library',K.MOLECULAR,state=FINAL_LIBRARY)
  g.react('pcr','Amplify with PCR.1 and PCR.2',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state, reason='PCR starts from single-stranded circles. A checked copy reference connects the primer contacts within one modeled traversal. Actual extension lengths and occupied sites remain unresolved.'))
  pcr2_extension, pcr1_extension = primer_copy_references()
+ g.annotate(DetailView('pcr', 'INFERRED — PCR.2 contact on the retained circle',
+                       'The local arc checks primer binding on the selected circle. '
+                       'The native circle sequence and occupied primer register remain open.',
+                       state=pcr2_circle_site()))
  g.annotate(DetailView('pcr', 'INFERRED — PCR.2 copies across the capture junction',
-                       pcr2_extension.statement,
-                       state=pcr2_circle_site().rows() + pcr2_extension.rows()))
+                       pcr2_extension.statement, state=pcr2_extension.rows()))
  g.annotate(DetailView('pcr', 'INFERRED — PCR.1 binds the conditional PCR.2 copy',
                        pcr1_extension.statement, state=pcr1_extension.rows()))
  page_aliquot=g.product('page_aliquot','Analytical aliquot for6%PAGE confirmation; amount unassigned',K.QC,state=amplified.state)

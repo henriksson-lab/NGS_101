@@ -3877,3 +3877,16 @@ For kit families, check whether a documented later guide can support
 a conditional operation order or geometry. Preserve any already
 established molecular region across the modeled handoff and keep the
 historical stock identity open when the original leaves it unspecified.
+When changing a protocol helper, check its note expressions as well as
+its page and graph consumers. Build the affected notes with an empty
+source cache before pushing changes to helpers used by Markdown.
+
+### Checkpoint 6540 source priorities
+
+Prioritize routes where the defining method and delegated original
+establish an indexed library or a separately acquired component, but the
+graph drops the material before its final handoff. Check the actual
+terminal stock, its lineage and the run plan. Show separate analytical
+aliquots and independently sequenced components at their own graph
+endpoints. When a current kit guide supplies a conditional comparison,
+keep the historical study stock and any unknown read geometry open.

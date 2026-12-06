@@ -196,5 +196,11 @@
   ],
   "pass_1": null,
   "pass_2": null,
-  "checkpoint_5320_scope": "Independently verify the final gate and documented phosphorylation wording discrepancy. No synthetic control transferred to actual library stocks."
+  "checkpoint_5320_scope": "Independently verify the final gate and documented phosphorylation wording discrepancy. No synthetic control transferred to actual library stocks.",
+  "checkpoint_6520": {
+    "sources_checked": "Published Supplementary Protocol 1 MOESM3 steps 14–19 and the already reviewed later E7330 v9.0 reference §§2–3. Bundle scraper rerun.",
+    "corrections": "Show the conditional 5′ adapter on the existing selected RNA–3′ adapter strand and carry that state to RT. Preserve the separate susceptible RNA class and its 3′ phosphate.",
+    "deferred": "The exact historical adapter bodies, occupied contacts and sequencing geometry remain open. The untreated control lacks the selected Nm-state model.",
+    "verification": "19 focused checks, build and zero pairing errors."
+  }
 }

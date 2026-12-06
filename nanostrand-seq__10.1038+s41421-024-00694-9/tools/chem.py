@@ -269,6 +269,12 @@ def render_page():
     for endpoint, plan in graph.sequencing.items():
         parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
         parts.append(sequencing_limitation(plan))
+    parts.extend((
+        '<h2>Amplicon quantification for pooling</h2>',
+        '<p>The Qubit result informs equal-amount pooling of the retained cell amplicons.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'quant_measured', stop_steps={'quant'})),
+    ))
     for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
         parts.append(render_annotations(graph, slot))
     parts.append('</main></html>')

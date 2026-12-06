@@ -65,12 +65,14 @@ def opened_adapter_reference():
     view.junction('right arm', 'adaptor terminal dT', 'cDNA duplex complement', 'Sealed adaptor–insert bond')
     return view
 
-def universal_primer_reference():
+def universal_primer_reference(opened_reference=None):
     """Local annealing on the compatible USER-opened adaptor."""
     from chemdraw import Scene, Segment, revcomp
     from illumina import NEBNEXT_UNIVERSAL_PRIMER
 
-    reference = opened_adapter_reference().strands['left arm']
+    if opened_reference is None:
+        opened_reference = opened_adapter_reference()
+    reference = opened_reference.strands['left arm']
     insert, terminal, stem, distal = reference.segs
     window = Segment('Insert terminal dA and adaptor stem', terminal.top + stem.top,
                      inferred=True)
@@ -357,12 +359,13 @@ def full_mrna_graph():
         'shows the local outcome at a susceptible site. Other recovered forms remain open.',
         state=retained_ends))
     ds=aliquot('pcr_template',ds,'10ul recovered DNA selected for25ul source PCR')
+    retained_pcr_reference = ds.state
     master=inp('q5_master','One actual12.5ul2x NEBNext Q5 Hot Start HiFi PCR Master Mix')
     enz=g.product('q5_enzyme','Polymerase component of same12.5ul stock',K.CATALYST);nt=g.product('q5_nt','Nucleotide component of same12.5ul stock',K.MOLECULAR);buf=g.product('q5_buffer','Buffer component of same12.5ul stock',K.CONDITION)
     g.react('q5_components','Inventory views of one actual PCR Master Mix',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='One physical source stock, not independent enzyme/nucleotide additions.')
     fw=inp('pcr_i7','Actual1.25ul source Index/i7 primer; whole selected order unassembled',K.OLIGO);rv=inp('pcr_i5','Actual1.25ul Universal/i5 primer; whole selected order unassembled',K.OLIGO)
     pg = PCRGeometry.unavailable(
-        ds.state, reason='The E7335 reference shows a compatible local contact. The native '
+        retained_pcr_reference, reason='The E7335 reference shows a compatible local contact. The native '
                          'recovered substrate, oligo pack and occupied sites remain unresolved.')
     # The source specifies indexed amplification. Keep unresolved primer-derived ends
     # as symbolic regions around the selected ds-cDNA product.
@@ -377,8 +380,9 @@ def full_mrna_graph():
     g.annotate(DetailView(
         'index_pcr', 'INFERRED — E6861A on the E7337A reference',
         'NEB E7335 v3.1 p. 7 gives the Universal PCR Primer. The local insert–adaptor junction matches '
-        'its 3′ end but is also compatible with the index primer terminal tract.',
-        state=universal_primer_reference()))
+        'its 3′ end but is also compatible with the index primer terminal tract. The footprint '
+        'uses the conditional cDNA end carried through the post-NotI cleanup into PCR.',
+        state=universal_primer_reference(retained_pcr_reference)))
     finishing_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
     final_beads = g.input('final_cleanup_beads', '0.9× AMPure XP for indexed PCR cleanup',
                           K.SELECTION, source=finishing_source)
@@ -418,6 +422,6 @@ def render_page():
       workflow_panel(workflow_from_protocol_graph(graph, 'library_handoff_product')),
       AnnotationSlot.AFTER_WORKFLOW,
       '<h2>Separate small-RNA source comparison</h2>',
-      render_annotations(graph_for_branch('small'), AnnotationSlot.AFTER_WORKFLOW), '</div>'))
+      render_annotations(graph_for_branch('small'), AnnotationSlot.INTRO), '</div>'))
 
 if __name__=='__main__':selftest()

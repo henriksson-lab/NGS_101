@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, MolecularState, Workflow, workflow_panel
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, MolecularState, Workflow, panel, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info, table
@@ -275,13 +275,9 @@ def walkthrough(g):
     add('6 · Dilute and ligate again to form circular PCR templates',g.materials['circular'].state,
         'INFERRED — covalently joined chimeric circle class',
         'Inactivate NspI at 65°C for 25 min. The detailed recipe dilutes to 14 ml and adds a fresh 100 U Roche ligase for overnight ligation at 16°C; the main Methods describe 5 ng/µl DNA to favor intramolecular closure. Precipitate, QIAquick purify and quantify. This is a second ligase addition, not the recovered first stock. Circle ordering is schematic; exact junctions and retained nick states are not established for an occupied molecule.')
-    primer_scene = Scene()
-    for number, sequence in enumerate(PSD2_PRIMERS, start=1):
-        primer_scene.strand(f'PSD2 primer {number}', [Segment(f'PSD2 primer {number}', sequence)],
-                            label=f'Published PSD2 anchor primer {number}')
-    pcr_setup = Drawing((*g.materials['pcr_template'].state.rows(), *primer_scene.rows()))
-    add('7 · Select 800 ng circles; assemble and divide one PCR setup', pcr_setup,
-        'Circular templates and a published example primer pair',
+    add('7 · Select 800 ng circles; assemble and divide one PCR setup',
+        g.materials['pcr_template'].state,
+        'Selected circular templates for a single PCR setup',
         'The separate primer strands are the Supplementary Table 2 pair for the PSD2 anchor '
         'in the patient-derived CCR row. The circle is generic and its occupied sites are '
         'unassigned. Source 200 µl setup: 800 ng template, 40 µl 5× PCR buffer, 4 µl 10 mM dNTPs, 10 µl primer set and 4 µl Phire polymerase; water to volume. The source prints 10 mM for the primer set; no unit correction is imposed here. Divide this single setup into eight 25 µl reactions, giving 100 ng template per reaction. Untransferred circle stock remains separate.')
@@ -303,6 +299,12 @@ def walkthrough(g):
 
 def render_page():
     g=protocol_graph()
+    primer_figures = []
+    for number, sequence in enumerate(PSD2_PRIMERS, start=1):
+        scene = Scene()
+        name = f"PSD2 primer {number}"
+        scene.strand(name, [Segment(name, sequence)], label=name)
+        primer_figures.append(panel(scene.rows(), caption=f"Published example {name}; exact circle landing unassigned"))
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
         '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
@@ -311,6 +313,7 @@ def render_page():
         '<h2 id="preparation">From spatial proximity to an anchor-spanning library</h2>',
         "<p>Crosslinking preserves proximity before DNA is digested and ligated. NspI trimming and a second ligation produce circular chimeric template classes. Outward primers on an anchor-containing fragment amplify across the circle; the resulting products undergo a separate, unassigned Illumina library preparation.</p>",
         workflow_panel(walkthrough(g)),
+        '<h2>Published example primer pair</h2>', *primer_figures,
         table(("Source operation","Scope"),(("First and second ligation","Distinct Roche ligase additions: 20U then 100U, separated by de-crosslinking and purification."),("PCR array","One 200µl setup with 800ng template is divided into eight 25µl reactions, then pooled. Component views expose the same aliquots, not fresh reagent additions."),("Diagnostics","Undigested/digested, first-ligation and second-digest aliquots plus Qubit measurement remain analytical. Optional failed-control retries are outside this selected continuation."),("Readout","Paired-end acquisition on source-named Illumina platforms; exact cycle counts, indexes and priming geometry remain unassigned."))),
         '<details><summary>Full source preparation and unresolved chemistry</summary>',
         WorkflowSection("Proximity ligation and inverse-PCR library construction"),'</details>',

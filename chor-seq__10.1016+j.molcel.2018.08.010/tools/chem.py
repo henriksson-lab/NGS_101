@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,complement_segments,feature,revcomp
+from chemdraw import Construct, Row, Scene,Segment,complement_segments,feature,revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
@@ -221,7 +221,7 @@ def protocol_graph():
     e=g.product('pcr_enzyme','PCR enzyme in the prepared mixture',K.CATALYST);nt=g.product('pcr_nt','Nucleotide component of the prepared mixture',K.MOLECULAR);f=g.product('pcr_forward','Forward primer in the prepared mixture',K.OLIGO);r=g.product('pcr_reverse','Reverse primer in the prepared mixture',K.OLIGO);buf=g.product('pcr_buffer','PCR buffer in the prepared mixture',K.CONDITION)
     g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
     copies = indexed_fragment(index, copied=True)
-    pcr_suspension = Drawing(tuple(on_bead.rows() + copies.rows()))
+    pcr_suspension = Drawing((*on_bead.rows(), Row(), *copies.rows()))
     b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads',
          S.PCR, ((e, R.CATALYST), (nt, R.STRUCTURAL), (f, R.STRUCTURAL),
                  (r, R.STRUCTURAL), (buf, R.CONDITION)),

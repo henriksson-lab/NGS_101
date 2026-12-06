@@ -77,7 +77,22 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     g.react(prefix + 'kit_anneal', 'Hybridize the RT primer before 5′ adapter ligation',
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
             (annealed,), source=guide)
-    adapted = g.product(prefix + 'kit_adapted', 'Selected dual-adapter RNA and residual reaction material', K.MOLECULAR)
+    adapted_view = None
+    if "nm" in annealed.state.strands:
+        selected = annealed.state.strands["nm"]
+        blocked = annealed.state.strands["n"]
+        donor_body = role("5′ adapter body; exact oligo open", inferred=True)
+        adapted_view = Scene()
+        adapted_view.strand("nm", (donor_body, *selected.segs), mod3=selected.mod3,
+                            label="INFERRED — conditional 5′ and 3′ adapter-bearing RNA")
+        adapted_view.junction("nm", donor_body.name, selected.segs[0].name,
+                              "Conditional 5′ adapter-to-RNA junction")
+        adapted_view.junction("nm", selected.segs[0].name, selected.segs[-1].name,
+                              "Retained conditional RNA-to-3′ adapter junction")
+        adapted_view.strand("n", blocked.segs, mod5=blocked.mod5, mod3=blocked.mod3,
+                            label="Susceptible RNA class; ligation occupancy at 5′ is unassigned")
+    adapted = g.product(prefix + 'kit_adapted', 'Selected dual-adapter RNA and residual reaction material',
+                        K.MOLECULAR, state=adapted_view, inferred=adapted_view is not None)
     g.react(prefix + 'kit_ligate5', 'Ligate the 5′ adapter in the retained mixture', S.LIGATION,
             ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(

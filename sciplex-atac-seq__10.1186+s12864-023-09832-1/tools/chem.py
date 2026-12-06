@@ -176,7 +176,11 @@ def protocol_graph():
  copy_view = oligo_state('Conditional ordinary DNA copy, terminal window only',
                          [replace(part, inferred=True) for part in hash_copy.product()])
  g.annotate(DetailView(initial_input.id, 'INFERRED — S7-initiated copy of the hash-capture terminal window',
-                       hash_copy.statement, state=hash_copy.rows() + copy_view.rows()))
+                       hash_copy.statement, state=hash_copy.rows()))
+ g.annotate(DetailView(x.id, 'INFERRED — conditional daughter of the initial hash copy',
+                       'This copied DNA strand is shown independently from the primed template. '
+                       'Full copying and native product populations remain unresolved.',
+                       state=copy_view))
  # Step 7 of the linked two-level protocol names the shared Nextera handle classes.
  # The exact indexed oligos and the capture or gap-fill intermediates remain open.
  hash_contacts = nextera_handle_contacts(

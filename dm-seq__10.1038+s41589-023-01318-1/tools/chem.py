@@ -128,12 +128,18 @@ def deaminated_template():
 
 def render_page():
     title = "DM-Seq — private optimized GBM preview"
+    graph = protocol_graph()
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_dm_seq.html">Research notes</a></p>',
         info("The new copy retains the published methylated v2 primer. The joined "
              "genomic sequence, custom adapter-side ligation geometry and final PCR remain unresolved."),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "load_selected")),
+        workflow_panel(workflow_from_protocol_graph(graph, "load_selected")),
+        "<h2>Analytical qPCR for the indexing cycle count</h2>",
+        info("The detailed guide uses a separate aliquot to estimate the half-maximum cycle. "
+             "The resulting decision informs indexing of the retained sample."),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "qpcr_result", stop_steps={"qpcr"})),
         "</main>",
     ))
 
