@@ -164,7 +164,16 @@ def protocol_graph():
     fwd = g.input('rap_pcr_forward','Study forward library PCR primer class',K.OLIGO)
     rev = g.input('rap_pcr_reverse','Study reverse library PCR primer class',K.OLIGO)
     polymerase = g.input('rap_pcr_polymerase','Library amplification polymerase class',K.CATALYST)
-    x = g.product('dna_library_product','Amplified barcoded RAP DNA library',K.LIBRARY,state=adapted.state)
+    library_duplex = Scene.duplex(
+        [Segment('Adapter and barcode arm', 'N' * 8, placeholder=True),
+         Segment('Genomic insert', 'X' * 24, placeholder=True),
+         Segment('Opposite adapter arm', 'N' * 8, placeholder=True)],
+        label='Representative amplified RAP DNA duplex',
+    )
+    library_duplex.note('top', 'The represented widths are schematic. '
+                        'Barcode placement within the adapter and the exact contacts remain open.')
+    x = g.product('dna_library_product','Amplified barcoded RAP DNA library',
+                  K.LIBRARY,state=library_duplex,inferred=True)
     g.react('dna_library','Amplify the RAP genomic library for 10–16 cycles',S.PCR,
             ((adapted,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(polymerase,R.CATALYST)),(x,),
             geometry=PCRGeometry.unavailable(adapted.state,reason='The DNA supplement places the study barcodes on the adapters. Table S5 primers are specific to RAP RNA sequencing; DNA primer stocks and occupied sites remain open.'),

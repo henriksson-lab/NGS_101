@@ -18,8 +18,8 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+def cleanup(g,key,x,label,*,state=None):
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -28,7 +28,7 @@ def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
 def pcr(g,key,x,label,primers,*,state=None):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=state);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=state);geom=PCRGeometry.unavailable(x.state,reason='The recovered capture eluate enters PCR. The source primer identities do not establish native inward sites or product geometry.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -170,7 +170,9 @@ def protocol_graph():
  other=g.input('other_plates','Independent source plate-indexed libraries; actual selected pool and pre-capture aliquots unassigned',K.MOLECULAR,primary=True);pool=g.product('plate_library_pool','Source physically combined plate libraries for capture',K.MOLECULAR);g.react('pool_libraries','Source pooled indexed plate libraries before one capture',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  pre,capture=split(g,'pre_post_capture',pool,('Independent source pre-capture comparison aliquot','Source library aliquot entering MYbaits capture'));g.mark_terminal(Terminal(pre.id,Disposition.UNRESOLVED,'Actual separate pre-capture sequencing arm; not returned to captured library.'))
  x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated RNA bait collection complementary to trout RAD tags; File S2 orders unreviewed')
- x=cleanup(g,'mybaits_capture',x,'Recover the enriched DNA library from MYbaits capture; historical wash and bait removal details remain open')
+ x=cleanup(g,'mybaits_capture',x,
+           'Recover the enriched DNA library from MYbaits capture; historical wash and bait removal details remain open',
+           state=unknown('Captured trout RAD-tag library DNA; native ends and strand occupancy open'))
  copied_parts = (
      role('Unassigned sequencing arm'),
      Segment('Copied well barcode window', 'N' * 8, placeholder=True,

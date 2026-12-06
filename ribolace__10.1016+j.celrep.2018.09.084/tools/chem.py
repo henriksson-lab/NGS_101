@@ -1,12 +1,13 @@
 """Private RiboLace preview of the purified footprint RNA handoff."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -117,8 +118,9 @@ def prepare_library(graph, footprints):
 
     circle_enzyme = graph.input("circle_ligase", "Single-stranded DNA circularization enzyme",
                                 MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    circle_parts = tuple(recovered.state.strands["cdna"].segs)
     circles = graph.product("footprint_circles", "cDNA circles and remaining reaction companions",
-                            MaterialKind.MOLECULAR, state=closed_circle("Selected cDNA circle", tuple(recovered.state.strands["cdna"].segs)),
+                            MaterialKind.MOLECULAR, state=closed_circle("Selected cDNA circle", circle_parts),
                             inferred=True)
     graph.react("circle_footprints", "INFERRED — circularize a first-strand DNA product",
                 StepKind.CIRCULARIZATION,
@@ -131,16 +133,23 @@ def prepare_library(graph, footprints):
 
     forward = graph.input("library_forward_primer", "Study forward library PCR primer",
                           MaterialKind.OLIGO, source=SOURCE)
+    index = feature("ribolace_index", "sample_index", "unknown")
     reverse = graph.input("library_indexed_primer", "Study indexed reverse library PCR primer",
-                          MaterialKind.OLIGO, source=SOURCE)
+                          MaterialKind.OLIGO, source=SOURCE,
+                          state=molecule("Indexed reverse primer", (
+                              role("Primer order, index position and length unassigned",
+                                   molecular_feature=index),
+                          )))
     polymerase = graph.input("library_polymerase", "Library PCR polymerase",
                              MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
     amplified_state = Scene.duplex(
         [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
-         Segment("Footprint-derived DNA", "X" * 14, placeholder=True),
+         replace(circle_parts[1], top="X" * 14),
          Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
         label="INFERRED — selected PCR library duplex")
-    amplified_state.note("top", "Symbolic widths. Primer orders and native junctions remain unassigned.")
+    amplified_state.note("top", "The representative PCR daughter preserves the footprint "
+                         "interval from the retained circle. Widths are symbolic. Primer "
+                         "orders, native junctions and index placement remain unassigned.")
     amplified_state.strand("companions", [role("Other PCR and original circular DNA populations")])
     amplified = graph.product("amplified_library", "Amplified footprint library and PCR companions",
                               MaterialKind.MOLECULAR, state=amplified_state, inferred=True)

@@ -27,7 +27,7 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def pcr(self,key,label,forward,reverse,*,first_copy=None,**kw):
+    def pcr(self,key,label,forward,reverse,*,first_copy=None,water_volume=None,**kw):
         # Source one bulk preparation: produced components are copresent, not physical fractions.
         chemicals=kw.pop('primer_chemicals',{})
         stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
@@ -35,15 +35,26 @@ class B:
         out=[];ins=[]
         for suffix,kind,state,role in specs:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
+        if water_volume is not None:
+            water = self.g.product(key + '_water', f'{water_volume} µL nuclease-free water in this mix',
+                                   K.CONDITION)
+            out.append(water)
+            ins.append((water, R.CONDITION))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         geometry=PCRGeometry.unavailable(self.x.state or unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.')
         if first_copy is not None:
             copy=first_copy.product('Representative P7-initiated complement')
             paired=self.g.product(key+'_paired','Inferred locally paired molecule after the first P7 copy',
                                   K.MOLECULAR,state=first_copy.template,chemical_state=copy,inferred=True)
+            carried = tuple(
+                (self.g.product(part.id + '_carried', part.label + ' retained in the same PCR tube',
+                                part.kind, state=part.state, chemical_state=part.chemical_state), role)
+                for part, role in ins
+            )
             self.g.react(key+'_first_copy','INFERRED — P7-mediated first copy exposes complementary P5',
                          S.EXTENSION, ((self.x, R.TEMPLATE), *ins),
-                         (paired,),geometry=first_copy)
+                         (paired, *(part for part, _ in carried)),geometry=first_copy)
+            ins = carried
             self.x=paired
             geometry=PCRGeometry.exact(
                 first_copy.template,PCRPrimer('P5',FINAL_P5,len(FINAL_P5)),
@@ -178,7 +189,7 @@ def protocol_graph():
         native,p7_primer,len(P7_FOOTPRINT),
         'Conditional first P7 extension on a full-length local RT copy of the T7-proximal adapter arm.')
     b.pcr('final_pcr','INFERRED — amplify the paired region in the source 3–5-cycle indexing PCR',
-          oligo(FINAL_P5), p7_scene, first_copy=first_copy,
+          oligo(FINAL_P5), p7_scene, first_copy=first_copy, water_volume=14,
           primer_chemicals={'r': p7_primer})
     b.clean('final_cleanup','Source.8xAMPure/elute20ulTE')
     acquisition_source = 'Published RAG-seq 3.0 Methods, PMC11658833 line 232'

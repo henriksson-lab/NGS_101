@@ -4,7 +4,6 @@ The graph follows the selected human-cell assay through the native SPRI split.
 The finishing operations of the 10x v1 RNA branch and native PCR geometry
 remain source-review obligations.
 """
-from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -15,7 +14,7 @@ from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from page import head, info
@@ -72,16 +71,12 @@ def protein_reporter():
     return scene
 
 
-def indexed_protein_contact(template):
-    scene = deepcopy(template)
-    scene.anneal('indexed P5 primer', [
+def indexed_protein_primer():
+    return Construct([
         Segment('P5 tail', P5_AS_WRITTEN, 'p5'),
         list(protein_library())[1],
         Segment('3′ indexed P5 footprint', P5_INDEX_PRIMER[-20:], 'r1'),
-    ], to='bottom', pair=('3′ indexed P5 footprint', "indexed P5 footprint'"),
-        unpaired=('P5 tail', 'S517 sample index'), label='Table 6 indexed P5 primer')
-    return scene
-
+    ], name='Table 6 indexed P5 primer')
 
 
 PRIMERS = (
@@ -320,7 +315,8 @@ def protocol_graph():
             ((cleaned,R.TEMPLATE),(heat,R.CONDITION)),(stopped,), source=recovery_source)
     g.declare_reviewed_scope((exo_buffer.id,heat.id,'exo_inactivate'), recovery_source)
     pcr_precursor = recover_reporter(stopped, recoveries[1])
-    p5 = g.input('p5_index','P5 / P5-Sample_Index-Part_Rd1 primers (Table 6)',K.OLIGO)
+    p5 = g.input('p5_index','Indexed P5 representative primer (Table 6)',K.OLIGO,
+                 state=indexed_protein_primer())
     p7 = g.input('p7','P7 primer as printed in Table 6; strand use unresolved',K.OLIGO)
     polymerase = g.input('polymerase','PCR polymerase; exact formulation/conditions outside inspected supplement scope',K.CATALYST)
     amplified = g.product('protein_amplified','Indexed REAP protein library; strand reconstruction inferred',K.LIBRARY,
@@ -328,12 +324,11 @@ def protocol_graph():
                     source=SOURCE+'; Table 7 arrangement reconstructed; Table 6 P7 orientation still to resolve')
     g.react('protein_pcr','Amplify protein reporters with sample index and flow-cell adapters',S.PCR,
             ((pcr_precursor,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
-            geometry=PCRGeometry.unavailable(pcr_precursor.state, reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. The reviewed Online Methods leave its native use and the division between PCR stages unresolved.'))
-    g.annotate(DetailView(
-        'protein_pcr', 'INFERRED — indexed P5 contact on the recovered reporter',
-        'The Table 6 primer contacts the represented reporter after Exonuclease I cleanup. '
-        'The native P7 orientation and division between amplification stages remain open.',
-        state=indexed_protein_contact(pcr_precursor.state)))
+            geometry=StrandPCRGeometry(
+                pcr_precursor.state,
+                (PCRStrandContact('bottom', p5.id, p5.state, 20),),
+                'Table 6 supplies the terminal indexed P5 contact on the retained inferred reporter. '
+                'Native P7 orientation and the division between amplification stages remain open.'))
     qc_source = "Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6"
     lib = g.product('protein_library', 'Protein library retained for paired-end sequencing',
                     K.LIBRARY, state=amplified.state)

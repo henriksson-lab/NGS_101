@@ -422,10 +422,11 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((hybrid, R.TEMPLATE),), (pcr_template, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Outside the selected preparative PCR; fate unspecified.'))
-    f=g.input('pcr_forward','Source Illumina forward primer; historical sequence unreviewed',K.OLIGO);r=g.input('pcr_reverse','Source Illumina reverse primer; historical sequence unreviewed',K.OLIGO);poly=g.input('phusion','Source PhusionHF,15cycles',K.CATALYST)
+    f=g.input('pcr_forward','Source Illumina forward primer; historical sequence unreviewed',K.OLIGO);r=g.input('pcr_reverse','Source Illumina reverse primer; historical sequence unreviewed',K.OLIGO);poly=g.input('phusion','Phusion high-fidelity DNA polymerase',K.CATALYST)
     nucleotides = g.input('pcr_nucleotides', 'Source dNTP mix', K.MOLECULAR)
     buffer = g.input('pcr_buffer', 'Source Phusion HF buffer', K.CONDITION)
     water = g.input('pcr_water', 'Source nuclease-free water', K.CONDITION)
+    program = g.input('pcr_program', 'Supplemental preparative PCR program, 15 cycles', K.CONDITION)
     library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
     duplex = Scene.duplex([library_interval], label='Indexed library duplex')
     pcr_mixture = Scene.duplex([library_interval], label='New indexed library duplex')
@@ -438,11 +439,11 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.react('pcr', 'Preparative PCR; exact template and primer geometry unassembled', S.PCR,
             ((pcr_template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
              (poly, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
-             (water, R.CONDITION)), (amplified,),
+             (water, R.CONDITION), (program, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 pcr_template.state, reason='Historical adapters and barcoded RT/PCR sites remain unassembled.'))
     scope += ['allocate_pcr_input', 'pcr_input', 'pcr_forward', 'pcr_reverse',
-              'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr']
+              'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr_program', 'pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',
                    K.LIBRARY,state=duplex)
     qa = g.product('library_qc', 'Library DNA aliquot for the Bioanalyzer DNA chip',

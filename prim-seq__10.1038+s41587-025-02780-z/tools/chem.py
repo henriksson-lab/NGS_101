@@ -107,16 +107,18 @@ def add_library_handoff(graph):
                               state=universal_view, inferred=True, source=vendor_source)
     indexed = graph.product('hek_index1', 'NEBNext E7335S Primer Mix–Index 1 contribution', K.OLIGO,
                             state=indexed_view, inferred=True, source=vendor_source)
-    mastermix = graph.product('hek_mastermix', 'NEBNext PCR Master Mix contribution', K.CATALYST)
+    mastermix = graph.product('hek_mastermix', 'Polymerase in the NEBNext PCR Master Mix contribution', K.CATALYST)
+    premix_other = graph.product('hek_premix_other', 'Other components of the same PCR premix',
+                                 K.MOLECULAR)
     graph.react('hek_pcr_components', 'Identify the co-present premix components', S.GENERIC,
-                ((premix, R.TEMPLATE),), (universal, indexed, mastermix), changes_molecule=False)
+                ((premix, R.TEMPLATE),), (universal, indexed, mastermix, premix_other), changes_molecule=False)
     for primer, title in ((universal, 'Universal PCR Primer'), (indexed, 'Index 1 Primer')):
         graph.annotate(DetailView(primer.id, 'INFERRED — E7335 ' + title,
                                   vendor_source))
     amplified = graph.product('hek_amplified', 'HEK-1 library indexing PCR product', K.MOLECULAR)
     graph.react('hek_index_pcr', 'INFERRED — amplify the washed bead preparation with index 1 (15 cycles)', S.PCR,
                 ((washed, R.TEMPLATE), (universal, R.STRUCTURAL), (indexed, R.STRUCTURAL),
-                 (mastermix, R.CATALYST)), (amplified,),
+                 (mastermix, R.CATALYST), (premix_other, R.STRUCTURAL)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     washed.state, reason='The deposited sample names the two primer contributions. '
                     'The named vendor reference specifies their sequences. Binding sites on captured DNA remain unassigned.'))

@@ -178,8 +178,13 @@ def protocol_graph():
     nts=g.product('pcr_nt','Actual PCR nucleotide class; composition unreviewed, no dUTP-copy recipe inherited',K.MOLECULAR)
     buffer=g.product('pcr_buffer','Actual PCR buffer class; composition unreviewed',K.CONDITION)
     g.react('pcr_components','Expose actual PCR functional supplies without inventing a premix',S.GENERIC,((pcr_supply,R.STRUCTURAL),),(cat,nts,buffer),changes_molecule=False)
+    program = g.input('pcr_program', '13-cycle program after delayed USER treatment',
+                      K.CONDITION, source='Pu-seq Methods: Library production and sequencing')
     amp=g.product('amp','source13cyclePCRpreparation with templates/remnants retained',K.LIBRARY,state=pop('source amplifiedsequencingDNA plusoriginaltemplates/USERfragments andPCRreagentremnants'))
-    g.react('pcr','Source13cycles after delayedUSER',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='The USER-treated preparation enters PCR. Native primer strands and occupied registers remain open.'))
+    g.react('pcr','Amplify the selected USER-treated preparation',S.PCR,
+            ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),
+             (nts,R.STRUCTURAL),(buffer,R.CONDITION),(program,R.CONDITION)),(amp,),
+            geometry=PCRGeometry.unavailable(x.state,reason='The USER-treated preparation enters PCR. Native primer strands and occupied registers remain open.'))
     x=cleanup(g,'library','Source finalAMPureXPpurification beforesequencing',amp,amp.state)
     g.sequence(x, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

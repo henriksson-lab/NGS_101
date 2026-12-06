@@ -236,8 +236,17 @@ def protocol_graph():
         ("gem_recovery_agent", "recover_gem_aqueous", "gem_silane", "cleanup_gem_silane",
          "gem_spri", "cleanup_gem_spri"),
         "Published ReDeeM Supplementary Methods; 10x CG000338 Rev A, Step 3.1–3.2 (pp. 39–41).")
-    preamp_f=graph.input("preamp_forward","sourceRevA Pre-AmpPrimersPN2000271 first binding role; species unassigned",MaterialKind.OLIGO)
-    preamp_r=graph.input("preamp_reverse","same source commercial mix opposite binding role; species unassigned",MaterialKind.OLIGO)
+    primer_source = "10x CG000338 Rev A, Step 4, Pre-Amplification PCR"
+    preamp_stock = graph.input("preamp_primer_stock", "One Pre-Amp Primers stock, PN 2000271",
+                               MaterialKind.MOLECULAR, source=primer_source)
+    preamp_f = graph.product("preamp_forward", "First binding role in the supplied primer mix",
+                             MaterialKind.OLIGO)
+    preamp_r = graph.product("preamp_reverse", "Opposite binding role in the same primer mix",
+                             MaterialKind.OLIGO)
+    graph.react("preamp_primer_roles", "Identify the two roles in the supplied primer mix",
+                StepKind.GENERIC, ((preamp_stock, InputRole.TEMPLATE),), (preamp_f, preamp_r),
+                changes_molecule=False, source=primer_source)
+    graph.declare_reviewed_scope((preamp_stock.id, "preamp_primer_roles"), primer_source)
     preamp_pol=graph.input("preamp_polymerase","sourceRevA pre-amplification PCRmix; exactenzyme/formulation unassigned",MaterialKind.CATALYST)
     preamp=graph.product("preamp","pre-amplified mixedMultiome product;100µlEB",MaterialKind.MOLECULAR,state=cell_state("preamp products",tagged=True,copied=True,amplified=True))
     graph.react("preamplify","Pre-amplify RNA andATAC products before physicalaliquots",StepKind.PCR,((cleaned,InputRole.TEMPLATE),(preamp_f,InputRole.STRUCTURAL),(preamp_r,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(cleaned.state,reason="Actualss-cDNA beside barcoded nuclear/mitochondrialDNA enters named commercial preampmix; full native first-cycle/primer-to-product geometry unassigned."))

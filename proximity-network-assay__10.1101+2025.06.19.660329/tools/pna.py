@@ -272,26 +272,47 @@ def protocol_graph():
         "earlier kit protocol or a reporting slip, is not stated."))
 
     digest = g.input("digest_enzyme", "cell/RCP digestion enzymes", MaterialKind.CATALYST)
-    released = g.product("released", "released proximity-link templates",
+    released = g.product("released", "Released proximity links in the digested pool",
                          MaterialKind.MOLECULAR, state=released_link_scene())
-    debris = g.product("debris", "digested cell and RCP material", MaterialKind.WASTE)
     g.react("digest", "Digest 8,000 counted cells and RCP scaffolds (kit Digestion program) to release link templates",
             StepKind.DIGESTION,
-            ((links, InputRole.TEMPLATE), (digest, InputRole.CATALYST)), (released, debris))
-    g.mark_terminal(Terminal("debris", Disposition.UNRESOLVED,
-        "Digested cell/RCP material is carried into the pre-amplification PCR; the later "
-        "1:1 SPRI cleanup is not modelled as removing it."))
+            ((links, InputRole.TEMPLATE), (digest, InputRole.CATALYST)), (released,))
 
-    pre_f = g.input("pre_f", "pre-amplification forward primer", MaterialKind.OLIGO)
-    pre_r = g.input("pre_r", "pre-amplification reverse primer", MaterialKind.OLIGO)
-    pre_pol = g.input("pre_pol", "pre-amplification PCR polymerase", MaterialKind.CATALYST)
-    preamp = g.product("preamp", "pre-amplified proximity links", MaterialKind.MOLECULAR,
+    def amplification_supplies(key, primer_label, mix_label, source):
+        primers = g.input(key + "_primers", primer_label, MaterialKind.MOLECULAR)
+        forward = g.product(key + "_f", "Forward primer role of this primer stock",
+                            MaterialKind.OLIGO)
+        reverse = g.product(key + "_r", "Reverse primer role of this primer stock",
+                            MaterialKind.OLIGO)
+        primer_inventory = key + "_primer_inventory"
+        g.react(primer_inventory, "Track both primer roles from one supplied stock",
+                StepKind.GENERIC, ((primers, InputRole.TEMPLATE),), (forward, reverse),
+                changes_molecule=False)
+        mix = g.input(key + "_master_mix", mix_label, MaterialKind.MOLECULAR)
+        polymerase = g.product(key + "_pol", "Polymerase contribution of this master mix",
+                               MaterialKind.CATALYST)
+        components = g.product(key + "_mix_components", "Other co-present master mix components",
+                               MaterialKind.MOLECULAR)
+        mix_inventory = key + "_mix_inventory"
+        g.react(mix_inventory, "Track co-present PCR master mix components",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, components),
+                changes_molecule=False)
+        g.declare_reviewed_scope((primers.id, primer_inventory, mix.id, mix_inventory), source)
+        return ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL))
+
+    preamp_supplies = amplification_supplies(
+        "pre", "Pre-amp Primers IP086 in prepared pre-amplification mixture",
+        "PCR Master Mix MM092 in prepared pre-amplification mixture",
+        "Pixelgen UM002 v1.00 STEP 5.3 Table 10")
+    preamp = g.product("preamp", "Pre-amplified proximity links and co-carried digested material", MaterialKind.MOLECULAR,
                        state=PREAMP_LIBRARY)
     g.react("preamp_pcr", "Pre-amplify released proximity links (4 cycles)", StepKind.PCR,
-            ((released, InputRole.TEMPLATE), (pre_f, InputRole.STRUCTURAL),
-             (pre_r, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (preamp,),
+            ((released, InputRole.TEMPLATE), *preamp_supplies), (preamp,),
             geometry=PCRGeometry.unavailable(released.state,
-                reason="UM002 Figure 2b shows the joined link and identifies the flanking handle families. Exact pre-amplification primer molecules and occupied sites remain unresolved."))
+                reason="The complete digested pool enters pre-amplification. UM002 Figure 2b shows "
+                       "the joined link and flanking handle families. Exact primer molecules and "
+                       "occupied sites remain unresolved."))
 
     preamp_spri = g.input("preamp_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",
                           MaterialKind.SELECTION)
@@ -304,15 +325,25 @@ def protocol_graph():
             (preamp_clean, preamp_sup), changes_molecule=False)
     g.discard(preamp_sup, "supernatant discarded on the magnet (UM002 STEP 5.4 G)")
 
-    idx_f = g.input("index_f", "i5 indexing PCR primer", MaterialKind.OLIGO)
-    idx_r = g.input("index_r", "i7 indexing PCR primer", MaterialKind.OLIGO)
-    idx_pol = g.input("index_pol", "indexing PCR polymerase", MaterialKind.CATALYST)
+    index_source = "Pixelgen UM002 v1.00 STEP 5.5 C–E"
+    index_template = g.product("index_template", "10 µL of cleaned pre-amplified links",
+                               MaterialKind.MOLECULAR, state=preamp_clean.state)
+    reserve = g.product("preamp_reserve", "Remaining cleaned pre-amplified links",
+                         MaterialKind.MOLECULAR, state=preamp_clean.state)
+    g.react("index_allocate", "Withdraw a template aliquot for indexing",
+            StepKind.SPLIT, ((preamp_clean, InputRole.TEMPLATE),), (index_template, reserve),
+            changes_molecule=False, source=index_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             "The guide allows the residual material to be stored as backup."))
+    g.declare_reviewed_scope(("index_allocate",), index_source)
+    index_supplies = amplification_supplies(
+        "index", "15 µL of one selected PCR Index Primers stock",
+        "25 µL PCR Master Mix for indexing", index_source)
     indexed = g.product("indexed", "indexing PCR product",
                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     g.react("index_pcr", "Add unique dual indexes by PCR (5, 6 or 8 cycles for 8,000, 4,000 or 1,000 cells)", StepKind.PCR,
-            ((preamp_clean, InputRole.TEMPLATE), (idx_f, InputRole.STRUCTURAL),
-             (idx_r, InputRole.STRUCTURAL), (idx_pol, InputRole.CATALYST)), (indexed,),
-            geometry=PCRGeometry.unavailable(preamp_clean.state,
+            ((index_template, InputRole.TEMPLATE), *index_supplies), (indexed,),
+            geometry=PCRGeometry.unavailable(index_template.state,
                 reason="The cleaned pre-amplified link supplies the indexing PCR template. UM002 gives the index values and handle families. Full primer molecules and their exact binding sites remain unresolved."))
     final_spri = g.input("final_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",
                          MaterialKind.SELECTION)
@@ -335,7 +366,7 @@ def protocol_graph():
         "rca_polymerase", "rca", "linkers", "link_polymerase", "link_ligase", "link",
         "digest_enzyme", "digest", "pre_f", "pre_r", "pre_pol", "preamp_pcr",
         "index_f", "index_r", "index_pol", "index_pcr", "library",
-        "second_antibody", "second_ab", "failed_circles", "unlinked", "debris",
+        "second_antibody", "second_ab", "failed_circles", "unlinked",
         "preamp_spri", "preamp_cleanup", "final_spri", "index_cleanup",
     ]
     g.declare_reviewed_scope(reviewed, SOURCE)

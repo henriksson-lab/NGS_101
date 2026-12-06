@@ -207,13 +207,20 @@ def protocol_graph():
                                 'NGS primer assignments and occupancy are still open.'))
     x = y
     x=save(g,'preamp_split',x,'24µL preamplification preparation for indexing')
-    f=g.input('index_forward','Published TableS8 Index1 example',K.OLIGO,state=index_primer());r=g.input('index_reverse','Published TableS8 reverse primer',K.OLIGO,state=Construct([Segment('source P7 prefix',P7),Segment('source reverse body','CGATTCGAGAACGTGACTGC')]))
-    taq_reference = ('ProteinSeq Methods, DNA sequencing; Invitrogen Platinum Taq '
-                     '10966 product instructions, standalone enzyme reference')
-    index_mix = g.input("index_pcr_mix", "Platinum Taq enzyme for indexing", K.CATALYST,
-                        source=taq_reference)
-    index_nt = g.input('index_dntps', 'Separate dNTP mix in the source index preparation', K.MOLECULAR)
-    index_buffer = g.input('index_buffer', 'Special PCR buffer for the index preparation', K.CONDITION)
+    index_source = 'ProteinSeq Methods, DNA sequencing, PMC3183061 line 248'
+    index_stock = g.input('index_stock', '26 µL prepared indexing mixture', K.MOLECULAR,
+                          source=index_source)
+    f = g.product('index_forward', 'Table S8 Index 1 forward example', K.OLIGO,
+                  state=index_primer())
+    r = g.product('index_reverse', 'Table S8 reverse primer', K.OLIGO,
+                  state=Construct([Segment('source P7 prefix', P7),
+                                   Segment('source reverse body', 'CGATTCGAGAACGTGACTGC')]))
+    index_mix = g.product('index_pcr_mix', 'Platinum Taq in the indexing mixture', K.CATALYST)
+    index_nt = g.product('index_dntps', 'dNTPs in the indexing mixture', K.MOLECULAR)
+    index_buffer = g.product('index_buffer', 'Special PCR buffer in the indexing mixture', K.CONDITION)
+    g.react('index_mix_inventory', 'Identify the co-present indexing-mix contributions',
+            S.GENERIC, ((index_stock,R.TEMPLATE),), (f,r,index_mix,index_nt,index_buffer),
+            changes_molecule=False, source=index_source)
     y = g.product("indexed", "Indexed DNA extensions and carried-through material",
                   K.MOLECULAR, state=first_index_extension(x.state), inferred=True, source=SOURCE)
     reference = PCRGeometry.exact(
@@ -231,9 +238,9 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 x.state, reason="Actual preamplified template ends and occupied sites remain unresolved."))
     x=save(g,'indexed_split',y,'10µL indexed preparation for enrichment')
-    ef = g.input('enrich_forward', 'Published Table S8 enrich forward primer', K.OLIGO,
+    ef = g.product('enrich_forward', 'Published Table S8 enrich forward primer', K.OLIGO,
                  state=Construct([Segment('Enrich forward', P7)]))
-    er = g.input('enrich_reverse', 'Published Table S8 enrich reverse primer', K.OLIGO,
+    er = g.product('enrich_reverse', 'Published Table S8 enrich reverse primer', K.OLIGO,
                  state=Construct([Segment('Enrich reverse', P5[:25])]))
     enriched_template = Construct([
         *index_primer().segments[:-1],
@@ -251,10 +258,15 @@ def protocol_graph():
         x.id, 'INFERRED — enrichment contacts after copying the indexing tails',
         enrichment_reference.statement, state=enrichment_reference.rows(),
     ))
-    enrich_mix = g.input('enrich_mix', 'Platinum Taq enzyme for enrichment', K.CATALYST,
-                         source=taq_reference)
-    enrich_nt = g.input('enrich_dntps', 'Separate dNTP mix in the source enrich preparation', K.MOLECULAR)
-    enrich_buffer = g.input('enrich_buffer', 'Special PCR buffer for the enrich preparation', K.CONDITION)
+    enrich_source = 'ProteinSeq Methods, DNA sequencing, PMC3183061 line 250'
+    enrich_stock = g.input('enrich_stock', '40 µL prepared enrichment mixture', K.MOLECULAR,
+                           source=enrich_source)
+    enrich_mix = g.product('enrich_mix', 'Platinum Taq in the enrichment mixture', K.CATALYST)
+    enrich_nt = g.product('enrich_dntps', 'dNTPs in the enrichment mixture', K.MOLECULAR)
+    enrich_buffer = g.product('enrich_buffer', 'Special PCR buffer in the enrichment mixture', K.CONDITION)
+    g.react('enrich_mix_inventory', 'Identify the co-present enrichment-mix contributions',
+            S.GENERIC, ((enrich_stock,R.TEMPLATE),), (ef,er,enrich_mix,enrich_nt,enrich_buffer),
+            changes_molecule=False, source=enrich_source)
     y = g.product('enrich_product', 'Enrichment PCR products and residual material', K.MOLECULAR)
     g.react('enrich', 'Amplify the indexed aliquot for three cycles', S.PCR,
             ((x, R.TEMPLATE), (ef, R.STRUCTURAL), (er, R.STRUCTURAL),

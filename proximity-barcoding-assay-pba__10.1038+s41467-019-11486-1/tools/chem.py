@@ -89,14 +89,25 @@ def protocol_graph():
                   'molecules. The site occupancy and extent of processing are open.')
     treated = g.product('ung_treated', 'UNG-treated preparation with extended reporters and RCA companions',
                         K.MOLECULAR, state=reporter)
+    carried_forward = g.product('ung_carried_forward', 'Forward primer carried in the same well',
+                                K.OLIGO, state=f.state)
+    carried_reverse = g.product('ung_carried_reverse', 'Reverse primer carried in the same well',
+                                K.OLIGO, state=r.state)
+    carried_polymerase = g.product('ung_carried_phusion', 'Phusion carried in the same well',
+                                   K.CATALYST)
+    carried_mix = g.product('ung_carried_mix', 'Other amplification mix components carried in the same well',
+                            K.MOLECULAR)
     g.react('ung_treatment', 'Incubate the assembled PCR mix at 37 °C for 15 minutes',
-            S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (ung, R.CATALYST)), (treated,))
+            S.CHEMICAL_CONVERSION, ((x,R.TEMPLATE),(ung,R.CATALYST),(f,R.STRUCTURAL),
+                                    (r,R.STRUCTURAL),(enz,R.CATALYST),(b,R.STRUCTURAL)),
+            (treated,carried_forward,carried_reverse,carried_polymerase,carried_mix))
     y = g.product('pcr_product', 'Amplified extension products and retained reaction components',
                   K.MOLECULAR)
     g.react('pcr', 'Heat at 95 °C for 2 minutes, then run 30 cycles of '
             '95 °C, 60 °C and 72 °C for 15, 30 and 30 seconds, respectively', S.PCR,
-            ((treated, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
-             (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
+            ((treated,R.TEMPLATE),(carried_polymerase,R.CATALYST),
+             (carried_forward,R.STRUCTURAL),(carried_reverse,R.STRUCTURAL),
+             (carried_mix,R.STRUCTURAL)), (y,),
             geometry=PCRGeometry.unavailable(
                 treated.state, reason='The printed primer names and reporter region do not establish native primer contacts.'))
     x = y
@@ -164,7 +175,7 @@ def selftest():
       ('first_mix_components', 'first_mix_components'))
     c('Indexconsumesretainednotnewcatalyst',[(i.material,i.role)for i in g.steps['index'].inputs if i.role==R.CATALYST],[('index_retained_enzyme',R.CATALYST)])
     c('Libraryconsumesretainednotbufferasnewenzyme',[(i.material,i.role)for i in g.steps['library_pcr'].inputs if i.role==R.CATALYST],[('library_retained_enzyme',R.CATALYST)])
-    c('Firstbulkprimerscontributemolecules',{i.material for i in g.steps['pcr'].inputs if i.role==R.STRUCTURAL} >= {'first_mix_forward','first_mix_reverse','first_mix_buffer'},True)
+    c('Firstbulkprimerscontributemolecules',{i.material for i in g.steps['ung_treatment'].inputs if i.role==R.STRUCTURAL} >= {'first_mix_forward','first_mix_reverse','first_mix_buffer'},True)
     c('Indexedstockremainderexplicit',g.terminals['index_remainder'].disposition,Disposition.STORED)
     c('Source1ulindexingstockremainder',g.terminals['pcr_remainder'].disposition,Disposition.STORED)
     c('Physicalselectionnotreadfilter',g.steps['purify'].kind,S.CLEANUP)

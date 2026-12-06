@@ -442,9 +442,19 @@ def protocol_graph():
     g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((diluted,R.TEMPLATE),),(diagnostic,prep))
     footprint_amplicon = conditional_footprint_amplicon()
     def pcr_array(key,template,count,total,cycles,*,decision=None):
-        supplies=g.input(key+'_supplies','AggregateactualPCRsupplies includingtwo primerclasses/PlatinumTaq/dNTP/buffer; stockcountandpackagingunassigned, notassumedpremix',K.MOLECULAR)
+        pcr_source = 'Published PMC6289640 footprint library Methods line 178'
+        supplies = g.input(key+'_supplies', 'PCR primer, Platinum Taq and dNTP supplies',
+                           K.MOLECULAR, source=pcr_source)
+        buffer = g.input(key+'_buffer', 'Magnesium-free Platinum Taq buffer',
+                         K.CONDITION, source=pcr_source)
+        magnesium = g.input(key+'_magnesium', 'Separately dispensed magnesium chloride',
+                            K.CONDITION, source=pcr_source)
+        pcr_water = g.input(key+'_water', 'Water added when preparing the PCR array',
+                            K.CONDITION, source=pcr_source)
+        g.declare_reviewed_scope((buffer.id,magnesium.id,pcr_water.id), pcr_source)
         prepared=g.product(key+'_prepared',str(total)+'ulactualsourcecompletePCRpreparation includingtemplate andaddedprimers',K.MOLECULAR,state=template.state)
-        inputs = [(template, R.TEMPLATE), (supplies, R.STRUCTURAL)]
+        inputs = [(template,R.TEMPLATE),(supplies,R.STRUCTURAL),(buffer,R.CONDITION),
+                  (magnesium,R.CONDITION),(pcr_water,R.CONDITION)]
         if decision is not None:
             inputs.append((decision, R.CONDITION))
         g.react(key+'_prepare','Prepare sourcePCRarraybeforephysicalsplit',S.GENERIC,

@@ -112,11 +112,21 @@ def protocol_graph():
     rp1 = graph.input('rp1', 'TruSeq Small RNA RP1 primer family', K.OLIGO, inferred=True, source=delegate)
     rpix = graph.input('rpix', 'TruSeq Small RNA indexed RPIX primer family', K.OLIGO,
                        inferred=True, source=delegate)
-    pcr_mix = graph.input('library_pcr_mix', 'CEL-Seq2 library PCR mix', K.CATALYST, source=delegate)
+    pcr_mix = graph.input('library_pcr_mix', 'CEL-Seq2 Phusion HF master mix',
+                          K.MOLECULAR, source=delegate)
+    polymerase = graph.product('library_pcr_polymerase', 'Phusion in that master mix', K.CATALYST)
+    components = graph.product('library_pcr_mix_components', 'Other co-present master mix components',
+                               K.MOLECULAR)
+    graph.react('library_pcr_mix_inventory', 'Identify the co-present master mix contributions',
+                S.GENERIC, ((pcr_mix,R.TEMPLATE),), (polymerase,components),
+                source=delegate, changes_molecule=False)
+    water = graph.input('library_pcr_water', 'Water added to the library PCR preparation',
+                        K.CONDITION, source=delegate)
     pcr_product = graph.product('library_pcr_product', 'Indexed library PCR mixture', K.MOLECULAR, inferred=True)
     graph.react('library_pcr', 'INFERRED — amplify and index the cDNA', S.PCR,
                 ((cdna, R.TEMPLATE), (rp1, R.STRUCTURAL), (rpix, R.STRUCTURAL),
-                 (pcr_mix, R.CATALYST)), (pcr_product,), source=delegate,
+                 (polymerase, R.CATALYST), (components,R.STRUCTURAL),
+                 (water,R.CONDITION)), (pcr_product,), source=delegate,
                 geometry=PCRGeometry.unavailable(None, reason='The delegate names the two primer families. '
                                                  'The study product and occupied contacts remain unresolved.'))
     recovered = pcr_product

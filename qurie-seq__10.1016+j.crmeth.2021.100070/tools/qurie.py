@@ -139,15 +139,28 @@ def _branch_finish(g,prefix,template,p1,p2):
                  state=template.state)
     g.react(prefix+'_qpcr_split','Reserve aliquot for qPCR cycle determination',S.SPLIT,
             ((template,R.TEMPLATE),),(reserve,qc))
-    enzyme,nts,buffer=_inventory(g,prefix+'_kapa','2× KAPA HiFi HotStart PCR mix for '+prefix,(
-        ('enzyme','Polymerase component of same branch KAPA supply',K.CATALYST),
-        ('nt','Nucleotide component of same branch KAPA supply',K.MOLECULAR),
-        ('buffer','Buffer component of same branch KAPA supply',K.CONDITION)))
+    source = 'Defining STAR Methods, mRNA and protein library preparation, lines 323 and 327.'
+    def kapa_reaction(stage, mix_volume, water_volume):
+        key = prefix + '_' + stage
+        enzyme, nts, buffer = _inventory(
+            g, key + '_kapa', f'{mix_volume} µL of 2× KAPA HiFi HotStart PCR mix', (
+                ('enzyme', 'Polymerase component of this KAPA aliquot', K.CATALYST),
+                ('nt', 'Nucleotide component of this KAPA aliquot', K.MOLECULAR),
+                ('buffer', 'Buffer component of this KAPA aliquot', K.CONDITION)))
+        water = g.input(key + '_water', f'{water_volume} µL nuclease-free water',
+                        K.CONDITION, source=source)
+        g.declare_reviewed_scope((key + '_water', key + '_kapa', key + '_kapa_components'),
+                                 source)
+        return ((enzyme, R.CATALYST), (nts, R.STRUCTURAL),
+                (buffer, R.CONDITION), (water, R.CONDITION))
+
+    analytical = kapa_reaction('analytical', 10, 6.5)
+    production = kapa_reaction('production', 12.5, 0.5)
     dye = g.input(prefix+'_evagreen', 'EvaGreen dye for analytical qPCR', K.CONDITION)
     assay_mix = g.product(prefix+'_qpcr_product', prefix+' analytical qPCR reaction', K.MOLECULAR)
     g.react(prefix+'_run_qpcr', 'Run '+prefix+' calibration qPCR with KAPA, PE1/PE2 and EvaGreen',
             S.PCR, ((qc,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),
-                    (enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(dye,R.CONDITION)),
+                    *analytical,(dye,R.CONDITION)),
             (assay_mix,), geometry=PCRGeometry.unavailable(
                 qc.state, reason='The calibration aliquot has the same unresolved primer geometry as the production template.'))
     signal = g.product(prefix+'_qpcr_signal', prefix+' qPCR fluorescence assessment', K.QC)
@@ -160,7 +173,7 @@ def _branch_finish(g,prefix,template,p1,p2):
         'Defining STAR Methods, mRNA and protein library preparation, calibration qPCR.')
     amplified=g.product(prefix+'_amplified',prefix+' PE1/PE2-amplified library material',K.MOLECULAR)
     g.react(prefix+'_pcr','Amplify '+prefix+' branch with PE1/PE2',S.PCR,
-        ((reserve,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(cycles,R.CONDITION)),(amplified,),
+        ((reserve,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),*production,(cycles,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(
             reserve.state,
             reason="The purified first-strand contribution is shown. Both occupied "
@@ -381,7 +394,7 @@ def protocol_graph():
                    'run-primer landing remain unassigned.'))
     g.declare_reviewed_scope((
         'reduce_conditions','fix_conditions','fix_reagent_components','blocking_supply','cell_suspension_supply','resuspend_cells','singlet_gate','sort_singlets','optiprep','prepare_cells','droplet_oil','partition','superscript_components','rna_ivt_reagent_components','protein_ivt_reagent_components','primescript_enzyme','primescript_nt','primescript_buffer','primescript_rnaseout','rna_sss_buffer','blocking_supply_components','cell_suspension_supply_components',
-        'rna_kapa_components','protein_kapa_components','rna_qc_split','rna_final_qc','rna_select_pool','rna_library_remainder',
+        'rna_qc_split','rna_final_qc','rna_select_pool','rna_library_remainder',
         'protein_qc_split','protein_final_qc','protein_select_pool','protein_library_remainder','pool','select_loading','pool_remainder','loading_aliquot',
         'cells','fix_reagent','fix_product','fix','permeabilize_reagent','permeabilize_product','permeabilize',
         'antibody_tags','stained','stain','cell_wash_beads','cell_wash_kept','cell_wash_waste','cell_wash',
@@ -397,12 +410,12 @@ def protocol_graph():
         'rna_fragment_stopped','rna_fragment_stop',
         'rna_fragment_cleanup_kept','rna_fragment_cleanup_waste','rna_fragment_cleanup','pe2_n6',
         'rna_cdna','rna_rt','rna_rt_cleanup_beads','rna_rt_cleanup_kept','rna_rt_cleanup_waste','rna_rt_cleanup',
-        'rna_pcr_input','rna_qpcr','rna_qpcr_split','rna_kapa','rna_amplified','rna_pcr','rna_final_beads',
+        'rna_pcr_input','rna_qpcr','rna_qpcr_split','rna_amplified','rna_pcr','rna_final_beads',
         'rna_library','rna_final_waste','rna_final_cleanup','protein_ivt_reagent','protein_ivt_product','protein_ivt',
         'protein_ivt_cleanup_beads','protein_ivt_cleanup_kept','protein_ivt_cleanup_waste','protein_ivt_cleanup',
         'protein_backup','protein_rt_input','protein_backup_split','protein_rt_primers','protein_cdna','protein_rt',
         'protein_rt_cleanup_beads','protein_rt_cleanup_kept','protein_rt_cleanup_waste','protein_rt_cleanup',
-        'protein_pcr_input','protein_qpcr','protein_qpcr_split','protein_kapa','protein_amplified','protein_pcr',
+        'protein_pcr_input','protein_qpcr','protein_qpcr_split','protein_amplified','protein_pcr',
         'protein_final_beads','protein_library','protein_final_waste','protein_final_cleanup'),SOURCE)
     g.annotate(SourceDiscrepancy(target='pe2_n6',title='PE2-N6 name/length and printed sequence differ',
         claims=(SourceClaim('Main RNA-library Methods and TableS3 name/length','Random hexamer/PE2-N6; Table length38bp.'),

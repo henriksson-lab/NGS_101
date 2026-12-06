@@ -274,17 +274,23 @@ def protocol_graph():
             S.REVERSE_TRANSCRIPTION, ((selected, R.TEMPLATE), (compensation, R.STRUCTURAL),
                                       (random, R.STRUCTURAL), (dntp, R.STRUCTURAL),
                                       (enzyme, R.CATALYST), (rt_condition, R.CONDITION)), (copied,))
-    forward = g.input('preamp_forward', fwd.name, K.OLIGO, state=Construct([fwd]))
-    reverse = g.input('preamp_reverse', 'Reverse preamplification primer', K.OLIGO,
-                      state=Construct([Segment('Reverse preamplification primer',
-                                               'GTTCAGACGTGTGCTCTTCCGATC')]))
-    preamp_source = ('RAID Methods and Supplementary library preparation; Agilent Herculase II '
-                     '600675-12 Rev. J0 Materials Provided and PCR protocol')
-    polymerase = g.input('preamp_herculase', 'Herculase II polymerase', K.CATALYST, source=preamp_source)
-    preamp_nt = g.input('preamp_nucleotides', 'dNTPs listed separately in the study PCR recipe',
-                       K.MOLECULAR, source=preamp_source)
-    preamp_buffer = g.input('preamp_buffer', 'Separate Herculase II reaction buffer',
-                           K.CONDITION, source=preamp_source)
+    preamp_source = ('RAID Methods and Supplementary library preparation, Library Pre-amplification; '
+                     'Agilent Herculase II 600675-12 Rev. J0 Materials Provided and PCR protocol')
+    prepared_mix = g.input('preamp_mix', 'Prepared preamplification PCR mix added to the RT mixture',
+                           K.MOLECULAR, source=preamp_source)
+    forward = g.product('preamp_forward', fwd.name, K.OLIGO, state=Construct([fwd]))
+    reverse = g.product('preamp_reverse', 'Reverse preamplification primer', K.OLIGO,
+                        state=Construct([Segment('Reverse preamplification primer',
+                                                 'GTTCAGACGTGTGCTCTTCCGATC')]))
+    polymerase = g.product('preamp_herculase', 'Herculase II polymerase in this mix', K.CATALYST)
+    preamp_nt = g.product('preamp_nucleotides', 'dNTPs in this mix', K.MOLECULAR)
+    preamp_buffer = g.product('preamp_buffer', 'Herculase II buffer in this mix', K.CONDITION)
+    preamp_water = g.product('preamp_water', 'Ultra-pure water in this mix', K.CONDITION)
+    g.react('preamp_mix_inventory', 'Identify co-present components of the prepared PCR mix',
+            S.GENERIC, ((prepared_mix, R.TEMPLATE),),
+            (forward, reverse, polymerase, preamp_nt, preamp_buffer, preamp_water),
+            changes_molecule=False)
+    g.declare_reviewed_scope(('preamp_mix', 'preamp_mix_inventory'), preamp_source)
     insert = Segment('intervening library sequence; length unknown', 'N', placeholder=True)
     preamp_example = Construct([
         replace(fwd, inferred=True),
@@ -295,7 +301,8 @@ def protocol_graph():
                          K.MOLECULAR, state=preamp_example)
     g.react('library_preamp', 'INFERRED — selected product of the 12-cycle preamplification', S.PCR,
             ((copied, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (preamp_nt,R.STRUCTURAL), (preamp_buffer,R.CONDITION)),
+             (polymerase, R.CATALYST), (preamp_nt,R.STRUCTURAL), (preamp_buffer,R.CONDITION),
+             (preamp_water,R.CONDITION)),
             (products,), source=preamp_source,
             geometry=PCRGeometry.unavailable(
                 copied.state,

@@ -5381,3 +5381,10 @@ through the stage to which the report assigns them.
 Derive reference copies from the selected template and show each primer
 on the molecule it contacts. Keep modeled insert intervals distinct when
 flanking primer boundaries are unresolved.
+
+### Checkpoint 9600 distinguish shared reagent stocks from allocated reactions
+
+Follow the selected circular or linear template into PCR. Where a guide
+describes a common reagent premix and separate sample and calibration wells,
+trace the distinct aliquots from that premix while keeping the guide scope
+explicit.

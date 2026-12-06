@@ -249,7 +249,15 @@ def protocol_graph():
  i5=inp('index_i5','SmartPLA_P5_S5XX;Table8nativei5family;member/physicalwidthunassigned',M.OLIGO,oligo_state('i5',index_parts(True)))
  i7=inp('index_i7','SmartPLA_P7_N7XX;Table9N701example',M.OLIGO,oligo_state('i7',index_parts(False)))
  indexed=g.product('indexed','newduallyindexedPLAcopies pluspossibleoriginals',M.MOLECULAR,state=mix('indexed'))
- g.react('index_pcr','2µlpreampinput;12cycles67°C indexedPCR',K.PCR,((index_input,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(pol,I.CATALYST)),(indexed,),geometry=PCRGeometry.unavailable(index_input.state,reason='Actualrecoveredpreamp molecules; no finalendpointtemplate shortcut.'))
+ index_readymix = g.input('index_readymix', 'Fresh KAPA HiFi HotStart ReadyMix for index PCR',
+                          M.MOLECULAR, source=index_source)
+ index_pol = g.product('index_polymerase', 'Polymerase contribution in that ReadyMix', M.CATALYST)
+ index_other = g.product('index_mix_other', 'Other co-present ReadyMix components', M.MOLECULAR)
+ g.react('index_mix_inventory', 'Identify the contributions from the indexing ReadyMix',
+         K.GENERIC, ((index_readymix,I.TEMPLATE),), (index_pol,index_other),
+         changes_molecule=False, source=index_source)
+ g.declare_reviewed_scope(('index_readymix','index_mix_inventory'), index_source)
+ g.react('index_pcr','2µlpreampinput;12cycles67°C indexedPCR',K.PCR,((index_input,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(index_pol,I.CATALYST),(index_other,I.STRUCTURAL)),(indexed,),geometry=PCRGeometry.unavailable(index_input.state,reason='Recovered preamplification molecules enter a fresh indexing reaction. The native occupied primer pair remains open.'))
  indexed=clean('indexed_cleanup','1.8×AMPureindexedcleanup',indexed)
  pool=inp('other_indexed_wells','independentotherwellsnormalizedequimolar',M.MOLECULAR,mix('indexed'))
  library=g.product('library','physicalequimolarpooledplatePLAlibrary',M.LIBRARY,state=mix('pooled'))
