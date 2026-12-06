@@ -179,7 +179,7 @@ def protocol_graph():
                 source=initial_qc_source, changes_molecule=False)
         g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the library.'))
     b.x = production
-    b.op('deacylate','Source20mMTris9/37C45min at1ugul',inputs=(b.cond('deacyl_conditions','Actualsourcebasicdeacylation'),),product='Source deacylated totalRNA mixture; matureCCA5P/3OH subset and other RNA classes, conversion unassembled')
+    b.op('deacylate','Remove terminal amino acids from the RNA preparation',S.CHEMICAL_CONVERSION,inputs=(b.cond('deacyl_conditions','Actualsourcebasicdeacylation'),),product='Source deacylated totalRNA mixture; matureCCA5P/3OH subset and other RNA classes, conversion unassembled')
     b.aliquot('one_ug','Actual1ug deacylatedRNA selected','Actual1ug selected RNA','Untransferred deacylated RNA stock')
     ad5=[source_oligo(b,'ad5_'+x,'ad5_'+x)for x in ('A','G','U','C')];ad3=source_oligo(b,'ad3','ad3')
     duplex=g.product('annealed_adapters','ActualRNA+10pmol3adapter/10pmoltotal4member5adapter mixture; occupiedRNA/complexstatesunassembled',K.MOLECULAR)
@@ -193,7 +193,8 @@ def protocol_graph():
     b.op('rt_anneal','INFERRED — RT primer anneals to the selected ligated tRNA',S.HYBRIDIZATION,((rt,R.STRUCTURAL),b.cond('rt_anneal_conditions','10 pmol RT primer at 0.5 pmol/µL, 70 °C for 2 min, cool at 0.1 °C/s to 37 °C')),product='Representative tRNA RT priming complex',state=captured_trna_scene(with_rt_primer=True))
     rtstock=g.input('rt_inventory','Aggregate sourceSSIV reactioninventory; actualpackaging/NTdoseunassigned',K.MOLECULAR);enzyme=g.product('rt_ssiv','SourceSSIV component',K.CATALYST);nt=g.product('rt_nt','SourceRTnucleotideinventory, formulationunassembled',K.MOLECULAR)
     g.react('rt_inventory_components','Inventory grouping, notclaimedsourcepremix or extra enzymeaddition',S.GENERIC,((rtstock,R.TEMPLATE),),(enzyme,nt),changes_molecule=False)
-    b.op('rt','SourceSSIV55C60min, carriedactualRTprimer',inputs=((enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
+    b.op('rt','Reverse-transcribe the RNA using its annealed primer',S.REVERSE_TRANSCRIPTION,
+         inputs=((rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
     body = Construct((*rt_parts(), role('full-length or truncated cDNA; copied span unassigned')),
                      name='Representative RT-primer-bearing cDNA')
     linear_view = Scene()
@@ -203,7 +204,8 @@ def protocol_graph():
          inputs=(b.cond('naoh','ActualNaOHprogramme'),),state=linear_view,
          product='SourcecDNA preparation afterRNAhydrolysis; freeRNAhydrolysisproducts/carryoverunassembled')
     b.clean('post_rt_precip','Sourceethanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_rt','ActualGlycoBluecarrier'),))
-    b.op('page','Source7Murea6percentPAGE/SYBRGold15min/UVexcision of alltRNAderivedcDNA bands',inputs=(b.stock('sybr_gold','ActualSYBRGold stain'),b.cond('page_conditions','Actual gel/excision conditions')),product='SourceexcisedfullandtruncatedcDNA region; no forcedfull-lengthselection',state=linear_view)
+    b.clean('page','Excise the observed tRNA-derived cDNA bands from denaturing PAGE',
+            inputs=(b.stock('sybr_gold','Actual SYBR Gold stain'),))
     g.cover_source_item(SourceCoverage('boundary', 'modelled', 'page'))
     b.clean('elute_cdna', 'Recover cDNA from crushed PAGE slices by freeze and overnight elution',
             inputs=(b.cond('page_elution', 'NaCl/Tris/EDTA; dry ice for 30 min, then room temperature overnight'),))

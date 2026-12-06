@@ -207,7 +207,14 @@ def protocol_graph():
     b.op('extract_rna','SourceRNApreparationbeforeoligodTselection, detailedstocksunassembled',S.MAGIC,(b.stock('rna_extract_stock','ActualRNAextractionpreparationmolecularstock; internalworkup/fractionsunassembled'),))
     mrna=g.product('mrna_bound','SourceoligodT-capturedfull-length4SU-mRNApreparation, yield/lengthdistributionunassigned',K.MOLECULAR);flow=g.product('polya_flow','ActualnonretainedRNA/workupfraction',K.MOLECULAR)
     g.react('polya_capture','SourceoligodT-conjugatedmagneticbeadspurify4SU-mRNA',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('oligodt_beads','ActualsourceoligodTmagneticbeads; wholecapturearm/formulationunassembled',K.SELECTION,R.SELECTION)),(mrna,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'NonretainedRNAfractionnotimplicitlysequenced.'));b.x=mrna
-    b.op('mrna_recover','Sourcepurifiedfull-lengthmRNAbeforeIP, exactbeadelution/workupunassembled',inputs=(b.stock('mrna_recovery_stock','ActualsourceRNArecoverypreparation, internalstocksunassembled'),))
+    recovered = Scene()
+    recovered.strand('mRNA', [Segment('unknown mRNA body', '[mRNA]', placeholder=True),
+                              Segment('poly(A) region', '[poly(A)]', placeholder=True)])
+    b.op('mrna_recover', 'Recover purified polyadenylated mRNA before immunoprecipitation',
+         S.EXTRACTION,
+         inputs=(b.cond('mrna_recovery_stock', 'Magnetic-bead recovery, exact elution conditions unresolved'),),
+         product='Recovered full-length mRNA preparation', state=recovered,
+         source='Published PMC4396828 JATS, oligo-dT selection before immunoprecipitation')
     bound=g.product('m6a_ip_bound','Sourceanti-m6Aretainedfull-lengthRNA/antibodypreparation beforeUV',K.MOLECULAR);unbound=g.product('m6a_ip_unbound','ActualIPnonretainedRNA/workupfraction',K.MOLECULAR)
     g.react('m6a_ip','Sourcefull-lengthmRNAanti-m6AimmunoprecipitationBEFOREUV',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('anti_m6a','Actualsourceanti-m6ApolyclonalrabbitIgGpreparedselectionstock; support/dose/formulationunassembled',K.SELECTION,R.SELECTION),b.cond('ip_conditions','ActualIPconditionsunassembled, nofragmentationbeforeIP')),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Nonretainedm6AIPfractionnotsequencinginputbyassumption.'));b.x=bound
     b.op('uv','Source365nmUVcrosslinkAFTERanti-m6AIP',S.CROSS_LINKING,(b.cond('uv_365','Source365nmUV, doseunassembled'),),product='Source4SU/antibodycrosslinkedandunreactedRNAcomplexclasses; exactsites/yieldunassigned')

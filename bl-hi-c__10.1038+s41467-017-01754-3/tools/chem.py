@@ -130,10 +130,20 @@ def end_preparation_views(interval):
 def protocol_graph():
     g=ProtocolGraph('BL-Hi-C — source standard HaeIII/two-stepS2 route',authority=SOURCE,representation='published_instance')
     x=g.input('cells','Source cells; native genomic sequence/unbounded contact partners not assigned',K.MOLECULAR,primary=True)
-    x=op(g,'fix',x,'SourceFA10minRT/glycine10minRT+5minice; numerical formulation unresolved',reagent='SIp12 prints1mlmedium+278ul37%FA(final1%)+894ul2.5Mglycine(final0.2M); do not repair to10ml',product='Fixed cellular material and reaction companions; exact numeric fixation composition unassembled')
+    x = op(g, 'fix', x, 'Fix chromatin with formaldehyde', S.CROSS_LINKING,
+           reagent='§2b prints 278 µl of 37% formaldehyde and 1% final in 1 ml medium; values disagree',
+           product='Fixed cellular material with fixation reagents')
+    x = op(g, 'fix_quench', x, 'Quench fixation with glycine', S.QUENCHING,
+           reagent='§2c prints 894 µl of 2.5 M glycine and 0.2 M final; values disagree',
+           product='Quenched fixation mixture containing fixed cellular material')
     x=cleanup(g,'cell_wash',x,'Source300g5min4C/PBSwash2')
     x=cleanup(g,'lysis',x,'Source0.1%SDSlysis/pellet800g twice,1%SDS/pellet3000g,0.1%SDSwash; actual pellet retained')
-    x=op(g,'open',x,'Source0.5%SDS62C10min/Triton37C15min',product='Source nuclear preparation with companions, no DNA removal assumed')
+    x = op(g, 'open', x, 'Incubate the retained pellet in SDS', S.THERMAL_TREATMENT,
+           reagent='Supplementary Methods §4a, heated SDS suspension',
+           product='SDS-treated nuclear preparation with its companions')
+    x = op(g, 'open_quench', x, 'Quench SDS with Triton X-100', S.QUENCHING,
+           reagent='Supplementary Methods §4b, water and Triton X-100',
+           product='Triton-quenched nuclear preparation for digestion')
     blunt, tailed = end_preparation_views('Genomic fragment')
     x=op(g,'haeiii',x,'SourceHaeIII100U37C2–16h',S.DIGESTION,reagent='SourceHaeIII/buffer',catalyst=True,product='Source blunt genomic fragments plus uncut/crosslinked DNA and enzyme retained',state=blunt)
     x=op(g,'a_tail',x,'INFERRED — opposing 3′ dA ends after Klenow tailing',S.TAILING,reagent='dATP and Klenow exo−, 37 °C for 40 min',catalyst=True,product='Selected3A-tailed genomic ends plus unprocessed blunt DNA and companions',state=tailed,inferred=True)

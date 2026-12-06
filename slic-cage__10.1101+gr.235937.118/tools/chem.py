@@ -107,14 +107,23 @@ def physical_treatment(g, key, material, label):
     return out
 
 
-def opaque(g,key,x,label):
+def opaque(g,key,x,label,measurement=None):
     y=g.product(key+'_product',label+'; molecular inventory and companions remain unassembled',K.MOLECULAR)
-    g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Source-known continuation; complete source component chemistry/conditions/geometry not assembled.');return y
-def cleanup(g,key,x,label):
+    inputs = ((x,R.TEMPLATE),)
+    reason = 'Source-known continuation; complete source component chemistry and geometry remain open.'
+    if measurement is not None:
+        inputs += ((measurement,R.CONDITION),)
+        reason = 'The assay drives cleanup, but this unresolved branch has no assigned assay result.'
+    g.react(key,label,S.MAGIC,inputs,(y,),reason=reason)
+    return y
+def cleanup(g,key,x,label,measurement=None):
     z=g.input(key+'_selection',label,K.SELECTION)
     kept=g.product(key+'_kept','Actual source-retained DNA preparation; purity/yield not predicted',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_removed','Source physically separated fractions; carrier/target purity not assumed',K.WASTE)
-    g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
+    inputs = ((x,R.TEMPLATE),(z,R.SELECTION))
+    if measurement is not None:
+        inputs += ((measurement,R.CONDITION),)
+    g.react(key,label,S.CLEANUP,inputs,(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
 def digest(g,key,x):
     enzymes=g.input(key+'_enzymes','Source I-SceI5U/I-CeuI5U/CutSmart; genomic off-target sites and carrier copy distribution unassigned',K.CATALYST)
     y=g.product(key+'_mixture','Selected cut carrier/other site-bearing DNA fragments plus uncut/partly cut DNA, enzymes and buffers; no chemical deletion or perfect depletion',K.MOLECULAR)
@@ -277,12 +286,24 @@ def graph_for_cleanup(short_fragments=None):
     x=cleanup(g,'pcr_clean',x,'Source1.8xAMPure;42ulelution thenconcentrate14ul')
     x=digest(g,'digest2',x)
     x=cleanup(g,'clean2',x,'Source stringent1xAMPure;42ulelution thenconcentrate12ul')
-    x=diagnostic(g,'second_bioanalyzer',x,'SourceHS DNA Bioanalyzer aliquot determines whether shortfragments<300bp remain; aliquotamount unassigned')
+    qc_input = g.product('second_bioanalyzer_assay', 'Separate analytical aliquot', K.QC)
+    production = g.product('second_bioanalyzer_production', 'Reserved production DNA',
+                           K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+    g.react('second_bioanalyzer', 'Allocate DNA for sizing and reserve the production DNA',
+            S.SPLIT, ((x,R.TEMPLATE),), (production,qc_input))
+    measurement = g.product('optional_size_observation', 'Short-fragment presence by HS DNA Bioanalyzer',
+                             K.CONDITION)
+    qc_spent = g.product('optional_size_qc_spent', 'Analyzed sizing aliquot', K.QC)
+    g.react('measure_optional_size', 'Measure whether fragments below 300 bp remain',
+            S.GENERIC, ((qc_input,R.TEMPLATE),), (measurement,qc_spent), changes_molecule=False,
+            source='Published Methods, carrier depletion and sequencing, JATS lines 195–199')
+    g.mark_terminal(Terminal(qc_spent.id,Disposition.QC,'Separate sizing aliquot.'))
+    x=production
     if short_fragments is True:
-        x=cleanup(g,'optional_size',x,'SourcepositiveQC branch:adjust30ul/add0.8xAMPure;42ulelution thenconcentrate12ul')
+        x=cleanup(g,'optional_size',x,'SourcepositiveQC branch:adjust30ul/add0.8xAMPure;42ulelution thenconcentrate12ul', measurement)
         x=diagnostic(g,'repeat_bioanalyzer',x,'Source repeatBioanalyzer analytical aliquot after optional size selection')
     elif short_fragments is None:
-        x=opaque(g,'optional_size',x,'Source conditional0.8xAMPure/repeatBioanalyzer if<300bp DNA present; actual QC outcome and intervening fractions unassigned')
+        x=opaque(g,'optional_size',x,'Source conditional0.8xAMPure/repeatBioanalyzer if<300bp DNA present; actual QC outcome and intervening fractions unassigned', measurement)
     final_source = 'SLIC-CAGE final carrier assessment in Methods and Supplemental Fig. S20'
     retained = g.product('final_qc_production', 'Production stock after final analytical allocation',
                          K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)

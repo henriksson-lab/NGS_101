@@ -162,8 +162,19 @@ def protocol_graph():
     fa=g.product('fix_fa','Source formaldehyde crosslinking reagent',K.MOLECULAR)
     g.react('fix_inventory','Bookkeeping of source EGS/formaldehyde contributions; not a master mix factory',S.GENERIC,((fix_supplies,R.STRUCTURAL),),(egs,fa),changes_molecule=False)
     fix_environment=g.input('fix_environment','Actual main crosslinking/lysis conditions unreviewed; selected SI establishes operations',K.CONDITION)
-    x=g.product('fix_product','Crosslinked chromatin plus cellular/reagent companions',K.MOLECULAR)
-    g.react('fix','Source EGS/formaldehyde double crosslinking and lysis interface',S.MAGIC,((cells,R.TEMPLATE),(egs,R.STRUCTURAL),(fa,R.STRUCTURAL),(fix_environment,R.CONDITION)),(x,),reason='Selected SI establishes molecular crosslinkers; full main dose/order/lysis recipe remains unreviewed.')
+    fixed = g.product('double_fixed', 'Double-crosslinked chromatin with cellular and reagent companions',
+                      K.MOLECULAR)
+    fix_source = 'Published DLO Hi-C Supplementary Figure 3a'
+    g.react('double_crosslink', 'Crosslink chromatin with EGS and formaldehyde', S.CROSS_LINKING,
+            ((cells,R.TEMPLATE),(egs,R.STRUCTURAL),(fa,R.STRUCTURAL),(fix_environment,R.CONDITION)),
+            (fixed,), source=fix_source,
+            reason='The figure specifies both fixatives. Their dosing, timing and ordering remain open.')
+    x = g.product('fix_product', 'Crosslinked chromatin preparation entering simultaneous digestion and ligation',
+                  K.MOLECULAR)
+    g.react('fix', 'Unresolved preparation of crosslinked chromatin for digestion', S.MAGIC,
+            ((fixed,R.TEMPLATE),), (x,), source=fix_source,
+            reason='The supplement establishes upstream fixation and the subsequent chromatin digestion. '
+                   'Any intervening lysis, washes and recovered fractions require the full Methods.')
     tops = []
     pnk = g.input('half_linker_pnk', 'T4 polynucleotide kinase', K.CATALYST)
     anneal_conditions = g.input('half_linker_anneal_conditions',

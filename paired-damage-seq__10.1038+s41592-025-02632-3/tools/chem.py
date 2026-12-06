@@ -185,7 +185,14 @@ def protocol_graph():
             op('dna_adapter2','Source2ulP5mix+2ul10xligasebuffer+4ulwater+2ulT4ligase;4C10min10C15min16C15min25C45min',S.LIGATION,(mix,stock('dna_ligase','SourcefreshT4DNAligase')),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'FokI/sourceNNDCmixed-adapterend/junctiongeometryunassembled,notconfirmedmissing.'))
             clean('dna_adapter_clean','Source1.25xSPRI/elute30ul')
         else:
-            op('rna_tagment','Source10ul2xtagmentbuffer+0.5ul0.05mgmlTn5-N5,37C30min550rpm',S.MAGIC,(stock('rna_tn5_loaded','SourcesinglepreparedTn5-N5loadedstock; separateadapter/enzymecomponentsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='SourceN5-taggedcDNAandcopresentresidualDNA/classes;notnativeRNAtransposition')
+            transposome = g.input('rna_tn5_loaded', 'Single prepared Tn5–N5 transposome stock', K.MOLECULAR)
+            adapter = g.product('rna_tn5_adapter', 'Loaded N5 adapter component', K.ADAPTER)
+            enzyme = g.product('rna_tn5_catalyst', 'Transposase component of the same stock', K.CATALYST)
+            g.react('rna_tn5_inventory', 'Identify the co-present transposome components', S.GENERIC,
+                    ((transposome, R.TEMPLATE),), (adapter, enzyme), changes_molecule=False)
+            op('rna_tagment','Tagment the recovered cDNA with the prepared N5 stock',S.TAGMENTATION,
+               ((adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
+               product='Source N5-tagged cDNA and co-present residual DNA classes; exact ends unresolved')
             clean('rna_tag_clean','SourceQIAquickPCRpurification/elute30ul0.1xelutionbuffer')
         pcr(modality+'_index','Cycle the preheated indexing mixture: 98 °C for 30 s; 8–10 cycles of 98 °C 10 s, 63 °C 30 s and 72 °C 1 min; final 72 °C 1 min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')

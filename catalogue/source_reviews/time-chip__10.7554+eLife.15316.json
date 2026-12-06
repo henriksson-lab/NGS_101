@@ -179,6 +179,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "scope": "Native chromatin library and additive control timing",
+      "locations": "Published eLife v2 Methods, Illumina HiSeq library preparation and sequencing; Supplementary file 5 Sheet1; published Author response on the spike-in control",
+      "findings": "The Methods and workbook establish that the selected library receives the separate synthetic DNA control and identify the ordered insert cores. The response describes interpreting the control counts. These sources leave whether the controls shared adapter attachment and indexed copying unresolved.",
+      "deferred": [
+        "Original spike addition stage and processing, Bowman Additional files 1–2 and actual primer contacts."
+      ],
+      "documents": 2,
+      "round": "checkpoint-9060",
+      "reviewer": "checkpoint-9060-root",
+      "date": "2026-12-06"
     }
   ],
   "linked_information": {

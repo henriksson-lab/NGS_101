@@ -267,8 +267,9 @@ def protocol_graph():
        ((x,R.TEMPLATE),(linker,R.STRUCTURAL),reagent('rnl2','Source1ulT4RNAligase2truncatedKQ',K.CATALYST,R.CATALYST),reagent('rna3_conditions','Source2.5buffer/2.5DTT/7.5PEG/1inhibitor; noadditionalATPlisted')),
        (lig,),geometry=ligation_geometry('RNA3'));x=lig
     selected_adapter_template = x.state
-    op('deadenylase','Source1ul5primeDeadenylase30C1h beforeRecJf',S.MAGIC,
-       (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),reason='Sourceexcessadapterdeactivation positive; actualcompleteoccupancy/offproductstatesunassembled.',chemical_state=rna3_mixture_descriptor())
+    op('deadenylase','Deadenylate excess activated linker before RecJf',S.CHEMICAL_CONVERSION,
+       (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),product='Ligated RNA with processed excess linker; remaining free linker and byproducts unresolved',
+       state=selected_adapter_template)
     op('recjf', 'Digest excess linker with RecJf after deadenylation', S.DIGESTION,
        (reagent('recjf_enzyme', 'Source RecJf', K.CATALYST,R.CATALYST),
         reagent('recjf_incubation', '37 °C for 1 hour')),

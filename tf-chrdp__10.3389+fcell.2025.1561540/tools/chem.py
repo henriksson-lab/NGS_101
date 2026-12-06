@@ -40,7 +40,7 @@ DNA_RECOVERY_SCOPE = ('decrosslink','pk','buffers','column','column_conditions',
 RNA_RECOVERY_SCOPE = (
     'decrosslink','pk','rna_buffer','boil','boil_conditions','trizol','trizol_supply',
     'chloroform','chloroform_supply','chloroform_conditions','ethanol','ethanol_supply',
-    'column_load','column_load_conditions','dnase_mix_stock','dnase_mix_components',
+    'column_load','column_load_conditions','column_rwt','column_rwt_conditions','dnase_mix_stock','dnase_mix_components',
     'dnase','rwt_first','rwt_conditions','rwt_reapply','rwt_reapply_conditions',
     'rna_wash','rna_wash_conditions','dnase_inactivate','dnase_stop','rt_input',
     'hexamers','rt_dntp','prime','ssiii','rnaseout','rt_other','rt','pol1','rnaseh',
@@ -127,10 +127,28 @@ def rna_to_cdna(t,key,control=False):
     t.op(key+'_boil', 'Heat the RNA preparation and cool it before TRIzol addition',
          kind=S.THERMAL_TREATMENT, source='Published §3.11.2',
          ports=(t.cond(key+'_boil_conditions', '95 °C for 10 minutes, then ice for 5 minutes'),))
-    t.op(key+'_trizol','Add500ulTRIzol/vortex10s/RT10min',ports=(t.stock(key+'_trizol_supply','Actual500ulTRIzol',K.MOLECULAR,R.STRUCTURAL),))
-    t.clean(key+'_chloroform','Add100ulchloroform/16100rcf4C15min; RETAIN400ulaqueous fraction',ports=(t.stock(key+'_chloroform_supply','Actual100ulchloroform allocation',K.MOLECULAR,R.STRUCTURAL),))
-    t.op(key+'_ethanol','Actual600ul100percentEtOH',ports=(t.stock(key+'_ethanol_supply','Actual600ulEtOH',K.MOLECULAR,R.STRUCTURAL),))
-    t.clean(key+'_column_load','miRNeasymicro sequential≤700ulcolumnloading and350ulRWTwash; retainRNA-boundcolumn')
+    extraction_source = "Published Methods §§3.11.2 and 3.14.1–3.14.2"
+    t.op(key+'_trizol', 'Mix and incubate the released RNA preparation with TRIzol',
+         ports=(t.cond(key+'_trizol_supply', '500 µL TRIzol; vortex 10 s and incubate 10 min at room temperature'),),
+         kind=S.GENERIC, state=t.x.state, source=extraction_source)
+    aqueous = t.g.product(key+'_chloroform_kept', 'Transferred RNA-bearing aqueous phase',
+                          K.MOLECULAR, state=unknown_scene('RNA in the recovered aqueous phase'))
+    excluded = t.g.product(key+'_chloroform_excluded', 'Organic phase, interface and untransferred liquid',
+                           K.WASTE)
+    t.g.react(key+'_chloroform', 'Separate the phases and transfer the aqueous supernatant',
+              S.EXTRACTION, ((t.x,R.TEMPLATE), t.cond(key+'_chloroform_supply', '100 µL chloroform'),
+                             t.cond(key+'_chloroform_conditions', 'Vortex 10 s, centrifuge at 16,100 rcf for 15 min at 4 °C and transfer 400 µL')),
+              (aqueous, excluded), source=extraction_source)
+    t.g.discard(excluded, 'Physical fractions left behind at the aqueous transfer.')
+    t.x = aqueous
+    t.op(key+'_ethanol', 'Mix the transferred aqueous fraction with ethanol for column loading',
+         ports=(t.cond(key+'_ethanol_supply', '600 µL absolute ethanol'),),
+         kind=S.GENERIC, state=aqueous.state, source=extraction_source)
+    column_rna = unknown_scene('RNA retained on the MinElute membrane')
+    t.clean(key+'_column_load', 'Load the RNA mixture onto MinElute in successive aliquots of up to 700 µL',
+            state=column_rna)
+    t.clean(key+'_column_rwt', 'Wash the loaded column with 350 µL Buffer RWT before DNase',
+            state=t.x.state)
     dn=t.components(key+'_dnase_mix','Actual80ulpreparedDNaseIincubationmix:70ulRDD+10ulDNasestock',(('dnase','DNaseIcomponentofsame80ulphysicalmix',K.CATALYST,R.CATALYST,{}),('buf','RDDcomponentofsame80ulphysicalmix',K.CONDITION,R.CONDITION,{})))
     t.op(key+'_dnase','On-columnDNase20–30C15min',ports=dn,kind=S.DIGESTION)
     # Source specifically reapplies the RWT flow-through once before discarding it.
@@ -397,6 +415,8 @@ def selftest():
     c('SeparateRNAQCprocessed from actual10ulcontrol',g.steps['rna_control_decrosslink'].inputs[0].material,'rna_qc')
     for k in ('rna','rna_control'):
         c('DNase fromsame actual80ulmix '+k,g.producer_of(k+'_dnase_mix_dnase').id,k+'_dnase_mix_components')
+        c('On-column DNase consumes the prewashed RNA stock ' + k,
+          g.steps[k+'_dnase'].inputs[0].material, k+'_column_rwt_kept')
         c('Actualchloroform supply port '+k,any(x.material==k+'_chloroform_supply'for x in g.steps[k+'_chloroform'].inputs),True)
         c('RWTflowthrough physically reapplied not destroyedfirst '+k,g.steps[k+'_rwt_reapply'].inputs[1].material,k+'_rwt_flow')
         c('Firststrand uses selected13ulof14 '+k,g.steps[k+'_prime'].inputs[0].material,k+'_rt_input_selected')

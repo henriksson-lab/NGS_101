@@ -5173,3 +5173,12 @@ original describes a physical operation inside an opaque transition,
 give that operation its own inputs and retained output. Preserve the
 local uncertainty on any remaining unknown chemistry. Give the next
 reaction the recovered molecule and verify the resulting sequence view.
+
+### Checkpoint 9060 verify fallback use in the live graph
+
+Run graph construction before ranking candidates. The scoped inventory
+found 174 graphs with active MAGIC steps among 274 source-text matches.
+Prioritize linked operations on the same material where the originals
+establish order and retained products. Where chemistry remains opaque,
+keep the boundary at the smallest source-supported interval and verify the
+downstream handoff from the actual retained state.

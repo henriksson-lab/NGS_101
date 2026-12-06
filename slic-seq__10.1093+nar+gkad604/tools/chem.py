@@ -155,9 +155,13 @@ def protocol_graph():
         y=g.product(key+'_kept','Actual retainedfraction, imperfect molecular recovery/carryover unassigned',K.MOLECULAR,state=state)
         w=g.product(key+'_waste','Actual discardedworkup fractions; notideal specificity',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),reagent(key+'_conditions',label)),(y,w));g.discard(w,'Physical workup');x=y
-    op('extract','SourceTRIzol totalRNAisolation',S.MAGIC,
-       (reagent('trizol','SourcepreparedTRIzolreagent',K.MOLECULAR,R.STRUCTURAL),),reason='Sourceextractionpositive; detailedhistoricalkit/phases/recoveryunassembled.')
-    clean('rna_isolation','SourceRNA recovery fromTRIzol extraction; exactworkup delegated')
+    total_rna = Scene()
+    total_rna.strand('RNA', [Segment('unknown transcript', '[RNA]', placeholder=True)])
+    op('extract', 'Extract total RNA using the cited TRIzol procedure', S.EXTRACTION,
+       (reagent('trizol', 'TRIzol reagent and delegated extraction conditions'),),
+       state=total_rna, product='Extracted RNA preparation before recovery',
+       source='Published Methods, RNA extraction and fragmentation, JATS line 99')
+    clean('rna_isolation', 'Recover total RNA from the extraction', state=total_rna)
     op('polya', 'Bind polyadenylated RNA to oligo(dT)25 beads', S.BINDING,
        (reagent('polya_beads', 'Prepared source oligo(dT)25 beads', K.SELECTION, R.SELECTION),),
        product='Bead-associated poly(A) RNA and unbound material before recovery')

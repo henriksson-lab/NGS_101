@@ -76,8 +76,9 @@ def ligate_second_adapter(g, copied):
                           K.MOLECULAR, state=acceptor, inferred=True)
     g.react('cdna_preligation_workup', 'INFERRED — guide’s pre-ligation cDNA workup', S.MAGIC,
             ((copied, R.TEMPLATE), (guide, R.CONDITION)), (recovered,),
-            reason='The author guide places primer digestion, probe removal and RNA hydrolysis before cDNA adapter ligation. '
-                   'Their study-specific recovery fractions remain outside this local junction model.',
+            reason='The author guide describes primer digestion, probe removal and RNA hydrolysis before cDNA adapter ligation. '
+                   'This inferred recovery hands the cDNA to the ligation. Which companion species '
+                   'persist in the selected study preparation remains unassigned.',
             source=RNA_LIBRARY_GUIDE)
     adapter_scene = Scene()
     adapter_scene.strand('adapter', second_adapter_parts(), mod5='p', mod3='ddC:no3OH')

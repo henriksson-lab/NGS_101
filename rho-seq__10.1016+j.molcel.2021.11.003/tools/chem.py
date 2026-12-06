@@ -129,7 +129,11 @@ def protocol_graph():
         aliquot('for_ribodepletion','Source2–5ugchemicallyprocessedRNAforlibraryribodepletion')
         op('ribodeplete','SourceS.pombemodifiedThermoA15020/K155005manufacturerprotocol',S.MAGIC,'Sourcehistoricalribodepletionkitconditions;exactguide/versionunread','SourceRNAafterribodepletion;exactphysicalsubsteps/wholeprobepoolunassembled')
         qc=g.product(key('rna_qc'),'SourceQubitRNAHS/BioAnalyzeranalyticalallocations;volumesunassigned',K.QC);prod=g.product(key('postrnaqc'),'SourceproductionribodepletedRNAstock',K.MOLECULAR);g.react(key('rna_qc_split'),'ActualRNAanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analyticalmaterialnotreturned'));x=prod;aliquot('for_fragment','Source90–125ngribodepletedRNAforzincfragmentation')
-        op('fragment','Sourcezincfragmentation70C15min/ThermoAM8740stoppermanufacturer',S.FRAGMENTATION,'Sourcezincfragmentationreagents/stopboundaryunassembled','SourcefragmentedRNA;end/lengthdistributionunassembled');clean('silane1','SourceMyOneSILANE/RLTbetweenlibraryoperations')
+        op('fragment', 'Fragment the selected RNA with zinc reagent', S.FRAGMENTATION,
+           'Source zinc fragmentation conditions: 70 °C for 15 minutes', 'Fragmented RNA; ends and lengths unresolved')
+        op('stop_fragmentation', 'Stop the fragmentation before the bead workup', S.QUENCHING,
+           'Stop conditions following the cited Thermo AM8740 instructions', 'Stopped fragmented RNA mixture')
+        clean('silane1','SourceMyOneSILANE/RLTbetweenlibraryoperations')
         dn = g.input(key('dnase'), 'TURBO DNase, 2 U', K.CATALYST)
         ap = g.input(key('fastap'), 'FastAP, 3 U', K.CATALYST)
         b = g.input(key('end_buffer'), 'Source end processing: 37 °C, 30 min; Tris/Mg/Ca/K/Triton/DTT and RNase inhibitor', K.CONDITION)

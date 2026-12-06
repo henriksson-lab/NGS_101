@@ -40,9 +40,10 @@ def protocol_graph():
     g.add_source_item(SourceItem('specificity','Associatedmain95–101NaBH4→tetrahydro-ac4C linkedtoC:Treadmismatches; NaBH4reactswithothermodifiedRNAs andconversionisincomplete.','SelectedWTandNAT10-nullsourcepreparations areindependentbiologicalstocks. Untreatedinputvariantfiltering/genotypecomparison arecomputational, notphysicalpurificationofac4C orabsolutestoichiometryproof. AcidicNaCNBH3ac4C-seq/TGIRTrecipe not imported.'))
     for key,start in seeds:
         b.x=start
-        b.op(key+'_dnase','SourceTurboDNaseItreatmentbefore1ugselection',inputs=(b.cat(key+'_dnase_stock','ActualTurboDNaseI, dose/formulationunassembled'),),product='SourceDNase-treatedtotalRNApreparation, residualDNA/recoveryunassigned')
+        b.op(key+'_dnase','Digest residual DNA in the RNA preparation before aliquoting',
+             S.DIGESTION if key == 'wt' else S.MAGIC,inputs=(b.cat(key+'_dnase_stock','ActualTurboDNaseI, dose/formulationunassembled'),),product='SourceDNase-treatedtotalRNApreparation, residualDNA/recoveryunassigned')
         b.aliquot(key+'_one_ug','Actual1ugDNase-treatedRNAforribodepletion','Actual1ugRNAselected','ActualuntransferredDNase-treatedRNAstock')
-        b.op(key+'_ribodeplete','SourceNEBNextrRNAdepletion, mainE7850/keyresourceE6310L unresolved',inputs=(b.stock(key+'_ribodeplete_inventory','Actualhistoricalribodepletionreagentinventory; completeenzyme/probe/formulationandproductfractionsunassembled'),),product='SourceribodepletedRNApreparation; rRNA/offtarget/recoveryfractionsunassembled')
+        b.op(key+'_ribodeplete','Deplete rRNA from the selected RNA aliquot using the study-listed kit',inputs=(b.stock(key+'_ribodeplete_inventory','Actualhistoricalribodepletionreagentinventory; completeenzyme/probe/formulationandproductfractionsunassembled'),),product='SourceribodepletedRNApreparation; rRNA/offtarget/recoveryfractionsunassembled')
         converted=g.product(key+'_reduced','SourceNaBH4-treatedfragmentedRNAclasses; fullmodification/yield/distributionunassembled',K.MOLECULAR,chemical_state={'source_reduction_class':'ac4C→tetrahydro-ac4C inreactedsubset','base_identity_scope':'ModifiedCresidueclass, notliteralRNA C→U substitution','conversion':'Incomplete/unreacted/otherNaBH4-reactiveRNAclassesunassembled','fragment_class':'Sourceapprox100–200bp wording, notvalidatedsizepurity'})
         reductant = b.stock(key+'_nabh4', 'Sodium borohydride molecular reagent')
         reaction = b.cond(key+'_reduce_conditions', 'Source alkaline reduction and coincident fragmentation conditions')

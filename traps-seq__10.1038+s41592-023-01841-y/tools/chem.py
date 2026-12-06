@@ -179,17 +179,21 @@ def library_preparation(graph, partitioned, barcode_primers):
     ))
     clean = bead_cleanup(graph, 'preamp_cleanup', amplified, 'Clean up the first-round PCR')
     spri = graph.input('fractionation_beads', 'Double SPRIselect size selection', K.SELECTION)
-    cdna = graph.product('cdna_fraction', 'Recovered transcript-derived fraction', K.MOLECULAR)
+    cdna_state = molecule('Recovered transcript-derived DNA', (role('cDNA interval and unresolved ends'),))
+    cdna = graph.product('cdna_fraction', 'Recovered transcript-derived fraction',
+                         K.MOLECULAR, state=cdna_state)
     tags = graph.product('tag_fraction', 'Recovered oligo-tag library fraction', K.MOLECULAR)
     discarded = graph.product('spri_waste', 'Separated SPRI workup fractions', K.WASTE)
     graph.react('fractionate', 'Separate the transcript-derived and tag fractions',
                 S.CLEANUP, ((clean,R.TEMPLATE),(spri,R.SELECTION)), (cdna,tags,discarded))
     graph.discard(discarded, 'Excluded physical workup fractions; exact partition remains open.')
     mrna_prepared = graph.product('mrna_prepared', 'Prepared mRNA-derived library', K.MOLECULAR)
-    graph.react('gex_finish', 'Construct the gene expression library following the kit',
-                S.MAGIC, ((cdna,R.TEMPLATE),), (mrna_prepared,),
-                reason='The deposited sample delegates these steps to the kit. '
-                       'The precise stock, geometry and study edition remain open.')
+    guide = graph.input('gex_guide_conditions', 'Chromium 3′ v3.1 production workflow',
+                        K.CONDITION, source='GSE200690 SOFT, GSM6042328 extraction protocol')
+    graph.react('gex_finish', 'Prepare the gene expression library from the recovered cDNA fraction',
+                S.MAGIC, ((cdna,R.TEMPLATE),(guide,R.CONDITION)), (mrna_prepared,),
+                reason='The sample identifies the kit family and the cDNA input. '
+                       'The exact edition and resulting full stock and geometry remain open.')
     protein = graph.product('protein_aliquot', '5 µL for surface-marker and cytokine library',
                             K.MOLECULAR, state=precursor)
     hashtag = graph.product('hashtag_aliquot', 'Separate 5 µL for hashtag library',

@@ -147,6 +147,18 @@
       "deferred": [
         "Selected vendor index primer orders and native occupied contacts remain unresolved."
       ]
+    },
+    {
+      "scope": "Native p53-associated RNA and matched analytical RNA branch, extraction to on-column processing",
+      "locations": "Defining published PMC11925928 Methods §§3.11.2 and 3.14.1–3.14.3, JATS text lines 397–449",
+      "findings": "Track RNA-bearing aqueous material apart from excluded phase and interface, carry the same RNA through ethanol addition, and show successive column loading and the first RWT wash separately before DNase. Both RNA routes follow the shared procedure.",
+      "deferred": [
+        "Exact partition and column recovery, complete kit formulation and occupied RNA species."
+      ],
+      "documents": 1,
+      "round": "checkpoint-9060",
+      "reviewer": "checkpoint-9060-root",
+      "date": "2026-12-06"
     }
   ],
   "linked_information": {

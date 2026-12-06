@@ -203,7 +203,9 @@ def graph_for_assay(assay):
   neutral = op(g,'rna_ss_neutralize',released,'Neutralize the recovered strand solution',
                S.QUENCHING,'Cited-protocol neutralization buffer',state=released.state)
   clean = cleanup(g,'rna_ss_clean',neutral,'Purify the recovered secondary strand with AMPure XP')
-  x=op(g,'cited_library',clean,'Continue with the cited Seq-Scope PCRs and size selection. Later native primers, products and read geometry are unassembled.')
+  x=op(g, 'cited_library', clean, 'Amplify and size-select the recovered secondary cDNA using the cited Seq-Scope protocol',
+       reagent='Kim et al. 2024, DOI 10.1038/s41596-024-01065-0, Part 3 steps 85–94; '
+               'exact primer stocks and product geometry remain open')
   return finish(g,x,'SourceRNA spatialcDNA library;exact2024array/primer/run/indexgeometry remainsunassembled. The cited RNA route starts with reverse transcription on the recovered chip and omits the cited Proteinase K tissue digestion step. Earlier clearing belongs to the expansion gel. SpatialcoordinateHDMI andmoleculeidentifiers needactual2024sourceconstruct;noassumedbarcodelengths.')
  x=op(g,'adt_copy',x,'SourceRTenzymeDNA-polymeraseactivity extendsADTDNAprimerfrompolyAtail usingCHIPDNAtemplate encodingoligodT/HDMI/TR1;notRNA reverse-transcriptionorordinarybeadprimerdirection',S.EXTENSION,'SourcealreadydeclaredSeqScopeRTenzyme/buffer;actualhistoricalidentity/geometryunassembled')
  x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease')

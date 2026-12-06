@@ -100,15 +100,18 @@ def protocol_graph(*, gel_purification=True):
     op('probe_ligate','Source2uMSplintR37C1h',S.LIGATION,((p,R.STRUCTURAL),inp('splintr','SourceSplintRligase'),cond('probe_lig_buffer','SourceT4ligasebuffer/.4mMATP/RNasin')),AdapterLigationGeometry.known('splinted',ready,statement='Source DNA probe ends and adjacent targeting arms; inferred native RNA splint.'),state=reporter)
     for n in (1,2):
         adapters=inp('round'+str(n)+'_adapters','Source96wellprepared5Pbarcode/linkerplate,2.31ul5.4uMperwell; drawnfamilycomponent,fullpooldistributionunassembled',K.ADAPTER,R.STRUCTURAL,state=barcode_scene(n),chemical_state={'representative_A1':BC1 if n==1 else BC2,'linker_3P':LINK1 if n==1 else LINK2,'cell_barcode_nt':7,'source_linker_geometry':'barcode_scene('+str(n)+') localfamilyinterface,notwholeplatemixture'})
-        prep=inp('round'+str(n)+'_preparation','SourceactualT4ligation/quenching/washstockpreparations,fullphysicalallocationsunassembled',K.MOLECULAR,R.STRUCTURAL)
+        prep=inp('round'+str(n)+'_preparation','Source ligation and quench preparations; well allocation unresolved',K.MOLECULAR,R.STRUCTURAL)
         ready, joined = barcode_join(n)
-        op('round'+str(n),'Source96wellphysicalsplit22.69ulcells/500perwell+2.31uladapter;25C2h/2ul62.5uMquencher30min/25ulEDTAwash10min;physicalpool/pellet/washes',S.MAGIC,(adapters,prep,),state=joined)
+        op('round'+str(n),'Partition and ligate the current round barcode before quenching',
+           S.MAGIC,(adapters,prep,),state=joined)
         g.annotate(DetailView(x.id, f'INFERRED — round {n} A1 ligation input',
                               'Local A1 windows check adjacent reporter and barcode termini on the blocked linker.',
                               state=ready))
         g.annotate(DetailView(x.id, f'INFERRED — round {n} A1 ligation product',
                               'Representative local product conditional on ligation.',
                               state=joined))
+        clean('round'+str(n)+'_recovery',
+              'Recover the pooled cells after quench and wash', state=x.state)
         # These are real pool-wide operations; individual96well/remainingstock fractions are unassembled, not falsely one-input POOL claims.
     round3_stock = g.input('round3_stock', 'Source KAPA ReadyMix and forward primer preparation',
                            K.MOLECULAR)
