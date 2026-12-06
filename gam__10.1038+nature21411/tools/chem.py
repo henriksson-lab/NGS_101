@@ -139,8 +139,17 @@ def protocol_graph():
          changes_molecule=False, source=amplification_source)
  pol = g.input("wga_polymerase", "Separately supplied WGA DNA Polymerase",
                MaterialKind.CATALYST, source=amplification_source)
+ water = g.input("wga_pcr_water", "Water added to each spun profile well",
+                 MaterialKind.CONDITION, source=amplification_source)
  amp=g.product("amplified","WGA-amplified independent profile loci",MaterialKind.MOLECULAR,state=nuclear_profile_scene("amplified",amplified=True))
- g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,((spun,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),source=amplification_source,geometry=PCRGeometry.unavailable(spun.state,reason="Actual independent WGA4-prepared profile molecules enter PCR; physical primer species/ends are unassigned, not a completed sequencing library."))
+ g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,
+         ((spun,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
+          (pol,InputRole.CATALYST),(water,InputRole.CONDITION)),
+         (amp,),source=amplification_source,geometry=PCRGeometry.unavailable(
+             spun.state,reason="The spun well supplies OmniPlex-prepared fragment classes. "
+             "The source identifies the WGA4 mix but leaves the physical primer species, "
+             "ordered sequences and paired footprint open."))
+ g.declare_reviewed_scope((water.id,),amplification_source)
  minelute=g.input("wga_cleanup","Qiagen MinElute PCR Purification;elute50µl",MaterialKind.SELECTION)
  clean=g.product("clean_wga","purified WGA profile DNA",MaterialKind.MOLECULAR,state=amp.state)
  wash=g.product("wga_cleanup_waste","MinElute flowthrough/washes",MaterialKind.WASTE)

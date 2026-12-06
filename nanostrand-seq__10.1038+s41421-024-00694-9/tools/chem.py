@@ -26,7 +26,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry,PCRPrimer,PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -64,7 +64,7 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),symmetric=False,*,state=None):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -74,7 +74,6 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label,*,state=None):
         nonlocal x
@@ -153,23 +152,34 @@ def protocol_graph():
     op('exo2','Source2ulExoI37C30min80C20min',S.DIGESTION,'Source freshExoI addition','Source primer-digested taggedproduct mixture', state=x.state)
     clean('tag2_clean','Source0.8xAMPure/elute11ulwater', state=x.state)
     reference = amplified_reference()
-    initial_contact = PrimerExtension(
-        Construct(x.state.strands['selected tagged strand'].segs, name='Recovered twice-tagged DNA reference'),
-        Construct([Segment('Source amplification primer', AMP)]), len(AMP),
-        'The published amplification primer binds the copied first-tag arm if the second-tag extension reached it.',
-    )
-    op('pcr','INFERRED — representative amplicon from the 21-cycle single-primer PCR',S.PCR,
-       'Source 25 µL PCR with Tks Gflex; 94 °C 3 min, 21 cycles at 98 °C 15 s, '
-       '62 °C 30 s, and 68 °C 8 min; 68 °C 10 min, then 4 °C hold',
-       'Source amplified parental-template derivative library classes; PCRbias/backgroundunassigned',
-       ('Source single amplification primer',),symmetric=True,
-       state=Scene.duplex(list(reference), label=reference.name))
-    g.annotate(DetailView('pcr', 'INFERRED — one initial site on the retained twice-tagged DNA',
-                          initial_contact.statement, state=initial_contact.rows()))
+    pcr_source = AUTHORITY + ' Methods 194, amplification of single-cell genomic DNA'
+    primer_order = Construct([Segment('Source amplification primer', AMP)],
+                             name='Source single amplification primer')
+    primer = g.input('pcr_oligo_0', primer_order.name, K.OLIGO,
+                     state=primer_order, source=pcr_source)
+    polymerase = g.input('pcr_stock', 'Tks Gflex DNA Polymerase for library amplification',
+                         K.CATALYST, source=pcr_source)
+    buffer = g.input('pcr_buffer', '2× Gflex PCR buffer with Mg²⁺ and dNTPs',
+                     K.CONDITION, source=pcr_source)
+    initial_contact = StrandPCRGeometry(
+        x.state,
+        (PCRStrandContact('selected tagged strand', primer.id, primer_order, len(AMP)),),
+        'INFERRED — the ordered amplification primer binds the copied first-tag arm '
+        'if the second-tag extension reached it. The opposite founder site remains open.',
+        symmetric_species=True)
+    amplified = g.product('pcr_product', 'Representative single-primer amplicon and co-carried material',
+                          K.MOLECULAR, state=Scene.duplex(list(reference), label=reference.name),
+                          inferred=True, source=pcr_source)
+    g.react('pcr', 'INFERRED — representative amplicon from the 21-cycle single-primer PCR',
+            S.PCR, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
+                    (polymerase, R.CATALYST), (buffer, R.CONDITION)),
+            (amplified,), geometry=initial_contact, source=pcr_source)
+    g.declare_reviewed_scope((primer.id, polymerase.id, buffer.id, 'pcr'), pcr_source)
+    x = amplified
     repeat_sites = PCRGeometry.symmetric(
         reference, PCRPrimer('Source amplification primer', AMP),
         statement='Figure S1d shows the amplified molecule. Both tested sites face inward '
-                  'on that reference. The initial register on the twice-tagged substrate remains open.',
+                  'on that product reference. Only one initial site is checked on the retained modeled strand.',
     )
     g.annotate(DetailView('pcr', 'INFERRED — one primer at both amplicon ends',
                           repeat_sites.statement, state=repeat_sites.rows()))

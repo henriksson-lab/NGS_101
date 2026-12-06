@@ -214,7 +214,9 @@ def protocol_graph():
                       label='Source six-base adapter barcode; position unassigned')
   lib=g.product(key+'_library',key+' TSA sequencing library',MaterialKind.LIBRARY,state=product_view,inferred=True)
   original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=ligation_eluate.state)
-  g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((ligation_eluate,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(ligation_eluate.state,reason='Actual native adapted precursor; final endpoint is not a template. Original covalent biotin is not automatically copied onto daughter DNA.'))
+  g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((ligation_eluate,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(ligation_eluate.state,reason='The recovered ligation eluate is the template. Original biotin remains on the original '
+                       'strand. Ordered amplification primers and occupied sites on the picked branch '
+                       'remain unassigned.'),source=guide)
   g.mark_terminal(Terminal(original.id,Disposition.UNRESOLVED,'Nonamplification does not physically remove originals or carrier; native recovery unassigned.'))
   post_pcr_source = 'KAPA Hyper Prep KR0961 v2.15, §5 Post-amplification Cleanup'
   post_pcr_beads = g.input(key+'_post_pcr_beads', 'Guide post-amplification SPRI cleanup',

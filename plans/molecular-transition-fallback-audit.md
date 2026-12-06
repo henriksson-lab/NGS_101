@@ -5333,3 +5333,10 @@ open companion populations where the source leaves their fate open.
 Inspect PCR candidates where the input crosses a workup, transfer, or
 first-copy boundary. Retain the actual stock, trace any supported local
 contact, and record the evidence gap for an unassigned order or binding site.
+
+### Checkpoint 9460 separate source-verified primer contacts from putative products
+
+Match the reported primers to the actual recovered DNA strands. Check
+partial contacts on the indicated strand, or label a reference window
+conditional when the native strand or reagent is unassigned. Keep any
+unresolved product or polymerase context on its own reaction.

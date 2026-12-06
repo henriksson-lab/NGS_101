@@ -99,8 +99,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((precursor, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (product,),
                 geometry=PCRGeometry.unavailable(
-                    precursor.state, reason="Historical sources establish the stage order. "
-                                            "Original round-specific binding registers remain open."))
+                    precursor.state, reason=(
+                        "The first PCR consumes META-tagged genomic DNA. " if stage == 1 else
+                        "This PCR consumes the preparation after the preceding primer-removal step. "
+                    ) + "Round-specific primer orders and occupied contacts remain unresolved."))
         if stage == 3:
             library = product
             continue

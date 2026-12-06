@@ -373,7 +373,8 @@ def protocol_graph():
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     released.state, reason="The column-purified tagged material is the PCR input. "
-                    "The compact model does not reconstruct both PCR-primer binding states."))
+                    "The published DPM- and terminal-arm primer orders bound the end classes, "
+                    "while the compact released-DNA view does not resolve occupied strand registers."))
     library = amplified
     cleanup_scope = []
     for repeat, recovered_id in ((1, "first_spri_eluate"), (2, "library")):

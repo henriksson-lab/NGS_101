@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
@@ -341,7 +341,9 @@ def protocol_graph():
     tn5_2 = g.input("tn5_library", "Tn5 transposase loaded with P5-Tn5 (TAPS, PEG-8000)", MaterialKind.CATALYST)
     retagged_view = Scene()
     retagged_view.strand("tagged-end candidate", (
-        role("P5-Tn5 end"), role("insert"), role("UMI′/tag′/handle′/tail′"),
+        role("P5-Tn5 end"), role("insert and copied UMI/tag"),
+        Segment("Copied common handle", revcomp(SCONE_HANDLE), inferred=True),
+        role("Unresolved outer sequence"),
     ), label="Retagmented candidate retaining the original tagged end")
     retagged_view.strand("internal candidate", (
         role("Internal fragments with P5-Tn5 ends and no original tag/handle"),
@@ -354,8 +356,13 @@ def protocol_graph():
             source=METHODS + " line 229; Supplementary Text; Fig. S1C legend")
 
     p5_idx = g.input("p5_index_primers", "P5 index-primer family ([i5])", MaterialKind.OLIGO, source=TABLE_S2)
-    p7_idx = g.input("p7_index_primers", "P7 index-primer family ([i7], 3′ handle)", MaterialKind.OLIGO,
-                     source=TABLE_S2)
+    p7_reference = Construct([
+        Segment("P7 outer arm", SCONE_P7_OUTER),
+        role("i7", tag="i7", molecular_feature=I7),
+        Segment("P7 inner arm", SCONE_P7_INNER),
+    ], name="Published P7 index-primer family")
+    p7_idx = g.input("p7_index_primers", p7_reference.name, MaterialKind.OLIGO,
+                     state=p7_reference, source=TABLE_S2)
     hifi = g.input("kapa_hifi", "KAPA HiFi HotStart; 10–11 cycles", MaterialKind.CATALYST)
     indexed = g.product("indexed_library", "indexed scONE-seq library", MaterialKind.LIBRARY,
                         state=FINAL_LIBRARY, inferred=True,
@@ -364,8 +371,12 @@ def protocol_graph():
             ((end_frag, InputRole.TEMPLATE), (p5_idx, InputRole.STRUCTURAL),
              (p7_idx, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (indexed,),
             source=METHODS + " line 229",
-            geometry=PCRGeometry.unavailable(
-                end_frag.state, reason="Retagmented fragments enter PCR together. The original tagged-end class is the productive candidate for the P7 handle primer; possible internal fragments are co-carried. Exact occupied index-primer contacts remain open."))
+            geometry=StrandPCRGeometry(
+                end_frag.state,
+                (PCRStrandContact("tagged-end candidate", p7_idx.id, p7_reference, len(SCONE_HANDLE)),),
+                "Table S2 identifies the P7 primer's terminal common handle. It can extend on the "
+                "selected retagmented strand retaining the complementary handle. Internal fragment "
+                "classes, the occupied P5-side site and the chosen i7 member remain unresolved."))
 
     index_peers = g.input("peer_indexed_libraries", "Other independently indexed samples",
                           MaterialKind.LIBRARY)

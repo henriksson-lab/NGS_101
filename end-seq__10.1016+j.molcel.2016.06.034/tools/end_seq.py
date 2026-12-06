@@ -223,7 +223,7 @@ def protocol_graph():
                 ((opened,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    opened.state,reason="Actual USER-opened retained-arm DNA enters PCR. The source names TruSeq index adapters but exact physical primer members, footprints and cleavage termini remain unassigned."))
+                    opened.state,reason="The selected DNA enters PCR after USER opens the two hairpins at native break-derived fragments. The source-retained Read 1 arm supports the sequencing reference. It does not locate either founding PCR primer on the recovered molecules."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1",),
                                           read_uses={"Read 1": "include"},

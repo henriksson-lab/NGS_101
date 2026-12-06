@@ -315,9 +315,37 @@ def protocol_graph():
             StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (f, r), changes_molecule=False)
     g.declare_reviewed_scope(("library_primer_mix", "library_primer_inventory"),
                              "Defining Online Methods, preparation of the MATQ-seq sequencing library")
-    pol=g.input("library_polymerase","KAPAHiFi HotStart;5cycles from prior defining OnlineMethods review",MaterialKind.CATALYST)
-    lib=g.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    g.react("library_pcr","INFERRED ends — amplify sequencing library for5cycles",StepKind.PCR,((cleaned_ligation,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(cleaned_ligation.state,reason="The recovered adapter-ligated fragment enters PCR, but the defining Online Methods name only the TruSeq family. Illumina’s October 2015 oligo guide distinguishes its HT dual-index and LT single-index adapter families. Neither the published variant nor the resulting retained primer-facing strands are assigned."))
+    pcr_source = "Sheng et al., Online Methods, Library preparation and sequencing"
+    pcr_input = g.product("library_pcr_input", "4 µL adapter-ligated DNA for library PCR",
+                          MaterialKind.MOLECULAR, state=cleaned_ligation.state)
+    reserve = g.product("untransferred_ligation", "Untransferred adapter-ligated preparation",
+                        MaterialKind.MOLECULAR, state=cleaned_ligation.state)
+    g.react("allocate_library_pcr", "Withdraw a PCR aliquot from the purified ligation",
+            StepKind.SPLIT, ((cleaned_ligation, InputRole.TEMPLATE),), (pcr_input, reserve),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             "The source does not assign a downstream use."))
+    pol = g.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
+    water = g.input("library_pcr_water", "PCR-grade water added to the library PCR", MaterialKind.CONDITION)
+    amplified = g.product("amplified_library", "Library PCR products before bead cleanup",
+                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    g.react("library_pcr", "INFERRED ends — amplify the sequencing library for five cycles", StepKind.PCR,
+            ((pcr_input, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+             (pol, InputRole.CATALYST), (water, InputRole.CONDITION)), (amplified,),
+            source=pcr_source, geometry=PCRGeometry.unavailable(
+                pcr_input.state, reason="The recovered adapter-ligated fragment enters PCR, and "
+                                        "the Online Methods name the TruSeq family. The HT or LT "
+                                        "assignment and retained primer-facing strands remain open."))
+    lib = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=amplified.state)
+    pcr_beads = g.input("library_pcr_cleanup_beads", "1× AMPure beads", MaterialKind.SELECTION)
+    pcr_waste = g.product("library_pcr_cleanup_waste", "Material removed by final AMPure cleanup",
+                          MaterialKind.WASTE)
+    g.react("library_pcr_cleanup", "Purify library PCR products with AMPure beads", StepKind.CLEANUP,
+            ((amplified, InputRole.TEMPLATE), (pcr_beads, InputRole.SELECTION)), (lib, pcr_waste),
+            changes_molecule=False, source=pcr_source)
+    g.discard(pcr_waste, "Removed physically during the final cleanup.")
+    g.declare_reviewed_scope(("allocate_library_pcr", water.id, pcr_beads.id, "library_pcr_cleanup"),
+                             pcr_source)
     g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy("library","Source run alternatives remain unresolved",(SourceClaim("Prior defining OnlineMethods cost paragraph","NextSeq5002×75 midoutput kit"),SourceClaim("Published SupplementaryFig21","paired85×2 bases")),"Select2×75; keep85×2 as separate source claim.","Existing article/facet source review retained; Supplementary figure source inspected in this round.","Exact relation between those statements remains unassigned."))
     g.annotate(SourceDiscrepancy(

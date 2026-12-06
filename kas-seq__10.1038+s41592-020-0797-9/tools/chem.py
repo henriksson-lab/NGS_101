@@ -235,10 +235,14 @@ def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
                           'Tn5-tagged; extension-stage end boundaries unresolved')
  filled = g.product(prefix+'_extended', 'Low-input DNA after initial extension', K.MOLECULAR,
                     state=extended_state)
+ supplies = ((i5,R.STRUCTURAL),(i7,R.STRUCTURAL),(polymerase,R.CATALYST),
+             (nts,R.STRUCTURAL),(buf,R.CONDITION))
+ carried = tuple((g.product(prefix+'_carried_'+item.id, item.label+' carried in the same reaction',
+                            item.kind, state=item.state), role) for item,role in supplies)
  g.react(prefix+'_initial_extension', 'Initial extension in the assembled PCR reaction',
-         S.EXTENSION, ((sample,R.TEMPLATE),(i5,R.STRUCTURAL),(i7,R.STRUCTURAL),
-                       (polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),
-         (filled,), source='Published Supplementary Protocol MOESM1 low-input steps 12–14')
+         S.EXTENSION, ((sample,R.TEMPLATE), *supplies),
+         (filled, *(item for item,_ in carried)),
+         source='Published Supplementary Protocol MOESM1 low-input steps 12–14')
  preheat = g.input(prefix+'_preheat_condition', '95 °C for 10 minutes', K.CONDITION)
  heated = g.product(prefix+'_preheated', 'Preheated low-input PCR template', K.MOLECULAR,
                     state=replace(extended_state, guanine_state='post-heat adduct status unresolved',
@@ -247,7 +251,7 @@ def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
  g.react(prefix+'_preheat', 'Preheat before cycling', S.THERMAL_TREATMENT,
          ((filled,R.TEMPLATE),(preheat,R.CONDITION)), (heated,))
  amplified=g.product(prefix+'_amplified','low-input indexed PCR products',K.MOLECULAR,state=LOW_LIBRARY)
- g.react(prefix+'_pcr','Cycle the same i5/i7 PCR reaction',S.PCR,((heated,R.TEMPLATE),(i5,R.STRUCTURAL),(i7,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(heated.state, reason='Illumina 20027213 identifies the IDT Set A tagmentation index family. The selected index pair, historical loaded arms, and primer contacts remain unresolved.'))
+ g.react(prefix+'_pcr','Cycle the same i5/i7 PCR reaction',S.PCR,((heated,R.TEMPLATE),*carried),(amplified,),geometry=PCRGeometry.unavailable(heated.state, reason='Illumina 20027213 identifies the IDT Set A tagmentation index family. The selected index pair, historical loaded arms, and primer contacts remain unresolved.'))
  library=_cleanup(g,prefix+'_cleanup',amplified,'Remove beads if enriched; MinElute PCR purification;200–600bp',output_kind=K.LIBRARY)
  g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=LOW_LIBRARY,limitation='Publisher low-input protocol specifies single-end; exact cycle lengths, Tn5 adapter polymers, i5/i7 members and loaded run primers remain unassigned.',acquired_roles=('Read 1',)))
 
@@ -419,7 +423,8 @@ def selftest():
   c(prefix+' Q5 single stock provenance',g.steps[prefix+'_q5_components'].inputs[0].material,prefix+'_q5_stock')
   c(prefix+' PCR geometry views the incoming material state',
     g.steps[prefix+'_pcr'].geometry.template is g.materials[prefix+'_preheated'].state, True)
-  c(prefix+' PCR consumes same-stock NT',any(i.material==prefix+'_q5_nt'for i in g.steps[prefix+'_pcr'].inputs),True)
+  c(prefix+' PCR consumes the nucleotide contribution carried through extension',
+    any(i.material==prefix+'_carried_'+prefix+'_q5_nt' for i in g.steps[prefix+'_pcr'].inputs),True)
  for prefix in ('bulk_input','bulk_enriched','low_input','low_enriched'):
   c(prefix+' library stock remainder',prefix+'_library_stock'in g.terminals,True)
  c('Publication source gate',g.publication_problems(),[])

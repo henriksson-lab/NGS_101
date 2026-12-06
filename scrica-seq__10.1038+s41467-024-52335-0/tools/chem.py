@@ -5,7 +5,7 @@ import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, duplex_rows, feature, oligo, revcomp
 from circular import CircularizationGeometry, ClosedCircle, rolling_circle
 from dataclasses import replace
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 TITLE="scRICA-seq — RNA isoforms and chromatin accessibility"
@@ -248,8 +248,8 @@ def protocol_graph():
             (tss_fragments, tes_fragments), changes_molecule=False,
             source=SOURCE + " (low-throughput TSS and TES library construction)")
     tn5_i5=g.input("tn5_i5","published Tn5-i5 enrichment primer",MaterialKind.OLIGO,state=TN5_I5)
-    anti_tag1=g.input("anti_tag1","published anti-tag1 TSS primer",MaterialKind.OLIGO,state=ANTI_TAG1)
-    anti_tso=g.input("anti_tso","published anti-TSO TES primer",MaterialKind.OLIGO,state=ANTI_TSO)
+    anti_tag1=g.input("anti_tag1","published anti-tag1 TSS primer",MaterialKind.OLIGO,state=Construct([Segment("Anti-tag1", ANTI_TAG1)]))
+    anti_tso=g.input("anti_tso","published anti-TSO TES primer",MaterialKind.OLIGO,state=Construct([Segment("Anti-TSO", ANTI_TSO)]))
     i7_anti_tag1=g.input("i7_anti_tag1","published i7-anti-tag1 TSS primer",MaterialKind.OLIGO,state=I7_ANTI_TAG1)
     i7_anti_tso=g.input("i7_anti_tso","published i7-anti-TSO TES primer",MaterialKind.OLIGO,state=I7_ANTI_TSO)
     enrich_polymerase=g.input("enrich_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
@@ -257,8 +257,16 @@ def protocol_graph():
     tes_first=g.product("tes_first","TES-enriched PCR1 fragments",MaterialKind.MOLECULAR,state=_amplified(TES_PCR1))
     tss_second=g.product("tss_second","TSS-enriched PCR2 fragments",MaterialKind.MOLECULAR,state=_amplified(TSS_PCR2))
     tes_second=g.product("tes_second","TES-enriched PCR2 fragments",MaterialKind.MOLECULAR,state=_amplified(TES_PCR2))
-    g.react("tss_pcr1","Enrich TSS fragments with Tn5-i5 and anti-tag1 (6 cycles)",StepKind.PCR,((tss_fragments,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(anti_tag1,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tss_first,),geometry=PCRGeometry.unavailable(tss_fragments.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
-    g.react("tes_pcr1","Enrich TES fragments with Tn5-i5 and anti-TSO",StepKind.PCR,((tes_fragments,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(anti_tso,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tes_first,),geometry=PCRGeometry.unavailable(tes_fragments.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
+    g.react("tss_pcr1","Enrich TSS fragments with Tn5-i5 and anti-tag1 (6 cycles)",StepKind.PCR,((tss_fragments,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(anti_tag1,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tss_first,),geometry=StrandPCRGeometry(
+        tss_fragments.state, (PCRStrandContact("tss", anti_tag1.id, anti_tag1.state, len(ANTI_TAG1)),),
+        "The printed anti-tag1 primer binds the tag1 tract in the selected RCA-derived TSS fragment. "
+        "Native Tn5 transfer geometry, the opposite site and whole products remain open."),
+        source=SOURCE + " Methods, TSS and TES library construction, Supplementary Fig. 3")
+    g.react("tes_pcr1","Enrich TES fragments with Tn5-i5 and anti-TSO",StepKind.PCR,((tes_fragments,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(anti_tso,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tes_first,),geometry=StrandPCRGeometry(
+        tes_fragments.state, (PCRStrandContact("tes", anti_tso.id, anti_tso.state, len(ANTI_TSO)),),
+        "The printed anti-TSO primer binds the TSO tract in the selected RCA-derived TES fragment. "
+        "Native Tn5 transfer geometry, the opposite site and whole products remain open."),
+        source=SOURCE + " Methods, TSS and TES library construction, Supplementary Fig. 3")
     tss_first=_cleanup(g,"purify_tss_pcr1",tss_first,"1x AMPure XP after TSS PCR1",tss_first.state)
     tes_first=_cleanup(g,"purify_tes_pcr1",tes_first,"1x AMPure XP after TES PCR1",tes_first.state)
     g.react("tss_pcr2","Add the TSS i7-anti-tag1 arm (5 cycles)",StepKind.PCR,((tss_first,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(i7_anti_tag1,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tss_second,),geometry=PCRGeometry.exact(

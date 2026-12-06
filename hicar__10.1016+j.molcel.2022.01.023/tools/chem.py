@@ -352,17 +352,22 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "inverse_pcr_extended", "PmeI-treated material after the opening PCR extension",
         MaterialKind.MOLECULAR, state=pmei_templates.state)
     initial_pcr_source = "Wei et al. 2022 STAR Methods, Step 5. PmeI digestion and PCR"
+    carried_reagents = tuple(
+        (graph.product(stock.id + "_carried", stock.label + " in the same inverse PCR",
+                       stock.kind, state=stock.state, source=stock.source), role)
+        for stock, role in pcr_reagents
+    )
     graph.react("inverse_pcr_initial_extension", "Initial extension in the assembled inverse PCR",
                 StepKind.EXTENSION, ((pmei_templates, InputRole.TEMPLATE), *pcr_reagents),
-                (opening_extension,), source=initial_pcr_source)
+                (opening_extension, *(stock for stock, _ in carried_reagents)), source=initial_pcr_source)
     geometry = PCRGeometry.unavailable(
         opening_extension.state,
         reason="The native opening-extension products and PCR contacts remain open. "
                "The primer names are printed in the defining source, and the later protocol "
                "supplies the conditional oligo sequences shown here.")
     graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
-                StepKind.PCR, ((opening_extension, InputRole.TEMPLATE), *pcr_reagents),
-                (library,), geometry=geometry)
+                StepKind.PCR, ((opening_extension, InputRole.TEMPLATE), *carried_reagents),
+                (library,), geometry=geometry, source=initial_pcr_source)
     gel = graph.input("gel_selection", "Preparative gel interval of 300–750 bp", MaterialKind.SELECTION)
     slice_ = graph.product("selected_gel_slice", "300–750 bp HiCAR DNA in the selected gel slice",
                            MaterialKind.MOLECULAR, state=final)

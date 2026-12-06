@@ -372,6 +372,18 @@
       "deferred": [
         "Table 5 remains unread within the cap. FISH probe metadata does not assign a GAM library adapter. Independent dispositions remain open."
       ]
+    },
+    {
+      "round": "checkpoint-9460",
+      "reviewer": "checkpoint-9460-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "PCR reagent roles and local contact on retained material",
+      "locations": "Published PMC5366070 whole genome amplification Methods lines 183–191",
+      "findings": "Recorded the source water addition to the spun profile wells and kept the declared WGA4 primer roles on the actual OmniPlex precursor.",
+      "deferred": [
+        "Native WGA4 oligo orders, species count and occupied sites remain open."
+      ]
     }
   ]
 }

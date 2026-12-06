@@ -141,7 +141,7 @@ def protocol_graph():
     amplified_library = g.product("library", "15-cycle library PCR population", M.MOLECULAR,state=populations("pcr"))
     g.react("library_pcr", "INFERRED P5/P7 intervals — amplify the native ligation reaction for 15 cycles", K.PCR,
             ((ligated,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST)),(amplified_library,), source=LIBRARY_SOURCE,
-            geometry=PCRGeometry.unavailable(ligated.state, reason="Native ligated DNA enters PCR. The outer intervals belong to the inferred amplified product; ordered PCR primers and first-cycle junctions remain open."))
+            geometry=PCRGeometry.unavailable(ligated.state, reason="The 15-cycle PTA library reaction consumes the KAPA HyperPlus ligation prepared without fragmentation. The inferred amplified ends do not identify the first-cycle primer orders or occupied registers on that stock."))
     gel = g.input("gel", "1% agarose E-Gel / ZymoClean Gel DNA Recovery", M.SELECTION)
     selected = g.product("selected", "400–700-bp recovered library fraction", M.LIBRARY,state=populations("selected"))
     rejected = g.product("gel_waste", "physically excluded gel fraction", M.WASTE)

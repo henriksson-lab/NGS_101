@@ -200,8 +200,10 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(
-                recovered.state, reason='The manuscript gives the retained ss-cDNA precursor and PCR range; '
-                'primer identities and landing sites remain open.'))
+                recovered.state, reason='The recovered adapter-ligated ss-cDNA supplies PCR. The '
+                'analytical RT control and companion protocol do not establish which ordered '
+                'primers occupy the selected library strand or its first copy.'),
+            source=SOURCE)
     rap_rt = PrimerExtension(
         Construct([Segment('RiL-19 body, DNA-letter rendering', 'AGATCGGAAGAGCGTCGTG')],
                   name='Engreitz Table S5 RiL-19'),

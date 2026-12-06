@@ -104,7 +104,7 @@ def protocol_graph():
          ((neutral,I.TEMPLATE),*first_hold),(extended,*(stock for stock,_ in carried)))
  amplified=g.product('amplified','sourceindexed double-stranded library population',M.MOLECULAR,state=native('indexed PCR product', indexed=True, show_n701=True))
  residual=g.product('pcr_residual','co-carriedoriginals and off-targetPCR products',M.MOLECULAR,state=extended.state)
- g.react('index_pcr','INFERRED — representative N701 indexing: 95 °C, 12 cycles at 95/55/72 °C, final 72 °C for 5 min',K.PCR,((extended,I.TEMPLATE),*carried),(amplified,residual),geometry=PCRGeometry.unavailable(extended.state,reason='The guide loads NPM and both index stocks before the single thermal program. Later cycles use the extension products and the same reaction stocks. The first filled interval and actual index-primer contacts remain unassigned.'))
+ g.react('index_pcr','INFERRED — representative N701 indexing: 95 °C, 12 cycles at 95/55/72 °C, final 72 °C for 5 min',K.PCR,((extended,I.TEMPLATE),*carried),(amplified,residual),geometry=PCRGeometry.unavailable(extended.state,reason='The VeriSeq guide starts with the NT-neutralized tagged DNA, NPM and both primer stocks. Cycling uses the carried extension mixture. The staged reference index does not assign physical occupancy or the filled ends.'))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not erase originaltemplates or physically remove off-targets; later bead recovery unassigned.'))
  cleaned=cleanup(g,'ampure',amplified,'45µlAMPure per45µlPCR1:1; two80%EtOH washes andRSBelution')
  bound=cleanup(g,'norm_bind',cleaned,'LNA1/LNB1 normalizationbeads;30minbinding; discard unboundlibrary',True)

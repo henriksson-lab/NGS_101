@@ -199,7 +199,8 @@ def protocol_graph():
         state=pe2_reference_contact()))
     op('pcr','Source11.5cDNA+12.5ReadyMix+1primer-mix;2lowanneal+8highannealcycles',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+pm,geometry=PCRGeometry.unavailable(
         x.state, reason='The incoming cDNA carries the PE2-N6-v2 primer in the same orientation as the PE2 indexing oligo. '
-        'The PE2 indexing oligo can pair to a complementary copy. PE1 placement and the complete two-primer precursor remain unresolved.'))
+        'The PE2 indexing oligo can pair to a complementary copy of the recovered production aliquot. PE1 placement and the complete two-primer precursor remain unresolved.'),
+        source='Published sc-rDSeq post-IVT library preparation, PMC13076218 JATS line 118')
     g.add_source_item(SourceItem(
         'pcr_reaction_vs_cost', 'Published Methods and Supplementary File 1, In house cost calculation',
         'The methods specify 12.5 µL ReadyMix per indexing PCR. The workbook budgets 25 µL '

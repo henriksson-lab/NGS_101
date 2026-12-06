@@ -146,6 +146,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "19 focused checks, private build and contact verification"
+    },
+    {
+      "round": "checkpoint-9460",
+      "reviewer": "checkpoint-9460-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "PCR reagent roles and local contact on retained material",
+      "locations": "Published PMC11231365 Methods lines 188–194, Strand tagging and Amplification of single-cell genomic DNA",
+      "findings": "Used the ordered single amplification primer to verify one contact on the actual recovered representative strand after second-tag cleanup. Declared the source buffer separately from polymerase.",
+      "deferred": [
+        "The other site and first-cycle occupancy in the complete native founding population remain open. The product reference retains symmetric sites."
+      ]
     }
   ],
   "pending_linked_targets": [
