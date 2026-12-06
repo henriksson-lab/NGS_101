@@ -19,7 +19,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state,inferred=x.inferred)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -101,8 +101,9 @@ def protocol_graph():
     x=op(g,'sonicate',x,'Shear the DNA after first-adapter ligation',S.FRAGMENTATION,
          product='First-adapter-bearing fragments plus unlabelled DNA and other material',
          state=first_tagged_fragment())
-    selection = g.input('biotin_select_stock', 'Biotin-based purification supply; exact identity unresolved',
-                        K.SELECTION)
+    reference = 'Mimitou and Keeney 2018, S1-seq, §5.3 (on-bead reference)'
+    selection = g.input('biotin_select_stock', 'Streptavidin magnetic beads in the author reference',
+                        K.SELECTION, inferred=True, source=reference)
     enriched = g.product('biotin_recover_product', 'Biotin-enriched fragments for second-adapter ligation',
                          K.MOLECULAR, state=x.state)
     other = g.product('biotin_nonselected', 'Source nonselected material; exact composition unresolved',
@@ -112,7 +113,24 @@ def protocol_graph():
             source='Associated manuscript PMC5234563, Figure 1A caption, line 440')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Nonselected fraction; original workup and disposal remain unreviewed.'))
-    x = enriched
+    # The author companion retains marked DNA on beads through second-end repair.
+    repair_mix = g.input('second_end_repair_mix', 'Reference End-It DNA End-Repair enzyme mix',
+                         K.CATALYST, inferred=True, source=reference)
+    repair_buffer = g.input('second_end_repair_buffer', 'Reference End-It reaction buffer',
+                            K.CONDITION, inferred=True, source=reference)
+    nts = g.input('second_end_repair_nts', 'Reference ATP and dNTP contributions',
+                  K.MOLECULAR, inferred=True, source=reference)
+    repaired = g.product('second_repair_product', 'Reference bead-bound DNA with repaired sheared ends',
+                         K.MOLECULAR, state=enriched.state, inferred=True)
+    g.react('repair_captured_end', 'INFERRED reference — repair the second end while DNA remains captured',
+            S.END_REPAIR, ((enriched, R.TEMPLATE), (repair_mix, R.CATALYST),
+                           (repair_buffer, R.CONDITION), (nts, R.STRUCTURAL)),
+            (repaired,), source=reference)
+    x = cleanup(g, 'repair_bead_wash', repaired,
+                'INFERRED reference — wash the retained DNA before second-adapter ligation')
+    g.declare_reviewed_scope(
+        (selection.id, repair_mix.id, repair_buffer.id, nts.id, 'repair_captured_end',
+         'repair_bead_wash_condition', 'repair_bead_wash'), reference)
     a=g.input('second_adapter','Sourceoppositeendsecondadapter; fullbody/endgeometryunreviewed',K.ADAPTER);lig=g.input('second_ligase','Sourcesecondadapterligationreagentsunreviewed',K.CATALYST);y=g.product('second_ligated','Two-adapter DNA classes and ligation companions',K.MOLECULAR,state=pcr_substrate())
     g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
     f=g.input('forward','ActualsourceforwardPCRprimerclass,wholebodyunreviewed',K.OLIGO);r=g.input('reverse','ActualsourcereversePCRprimerclass,wholebodyunreviewed',K.OLIGO)
@@ -141,6 +159,7 @@ def selftest():
     c('firstadapterprecedessonication',g.steps['sonicate'].inputs[0].material,'extract_product')
     c('Biotin selection retains an explicit nonselected fraction',
       g.terminals['biotin_nonselected'].disposition,Disposition.UNRESOLVED)
-    c('oppositeadapterfollowsbiotincapture',g.steps['second_ligation'].inputs[0].material,'biotin_recover_product')
+    c('Opposite adapter follows the retained repaired material',
+      g.steps['second_ligation'].inputs[0].material,'repair_bead_wash_kept')
     c('actualgatedoriginalpreventscompletepublication',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

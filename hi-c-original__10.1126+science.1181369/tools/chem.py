@@ -104,15 +104,31 @@ def hindiii_end(*, filled=False):
     return scene
 
 
+def selected_contact_insert():
+    """One retained Hi-C molecule keeps its source-calculated internal junction."""
+    left = Segment('First genomic flank', 'N' * 8, placeholder=True)
+    right = Segment('Second genomic flank', 'N' * 8, placeholder=True)
+    core = [Segment(f'Contact base {position + 1}', base, inferred=True)
+            for position, base in enumerate(HINDIII_FILL.junction)]
+    return Construct([left, *core, right], name='Selected Hi-C contact fragment')
+
+
+def mark_contact(view):
+    for strand, suffix, positions in (
+        ('top', '', HINDIII_FILL.junction_biotin_top),
+        ('bottom', "'", HINDIII_FILL.junction_biotin_bottom),
+    ):
+        for position in positions:
+            view.mark(strand, f'Contact base {position + 1}' + suffix, 'Internal biotin-14-dC')
+    cut = HINDIII_FILL.digest.enzyme.bottom_cut
+    view.junction('top', f'Contact base {cut}', f'Contact base {cut + 1}',
+                  text='Blunt-end ligation')
+    return view
+
+
 def hindiii_junction():
-    cut = HINDIII_FILL.digest.enzyme
-    sequence = HINDIII_FILL.junction
-    left = Segment("filled left end", sequence[:cut.bottom_cut])
-    right = Segment("filled right end", sequence[cut.bottom_cut:])
-    scene = Scene.duplex([Segment("first genomic flank", "N", placeholder=True),
-                         left, right, Segment("second genomic flank", "N", placeholder=True)])
-    scene.junction("top", left.name, right.name, text="blunt-end ligation")
-    return scene
+    return mark_contact(Scene.duplex(list(selected_contact_insert()),
+                                     label='INFERRED — selected internal contact'))
 
 
 SOM_SOURCE = ('Original Science Supporting Online Material, Section I, Biotin pull-down and Paired End sequencing, '
@@ -257,27 +273,27 @@ def protocol_graph():
     product=g.product('join_product','Source dilute blunt-end ligation',K.MOLECULAR,state=hindiii_junction())
     g.react('join','Source dilute blunt-end ligation',S.PROXIMITY_LIGATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
-    current=cleanup(g,'purify_product','Reverse crosslinks and purify DNA with the source proteinase K, organic extraction and precipitation workup',current,molecule('recovered DNA',(role('purified ligation-product population; exact partition unquantified'),)))
+    current=cleanup(g,'purify_product','Reverse crosslinks and purify DNA with the source proteinase K, organic extraction and precipitation workup',current,current.state)
     strip_enzyme = g.input('strip_enzyme', 'T4 DNA polymerase exonuclease activity', K.CATALYST)
     strip_nts = g.input('strip_nts', 'dATP and dGTP in the terminal biotin removal reaction', K.MOLECULAR)
+    strip_view = hindiii_junction()
+    strip_view.strand('Unligated DNA', [role('DNA with terminal biotin removed in the selected class')])
     stripped = g.product('stripped', 'Hi-C DNA after terminal-biotin removal', K.MOLECULAR,
-                         state=mixture(
-                             ('Ligated population', (role('DNA with internal biotinylated contact junctions'),)),
-                             ('Unligated population', (role('DNA after removal of terminal biotin-14-dC'),))))
+                         state=strip_view, inferred=True)
     g.react('strip_terminal_biotin', 'Remove biotin-14-dC at unligated DNA ends', S.DIGESTION,
             ((current, R.TEMPLATE), (strip_enzyme, R.CATALYST), (strip_nts, R.STRUCTURAL)),
             (stripped,))
     current = cleanup(g, 'strip_cleanup', 'Phenol–chloroform extraction and ethanol precipitation',
                       stripped, stripped.state)
     reagent=g.input('shear_reagent','Shear purified DNA',K.CONDITION)
-    product=g.product('shear_product','Shear purified DNA',K.MOLECULAR,state=molecule('source product classes',(role('sheared junction-containing and nonjunction DNA fragments'),)))
+    product=g.product('shear_product','Shear purified DNA',K.MOLECULAR,state=hindiii_junction(), inferred=True)
     g.react('shear','Shear purified DNA',S.FRAGMENTATION,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,))
     current=product
     repair = g.input('repair_enzymes', 'T4 DNA polymerase, T4 polynucleotide kinase and Klenow', K.CATALYST)
     repair_nts = g.input('repair_nts', 'Source end-repair dNTP mix', K.MOLECULAR)
-    insert = Construct([Segment('Sheared Hi-C DNA, possibly containing an internal biotinylated junction', 'XXX...XXX', placeholder=True)])
+    insert = selected_contact_insert()
     blunt = g.product('blunt', 'Blunt end-repaired Hi-C DNA', K.MOLECULAR,
-                     state=Scene.duplex(list(insert), mod5='p'))
+                     state=mark_contact(Scene.duplex(list(insert), mod5='p')))
     g.react('repair', 'Repair and phosphorylate the sheared fragment ends', S.END_REPAIR,
             ((current, R.TEMPLATE), (repair, R.CATALYST), (repair_nts, R.STRUCTURAL)), (blunt,))
     current = cleanup(g, 'repair_cleanup', 'MinElute cleanup after end repair', blunt, blunt.state)
@@ -285,7 +301,7 @@ def protocol_graph():
     datp = g.input('datp', 'dATP for 3′ end tailing', K.MOLECULAR)
     duplex = EndPreparedDuplex(insert)
     tailed = g.product('tailed', 'Hi-C DNA with opposed 3′ dA overhangs', K.MOLECULAR,
-                       state=dA_tailed_scene(duplex), chemical_state=duplex)
+                       state=mark_contact(dA_tailed_scene(duplex)), chemical_state=duplex)
     g.react('tail', 'Add a 3′ dA to each end of the end-repaired duplex', S.TAILING,
             ((current, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)), (tailed,))
     current = cleanup(g, 'gel_selection', 'Recover 300–500 bp Hi-C DNA from agarose',

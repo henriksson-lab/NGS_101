@@ -267,8 +267,10 @@ def protocol_graph():
     g.react('pool', 'Pool qualified library aliquots', S.POOL,
             ((x, R.TEMPLATE), (others, R.TEMPLATE)), (lib,))
     g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
         limitation='The published Methods specify Illumina HiSeq X or NovaSeq and paired-end '
-                   'alignment. Run lengths, sequencing primer sites and the role of the '
+                   'alignment. All ten HeLa GSE181312 records report paired NovaSeq 6000 and 300 mean '
+                   'deposited bases per spot. Per-mate lengths, sequencing primer sites and the role of the '
                    'degenerate adapter positions remain open.',
     ))
     g.declare_reviewed_scope(

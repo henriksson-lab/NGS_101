@@ -146,6 +146,20 @@
         "finding": "Supports purified tag-cleaved Tn5 stock. Spektor specifies the later in-solution loading with the local methylated adapter preparation."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse126215_runinfo_4040",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE126215",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4040_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original GEO sample title mapping GSM3593806\u201309, SRR8544484\u201391; companion Omni samples excluded",
+        "finding": "The eight matched parental and DKO methyl-ATAC runs are single-end NextSeq 500 with 76 mean deposited bases per spot. The nominal 75-base assay acquisition remains as published. Native primer placement, what produced the different aggregate length and index acquisition remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

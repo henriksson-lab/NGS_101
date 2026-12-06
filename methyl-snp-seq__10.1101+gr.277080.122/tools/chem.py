@@ -340,13 +340,19 @@ def graph_for_scope(targeted=False):
         qc_stock = g.product('sized_library_stock', 'Amplified library stock available for sequencing',
                              K.LIBRARY, state=x.state)
         qc_aliquot = g.product('sizing_aliquot', 'Amplified library aliquot for High Sensitivity DNA ScreenTape',
-                               K.QC, state=x.state)
+                               K.MOLECULAR, state=x.state)
         g.react('allocate_size_qc', 'Take an analytical aliquot for the reported library-size profile',
                 S.SPLIT, ((x, R.TEMPLATE),), (qc_stock, qc_aliquot))
-        g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC,
-                                 'Supplemental Figure 5A shows the analytical ScreenTape profile.'))
-        g.declare_reviewed_scope(('allocate_size_qc',),
-                                 'Published Supplemental Figure 5A, 250 bp sonication preparation')
+        sizing_source = 'Published Supplemental Figure 5A, 250 bp sonication preparation'
+        screen = g.input('library_screentape', 'High Sensitivity DNA ScreenTape', K.CONDITION,
+                         source=sizing_source)
+        profile = g.product('size_profile', 'Measured amplified-library size profile', K.QC)
+        g.react('observe_size_profile', 'Observe the prepared library size distribution',
+                S.GENERIC, ((qc_aliquot, R.ANALYTE), (screen, R.CONDITION)), (profile,),
+                source=sizing_source, changes_molecule=False)
+        g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Supplemental Figure 5A.'))
+        g.declare_reviewed_scope(('allocate_size_qc', screen.id, 'observe_size_profile'),
+                                 sizing_source)
         x = qc_stock
     read_uses = {}
     if not targeted:

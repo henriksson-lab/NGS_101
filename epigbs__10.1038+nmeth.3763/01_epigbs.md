@@ -122,3 +122,7 @@ post-PCR transition. The optional MiSeq nano-run used to guide
 rebalancing is separate from the graph’s final library route.
 The exact run cycles, ordered native sequencing primers and predecessor
 adapter-generation source remain open.
+
+### Checkpoint 4040 source follow-up
+
+The cited Elshire GBS original prints an unbarcoded common adapter and a distinct barcode adapter in Figure 1a and Choosing REs and Adapter Design. Its fixed common-adapter body agrees with the epiGBS B arm in Supplementary Fig. S1a. The epiGBS local source establishes the B barcode, methylated cytosines and PstI contact. This closes the predecessor design review for that component. Defining published full Methods, native run primers and full covalent products remain open. [Elshire original](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0019379) [epiGBS Supplementary Information](https://doi.org/10.1038/nmeth.3763)

@@ -76,3 +76,7 @@ seven-cycle Ultra Q5 PCR. Each PCR output feeds its own paired-end NovaSeq
 acquisition in the model. The Methods leave any handling between the
 barcoding PCR and sequencing unspecified.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
+
+### Checkpoint 4040 source follow-up
+
+The published LA workup identifies the glycosylase and Endonuclease VIII contributions of USER on the same captured copy mixture. The graph exposes their shared supplied stock and follows the cleaved product into magnetic recovery. Complete bead-side junctions and native downstream primer geometry remain open. [Published Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)

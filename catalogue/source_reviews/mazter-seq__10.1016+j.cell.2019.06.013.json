@@ -35,6 +35,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Cited Imanishi et al. supporting information, Chemicals and oligonucleotides and PAGE analysis of MazF cleavage. Supports methyl-sensitive assay attribution; these mechanistic control preparations do not specify the 2019 sequencing-library junctions."
+    },
+    {
+      "id": "publisher_mmc7",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Validated Elsevier mmc7 XLSX for the defining PII. Read TableS6 rows 2\u20136, Library Preparation, all five names, roles and printed orders against the STAR Methods e3\u2013e4 Table S7 citations. Worksheet and Methods numbering differ."
     }
   ],
   "linked_information": {
@@ -50,8 +58,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Published Table S7, referred from STAR Methods e3\u2013e4 and resource-table Oligonucleotides; attachment URL unresolved; publisher index https://www.sciencedirect.com/science/article/pii/S0092867419306762",
-      "scope": "Exact library adapters/primers/barcodes and IVT controls."
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx",
+      "scope": "Sample-specific barcode assignments and non-library-control sections remain unreviewed. Library preparation rows 2\u20136 were reviewed."
     },
     {
       "locator": "Imanishi et al.2017, Detection of N6-methyladenosine based on the methyl-sensitivity of MazF RNA endonuclease, Chem.Commun.53:12930\u201312933; defining article reference list",
@@ -67,11 +75,11 @@
     }
   ],
   "open_questions": [
-    "TableS7 polymers/modifications and exact reaction/product/read geometry.",
+    "Study-specific barcode assignments, both sequential PCR contacts, PCR product and exact run geometry.",
     "RNA end chemistry, optional IP/calibration branches and independent linked-source review.",
     "Printed synthetic calibration lengths88nt(Results) versus103nt(IVT Methods); no selection made; TableS7 comparison deferred."
   ],
-  "conclusion": "Bounded source/model hold; no accepted absence claim or guessed unavailable workbook.",
+  "conclusion": "The publisher supplement resolves the five library orders. Publication remains blocked on product and run geometry and remaining procedural sources.",
   "bounded_checks": [
     {
       "round": "2026-10-28-ngs-expansion-05",

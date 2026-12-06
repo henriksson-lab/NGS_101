@@ -116,3 +116,12 @@ NEB’s Library Quant Kit documentation assigns one primer class to P5 and the o
 ### Checkpoint 3960 source follow-up
 
 The published analysis archive carries distinct trim motifs for mate 1 and mate 2 in the same handling call. The private readout now identifies mate-specific hairpin trimming before alignment, while the separate conditional PCR view retains the shared physical hairpin interval. The study index, native sequencer primer contacts and other libraries’ trimming remain open. [Published supplemental materials and code](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/)
+
+## Separate measured ScreenTape profile from loading stock
+
+The published Supplemental Figure 5A identifies the High Sensitivity
+DNA ScreenTape observation for the selected 250 bp sonication
+preparation. The graph takes a separate aliquot into the measured
+profile and carries the retained library into loading. The schematic
+does not impose a new cutoff or infer the native adapter, index or
+primer occupancy from that measurement.

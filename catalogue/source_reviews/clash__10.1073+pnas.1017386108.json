@@ -59,10 +59,10 @@
       "relevance": "relevant",
       "source_version": "Published PNAS original, DOI 10.1073/pnas.0901997106",
       "pass_1": {
-        "reviewer": "publication_audit",
-        "date": "2026-12-03",
-        "locations": "Figure 1C; Results sections on Rrp9 and deep sequencing",
-        "finding": "CRAC assigns the two linker ligations and uses changed linkers for Solexa sequencing. The original sequencing supplement remains necessary to assign polymers."
+        "reviewer": "checkpoint_4040_source_reader",
+        "date": "2026-12-06",
+        "locations": "Granneman et al. Figure 1C; Results on Rrp9 and deep sequencing; Discussion of crosslink lesions, printed p. 9618",
+        "finding": "The directly cited yeast CRAC original recovers linker-flanked RNA by proteinase K before RT and allows residual crosslink-derived peptide. CLASH explicitly delegates the yeast snoRNP CRAC preparation. Exact CLASH gel, protease and linker conditions remain open pending the defining supplement."
       },
       "pass_2": null
     }

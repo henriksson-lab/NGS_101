@@ -162,3 +162,7 @@ The recovered November 2010 protocol’s ordered Solexa primers permit computing
 ### Checkpoint 3860 source follow-up
 
 The November 2010 protocol reserves 3 µL of assembled RT mixture before adding SuperScript III and freezes it for no-RT control PCR. The graph now tracks the separate control and keeps the selected production mixture on the reverse-transcription route. Its known primer is already present in both allocated fractions. [November 2010 protocol, p. 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)
+
+### Checkpoint 4040 source follow-up
+
+The rendered publisher slide MOESM36 contains only the MicroRNA targeting figure, with seed-match classes and conservation plots. The library graph instead follows the November 2010 protocol’s Steps 5b–5c, where phenol–chloroform extraction and precipitation yield a kinase-treated RNA pellet before the 5′ adapter is added. Only the stated Step 5c ligase buffer is identified as ATP-containing. Native PCR and full acquisition contacts remain open. [Publisher slide](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM36_ESM.ppt) [Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)

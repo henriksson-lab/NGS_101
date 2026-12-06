@@ -2568,3 +2568,14 @@ protocols that can be retrieved through a named original or stable
 mirror. Compare the exact study revision before carrying a sequence
 into a reaction. For available documents with unread figures or tables,
 inspect that content before revisiting generic preparation details.
+
+### Checkpoint 4060 source priorities
+
+When a Methods table citation and a publisher attachment disagree in
+numbering, check the defining PII, reagent names, intended reactions,
+and the exact workbook rows. Record the discrepancy and the evidence
+for each assignment. Revisit the MAZTER-seq no-IP route to verify
+ordered primer extensions from its newly identified oligos and keep
+study-specific run assignments open until supported. For other
+disabled protocols, prioritize supplements that settle a named
+publication gate.

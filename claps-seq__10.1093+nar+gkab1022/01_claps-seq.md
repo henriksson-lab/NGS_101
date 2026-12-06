@@ -98,3 +98,7 @@ same contact on Ad2T. A complete first extension would create a site for
 i7 arm lies outside that local footprint. The 2024 manual supplies the
 reference arms. The historical primer pair and native occupancy remain open.
 [NEB E7600 manual v6.0, pp. 11–12](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf?rev=cb9607f8d9b9466a834ef3c206ff2600#page=11)
+
+### Checkpoint 4040 source follow-up
+
+All ten HeLa records in GSE181312 report paired NovaSeq 6000 and a mean of 300 deposited bases per spot. These metadata cover the selected library types in the series and leave each mate length, exact acquisition cycles, and index or primer assignments open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE181312)

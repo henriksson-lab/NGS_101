@@ -60,3 +60,13 @@ Figure 1A of the associated manuscript identifies the retained low-cycle PCR con
 
 The 2018 procedure by the original authors specifies embedding yeast cells in low-melting-point agarose before isolating high-molecular-weight DNA in the plug. The private workflow distinguishes physical immobilization from DNA release and retention. The 2017 supplementary material remains unread and the later protocol only supports the illustrated reference preparation.
 [Mimitou and Keeney 2018, Isolation of genomic DNA in agarose plugs](https://pmc.ncbi.nlm.nih.gov/articles/PMC5891823/)
+
+## Bead-bound handoff into second-adapter ligation
+
+The original Fig. 1A orders biotin enrichment before second-adapter
+ligation. The authors’ [2018 S1-seq methods chapter, §5.3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5891823/)
+specifies streptavidin binding, repair of the captured fragment's
+second end, and washes of the same captured DNA before ligation.
+Those operations now appear as a conditional reference. The 2017
+supplement and its exact second end, ligation stock and run
+assignments remain open.

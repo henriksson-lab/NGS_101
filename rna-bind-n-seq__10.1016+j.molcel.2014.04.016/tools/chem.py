@@ -171,7 +171,13 @@ def protein_graph(protein_present=True):
             S.GENERIC, ((washed_beads, R.TEMPLATE), (bead_buffer, R.CONDITION)), (beads,),
             changes_molecule=False, source=SOURCE)
     x=join(g,'capture',(x,beads),'Source1hSBPprotein/RNAcapture or zero-proteinbackgroundcondition')
-    x=clean('wash',x,'Sourcecollectbeads/removeunboundRNA andone1mLwash;retainbeadpreparation')
+    bound = g.product('collected_capture_beads', 'Collected streptavidin beads with retained material',
+                      K.MOLECULAR)
+    unbound = g.product('capture_unbound', 'Capture liquid containing unbound RNA', K.WASTE)
+    g.react('remove_unbound', 'Collect the beads and remove the unbound RNA fraction',
+            S.CLEANUP, ((x, R.TEMPLATE),), (bound, unbound), source=SOURCE)
+    g.discard(unbound, 'Source removes the unbound fraction before washing the retained beads.')
+    x = clean('wash', bound, 'Wash the collected beads once with 1 mL of wash buffer')
     hc=g.input('heat_condition','Source70C10min elution conditions',K.CONDITION)
     x=op('heat',x,'Source70°C10min100µL10mMTrispH7/1mMEDTA/1%SDSelution;beads/denaturedprotein/reagentsremainuntilcollection','Actual100ulTris/EDTA/SDS elution contribution',kind=S.THERMAL_TREATMENT,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,extra=((hc,R.CONDITION),))
     y=g.product('eluate','Sourcecollectedelutedmaterial containingRNA andpossibleprotein/remnants;notyetextracted',K.MOLECULAR);rest=g.product('bead_remainder','Residualbeads/liquid/unreleasedmaterial;sourcecollectionseparatesfromeluate',K.MOLECULAR)
@@ -271,7 +277,7 @@ def protein_graph(protein_present=True):
 
 # Literal reviewed targets from associated main153-155; neither opaque copying
 # nor known high-level preparation covers the original unassembled source item.
-COMMON_SCOPE=tuple('ivt_template ivt_t7_oligo ivt_anneal_conditions ivt_anneal ivt_reagent ivt ivt_gel_selection ivt_gel input_allocate binding_buffer rnase_inhibitor bind streptavidin prepare_beads_selection prepare_beads bead_binding_buffer equilibrate_beads capture wash_selection wash heat_condition heat_reagent heat collect rna_extract_selection rna_extract rna_precipitate_selection rna_precipitate rt_allocation rt_primer rt_enzyme rt pcr_forward pcr_reverse pcr_mix pcr pcr_product gel_cleanup_selection gel_cleanup gel_cleanup_kept'.split())
+COMMON_SCOPE=tuple('ivt_template ivt_t7_oligo ivt_anneal_conditions ivt_anneal ivt_reagent ivt ivt_gel_selection ivt_gel input_allocate binding_buffer rnase_inhibitor bind streptavidin prepare_beads_selection prepare_beads bead_binding_buffer equilibrate_beads capture remove_unbound wash_selection wash heat_condition heat_reagent heat collect rna_extract_selection rna_extract rna_precipitate_selection rna_precipitate rt_allocation rt_primer rt_enzyme rt pcr_forward pcr_reverse pcr_mix pcr pcr_product gel_cleanup_selection gel_cleanup gel_cleanup_kept'.split())
 
 def protocol_graph():return protein_graph()
 def selftest():

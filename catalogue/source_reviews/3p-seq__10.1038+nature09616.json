@@ -140,12 +140,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM36_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM36_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4040_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original rendered slide, MicroRNA targeting, panels a\u2013e",
+        "finding": "Panel a shows miRNA seed-match classes. Panels b\u2013e summarize conservation and UTR targeting. The figure does not specify a 3P-seq reaction, library contact or ordered reagent."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "source_version": "Published Springer PowerPoint slide matching Nature doi:10.1038/nature09616",
+      "reason": "Rendered original MOESM36 is a single microRNA-targeting figure without a preparation panel."
     },
     {
       "id": "source_11",

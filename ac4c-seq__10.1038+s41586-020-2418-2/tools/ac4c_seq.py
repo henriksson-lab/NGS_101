@@ -194,6 +194,17 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     rt_primer = 'AGACGTGTGCTCTTCCG'
     rt_contact = revcomp(rt_primer[1:])
     upstream = rna_adapter[:rna_adapter.index(rt_contact)]
+    later_rt = PrimerExtension(
+        Construct([Segment('Later protocol RNA adapter, DNA-letter rendering', rna_adapter)]),
+        Construct([Segment('Printed later protocol RT primer', rt_primer)]),
+        len(rt_contact),
+        'The terminal primer tract pairs with the later RNA adapter; the leading 5′ A is outside '
+        'the paired interval.',
+    )
+    g.annotate(DetailView('rt', 'INFERRED — later protocol RT primer contact',
+                          later_rt.statement + ' This reference is calculated from PMC9103714 '
+                          'steps 35 and 39; the original study RT primer remains unassigned.',
+                          state=later_rt.rows()))
     adapter = reference.strands['cDNA'].segs[-1]
     tagged = Construct([
         Segment('Completed later-protocol RT and first adapter interval',

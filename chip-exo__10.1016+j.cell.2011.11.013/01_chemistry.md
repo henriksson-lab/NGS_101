@@ -58,3 +58,14 @@ library primer sites remain open.
 The defining Experimental Procedures cite Venters and Pugh 2009 for standard ChIP. Its Chromatin immunoprecipitation subsection on p. 368 places sonication before antibody capture of sheared yeast chromatin. The ChIP-exo graph now follows the retained Sepharose material directly into on-resin end polishing. The exact resin antibody and the upstream Zanton and Pugh 2004 workup remain open. The predecessor's later LM-PCR and microarray preparation do not apply to this SOLiD route. [Venters and Pugh, p. 368](https://genome.cshlp.org/content/19/3/360.full.pdf#page=9)
 
 The defining article identifies [SRA044886](https://www.ncbi.nlm.nih.gov/sra/?term=SRA044886) as the sequencing deposit. The Extended Experimental Procedures and historical library sources still block analysis of those reads for adapters and occupied sites. No reads were sampled.
+
+## P2 copying reagent inventory in the SOLiD 2.0 reference
+
+The [authors’ later ChIP-exo Basic Protocol 1, steps 50–51 and
+Table 9](https://pmc.ncbi.nlm.nih.gov/articles/PMC3813302/) specifies
+phi29, dNTPs, polymerase buffer and BSA for copying after P2 annealing.
+The 2011 private schematic uses these as reference contributions to
+the already represented extension. It does not import the later
+SOLiD 5500-specific end tailing or assign those stocks to every
+original sample. The 2011 Extended Experimental Procedures and
+native oligo contacts remain open.

@@ -73,3 +73,13 @@ at that handoff and carries the same unknown paired insert into the
 dA-tailed state. Blunt geometry is inferred from this end-preparation
 sequence. Native fragment ends, precise repair chemistry and recovery
 remain open.
+
+## dA material contribution before adapter ligation
+
+The MapR library Methods name Enzymatics Klenow exo-minus for
+dA tailing. Its [P7010 specification and usage instructions](https://www.qiagen.com/en-us/resources/download/protocols/klenow-fragment-3-5-exo-high-concentration)
+identify dATP as the nucleotide donor in the matching product-family
+example. The private model separates that molecular contribution
+from the enzyme and carries the conditional opposite dA ends to
+ligation. Exact study lot, adapter order and primer geometry remain
+unresolved.

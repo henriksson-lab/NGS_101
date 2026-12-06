@@ -238,8 +238,13 @@ def graph_for_branch(branch='vivo',trim=True):
                           'The selected reference copy retains the primer and copies the upstream '
                           'adapter DNA before the RNA-derived sequence. Historical primer and '
                           'first-strand population remain open.', state=copy_contact))
+    rt_heat = g.input('rt_heat_stop', '80 °C for 10 min, then hold at 10 °C', K.CONDITION)
+    cooled = g.product('rt_heat_stopped', 'Heat-treated SSIV mixture before RNase addition',
+                       K.MOLECULAR, state=y.state)
+    g.react('stop_rt', 'Heat the RT mixture and cool before RNA removal', S.THERMAL_TREATMENT,
+            ((y, R.TEMPLATE), (rt_heat, R.CONDITION)), (cooled,), changes_molecule=False)
     rnase_mix = g.input('rna_digest_rnase_at1', 'Source RNase A/T1 mix', K.CATALYST)
-    x = op(g, 'rna_digest', y, 'Digest the RNA after reverse transcription at 37 °C for 30 min', S.DIGESTION,
+    x = op(g, 'rna_digest', cooled, 'Digest the RNA after reverse transcription at 37 °C for 30 min', S.DIGESTION,
            catalyst=True, reagent='Source RNase H',
            additional=((rnase_mix, R.CATALYST),),
            product='cDNA with RNA digestion products and remaining reaction material before cleanup')
@@ -311,7 +316,7 @@ def graph_for_branch(branch='vivo',trim=True):
                        'The graph covers additional in vivo material with unassigned run geometry.'))
     g.declare_reviewed_scope((
         'barcoded_rt', 'ssiv', 'rt_nt', 'prime_condition', 'primer_anneal', 'rt_buffer', 'rt_dtt',
-        'rt_inhibitor', 'rt', 'rna_digest_reagent', 'rna_digest_rnase_at1', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',
+        'rt_inhibitor', 'rt', 'rt_heat_stop', 'stop_rt', 'rna_digest_reagent', 'rna_digest_rnase_at1', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',
         'circligaseii', 'circle_mn', 'circle_buffer', 'circularize', 'circle_heat_stop', 'stop_circularization',
     ), 'Published SHARC-exo Methods, Reverse transcription and cDNA circularization; exact primer order open')
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '

@@ -112,6 +112,17 @@ def protocol_graph():
                 rna.state, paired_arm_reference(), linkers.state))
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Selected-hybrid projection does not establish recovery or disposal of companions.'))
+    release_source = 'Cited Granneman et al. CRAC 2009, Figure 1C and Discussion p. 9618'
+    proteinase = g.input('release_proteinase_k', 'Cited CRAC proteinase K release',
+                         K.CATALYST, inferred=True, source=release_source)
+    released = g.product('released_hybrid', 'Linker-bearing RNA after conditional proteinase release',
+                         K.MOLECULAR, state=hybrid.state, inferred=True)
+    g.react('release_hybrid', 'INFERRED — digest crosslinked protein before copying the selected RNA',
+            S.DEPROTEINIZATION, ((hybrid, R.TEMPLATE), (proteinase, R.CATALYST)), (released,),
+            source=release_source,
+            reason='The cited CRAC procedure establishes the release mechanism. Exact CLASH '
+                   'workup and residual crosslink-derived peptide occupancy remain open.')
+    g.declare_reviewed_scope(('release_proteinase_k', 'release_hybrid'), release_source)
     rt_primer = g.input('rt_primer', 'RT primer for the linker-bearing RNA; order unresolved',
                         K.OLIGO, inferred=True)
     rt_enzyme = g.input('rt_enzyme', 'Reverse transcriptase; source stock unresolved',
@@ -125,13 +136,13 @@ def protocol_graph():
     ], label="Representative first strand if RT spans the linked RNA")
     cdna_view.junction("first-strand cDNA", "Copy of second RNA arm",
                        "Copy of first RNA arm", "Copy of the direct RNA junction")
-    cdna_view.note("first-strand cDNA", "Protein release, residual RNA and the exact RT "
+    cdna_view.note("first-strand cDNA", "Release conditions, residual crosslink material and the exact RT "
                    "primer placement remain unresolved.")
     cdna = g.product('first_cdna', 'Representative first-strand cDNA contribution',
                      K.MOLECULAR, state=cdna_view, inferred=True)
     g.react('cdna_library', 'INFERRED — copy the selected linker-bearing RNA by RT',
             S.REVERSE_TRANSCRIPTION,
-            ((hybrid, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt_enzyme, R.CATALYST)),
+            ((released, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt_enzyme, R.CATALYST)),
             (cdna,), reason='This source-bounded handoff groups unreviewed workup '
                             'before RT. The view tracks only the cDNA contribution.')
 
@@ -175,7 +186,7 @@ def selftest():
         c('source retains hybrid ligation on immobilized protein complexes','Protein–RNA complexes were immobilized on nickel beads' in text,True)
     graph = protocol_graph()
     c('Library cDNA production consumes the linker-bearing hybrid class',
-      graph.steps['cdna_library'].inputs[0].material, 'hybrid')
+      graph.steps['cdna_library'].inputs[0].material, 'released_hybrid')
     c('Unreviewed chemistry remains a publication blocker',
       any('unreviewed_chemistry' in issue for issue in graph.publication_problems()), True)
     c.report()

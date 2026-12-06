@@ -17,6 +17,20 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published TableS1 originalPDFp2/lines33\u201388, five whole modified production oligos/annealing caption; actual rendered original checked. Table2 comparison identity only."
+    },
+    {
+      "id": "gse181312_runinfo_4040",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE181312",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4040_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original GEO HeLa series and ten official RunInfo rows, SRR15324461\u201370",
+        "finding": "All ten HeLa records in GSE181312 report paired NovaSeq 6000 and a mean of 300 deposited bases per spot. These metadata cover the selected library types in the series and leave each mate length, exact acquisition cycles, and index or primer assignments open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

@@ -102,3 +102,14 @@ sampled.
 ## Original supplement library finishing review
 
 The original Supporting Online Material sections I (Biotin pull-down and Paired End sequencing) and II (Read alignment and Heatmap generation) were rechecked. The separate 1% aliquots of production PCR before and after AMPure cleanup go onto a single analytical 5% polyacrylamide gel. The sequencing stock comes from the purified remainder. The supplementary read-alignment section confirms paired 76-base reads. [Original Supporting Online Material](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf).
+
+## Retained biotin marks through terminal stripping and end prep
+
+The original Science Fig. 1 depicts the internal ligation-junction
+mark. The [authors’ procedural companion, terminal biotin removal](https://pmc.ncbi.nlm.nih.gov/articles/PMC3149993/)
+specifies T4 DNA polymerase treatment to remove unligated terminal
+marks. The diagram now tracks both internal fill-derived biotin
+positions through that treatment, shearing and subsequent end
+preparation for one inferred retained contact molecule. Arbitrary
+cut locations, internal mark accessibility and recovery across the
+mixture remain unassigned.

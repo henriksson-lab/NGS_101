@@ -299,7 +299,7 @@ def protocol_graph():
             (amp,), geometry=geometry)
     x=clean(g,'final_cleanup',amp,'Source1.8xAMPure cleanup')
     x=qc_split(g,'qubit',x,'SourceQubit measurement and retained sequencing preparation')
-    g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},limitation='SourceNextSeq500single-end75bp; exact converted primer/cycle geometry unassembled. Computational exclusion of9nt atbothends does not physically trim DNA.'))
+    g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},limitation='Published NextSeq 500 single-end 75-base acquisition. The eight matched methyl-ATAC deposits average 76 bases per spot. Exact converted primer and cycle geometry remain open. Computational exclusion of9nt atbothends does not physically trim DNA.'))
     g.add_source_item(SourceItem(
         'pending', 'Adey–Shendure assembly and historical Zymo D5030T/PfuTurbo Cx documentation',
         'The cited assembly procedure and study-era kit and polymerase instructions remain open, '

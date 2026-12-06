@@ -325,7 +325,10 @@ def protocol_graph():
         limitation='The published companion specifies paired-end HiSeq 2500 using HiSeq v4 '
                    'reagents. Exact read cycles and native sequencing primer occupancy remain open. '
                    'Optional nano-run feedback is outside the selected final-library route.'))
-    g.add_source_item(SourceItem('pending','Defining published full Methods and adapter generator original','No GBS constructor imported; source SI explicitly attributes adapter design, with child B barcode/methylation/nick repair retained locally. All detailed allocation, formulation, full covalent products, QC and run originals remain unreviewed, not confirmed absent.'))
+    g.add_source_item(SourceItem('pending','Defining published full Methods and native molecular contacts',
+                                 'The inspected Elshire 2011 Figure 1a and Methods establish the predecessor '
+                                 'common-arm architecture. Child B barcode, PstI ends, methylation and nick repair '
+                                 'follow the local originals. The full defining preparation and native primer contacts remain open.'))
     return g
 
 def selftest():

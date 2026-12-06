@@ -241,6 +241,20 @@ def protocol_graph():
     g.react("finishing_phosphate", "Phosphorylate the RNA 5′ end", S.END_REPAIR,
             ((x, R.TEMPLATE), (kinase, R.CATALYST)), (prepared,), source=finishing_source)
 
+    extracted = clean(g, "finishing_phosphate_extract", prepared,
+                      "Recover kinase-treated RNA by phenol–chloroform extraction",
+                      state=phosphorylated)
+    pellet = clean(g, "finishing_phosphate_pellet", extracted,
+                   "Precipitate the kinase-treated RNA before 5′ adapter ligation",
+                   state=phosphorylated)
+    ligation_buffer = g.input("finishing_five_prime_buffer", "Source ATP-containing T4 RNA ligase 1 buffer",
+                              K.CONDITION, source=finishing_source)
+    g.declare_reviewed_scope((
+        "finishing_phosphate_extract", "finishing_phosphate_extract_condition",
+        "finishing_phosphate_pellet", "finishing_phosphate_pellet_condition",
+        "finishing_five_prime_buffer",
+    ), finishing_source)
+
     five_prime = Segment("Solexa 5′ RNA adapter", "GUUCAGAGUUCUACAGUCCGACGAUC")
     five_prime_view = Scene()
     five_prime_view.strand("Solexa adapter", [five_prime], mod3="OH")
@@ -259,7 +273,8 @@ def protocol_graph():
                        "RNA bearing both adapters and accompanying reaction material",
                        K.MOLECULAR, state=two_adapter)
     g.react("finishing_five_prime", "Ligate the Solexa 5′ RNA adapter", S.LIGATION,
-            ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            ((pellet, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+             (ligation_buffer, R.CONDITION)),
             (joined,), source=finishing_source,
             geometry=AdapterLigationGeometry.known(
                 "single-strand", phosphorylated, five_prime_view,

@@ -6,7 +6,17 @@ Garcia-Campos et al., *Deciphering the “m6A Code” via Antibody-Independent Q
 
 🟢 The [institutional copy of the publisher PDF](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf) identifies itself as the version of record and prints the defining DOI, article, STAR Methods and supplemental figure captions. Read Results p732 (text lines188–219), discussion limitations (2755–2784), the resource-table oligo referrals (3148–3183), Methods “mRNA preparation”, “MazF digestion”, “RNA barcoding”, “mRNA m6A immunoprecipitation”, and “Library preparation” (3330–3376), sequence-bias controls (3377–3386), and cleavage-efficiency analysis (3464–3486). These are specific inspected sections, not a complete source review.
 
-The primer scraper was run on the entire cached text. Its validation-assay hits were inspected in their Methods context; they are not the genome-wide library adapters. The library polymers are explicitly referred to Table S7. The [published article/supplement index](https://www.sciencedirect.com/science/article/pii/S0092867419306762) returned HTTP403 through the standard fetcher. The exact Table S7 attachment URL remains unresolved. A blocked index does not establish that the table is unavailable everywhere or that its information was omitted.
+🟢 The publisher supplement mmc7 contains the five orders named in the Library Preparation Methods. The workbook uses the worksheet name `TableS6` and the STAR Methods refer to Table S7. The source rows identify each library reagent by name and use. [Publisher workbook](https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx)
+
+| Library oligo | Published order 5′→3′ |
+|---|---|
+| 3ILL adapter | `/5Phos/NrNrNrNrNrNrNrNrNrNrArGrArUrCrGrGrArArGrArGrCrArCrArCrGrUrCrUr/3SpC3/` |
+| rTd cDNA primer | `AGACGTGTGCTCTTCCG` |
+| 5ILL adapter, 5iLL-22 in Methods | `/5Phos/AGATCGGAAGAGCGTCGTGTAG/3ddC/` |
+| Library PCR F | `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT` |
+| Library PCR R | `CAAGCAGAAGACGGCATACGAGATCCTGGTAGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT` |
+
+🟡 The terminal fixed RNA in 3ILL pairs with the full rTd DNA primer. The displayed extension copies the remaining fixed adapter bases and represents the variable tract and insert with paired unknown bases. Sample-specific barcode membership, extension extent, the sequential PCR contacts and exact readout remain open. No reads were sampled.
 
 The linked preprint is superseded and excluded. No preprint oligos are substituted. External originals and the retrieval manifest remain outside this checkout; see [retrieval manifest](ref/MANIFEST.md).
 
@@ -20,12 +30,12 @@ The linked preprint is superseded and excluded. No preprint oligos are substitut
 
 1. 🟢 Enrich poly(A) RNA from extracted total RNA using the source input-dependent mRNA enrichment kit. Heat-denature, then digest with source MazF at the printed incubation conditions. Recover RNA with RLT/ethanol/MyOne SILANE cleanup. Purification does not prove that all uncut RNA is removed.
 2. 🟢 Treat with FastAP, T4 PNK and Turbo DNase, then clean up. The source calls the product dephosphorylated RNA. Exact MazF terminal chemistry and the complete end-repair mechanism remain unassembled here.
-3. 🟢 Combine repaired RNA with the RNA adapter named 3iLL, heat and snap-cool together, then add T4 RNA ligase1. This thermal step does not establish an annealed duplex geometry. Purify and pool source barcoded samples. Exact barcode identities, modifications and adapter polymers await Table S7. No UMI is inferred from the word barcoding.
+3. 🟢 Combine repaired RNA with the RNA adapter named 3iLL, heat and snap-cool together, then add T4 RNA ligase1. This thermal step does not establish an annealed duplex geometry. Purify and pool source barcoded samples. The printed order establishes the mixed DNA/RNA adapter and its terminal modifications. Exact sample barcode identities remain open. No UMI is inferred from the word barcoding.
 4. 🟢 For this no-IP route, proceed directly to library preparation. An optional branch instead allocates input/IP material and performs two antibody-IP rounds; that branch is not represented in this graph.
 5. 🟢 Prime cDNA synthesis from the RNA adapter with the source rTd DNA primer and SuperScript III. Omit heat inactivation to preserve the RNA/cDNA hybrids. Treat residual primers with ExoSAP-IT, stop with EDTA, then hydrolyse RNA with NaOH and neutralize. RNA/primer-derived products remain molecular material until the physical cDNA cleanup.
 6. 🟢 Ligate the source 5iLL-22 DNA adapter to the cDNA 3′ end with T4 RNA ligase1; clean up. Amplify with source primers F/R and KAPA HiFi HotStart ReadyMix for {{= mazter.PCR_CYCLES }} cycles, then AMPure-clean and assess the library.
 
-The graph follows the source operations through the library but retains unresolved ligation, primer and final-product geometry. No historical adapter recipe is imported by similarity. It has no finished-protocol marker and remains notes-only.
+The graph follows the source operations through the library but shows the selected adapter junctions and checked rTd contact. The PCR product and final run geometry remain open, so the protocol stays disabled.
 
 ## Sequencing and interpretation
 
@@ -33,7 +43,7 @@ The graph follows the source operations through the library but retains unresolv
 
 ## Deferred questions
 
-- Obtain and inspect Table S7 library/IVT oligos verbatim with modifications, distinguish assay-specific primers, and assemble exact ligation-ready ends, RT hybrid and PCR product.
+- Resolve the two sequential PCR primer contacts and the resulting PCR product. The library workbook rows have been inspected. The IVT route remains outside this model.
 - Inspect the directly cited Imanishi et al.2017 MazF methyl-sensitivity original and historical reagent documentation for the terminal chemistry; no mechanism is asserted from the reagent name alone.
 - Inspect remaining original figures/tables and the optional IP/calibration routes and their source-linked predecessors. Results describe the synthetic calibration RNA as88nt, whereas the IVT Methods describe103nt; the model does not select a value or reconstruct those controls before the Table S7 comparison.
 - Reconstruct run primers, actual index membership and cycle layout. A second independent source/linked-material review has not occurred; no missing-information claim is accepted.

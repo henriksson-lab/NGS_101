@@ -54,3 +54,7 @@ adapter arm and the adjacent insert dA in the sealed kit-reference
 product. The private page shows this one checked contact separately
 for each fraction. Study-lot identity, the opposite site and the
 fully occupied PCR product remain unresolved.
+
+### Checkpoint 4040 source follow-up
+
+The defining full-text copy describes Experion library sizing, PicoGreen or Qubit quantification, and a separate library-generation qPCR in section 3.5. The graph allocates analytical material separately for each salt fraction, and the recovered remainder enters that fraction’s GAII lane. Exact assay volumes and study-era native contacts remain open. [Defining article, §3.5](https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq)

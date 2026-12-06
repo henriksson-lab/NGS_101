@@ -130,8 +130,19 @@ def protocol_graph():
     product_state.junction("strand", CDNA.name, UMI.name, text="sealed cDNA–adapter junction")
     joined = graph.product("ligated_cdna", "cDNA with a covalently attached UMI adapter",
                            MaterialKind.MOLECULAR, state=product_state)
-    graph.react("attach_cdna_adapter", "Ligate the UMI adapter to the recovered cDNA 3′ end", StepKind.LIGATION,
+    anneal_heat = graph.input("cdna_adapter_heat", "70 °C for 2 min, then immediately on ice",
+                              MaterialKind.CONDITION)
+    prepared = graph.product("preheated_cdna", "Heat-treated cDNA in the adapter mixture",
+                             MaterialKind.MOLECULAR, state=purified.state)
+    prepared_adapter = graph.product("preheated_adapter", "Adapter in the same heat-treated mixture",
+                                     MaterialKind.ADAPTER, state=adapter.state)
+    graph.react("prepare_cdna_adapter", "Heat the cDNA and adapter together, then cool on ice",
+                StepKind.THERMAL_TREATMENT,
                 ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (anneal_heat, InputRole.CONDITION)),
+                (prepared, prepared_adapter), changes_molecule=False, source=SOURCE)
+    graph.react("attach_cdna_adapter", "Ligate the UMI adapter to the recovered cDNA 3′ end", StepKind.LIGATION,
+                ((prepared, InputRole.TEMPLATE), (prepared_adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (atp, InputRole.STRUCTURAL),
                  (ligation_conditions, InputRole.CONDITION)),
                 (joined,), geometry=geometry, source=SOURCE)
@@ -207,7 +218,8 @@ def protocol_graph():
         ("adapted_control_rna", "rt_primer", "rt_nucleotides", "anneal_rt", "rt_enzyme", "rt_buffer", "rt_components",
          "copy_rna", "exoi", "remove_excess_primer", "exoi_edta", "quench_exoi", "rna_hydrolysis", "remove_rna",
          "hydrolysis_neutralizer", "neutralize_hydrolysis",
-         "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "adapter_ligation_atp", "adapter_ligation_conditions", "attach_cdna_adapter",
+         "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "adapter_ligation_atp", "adapter_ligation_conditions", "cdna_adapter_heat",
+         "prepare_cdna_adapter", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
          "q5_master_mix", "declare_q5_components", "index_pcr", "ampure", "cleanup_indexed_cdna",
          "allocate_qubit", "qubit_assay", "measure_qubit", "sequencing_library"),
@@ -236,8 +248,11 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
-    check("Adapter ligation consumes the first Silane eluate",
-          graph.steps["attach_cdna_adapter"].inputs[0].material, "before_ligation_eluate")
+    check("Adapter preparation consumes the first Silane eluate",
+          graph.steps["prepare_cdna_adapter"].inputs[0].material, "before_ligation_eluate")
+    check("Ligation consumes both pretreated components",
+          tuple(port.material for port in graph.steps["attach_cdna_adapter"].inputs[:2]),
+          ("preheated_cdna", "preheated_adapter"))
     check("Post-ligation cleanup consumes the joined cDNA", graph.steps["after_ligation"].inputs[0].material,
           "ligated_cdna")
     check("Index PCR consumes the second Silane eluate",

@@ -183,9 +183,18 @@ def protocol_graph():
     tail.strand("prepared DNA", [insert, adenylate], label="INFERRED dA-tailed duplex")
     tail.anneal("reciprocal strand", [insert, adenylate], to="prepared DNA",
                  pair=(insert.name, insert.name), unpaired=(adenylate.name,))
-    current=operation(g,'a_tail','Add dA with Klenow exo-minus',S.TAILING,current,tail,
-                      'Klenow exo-minus and nucleotide supply',
-                      reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
+    tail_source = 'PMC6870988 Library Preparation; Enzymatics P7010 specification Rev 02, usage instructions'
+    klenow = g.input('a_tail_stock', 'Enzymatics Klenow exo-minus', K.CATALYST,
+                      source=tail_source)
+    datp = g.input('a_tail_datp', 'Kit-reference dATP contributor', K.MOLECULAR,
+                   inferred=True, source=tail_source)
+    tailed = g.product('a_tail_product', 'Representative MapR DNA with 3′ dA tails',
+                       K.MOLECULAR, state=tail, inferred=True)
+    g.react('a_tail', 'INFERRED reference substrate — add dA with Klenow exo-minus',
+            S.TAILING, ((current, R.TEMPLATE), (klenow, R.CATALYST), (datp, R.STRUCTURAL)),
+            (tailed,), source=tail_source)
+    g.declare_reviewed_scope((klenow.id, datp.id, 'a_tail'), tail_source)
+    current = tailed
     current=ligate(g,'adapter_ligation','Source custom adapter/T4DNA ligation',current,'source custom Illumina-compatible adapter')
     current=cleanup(g,'size_select','Source SPRI selection for fragments greater150bp',current,current.state)
     current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')

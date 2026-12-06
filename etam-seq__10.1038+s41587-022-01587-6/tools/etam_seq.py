@@ -181,6 +181,9 @@ def graph_for_control(control):
     rt = g.input('rt', 'Maxima H− RT50°C1h', MaterialKind.CATALYST)
     dntp = g.input('rt_dntp', 'Reverse transcription dNTP substrate; source dose unassigned',
                    MaterialKind.MOLECULAR)
+    rt_buffer = g.input('rt_buffer', 'Maxima H− RT buffer with Tris, KCl, MgCl₂ and DTT',
+                        MaterialKind.CONDITION)
+    rnaseout = g.input('rt_rnaseout', 'RNaseOUT inhibitor', MaterialKind.MOLECULAR)
     copied = replace(state, selected_site_paths=tuple(site.copy() for site in state.selected_site_paths),
                      stage='RNA–cDNA hybrid; sequence and background fractions unassigned')
     hybrid = g.product('hybrid', 'RNA–cDNA hybrid after primed reverse transcription',
@@ -188,15 +191,18 @@ def graph_for_control(control):
                        chemical_state=copied, inferred=True)
     g.react('reverse_transcribe', 'Extend the primer into complementary first-strand cDNA',
             StepKind.REVERSE_TRANSCRIPTION,
-            ((primed, InputRole.TEMPLATE), (rt, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL)),
+            ((primed, InputRole.TEMPLATE), (rt, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL),
+             (rt_buffer, InputRole.CONDITION), (rnaseout, InputRole.STRUCTURAL)),
             (hybrid,))
-    sds = g.input('sds_elution', 'Source boiling/SDS elution', MaterialKind.CONDITION)
+    sds = g.input('sds_elution', 'Source 0.5% SDS solution', MaterialKind.MOLECULAR)
+    boil = g.input('sds_heat', 'Boil for 10 minutes', MaterialKind.CONDITION)
     eluate = g.product('cdna_eluate', 'Released cDNA in SDS eluate',
                        MaterialKind.MOLECULAR, state=released_cdna())
     beads = g.product('retained_beads', 'Residual beads and bead-associated materials',
                       MaterialKind.MOLECULAR)
     g.react('release_cdna', 'Release first-strand cDNA from the bead-bound preparation',
-            StepKind.STRAND_SEPARATION, ((hybrid, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+            StepKind.STRAND_SEPARATION,
+            ((hybrid, InputRole.TEMPLATE), (sds, InputRole.STRUCTURAL), (boil, InputRole.CONDITION)),
             (eluate, beads))
     g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED,
                              'Residual bead fraction; RNA recovery and chemical fate unassigned.'))
@@ -296,7 +302,7 @@ def graph_for_control(control):
                                  'exact cycle and index acquisition, and occupied primer sites '
                                  'still require review.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
-              'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
+              'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',

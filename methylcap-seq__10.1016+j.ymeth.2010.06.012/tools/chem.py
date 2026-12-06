@@ -208,7 +208,22 @@ def protocol_graph():
                                   state=reference))
         library = recover('_library', amplified, 'Guide MinElute recovery after PCR',
                           kind=MaterialKind.LIBRARY)
-        graph.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
+        sequencing_stock = graph.product(name + '_ga_lane', f'{label} library retained for a separate GAII lane',
+                                         MaterialKind.LIBRARY, state=library.state)
+        checks = (
+            ('size_assay', 'Experion library sizing'),
+            ('concentration_assay', 'PicoGreen or Qubit library quantification'),
+            ('library_qpcr', 'P5/P7 qPCR library-generation quality check'),
+        )
+        aliquots = [(graph.product(name + '_' + key, text, MaterialKind.QC), text)
+                    for key, text in checks]
+        graph.react(name + '_allocate_qc', 'Allocate size, concentration and generation checks',
+                    StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
+                    (sequencing_stock, *(aliquot for aliquot, _ in aliquots)),
+                    changes_molecule=False, source=SOURCE + ', §3.5')
+        for aliquot, detail in aliquots:
+            graph.mark_terminal(Terminal(aliquot.id, Disposition.QC, detail))
+        graph.sequence(sequencing_stock, SequencingPlan(acquired_roles=('Read 1',),
             read_lengths={'Read 1': 36}, limitation='Separate GAII lane for each salt fraction.'))
         graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
                                      "Unallocated balance stays outside the library aliquot."))

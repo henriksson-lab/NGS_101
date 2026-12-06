@@ -99,3 +99,7 @@ library. The exact CLASH outer strands, activation states and ligation
 order remain open. No reads were sampled.
 [Defining CLASH Results and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/)
 [Cited CRAC, Figure 1C and deep sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC2688437/)
+
+### Checkpoint 4040 source follow-up
+
+The cited CRAC Figure 1C and Discussion show proteinase K release before RNA copying, with possible crosslink-derived residue on the template. The selected yeast CLASH graph uses that precedent conditionally between linker-bearing RNA and RT. The precise CLASH release substrate and conditions remain open. The CLASH SI locator returned a PMC verification page and the official PMC Cloud listing contained no files. [Cited CRAC, Figure 1C and Discussion](https://www.pure.ed.ac.uk/ws/portalfiles/portal/7570014/PNAS_2009_Granneman.pdf) [CLASH SI](https://pmc.ncbi.nlm.nih.gov/articles/instance/3116431/bin/1017386108_pnas.201017386SI.pdf)

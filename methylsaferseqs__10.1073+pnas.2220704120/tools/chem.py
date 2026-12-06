@@ -234,7 +234,18 @@ def protocol_graph():
     la_input.strand('Released copy strand', [
         Segment('USER-released DNA copy', '[DNA; full ends unresolved]', placeholder=True),
     ])
-    op('user','Source3ulUSER/37ulEB;40ul37C60min',S.DIGESTION,'USERM5505S','SourcecleavedcopiedDNAreleasedfromdualbiotin-dUprimerplusbead-boundprimerremnants/uncutclasses',state=la_input)
+    user_mix = g.input('user_stock', 'One supplied USER M5505S enzyme mix', K.MOLECULAR)
+    udg = g.product('user_udg', 'Uracil DNA glycosylase in the USER mix', K.CATALYST)
+    endoviii = g.product('user_endoviii', 'Endonuclease VIII in the USER mix', K.CATALYST)
+    g.react('user_components', 'Identify the two enzymes in the same USER aliquot',
+            S.GENERIC, ((user_mix,R.TEMPLATE),), (udg,endoviii), changes_molecule=False)
+    window = g.input('user_conditions', 'Source elution buffer and 37 °C incubation', K.CONDITION)
+    cleaved = g.product('user_product', 'Released copied DNA with bead-bound remnants and uncut classes',
+                        K.MOLECULAR, state=la_input)
+    g.react('user', 'Excise dU and cleave the copy primer backbone', S.DIGESTION,
+            ((x,R.TEMPLATE),(udg,R.CATALYST),(endoviii,R.CATALYST),(window,R.CONDITION)),
+            (cleaved,), source='Published Library Preparation, LA release, JATS 404')
+    x = cleaved
     clean('la_release','Sourceactualmagneticseparation;40ulreleasedsupernatantretained')
     op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'))
     clean('la_clean','Source180ulSPRISelect/elute100ulEB')

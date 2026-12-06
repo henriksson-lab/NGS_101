@@ -101,3 +101,7 @@ AMPure cleanup and in the retained post-Qubit library. This is the
 representative copied molecule and is not an assignment of all product
 classes, the actual index combination, or sequencing primer occupancy.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/)
+
+### Checkpoint 4040 source follow-up
+
+The eight matched parental and DKO methyl-ATAC runs are single-end NextSeq 500 with 76 mean deposited bases per spot. The nominal 75-base assay acquisition remains as published. Native primer placement, what produced the different aggregate length and index acquisition remain open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE126215)

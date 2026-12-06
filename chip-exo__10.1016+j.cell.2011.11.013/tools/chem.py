@@ -146,8 +146,18 @@ def protocol_graph():
                            K.MOLECULAR)
     g.react('denature', 'Denature the recovered DNA at 95 °C', S.STRAND_SEPARATION,
             ((x, R.TEMPLATE), (heat, R.CONDITION)), (retained, companion))
-    primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','Sourceprimer-extensionpolymeraseunreviewed',K.CATALYST);y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
-    g.react('p2_extend','SourceP2-primerextensionafter95Cdenaturation',S.EXTENSION,((retained, R.TEMPLATE), (companion, R.TEMPLATE), (primer, R.STRUCTURAL), (enzyme, R.CATALYST)), (y,))
+    primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','2012 SOLiD 2.0 reference phi29 DNA polymerase',
+                        K.CATALYST,inferred=True,source='Rhee and Pugh 2012, Basic Protocol 1, step 51');y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
+    source_extension = 'Rhee and Pugh 2012, Basic Protocol 1, steps 50–51 and Table 9; reference route'
+    nt = g.input('p2_extension_nt', 'Reference primer-extension DNA nucleotides', K.MOLECULAR,
+                 inferred=True, source=source_extension)
+    conditions = g.input('p2_extension_buffer', 'Reference phi29 buffer and BSA',
+                         K.CONDITION, inferred=True, source=source_extension)
+    g.react('p2_extend','INFERRED reference supplies — extend the P2 primer on denatured DNA',
+            S.EXTENSION, ((retained,R.TEMPLATE), (companion,R.TEMPLATE), (primer,R.STRUCTURAL),
+                          (enzyme,R.CATALYST), (nt,R.STRUCTURAL), (conditions,R.CONDITION)),
+            (y,), source=source_extension)
+    g.declare_reviewed_scope((enzyme.id, nt.id, conditions.id, 'p2_extend'), source_extension)
     p2_reference_source = ('Rhee and Pugh 2012, PMC3813302, SOLiD 2.0 library-construction '
                            'oligonucleotide table and primer-extension procedure')
     p2_order = 'CTGCCCCGGGTTCCTCATTCT'

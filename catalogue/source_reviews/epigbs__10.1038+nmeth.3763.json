@@ -135,6 +135,20 @@
         "finding": "The author laboratory companion explicitly identifies the defining paper and its PstI route. It orders per-species pooling of ligation subsamples, QIAquick concentration and AMPure size selection before nick translation. It specifies aliquoting before bisulfite kit conversion and purification, then KAPA Uracil+ PCR."
       },
       "pass_2": null
+    },
+    {
+      "id": "elshire_2011_gbs_fig1_scope",
+      "role": "predecessor",
+      "locator": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0019379",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4040_source_reader",
+        "date": "2026-12-06",
+        "locations": "Elshire 2011 Results Choosing REs and Adapter Design and Figure 1a; epiGBS supplementary Figure S1a",
+        "finding": "The original design has a barcode adapter and an unbarcoded common adapter. Its common-arm body agrees with the child B arm aside from the restriction contact and child barcode. The epiGBS B barcode, methylated bases, PstI ends and nick repair have local sources."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

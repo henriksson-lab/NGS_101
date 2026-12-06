@@ -373,11 +373,16 @@ def full_v2_graph():
     g.react('picogreen', 'Reserve analytical aliquots of the cleaned cDNA', S.SPLIT,
             ((x, R.TEMPLATE),), (assay, remainder), changes_molecule=False, source=SOURCE)
     dye = inp('picogreen_dye', 'Quant-iT PicoGreen dsDNA fluorescence reagent Q33120')
+    dye_bound = g.product('picogreen_assay_mix', 'PicoGreen-containing analytical aliquots', K.QC)
+    g.react('prepare_picogreen', 'Combine analytical cDNA aliquots with PicoGreen dye',
+            S.BINDING, ((assay, R.TEMPLATE), (dye, R.STRUCTURAL)), (dye_bound,),
+            changes_molecule=False, source=SOURCE)
+    reader = inp('picogreen_reader', 'SpectraMax i3x fluorescence plate reader', K.CONDITION)
     concentrations = g.product('measured_cdna_concentrations', 'Fluorescence-derived cDNA concentration per well',
                                K.CONDITION)
     measured = g.product('measured_picogreen_aliquots', 'PicoGreen assay mixtures', K.QC)
     g.react('measure_cdna', 'Measure per-well dsDNA with the SpectraMax i3x',
-            S.BINDING, ((assay, R.TEMPLATE), (dye, R.STRUCTURAL)),
+            S.GENERIC, ((dye_bound, R.TEMPLATE), (reader, R.CONDITION)),
             (measured, concentrations), changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assayed material remains separate from indexing.'))
     x = remainder
@@ -468,7 +473,7 @@ def full_v2_graph():
     pool = with_control
     pool=select('loading',pool,'Final pooled-library loading aliquot; untransferred mixed pool retained')
     g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Published v2 NextSeq 500 R1=30/R2=112 and two 12-cycle index reads. The official v2 HEK293T example GSM5211026/SRR14068615 has a paired average of 142 bases per spot. The archive does not resolve index cycles or the Read 1 primer discrepancy between the main Methods and Table S2.'))
-    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_aliquot','phix_aliquot_selected','phix_mix','loading','loading_selected'),SOURCE)
+    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','prepare_picogreen','picogreen_reader','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_aliquot','phix_aliquot_selected','phix_mix','loading','loading_selected'),SOURCE)
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)
@@ -495,6 +500,8 @@ def render_page():
       '<h2>Actual pools and source conditions</h2><p>Measured cDNA supplies1.5ul per occupied well for direct indexing. Distinct well products pool within their original plates; plate pools undergo guide/Cas9 digestion, proteinase K, cleanup and210–600bp Pippin selection. Eight normalized2nM plate pools contribute equal volumes;10percent PhiX is added before selecting a final loading aliquot. All QC fractions and untransferred stocks remain explicit.</p>',
       '<h2>Representative preparation through one plate</h2>',
       workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+      '<h2>Per-well cDNA fluorescence measurement</h2>',
+      workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
       AnnotationSlot.AFTER_WORKFLOW,'</div>'))
 
 if __name__=='__main__':selftest()

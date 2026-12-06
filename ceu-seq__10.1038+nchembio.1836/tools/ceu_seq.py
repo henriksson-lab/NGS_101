@@ -117,8 +117,12 @@ def prepare_linker_bearing_rna(graph):
     recover('capture', 'Capture biotin-bearing RNA on C1 streptavidin beads', S.AFFINITY_CAPTURE,
             'Prepared C1 streptavidin beads in source binding buffer',
             'Captured RNA on beads', 'Non-retained capture liquid')
-    recover('capture_wash', 'Wash the captured RNA and exchange into PNK wash buffer', S.CLEANUP,
-            'Source binding wash and PNK wash buffer', 'Washed bead-bound RNA', 'Removed bead washes')
+    recover('capture_wash', 'Wash C1 beads four times in the source wash buffer', S.CLEANUP,
+            '150 mM NaCl, 1 mM EDTA and 10 mM Tris pH 7.5',
+            'Beads carrying captured RNA after four washes', 'Removed capture washes')
+    recover('capture_pnk_wash', 'Wash the retained beads once in PNK wash buffer', S.CLEANUP,
+            '10 mM MgCl₂, 0.2% Tween-20 and 20 mM Tris pH 7.5',
+            'Washed bead-bound RNA for phosphatase treatment', 'Removed PNK wash')
     treat('rna_dephosphorylate', 'Dephosphorylate the captured RNA 3′ ends',
           S.DEPHOSPHORYLATION, 'Shrimp alkaline phosphatase', K.CATALYST, R.CATALYST,
           'Bead-bound RNA after 3′ end treatment')
