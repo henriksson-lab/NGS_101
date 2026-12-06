@@ -355,7 +355,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
-      "locations": "Published ChIPmentation main amplification/processing Methods and Supplementary Table 2, rows 25\u201327.",
+      "locations": "Published ChIPmentation main amplification/processing Methods and Supplementary Table 2, rows 25–27.",
       "findings": "The selected K562 H3K4me1 replicate 1 single-read 50-base run is accompanied by two separate paired-end 100-base entries in Table 2. State this precisely while keeping the graph acquisition on the selected single-read run. Computational insertion-coordinate shifts do not change cycles.",
       "deferred": [
         "Selected run index acquisition and native primer contacts."
@@ -370,12 +370,25 @@
       "documents": 2,
       "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
       "locations": "Defining Schmidl et al. PMC4589892 data processing JATS line 84; defining Supplementary Table 2 entries 23, 24 and 26.",
-      "findings": "Scope the 50-cycle single-read table to the selected K562 H3K4me1 replicate 1 deposit, separate the table's two 100-base paired runs, and explain +4/\u22125 mapped 5\u2032 shifts as coordinate estimates rather than read clipping.",
+      "findings": "Scope the 50-cycle single-read table to the selected K562 H3K4me1 replicate 1 deposit, separate the table's two 100-base paired runs, and explain +4/−5 mapped 5′ shifts as coordinate estimates rather than read clipping.",
       "deferred": [
         "Exact native run index mask and primer placements."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "8580",
+      "reviewer": "checkpoint_8580_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Paired daughter and native instrument handoff",
+      "locations": "Published main article Amplification and sequencing Methods; original ENA SRR2085879 RUN / EXPERIMENT_REF / TITLE / READ_SPEC",
+      "findings": "Represent the unknown genomic sequence as a paired duplex interior in the retained PCR daughter. The original descriptor identifies GSM1782725 / SRX1080025 and the selected K562 H3K4me1 HiSeq 2000 single-end run, consistent with the named sample.",
+      "deferred": [
+        "Exact native tagmented ends and first-cycle footprints, study index and terminal archive read boundary."
+      ],
+      "verification": "Original source review, exact archive relationship comparison, scoped suite, page build and pairing lint. No raw reads sampled in this pass."
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",

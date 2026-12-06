@@ -18,4 +18,10 @@ c("End repair and A-tailing retain the same recovered barcode, UMI and genomic c
 c("Selected ligation product retains the barcoded insert and original dA ends",
   (ligated.strands["top"].segs[:-1], ligated.strands["bottom"].segs[-1]),
   (tailed.strands["top"].segs, tailed.strands["bottom"].segs[-1]))
+c("The opposite dA remains marked as a 3-prime overhang in the one-junction view",
+  [(end.strand, end.polarity) for end in ligated.overhangs],
+  [("bottom", "3-prime")])
+c("Sequencing retains the size-selected amplified state",
+  graph.materials["loaded_library"].state is graph.materials["library_library"].state,
+  True)
 c.report()

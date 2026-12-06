@@ -74,7 +74,7 @@ def conditional_atac_product(geometry):
 FINAL_LIBRARY=Construct([
     role('forward primer upstream region'),
     Segment('ATAC forward primer-derived region', ATAC_FORWARD_END, inferred=True),
-    role('ChIP-selected DNA copy'),
+    Segment('ChIP-selected DNA copy', 'XXX...XXX', placeholder=True),
     Segment('opposite ATAC reverse primer-derived region', revcomp(ATAC_REVERSE_END), inferred=True),
     role('native index-bearing end', molecular_feature=SAMPLE),
 ],name='representative ChIPmentation daughter library')
@@ -285,8 +285,8 @@ def protocol_graph():
      'duplex. The selected DNA insert and the reference Ad2 index are symbolic. '
      'Actual native templates and index members remain open.',
      state=conditional_atac_product(reference)))
- sequencer_source = SOURCE + ' (Amplification and sequencing of standard ChIP-seq, ChIPmentation, and ChIP-tagmentation libraries)'
- sequencer = g.input('sequencing_platform', 'Illumina HiSeq 2000/2500 at CeMM; exact model unassigned here',
+ sequencer_source = 'GEO GSM1782725 and ENA run descriptor SRR2085879, matched K562 single-end replicate.'
+ sequencer = g.input('sequencing_platform', 'Illumina HiSeq 2000, selected K562 H3K4me1 replicate',
                      M.CONDITION, source=sequencer_source)
  loaded = g.product('loaded_library', 'Recovered indexed eluate presented for HiSeq sequencing',
                     M.LIBRARY, state=lib.state, inferred=lib.inferred)

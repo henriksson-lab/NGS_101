@@ -82,7 +82,7 @@ def protocol_graph():
                       MaterialKind.CATALYST, source=KIT)
     end_prep_buffer = graph.input("end_prep_buffer", "NEBNext Ultra II End Prep Reaction Buffer",
                                   MaterialKind.CONDITION, source=KIT)
-    insert = Construct([Segment("size-selected genomic duplex", "NNN...NNN", placeholder=True)])
+    insert = Construct([Segment("size-selected genomic duplex", "N" * 24, placeholder=True)])
     product = graph.product(
         "end_prepped", "Polished genomic duplex with opposed 3′ dA overhangs",
         MaterialKind.MOLECULAR,
@@ -109,7 +109,13 @@ def protocol_graph():
                              placeholder=True, inferred=True)
     ligated_state = Scene()
     ligated_state.strand("joined DNA", [insert_end, dA, adapter_window],
-                         label="INFERRED — one compatible ligation strand")
+                         label="INFERRED — one compatible ligation strand",
+                         mod5=product.state.strands["top"].mod5)
+    opposite = product.state.strands["bottom"].segs
+    ligated_state.anneal("retained opposite genomic strand", opposite, to="joined DNA",
+                         pair=(opposite[0].name, insert_end.name))
+    ligated_state.overhang("retained opposite genomic strand", opposite[-1].name,
+                           polarity="3-prime", owner="substrate")
     ligated_state.junction("joined DNA", dA.name, adapter_window.name,
                             "Conditional seal to the compatible adapter")
     ligated_state.note("joined DNA", "The study reports ligation, but the selected insert, adapter body "

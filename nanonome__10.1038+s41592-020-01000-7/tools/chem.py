@@ -162,28 +162,25 @@ class NOMePopulation:
                       label='Opposite genomic strand; modification state unassigned')
             sc.note('genomic', 'GCG stays present on the physical library molecule. '
                                'Only provenance assignment is excluded in downstream analysis.')
-        elif self.stage in {'end_repaired', 'end_prepared'}:
-            insert = Construct([Segment(
-                'genomic duplex', 'XXX...XXX', placeholder=True,
-                note=mark_scope + '; individual marks remain unassigned')])
+        elif self.stage in {'end_repaired', 'end_prepared', 'library'}:
+            insert = Construct([
+                Segment('Unassigned genomic flank', 'XXXX', placeholder=True),
+                Segment('Representative overlapping GCG motif', 'GCG', inferred=True,
+                        note=mark_scope + '; individual 5mC occupancy remains unassigned'),
+                Segment('Opposite unassigned genomic flank', 'XXXX', placeholder=True),
+            ])
             if self.stage == 'end_prepared':
                 sc = dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
                                      label='Representative genomic duplex with opposed 3′ dA')
-            else:
+            elif self.stage == 'end_repaired':
                 sc = blunt_duplex_scene(insert, label='Representative repaired genomic duplex',
                                         five_prime_phosphates=(True, True))
-        elif self.stage == 'library':
-            insert = Segment("Native genomic duplex window", "XXX...XXX", placeholder=True,
-                             note=mark_scope + "; individual marks remain unassigned")
-            sc.strand("genomic", (insert,), label="Genomic duplex region of the adapted library")
-            opposite = complement_segments((insert,))[0]
-            sc.anneal("opposite", [opposite], to="genomic", pair=(opposite.name, insert.name),
-                      label="Opposite genomic strand")
-            leader = role("Leader DNA region, sequence and view offset unassigned")
-            sc.strand("leader", (leader,), label="Separate view of the associated leader DNA")
-            sc.note("leader", "Leader and motor are associated with the selected library. The ligation "
-                              "view shows the inferred local dA/dT contact. Neither exact strand seal "
-                              "is assigned on this product.")
+            else:
+                sc = Scene.duplex(insert.segments, label='Internal genomic duplex window')
+                leader = role("Leader DNA region, sequence and view offset unassigned")
+                sc.strand("leader", (leader,), label="Separate view of the associated leader DNA")
+                sc.note("leader", "The selected library retains the genomic region. The leader and motor "
+                                  "are associated, while the actual receiving strand and seals remain open.")
         else:
             sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
         if self.stage == 'proteolyzed':

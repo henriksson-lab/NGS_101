@@ -186,6 +186,19 @@
         "No study well mapping or ordered adapter/primer sequence assigned."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "8580",
+      "reviewer": "checkpoint_8580_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Selected barcoded fragment ligation, size selection and deposited Read 1 extent",
+      "locations": "Published Supplementary Methods p. 6; ENA official run XML SRR7722052 and SRR7722053, EXPERIMENT_REF and SPOT_DESCRIPTOR",
+      "findings": "Mark the opposite, unreacted 3′ dA in the conditional one-junction view, and carry the amplified state into its recovered size fraction. Both descriptors link GSM3347523 / SRX4578933 to HiSeq 4000 and give the forward and reverse application starts as bases 1 and 152, supporting a fixed deposited first-read span of 151 bases.",
+      "deferred": [
+        "Exact commercial adapter arms and native occupied ends; last reverse application boundary and index cycle acquisition in the archive."
+      ],
+      "verification": "Original source review, exact archive relationship comparison, scoped suite, page build and pairing lint. No raw reads sampled in this pass."
     }
   ],
   "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open.",

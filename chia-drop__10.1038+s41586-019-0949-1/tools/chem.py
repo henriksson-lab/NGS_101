@@ -14,7 +14,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import chain, molecule, role
 
@@ -333,6 +333,8 @@ def _chia_graph(spec):
     sealed.junction("top", tail.name, adapter_body.name, "conditional 3′ dA–adapter join")
     sealed.junction("bottom", tail.name + "'", insert_name + "'",
                     "conditional adapter dT–fragment join")
+    sealed.overhang("bottom", opposite_tail.name, polarity="3-prime", owner="substrate",
+                    text="Opposite 3′ dA in this one-junction view")
     ligated = graph.product("ligated", "Adapter-ligated barcoded DNA",
                             MaterialKind.MOLECULAR, state=sealed, inferred=True)
     ready = deepcopy(tailed.state)
@@ -364,14 +366,14 @@ def _chia_graph(spec):
                             "INFERRED — Sample Index PCR; compatible final arms shown")
     size_condition = graph.input("size_condition", "post-PCR size selection around 600 bp", MaterialKind.SELECTION)
     selected = graph.product("selected", "size-selected ChIA-Drop library around 600 bp",
-                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
+                             MaterialKind.LIBRARY, state=amplified.state)
     excluded = graph.product("size_excluded", "material outside the recovered size fraction", MaterialKind.WASTE)
     graph.react("size_select", "Size-select PCR products around 600 bp", StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (size_condition, InputRole.SELECTION)),
                 (selected, excluded), changes_molecule=False)
     graph.discard(excluded, "Excluded by the stated post-PCR size selection around 600 bp; precise cutoffs and composition remain unresolved.")
-    acquisition_source = "Published ChIA-Drop Supplementary Note 1, ChIA-DropBox overview, lines 921–928"
-    instrument = graph.input("chia_drop_sequencer", "Illumina MiSeq, NextSeq or HiSeq",
+    acquisition_source = "ENA SRR7722052 / SRR7722053, selected ChIA-Drop Rep1 (GSM3347523)"
+    instrument = graph.input("chia_drop_sequencer", "Illumina HiSeq 4000, selected ChIA-Drop Rep1",
                              MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("loaded_library", "Size-selected ChIA-Drop library supplied to sequencing",
                            MaterialKind.LIBRARY, state=selected.state)
@@ -384,6 +386,13 @@ def _chia_graph(spec):
                                             acquired_roles=("Read 1", "Read 2"),
                                             unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
                                             read_lengths=spec.READ_LENGTHS,
+                                            deposited_reads=tuple(
+                                                DepositedReadLayout(
+                                                    run, (("Read 1", 151),),
+                                                    "https://www.ebi.ac.uk/ena/browser/api/xml/" + run,
+                                                )
+                                                for run in ("SRR7722052", "SRR7722053")
+                                            ),
                                             read_uses={"Read 1": "extract_then_include", "Read 2": "not_used"},
                                             limitation="Supplementary Note 1 uses only Read 1 for the published analysis. "
                                                        "Read 2 was acquired for future analysis. ChIA-DropBox groups mapped "

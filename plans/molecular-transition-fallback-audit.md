@@ -4949,3 +4949,13 @@ selected route does not close that gate. Continue in parallel on a
 fresh set of native protocols with repeated PCR fallbacks. Start with
 one concrete substrate contact and propagate only what the sources
 establish through later operations.
+
+### Checkpoint 8580 known end geometry on partially specified duplexes
+
+Select library preparations that report blunt repair, dA tailing or
+adapter ligation but lose the retained duplex or an internal feature
+in the drawing. Follow the actual source-selected molecule through
+recovery. Draw known end polarity and paired unknown intervals even
+where the bases are unavailable. Keep study-specific oligo occupancy
+open unless the original supports it, and verify that the known
+geometry survives the handoff into the next reaction.

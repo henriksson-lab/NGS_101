@@ -83,6 +83,14 @@ def selected_insert():
     ], name="biotin-selected Micro-C insert")
 
 
+def mark_contact_region(scene):
+    scene.mark("top", "repaired end A", "Internal biotin-bearing contact region",
+               through="repaired end B")
+    scene.note("top", "The mark locates the retained contact region. "
+                      "Native biotin positions vary with the two repaired ends.")
+    return scene
+
+
 def adapted_contact_scene():
     insert = list(selected_insert())
     tail = seg("insert dA", "A")
@@ -99,7 +107,7 @@ def adapted_contact_scene():
     sc.junction("top", tail.name, right.name, "ligation")
     sc.junction("bottom", donor.name, insert[-1].name + "'", "ligation")
     sc.junction("bottom", tail.name, right.name, "ligation")
-    return sc
+    return mark_contact_region(sc)
 
 
 def final_library():
@@ -207,14 +215,16 @@ def protocol_graph():
                           MaterialKind.CATALYST)
     repaired = graph.product("library_repaired", "End-It repaired contact duplex",
                              MaterialKind.MOLECULAR,
-                             state=blunt_duplex_scene(selected.state, label="Representative blunt contact duplex"))
+                             state=mark_contact_region(blunt_duplex_scene(
+                                 recovered.state, label="Representative blunt contact duplex")))
     graph.react("library_endprep_step", "End-repair the selected contacts with End-It",
                 StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (endprep, InputRole.CATALYST)), (repaired,))
     klenow = graph.input("library_tail_enzyme", "Exonuclease-minus Klenow",
                          MaterialKind.CATALYST)
     tailed = graph.product("tailed_contacts", "dA-tailed contact inserts", MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(EndPreparedDuplex(selected.state, five_prime_phosphate=None)))
+                           state=mark_contact_region(dA_tailed_scene(
+                               EndPreparedDuplex(recovered.state, five_prime_phosphate=None))))
     graph.react("library_a_tail", "Add dA to the repaired contact duplex",
                 StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))

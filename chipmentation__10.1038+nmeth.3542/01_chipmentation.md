@@ -125,7 +125,9 @@ The published amplification Methods describe nick translation as
 the first step of the assembled PCR. The schematic now carries
 primer and ReadyMix contributions from that step into cycling in
 the same tube for each branch. The measured qPCR cycle estimate
-continues to govern only the production reaction.
+continues to govern only the production reaction. The daughter
+schematic pairs the unknown genomic insert on the two strands and
+carries that duplex through size selection and sequencer loading.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)
 
 The selected single-read deposit is GEO GSM1782725, SRA experiment
@@ -133,8 +135,11 @@ SRX1080025 and run SRR2085879. Its run record reports a single-read
 HiSeq 2000 layout and a mean read length of 50 bases, consistent with the
 single-read entry in Supplementary Table 2. The table also lists a
 paired-end entry for the replicate. Actual index acquisition and native
-primer occupancy remain open. No reads were sampled.
-[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782725)
+primer occupancy remain open. The matched ENA descriptor
+independently identifies the HiSeq 2000 and one forward application
+read starting at base 1. No reads were sampled.
+[ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879?format=xml)
+· [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782725)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1080025)
 
 The defining paper cites Buenrostro et al. for the PCR primer design. The schematic extends both primers on the reviewed Table S1 reference and shows the resulting duplex with a symbolic insert and index. The native study precursor and its whole-template PCR remain unresolved.

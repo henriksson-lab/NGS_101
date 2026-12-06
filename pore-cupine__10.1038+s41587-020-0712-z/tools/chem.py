@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from copy import deepcopy
 from chemdraw import (Scene, Segment,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
@@ -57,8 +58,8 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',*,state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -113,8 +114,14 @@ def protocol_graph():
     g.declare_reviewed_scope((column.id, 'column_recovery'), MOTOR_SOURCE)
     b.x = recovered
     rta = assemble_rta(g)
+    retained = deepcopy(rta.state)
+    incoming = recovered.state.strands['recovered RNA']
+    retained.strand('RNA region', incoming.segs, label='Native RNA with unresolved adapter junction')
+    retained.note('RNA region', 'The known donor A–B pairing is internal to the retained adapter. '
+                  'The actual terminal RNA docking register and seal remain open.')
     b.op('native_finish', 'INFERRED — ligate the replacement adapter to the RNA 3′ end', S.LIGATION,
          inputs=((rta,R.STRUCTURAL),), product='Native RNA preparation after adapter ligation',
+         state=retained,
          geometry=AdapterLigationGeometry.unavailable(
              'The construction record places the replacement adapter at the 3′ end '
              'of the recovered RNA. The verified A–B duplex is internal to the '
@@ -123,11 +130,11 @@ def protocol_graph():
          source=RTA_SOURCE + ' ' + MOTOR_SOURCE)
     b.op('associate_motor', 'INFERRED — associate the motor with the RNA adapter', S.BINDING,
          inputs=(b.stock('motor','Source motor-protein contribution for nanopore sequencing'),),
-         product='Motor-associated native RNA library preparation', changes_molecule=False,
+         product='Motor-associated native RNA library preparation', state=b.x.state, changes_molecule=False,
          source=MOTOR_SOURCE)
     g.declare_reviewed_scope(('native_finish','motor','associate_motor'), MOTOR_SOURCE)
     lib = g.product('library', 'Native RNA library fraction allocated for sequencing', K.LIBRARY,
-                    inferred=True)
+                    state=b.x.state, inferred=True)
     remainder = g.product('loading_remainder', 'Unassigned remainder of the motor-associated stock',
                           K.MOLECULAR, inferred=True)
     acquisition_source = 'Published Extended Data Fig. 4f–i caption'

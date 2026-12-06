@@ -125,10 +125,15 @@ def protocol_graph():
     joined.anneal('T7 helper', adapter_view.strands['short helper'].segs,
                   to='Selected sealed strand', pair=('Helper paired interval', 'T7 paired interval'),
                   mod3='p')
+    opposite = substrate_view.strands['bottom'].segs
+    joined.anneal('Other genomic strand', opposite, to='Selected sealed strand',
+                  pair=(opposite[0].name, insert.segments[0].name))
+    joined.overhang('Other genomic strand', opposite[-1].name,
+                    polarity='3-prime', owner='substrate')
     joined.junction('Selected sealed strand', tail.name, long_arm[0].name,
                     'DNA 3′ hydroxyl to phosphorylated T7 strand')
     joined.note('T7 helper', 'The 3′ phosphate blocks ligation through the helper tip. '
-                'The donor cytosines are methylated; the native complementary DNA end remains unassigned.')
+                'The donor cytosines are methylated. This is a one-end intermediate view; the study reports adapters at both ends of the completed fragment.')
     lig = g.product('ligate_product', 'T7-adapter-ligated DNA and incomplete reaction classes',
                     K.MOLECULAR, state=joined, inferred=True)
     geometry = AdapterLigationGeometry.known(

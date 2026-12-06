@@ -1,6 +1,6 @@
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from chromosome_capture import ThreeCLibrary
 from conformation_replication_specs import Definition, chain, molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -100,7 +100,7 @@ def contact_parts() -> list[Segment]:
             ENDPOINT]
 
 
-def tailed_duplex(five_prime_phosphate: bool) -> EndPreparedDuplex:
+def tailed_duplex(five_prime_phosphate: bool | None) -> EndPreparedDuplex:
     return EndPreparedDuplex(Construct(contact_parts(), name="end-repaired UMI-4C fragment"),
                              five_prime_phosphate=five_prime_phosphate,
                              three_prime_overhang="A", overhang_inferred=True)
@@ -108,13 +108,17 @@ def tailed_duplex(five_prime_phosphate: bool) -> EndPreparedDuplex:
 
 def tailed_scene() -> Scene:
     """dA-tailed duplex; the 5-prime phosphate state after end repair is not reported."""
-    return dA_tailed_scene(tailed_duplex(False),
+    return dA_tailed_scene(tailed_duplex(None),
                            "dA-tailed UMI-4C fragment (inferred 3-prime dA); "
                            "5-prime phosphate state unassigned")
 
 
 def dephosphorylated_scene() -> Scene:
-    return dA_tailed_scene(tailed_duplex(False),
+    product = EndPreparedDuplex(
+        tailed_duplex(False).insert, overhang_inferred=True,
+        five_prime_phosphates=(False, False),
+    )
+    return dA_tailed_scene(product,
                            "5-prime-dephosphorylated dA-tailed fragment "
                            "(related-study description; inferred)")
 
@@ -240,18 +244,34 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.ADAPTER, state=adapter_scene(), source=SUPPLEMENT)
     adapter_ligase = graph.input("adapter_ligase", "adapter DNA ligase",
                                  MaterialKind.CATALYST)
+    ligation_view = released_adapter_template()
+    reporter = ligation_view.strands["reporter"].segs
+    paired_core = Segment("Strand 2 paired fork core", FORK_STRAND_2_5P[:12])
+    reporter_parts = (*reporter[:-3], paired_core,
+                      Segment("Strand 2 unpaired Read 2 arm", FORK_STRAND_2_5P[12:]),
+                      *reporter[-2:])
+    adapted_view = Scene()
+    adapted_view.strand("reporter", reporter_parts, label="INFERRED — sealed reporter-side strand")
+    fork_strand = adapter_scene().strands["strand 1"].segs
+    adapted_view.anneal("fork companion", fork_strand, to="reporter",
+                        pair=("paired fork core", paired_core.name),
+                        unpaired=(fork_strand[0].name,), label="Annealed strand 1, covalent seal absent in this model")
+    genomic = complement_segments(contact_parts())
+    adapted_view.anneal("genomic opposite", genomic, to="reporter",
+                        pair=(genomic[-1].name, contact_parts()[0].name),
+                        unpaired=tuple(part.name for part in genomic if part.is_role_token()),
+                        mod5="OH", label="Genomic opposite strand")
+    adapted_view.junction("reporter", reporter[-4].name, paired_core.name,
+                          "INFERRED seal to the phosphorylated adapter strand")
     adapted = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
-                            MaterialKind.MOLECULAR,
-                            state=molecule("adapter-ligated DNA before denaturation",
-                                           ("ligated fragment with non-ligated fork strand",)),
-                            inferred=True)
+                            MaterialKind.MOLECULAR, state=adapted_view, inferred=True)
     graph.react("adapter_ligation", "Ligate Illumina adapters",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE),
                  (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", dephosphorylated_scene(), adapter_scene(),
+                    "cohesive", dephos.state, adapters.state,
                     statement="Adapter end source-known: fork pairing (12-bp core) and the single unpaired 3-prime T are computed from the two Supplementary Table 4 strands, strand 2 printed 5-prime (PO4). Substrate end inferred: the complementary single 3-prime dA is not stated in the inspected defining supplement, and the defining study’s GSM2037356 preparation reports removal of the substrate 5-prime phosphates. With those ends, only adapter strand 2 can be sealed (to the substrate 3-prime dA)."))
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
                              MaterialKind.CATALYST)

@@ -1,6 +1,7 @@
 """Source-owned protocol definition and reaction graph."""
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, complement_segments
@@ -44,7 +45,8 @@ CONTACT = Construct([
 ], name="representative biotinylated MboI contact")
 FINAL_LIBRARY = Construct([
     role("left library adapter; exact sequence and index assignment unresolved"),
-    *CONTACT,
+    *(replace(part, name="copied junction " + part.name.split(" biotin")[0], tag=None)
+      if "biotin" in part.name else part for part in CONTACT),
     role("right library adapter; exact sequence and index assignment unresolved"),
 ], name="PLAC-seq contact library (role-level endpoint)")
 SPEC = SimpleNamespace(
@@ -81,10 +83,17 @@ def contact_scene(*, repaired=False, adapted=False):
     if repaired:
         scene = blunt_duplex_scene(CONTACT, label=CONTACT.name,
                                    five_prime_phosphates=(True, True))
+    elif adapted:
+        left = role("Unresolved adapter arm", inferred=True)
+        donor_end = Segment("Conditional donor dT", "T", inferred=True)
+        insert_end = Segment("Insert-derived dA", "A", inferred=True)
+        right = role("Opposite unresolved adapter arm", inferred=True)
+        scene = Scene.duplex([left, donor_end, *CONTACT, insert_end, right],
+                            unpaired=(left.name + "'", right.name + "'"),
+                            label="INFERRED — adapter-bearing contact duplex")
+        scene.note("top", "Candidate dA/dT interface. Exact stock strands and sealed bonds remain unresolved.")
     else:
         scene = Scene.duplex(list(CONTACT), label=CONTACT.name)
-    if adapted:
-        scene.note("top", "External indexed adapters are attached; their strands and sealed junctions remain unresolved.")
     scene.junction("top", "left fill suffix", "right fill prefix", "proximity ligation")
     scene.mark("top", "top biotin-dA", "biotin-dA")
     scene.mark("bottom", "opposite bottom biotin-dA'", "biotin-dA")

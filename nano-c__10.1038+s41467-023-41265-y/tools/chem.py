@@ -1,4 +1,5 @@
 """Source-qualified private Nano-C partial model; DNA contacts, native RNA readout."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -241,7 +242,7 @@ def protocol_graph():
         ('enzyme',K.CATALYST,R.CATALYST,'PositiveRTenzymeclass; actualidentity/doseunassembled'),
         ('nts',K.MOLECULAR,R.STRUCTURAL,'PositivecopresentRTnucleotideclass; dose/stockoriginunassembled, notextraaddition'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'RemainingactualRTsupplies; identities/dosesunassembled')])
-    def retained_hybrid(*, with_motor=False):
+    def retained_hybrid():
         view = Scene()
         view.strand('RNA', rta_parts, label='Native RNA with the RTA-associated region')
         anchor = Segment('RTA B poly(dT) priming interval', 'T' * len(rna_parts[-1]),
@@ -250,9 +251,6 @@ def protocol_graph():
         view.anneal('cDNA', (anchor, copied), to='RNA',
                     pair=(anchor.name, rna_parts[-1].name), unpaired=(copied.name,),
                     label='INFERRED — extended RTA B opposite the RNA')
-        if with_motor:
-            view.note('RNA', 'The source adds the RMX sequencing adapter. The receiving strand '
-                      'and exact sealed junction remain open.')
         return view
 
     hybrid = retained_hybrid()
@@ -265,7 +263,9 @@ def protocol_graph():
         ('adaptor',K.OLIGO,R.STRUCTURAL,'RNA002 RMX sequencing adapter reference; study stock preparation and adapter strands remain unassigned'),
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual second-ligation reagents')])
-    motor = retained_hybrid(with_motor=True)
+    motor = deepcopy(x.state)
+    motor.note('RNA', 'The source adds the RMX sequencing adapter to this recovered hybrid. '
+               'The receiving strand and exact sealed junction remain open.')
     op('kit_second_ligation','Ligate the RNA002 sequencing adapter for 15 minutes',second_supplies,
        kind=S.LIGATION, geometry=AdapterLigationGeometry.unavailable(
            'The RNA002 guide applies RMX to the recovered RNA–cDNA preparation. '

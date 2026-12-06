@@ -2245,3 +2245,6 @@ slic-cage__10.1101+gr.235937.118	https://www.ebi.ac.uk/ena/browser/api/xml/ERX23
 5pseq__10.1016+j.cell.2015.05.008	https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml	Original ENA run descriptor for GSM1541704	Inspect application-read boundaries for the selected yeast SRA run.
 chro-seq__10.1038+s41588-018-0244-3	https://www.ebi.ac.uk/ena/browser/api/xml/SRR7616133?format=xml	Original Jurkat ChRO-seq run descriptor for SRR7616133	Verify selected sample linkage and application-read boundaries.
 chro-seq__10.1038+s41588-018-0244-3	https://www.ebi.ac.uk/ena/browser/api/xml/SRR7616134?format=xml	Original Jurkat ChRO-seq run descriptor for SRR7616134	Verify selected sample linkage and application-read boundaries.
+chia-drop__10.1038+s41586-019-0949-1	https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722052?format=xml	Original ENA run descriptor SRR7722052	Verify selected sample linkage, platform and application-read boundaries.
+chia-drop__10.1038+s41586-019-0949-1	https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722053?format=xml	Original ENA run descriptor SRR7722053	Verify selected sample linkage, platform and application-read boundaries.
+chipmentation__10.1038+nmeth.3542	https://www.ebi.ac.uk/ena/browser/api/xml/SRR2085879?format=xml	Original ENA run descriptor SRR2085879	Verify selected sample linkage, platform and application-read boundaries.

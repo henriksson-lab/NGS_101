@@ -202,12 +202,12 @@ def protocol_graph():
         state=Construct([Segment("ACTG", TEMPLATE_FIXED), tag("random adapter tag", TAG_ADAPTER),
                          Segment("template read2 arm", revcomp(il.TRUSEQ_READ2))]))
     annealed = g.product("annealed_adapter", "Annealed source Y-adapter oligos", MaterialKind.MOLECULAR,
-                         state=adapter_scene().rows())
+                         state=adapter_scene())
     g.react("anneal_adapter", "Anneal the two source adapter oligos", StepKind.HYBRIDIZATION,
             ((adapter_template, InputRole.TEMPLATE), (adapter_primer, InputRole.STRUCTURAL)), (annealed,))
     dntps = g.input("dntps", "dNTPs for adapter copying", MaterialKind.CONDITION)
     copied = g.product("copied_adapter", "Copied duplex-tag adapter; blunt/dA mixture", MaterialKind.MOLECULAR,
-                       state=adapter_scene(copied=True).rows())
+                       state=adapter_scene(copied=True))
     g.react("copy_adapter", "Copy the template's random tag and ACTG end", StepKind.EXTENSION,
             ((annealed, InputRole.TEMPLATE), (klenow, InputRole.CATALYST), (dntps, InputRole.CONDITION)), (copied,))
     copied_clean = adapter_precipitation(g, "adapter_copy_cleanup", copied,

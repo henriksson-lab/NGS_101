@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, oligo, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
@@ -130,16 +130,17 @@ KIT_SCOPE = (
 )
 
 
-def genomic_adapter_view(*, joined=False):
+def genomic_adapter_view(*, joined_insert=None):
     """Matched legacy Y adapter and one possible dA-to-adapter junction."""
     donor_core = Segment('phosphorylated adapter stem', GENOMIC_ADAPTER_P[:12])
     donor_arm = Segment('adapter unpaired arm', GENOMIC_ADAPTER_P[12:])
     partner_arm = Segment('opposite adapter unpaired arm', TRUSEQ_READ1[:-13])
     partner_core = Segment('opposite adapter stem', TRUSEQ_READ1[-13:-1])
     dt = Segment('adapter 3′ dT', TRUSEQ_READ1[-1:])
+    joined = joined_insert is not None
     ends = []
     if joined:
-        ends = [Segment('genomic fragment end', '[genomic DNA]', placeholder=True),
+        ends = [joined_insert,
                 Segment('ligated fragment dA', 'A', inferred=True)]
     scene = Scene()
     scene.strand('adapter donor', [*ends, donor_core, donor_arm],
@@ -149,7 +150,10 @@ def genomic_adapter_view(*, joined=False):
                  pair=(partner_core.name, donor_core.name), unpaired=(partner_arm.name,))
     if joined:
         scene.junction('adapter donor', ends[-1].name, donor_core.name)
-        scene.note('adapter donor', 'Local junction; opposite genomic strand and full PCR precursor remain unresolved.')
+        scene.anneal('opposite genomic strand', complement_segments([ends[0]]),
+                     to='adapter donor', pair=(ends[0].name + "'", ends[0].name))
+        scene.note('adapter donor', 'This local seal retains the genomic duplex. '
+                   'The opposite bond and full PCR precursor remain unresolved.')
         scene.strand('possible independent carryover', [BLOCKER])
     else:
         scene.ligation_end('adapter partner', dt.name, kind='cohesive', polarity='3-prime')
@@ -189,7 +193,7 @@ def historical_kit(g, recovered):
                        state=adapter_state, source=LEGACY_OLIGOS)
     ligase = g.input('kit_ligase', 'Illumina DNA Ligase with the kit ligation buffer', K.CATALYST)
     ligated = g.product('adapter_ligated', 'representative adapter-modified fragment', K.MOLECULAR,
-                        state=genomic_adapter_view(joined=True), inferred=True)
+                        state=genomic_adapter_view(joined_insert=ready.state.strands['top'].segs[0]), inferred=True)
     g.react('kit_ligation', 'Ligate the 3′ dT-overhang adapters to 3′ dA-tailed DNA', S.LIGATION,
             ((ready, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry, source=KIT_SOURCE)

@@ -8,6 +8,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, oligo, feature
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Disposition, Terminal
 from protocol_model import molecule, role
@@ -105,13 +106,25 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority='Wu2014 associated manuscript, genome-scale Library generation Methods; publisher SI controls',representation='published_instance')
  dna=g.input('dna','unenriched genomic DNA,1µg',K.MOLECULAR,state=CpGState('input'),primary=True)
  spike=g.input('lambda','unmethylated lambda control DNA,1:400',K.MOLECULAR,state=molecule('control DNA',(role('unmethylated lambda DNA'),)))
- repaired=g.product('repaired','spiked-in, end-repaired DNA',K.MOLECULAR,state=CpGState('input'))
- kit=g.input('endprep','NEBNext Ultra DNA LibraryPrep end repair; exact genomic end geometry unassembled',K.CATALYST)
- g.react('repair','Spike unmethylated lambda and repair DNA ends',S.END_REPAIR,((dna,R.TEMPLATE),(spike,R.SPIKE_IN),(kit,R.CATALYST)),(repaired,))
+ end_source = 'Associated manuscript PMC4269366, genome-scale library generation, JATS line 110'
+ host_insert = Construct([Segment('Unassigned genomic duplex', 'N' * 24, placeholder=True)])
+ end_view = dA_tailed_scene(
+    EndPreparedDuplex(host_insert, five_prime_phosphate=None, overhang_inferred=True),
+    label='INFERRED — host duplex with 3′ dA ends compatible with the printed Y adapter')
+ repaired=g.product('repaired','spiked-in, end-repaired DNA',K.MOLECULAR,
+                    state=end_view,inferred=True)
+ kit=g.input('endprep','NEBNext Ultra DNA Library Prep end-prep role',K.CATALYST)
+ g.react('repair','INFERRED — show the compatible host end class after end preparation',
+         S.END_REPAIR,((dna,R.TEMPLATE),(spike,R.SPIKE_IN),(kit,R.CATALYST)),(repaired,),
+         source=end_source)
  adapters=g.input('adapters','5mC custom Y-adapter pair',K.ADAPTER,state=adapter_scene())
  ligase=g.input('ligation_mix','source NEBNext Ultra adapter-ligation mix',K.CATALYST)
  ligated=g.product('ligated','methylated-adapter-ligated DNA',K.MOLECULAR,state=CpGState('input',True))
- g.react('ligate','Ligate methylated custom adapters before M.SssI',S.LIGATION,((repaired,R.TEMPLATE),(adapters,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('cohesive',adapter_scene(),statement='Printed forward/reverse adapters define12-bp duplex core and3-primeT end. Exact genomic repaired-end assembly not declared.'))
+ g.react('ligate','Ligate methylated custom adapters before M.SssI',S.LIGATION,((repaired,R.TEMPLATE),(adapters,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known(
+    'cohesive',repaired.state,adapters.state,
+    statement='The named NEBNext Ultra workflow and printed custom adapter are compatible with '
+              'opposed insert 3′ dA ends. The later NEB E7370 manual, p. 2, is a compatibility '
+              'reference only. Exact historical revision, genomic ends and occupied joins remain open.'))
  def cleanup(prefix,substrate,label,*,state=None,kind=K.MOLECULAR):
   cond=g.input(prefix+'_condition',label,K.CONDITION)
   retained=g.product(prefix+'_dna','retained DNA',kind,state=state if state is not None else substrate.state)

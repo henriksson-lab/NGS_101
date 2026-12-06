@@ -31,4 +31,13 @@ c('Analytical cycling uses SYBR carried from the nick-translation tube',
 c('Production PCR receives the cycle count without analytical dye',
   {port.material for port in graph.steps['enrich'].inputs} & {'cycles', 'q_nick_dye', 'qpcr_sybr'},
   {'cycles'})
+daughter = graph.materials['amp'].state
+loaded = graph.materials['loaded_library'].state
+top, bottom = daughter.strands['top'], daughter.strands['bottom']
+insert_name = 'ChIP-selected DNA copy'
+insert = next(part for part in top.segs if part.name == insert_name)
+c('The loaded daughter retains a paired, unknown genomic interval',
+  (loaded is daughter, insert.placeholder and not insert.is_role_token(),
+   bottom.span(insert_name + "'")),
+  (True, True, top.span(insert_name)))
 c.report()

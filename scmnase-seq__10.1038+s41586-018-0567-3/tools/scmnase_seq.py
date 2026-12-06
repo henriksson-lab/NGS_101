@@ -33,9 +33,10 @@ def digested_fragment_scene() -> Scene:
                              placeholder=True)], label="protected DNA")
 
 
-def a_tailed_fragment_scene() -> Scene:
+def a_tailed_fragment_scene(core=None) -> Scene:
     """End-repaired fragment with one unpaired 3'-A at each end."""
-    core = Construct([inferred("end-repaired fragment", "XXX...XXX", placeholder=True)])
+    if core is None:
+        core = Construct([inferred("end-repaired fragment", "XXX...XXX", placeholder=True)])
     return dA_tailed_scene(EndPreparedDuplex(core,five_prime_phosphate=True,three_prime_overhang="A",overhang_inferred=True), label="fragment")
 
 
@@ -65,11 +66,12 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def ligated_fragment_scene():
+def ligated_fragment_scene(tailed=None):
     left_arm = inferred("5′ adapter arm", "[5′ arm]", placeholder=True)
     join_t = inferred("adapter-derived T", "T")
-    core = seg("MNase-protected genomic DNA", "XXX...XXX", placeholder=True)
-    join_a = inferred("insert-derived A", "A")
+    source_tail = a_tailed_fragment_scene() if tailed is None else tailed
+    core, tail = source_tail.strands["top"].segs
+    join_a = inferred("insert-derived A", tail.top)
     right_arm = inferred("3′ adapter arm", "[3′ arm]", placeholder=True)
     parts = [left_arm, join_t, core, join_a, right_arm]
     scene = Scene()
@@ -157,7 +159,8 @@ def protocol_graph():
     tailing=g.input("tailing_enzyme","Taq dA addition in the cited procedure",
                     MaterialKind.CATALYST,inferred=True,source=inferred_source)
     tailed=g.product("a_tailed_fragments","Representative duplex with opposed 3′ dA overhangs",
-                    MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(),inferred=True,source=inferred_source)
+                    MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(Construct(repaired.state.strands["top"].segs)),
+                    inferred=True,source=inferred_source)
     g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
         ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
     g.declare_reviewed_scope((tailing.id, "tail_duplex", repaired.id), inferred_source)
@@ -169,7 +172,7 @@ def protocol_graph():
                      MaterialKind.ADAPTER, state=native_adapter_stock, source=source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
-        state=ligated_fragment_scene(), inferred=True, source=inferred_source)
+        state=ligated_fragment_scene(tailed.state), inferred=True, source=inferred_source)
     g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
         geometry=AdapterLigationGeometry.unavailable(

@@ -120,16 +120,17 @@ def _local_graph(d, final, primers):
     dna = graph.input("cfdna", "naturally fragmented plasma cell-free DNA",
                       MaterialKind.BIOLOGICAL,
                       state=Scene.duplex(list(CFDNA_INSERT)), primary=True)
-    repair = graph.input("repair_mix", "cfDNA end-repair enzyme mix", MaterialKind.CATALYST)
-    repaired = graph.product("repaired", "end-repaired cfDNA", MaterialKind.MOLECULAR,
-                             state=dna.state)
-    graph.react("end_repair", "End-repair cfDNA fragments", StepKind.END_REPAIR,
-                ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
-    tailing = graph.input("tailing_enzyme", "dA-tailing enzyme", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "3-prime-dA-tailed cfDNA", MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(TAILED), chemical_state=TAILED)
-    graph.react("tail", "Add one 3-prime dA to each fragment end", StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
+    end_prep_source = source + " (Procedure Steps 26–27)"
+    repair = graph.input("repair_mix", "KAPA Hyper Prep End Repair and A-Tailing enzyme mix",
+                         MaterialKind.CATALYST, source=end_prep_source)
+    buffer = graph.input("repair_buffer", "KAPA End Repair and A-Tailing buffer",
+                         MaterialKind.CONDITION, source=end_prep_source)
+    tailed = graph.product("tailed", "End-repaired cfDNA with opposed 3′ dA overhangs",
+                           MaterialKind.MOLECULAR, state=dA_tailed_scene(TAILED), chemical_state=TAILED)
+    graph.react("end_repair", "Repair and dA-tail cfDNA in one reaction",
+                StepKind.END_REPAIR, ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST),
+                                      (buffer, InputRole.CONDITION)), (tailed,),
+                source=end_prep_source)
     adapters = graph.input("adapters", "E7335L hairpin adaptor; E7337AA in the vendor comparator",
                            MaterialKind.ADAPTER, source=NEB_MANUAL)
     ligase = graph.input("ligase", "adapter DNA ligase", MaterialKind.CATALYST)
@@ -250,7 +251,7 @@ def _local_graph(d, final, primers):
         ((eluted,InputRole.TEMPLATE),(qc_rule,InputRole.CONDITION)),(production,qc_aliquots),changes_molecule=False,
         source=source+" Steps117–129; QC1 two target pairs in duplicate, QC2 duplicate")
     graph.mark_terminal(Terminal(qc_aliquots.id,Disposition.QC,"QC1 compares methylated/unmethylated spike-in recovery; QC2 uses pooled indexing primers only for analytical cycle determination. These aliquots do not return to production PCR."))
-    reviewed = ["ligation_beads","ligation_cleanup","minelute","user_cleanup","qc_aliquot_rule","qc_sampling","qc_aliquots","production_template","cfdna", "repair_mix", "end_repair", "tailing_enzyme", "tail", "adapters",
+    reviewed = ["ligation_beads","ligation_cleanup","minelute","user_cleanup","qc_aliquot_rule","qc_sampling","qc_aliquots","production_template","cfdna", "repair_mix", "repair_buffer", "end_repair", "adapters",
                 "ligase", "ligate", "user_enzyme", "user_cleave", "filler", "add_filler",
                 "controls", "pool_controls", "denaturing_condition",
                 "denature", "retain_both_polarities", "ip_sample", "input_control", "split_ic", "antibody", "enriched",

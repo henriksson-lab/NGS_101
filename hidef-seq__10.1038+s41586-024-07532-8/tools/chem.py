@@ -209,8 +209,10 @@ def graph_for_mode(mode, *, residual_dimers=False):
   adapter = g.input('hairpin_adapter', 'Source PacBio Barcoded Overhang Adapter',
                     K.ADAPTER, state=geometry.scenes[0],
                     source=PACBIO_OVERHANG_REFERENCE, inferred=True)
-  closed = molecule('Selected circular library class',
-                     [role('Hairpin-closed DNA; adapter bodies and sealed junctions unassigned')])
+  closed = Scene.duplex(list(RESTRICTION_INSERT),
+                        label='Retained Hpy166II duplex inside the selected closed library')
+  closed.note('top', 'The source selects hairpin-closed molecules. This interior window '
+                     'omits both hairpins and their unassigned sealed junctions.')
  ligase = g.input('ligation_stock',
                   'Source SMRTbell Express Template Prep 2.0 ligation mix, additive and enhancer',
                   K.CATALYST)

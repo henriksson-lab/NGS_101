@@ -172,4 +172,12 @@ The ChIA-Drop Supplementary Methods (MOESM1 p. 6) attribute library finishing to
 The end-repair panel follows one of the recovered barcoded copies. Its
 barcode and random-primer interval stay on the same symbolic genomic
 insert as the model forms a blunt duplex and then adds opposite 3′ dA
-overhangs. The adapter ligation panel shows one local junction.
+overhangs. The adapter ligation panel shows one local junction and
+retains the opposite 3′ dA in that view. Size selection takes the
+amplified product into the recovered fraction.
+
+Both selected ENA descriptors identify HiSeq 4000 for ChIA-Drop Rep1
+and list the first application read from base 1 and the second from base 152. This establishes a 151-base
+deposited first-read span, independent of the reported run settings.
+[SRR7722052 descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722052?format=xml)
+· [SRR7722053 descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722053?format=xml)
