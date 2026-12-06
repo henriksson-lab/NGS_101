@@ -564,24 +564,40 @@ def protocol_graph():
         dntps = g.input(prefix + "_index_dntps", "1 µL of 10 mM dNTP stock", MaterialKind.MOLECULAR)
         buffer = g.input(prefix + "_index_buffer", "10 µL of 5× Q5 buffer", MaterialKind.CONDITION)
         water = g.input(prefix + "_index_water", "5 µL of water", MaterialKind.CONDITION)
+        initial = g.input(prefix + "_index_initial_program", "Initial 72 °C hold for 5 min",
+                          MaterialKind.CONDITION)
         thermal = g.input(
             prefix + "_index_thermal",
-            "Source indexing program: 72 °C for 5 min, then 98 °C for 30 s; "
+            "Source indexing program after the initial hold: 98 °C for 30 s; "
             "10–15 additional repeats of the main cycling step to reach the reported 10 nM criterion; "
             "finish at 72 °C for 1 min and hold at 12 °C",
             MaterialKind.CONDITION,
         )
+        mixture = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+                   (q5, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
+                   (buffer, InputRole.CONDITION), (water, InputRole.CONDITION))
+        after_hold = g.product(prefix + "_index_held", "Mixed tagged preparation after the initial hold",
+                               MaterialKind.MOLECULAR, state=tagged.state)
+        carried = tuple(
+            (g.product(item.id + "_carried", item.label + " in the same tube",
+                       item.kind, state=item.state), port)
+            for item, port in mixture
+        )
+        g.react(prefix + "_index_hold", "Hold the assembled indexing reaction before cycling",
+                StepKind.THERMAL_TREATMENT,
+                ((tagged, InputRole.TEMPLATE), *mixture, (initial, InputRole.CONDITION)),
+                (after_hold, *(item for item, _ in carried)))
+        g.declare_reviewed_scope((initial.id, prefix + "_index_hold"),
+                                 "Published Paired-seq Methods, Indexing PCR and sequencing")
         amp = g.product(prefix + "_amp", "Conditional " + prefix + " endpoint component",
                         MaterialKind.MOLECULAR, state=final, inferred=True)
         g.react(
             prefix + "_index_pcr", "INFERRED native assembly — complete indexed target",
             StepKind.PCR,
-            ((tagged, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
-             (q5, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
-             (water, InputRole.CONDITION), (thermal, InputRole.CONDITION)),
+            ((after_hold, InputRole.TEMPLATE), *carried, (thermal, InputRole.CONDITION)),
             (amp,),
             geometry=PCRGeometry.unavailable(
-                tagged.state, reason="Actual tagged mixed input retained. Native gap filling, "
+                after_hold.state, reason="The original indexing mixture passes through the initial hold. Native gap filling, "
                                      "first-cycle copying and complete primer-to-product junctions "
                                      "remain unassigned. The endpoint is a conditional reference.",
             ),

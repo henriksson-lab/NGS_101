@@ -242,6 +242,8 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     reverse = g.input("pcr_reverse", "library PCR reverse primer", MaterialKind.OLIGO, inferred=True,
                       source=source + " (primer not named or printed)")
     pcr_polymerase = g.input("pcr_polymerase", "library PCR polymerase (not named)", MaterialKind.CATALYST)
+    pcr_program = g.input("pcr_program", "Manual 15-cycle library amplification",
+                          MaterialKind.CONDITION, source=source)
     amplified_view = Scene()
     amplified_view.strand("amplified adapter-bearing DNA",
                            (OVATION_LIBRARY.segments[0], insert, OVATION_LIBRARY.segments[-1]),
@@ -256,7 +258,8 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                         source=source + " (native adapter strands and index position unassigned)")
     g.react("library_pcr", "Amplify the library (15 cycles, manual)", StepKind.PCR,
             ((gel_library, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (library,),
+             (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
+             (pcr_program, InputRole.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
                 gel_library.state,
                 reason="The representative PCR input retains the paired cDNA insert. The "
@@ -330,7 +333,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "size_select", "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "library_adapters", "adapter_ligase", "ligate_adapters", "ligation_purification",
         "purify_ligation", "library_gel", "gel_purify", "pcr_forward", "pcr_reverse",
-        "pcr_polymerase", "library_pcr", "library"), source)
+        "pcr_polymerase", "pcr_program", "library_pcr", "library"), source)
     return g.require_publishable()
 
 

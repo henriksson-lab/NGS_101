@@ -590,24 +590,31 @@ def protocol_graph():
         pcr_source = SOURCE + " Indexing PCR and sequencing"
         dntps = g.input(prefix + "_index_dntps", "dNTPs in the indexing PCR", MaterialKind.MOLECULAR,
                         source=pcr_source)
-        buffer = g.input(prefix + "_index_buffer", "Q5 buffer and water in the indexing PCR",
+        buffer = g.input(prefix + "_index_buffer", "10 µL of 5× Q5 buffer",
                          MaterialKind.CONDITION, source=pcr_source)
+        water = g.input(prefix + "_index_water", "5 µL water added separately",
+                        MaterialKind.CONDITION, source=pcr_source)
         mixture = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
                    (q5, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
-                   (buffer, InputRole.CONDITION))
-        g.declare_reviewed_scope((dntps.id, buffer.id), pcr_source)
+                   (buffer, InputRole.CONDITION), (water, InputRole.CONDITION))
+        g.declare_reviewed_scope((dntps.id, buffer.id, water.id), pcr_source)
         filled_view = branch_population(kind, "adapter-derived end after initial extension; occupied geometry open")
         if kind == "RNA":
             filled_view.strand("other Tn5 products", [role("co-carried RNA-branch Tn5 end classes")])
         filled = g.product(prefix + "_initial_extension_product", "Mixed preparation after initial extension",
                            MaterialKind.MOLECULAR, state=filled_view, inferred=True)
+        carried = tuple(
+            (g.product(item.id + "_carried", item.label + " in the same tube",
+                       item.kind, state=item.state, chemical_state=item.chemical_state), port)
+            for item, port in mixture
+        )
         g.react(prefix + "_initial_extension", "Initial 72 °C hold in the assembled index PCR",
                 StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), *mixture),
-                (filled,), source=pcr_source)
+                (filled, *(item for item, _ in carried)), source=pcr_source)
         amp = g.product(prefix + "_amplified", "Conditional " + prefix + " library endpoint",
                         MaterialKind.MOLECULAR, state=final, inferred=True)
         g.react(prefix + "_pcr", "INFERRED native assembly — amplify the initially extended preparation",
-                StepKind.PCR, ((filled, InputRole.TEMPLATE), *mixture),
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried),
                 (amp,), geometry=PCRGeometry.unavailable(
                     filled.state, reason="The recovered mixed preparation passes through the first "
                     "extension hold in the same indexing mixture. The complete native contacts and "

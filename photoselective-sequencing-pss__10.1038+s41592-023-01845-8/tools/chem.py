@@ -113,9 +113,17 @@ def protocol_graph():
                                   'transfer_ligation_eluate'), ligation_source)
     forward = graph.input('forward', 'PSS8 production primer', MaterialKind.OLIGO, state=inventory('PSS8'))
     reverse = graph.input('reverse', 'PSS9 production primer', MaterialKind.OLIGO, state=inventory('PSS9'))
-    mix = graph.input('mix', 'NEBNext High-Fidelity 2× PCR Master Mix', MaterialKind.CATALYST)
+    mix = graph.input('mix', 'NEBNext High-Fidelity 2× PCR Master Mix', MaterialKind.MOLECULAR)
+    polymerase = graph.product('mix_polymerase', 'Polymerase from the production master mix',
+                               MaterialKind.CATALYST)
+    mix_components = graph.product('mix_components', 'Other constituents of the same master mix',
+                                   MaterialKind.MOLECULAR)
+    graph.react('mix_inventory', 'Identify the co-present production master mix contributions',
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, mix_components),
+                changes_molecule=False, source=SOURCE)
     production_reagents = (
-        (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST),
+        (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+        (polymerase, InputRole.CATALYST), (mix_components, InputRole.STRUCTURAL),
     )
     filled_view = Scene.duplex(
         [Segment('Gap-filled paired DNA interval', 'N' * 24, placeholder=True)],
@@ -152,6 +160,8 @@ def protocol_graph():
     assay_mix = graph.input('qpcr_mix', 'NEBNext High-Fidelity 2× PCR Master Mix for analytical replicates',
                             MaterialKind.CATALYST)
     sybr = graph.input('qpcr_sybr', 'SYBR Green for separate cycle-estimation qPCR', MaterialKind.CONDITION)
+    assay_water = graph.input('qpcr_water', 'Water added separately to the analytical qPCR',
+                              MaterialKind.CONDITION, source=SOURCE)
     analytical = graph.product('qpcr_products', 'DNA and reagents in the analytical qPCR products',
                                MaterialKind.QC, state=duplex)
     cycles = graph.product('cycle_count', 'Additional cycle count from the analytical fluorescence trace',
@@ -159,7 +169,8 @@ def protocol_graph():
     graph.react('estimate_cycles', 'Run the separate technical qPCR replicates to estimate additional cycles',
                 StepKind.PCR, ((sample, InputRole.TEMPLATE),
                                *((primer, InputRole.STRUCTURAL) for primer in assay_primers),
-                               (assay_mix, InputRole.CATALYST), (sybr, InputRole.CONDITION)),
+                               (assay_mix, InputRole.CATALYST), (sybr, InputRole.CONDITION),
+                               (assay_water, InputRole.CONDITION)),
                 (analytical, cycles), geometry=geometry, source=SOURCE)
     graph.mark_terminal(Terminal(analytical.id, Disposition.QC,
                                  'The original partially amplified library remains separate.'))
@@ -264,7 +275,7 @@ def protocol_graph():
                    'NextSeq 500 reads. Sites are computed for the selected duplex; the '
                    'study sample-index member and insert are unassigned.'))
     graph.declare_reviewed_scope(
-        ('ligation_eluate','gap_fill','gap_filled','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
+        ('ligation_eluate','gap_fill','gap_filled','initial_pcr','sample_qpcr','forward','reverse','mix','mix_inventory','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','qpcr_water','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
     )
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
                                      'Published Adapter ligation Methods use ISS labels after naming '

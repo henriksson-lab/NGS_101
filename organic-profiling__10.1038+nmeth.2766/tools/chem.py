@@ -1,6 +1,6 @@
 """ORGANIC source-owned native workflow and explicitly separate Orsi library illustration."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
@@ -161,11 +161,23 @@ def _native_library_branch(graph, prefix, template, reviewed):
     f=graph.input(prefix+"_forward","native library forward-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     r=graph.input(prefix+"_reverse","native library opposite-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     p=graph.input(prefix+"_polymerase","native library-PCR enzyme; identity unassigned",MaterialKind.CATALYST)
+    retained_insert, = (segment for segment in adapted.state.strands["top"].segs
+                        if segment.name == NATIVE_INSERT.name)
+    copied = Scene()
+    copied.strand("copy", [
+        role("native library end A; primer boundary unassigned", inferred=True),
+        retained_insert,
+        role("native library end B; index scheme unassigned", inferred=True,
+             molecular_feature=feature("native_sample_index", "sample_index", "unknown")),
+    ], label="INFERRED — representative native PCR daughter")
+    opposite = complement_segments([retained_insert])[0]
+    copied.anneal("opposite", [opposite], to="copy",
+                  pair=(opposite.name, retained_insert.name))
+    copied.strand("other", [role("possible templates and background; recovery unassigned")],
+                  label="Separate reaction companions")
     amplified = graph.product(
         prefix + "_amplified", "Native PCR mixture with amplicons and remaining templates",
-        MaterialKind.MOLECULAR,
-        state=native_library_state("native copied DNA; end/index scheme unassigned"),
-        inferred=True,
+        MaterialKind.MOLECULAR, state=copied, inferred=True,
     )
     graph.react(prefix + "_pcr", "INFERRED boundaries — native library amplification (Fig. S1c)",
                 StepKind.PCR,

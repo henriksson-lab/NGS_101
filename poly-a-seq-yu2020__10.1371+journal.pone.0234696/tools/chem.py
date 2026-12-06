@@ -291,18 +291,20 @@ def protocol_graph_for(mode='nextseq'):
                       state=scene("forward primer", "[study forward primer]"))
         rev = g.input("pcr_r", "Study reverse PCR primer, identity unresolved", K.OLIGO,
                       state=scene("reverse primer", "[study reverse primer]"))
-        copied_tail = next(segment for segment in x.state.strands["tagged cDNA"].segs
-                           if segment.name == "Copied terminal poly(A) window")
+        _, copied_tail, tail_remainder, transcript, _ = x.state.strands["tagged cDNA"].segs
         reference = [
             Segment("unassigned library end on the RT-primer side", "X" * 8,
                     placeholder=True, inferred=True),
             copied_tail,
-            Segment("remaining poly(T) and copied transcript interval", "X" * 16,
-                    placeholder=True, inferred=True),
+            Segment(tail_remainder.name, "T" * 5, inferred=True),
+            Segment(transcript.name, "X" * 16, placeholder=True, inferred=True),
             Segment("unassigned library end on the ScriptSeq tag side", "X" * 8,
                     placeholder=True, inferred=True),
         ]
         duplex = Scene.duplex(reference, label="INFERRED — representative amplified cDNA duplex")
+        duplex.note("top", "The poly(T) tract and copied transcript remain distinct intervals "
+                    "from the retained first strand. The widths are schematic and the PCR "
+                    "boundaries are unassigned.")
         amplified = g.product("pcr_product", "Amplified cDNA duplex class and PCR companions",
                               K.MOLECULAR, state=duplex, inferred=True)
         g.react("pcr", "Amplify the purified tagged first-strand cDNA (18 cycles)", S.PCR,

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
 from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -26,7 +26,7 @@ class B:
         y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
 
 from chemdraw import feature
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 SP='CTT'+'A'*9+'GCTGAGGCTGAGGCTGAGGCACATCTTC'
 BP={'her1':'CTTCAGTTAACCAAATAAACAACAGTCTTTAAACGTACGAGTCTTTATGTGCCTCAGCCAAAA','epcam':'ATATGTATAACCAAATAAACAACAGTCTTTAACTTCGTGAGTCTTTATGTGCCTCAGCCAAAA','pdl1':'TAAATTGCAACCAAATAAACAACAGTCTTTAAAACAGTGAGTCTTTATGTGCCTCAGCCAAAA'}
 ASSORI='ATGTGCCTCAGCCTCAGCCTCAGCAAAA'
@@ -122,7 +122,21 @@ def protocol_graph():
     sup=g.product('sda_supernatant','SourcecollectedSDAreportercontainingsupernatant',
                   K.MOLECULAR,state=b.x.state);surface=g.product('surface_residual','Sourcecell/surface-associatedresidualfraction',K.MOLECULAR);g.react('collect_supernatant','SourcecollectSDA supernatant, notentirecellcompartment',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('collection','Sourcephysicalsupernatantcollection')),(sup,surface));g.mark_terminal(Terminal(surface.id,Disposition.UNRESOLVED,'Residualcells/Ada/DNAfateunassigned.'));b.x=sup
     b.op('heat_stop','Source80C20mininactivation',S.THERMAL_TREATMENT,(b.cond('heat_conditions','Source80C20min'),),state=b.x.state)
-    b.op('pcr','Source1UHotStartTaq/100nMeachRPcelFP142s/500nMdNTP30cycles',S.PCR,(b.stock('pcr_rp','SourceRPcel100nM',K.OLIGO,R.STRUCTURAL,state=literal(RP)),b.stock('pcr_fp','SourceFP142s100nM; notfluorescentprimer/Sangerextensions',K.OLIGO,R.STRUCTURAL,state=literal(FP)),b.stock('taq','Source1UHotStartTaqDNApolymerase'),b.stock('pcr_nt','Source500nMdNTPactualPCRaddition',K.MOLECULAR,R.STRUCTURAL),b.cond('pcr_conditions','95C10min30x95C15s/60C30s/72C20s;72C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='PCR uses the heat-treated reporter supernatant. The ordered primers are known; their occupied native reporter registers remain open.'))
+    reverse_order = Construct([Segment('RPcel', RP)], name='Published RPcel order')
+    reverse = b.stock('pcr_rp', 'Source RPcel at 100 nM', K.OLIGO, R.STRUCTURAL,
+                      state=reverse_order)
+    forward = b.stock('pcr_fp', 'Source FP142s at 100 nM', K.OLIGO, R.STRUCTURAL,
+                      state=literal(FP))
+    contact = StrandPCRGeometry(
+        b.x.state, (PCRStrandContact('SDA reporter', reverse[0].id, reverse_order, len(RP)),),
+        'On the retained representative complete-copy reporter, RPcel pairs to its '
+        'TP-derived complement. The forward site requires the opposite copy. '
+        'Native reporter distributions and whole product boundaries remain open.')
+    b.op('pcr', 'INFERRED — check the RPcel contact in source reporter PCR', S.PCR,
+         (reverse, forward, b.stock('taq', 'Source 1 U HotStart Taq DNA polymerase'),
+          b.stock('pcr_nt', 'Source 500 nM dNTP addition', K.MOLECULAR, R.STRUCTURAL),
+          b.cond('pcr_conditions', '95 °C 10 min; 30 × (95 °C 15 s, 60 °C 30 s, '
+                 '72 °C 20 s); 72 °C 5 min')), geometry=contact)
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
     b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
     lib=g.product('library','SourceproviderproductionNGSlibraryaliquot; assayproteinproximitywithDNAreporters',K.LIBRARY);g.react('load','SourceNGSproviderboundary, no inventedIlluminaplatform/endgeometry',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNGSafter5ngPCRDNA→Sangon; platform/runmask/libraryadapter/index/readlandingunassigned. Barcode/molecularIDcountsnotphysicalcleanup. Fixedcell30nmbranchonly; noorigami/Sangerrecipeinheritance.'))

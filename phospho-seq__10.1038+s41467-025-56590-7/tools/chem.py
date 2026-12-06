@@ -360,13 +360,26 @@ def protocol_graph() -> ProtocolGraph:
                          state=_oligo("P5 primer", PHOSPHO_P5))
         p7 = graph.input(key + "_p7", label + " indexed P7 primer", MaterialKind.OLIGO,
                          state=_p7(label + " P7", tail))
-        kapa = graph.input(key + "_kapa", "2× KAPA HotStart ReadyMix (50 µl)", MaterialKind.CATALYST)
+        mix_source = "Published Phospho-seq Methods, tag-library PCR, PMC11794950 line 243"
+        kapa = graph.input(key + "_kapa", "2× KAPA HotStart ReadyMix (50 µl)",
+                           MaterialKind.MOLECULAR, source=mix_source)
+        enzyme = graph.product(key + "_polymerase", "Polymerase from the ReadyMix",
+                               MaterialKind.CATALYST)
+        other = graph.product(key + "_mix_components", "Other constituents of the same ReadyMix",
+                              MaterialKind.MOLECULAR)
+        graph.react(key + "_mix_inventory", "Identify co-present ReadyMix contributions",
+                    StepKind.GENERIC, ((kapa, InputRole.TEMPLATE),), (enzyme, other),
+                    changes_molecule=False, source=mix_source)
+        water = graph.input(key + "_water", "22.5 µl separately added water",
+                            MaterialKind.CONDITION, source=mix_source)
+        graph.declare_reviewed_scope((key + "_mix_inventory", water.id), mix_source)
         amp = graph.product(key + "_amplicon", label + " tag amplicon", MaterialKind.MOLECULAR,
                             state=endpoint)
         graph.react(key + "_pcr", label + " PCR: 95 °C 3 min; 14–18 × (95 °C 20 s, 60 °C 30 s, 72 °C 20 s); 72 °C 5 min",
                     StepKind.PCR,
                     ((inp, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                     (p7, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amp,),
+                     (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
+                     (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION)), (amp,),
                     geometry=PCRGeometry.unavailable(
                         inp.state,
                         reason="P5 and P7 are published, but the P5-side template end comes "

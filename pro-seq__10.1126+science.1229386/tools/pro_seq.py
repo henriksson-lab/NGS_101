@@ -9,7 +9,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
@@ -335,9 +335,6 @@ def protocol_graph():
                                MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
-    reference_geometry=PCRGeometry.exact(
-        rt_copy,PCRPrimer("RP1",RP1),PCRPrimer("RPI-n",RPI),
-        statement="Original 2013 SOM prints RP1; later 2016 Table 1 prints the RPI-n comparator family and their opposing sites.")
     trial = graph.product("trial_cdna", "Withdrawn trial-PCR cDNA", MaterialKind.MOLECULAR,
                           state=cdna.state, chemical_state=cdna.chemical_state)
     production = graph.product("production_cdna", "Remaining library cDNA", MaterialKind.MOLECULAR,
@@ -379,17 +376,23 @@ def protocol_graph():
     first_copy = PrimerExtension(
         production.chemical_state,rpi_reference,len(VRA5),
         "The later RPI-n order can initiate a copy of the original VRA5-bearing cDNA reference.")
-    graph.annotate(DetailView(production.id, "INFERRED — first copy with the later RPI-n comparator",
-                              first_copy.statement,state=first_copy))
-    graph.annotate(DetailView(production.id, "INFERRED — later RPI-n reference pairing",
-                              reference_geometry.statement, state=reference_geometry.rows()))
+    reciprocal = PrimerExtension(
+        first_copy.product("Representative RPI-n-derived copy"), carried_rp1.state,
+        len(RP1) - len(il.P5),
+        "The original carried RP1 can bind the reciprocal copy made by the RPI-n reference. "
+        "This contact depends on that first copy and does not assign the historical RPI order.")
     graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer for 12–18 cycles",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
                  (cycles, InputRole.CONDITION)), (library,), geometry=PCRGeometry.unavailable(
-                    production.state, reason="First-strand cDNA supplies the template in the retained RT preparation. Residual RP1 is the original carried primer; the later RPI-n comparator supplies conditional copy geometry. The occupied early-cycle "
-                                             "duplex and selected original RPI-index order are unresolved."))
+                    production.state, reason="First-strand cDNA supplies the template in the retained RT "
+                    "preparation. The two conditional contacts are on successive molecules. "
+                    "The occupied early-cycle duplex and original RPI-index order remain unresolved."))
+    graph.annotate(DetailView("library_pcr", "INFERRED — first copy with the later RPI-n comparator",
+                              first_copy.statement,state=first_copy))
+    graph.annotate(DetailView("library_pcr", "INFERRED — carried RP1 on the reciprocal copy",
+                              reciprocal.statement, state=reciprocal))
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)
     selected = graph.product('page_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
     excluded = graph.product('page_excluded', 'material outside excised library band', MaterialKind.WASTE)

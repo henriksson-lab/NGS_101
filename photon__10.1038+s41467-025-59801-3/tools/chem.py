@@ -2,13 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage,DetailView,AnnotationSlot
 from chemdraw import Scene,Segment,Construct,revcomp,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from nextera import ADAPTOR_S7,S7_RC
 from illumina import P7
 from rt import SMART_HANDLE
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,StrandPCRGeometry,PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 TITLE='PHOTON selected cell route'
 AUTHORITY='PublishedPMC12078482 Methods192–222/Fig1; publishedSI MOESM1/Table1 originalp6. Two originals, capped selected pass, not a full linked-source or absence audit.'
@@ -76,25 +76,6 @@ def primer_reference(*,random=False):
     if con.top()!=expected:raise ValueError('PHOTON reference loses a source primer/template contribution')
     return con,geom
 
-
-def first_pcr_contacts():
-    template = cdna_class(ligated=True, switched=True)
-    # PCR_TSO first binds the copied TSO on the original single strand.
-    parts = template.strands['cdna'].segs
-    handle = revcomp(SMART_HANDLE)
-    offset = parts[-1].top.index(handle)
-    prefix = parts[-1].top[:offset]
-    sc = Scene()
-    sc.strand('parent', [*parts[:-1], Segment('TSO upstream bases', prefix, inferred=True),
-                         Segment('copied TSO footprint', handle, inferred=True)],
-              label='INFERRED switched cDNA')
-    sc.anneal('PCR_TSO', [Segment('PCR_TSO', SMART_HANDLE)], to='parent',
-              pair=('PCR_TSO', 'copied TSO footprint'))
-    sc.strand('daughter', [Segment('copied P7 footprint', revcomp(parts[0].top), inferred=True)],
-              label='INFERRED first-copy P7 interval')
-    sc.anneal('PCR_P7', [Segment('PCR_P7', P7)], to='daughter',
-              pair=('PCR_P7', 'copied P7 footprint'))
-    return sc
 
 def amplified_scene():
     con,_=primer_reference()
@@ -175,12 +156,31 @@ def protocol_graph():
             ins.append((c,R.STRUCTURAL if physical else R.CATALYST if cat else R.CONDITION))
             if physical and kind in {S.CROSS_LINKING,S.PERMEABILIZATION}:
                 env=g.input(key+'_environment','Source exposure/incubation conditions; physical reagent stock separately inventoried',K.CONDITION);ins.append((env,R.CONDITION))
-        for i,name in enumerate(oligos):ins.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),chemical_state=chemistry(name)),R.STRUCTURAL))
+        for i, name in enumerate(oligos):
+            oligo_state = (Construct([Segment(name, seq(name))], name=name)
+                           if key == 'pcr5' else inventory(name))
+            primer = g.input(key + '_oligo_' + str(i), name, K.OLIGO,
+                             state=oligo_state, chemical_state=chemistry(name))
+            ins.append((primer, R.STRUCTURAL))
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(first_pcr_contacts(), reason='PCR_TSO binds copied TSO first. PCR_P7 binds the copied P7 interval on the daughter. Exact sample transcript and switch junction remain open.')
+        if key == 'pcr5':
+            (tso_primer, _), (p7_primer, _) = ins[-2:]
+            landing = StrandPCRGeometry(
+                x.state,
+                (PCRStrandContact('cdna', tso_primer.id, tso_primer.state, len(SMART_HANDLE)),),
+                'PCR_TSO contacts the copied switch end on the retained representative cDNA. '
+                'Individual transcript junctions, template occupancy and product distributions remain open.')
+            first, = landing.bindings()
+            second = PrimerExtension(
+                first.product('Representative first PCR copy'), p7_primer.state, len(P7),
+                'PCR_P7 contacts the reciprocal P7 interval on the first PCR copy.')
+            kw['geometry'] = landing
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry.known('splinted',local_interface(),statement='SourceTable1wholeP7/splint and RT5primehandle align adjacent nick; remainingcDNA and sealedproductunassembled.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
+        if key == 'pcr5':
+            g.annotate(DetailView(key, 'INFERRED — P7 contact on the first PCR copy',
+                                  second.statement, state=second.rows()))
     def clean(key,label):
         nonlocal x
         b=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Physicalretainedsourcepreparation; purity/recoveryunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actualworkupwash/supernatantfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalremovalnotperfectselectivity');x=y
@@ -332,7 +332,7 @@ def render_page():
     from html import escape
     content.append('<h2>Source oligo orders</h2>'+table(('Oligo','Written5′to3′'),[(name,'<code>'+escape(order)+'</code>') for name,order in [('NPOM-RT',RT_WRITTEN+POLYT_WRITTEN),('NPOM-RT-Random',RT_WRITTEN+'NN NNN N'),('Splint',SPLINT),('P7 handle',seq('p7handle')),('TSO',SMART_HANDLE+'GAATrGrGrG'),('PCR_TSO',seq('pcr_tso')),('PCR_P7',seq('pcr_p7'))]]))
     content.append(panel(local_interface().rows(),caption='Source-known splinted handle interface; remaining cDNA and sealed product unassembled'))
-    content.extend(['<h2>Read setup</h2><p>'+'NextSeq 2000 or NovaSeq X Plus. Exact run cycles, index members and full read masks are unassigned. The source spatial region is a physical illumination selection, not a post-sequencing computational filter.'+'</p>','<h2>Source limits</h2><p>'+'This page starts from prepared HeLa stress-granule samples; upstream induction/imaging-probe manufacture is outside this boundary. It follows published Methods192–222 and SI1 Table1. Other tissue/ROI illumination settings and the mitochondrial SEQuoia alternative are separate source choices. Full occupied RT/TSO/kit molecules and quantitative photolysis/selection remain unresolved.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details></main>'])
+    content.extend(['<h2>Read setup</h2><p>'+'NextSeq 2000 or NovaSeq X Plus. Exact run cycles, index members and full read masks are unassigned. The source spatial region is a physical illumination selection, not a post-sequencing computational filter.'+'</p>','<h2>Source limits</h2><p>'+'This page starts from prepared HeLa stress-granule samples; upstream induction/imaging-probe manufacture is outside this boundary. It follows published Methods192–222 and SI1 Table1. Other tissue/ROI illumination settings and the mitochondrial SEQuoia alternative are separate source choices. Full occupied RT/TSO/kit molecules and quantitative photolysis/selection remain unresolved.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details>',AnnotationSlot.AFTER_WORKFLOW,'</main>'])
     return assemble_page(g,content)
 
 if __name__=='__main__':selftest()

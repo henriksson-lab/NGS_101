@@ -70,14 +70,24 @@ def protocol_graph():
                 S.CLEANUP, ((cdna, R.TEMPLATE), (silane, R.SELECTION)), (eluate, waste))
     graph.discard(waste, "Source physical separation, with unresolved composition.")
     primer_specs = (("forward", READ1_PARTIAL), ("reverse", RT_HANDLE[:21]))
-    primers = tuple(graph.input("cdna_" + key, "Guide cDNA " + key + " primer", K.OLIGO,
-                                state=Construct([Segment(key, seq)]), inferred=True)
+    primer_stock = graph.input("cdna_primer_stock", "Guide cDNA Primers stock (PN 2000089)",
+                               K.MOLECULAR, source=GUIDE, inferred=True)
+    primers = tuple(graph.product("cdna_" + key, "Guide cDNA " + key + " primer", K.OLIGO,
+                                  state=Construct([Segment(key, seq)]), inferred=True)
                     for key, seq in primer_specs)
-    mix = graph.input("cdna_mix", "cDNA amplification mix", K.CATALYST)
+    graph.react("cdna_primer_inventory", "INFERRED — identify primer roles in the guide stock",
+                S.GENERIC, ((primer_stock, R.TEMPLATE),), primers,
+                changes_molecule=False, source=GUIDE)
+    mix = graph.input("cdna_mix", "Guide Amp Mix stock", K.MOLECULAR, source=GUIDE, inferred=True)
+    polymerase = graph.product("cdna_mix_polymerase", "Polymerase from guide Amp Mix", K.CATALYST)
+    components = graph.product("cdna_mix_components", "Other constituents of guide Amp Mix", K.MOLECULAR)
+    graph.react("cdna_mix_inventory", "INFERRED — identify co-present guide Amp Mix contributions",
+                S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, components),
+                changes_molecule=False, source=GUIDE)
     amplified = graph.product("amplified_cdna", "Amplified cDNA reference", K.MOLECULAR,
                               state=Construct(amplified_segments), inferred=True)
     graph.react("amplify", "Amplify full-length cDNA", S.PCR,
-                ((eluate, R.TEMPLATE), (mix, R.CATALYST),
+                ((eluate, R.TEMPLATE), (polymerase, R.CATALYST), (components, R.STRUCTURAL),
                  *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
                 geometry=PCRGeometry.unavailable(first, reason="Actual native primer occupancy remains open."))
     cleanup_source = "10x CG000331 Rev E, §2.3, guide reference only"

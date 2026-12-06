@@ -225,7 +225,15 @@ def protocol_graph():
     reverse = g.product('nextflex_reverse', 'Reverse component of the primer mix', K.OLIGO)
     g.react('nextflex_mix_components', 'Identify the co-present primers in one stock',
             S.GENERIC, ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
-    ready_mix = g.input('pcr_stock', 'KAPA HiFi HotStart ReadyMix', K.CATALYST)
+    pcr_source = 'Published PMC5458117 Methods, Standard NGS library preparation, line 141'
+    ready_mix = g.input('pcr_stock', '25 µL KAPA HiFi HotStart ReadyMix (2×)',
+                        K.MOLECULAR, source=pcr_source)
+    polymerase = g.product('pcr_polymerase', 'Polymerase in the same ReadyMix', K.CATALYST)
+    mix_components = g.product('pcr_mix_components', 'Other co-present ReadyMix components',
+                               K.MOLECULAR)
+    g.react('pcr_stock_inventory', 'Identify the contributions from the supplied ReadyMix',
+            S.GENERIC, ((ready_mix, R.TEMPLATE),), (polymerase, mix_components),
+            changes_molecule=False, source=pcr_source)
     amplified_view = Scene.duplex([
         Segment('Unknown NEXTflex library side A', '[Unknown NEXTflex library side A]', placeholder=True),
         Segment('Linked copies in the selected amplicon; sequence unassigned', '[Linked copies in the selected amplicon; sequence unassigned]', placeholder=True),
@@ -237,7 +245,7 @@ def protocol_graph():
     g.react('pcr', 'Amplify the recovered NEXTflex library: 98 °C 45 s; 5–11 cycles '
             'of 98 °C 15 s, 65 °C 30 s, and 72 °C 1 min; 72 °C 4 min', S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (ready_mix, R.CATALYST)), (amplified,),
+             (polymerase, R.CATALYST), (mix_components, R.STRUCTURAL)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The study 514102 stock identities and occupied sites remain unresolved. '
                                 'The 5140-02 manual supports a vendor comparator only.'))

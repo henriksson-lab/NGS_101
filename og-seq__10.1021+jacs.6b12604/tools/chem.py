@@ -193,7 +193,7 @@ def swift_library(g, template):
                 'cleaned precursor are unresolved, as is the study’s selection of indexing reagents.'),
             source=KIT_SOURCE)
     retained_state = Scene.duplex(
-        product_parts,
+        indexed.state.strands["top"].segs,
         label='Representative recovered PCR duplex; other retained species unassigned',
         unpaired=unpaired_roles,
     )

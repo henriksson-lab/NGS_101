@@ -124,10 +124,11 @@ def protocol_graph():
             template = unknown_scene()
             reason = 'Complete post-selection template and primer geometry remain open.'
         product = None
-        if key == 'dna_index':
+        if key in {'dna_index', 'rna_index'}:
+            modality = 'DNA' if key == 'dna_index' else 'RNA-derived cDNA'
             product = Scene.duplex([
-                Segment('Unassigned indexed native DNA amplicon interval', 'N' * 24, placeholder=True),
-            ], label='Selected paired DNA-library interval after indexing')
+                Segment('Unassigned indexed amplicon interval', 'N' * 24, placeholder=True),
+            ], label=f'Representative paired {modality} library interval after indexing')
         op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(template,reason=reason),state=product)
     # Independent source stock assembly, chosen1ul and explicitremainder.
     da=g.input('dna_adapter','SourcebarcodedDNAadapterfamily, selectedtubeidentityunassigned; Table1 DNA#01 wholeordering '+DNA1,K.OLIGO,state=dna_scene(),chemical_state={'source_representative':'/5Phos/'+DNA1,'source_role':'R01cellbarcode, exactsample/tubeunassigned','source_codes':R01_CODES})

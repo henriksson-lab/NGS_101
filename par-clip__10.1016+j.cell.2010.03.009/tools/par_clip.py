@@ -205,8 +205,11 @@ def inherited_library_trace(g,source_rna):
     r=g.input('pcr_reverse','INFERRED fresh source PCR reverse-primer reference; separate from earlier carrier dose',K.OLIGO,state=reagent_reference('historical reverse',REVERSE),inferred=True)
     pol=g.input('library_pcr_enzyme','Source-inherited PCR catalyst supplies; guides nameTaq, target-study exact dose/cycle program unassigned',K.CATALYST)
     pcrnt=g.input('library_pcr_nucleotides','Actual molecular nucleotide supplies for source DNA amplification; study doses unassigned',K.MOLECULAR)
+    magnesium = g.input('library_pcr_magnesium',
+                        'Cited Taq workflow includes MgCl₂; study concentration unassigned',
+                        K.CONDITION, source=LIBRARY_SOURCE, inferred=True)
     amplified=g.product('library_amplified','Actual PCR-produced source DNA library class; full amplicons/side products unassembled',K.MOLECULAR,state=Construct([role('source PCR DNA, not an RNA endpoint; occupied library unassembled')]),chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
-    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Exact target-study adapter/primer variants, occupied template and binding/product geometry remain unassembled; real source PCR DNA production is declared.'))
+    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL),(magnesium,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Exact target-study adapter/primer variants, occupied template and binding/product geometry remain unassembled; real source PCR DNA production is declared.'))
     solvent = g.input('library_finish_solvent', 'Phenol/chloroform in the cited guide',
                       K.CONDITION, source=LIBRARY_SOURCE)
     aqueous = g.product('library_finish_aqueous', 'Aqueous fraction carrying amplified library DNA',
@@ -236,7 +239,7 @@ def inherited_library_trace(g,source_rna):
     g.sequence(loaded,SequencingPlan(limitation=READ_LIMIT,acquisition='unspecified'))
     g.declare_reviewed_scope(LIBRARY_SCOPE,LIBRARY_SOURCE)
 
-LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr','library_finish_solvent','library_finish_extract','library_finish_ethanol','library_finish','library','library_loading','library_loaded','library_remaining')
+LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_magnesium','library_pcr','library_finish_solvent','library_finish_extract','library_finish_ethanol','library_finish','library','library_loading','library_loaded','library_remaining')
 
 def render_page():
     g=protocol_graph().require_publishable()

@@ -236,10 +236,12 @@ def protocol_graph():
              K.OLIGO, R.STRUCTURAL)
     i7 = inp('i7', 'Source NEB multiplex i7 primer; exact order and index unassigned',
              K.OLIGO, R.STRUCTURAL)
-    qc_mix = inp('qc_pcr_mix', 'Separate analytical NEBNext Ultra II Q5 Master Mix aliquot')
+    qc_mix = inp('qc_pcr_mix', 'Separate 5 µL analytical NEBNext Ultra II Q5 Master Mix aliquot')
+    qc_water = inp('qc_pcr_water', 'Reported 3.7 µL distilled water for analytical PCR',
+                   K.CONDITION, R.CONDITION)
     qc_amplified = g.product('qc_amplified', 'Analytical amplicon preparation', K.QC)
     g.react('qc_pcr', 'Amplify the small analytical aliquot for 22 cycles', S.PCR,
-            ((analytical, R.TEMPLATE), i5, i7, qc_mix), (qc_amplified,),
+            ((analytical, R.TEMPLATE), i5, i7, qc_mix, qc_water), (qc_amplified,),
             geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The assay uses the source i5/i7 stocks. Exact '
                 'primer orders, contacts and whole analytical products remain open.'),
@@ -250,7 +252,7 @@ def protocol_graph():
             ((qc_amplified, R.TEMPLATE), gel), (qc_assayed,),
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(qc_assayed.id, Disposition.QC, 'Separate analytical branch.'))
-    g.declare_reviewed_scope(('qc', 'i5', 'i7', 'qc_pcr_mix', 'qc_pcr',
+    g.declare_reviewed_scope(('qc', 'i5', 'i7', 'qc_pcr_mix', 'qc_pcr_water', 'qc_pcr',
                               'qc_page_condition', 'qc_page'), qc_source)
     x = production
     op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,

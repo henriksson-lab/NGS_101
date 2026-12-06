@@ -5375,3 +5375,9 @@ When a selected strand survives cleanup and is the PCR input, attach any
 checked contact to that strand. Derive contacts on later copies from the
 first extension. Track separately allocated commercial stock and water
 through the stage to which the report assigns them.
+
+### Checkpoint 9580 distinguish retained intervals from later primer sites
+
+Derive reference copies from the selected template and show each primer
+on the molecule it contacts. Keep modeled insert intervals distinct when
+flanking primer boundaries are unresolved.

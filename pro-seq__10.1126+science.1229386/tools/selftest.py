@@ -7,8 +7,16 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from storage import data_root
 from checks import Check,Source,have
+from pcr import PrimerExtension
 import pro_seq
 check=Check()
+graph = pro_seq.protocol_graph()
+first, reciprocal = (view.state for view in graph.annotations
+                     if view.target == "library_pcr" and isinstance(view.state, PrimerExtension))
+check("RPI reference starts on the production first strand",
+      first.template is graph.materials["production_cdna"].chemical_state, True)
+check("RP1 reference starts on the RPI-derived copy",
+      reciprocal.template.top(), first.product().top())
 bundle=data_root()/'sources'/HERE.parent.name
 source=Source(bundle/'594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf.txt','Original2013 SOM author-hosted copy; ref/MANIFEST.md')
 if have(check,source,label='original2013 SOM'):
