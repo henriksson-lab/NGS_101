@@ -133,6 +133,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6640",
+      "reviewer": "checkpoint_6640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Quenched native RNA RA3 reaction entering RA5",
+      "locations": "Detailed nprot.2016.025 PMC4852555 Procedure steps 47–50 lines 587–599",
+      "findings": "Keep the selected RA3-linked RNA through STP quench and ice cooling so the RA5 input retains the previously attached 3′ adapter.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical kit orders and native RT and PCR geometry remain open."
+      ],
+      "verification": "10 scoped checks and built preview."
+    },
+    {
       "round": "post-6400",
       "reviewer": "checkpoint_6400_source_reader",
       "date": "2026-12-06",

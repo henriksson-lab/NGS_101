@@ -100,6 +100,30 @@ def ligated_strand_view(strand):
     return sc
 
 
+def nicking_site(*, opened):
+    # Regional original-adapter interval. The rest of the circular template is outside the view.
+    before, after = FIRST_ADAPTER[1].split('U')
+    left = Segment('Original 5′ side of the dU site', before, inferred=True)
+    right = Segment('Original 3′ side of the dU site', after, inferred=True)
+    copied_left = Segment('Copy opposite the original 5′ side', revcomp(before), inferred=True)
+    copied_right = Segment('Copy opposite the original 3′ side', revcomp(after), inferred=True)
+    copied_base = Segment('Copied base across original dU', 'A', inferred=True)
+    view = Scene()
+    if opened:
+        view.strand('New strand', (copied_right, copied_base, copied_left),
+                    label='INFERRED — local complementary copy remains paired')
+        view.anneal('Original left', (left,), to='New strand', pair=(left.name, copied_left.name))
+        view.anneal('Original right', (right,), to='New strand', pair=(right.name, copied_right.name))
+        view.note('New strand', 'The original dU site is opened. Exact physical end chemistry '
+                  'and the length of the newly synthesized strand remain open.')
+    else:
+        original_base = Segment('Original deoxyuridine', 'U', inferred=True)
+        view.strand('Original adapter window', (left, original_base, right))
+        view.anneal('New strand', (copied_right, copied_base, copied_left),
+                    to='Original adapter window', pair=(copied_left.name, left.name))
+    return view
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
@@ -147,9 +171,13 @@ def protocol_graph():
     clean('circle_clean','MinEluteReactionCleanup3xERC',drawing=circle)
     qc('ssquant','SourceQubitssDNA assay')
     op('primer_anneal','DNA15.8ul/primer1ul/NEBuffer4 2ul;95C3min/45C5min/ice3min',S.HYBRIDIZATION,'Thermalannealing', 'Source primer-associated circle mixture; exact source primer identity not assigned',('Source second-strand primer1ul, exact sequence unassembled',),drawing=x.state)
-    op('second_strand','25C30min/75C20min',S.EXTENSION,'T4DNApolymerase0.5ul/dNTP0.5ul2.5mM/BSA0.2ul100x','Source circle-directed second-strand products and unprocessed substrates')
-    op('nick','USER1ul37C30min/50C4min/ice',S.DIGESTION,'USERenzyme','Source nicked circle preparation plus unprocessed species; no imported generic RCA product')
-    clean('nick_clean','1.5xAMPure')
+    copied_site = nicking_site(opened=False)
+    opened_site = nicking_site(opened=True)
+    op('second_strand','25C30min/75C20min',S.EXTENSION,'T4DNApolymerase0.5ul/dNTP0.5ul2.5mM/BSA0.2ul100x',
+       'INFERRED — local adapter duplex in the circle-directed copy', drawing=copied_site)
+    op('nick','USER1ul37C30min/50C4min/ice',S.DIGESTION,'USERenzyme',
+       'INFERRED — opened original dU interval and retained complementary copy', drawing=opened_site)
+    clean('nick_clean','1.5xAMPure', drawing=x.state)
     op('displace','20ul60C1h',S.EXTENSION,'DNA16ul/Isothermalbuffer2ul/dNTP1ul2.5mM/Bst2WarmStart1ul','Source nick-controlled strand-displacement products; full end geometry/copy count distribution unassembled')
     clean('displace_clean','1xAMPure')
     processed_insert = Construct([

@@ -65,6 +65,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6640",
+      "reviewer": "checkpoint_6640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected TGIRT copy before and after free-primer processing",
+      "locations": "Published-associated PMC5722686 Methods line 180",
+      "findings": "Carry the selected printed RT-primer-derived first strand through RT reaction output, free-primer digestion and silane recovery before cDNA adapter ligation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Copy extent and native mixture composition remain unresolved. Existing linked method and geometry obligations remain open."
+      ],
+      "verification": "17 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "round07_coordinator",
       "date": "2026-10-29",

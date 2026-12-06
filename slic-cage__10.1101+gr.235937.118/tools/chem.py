@@ -163,7 +163,7 @@ def graph_for_cleanup(short_fragments=None):
     inherited = 'Murata et al. 2014 §§2.3, 3.19–3.23 as delegated in SLIC-CAGE Methods'
     sap = g.input('cage_sap', 'Shrimp alkaline phosphatase', K.CATALYST, source=inherited)
     phosphate_treated = g.product('cage_sap_product', 'Linker-ligated cDNA following phosphatase treatment',
-                                  K.MOLECULAR)
+                                  K.MOLECULAR, state=x.state)
     g.react('cage_phosphatase', 'Treat the linker-ligated cDNA preparation with phosphatase',
             S.DEPHOSPHORYLATION, ((x, R.TEMPLATE), (sap, R.CATALYST)), (phosphate_treated,),
             source=inherited)

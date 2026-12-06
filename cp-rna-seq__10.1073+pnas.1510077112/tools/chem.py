@@ -88,7 +88,8 @@ def add_rna_adapter(graph, template, key, label, reagent, *, incoming, adapter, 
     ligase = graph.input(key + "_reagent", reagent, K.CATALYST)
     parts = [adapter, *incoming] if at_five_prime else [*incoming, adapter]
     product = Scene()
-    product.strand("target", parts, label="Representative adapted target RNA")
+    product.strand("target", parts, label="Representative adapted target RNA",
+                   mod5="" if at_five_prime else "P")
     adjacent = incoming[0] if at_five_prime else incoming[-1]
     product.junction("target", adapter.name, adjacent.name, "Inferred adapter junction")
     if at_five_prime:
@@ -98,7 +99,7 @@ def add_rna_adapter(graph, template, key, label, reagent, *, incoming, adapter, 
                                           placeholder=True)], label="Other RNA and adapters")
     out = graph.product(key + "_product", label, K.MOLECULAR, state=product,
                         source=ADAPTER_SOURCE, inferred=True)
-    ready = (adapter_scene,) if at_five_prime else (template.state, adapter_scene)
+    ready = (template.state, adapter_scene)
     graph.react(key, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
                 (ligase, R.CATALYST)), (out,),
                 geometry=AdapterLigationGeometry.known("single-strand", *ready,
@@ -188,7 +189,8 @@ def protocol_graph():
                         incoming=[target], adapter=ra3, at_five_prime=False)
     x = op(g, 'stop', x, 'Quench the RA3 reaction with STP for 15 min at 28 °C',
            S.QUENCHING, reagent='Source STP stop buffer',
-           product='Stopped RA3 reaction including unligated RNA, adapter and reagents')
+           product='Stopped RA3 reaction including unligated RNA, adapter and reagents',
+           state=x.state)
     chill = g.input('ra3_chill', 'Place the quenched RA3 reaction on ice', K.CONDITION)
     cooled = g.product('cooled_ra3', 'Chilled RA3 reaction retaining its reaction constituents',
                        K.MOLECULAR, state=x.state)

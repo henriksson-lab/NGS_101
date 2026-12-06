@@ -3943,3 +3943,13 @@ state. Inspect any delegated original that controls the handoff and
 record its applicability to the specific preparation. Recheck the
 publication gate against the supported route and record the precise
 remaining dependency for disabled entries.
+
+### Checkpoint 6660 source priorities
+
+Prioritize disabled entries where a published table, supplement or
+cited original can resolve the next required state. Review the
+binding or ligation register against the physical precursor, then
+recheck the complete route and the gate that blocked publication.
+Use a conditional comparison only where the actual stock or contact
+remains unassigned. Record the concrete evidence required to revisit
+that boundary instead of promoting a representative diagram.

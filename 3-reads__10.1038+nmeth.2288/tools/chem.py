@@ -338,11 +338,16 @@ def graph_for_direction(direction='reverse'):
     g.react('pcr', 'Amplify cDNA with Phusion for 12 cycles', S.PCR,
             ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
             (y,), geometry=geometry)
+    retained_five_adapter = z.state.strands['selected ligation product'].segs[0]
+    adapter_dna = retained_five_adapter.top.replace('U', 'T')
     if direction == 'reverse':
         reference = Scene()
+        if not adapter_dna.startswith(landing.top):
+            raise ValueError('Table 1 forward PCR footprint disagrees with the retained adapter')
         copied_flank = Segment('remaining adapter copy',
-                               revcomp(TRUSEQ_SMALL_RNA_RA5[-5:]), inferred=True)
-        copied_site = Segment('adapter contact copy', revcomp(landing.top), inferred=True)
+                               revcomp(adapter_dna[len(landing.top):]), inferred=True)
+        copied_site = Segment('adapter contact copy',
+                              revcomp(adapter_dna[:len(landing.top)]), inferred=True)
         reference.strand('conditional cDNA', [role('cDNA extent'), copied_flank, copied_site])
         reference.anneal('forward PCR primer', [p5, landing], to='conditional cDNA',
                          pair=(landing.name, copied_site.name))
@@ -354,11 +359,11 @@ def graph_for_direction(direction='reverse'):
     else:
         primer_regions = reverse_pcr_primer().segments
         fixed = primer_regions[-1]
-        nt = len(rna_adapter('forward'))
+        nt = len(adapter_dna)
         annealing = Segment('Published reverse PCR 3′ footprint',fixed.top[-nt:])
         precursor = Scene()
         copied = Segment('Complementary forward RNA adapter copy',revcomp(annealing.top),inferred=True)
-        if annealing.top != rna_adapter('forward').replace('U','T'):
+        if annealing.top != adapter_dna:
             raise ValueError('Table 1 forward RNA adapter and reverse PCR footprint disagree')
         precursor.strand('conditional cDNA', [role('cDNA extent'), copied])
         precursor.anneal('reverse PCR primer',

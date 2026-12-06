@@ -67,8 +67,16 @@ def protocol_graph():
                 ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)),
                 (hybrid, retained_adapters))
     ligase = graph.input("ligase", "SOLiD kit ligation enzyme mix", MaterialKind.CATALYST)
+    adapted_rna = Scene()
+    adapted_rna.strand("Adapted RNA", (
+        role("Kit-associated 5′ adapter region"),
+        role("Bisulfite-converted RNA fragment"),
+        role("Kit-associated 3′ adapter region"),
+    ), label="INFERRED — selected kit-adapted RNA template")
+    adapted_rna.note("Adapted RNA", "Rev. F, pages 14 and 25, supports the adapted template class. "
+                     "The exact mix and both occupied strand junctions remain unassigned.")
     ligated = graph.product("ligated", "RNA fragments with kit adapters",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=adapted_rna, inferred=True)
     graph.react("ligate", "Ligate adapters to the already fragmented RNA", StepKind.LIGATION,
                 ((hybrid, InputRole.TEMPLATE), (retained_adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
@@ -84,7 +92,8 @@ def protocol_graph():
         MaterialKind.MOLECULAR, inferred=True, source=KIT,
         state=molecule("Reference cDNA strand", (role("copied RNA and adapter regions"),)))
     rt_template = graph.product("rt_template", "Adapter-ligated RNA in the existing ligation reaction",
-                                MaterialKind.MOLECULAR, source=KIT, inferred=True)
+                                MaterialKind.MOLECULAR, state=ligated.state,
+                                source=KIT, inferred=True)
     rt_priming = graph.product("rt_priming", "Carried RT-priming component; order and contact unassigned",
                                MaterialKind.OLIGO, source=KIT, inferred=True)
     graph.react("identify_rt_input", "Identify the template and priming contributions in the ligation reaction",

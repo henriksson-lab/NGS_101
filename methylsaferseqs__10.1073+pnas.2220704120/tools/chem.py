@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
@@ -208,11 +209,12 @@ def protocol_graph():
         "original", (role("Original adapter-associated end"), genomic_region,
                      role("Original methylated adapter context"), uid),
         label="Selected original strand with its adapter UID and native methylation")
+    copied_identifier, = complement_segments((uid,))
     copy_state.anneal(
-        "copy", (role("Copied UID and adapter context"), copied_region,
+        "copy", (role("Copied adapter context"), copied_identifier, copied_region,
                  role("New strand end unassigned")),
         to="original", pair=(copied_region.name, genomic_region.name),
-        unpaired=("Copied UID and adapter context", "New strand end unassigned"),
+        unpaired=("Copied adapter context", copied_identifier.name, "New strand end unassigned"),
         label="Selected copy stratum; newly synthesized genomic bases carry no native methylation")
     copy_state.note("original", "The paired region is the locally copied genomic interval. "
                     "Adapter-arm spacing and other copy classes remain unassigned.")
@@ -261,8 +263,11 @@ def protocol_graph():
     x=remain2
     la_input = Scene()
     la_input.strand('Released copy strand', [
+        role('Copy-primer-derived region downstream of the removed dU'),
+        copied_identifier,
         Segment('USER-released DNA copy', '[DNA; full ends unresolved]', placeholder=True),
-    ])
+        role('Opposite adapter region; full end unassigned'),
+    ], label='INFERRED — copied UID retained in the USER-released strand')
     user_mix = g.input('user_stock', 'One supplied USER M5505S enzyme mix', K.MOLECULAR)
     udg = g.product('user_udg', 'Uracil DNA glycosylase in the USER mix', K.CATALYST)
     endoviii = g.product('user_endoviii', 'Endonuclease VIII in the USER mix', K.CATALYST)

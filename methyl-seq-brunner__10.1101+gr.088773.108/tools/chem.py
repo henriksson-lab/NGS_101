@@ -65,10 +65,8 @@ def amplify(graph, template, key, label, kind):
     forward = graph.input(key + "_fwd", "Forward PCR primer", K.OLIGO)
     reverse = graph.input(key + "_rev", "Reverse PCR primer", K.OLIGO)
     polymerase = graph.input(key + "_enzyme", "PCR polymerase", K.CATALYST)
-    result = graph.product(key + "_product", label, kind)
-    state = Scene()
-    state.strand("Template", [Segment("Adapter-bearing DNA", "[adapter-bearing template]",
-                                     placeholder=True)])
+    state = template.state
+    result = graph.product(key + "_product", label, kind, state=state)
     graph.react(key, label, S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (result,),
@@ -91,7 +89,14 @@ def protocol_graph(enzyme="HpaII"):
     adapter = graph.input("adapter", "Historical Illumina Library Construction Kit adapters",
                           K.ADAPTER)
     ligase = graph.input("ligase", "Library adaptor ligase", K.CATALYST)
-    ligated = graph.product("ligated", "Adaptor-bearing fragment preparation", K.MOLECULAR)
+    adapted = Scene.duplex(
+        [Segment("Restriction-derived insert interval", "N" * 24, placeholder=True)],
+        label="Core duplex of the adapter-bearing DNA class",
+    )
+    adapted.note("top", "Illumina library adapters are source-established. Their bodies, "
+                 "flanking junctions and the occupied genomic termini lie outside this view.")
+    ligated = graph.product("ligated", "Adaptor-bearing fragment preparation",
+                            K.MOLECULAR, state=adapted)
     graph.react("ligation", "Ligate library adapters", S.LIGATION,
                 ((digest, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
@@ -101,7 +106,8 @@ def protocol_graph(enzyme="HpaII"):
                     "dA-tailed end class it uses.", digest.state))
     first = amplify(graph, ligated, "initial_pcr", "Amplify adaptor-bearing DNA", K.MOLECULAR)
     gel = graph.input("gel", "Gel extraction of 100–350 bp products", K.CONDITION)
-    kept = graph.product("selected", "Gel-recovered adaptor-bearing DNA", K.MOLECULAR)
+    kept = graph.product("selected", "Gel-recovered adaptor-bearing DNA",
+                         K.MOLECULAR, state=first.state)
     rejected = graph.product("rejected", "Excluded gel material", K.WASTE)
     graph.react("select_gel", "Recover adapter-bearing products by gel extraction", S.CLEANUP,
                 ((first, R.TEMPLATE), (gel, R.CONDITION)), (kept, rejected))

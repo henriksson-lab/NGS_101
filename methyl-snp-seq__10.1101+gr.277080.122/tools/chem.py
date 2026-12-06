@@ -268,7 +268,17 @@ def graph_for_scope(targeted=False):
               'Recover tailed DNA by column and elute in Tris; printed cleanup volume remains unresolved')
     g.declare_reviewed_scope(('tail_cooling', 'cool_tailed_dna',
                               'tail_cleanup_condition', 'tail_cleanup'), tail_source)
-    x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled')
+    adapted_state = Scene.duplex(
+        [Segment('Retained paired genomic interval adjacent to the methylated adapter',
+                 'X' * 24, placeholder=True)],
+        label='Selected duplex interior after methylated Y-adapter ligation',
+    )
+    adapted_state.note('top', 'The reported product still has a hairpin at the opposite end. '
+                       'The methylated adapter sequence and junction remain unassigned.')
+    x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,
+         reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',
+         product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled',
+         state=adapted_state)
     dilution_source = "Published Supplemental protocol, Step 5, Ligation to the methylated Illumina adapter"
     adjustment = g.input('ligation_volume_adjustment', 'Adjust the ligation mixture volume to 50 µL',
                          K.CONDITION, source=dilution_source)

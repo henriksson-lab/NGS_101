@@ -65,12 +65,19 @@ def pcr_contacts():
 def unknown(label):
     s=Scene();s.strand('mixture',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def prepared_rna_end(*, five_prime=False):
+def prepared_rna_end(*, five_prime=False, ligated_three=False, ligated_five=False):
     view = Scene()
-    view.strand('selected RNA', [Segment('RNA interval', '[RNA fragment]', placeholder=True,
-                                         inferred=True)],
-                label='INFERRED — selected PNK-treated RNA end',
-                mod5='P' if five_prime else '', mod3='' if five_prime else 'OH')
+    parts = [Segment('RNA interval', '[RNA fragment]', placeholder=True, inferred=True)]
+    if ligated_three:
+        parts.append(Segment('Ligated L3', '[L3]', placeholder=True))
+    if ligated_five:
+        parts.insert(0, Segment('Ligated L5', '[L5]', placeholder=True))
+    view.strand('selected RNA', parts, label='INFERRED — selected on-bead RNA class',
+                mod5='P' if five_prime else '', mod3='' if ligated_three else 'OH')
+    if ligated_three:
+        view.junction('selected RNA', 'RNA interval', 'Ligated L3', 'L3 attached to RNA 3′ end')
+    if ligated_five:
+        view.junction('selected RNA', 'Ligated L5', 'RNA interval', 'L5 attached to RNA 5′ end')
     return view
 
 
@@ -85,9 +92,10 @@ def clean(g,key,x,label):
     r=g.input(key+'_reagent',label,K.SELECTION);y=g.product(key+'_kept','Source physically retained fraction; no perfect recovery/purity assertion',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Actual separated source wash/unbound fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.SELECTION)),(y,w));g.discard(w,'Physical separation only; no molecular classification or perfect selection prediction.');return y
 
-def ligate(g,key,x,label,adapter_label):
+def ligate(g,key,x,label,adapter_label, *, state):
     a=g.input(key+'_adapter',adapter_label,K.ADAPTER);e=g.input(key+'_enzyme','Source T4RNA ligaseI/ATP/PEG400/DTT/RNaseinhibitor; exact reaction mixture/end geometry unassembled',K.CATALYST)
-    y=g.product(key+'_product','Ligated/partly ligated/unligated RNA-protein classes, unused adapters and all reaction remnants',K.MOLECULAR)
+    y=g.product(key+'_product','Selected adapted RNA among partially ligated and unligated material',
+                K.MOLECULAR, state=state, inferred=True)
     geom=AdapterLigationGeometry('unavailable','unavailable',(x.state,),'Actual ligation known; incomplete model geometry is not a publication-absence claim.')
     g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=geom);return y
 
@@ -102,11 +110,13 @@ def protocol_graph():
     x=op(g,'pnk3',x,'Source PNK3prime dephosphorylation37C30min; ATP-freepH6.8mix',
          state=prepared_rna_end())
     x=clean(g,'pnk3_remove',x,'Magnetic removalPNKreaction; no extra wash before3ligation')
-    x=ligate(g,'lig3',x,'Workbook3prime ligation16C2h-to-overnight','Source L3barcoded/IR800labelled reagent; precursor azide/3biotin inventory known, final conjugate/end state unassembled')
+    x=ligate(g,'lig3',x,'Workbook3prime ligation16C2h-to-overnight','Source L3barcoded/IR800labelled reagent; precursor azide/3biotin inventory known, final conjugate/end state unassembled',
+             state=prepared_rna_end(ligated_three=True))
     x=clean(g,'lig3_wash',x,'OneHighSaltorHighStr and2NT2 washes')
-    x=op(g,'pnk5',x,'Source5primePNK/ATP37C15min',state=prepared_rna_end(five_prime=True))
+    x=op(g,'pnk5',x,'Source5primePNK/ATP37C15min',state=prepared_rna_end(five_prime=True, ligated_three=True))
     x=clean(g,'pnk5_wash',x,'Source2NT2 washes')
-    x=ligate(g,'lig5',x,'Workbook5prime ligation16C2h','Source L5/IR680labelled chimeric reagent;7rNprecursor window versus hexamerprocessing retained; no precursor-dye equivalence assumed')
+    x=ligate(g,'lig5',x,'Workbook5prime ligation16C2h','Source L5/IR680labelled chimeric reagent;7rNprecursor window versus hexamerprocessing retained; no precursor-dye equivalence assumed',
+             state=prepared_rna_end(ligated_three=True, ligated_five=True))
     x=clean(g,'postlig_wash',x,'Source1–2NT2 washes;stepdownNT1. Optional10percentWB branch not selected')
     others=g.input('other_samples','Source independent indexed preparations typically combined before gel; identities/amounts unassigned',K.MOLECULAR,primary=True);y=g.product('pooled','Physical indexed-sample pool; not a covalent assembly',K.MOLECULAR);g.react('sample_pool','Main both-ended libraries typically pooled before single gel lane',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(y,))
     x=op(g,'lds',y,'Workbook1.6xLDS75C15min')
@@ -238,7 +248,13 @@ def render_page():
     return "\n".join((
         head('easyCLIP'), '<main class="wrap"><h1>easyCLIP</h1>',
         '<p><a href="01_easyclip.html">Research notes</a></p>',
-        info('The preview begins with recovered RNA on the oligo(dT) beads. Supplementary Data 1 specifies the P3.tall.V4 RT primer. The native dye-linked adapter structure and selected run assignments remain open.'),
+        info('INFERRED — the on-bead views follow a selected adapted RNA class. '
+             'Adapter composition and exact junction bases remain open. Supplementary Data 1 '
+             'specifies the P3.tall.V4 RT primer used after RNA recovery.'),
+        '<h2>On-bead RNA adapter attachment</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'postlig_wash_kept', stop_steps={'rnase_wash'})),
+        '<h2>Recovered RNA and library preparation</h2>',
         workflow_panel(workflow),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',

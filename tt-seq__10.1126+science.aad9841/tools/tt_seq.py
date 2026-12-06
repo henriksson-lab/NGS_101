@@ -1,6 +1,7 @@
 """Schwalb et al. 2016 TT-seq molecular workflow."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
@@ -75,18 +76,15 @@ def sections():
     ]
 
 
-def pcr_input_scene(*, after_indac=False):
+def pcr_input_scene(retained_parts, *, after_indac=False):
     scene = Scene()
-    scene.strand("retained cDNA", [
-        role("5′ adapter-derived region", inferred=True),
-        role("first-strand cDNA", inferred=True),
-        role("3′ adapter-derived region", inferred=True),
-    ], label="INFERRED — retained strand before library PCR")
+    scene.strand("retained cDNA", retained_parts,
+                 label="INFERRED — retained strand before library PCR")
     if after_indac:
         scene.strand("probe target after cleavage", [
             role("remaining adapter-derived region", inferred=True),
             role("probe-targeted cDNA", inferred=True),
-        ], label="INFERRED — target with one PCR adapter disabled, shown at right")
+        ], label="INFERRED — target with one PCR adapter disabled")
         scene.strand("cleaved adapter material", [
             role("released adapter-derived fragment", inferred=True),
         ], label="INFERRED — cleavage products remain in the reaction")
@@ -281,8 +279,12 @@ def protocol_graph():
                           MaterialKind.ADAPTER, inferred=True, source=KIT_SOURCE)
     ligase = graph.input('adapter_ligase', 'Kit-family adaptor ligation enzyme',
                          MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    adapted_view = deepcopy(duplex.state)
+    adapted_view.note('first cDNA strand',
+                      'The kit-family adapter regions flank this duplex interior. '
+                      'The ends and sealed junctions remain unassigned.')
     adapted = graph.product('adapted', 'Adaptor-bearing duplex cDNA containing the marked strand',
-                            MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+                            MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=KIT_SOURCE)
     graph.react('attach_adapter', 'INFERRED — ligate the analogue-marked duplex adaptors',
                 StepKind.LIGATION, ((duplex, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)), (adapted,),
@@ -291,9 +293,14 @@ def protocol_graph():
                     'and ligating ends remain unresolved.', duplex.state), source=KIT_SOURCE)
     selector = graph.input('strand_selection_mix', 'Ovation strand-selection mix',
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    retained_parts = [
+        role("5′ adapter-derived region", inferred=True),
+        *adapted.state.strands['first cDNA strand'].segs,
+        role("3′ adapter-derived region", inferred=True),
+    ]
     stranded = graph.product('selected_cdna',
                              'Adaptor-bearing first-strand cDNA and strand-cleavage products',
-                             MaterialKind.MOLECULAR, state=pcr_input_scene(), inferred=True,
+                             MaterialKind.MOLECULAR, state=pcr_input_scene(retained_parts), inferred=True,
                              source=KIT_SOURCE)
     graph.react('select_strand', 'INFERRED — cleave the analogue-bearing strand and adaptor arms',
                 StepKind.DIGESTION, ((adapted, InputRole.TEMPLATE), (selector, InputRole.CATALYST)),
@@ -301,7 +308,7 @@ def protocol_graph():
     probes = graph.input('indac_probes', 'Kit-family insert-targeting probe mixture',
                         MaterialKind.OLIGO, inferred=True, source=KIT_SOURCE)
     primed = graph.product('indac_primed', 'Mixture with bound probes on compatible cDNA targets',
-                           MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+                           MaterialKind.MOLECULAR, state=stranded.state, inferred=True, source=KIT_SOURCE)
     graph.react('indac_hybridization', 'INFERRED — anneal probes to complementary inserts',
                 StepKind.HYBRIDIZATION, ((stranded, InputRole.TEMPLATE),
                                          (probes, InputRole.STRUCTURAL)), (primed,),
@@ -310,14 +317,15 @@ def protocol_graph():
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     paired = graph.product('indac_duplex_adaptors', 'Probe extension makes the contacted '
                            'adaptor sites double-stranded in compatible targets',
-                           MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+                           MaterialKind.MOLECULAR, state=primed.state, inferred=True, source=KIT_SOURCE)
     graph.react('indac_extension', 'INFERRED — extend bound probes into adjacent adaptors',
                 StepKind.EXTENSION, ((primed, InputRole.TEMPLATE), (extender, InputRole.CATALYST)),
                 (paired,), source=KIT_SOURCE)
     nuclease = graph.input('indac_nuclease', 'Restriction enzyme for duplex adaptor-site cleavage',
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     selected = graph.product('indac_pcr_input', 'Adaptor-bearing cDNA and cleavage products '
-                             'carried into PCR', MaterialKind.MOLECULAR, state=pcr_input_scene(after_indac=True),
+                             'carried into PCR', MaterialKind.MOLECULAR, state=pcr_input_scene(
+                                 paired.state.strands["retained cDNA"].segs, after_indac=True),
                              inferred=True, source=KIT_SOURCE)
     graph.react('indac_cleavage', 'INFERRED — cut the duplex adaptor sites on affected molecules',
                 StepKind.DIGESTION, ((paired, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),

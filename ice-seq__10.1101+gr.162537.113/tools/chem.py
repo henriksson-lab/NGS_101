@@ -69,13 +69,18 @@ def legacy_pe_adapter_reference():
     return scene
 
 
-def pe_reference_contacts():
+def pe_reference_contacts(retained_ligation=None):
     """Two successive copies of a selected legacy PE adapter library strand."""
     donor = LEGACY_PE_ADAPTER_DONOR
+    if retained_ligation is None:
+        retained_insert = Segment("Transcript-derived insert", "X" * 24, placeholder=True)
+        retained_dA = Segment("Ligation-side dA", "A", inferred=True)
+    else:
+        retained_insert, retained_dA, _ = retained_ligation.strands["ligated"].segs
     template = Construct([
         Segment("Legacy PE adapter arm", TRUSEQ_READ1, inferred=True),
-        Segment("Transcript-derived insert", "X" * 24, placeholder=True),
-        Segment("Ligation-side dA", "A", inferred=True),
+        retained_insert,
+        retained_dA,
         Segment("Opposite legacy PE adapter arm", donor, inferred=True),
     ], name="Conditional ICE-seq ligation product")
     reverse = Construct([Segment("PE PCR Primer 2.0", PE_PCR_PRIMER_2, inferred=True)])
@@ -209,7 +214,7 @@ def protocol_graph():
                     state=adapted.state, authority=PE_PREP)
     graph.declare_reviewed_scope(prep_scope, SOURCE + "; " + PE_PREP)
     template = recover_gel(graph, "before_pcr", dna, "Recover the 300-bp cDNA fraction for PCR")
-    first_copy, second_copy = pe_reference_contacts()
+    first_copy, second_copy = pe_reference_contacts(template.state)
     forward = graph.input("forward", "Illumina paired-end PCR primer 1.0", MaterialKind.OLIGO,
                           state=second_copy.primer)
     reverse = graph.input("reverse", "Illumina paired-end PCR primer 2.0", MaterialKind.OLIGO,
@@ -228,7 +233,7 @@ def protocol_graph():
                  (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
                 (amplified,), geometry=geometry)
     for label, contact in zip(("Primer 2.0 first copy", "Primer 1.0 subsequent copy"),
-                              pe_reference_contacts()):
+                              (first_copy, second_copy)):
         graph.annotate(DetailView(
             "amplify", "INFERRED — legacy PE " + label,
             contact.statement + " This view assumes the published legacy PE adapter order.",

@@ -1,4 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -120,8 +121,8 @@ def _digested_population():
     return sc
 
 
-def _tag_adapter_geometry():
-    sc = _mme_i_tag_scene()
+def _tag_adapter_geometry(retained_tag=None):
+    sc = deepcopy(retained_tag) if retained_tag is not None else _mme_i_tag_scene()
     sc.ligation_end("tag", _tag_overhang().name, kind="cohesive",
                    polarity="3-prime", owner="substrate")
     sc.anneal("adapter", [
@@ -137,12 +138,14 @@ def _tag_adapter_geometry():
                   "anneals to the inferred end of the published SBS example. The full stock order remains unassigned.")
 
 
-def _ligated_tag_scene():
+def _ligated_tag_scene(retained_tag=None):
     adapter = Segment("Second DNA adapter region", "NNN...NNN", placeholder=True, inferred=True)
-    overhang = _tag_overhang()
-    sc = Scene.duplex([*_tag_core(), overhang, adapter], label="representative ligated tag")
+    if retained_tag is None:
+        retained_tag = _mme_i_tag_scene()
+    *core, overhang = retained_tag.strands['tag'].segs
+    sc = Scene.duplex([*core, overhang, adapter], label="representative ligated tag")
     sc.junction("top", overhang.name, adapter.name, "3′ adapter junction")
-    core_tag = _tag_core()[-1]
+    core_tag = core[-1]
     sc.junction("bottom", core_tag.name + "'", overhang.name + "'",
                 "Opposite-strand junction at the stagger")
     sc.strand("other", [role("unligated tag, excess adapters and remaining ligation components")])
@@ -242,7 +245,7 @@ def protocol_graph():
     g.discard(excluded, 'Only the recovered tag region enters adapter ligation.')
     x = tag
     x=op(g,'dna_adapter',x,'INFERRED representative — ligate the degenerate-overhang DNA adapter',S.LIGATION,reagent='Source 3′ DNA adapter pool; exact body sequences unassigned',product='Adapter-ligated DNA and retained ligation companions after the MmeI gel recovery',
-         state=_ligated_tag_scene(),geometry=_tag_adapter_geometry())
+         state=_ligated_tag_scene(x.state),geometry=_tag_adapter_geometry(x.state))
     x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)
     x=op(g,'final_pcr',x,'Amplify the ligated tag library for 18 cycles',S.PCR,
          reagent='Final PCR primer and polymerase orders remain unassigned',

@@ -155,7 +155,7 @@ def protocol_graph_for(exonuclease=False):
         'lig_clean_kept', 'INFERRED — sequence-backed oCJ485 reference contact',
         reference_source + ' specifies the published Linker-1 and oCJ485 orders for '
         'the authors’ ribosome-profiling workflow. The full reference primer includes '
-        'the printed 5′ phosphate and internal Spacer 18. The matching 17-base local contact '
+        'the printed 5′ phosphate and internal Spacer 18. The matching 16-base local contact '
         'is a reference for the identically named Rend-seq reagents. Native Rend-seq '
         'orders and occupied geometry still require Table S4.',
         state=contact))
@@ -171,7 +171,9 @@ def protocol_graph_for(exonuclease=False):
         'single-strand intramolecular ligation',
         statement='The selected single-stranded cDNA joins its own termini. '
                   'Exact junction bases and conversion extent remain open.')
-    closed = circularize_ssdna(body, five_prime_phosphate=True)
+    recovered_cdna = x.state.strands['cDNA']
+    recovered_body = Construct(recovered_cdna.segs, name='PAGE-recovered first-strand cDNA')
+    closed = circularize_ssdna(recovered_body, five_prime_phosphate=recovered_cdna.mod5 == 'P')
     interim = g.product('circle_interim', 'First-hour mixture with closed and potentially open cDNA',
                         K.MOLECULAR, state=closed)
     first_enzyme = g.input('circligase', 'First 100 U CircLigase addition', K.CATALYST)

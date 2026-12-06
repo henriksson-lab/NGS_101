@@ -115,7 +115,7 @@ def prepare_library(graph, footprints):
     circle_enzyme = graph.input("circle_ligase", "Single-stranded DNA circularization enzyme",
                                 MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
     circles = graph.product("footprint_circles", "cDNA circles and remaining reaction companions",
-                            MaterialKind.MOLECULAR, state=closed_circle("Selected cDNA circle", parts),
+                            MaterialKind.MOLECULAR, state=closed_circle("Selected cDNA circle", tuple(recovered.state.strands["cdna"].segs)),
                             inferred=True)
     graph.react("circle_footprints", "INFERRED — circularize a first-strand DNA product",
                 StepKind.CIRCULARIZATION,

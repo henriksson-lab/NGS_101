@@ -329,8 +329,15 @@ def protocol_graph_for(mode='both'):
                                   'cip_thermopol_exchange_condition', 'cip_thermopol_exchange'),
                                  'Published capped-RNA TERA protocol, JATS line 67.')
     if mode in {'cap','cap_5p','both'}:
-        x=op(g,'decap',x,'RppH37C70min200ul' if mode!='both' else 'RppH37C75min350ul',S.END_REPAIR,reagent='RppH/Thermopolbuffer;20ulstockfor5TERAor35ulforboth',product='DecappedRNAclasses pluspreexistingendclasses/cleavageproducts/reagents; perfectselectionnotpredicted')
-        x=op(g,'edta',x,'Source1ul500mMEDTAquench',S.QUENCHING,reagent='SourceEDTA')
+        decapped = Scene()
+        decapped.strand('selected RNA', [role('Previously capped native RNA')],
+                        label='Decapped RNA eligible for 5′ ligation', mod5='monophosphate')
+        x=op(g,'decap',x,'RppH37C70min200ul' if mode!='both' else 'RppH37C75min350ul',
+             S.END_REPAIR,reagent='RppH/Thermopolbuffer;20ulstockfor5TERAor35ulforboth',
+             product='Decapped RNA among other retained end classes and reaction components',
+             state=decapped)
+        x=op(g,'edta',x,'Source1ul500mMEDTAquench',S.QUENCHING,reagent='SourceEDTA',
+             state=x.state)
         x=clean(g,'decap_clean',x,'SourceRNACleanXP1x/20ulelution' if mode=='both' else 'ThreeWashingBufferB/oneRNL1bufferwash')
     if mode!='tera3':
         a=g.input('five_adapter','Published5primePCBio58ntRNA'+('/3PhosforRtcB' if mode=='5oh' else ';free3primeRNAterminus'),K.ADAPTER,state=adapter5_scene(mode=='5oh'))

@@ -237,15 +237,20 @@ def protocol_graph():
         rt_dtt=inp(key('rt_dtt'),'Actual5mMDTT contribution',K.MOLECULAR)
         rt_inhib=inp(key('rt_inhibitor'),'Actual1UµlRNaseinhibitor contribution',K.MOLECULAR)
         rt_buffer=inp(key('rt_buffer'),'Actual50mMTrisHCl8.3/75mMKCl/3mMMg sourceRTbuffer',K.CONDITION)
-        cdna_mix = g.product(key('rt_mix'), 'cDNA products plus RNA, unextended primers and possible arrested products', K.MOLECULAR)
+        selected_copy = strand_scene(first_strand(group), mod3='OH')
+        cdna_mix = g.product(
+            key('rt_mix'), 'Selected first-strand cDNA among RNA, free primers and shorter copies',
+            K.MOLECULAR, state=selected_copy, inferred=True)
         react(key('reverse_transcribe'), 'TGIRT copying; RNA modification and DNA base outcomes remain distinct', S.REVERSE_TRANSCRIPTION,
               ((heated_rna, R.TEMPLATE), (heated_primer, R.STRUCTURAL), (rt, R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_dtt,R.STRUCTURAL),(rt_inhib,R.STRUCTURAL),(rt_buffer,R.CONDITION)), (cdna_mix,))
         exoi = inp(key('exoi'), 'ExonucleaseI,37°C30min', K.CATALYST)
-        after_exo = g.product(key('after_exo'), 'Reaction after excess-primer digestion, including RNA and soluble products', K.MOLECULAR)
+        after_exo = g.product(
+            key('after_exo'), 'Selected cDNA retained after excess-primer digestion',
+            K.MOLECULAR, state=selected_copy, inferred=True)
         react(key('digest_primer'), 'Source RT-primer processing', S.DIGESTION,
               ((cdna_mix, R.TEMPLATE), (exoi, R.CATALYST)), (after_exo,))
         cdna = cleanup(key('cdna_clean'), after_exo, 'Silane-recovered cDNA population; source RNA/carryover fate unquantified', 'Source silane-bead cDNA purification',
-                       state=strand_scene(first_strand(group), mod3='OH'))
+                       state=after_exo.state)
         adapter_input = adapter_scene('cdna', group)
         adapter_input.ligation_end('adapter', 'random molecular barcode', kind='single-strand',
                                    polarity='5-prime', text='5′ phosphate donor')

@@ -58,10 +58,16 @@ def protocol_graph():
     linkers = graph.input(
         "mate_pair_linkers", "Study P1ds and P2ds linkers", MaterialKind.ADAPTER)
     ligase = graph.input("tag_ligase", "Study T4 DNA ligase", MaterialKind.CATALYST)
+    linked_tags = Scene.duplex(
+        [Segment("Genomic tag", "X" * 8, placeholder=True),
+         Segment("Biotinylated internal adaptor region", "X" * 8, placeholder=True),
+         Segment("Opposing genomic tag", "X" * 8, placeholder=True)],
+        label="Selected internal duplex interval of the P1ds/P2ds-linked mate pair",
+    )
+    linked_tags.note("top", "The linkage to the external P1ds and P2ds bodies lies outside this view.")
     preparation = graph.product(
         "linked_tags", "Human RE-compartment mate-pair preparation after P1/P2 linker ligation",
-        MaterialKind.MOLECULAR,
-        state=molecule("Mate-pair ligation mixture", (role("mate tags with biotinylated internal adaptor"),)),
+        MaterialKind.MOLECULAR, state=linked_tags,
     )
     graph.react(
         "attach_mate_pair_linkers", "Ligate P1ds and P2ds linkers before streptavidin capture",
@@ -73,7 +79,7 @@ def protocol_graph():
             "The study linker ends and sealed junctions remain unresolved.", precursor.state))
     beads = graph.input("m280", "Streptavidin M280 beads", MaterialKind.SELECTION)
     retained = graph.product("retained", "Bead-bound mate-pair DNA", MaterialKind.MOLECULAR,
-                             state=molecule("Streptavidin bead fraction", (role("internal-adaptor-bound mate tags"),)))
+                             state=preparation.state)
     other = graph.product("unbound", "Unbound capture fraction", MaterialKind.MOLECULAR)
     graph.react("capture", "Capture DNA through biotin on the internal adaptor", StepKind.AFFINITY_CAPTURE,
                 ((preparation, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (retained, other))

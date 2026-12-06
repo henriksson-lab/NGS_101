@@ -92,6 +92,20 @@
   "conclusion": "Private incomplete source-qualifiedcarrier-depletiongraph;twooriginalscapclosed,nopublicpromotion/fullsourceorabsenceclaim.",
   "bounded_checks": [
     {
+      "round": "post-6640",
+      "reviewer": "checkpoint_6640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "SAP-treated dual-linker cDNA input to USER",
+      "locations": "Published PMC6280763 Methods lines 183–187 and Murata 2014 DOI 10.1007/978-1-4939-0805-9_7 publisher-formatted chapter mirror §3.19 lines 3635–3655",
+      "findings": "Preserve the already ligated cDNA backbone through phosphatase so the USER reaction receives that selected state.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "USER-specific cleavage positions and exact surviving linker arms remain open. A validated cached chapter copy is still needed for the source oligo guard."
+      ],
+      "verification": "15 scoped checks and built preview."
+    },
+    {
       "round": "post-6420",
       "reviewer": "checkpoint_6420_source_reader",
       "date": "2026-12-06",

@@ -264,7 +264,14 @@ def graph_for_group(group):
          S.QUENCHING, ((x,R.TEMPLATE),(stop,R.CONDITION)), (stopped,), source=quench_source)
  g.declare_reviewed_scope((stop.id, 'stop_fragmentation'), quench_source)
  x=cleanup(g,'fragment_ethanol',stopped,'Source ethanol precipitation after fragmentation')
- x=op(g,'dephosphorylate',x,'Source Antarcticphosphatase followingmanufacturer protocol; before HAC',S.DEPHOSPHORYLATION,'SourceAntarcticphosphatase,fullconditionsunassembled')
+ phosphatase_state = Scene()
+ phosphatase_state.strand(
+     'dephosphorylated RNA', [Segment('RNA fragment', '[RNA]', placeholder=True)],
+     label='INFERRED — fragment after accessible terminal phosphomonoester removal',
+     mod5='OH', mod3='OH')
+ x=op(g,'dephosphorylate',x,'INFERRED — selected RNA fragment after Antarctic phosphatase',
+      S.DEPHOSPHORYLATION,'SourceAntarcticphosphatase,fullconditionsunassembled',
+      state=phosphatase_state)
  x=op(g,'rephosphorylate',x,'Source T4PNK followingmanufacturer protocol; sourceend-repaired RNA5P/3OH,exactsequence/endpopulationsunassembled',S.PHOSPHORYLATION,'SourceT4polynucleotidekinase; before chemicalcleavage,not after',state=rna_end_classes(cleaved=False))
  x=recover_end_repaired_rna(g,x)
  if group in {'HAC','DM-HAC'}:

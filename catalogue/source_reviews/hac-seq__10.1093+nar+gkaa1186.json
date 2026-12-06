@@ -81,6 +81,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6640",
+      "reviewer": "checkpoint_6640_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native RNA phosphatase product used by PNK",
+      "locations": "Published PMC7969016 Methods line 85 and NEB M0289 product description. Technical Bulletin M0289 2004 lines 14–16 for historical 5′ specificity.",
+      "findings": "Show the representative accessible hydroxyl-ended RNA intermediate between dephosphorylation and rephosphorylation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The exact historical treatment recipe, population end composition and sequencing-primer geometry remain open."
+      ],
+      "verification": "14 scoped checks and built preview."
+    },
+    {
       "round": "post-6580",
       "reviewer": "checkpoint_6580_source_reader",
       "date": "2026-12-06",
