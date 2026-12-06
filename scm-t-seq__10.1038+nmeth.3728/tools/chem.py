@@ -155,7 +155,18 @@ def protocol_graph():
     g.react('rna_index_pcr','Complete source XT RNA library',StepKind.PCR,((quenched,InputRole.TEMPLATE),(xf,InputRole.STRUCTURAL),(xr,InputRole.STRUCTURAL),(xp,InputRole.CATALYST)),(rna_lib,),geometry=PCRGeometry.unavailable(quenched.state,reason='Actual transferred/gapped native input retained. No final XT duplex, default index width or kit primer geometry supplies the precursor.'))
     rna_lib = cleanup(g, 'rna_xt_cleanup', rna_lib,
                       'INFERRED — AMPure XP PCR Clean-Up, ' + xt_guide, library=True)
-    g.sequence(rna_lib,SequencingPlan(library=RNA,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':125,'Read 2':125},limitation=SEQUENCING_UNAVAILABLE))
+    rna_run_source = "Angermueller et al. (2016), Online Methods, Sample collection & Single-cell sequencing"
+    peers = g.input('rna_peer_libraries', 'Other indexed scM&T RNA libraries for the multiplexed pool',
+                    MaterialKind.LIBRARY, source=rna_run_source)
+    rna_pool = g.product('rna_sequencing_pool', 'Multiplexed RNA libraries for HiSeq 2000',
+                         MaterialKind.LIBRARY, state=rna_lib.state, inferred=rna_lib.inferred)
+    g.react('rna_pool_libraries', 'Pool indexed RNA libraries for the reported sequencing lane',
+            StepKind.POOL, ((rna_lib,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)), (rna_pool,),
+            changes_molecule=False, source=rna_run_source)
+    g.declare_reviewed_scope((peers.id, 'rna_pool_libraries', rna_pool.id), rna_run_source)
+    g.sequence(rna_pool, SequencingPlan(library=RNA, acquired_roles=('Read 1','Read 2'),
+                                       read_lengths={'Read 1':125,'Read 2':125},
+                                       limitation=SEQUENCING_UNAVAILABLE))
     dna=cleanup(g,'dna_recovery',dna,'G&T-style AMPure recovery; defining2016 DNA elution10µlH2O')
     bisulfite_source = "Angermueller et al. (2016), Online Methods, Library preparation and sequencing"
     reagent = g.input('bisulfite', 'EZ DNA Methylation-Direct bisulfite reagent',

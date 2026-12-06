@@ -46,11 +46,11 @@
   "pending_linked_targets": [
     {
       "locator": "https://doi.org/10.1016/j.cell.2021.10.014",
-      "scope": "Named upstream library splint delegation, first-source review pending."
+      "scope": "Original cDNA splint principle reviewed. Source-specific oligomer identity and native SPIDR contact geometry remain open."
     },
     {
       "locator": "https://doi.org/10.1038/nmeth.3313",
-      "scope": "Named downstream Silane cleanup delegation; recipe and study-specific applicability pending."
+      "scope": "Original human-cell cDNA cleanup precedent reviewed. Exact inherited formulation and study-specific applicability remain open."
     },
     {
       "locator": "https://doi.org/10.1016/j.cell.2025.06.042",
@@ -77,6 +77,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle. No exact oligo adopted from scraper output.",
       "verification": "4 focused tests, private build, pairing lint, docs and source review checks. No exact oligos asserted."
+    },
+    {
+      "round": "2026-12-06-source-curation-5060",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Wolin et al. published laboratory-hosted VOR PDF STAR Methods, Library preparation text 2091–2111; Quinodoz et al. 2021 original Cell PDF pp. 23–24, cDNA splint section; Shishkin et al. 2015 original nmeth.3313 supplement, human K562 RNAtag-Seq scope text near 1092.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The exact current paper identifies Invitrogen Silane 37002D and NEB M0494 for the cleaned cDNA route. The model now names the stocks and treats Silane as the selection material. Quinodoz establishes the delegated splint principle, and the Shishkin supplement supports cDNA cleanup in the cited method.",
+      "deferred": [
+        "Local SPIDR ordered splint and index primers, study-selected native precursor geometry, full tag branch and complete acquired read layout. Endogenous mammalian assay scope only."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

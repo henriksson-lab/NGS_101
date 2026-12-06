@@ -161,10 +161,13 @@ def allocate_library_rna(graph, stock, label):
 def protocol_graph_for(mode='nextseq'):
     if mode not in {'nextseq','hiseq','novaseq'}:raise ValueError('Explicit sourcepreparation/readout route required')
     g=ProtocolGraph('Poly(A)-seq Yu2020 '+mode+' — privatepartialpath',authority=SOURCE,representation='published_instance')
-    x=g.input('total_rna','Source total RNA after TRIzol isolation and RQ1 DNase treatment',K.MOLECULAR,primary=True)
-    x=qc(g,'purity',x,'RNA purity and quantity', 'Bio-Rad SmartSpec Plus absorbance at 260 and 280 nm')
-    x=qc(g,'integrity',x,'RNA integrity', '1.5% agarose gel electrophoresis')
-    if mode != 'nextseq':
+    rna_source = ('Source total RNA after TRIzol isolation and RQ1 DNase treatment'
+                  if mode == 'nextseq' else 'Prepared total RNA from HeLa cells')
+    x = g.input('total_rna', rna_source, K.MOLECULAR, primary=True)
+    if mode == 'nextseq':
+        x = qc(g, 'purity', x, 'RNA purity and quantity', 'Bio-Rad SmartSpec Plus absorbance at 260 and 280 nm')
+        x = qc(g, 'integrity', x, 'RNA integrity', '1.5% agarose gel electrophoresis')
+    else:
         x = allocate_library_rna(g, x, '5 µg total HeLa RNA selected before fragmentation')
     x=op(g,'rnase',x,'SourceRNaseT1fragmentation37C3minNextSeq;laterrouteconditionsnotassigned',S.DIGESTION,reagent='SourceRNaseT1',product='NativepolyA3prime-end-containingfragments andotherRNAfragmentswithnewendclasses; no biologicalRNAdepletionyet',state=rnase_end_scene())
     if mode == 'nextseq':

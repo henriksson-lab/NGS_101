@@ -73,6 +73,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5060",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Darmanis et al. published PMC3183061 PDF, Universal PCR amplification and sequencing library preparation text 505–527.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "Published production PCRs name Platinum Taq DNA polymerase alongside separate dNTP and primer additions. The model now identifies the original authority for the first production catalyst. The analytical concentration protocol is a distinct source boundary after 199-bp E-gel recovery.",
+      "deferred": [
+        "Analytical post-gel qPCR formulation and exact primer orders, and complete NGS-specific universal PCR precursor."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "linked_information": {

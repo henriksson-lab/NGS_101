@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Angermueller 2016 PMC4770512 JATS lines 61-66, 80-88, 166 and refs 3/7",
         "finding": "Methods specify G&T physical split, scBS bisulfite modifications (N6, no first-strand biotin capture), RNA Nextera XT at one-fifth volume and paired-end 125-bp sequencing; ref 3 is Smallwood nmeth.3035 and ref 7 is Macaulay nmeth.3370."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5060",
+          "date": "2026-12-06",
+          "locations": "Published PMC4770512 Online Methods lines 82\u201388, Sample collection & Single-cell sequencing",
+          "finding": "The RNA branch delegates Nextera XT at one-fifth volumes and reports multiplexed pools, one HiSeq 2000 lane and PE125. The DNA branch specifies a different protocol and preparation."
+        }
+      ]
     },
     {
       "id": "publisher_si",
@@ -96,13 +104,19 @@
     {
       "id": "nextera_xt",
       "role": "vendor",
-      "locator": "Historical Illumina Nextera XT kit guide",
-      "availability": "unavailable",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5060",
+        "date": "2026-12-06",
+        "locations": "Illumina 15031942 Rev. C original in SNARE-seq source bundle; printed identifier line 56; Neutralize NTA 1173\u20131189; PCR Clean-Up 1419\u20131430; Library Pooling and MiSeq Sample Loading 1975\u20131986",
+        "finding": "Exact period comparator supports neutralization and bead PCR cleanup by kit family. Instrument-oriented loading steps in this version target MiSeq and do not assign the scM&T-seq HiSeq run. Exact historical study revision and scaled choices remain open."
+      },
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "Original explicitly says per manufacturer instruction, one-fifth volume; period-specific guide not located in this bundle."
+      "reason": "Original explicitly says per manufacturer instruction, one-fifth volume; period-specific guide not located in this bundle.",
+      "source_version": "Illumina 15031942 Rev. C; exact study revision remains unassigned"
     },
     {
       "id": "scbs_full_methods",
@@ -203,5 +217,6 @@
       "oligo_scraper": "Cached source-bundle scan and direct source PCR paragraph checked.",
       "verification": "Protocol suite, standard page and notes builds, direct graph checks, pairing lint, source audit and diff."
     }
-  ]
+  ],
+  "checkpoint_5060_scope": "Read the original Rev. C kit comparator and added the reported RNA library pooling before acquisition; no common DNA/RNA pool or MiSeq loading inferred."
 }

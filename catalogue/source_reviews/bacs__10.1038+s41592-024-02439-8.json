@@ -13,8 +13,38 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Fig. 2a control path, Methods BACS for \u03a8 detection lines 254\u2013258 and read processing lines 265\u2013266.",
-        "finding": "Untreated human control first-strand cDNA enters Silane cleanup, receives the published 5\u2032-phosphorylated and 3\u2032-blocked six-base UMI adapter, then undergoes a second Silane cleanup before indexing PCR."
+        "locations": "Fig. 2a control path, Methods BACS for Ψ detection lines 254–258 and read processing lines 265–266.",
+        "finding": "Untreated human control first-strand cDNA enters Silane cleanup, receives the published 5′-phosphorylated and 3′-blocked six-base UMI adapter, then undergoes a second Silane cleanup before indexing PCR."
+      }
+    },
+    {
+      "id": "author_ribodepleted_pipeline",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/lkong888/bacs/5cdfda3a3a49718bdba5d393e064472fefc926b0/rrna_minus/bacs_smallrna.smk",
+      "discovered_from": "main",
+      "source_version": "5cdfda3a3a49718bdba5d393e064472fefc926b0",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "rm_adapter, rm_UMI and merge, lines 42–76.",
+        "finding": "The first six bases of trimmed Read 2 are extracted as the UMI. The script does not name physical primer or sample index sequences."
+      }
+    },
+    {
+      "id": "author_polya_pipeline",
+      "role": "linked_material",
+      "locator": "https://raw.githubusercontent.com/lkong888/bacs/2c6c2273ed29ce1446e626e91f64461efb467634/polyA_mRNA/bacs_alignment1.smk",
+      "discovered_from": "main",
+      "source_version": "2c6c2273ed29ce1446e626e91f64461efb467634",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "rm_adapter, rm_UMI and merge, lines 39–73.",
+        "finding": "The poly(A) pipeline agrees on UMI extraction from the trimmed Read 2 mate before merging."
       }
     }
   ],
@@ -31,7 +61,9 @@
   "pending_linked_targets": [
     {
       "locator": "NEBNext Multiplex Oligos for Illumina (96 Unique Dual Index Primer Pairs)",
-      "scope": "Study-era kit revision and exact index, PCR and read geometry for the untreated human control."
+      "scope": "Study-era kit revision and exact index, PCR and read geometry for the untreated human control.",
+      "alternate_locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440.pdf",
+      "attempt": "NEB 2023 FAQ links the stand-alone E6440 PDF; web open did not provide the PDF. Current combined E6440 family manual was previously inspected."
     }
   ],
   "open_questions": [
@@ -45,8 +77,8 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Human untreated-control DNA library handoff only.",
-      "locations": "Fig. 2a control path, Methods BACS for \u03a8 detection lines 254\u2013258 and read processing lines 265\u2013266.",
-      "findings": "Untreated human control first-strand cDNA enters Silane cleanup, receives the published 5\u2032-phosphorylated and 3\u2032-blocked six-base UMI adapter, then undergoes a second Silane cleanup before indexing PCR.",
+      "locations": "Fig. 2a control path, Methods BACS for Ψ detection lines 254–258 and read processing lines 265–266.",
+      "findings": "Untreated human control first-strand cDNA enters Silane cleanup, receives the published 5′-phosphorylated and 3′-blocked six-base UMI adapter, then undergoes a second Silane cleanup before indexing PCR.",
       "deferred": [
         "NEBNext Multiplex Oligos for Illumina (96 Unique Dual Index Primer Pairs)"
       ],
@@ -66,6 +98,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped. Both orders were verified against the published Methods.",
       "verification": "4 protocol checks, 2 source-oligo checks, full RT complement assertion, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5040",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published BACS Methods JATS 258 and 265–266, Code availability 374; author rrna_minus script 5cdfda3a lines 42–76 and polyA_mRNA script 2c6c2273 lines 39–73.",
+      "scope": "Author-workflow read use evidence for the human control",
+      "oligo_scraper": "Ran the study bundle scanner before checking the original source sections.",
+      "findings": "The two released human workflows both parse the six-base UMI from the start of trimmed Read 2 before merging the mates. Represent the derived read use separately from raw cycle positions and unassigned primer binding. The separate historical E6440-only manual link did not open on retry.",
+      "deferred": [
+        "Direct historical index-kit revision and selected pair; native PCR contacts, index cycles and raw UMI coordinates."
+      ],
+      "verification": "5 focused checks, private preview, visible sequence and pairing lint pass; indexing source gate remains open."
     }
   ],
   "final_qc_handoff_review": {

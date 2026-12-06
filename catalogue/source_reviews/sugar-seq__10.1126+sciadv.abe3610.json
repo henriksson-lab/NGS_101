@@ -104,6 +104,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5060",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Kearney et al. published PMC7895430 Methods text 162; manual 10x CG000186 Rev A product list and indexing workflow/appendix previously recorded as comparable 5-prime feature guide.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The defining native assay specifies one combined 5′ HTO/ADT library indexed with Chromium i7 Multiplex Kit N, Set A. The model now identifies the original Methods as authority for the study stock separately from the primer-contact comparator.",
+      "deferred": [
+        "Exact historical guide revision, sample well and complete shared native HTO/ADT precursor; original supplementary index retrieval remains blocked."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "linked_information": {

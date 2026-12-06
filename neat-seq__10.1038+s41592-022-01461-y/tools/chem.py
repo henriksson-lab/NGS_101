@@ -172,7 +172,8 @@ def protocol_graph():
         p5=g.product(which+'_p5','Source PS-modified P5 primer in actual3ul F+R mix',K.OLIGO,state=index_primer('p5').scene())
         p7=g.product(which+'_p7','Source PS-modified P7 primer in same actual3ul F+R mix',K.OLIGO,state=index_primer(which+'_p7').scene())
         g.react(which+'_primer_components','Expose copresent F/R primers, not fresh separate doses',S.GENERIC,((primers,R.STRUCTURAL),),(p5,p7),changes_molecule=False)
-        master=g.input(which+'_master_mix','Actual25ul2xNEBNextHiFi prepared master stock for this reporter PCR',K.MOLECULAR)
+        master = g.input(which+'_master_mix', '25 µL 2× NEBNext HiFi Master Mix M0541S',
+                         K.MOLECULAR, source=SOURCE + '; published protocol v1.0, Step 10')
         polymerase=g.product(which+'_polymerase','Polymerase co-present in actual25ulNEBNextHiFi stock',K.CATALYST)
         nts=g.product(which+'_nts','dNTPs co-present in same actual master stock; exact composition unassembled',K.MOLECULAR)
         buffer=g.product(which+'_pcr_buffer','Buffer co-present in same actual master stock',K.CONDITION)

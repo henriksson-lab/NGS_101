@@ -28,6 +28,17 @@
         "finding": "Selected source identity and scope read; unrelated biological results not used for chemistry."
       },
       "reason": "Read reporting-form identity and replicate scope: administrative reporting metadata, not a chemistry recipe; no chemistry imported."
+    },
+    {
+      "id": "neb_e7600_v60",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-au/-/media/nebus/files/manuals/manuale7600.pdf?rev=cb9607f8d9b9466a834ef3c206ff2600",
+      "source_version": "NEB E7600S v6.0 June 2024, later kit-family comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published eLife.65146 Library preparation and sequencing; E7600 v6.0 contents and principle of dual indexing.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -70,6 +81,20 @@
       ],
       "oligo_scraper": "0hits/0eligible representations; actual mainFigure1p3 and Methods independently checked. No absence conclusion.",
       "verification": "8focusedPASS; private buildPASS/pairing0problems. Actual normal gate remainsfalse with22failures including original pending_originals/no sequencing terminal. Combined sourceguard0exact/0failed/3unrepresented external oligos;45unresolved chemical claims/0contradictory, not complete validation."
+    },
+    {
+      "round": "post-5060",
+      "reviewer": "checkpoint_5060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published eLife.65146 Library preparation and sequencing; E7600 v6.0 contents and principle of dual indexing.",
+      "findings": "Assign i5 and i7 primer roles on the named dual-index stock. The separate Enzymatics UDG remains the study-specific cleavage input; the NEB guide supplies its own USER and cannot establish the historical reaction. Exact members and acquired cycles are open.",
+      "deferred": [
+        "Study-era E7600 revision, full actual input and primer contacts, remaining named library and eligible host MapR scope."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "8 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
   ]
 }

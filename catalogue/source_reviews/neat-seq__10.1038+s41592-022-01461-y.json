@@ -57,6 +57,20 @@
       ],
       "scope": "Ordinary nuclear protein and transcriptome measurement only, positive regional geometry. No public reads sampled or accepted absence claim.",
       "verification": "Protocol private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5060",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published NEAT-seq Supplementary Protocol v1.0, Step 10 text 92–122 and oligo appendix; vendor 10x CG000338 Rev A pre-amplification §4.1 table text 3017–3042 and parts list.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The published protocol specifies M0541S for the 22 µL reporter-input PCR and a separately prepared F+R primer mix. The graph now identifies the named master stock. The vendor stocks belong to prior Multiome pre-amplification.",
+      "deferred": [
+        "Exact native shared pre-amplification contacts and remaining product geometry. The author-manuscript 35 µL context remains separate."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "linked_information": {

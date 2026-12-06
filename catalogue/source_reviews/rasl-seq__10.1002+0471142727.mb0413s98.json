@@ -40,6 +40,20 @@
       ],
       "scope": "Private regional PCR model of purified-RNA route",
       "verification": "15 checks, scene continuity and source schema passed"
+    },
+    {
+      "round": "2026-12-06-source-curation-5060",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Li et al. PMC3325489 author manuscript Basic Protocol text 79–89 and 193–197; official Wiley version-of-record DOI landing and abstract, pp. 4.13.1–4.13.9 metadata.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The author manuscript explicitly specifies a 40-base probe-pair read and a separate index sequencing stage referring to the Illumina sequencing manual. The official landing establishes publication identity and provides the abstract.",
+      "deferred": [
+        "Full Wiley version-of-record method, applicable Illumina manual edition, exact native primer contacts and physical index cycle count remain open."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "linked_information": {

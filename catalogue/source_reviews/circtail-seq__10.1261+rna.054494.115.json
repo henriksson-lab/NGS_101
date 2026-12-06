@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "riley_gel_recovery",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4265583/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2014 author manuscript associated with doi:10.1007/978-1-4939-1242-1_16",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-06",
+        "locations": "Riley et al. section 3.4 gel recovery steps 5–7, text 263–267; defining circTAIL Methods text 152.",
+        "finding": "The original supports centrifugation-based gel recovery, a Spin-X filter and precipitation. The circTAIL paper explicitly specifies its modified elution volume and two collection columns. The relevant unit is the gel-recovery handoff."
+      }
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
@@ -114,10 +128,6 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Riley2014 original recovery method, directly cited by main Methods152; modified400ulelution/twocolumns locally established, full component not inherited.",
-      "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
-    },
-    {
       "locator": "Source-cited conventional circularRT-PCR predecessor originals, including Slomovic/Schuster; no original read within cap.",
       "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
     },
@@ -157,6 +167,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "12 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5060",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Gazestani et al. published PMC4748824 Methods text 152; Riley et al. 2014 author manuscript PMC4265583, §3.4 gel recovery steps 5–7, text 263–267.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The cited predecessor supports excision, centrifugation-based recovery, Spin-X filtration and precipitation. The defining circTAIL Methods explicitly change elution volume and use two spin columns, as represented in the existing model.",
+      "deferred": [
+        "Other cited circular RT-PCR originals, native junctions, exact PCR occupancy and sequencing acquisition remain open."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "implementation_review": {

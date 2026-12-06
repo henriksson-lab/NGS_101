@@ -24,9 +24,19 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
+def measure_library(graph, stock):
+    source = "Published BL-Hi-C Supplementary Methods §11, Sequencing"
+    retained = graph.product("qc_retained", "Library stock retained after QC sampling", K.MOLECULAR)
+    concentration = graph.product("qubit_sample", "Library sample for Qubit concentration", K.QC)
+    sizing = graph.product("bioanalyzer_sample", "Library sample for Bioanalyzer sizing", K.QC)
+    graph.react("qc", "Sample the recovered library for concentration and sizing", S.SPLIT,
+                ((stock, R.TEMPLATE),), (retained, concentration, sizing),
+                changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(concentration.id, Disposition.QC, "Independent Qubit assay."))
+    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Independent Agilent 2100 assay."))
+    graph.declare_reviewed_scope(("qc",), source)
+    return retained
+
 
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
@@ -154,7 +164,7 @@ def protocol_graph():
     x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads')
     x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads')
     x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater')
-    x=qc(g,'qc',x,'SourceQubit/Bioanalyzer separate analytical aliquots')
+    x=measure_library(g,x)
     lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXTenPE150 acquisition. Structured literal8nt /CGTGATGT/ sourcewindow retained, no assumed6nt correction or validated index-readgeometry. Contact mapping computational; no cellbarcode assumed.'))
     g.add_source_item(SourceItem('pending','Fixationnumericformulation/fulljunction/end/readgeometry and unreviewed sourcealternatives','PublishedSIp12values internally incompatible aswritten; no silentvolume repair. Sourceone-stepS1/overhangenzymevariants outside selectedHaeIII/two-stepS2 route; privateincomplete.'))

@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC5894354 JATS lines 83–114, 152–160",
         "finding": "Independently verified barcoded poly(T) RT in first wells, pooling and FACS redistribution, second-strand synthesis, Tn5 tagmentation and indexed PCR. The main text describes 2-level and 3-level variants, but does not itself resolve all original supplement oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5060",
+          "date": "2026-12-06",
+          "locations": "Published PMC5894354 JATS lines 84–86, Overview of sci-RNA-seq, and lines 90–102, mammalian optimization",
+          "finding": "The named two-level mammalian and alternative nuclear preparations share the combinatorial sample indexing principle. The final overview lists lysis after transposition, and does not resolve the detailed selected preprint workup or exact final supplementary recipe."
+        }
+      ]
     },
     {
       "id": "original_supp",
@@ -85,7 +93,15 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/sci-rna-seq__10.1126+science.aam8940/cao-combinatorial-indexing.pdf.txt120–220,431–526,944–993,1034–1037; own fresh79hitsscraper beforeoriginals",
         "finding": "Actual finalFig1 cellindexmeaning, two-levelandindexedTn5third16×6×16(not2019hairpin), GSE98561andactualDC1,Methods/FigsS1–24/TablesS1–14/refs57–140 independentlyread."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5060",
+          "date": "2026-12-06",
+          "locations": "Author final article PDF, Overview of sci-RNA-seq lines 111–130, Figure 1A narrative",
+          "finding": "Registered final source independently confirms the operation order and end-targeted PCR. The PDF narrative cannot stand in for the final supporting Methods attachment."
+        }
+      ]
     },
     {
       "id": "author_publication_page",
@@ -441,5 +457,6 @@
       "scope": "Bounded precursor geometry repair to the selected preprint implementation. The blocked final-version source review and missing-information gate are unchanged.",
       "verification": "Focused tests, page build, pairing lint, source-oligo guard and source-review schema checked."
     }
-  ]
+  ],
+  "checkpoint_5060_scope": "Checked two renderings of the final article and did not collapse preprint workup into the unresolved exact final supplement. No graph change justified."
 }

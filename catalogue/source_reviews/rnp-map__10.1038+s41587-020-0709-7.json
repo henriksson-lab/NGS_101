@@ -13,8 +13,23 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Methods Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries and Sequencing of MaP libraries, conversion lines 2559\u20132591.",
+        "locations": "Methods Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries and Sequencing of MaP libraries, conversion lines 2559–2591.",
         "finding": "Buffer-exchanged random-primer cDNA is copied to dsDNA and the recovered SPRI eluate feeds selected cytoplasmic-route Nextera XT tagmentation."
+      }
+    },
+    {
+      "id": "nxt_rev_c",
+      "role": "linked_material",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "discovered_from": "defining_pdf",
+      "source_version": "Illumina 15031942 Rev. C October 2012",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit inventory and PCR program, extracted lines 325–355 and 1386–1409.",
+        "finding": "Period first-party comparator establishes ATM, TD and NPM names and the initial 72 °C hold. It does not assign the actual stock or displace study-specific cleanup."
       }
     }
   ],
@@ -35,7 +50,7 @@
     },
     {
       "locator": "Illumina Nextera XT DNA Library Prep Kit",
-      "scope": "Named study-era library guide; resolve tagmentation ends, neutralization and indexing geometry."
+      "scope": "Rev. C is a checked period comparator. Exact cited study-era revision, loaded strands and native indexing geometry remain open."
     }
   ],
   "open_questions": [
@@ -49,7 +64,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Selected mammalian total cytoplasmic RNA, only downstream cDNA library material.",
-      "locations": "Methods Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries and Sequencing of MaP libraries, conversion lines 2559\u20132591.",
+      "locations": "Methods Second-strand synthesis, fragmentation and amplification of long RNA MaP libraries and Sequencing of MaP libraries, conversion lines 2559–2591.",
       "findings": "Buffer-exchanged random-primer cDNA is copied to dsDNA and the recovered SPRI eluate feeds selected cytoplasmic-route Nextera XT tagmentation.",
       "deferred": [
         "NEBNext Second Strand Synthesis Enzyme Mix and Reaction Buffer",
@@ -57,6 +72,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle, zero hits; no missing-information conclusion.",
       "verification": "4 focused tests, private build, pairing lint, docs and source review checks. No exact oligos asserted."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5040",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Weidmann published version, Methods PDF conversion lines 2559–2591; Illumina Nextera XT 15031942 Rev. C October 2012, kit inventory lines 325–355 and amplification lines 1386–1409.",
+      "scope": "Second-strand duplex and delegated Nextera XT handoff",
+      "oligo_scraper": "Ran the study bundle scanner before checking the original source sections.",
+      "findings": "Preserve duplex form with unspecified cDNA sequence. The whole tagged and neutralized mixture enters the initial PCR hold using the same index and master-mix inputs as later cycling. The historical guide identifies stock names and the initial hold, while the article specifies local cleanup.",
+      "deferred": [
+        "Exact NEBNext SKU/revision and end geometry, study-era ATM-loaded strands, primer contacts, selected indexes and index cycles."
+      ],
+      "verification": "4 focused checks, private preview and pairing lint pass; visible sequence and source inventory still block publication."
     }
   ]
 }

@@ -3092,3 +3092,13 @@ sequence requirement. A representative DNA sequence requires source
 evidence. Give priority to entries with a named source obligation that
 can be resolved, such as the study-era kit records for RNP-MaP, and log
 the scope covered by each original before reconsidering eligibility.
+
+### Checkpoint 5080 source priorities
+
+Where a defining paper links its processing workflow, verify what that
+workflow extracts from each read, including the stage at which trimming
+occurs. Record a pinned revision and check applicability to the modeled
+sample. Keep processed-read positions separate from raw cycles, physical
+primer contacts and sample-sheet assignments. Continue to prioritize
+disabled library graphs with a named source that can resolve a
+publication blocker.

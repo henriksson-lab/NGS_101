@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedPMC10104560 main244/250\u2013274/398\u2013410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5060",
+        "date": "2026-12-06",
+        "locations": "Published PMC10104560 Methods lines 406\u2013410, Library Preparation and Sequencing and Analysis",
+        "finding": "The original describes chemistry-specific branch material entering each WGS PCR and sequenced barcoded libraries on the NovaSeq 6000 using paired 100-base reads. The section gives no physical cross-branch pooling recipe."
+      },
       "pass_2": null
     },
     {
@@ -21,7 +26,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedPMC10104560 main244/250\u2013274/398\u2013410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5060",
+        "date": "2026-12-06",
+        "locations": "Published SI Appendix, Table S1 modified oligo orders, PDF text lines 118\u2013136",
+        "finding": "The first and second methylated adapter orders are study-specific substitutions. The supplement distinguishes them from the unmodified predecessor; this read does not resolve native occupied products."
+      },
       "pass_2": null
     },
     {
@@ -85,5 +95,6 @@
     "lm_wgs_pcr_oligo_1": "Wholemodifiedordering independentlyverified inpublishedSITableS1p4; localfixture retainsallfixedbases/PS/indexpositions.",
     "la_wgs_pcr_oligo_0": "Wholemodifiedordering independentlyverified inpublishedSITableS1p4; localfixture retainsallfixedbases/PS/indexpositions.",
     "la_wgs_pcr_oligo_1": "Wholemodifiedordering independentlyverified inpublishedSITableS1p4; localfixture retainsallfixedbases/PS/indexpositions."
-  }
+  },
+  "checkpoint_5060_scope": "Separated branch-specific acquisition handoffs on the reported NovaSeq instrument. Native ligation, primer contacts, exact stock members and publication geometry remain open."
 }

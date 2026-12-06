@@ -31,6 +31,17 @@
         "finding": "All ten HeLa records in GSE181312 report paired NovaSeq 6000 and a mean of 300 deposited bases per spot. These metadata cover the selected library types in the series and leave each mate length, exact acquisition cycles, and index or primer assignments open."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e6040_end_prep",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-master-mix-set-for-illumina-e60401?pdf=true",
+      "source_version": "NEB E6040 application PDF, current same-kit reference",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published CLAPS-seq native genomic library preparation p. 12254 and Supplementary Table S1; NEB E6040 §§1.1–1.5.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -49,6 +60,20 @@
       ],
       "verification": "17focusedchecks pass;sourceguard3exact0failed0exceptions2unassembledinputs1graph;scopedchemistry6established32unresolved0contradictory. Established narrow relations are not complete reaction validation.",
       "oligo_scraper": "Mandatory standard scraper11candidates/1representation; same selected main/SI, TableS1p2 actualrenderchecked."
+    },
+    {
+      "round": "post-5060",
+      "reviewer": "checkpoint_5060_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published CLAPS-seq native genomic library preparation p. 12254 and Supplementary Table S1; NEB E6040 §§1.1–1.5.",
+      "findings": "Split the delegated end repair, intervening recovery, Klenow dA tailing and post-tail recovery. Local Table S1 Ad1 follows the recovered dA-tailed duplex. The standard NEB adapter and its USER treatment remain outside this custom handoff.",
+      "deferred": [
+        "Exact study guide revision and recovery settings; actual end heterogeneity, full ligation and PCR/read footprint."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "17 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

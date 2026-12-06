@@ -79,6 +79,20 @@
       },
       "oligo_scraper": "Mandatorysource-scraperrun; pointersverifiedonlyforselectedactualoriginalscope.",
       "verification": "40focusedchecks(CC18/Topo10/S1 12)pass; sourceguard3exact0fail3format-exemptstrands(2CCP5+1S1ad1)0unassembledinputs/3graphs; chemistry5narrowestablished0conditional69unresolved0contradictory. Selectedsame-originalpeercriticalreviewsclosed; notfullsource/wholegeometry/absencevalidation."
+    },
+    {
+      "round": "post-5060",
+      "reviewer": "checkpoint_5060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Gittens et al. Nature Communications p. 5 Human CC-seq results, pp. 13–14 library and acquisition Methods, and Supplementary Table 5.",
+      "findings": "The selected graph is human. Its sequencing plan now records the published paired-end human readout aligned to hg19. The shared acquisition Methods report two schedules but do not assign an exact schedule to the modeled aliquot. Yeast-specific public spot summaries are outside the human endpoint.",
+      "deferred": [
+        "Human library-specific acquisition mask, exact index primers and occupied physical read/ligation geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "18 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

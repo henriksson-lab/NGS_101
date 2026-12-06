@@ -160,7 +160,12 @@
       "relevance": "relevant",
       "source_version": "Published final PMC7297374/PLOS article",
       "reason": "Selected positive scope only; no full original/linked or absence audit.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5060",
+        "date": "2026-12-06",
+        "locations": "Published PMC7297374 JATS Methods lines 77–83 and 97–103; NextSeq and later HiSeq X Ten/NovaSeq preparations",
+        "finding": "The NextSeq Methods report input absorbance and agarose integrity assays plus final library quantitation. The later platform section begins with prepared HeLa total RNA and gives its own fragmentation and finishing stocks. It does not delegate the earlier aliquot handling."
+      },
       "pass_2": null
     },
     {
@@ -429,5 +434,6 @@
     "date": "2026-10-30",
     "scope": "TERApublishedmain59–73/wholeTableS1; circpublishedmain150–160/SupplementaryMethod1–12/TableS1originalp2rendered;Yupublishedmain77–99/126–130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
     "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu−80Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
-  }
+  },
+  "checkpoint_5060_scope": "Scoped the actual input RNA quality assays and extraction provenance to NextSeq; exact later-protocol prep and historical vendor end/primer geometry remain open."
 }

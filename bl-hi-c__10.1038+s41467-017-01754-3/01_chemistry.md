@@ -44,3 +44,5 @@ study index-read geometry open.
 ### DNA recovery after crosslink reversal
 
 [Published Supplementary Methods, section 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC5696378/) specify aqueous-phase separation in a MaXtract tube, then cold isopropanol precipitation, then centrifugal pellet collection and washes before resuspension. The private model follows the retained aqueous fraction through these separate boundaries. Species-specific retention and carryover remain unresolved.
+
+The selected Supplementary Methods describe two final-library assays, Qubit for concentration and Agilent 2100 Bioanalyzer for size. The private workflow shows both analytical samples and the retained sequencing stock. [Published Supplementary Methods, section 11](https://pmc.ncbi.nlm.nih.gov/articles/PMC5696378/).

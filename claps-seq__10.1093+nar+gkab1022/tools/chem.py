@@ -165,17 +165,27 @@ def protocol_graph():
     clean('ethanol_label','Sourceethanolprecipitation/asabove77;TErecovery')
     op('shear','SourceQ800sonicatoraveraging600bp AFTERchemicalbiotinylation',S.FRAGMENTATION,(cond('sonicator','SourceQ800shearing'),))
     used=g.product('dna_used','Source up to5ug purified-fragment input selected for endprep; intervening purification workup/fractions unassembled',K.MOLECULAR);rest=g.product('dna_remainder','UntransferredlabelledDNAstock; mass/fateunassigned',K.MOLECULAR);g.react('dna_split','Sourceup to5ugaliquotafter8–10uglabeling',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Stockremainder.'));x=used
+    fragment = Construct([Segment('Genomic fragment', 'X' * 24, placeholder=True,
+                                    note='Unknown sequence and variable length')])
+    blunt = Scene.duplex(fragment.segments, label='Reference blunt repaired duplex')
     end_prepared = dA_tailed_scene(EndPreparedDuplex(
-        Construct([Segment('Genomic fragment', 'X' * 24, placeholder=True,
-                           note='Unknown sequence and variable length')]),
-        five_prime_phosphate=False,
-    ), label='Selected end-repaired, dA-tailed duplex')
-    op(
-        'endprep', 'End-repair the fragments and add a single 3′ dA at each end',
-        S.END_REPAIR, (inp('endprep_mix', 'NEBNext E6040 end-preparation reagents'),),
-        product='Selected dA-tailed fragment class; 5′ groups and incomplete products unassigned',
-        state=end_prepared,
-    )
+        fragment, five_prime_phosphate=None, overhang_inferred=True,
+    ), label='Reference dA-tailed duplex')
+    endprep_source = ('Published CLAPS-seq end preparation; NEB E6040 §§1.1–1.4, '
+                      'catalog-matched kit-family reference')
+    op('endprep', 'INFERRED — end-repair the source fragments', S.END_REPAIR,
+       (inp('endprep_mix', 'NEBNext E6040 end-repair enzyme mix'),), state=blunt)
+    clean('endprep_recovery', 'INFERRED — recover the end-repaired DNA by bead cleanup', state=blunt)
+    op('add_da', 'INFERRED — add 3′ dA to the repaired duplex',
+       S.TAILING, (inp('tailing_enzyme', 'Reference Klenow fragment (3′→5′ exo−)'),
+                   cond('tailing_buffer', 'Reference dA-tailing reaction buffer')),
+       state=end_prepared)
+    clean('post_tailing_recovery', 'INFERRED — recover the tailed DNA by bead cleanup',
+          state=end_prepared)
+    g.declare_reviewed_scope(
+        ('endprep_recovery', 'endprep_recovery_condition', 'tailing_enzyme', 'tailing_buffer',
+         'add_da', 'post_tailing_recovery', 'post_tailing_recovery_condition'),
+        endprep_source)
     op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',ad1_end(),statement='SourceAd1terminalT/dA-fragment local pair andtop5P available; whole sealed duplexproduct unassembled.'), state=ad1_product())
     clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE')
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))

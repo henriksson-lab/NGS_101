@@ -104,6 +104,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5060",
+      "reviewer": "checkpoint_5060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Edwards 2010 publisher early-online PDF, Paired-end library preparation p. 7; final publication indexed Methods and identity.",
+      "findings": "The defining method uses an analytical PCR to check the expected 156-base band and informs the production cycle choice. The graph now routes that result as a condition while keeping assayed DNA separate. The final paginated PDF retry did not yield full text.",
+      "deferred": [
+        "Exact historical SOLiD guide, actual primer orders and occupied contacts, and remaining final-paginated source and supplements."
+      ],
+      "oligo_scraper": "Ran the manifest-only bundle scraper; no cache original. Checked available online source text and publisher original.",
+      "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "pending_linked_targets": [

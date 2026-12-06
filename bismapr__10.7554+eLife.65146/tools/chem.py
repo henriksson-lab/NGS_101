@@ -115,9 +115,9 @@ def ligate(g,ident,label,x,adapter_label):
 
 def amplify(g, x):
     source = "Published BisMapR Methods, Library preparation and sequencing"
-    f = g.input('pcr_forward', 'NEB E7600 forward barcode primer; exact member unresolved',
+    f = g.input('pcr_forward', 'NEB E7600 i5 primer role; exact study member unresolved',
                 K.OLIGO, state=molecule('forward primer', (role('source primer identity unassembled'),)))
-    r = g.input('pcr_reverse', 'NEB E7600 reverse barcode primer; exact member unresolved',
+    r = g.input('pcr_reverse', 'NEB E7600 i7 primer role; exact study member unresolved',
                 K.OLIGO, state=molecule('reverse primer', (role('source primer identity unassembled'),)))
     enzyme = g.input('pcr_enzyme', 'Q5 DNA polymerase', K.CATALYST)
     udg = g.input('udg_stock', 'Enzymatics uracil DNA glycosylase', K.CATALYST)
@@ -275,11 +275,11 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 38, 'Read 2': 38},
         limitation='The published library method specifies paired-end NextSeq 500. '
-                   'Historical primer sites and index-cycle settings remain open.',
+                   'The study describes dual indexing at PCR. Historical primer sites and acquired index cycles remain open.',
     ))
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
     g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
-    g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; ZymoD5005/NEBE7760/E7600 vendor originals unreviewed.'))
+    g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; Current E7600 comparator reviewed. Study-era E7600 revision, remaining vendor and MapR originals and full assembly remain open.'))
     return g

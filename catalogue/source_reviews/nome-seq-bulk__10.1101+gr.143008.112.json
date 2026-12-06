@@ -72,6 +72,17 @@
         "finding": "ChIP-seq and single-promoter assays are distinct; neither section assigns the NOMe-seq library adapter. Supplement remains open."
       },
       "pass_2": null
+    },
+    {
+      "id": "berman_library_scope",
+      "role": "predecessor",
+      "locator": "https://www.academia.edu/95862195/Regions_of_focal_DNA_hypermethylation_and_long_range_hypomethylation_in_colorectal_cancer_coincide_with_nuclear_lamina_associated_domains",
+      "source_version": "Berman et al. DOI 10.1038/ng.969, associated author-manuscript Methods; final identity checked separately",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Kelly 2012 PMC3514679 Methods lines 119–123; Berman DOI-matched associated manuscript p. 7 Bisulfite-seq library construction and sequencing.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -100,7 +111,7 @@
     },
     {
       "locator": "https://doi.org/10.1038/ng.969",
-      "scope": "Berman2012 directly cited library/analysis predecessor; unreviewed."
+      "scope": "Associated author manuscript library Methods checked at checkpoint 5060. The final edition and any required supplement remain open."
     },
     {
       "locator": "Source-named historical Epicentre end-repair,Illumina methylated adapters andZymoEZ DNA Methylation kit; applicable documents/revisions unassigned",
@@ -169,6 +180,20 @@
         "Miranda full isolation procedure and publisher supplement inaccessible; historical oligos and mask unassigned"
       ],
       "verification": "8 checks, private build and pairing"
+    },
+    {
+      "round": "post-5060",
+      "reviewer": "checkpoint_5060_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Kelly 2012 PMC3514679 Methods lines 119–123; Berman DOI-matched associated manuscript p. 7 Bisulfite-seq library construction and sequencing.",
+      "findings": "The cited route establishes methylated adapters before conversion, then PCR. Its custom IDT adapters, nine PCR pools and GAIIx run are specific to Berman and supply no historical IMR90 stock or occupied primer. Final journal Methods and any required supplement remain to be checked.",
+      "deferred": [
+        "Miranda isolation and publisher supplement, final cited Berman Methods, historical NOMe-seq adapter and occupied read geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "8 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "local_validation": {

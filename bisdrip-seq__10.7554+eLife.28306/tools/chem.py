@@ -194,7 +194,7 @@ def protocol_graph():
                 source=kit_reference)
         if index_view is not None:
             g.annotate(DetailView(key, 'INFERRED — vendor index reference',
-                                  'The vendor table supplies the motif only. Study assignment and '
+                                  'The kit table supplies the index motif. The manufacturer FAQ gives a trimming reference for the kit family. Study assignment and '
                                   'the primer’s occupied site remain open.', index_view))
         x = product
         clean(key + '_cleanup', 'Recover amplified library by column purification')

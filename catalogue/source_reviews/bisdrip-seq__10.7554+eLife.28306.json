@@ -12,6 +12,17 @@
       "source_version": "Published v2 Methods514\u2013546/584\u2013592;controls556\u2013582identified",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "zymo_pico_primer_role_faq",
+      "role": "vendor",
+      "locator": "https://www.zymoresearch.com/products/pico-methyl-seq-library-prep-kit",
+      "source_version": "Zymo Pico Methyl-Seq catalog D5455/D5456 manufacturer FAQ, current",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published eLife v2 Methods library preparation; Zymo D5455/D5456 v1.2.0 §§4–5 and appendix; manufacturer FAQ Q10.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -35,6 +46,20 @@
       ],
       "oligo_scraper": "3candidates/1promoterresultsfile,unadoptedgene-name-likehits;notabsenceevidence.",
       "verification": "12localchecks pass;independentcriticalimplementationreviewclosed. Two-DNAcombinedsourceguard7exact0failed0exempt0unassembled;chemistry1narrowcorepairrelation/60unresolved0contradictory;notcompletechemicalvalidation."
+    },
+    {
+      "round": "post-5060",
+      "reviewer": "checkpoint_5060_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published eLife v2 Methods library preparation; Zymo D5455/D5456 v1.2.0 §§4–5 and appendix; manufacturer FAQ Q10.",
+      "findings": "Published procedure routes already-bisulfite-treated material to the Pico library. Zymo distinguishes the two amplification stages and gives a trimming motif for the family, separate from the disclosed index motif and actual oligo order. The preview labels the limits of both motif disclosures.",
+      "deferred": [
+        "Exact study kit issue, oligo and end geometry, index assignments and remaining directly cited predecessors."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_review": {

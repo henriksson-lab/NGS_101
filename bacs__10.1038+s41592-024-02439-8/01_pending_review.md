@@ -94,3 +94,12 @@ geometry remain unresolved.
 ### Acquisition and merging in the HeLa control
 
 The version of record, Data preprocessing, specifies Cutadapt cleanup, six-base UMI extraction, and merging of the acquired mates with fastp. Deduplication uses the extracted UMI after alignment. The untreated HeLa control still has paired 60-base acquisition. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11541003/)
+
+## Author preprocessing evidence
+
+The released ribo-depleted and poly(A) analysis scripts both run adapter
+trimming before extracting the first six remaining bases of Read 2 as the
+UMI. They then merge the trimmed, UMI-processed mates. This gives a
+position in the processed read. The cycle interval in the raw read and
+the physical sequencing primer contact remain open.
+[Author ribo-depleted workflow](https://github.com/lkong888/bacs/blob/5cdfda3a3a49718bdba5d393e064472fefc926b0/rrna_minus/bacs_smallrna.smk#L42-L76) · [Author poly(A) workflow](https://github.com/lkong888/bacs/blob/2c6c2273ed29ce1446e626e91f64461efb467634/polyA_mRNA/bacs_alignment1.smk#L39-L73)

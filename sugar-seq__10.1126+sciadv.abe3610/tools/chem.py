@@ -79,7 +79,7 @@ def feature_index_pcr(graph, feature_input):
                               conditional.statement, state=conditional.rows()))
     si = graph.input('feature_si_primers', 'Comparator SI Primer stock PN 2000095', K.OLIGO)
     indexed = graph.input('feature_index_member', 'Chromium i7 Multiplex Kit N, Set A; study well unassigned',
-                          K.OLIGO)
+                          K.OLIGO, source=SOURCE + '; FACS and SUGAR-seq Methods')
     master = graph.input('feature_pcr_master', 'Comparator amplification master mix PN 220125',
                          K.CATALYST)
     product = graph.product('feature_library_product', 'Indexed combined HTO/ADT library preparation',

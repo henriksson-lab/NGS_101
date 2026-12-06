@@ -20,3 +20,14 @@ reported paired 300-base MiSeq run. Actual index and adapter orders
 and exact occupied sites remain unresolved.
 
 The final Methods, “Sequencing of MaP libraries,” specify Agilent 2100 Bioanalyzer size and purity verification of the randomly primed libraries. The graph allocates analytical material separately from the retained cytoplasmic library sent to MiSeq. The same Methods establish the preceding selected aliquot, neutralization, PCR, and final SPRI handoffs.
+
+## Initial hold in the selected Nextera XT PCR
+
+The published mammalian cytoplasmic RNA route uses the whole neutralized
+reaction in a PCR that opens with a 72 °C hold. The October 2012 Rev. C
+manufacturer guide corroborates the recorded stock names and the position
+of that hold in the same PCR program. The graph preserves a duplex cDNA
+precursor with unassigned sequence and uses the same master mix and index
+stocks for the initial hold and later cycles. The study's selected kit
+revision and physical primer contacts remain open.
+[Illumina Nextera XT guide, Rev. C](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)

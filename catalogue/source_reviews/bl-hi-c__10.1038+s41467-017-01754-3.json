@@ -21,7 +21,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedSI734\u2013957; originalp10\u201311 oligos and p12fixation rendered; selected standardHaeIII/two-stepS2route",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5060",
+        "date": "2026-12-06",
+        "locations": "Published original MOESM1 Supplementary Methods \u00a711 lines 951\u2013957, Sequencing",
+        "finding": "The selected protocol measures recovered library by Qubit and Agilent 2100 Bioanalyzer before the reported paired-end HiSeq X Ten acquisition."
+      },
       "pass_2": null
     }
   ],
@@ -54,5 +59,6 @@
     "date": "2026-10-29",
     "scope": "Selected published main90\u2013106 and SI865\u2013957; report-only implementation review, not missing-information audit.",
     "finding": "No consequential physical-flow/strand/fate defect;11checks pass. Minor Q5 catalytic-input caption fixed to source0.5ulQ5HotStartpolymerase, not ready-mix."
-  }
+  },
+  "checkpoint_5060_scope": "Assigned two separate final-library analytical samples and retained stock without asserting assay amounts. Full-junction, assay loading and source fixing issues remain open."
 }

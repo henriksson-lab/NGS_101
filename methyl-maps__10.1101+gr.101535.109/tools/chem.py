@@ -105,6 +105,8 @@ def protocol_graph():
                                  MaterialKind.QC, state=amplified, inferred=True, source=SOLID_GUIDE)
     production_product = graph.product("production_pcr_product", "Production mate-pair PCR product",
                                        MaterialKind.MOLECULAR, state=amplified, inferred=True, source=SOLID_GUIDE)
+    production_cycles = graph.product("production_cycles", "Production cycle choice informed by test PCR",
+                                      MaterialKind.CONDITION)
     for label, substrate, product in (("test", test_input, test_product),
                                       ("production", production_input, production_product)):
         p1 = graph.input(label + "_p1", "L-PCR-P1; guide comparator shown", MaterialKind.OLIGO,
@@ -127,13 +129,20 @@ def protocol_graph():
                     StepKind.PCR,
                     ((substrate, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
                      (p2, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
-                     (reagents, InputRole.CONDITION)),
-                    (product,), geometry=PCRGeometry.unavailable(
+                     (reagents, InputRole.CONDITION)) + (
+                         ((production_cycles, InputRole.CONDITION),) if label == "production" else ()
+                     ), (product,), geometry=PCRGeometry.unavailable(
                         substrate.state,
                         reason="The guide reference supports both primer contacts. Study "
                                "primer orders and native occupancy on beads remain unresolved."))
-    graph.mark_terminal(Terminal(test_product.id, Disposition.QC,
+        if label == "test":
+            measured = graph.product("test_assessed", "Assessed PCR band and titration", MaterialKind.QC)
+            graph.react("choose_production_cycles", "Check the expected band and select production cycles",
+                        StepKind.GENERIC, ((test_product, InputRole.TEMPLATE),),
+                        (measured, production_cycles), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC,
                                  "Analytical product stays out of the production library."))
+    graph.declare_reviewed_scope(("choose_production_cycles",), SOURCE)
     band_source = 'Edwards et al., Methods, Paired-end library preparation.'
     pooled = graph.product("pooled_production_pcr", "Combined production PCR reactions",
                            MaterialKind.MOLECULAR, state=amplified, inferred=True)
@@ -308,6 +317,6 @@ def selftest():
     check("Polymerase treatment uses washed bead-associated DNA",
           graph.steps["pol_i_treatment"].inputs[0].material, "washed_beads")
     check("The test PCR product remains a separate analytical fraction",
-          graph.terminals["test_pcr_product"].disposition, Disposition.QC)
+          graph.terminals["test_assessed"].disposition, Disposition.QC)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

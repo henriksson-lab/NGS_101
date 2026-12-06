@@ -166,7 +166,8 @@ def protocol_graph():
     x=clean('ligation_wash',y,'One source bead wash after ligation;associated DNA and proteins remain',state=joined)
     uf = g.input('universal_forward', 'Universal forward primer role', K.OLIGO)
     ur = g.input('universal_reverse', 'Universal reverse primer role', K.OLIGO)
-    taq = g.input('universal_polymerase', 'Source Platinum Taq', K.CATALYST)
+    taq = g.input('universal_polymerase', 'Platinum Taq DNA polymerase for universal PCR',
+                  K.CATALYST, source=SOURCE + '; Universal PCR amplification')
     ung = g.input('universal_ung', 'Uracil-N-glycosylase in the reported NGS preamplification mix',
                   K.CATALYST, source=SOURCE)
     nucleotides = g.input('universal_dntps', 'Source Fermentas dNTP mix; nucleotide composition unassigned',

@@ -28,7 +28,7 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
-        other=self.g.input('other_library_aliquots','Other source multiplexed library aliquots; identities/amounts unassembled',K.MOLECULAR);lib=self.g.product('library','Actual source library pool; whole products unassembled',K.LIBRARY);self.g.react('pool','Source multiplexed sequencing pool',S.POOL,((self.x,R.TEMPLATE),(other,R.TEMPLATE)),(lib,));self.g.sequence(lib,SequencingPlan(limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
+        other=self.g.input('other_library_aliquots','Other source multiplexed library aliquots; identities/amounts unassembled',K.MOLECULAR);lib=self.g.product('library','Actual source library pool; whole products unassembled',K.LIBRARY);self.g.react('pool','Source multiplexed sequencing pool',S.POOL,((self.x,R.TEMPLATE),(other,R.TEMPLATE)),(lib,));self.g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
 
 from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
 P5TOP=TRUSEQ_READ1
@@ -175,7 +175,7 @@ def protocol_graph():
             'and elute in 30 μL of 1 mM Tris-HCl, pH 8.1')
     b.clean('size_select','SourceBluePippin200–600bpactualphysicalselection')
     b.split('bioanalyzer','SourceBioanalyzermolarityQC aliquot/remainingstock; volumesunassigned',[('production','Remainingproductionlibrary',None),('qc','ActualBioanalyzerQCaliquot',Disposition.QC)])
-    return b.finish('Published yeast Top2 acquisition is paired 75-base MiSeq v3 or paired 42-base NextSeq 500 v2. The six records for each platform average 148 and 83 deposited bases per spot, respectively. PCR primer orders, index acquisition and native read contacts remain open.')
+    return b.finish('The human CC-seq Results report paired-end reads aligned to hg19. The paper describes 75-base MiSeq and 42-base NextSeq schedules in the shared acquisition Methods. The exact schedule for the modeled human library, index acquisition and native read contacts remain open.')
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

@@ -46,18 +46,21 @@ def protocol_graph():
                  (depletion_beads, InputRole.SELECTION)), (retained, removed))
     graph.discard(removed, "Bead fraction leaves the retained cDNA route; exact partition is unquantified.")
 
-    silane = graph.input("silane", "Silane bead cDNA cleanup", MaterialKind.CONDITION)
+    silane = graph.input("silane", "Invitrogen Silane beads, 37002D",
+                         MaterialKind.SELECTION, source=SOURCE)
     purified = graph.product("cdna_pcr_input", "Silane-cleaned cDNA for indexing PCR", MaterialKind.MOLECULAR,
                              state=retained.state)
     separated = graph.product("silane_cleanup_remainder", "Separated cleanup fraction", MaterialKind.WASTE)
     graph.react("clean_cdna", "Clean the recovered cDNA on Silane beads", StepKind.CLEANUP,
-                ((retained, InputRole.TEMPLATE), (silane, InputRole.CONDITION)), (purified, separated))
+                ((retained, InputRole.TEMPLATE), (silane, InputRole.SELECTION)), (purified, separated),
+                source=SOURCE)
     graph.discard(separated, "Outside the recovered cDNA preparation.")
     forward = graph.input("cdna_forward", "cDNA library indexing primer, forward arm",
                           MaterialKind.OLIGO)
     reverse = graph.input("cdna_reverse", "cDNA library indexing primer, reverse arm",
                           MaterialKind.OLIGO)
-    q5 = graph.input("cdna_q5", "Q5 Hot-Start Master Mix", MaterialKind.CATALYST)
+    q5 = graph.input("cdna_q5", "2× Q5 Hot-Start Master Mix (NEB M0494)",
+                     MaterialKind.CATALYST, source=SOURCE)
     amplified = graph.product("indexed_cdna", "PCR copies with indexed Illumina adapter arms",
                               MaterialKind.MOLECULAR)
     graph.react("index_cdna", "Amplify the cleaned cDNA with indexed library primers",

@@ -109,3 +109,5 @@ The original methylome branch performs bisulfite conversion with AMPure XP prese
 
 
 The additional bead cleanup carries the same representative paired oligo-derived copy into methylome PCR. The regional PE1.0 contact uses that retained copy, with the opposite selected iPCRTag member still open.
+
+The published RNA-library methods describe multiplexed Nextera XT libraries submitted to one HiSeq 2000 lane for paired 125-base reads. The RNA workflow shows this pool after its library cleanup. Its members and mixing proportions remain unassigned. [Angermueller et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/).

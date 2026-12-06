@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -49,7 +49,10 @@ def protocol_graph():
     graph.declare_reviewed_scope((rt.id,heat.id,"stop_rt",column.id,te.id,"exchange_map_rt"),exchange_source)
     enzymes = graph.input("second_strand_mix", "NEBNext Second Strand Synthesis Enzyme Mix", MaterialKind.CATALYST)
     buffer = graph.input("second_strand_buffer", "Second Strand Synthesis Reaction Buffer", MaterialKind.CONDITION)
-    duplex_state = molecule("Duplex DNA preparation", (role("double-stranded cDNA and shorter products"),))
+    duplex_state = Scene.duplex(
+        (Segment("Unassigned cDNA insert", "X" * 24, placeholder=True),),
+        label="Representative duplex in the second-strand reaction",
+    )
     duplex = graph.product("duplex_cdna", "Second-strand synthesis products", MaterialKind.MOLECULAR,
                            state=duplex_state)
     graph.react("second_strand", "Convert buffer-exchanged cDNA to double-stranded DNA", StepKind.EXTENSION,
@@ -58,7 +61,7 @@ def protocol_graph():
     beads = graph.input("spri", "SPRI cleanup that favors longer dsDNA products", MaterialKind.CONDITION)
     recovered = graph.product(
         "recovered_duplex", "Eluted dsDNA used for cytoplasmic-library fragmentation", MaterialKind.MOLECULAR,
-        state=molecule("Recovered duplex fraction", (role("size-enriched double-stranded cDNA"),)),
+        state=duplex_state,
     )
     separated = graph.product("cleanup_remainder", "Physically separated SPRI fraction", MaterialKind.WASTE)
     graph.react("recover_duplex", "Recover the longer-enriched duplex fraction", StepKind.CLEANUP,
@@ -79,25 +82,40 @@ def protocol_graph():
                 StepKind.GENERIC, ((tagment_mix, InputRole.TEMPLATE),), (atm, loaded),
                 changes_molecule=False)
     tagment_buffer = graph.input("tagment_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION)
+    tagged_state = molecule("Fragment from the tagged cDNA population",
+                            (role("partial ATM-derived end"), role("cDNA insert"),
+                             role("opposite partial ATM-derived end")))
     tagged = graph.product("tagged_dna", "Tagged cDNA fragments and reaction companions",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("tagment", "Tagment the selected cytoplasmic cDNA", StepKind.TAGMENTATION,
                 ((selected, InputRole.TEMPLATE), (atm, InputRole.CATALYST),
                  (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION)), (tagged,))
     nt_buffer = graph.input("nt_buffer", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
     neutralized = graph.product("neutralized_dna", "Whole neutralized tagmentation mixture",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("neutralize", "Neutralize tagmentation before PCR", StepKind.QUENCHING,
-                ((tagged, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)), (neutralized,))
+                ((tagged, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)), (neutralized,),
+                changes_molecule=False)
     master = graph.input("pcr_master", "Nextera PCR Master Mix", MaterialKind.CATALYST)
     fwd = graph.input("forward_index", "Selected forward indexing primer", MaterialKind.OLIGO)
     rev = graph.input("reverse_index", "Selected reverse indexing primer", MaterialKind.OLIGO)
+    index_reagents = ((master, InputRole.CATALYST), (fwd, InputRole.STRUCTURAL),
+                      (rev, InputRole.STRUCTURAL))
+    initial_extension_state = molecule(
+        "Tagged cDNA after the initial extension hold",
+        (role("ATM-derived end after initial hold; completion unassigned"), role("cDNA insert"),
+         role("opposite ATM-derived end after initial hold; completion unassigned")),
+    )
+    extended = graph.product("initial_extension_dna", "The same mixture after the initial extension",
+                             MaterialKind.MOLECULAR, state=initial_extension_state)
+    graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture",
+                StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents),
+                (extended,), source=SOURCE)
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions", MaterialKind.MOLECULAR)
-    graph.react("pcr", "Amplify the entire neutralized reaction with both index primers",
-                StepKind.PCR, ((neutralized, InputRole.TEMPLATE), (master, InputRole.CATALYST),
-                               (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL)),
+    graph.react("pcr", "Continue thermal cycling in the same PCR mixture",
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), *index_reagents),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    molecule("Tagged template", (role("exact adaptor contacts unresolved"),)),
+                    extended.state,
                     reason="The Methods identify the primer classes and cycle schedule. "
                            "Actual index members and occupied sites remain open."))
     final_beads = graph.input("final_beads", "SPRI cleanup", MaterialKind.CONDITION)
@@ -125,7 +143,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("buffer_exchanged_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
-         "nt_buffer", "neutralize", "pcr_master", "forward_index", "reverse_index", "pcr",
+         "nt_buffer", "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",
          "final_beads", "library_cleanup", "library", "allocate_sizing", "bioanalyzer",
          "measure_size", "sequencing_library"),
         SOURCE,

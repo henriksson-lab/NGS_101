@@ -268,10 +268,21 @@ def protocol_graph():
     g.annotate(DetailView(
         "la_wgs_pcr", "INFERRED — WGS primer contacts on the LA-derived duplex",
         la_wgs_reference.statement, state=la_wgs_reference.rows()))
-    for library in (lm, la):
-        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                          read_lengths={'Read 1': 100, 'Read 2': 100},
-                                          limitation=READOUT))
+    acquisition = "Published MethylSaferSeqS Methods, Sequencing and Analysis, PMC10104560 lines 408–410"
+    instrument = g.input('novaseq', 'NovaSeq 6000 paired 100-base acquisition', K.CONDITION,
+                         source=acquisition)
+    g.declare_reviewed_scope((instrument.id,), acquisition)
+    for branch, library in (('lm', lm), ('la', la)):
+        submitted = g.product(branch+'_sequencing_stock', 'Submitted '+branch.upper()+' indexed library',
+                              K.LIBRARY, state=library.state, inferred=library.inferred)
+        step_id = branch+'_submit_to_sequencer'
+        g.react(step_id, 'Submit the '+branch.upper()+' indexed library to NovaSeq',
+                S.GENERIC, ((library,R.TEMPLATE),(instrument,R.CONDITION)), (submitted,),
+                changes_molecule=False, source=acquisition)
+        g.declare_reviewed_scope((step_id,submitted.id), acquisition)
+        g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                            read_lengths={'Read 1': 100, 'Read 2': 100},
+                                            limitation=READOUT))
     g.declare_reviewed_scope(
         ('lm_wgs_pcr', 'la_wgs_pcr'),
         'Published Methods, Library Preparation and Sequencing and Analysis '
@@ -289,7 +300,7 @@ def selftest():
     c('LAcopyreleaseusesremainingbeads',g.steps['user'].inputs[0].material,'remain2')
     c('LMhasseparateuracilPCR',g.steps['lm_pcr'].inputs[0].material,'lm_pooled_eluates')
     c('LAphysicallyreleasedbeforePCR',g.steps['la_pcr'].inputs[0].material,'la_release_kept')
-    c('Twoactualsequencinglibraries',set(g.sequencing),{'lm_library','la_library'})
+    c('Twoactualsequencinglibraries',set(g.sequencing),{'lm_sequencing_stock','la_sequencing_stock'})
     c('SourceWGS1wholeordering',ordered_sequence('SourceWGSprimer1'),'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGATCT')
     c('SourceWGS2wholeordering',ordered_sequence('SourceWGSprimer2'),'CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
     for name,entry in SOURCE_ORDERINGS.items():

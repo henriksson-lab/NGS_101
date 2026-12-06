@@ -208,13 +208,18 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},
+        read_uses={
+            "Read 1": "Trim the published adapter motifs and retain the insert mate.",
+            "Read 2": "In the released human workflows, extract the six-base UMI from the "
+                      "start of the trimmed mate, then retain the insert mate.",
+        },
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
                    "The matched HeLa total-RNA control SRR27276083 reports 120 bases "
                    "per paired spot on average. "
-                   "Cutadapt trims adapters and filters reads. UMI-tools extracts the "
-                   "six-base molecular identifier, then fastp merges the read mates before "
+                   "Both released human analysis workflows extract the UMI from the first six "
+                   "bases of Read 2 after adapter trimming. fastp then merges the read mates before "
                    "the downstream alignment and UMI-aware deduplication. "
-                   "Index cycles and exact primer contacts remain open.",
+                   "Raw UMI cycle coordinates, index cycles and exact primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
         ("adapted_control_rna", "rt_primer", "rt_nucleotides", "anneal_rt", "rt_enzyme", "rt_buffer", "rt_components",
