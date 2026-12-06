@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Published JATS lines 473-485, 540-554",
         "finding": "Key Resources explicitly prints modified dT30VN_4, N6_2, TSO_3 and ISPCR23_2; reverse transcription and cDNA amplification are described, while bisulfite/library finish explicitly inherits snmC-seq2."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5020",
+          "date": "2026-12-06",
+          "locations": "Published PMC9004682 JATS lines 550–554, Bisulfite conversion and library preparation",
+          "finding": "The study gives local volume substitutions before the inherited snmC-seq2 finish and gives the loop for the selected nuclear assay."
+        }
+      ]
     },
     {
       "id": "published_supp1",
@@ -262,10 +270,16 @@
     {
       "id": "snmcseq2",
       "role": "predecessor",
-      "locator": "Luo et al. snmC-seq2 original and supplementary primer tables cited in published JATS lines 554-558",
-      "availability": "unavailable",
+      "locator": "Luo et al. Nature Communications 2018 DOI 10.1038/s41467-018-06355-2, PMC6147798 JATS and published Supplementary Methods MOESM1; originals in snmc-seq2 source bundle",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Required for inherited bisulfite library finish; not independently re-read in this batch."
+      "reason": "Required for inherited bisulfite library finish; not independently re-read in this batch.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5020",
+        "date": "2026-12-06",
+        "locations": "Published Luo et al. 2018 PMC6147798 JATS lines 151–153 and MOESM1 Supplementary Methods lines 912, 1182–1211",
+        "finding": "Read the delegated native library preparation and supplementary Adaptase/Index PCR sequence. Reagent family and inherited order are known; no selected nuclear index members or native Adaptase pairing resolved."
+      }
     },
     {
       "id": "smartseq2",
@@ -356,5 +370,6 @@
       "scope": "Nuclear cDNA amplification only",
       "verification": "4 modified-source checks, build and pairing passed"
     }
-  ]
+  ],
+  "checkpoint_5020_scope": "Verified exact published predecessor for the nuclear-library finish. The separate Smart-seq2 delegation and native member/end assignments stay open."
 }

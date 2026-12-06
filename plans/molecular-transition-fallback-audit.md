@@ -3070,3 +3070,15 @@ plates. Show disagreements on affected schematics and record the precise
 source location for each claim. Validate representative PCR products only
 when both primer sites and the retained identifier order agree. Keep the
 master-mix SKU or physical acquisition recipe open where unresolved.
+
+### Checkpoint 5040 source priorities
+
+Start the next disabled-protocol pass from entries whose current register
+shows every relevant original as read. There are 168 candidates under this
+filter, including 131 with no separately recorded pending linked targets.
+Use the existing blocker and the local publication verifiers to
+choose entries where a repair can change eligibility, then confirm that
+the recorded sources cover the affected step. Recheck the underlying
+originals before re-enabling a protocol. For published entries, prioritize
+source-backed corrections where physical production and analytical
+aliquots currently share a path in the graph.

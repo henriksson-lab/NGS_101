@@ -276,8 +276,21 @@ def protocol_graph():
             S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)),
             (ready,), source=e7530_reference)
 
-    adaptor = g.input('intact_adaptor', 'Sequencing adapter stock, exact study order unassigned',
-                      K.ADAPTER)
+    oligo_stock = g.input('intact_oligo_stock',
+                          'Separately supplied Illumina oligo kit in the E7530 reference',
+                          K.MOLECULAR, inferred=True, source=e7530_reference)
+    adaptor = g.product('intact_adaptor', 'Sequencing adapter contribution, study order unassigned',
+                        K.ADAPTER, inferred=True)
+    user = g.product('intact_user', 'USER supplied with the comparator adapter kit',
+                     K.CATALYST, inferred=True)
+    forward = g.product('intact_index_forward', 'Kit-family forward PCR primer role',
+                        K.OLIGO, inferred=True)
+    reverse = g.product('intact_index_reverse', 'Kit-family reverse PCR primer role',
+                        K.OLIGO, inferred=True)
+    g.react('intact_oligo_inventory', 'Identify the co-present adapter, USER and PCR primer contributions',
+            S.GENERIC, ((oligo_stock, R.TEMPLATE),), (adaptor, user, forward, reverse),
+            changes_molecule=False, source=e7530_reference)
+    g.declare_reviewed_scope(('intact_oligo_stock', 'intact_oligo_inventory'), e7530_reference)
     ligase = g.input('intact_ligase', 'Ligase mix for adapter attachment',
                      K.CATALYST, inferred=True, source=e7530_reference)
     adapted = g.product('intact_adapted', 'Adapter ligation mixture, exact complexes unassigned',
@@ -290,8 +303,6 @@ def protocol_graph():
             source=e7530_reference)
 
     finishing_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.5–3.8; later kit-family reference'
-    user = g.input('intact_user', 'USER supplied with the comparator adapter kit',
-                   K.CATALYST, inferred=True, source=finishing_reference)
     opened = g.product('intact_opened_adapter', 'Representative opened comparator adapters on ligated cDNA',
                        K.MOLECULAR, inferred=True)
     g.react('intact_open_adapter', 'INFERRED — open the ligated reference adapters with USER',
@@ -299,10 +310,6 @@ def protocol_graph():
             source=finishing_reference)
     ligation_cleanup = clean(g, 'intact_ligation_cleanup', opened,
                              'INFERRED — purify the opened adapter-bearing cDNA with AMPure XP')
-    forward = g.input('intact_index_forward', 'Kit-family forward PCR primer, historical order unassigned',
-                      K.OLIGO, inferred=True, source=finishing_reference)
-    reverse = g.input('intact_index_reverse', 'Kit-family reverse PCR primer, historical order unassigned',
-                      K.OLIGO, inferred=True, source=finishing_reference)
     pcr_mix = g.input('intact_index_mix', 'Kit-family high-fidelity PCR mixture',
                       K.CATALYST, inferred=True, source=finishing_reference)
     amplified = g.product('intact_amplified', 'Amplified adapter-bearing cDNA and PCR companions',

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC10182092 JATS Methods lines 234-256: in situ DNA blocking, RT, dA tailing, barcode bead synthesis and library preparation",
         "finding": "Independently confirmed ordered nuclear DNA blocking, random plus poly(dT) RT, TdT dA tails, acrydite hydrogel bead barcode extension in droplets and Vazyme kit end-repair/ligation; paper points to SI Table 1 primer sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5020",
+          "date": "2026-12-06",
+          "locations": "Published PMC10182092 JATS lines 135, 153, 245–256, Figs. 2c and 3c; Barcode beads synthesis and Library preparation",
+          "finding": "Final purified library is quantified using Qubit and sized with Qsep100, followed by NovaSeq sequencing. Source does not assign sampling quantities. Customized bead synthesis substitutions are local."
+        }
+      ]
     },
     {
       "id": "supp_info",
@@ -55,11 +63,16 @@
       "id": "delley2021",
       "role": "predecessor",
       "locator": "Delley and Abate Sci Rep 2021 doi:10.1038/s41598-021-90255-x PMC8149635",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5020",
+        "date": "2026-12-06",
+        "locations": "Published PMC8149635 JATS lines 48–61, Compact barcode synthesis by split-pool ligation; original in pip-seq source bundle",
+        "finding": "The cited modular scaffold and split-pool ligation are relevant to bead ancestry. The snRandom-seq article specifies its own deoxyuridine substitution and supplied barcode oligos."
+      },
       "pass_2": null,
-      "reason": "Original cites predecessor bead design in refs16/17; original bead synthesis paper not yet read.",
+      "reason": "Exact predecessor located in the pip-seq bundle and bounded bead section read; see source pass.",
       "discovered_from": "paper"
     },
     {
@@ -142,5 +155,6 @@
       ],
       "verification": "Read-only critical review except this documents0 record; snRandom owner correction checked in current code and owner-rebuilt page. Full focused verification remains parent-owned."
     }
-  ]
+  ],
+  "checkpoint_5020_scope": "Added separate final library QC assay samples and retained sequencing stock. Read the Delley original; leave exact ND607 stock and other unresolved preparations open."
 }

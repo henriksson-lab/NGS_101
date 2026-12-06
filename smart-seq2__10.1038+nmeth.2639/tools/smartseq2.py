@@ -398,6 +398,15 @@ def protocol_graph() -> ProtocolGraph:
          "longer form, which descendant protocols use. The 2013 article's pointer names "
          "Supplementary Table 1, while the TSO sequences are in Supplementary Table 2."),
         "The added AT is absent from the defining paper and is drawn inferred."))
+    graph.annotate(SourceDiscrepancy(
+        "index_pcr", "NPM reagent name in the paper and kit guide",
+        (SourceClaim("Picelli et al. 2013, Online Methods, Tagmentation reaction and final PCR amplification",
+                     "Lists 15 µl of Nextera PCR Primer Mix (NPM) and 5 µl of PCR Primer Cocktail (PPC)."),
+         SourceClaim("Illumina Nextera DNA Library Prep Reference Guide 15027987 v01, p. 25",
+                     "The contents of the same FC-121-1031 kit list Nextera PCR Master Mix (NPM) and PCR Primer Cocktail (PPC).")),
+        "The schematic labels NPM as the PCR master mix and keeps PPC as a separate primer stock.",
+        "The two sources use the same NPM and PPC abbreviations for distinct reagents in the same kit family.",
+        "The study-era formulations and complete PPC oligo orders remain unresolved."))
     graph.annotate(Highlight(
         "index_pcr", "Kit identities and read plan",
         "The Online Methods use the Nextera DNA Sample Preparation kit (5 ng cDNA, 55 &deg;C "

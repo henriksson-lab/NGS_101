@@ -44,6 +44,28 @@
       "relevance": "relevant",
       "source_version": "Associated manuscript NIHMS915125, PMC5722686.1; version of record not available through the tested publisher route.",
       "inspection_scope": "Local cached PMC XML, STAR Methods m1A-MAP, library-construction paragraph lines 176\u2013182. Confirms locally published modified 3\u2032 linker, RT primer and 5\u2032 adapter and the cleanup enzyme order. Uses TGIRT and written PCR primers; no PCR inheritance established. The prior eCLIP relation is historical ancestry for this pass."
+    },
+    {
+      "id": "neb_m0544_pcr_guidance",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/protocol-for-a-pcr-reaction-using-nebnext-ultra-ii-q5-master-mix-m0544?pdf=true",
+      "source_version": "NEB M0544 manufacturer application protocol, online issue",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published ORL ESI step 10f; NEB M0544 NGS-library reaction; NEB E7335 oligo manual, Set 1 primer table.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7335_reference_index",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf?rev=2e735fd18b544d46b36ee0e88353ef5c",
+      "source_version": "NEB Multiplex Oligos Index Primers Sets 1–4, revision 2e735fd18b544d46b36ee0e88353ef5c",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Set 1 primer table confirms the single six-base index window in this reference family. Study kit and index remain unassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -93,6 +115,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped. All source sequences in the reference checked in original ESI and vendor manual.",
       "verification": "25 protocol checks, private visible reaction sequence/no completion marker, explicit universal primer contact, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "post-5020",
+      "reviewer": "checkpoint_5020_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published ORL ESI step 10f; NEB M0544 NGS-library reaction; NEB E7335 oligo manual, Set 1 primer table.",
+      "findings": "The cited enzyme stock supports a PCR master mix, with primers separate. The manufacturer example uses one candidate Illumina library setup without assigning this study’s primers. Carry the structured inline fragment barcode from the cDNA into the conditional product computed from the existing reference contacts.",
+      "deferred": [
+        "Study kit, exact index oligo and cycle mask, complete native occupied sites, and the published N10/N6 preprocessing conflict."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "25 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

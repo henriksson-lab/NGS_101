@@ -373,6 +373,20 @@
       ],
       "oligo_scraper": "Cached bundle scanned and original Key Resources Table oligo orders checked.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-06-source-curation-5020",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Drokhlyansky et al. PMC8358727 Methods text 1058–1073; Shekhar et al. PMC5003425 plate preparation text 290; cached Illumina Nextera XT 15031942 Rev C kit contents and PCR Amplification text 324–342, 1274–1285 and 1348–1351.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The named FC-131-1096 kit and exact cited plate recipe establish the quarter-volume context and identify NPM as the final PCR master mix. The native paper explicitly uses study-specific barcode adapters. The graph distinguishes the loaded tagmentation supply, NPM, and separate unresolved custom oligos.",
+      "deferred": [
+        "Exact study-specific barcode orders, indexed-PCR template ends and native first-copy geometry."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

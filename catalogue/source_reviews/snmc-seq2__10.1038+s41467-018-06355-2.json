@@ -150,6 +150,20 @@
       ],
       "scope": "One regional PCR repair, no predecessor sequences or run layout inherited.",
       "verification": "Local source suite 5 checks, scoped chemistry/direct assertions, page/note generation, zero pairing issues, source-review schema and whitespace."
+    },
+    {
+      "round": "2026-12-06-source-curation-5020",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Luo et al. PMC6147798 published PDF Library preparation text 594–610; published Supplementary Table 2, printed P5/P7 oligos.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The original separates the named KAPA HiFi HotStart ReadyMix KK2602 from addition of the custom P5/P7 primer mix. The native graph now records the KAPA product code while retaining both printed primers as contributions of the custom stock.",
+      "deferred": [
+        "Exact Adaptase junction and native P7 first-copy site remain open."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

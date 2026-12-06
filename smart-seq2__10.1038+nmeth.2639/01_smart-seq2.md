@@ -72,6 +72,14 @@ remain unassembled. The2012 vendor originals now independently establish the nam
 kit's adapter/primer architecture and eight-base index widths; those positive findings
 supersede the earlier index-width deferral. The actual index pair assigned to each
 study well remains an open study-specific assignment, not a claim of absent disclosure.
+
+The 2013 Online Methods call NPM “Nextera PCR Primer Mix” and list PPC separately.
+Illumina's January 2016 Nextera DNA Library Prep Reference Guide (15027987 v01,
+p. 25) lists NPM as “Nextera PCR Master Mix” and PPC as “PCR Primer Cocktail”
+for the FC-121-1031 kit named in Supplementary Table 5. The schematic uses
+the manufacturer reagent names for the two inputs. The later kit guide does
+not establish the study-era stock formulations.
+
 The2013 Online Methods print the oligo-dT30VN and ISPCR bases and say both were
 ordered from Biomers.net, so the earlier question about the commercial *SMARTer dT30VN*
 identity no longer affects the drawn oligos.

@@ -331,6 +331,20 @@
         "Study-specific Table S1 index assignments and native product populations remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5020",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Wang et al. published PDF (Elsevier mmc7 cache) Key Resources Table p. e2, visual PDF page 14, STAR Methods text 1506–1509 and 1535–1538; Methods S1 Appendix (mmc6) PCR setup text 94–102; Roche KR0370 v10.19 (January 2019), p. 1 ordering information.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The study and Methods S1 add the 2× KAPA master mix separately from index primers. The graph identifies the named KAPA HiFi HotStart ReadyMix family and shows the article’s printed KM2602 against the 2019 manufacturer’s KK2602.",
+      "deferred": [
+        "Exact study SKU or lot, and whether the study’s printed identifier was a typographical error."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

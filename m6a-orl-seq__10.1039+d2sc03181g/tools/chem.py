@@ -153,8 +153,10 @@ def vendor_universal_contact():
     template = Construct(adapted_cdna_view().strands["cDNA"].segs,
                          name="Representative adapter-ligated first strand")
     index_contact = Construct([
-        Segment("Index primer 5′ region; index unassigned", "[index and 5′ region]",
+        Segment("Index primer 5′ region", "[5′ primer region]",
                 placeholder=True, inferred=True),
+        Segment("Conditional library index", "N" * 6, placeholder=True, inferred=True,
+                feature=feature("m6aorl.reference_index", "sample_index", "fixed")),
         Segment("NEB-family index 3′ tract", TRUSEQ_READ2[-len(DNA_ADAPTER_BODY):],
                 inferred=True),
     ])
@@ -430,6 +432,9 @@ def render_page():
     from protocol_views import render_annotations
 
     graph = protocol_graph()
+    conditional_product = Scene()
+    conditional_product.strand('conditional amplicon strand',
+                               vendor_universal_contact().product().segments)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>m6A-ORL-seq</h1>',
         f'<p><a href="{NOTES}">Research notes</a></p>',
@@ -452,6 +457,9 @@ def render_page():
               caption='INFERRED — the documented NEB universal primer pairs to the '
                       'RT-primer region after index-initiated copying. This is a '
                       'vendor-family reference with no study index assignment.'),
+        panel(conditional_product.rows(),
+              caption='INFERRED — conditional PCR product retaining the source fragment barcode '
+                      'and a separate unassigned library-index window.'),
         '</main>',
     ))
 

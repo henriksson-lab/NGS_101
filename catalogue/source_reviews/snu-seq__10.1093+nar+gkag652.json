@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original NAR JATS lines 116–124 and 288–314, reference 48 around 650–660",
         "finding": "SNU-Seq uses the TT-seq 4sU selection without sonication, then bacterial PAP on intact RNA and delegated Lexogen 3-prime library preparation. The article cites Lorenz as the original SNU source; its sf4sU-Seq branch is distinct."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5020",
+          "date": "2026-12-06",
+          "locations": "PMC13309788 JATS lines 324–326, Data availability",
+          "finding": "The study names the GitHub and Zenodo links as data processing and analysis sources; no library preparation is delegated there."
+        }
+      ]
     },
     {
       "id": "gerlevik_2026_pdf",
@@ -265,6 +273,12 @@
         "date": "2026-10-16",
         "locations": "Actual repository tree/embedded README699–981, especially preprocessing776–785 and Hep3B862 onward",
         "finding": "Current article-linked repository landing describes later-study processing, genomic-A masking, adapter/quality trimming, alignment and metagenes; README cites2025preprint. Actual child scripts, archived Zenodo equivalence and historical 2021 code not inspected. No whole-repository exclusion or absence claim."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5020",
+        "date": "2026-12-06",
+        "locations": "Exact SNU-Seq GitHub landing cache lines 751–771, study citation and scripts index",
+        "finding": "Read the original repository landing page. It identifies SNU-Seq processing and references mapping, annotation and downstream analysis. Its cited manuscript title is an earlier version of the published study."
       }
     }
   ],
@@ -573,5 +587,6 @@
       ],
       "verification": "16 tests, public build, both graph dependency and sequence assertions, duplex lint, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5020_scope": "Scoped the exact author repository landing page to processing evidence. Existing vendor evidence and study-specific primer ordering/member identity limits remain."
 }

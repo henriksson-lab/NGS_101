@@ -95,9 +95,21 @@ def protocol_graph():
  g.react('initial_extension','Initial72C3min source PCR-program hold; gap size/completion mechanism unassigned',K.EXTENSION,((neutral,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,))
  daughter=pcr(g,'index_pcr',extended,daughter_state(),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',p5,p7,npm)
  clean=recover(g,'pcr_cleanup',daughter,'StandardDNA:50µl supernatant+30µlIPB; discard supernatant; two80%EtOH washes; elute52.5µlRSB and transfer50µl')
- aliquot=g.product('normalization_aliquot','20µl cleaned library aliquot',M.MOLECULAR,state=clean.state)
+ qc=g.product('qc_aliquot','1 µl undiluted cleaned double-stranded library',M.QC,state=clean.state)
+ normalization_stock=g.product('normalization_stock','Cleaned library remaining after QC sampling',M.MOLECULAR,state=clean.state)
+ g.react('allocate_qc','Take a separate 1 µl analytical aliquot before normalization',K.SPLIT,
+         ((clean,I.TEMPLATE),),(qc,normalization_stock),changes_molecule=False)
+ chip=g.input('bioanalyzer_chip','Agilent 2100 Bioanalyzer High Sensitivity DNA kit',M.CONDITION)
+ assayed=g.product('assayed_qc','Measured double-stranded library aliquot',M.QC)
+ g.react('assay_qc','Measure cleaned library size distribution',K.GENERIC,
+         ((qc,I.TEMPLATE),(chip,I.CONDITION)),(assayed,),changes_molecule=False)
+ g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Source measures double-stranded cleanup material; the assay consumes a separate aliquot.'))
+ aliquot=g.product('normalization_aliquot','20 µl cleaned library aliquot',M.MOLECULAR,state=clean.state)
  remainder=g.product('remaining_clean_library','unallocated cleaned library remainder',M.MOLECULAR,state=clean.state)
- g.react('aliquot','Transfer20µl for bead normalization',K.GENERIC,((clean,I.TEMPLATE),),(aliquot,remainder),changes_molecule=False)
+ normalization_volume=g.input('normalization_volume','20 µl per cleaned library',M.CONDITION)
+ g.react('aliquot','Transfer 20 µl for bead normalization',K.SAMPLING,
+         ((normalization_stock,I.TEMPLATE),(normalization_volume,I.CONDITION)),
+         (aliquot,remainder),changes_molecule=False)
  g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Source does not require physical destruction of unused cleaned library.'))
  bound=recover(g,'normalization_bind',aliquot,'Add45µlLNA1/LNB1 mixture,30min; magnet and physically discard unbound supernatant')
  wash1=recover(g,'wash1',bound,'First45µlLNW1 wash; physically discard wash supernatant')
@@ -112,5 +124,7 @@ def protocol_graph():
  g.react('transfer_lns','Transfer30µl alkaline supernatant into LNS1',K.GENERIC,((single,I.TEMPLATE),(lns,I.CONDITION)),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
+ g.declare_reviewed_scope(('allocate_qc','bioanalyzer_chip','assay_qc','normalization_volume'),
+                          'Illumina 15031942 v07 pp. 16 and 20, Check Library Quality and Normalize Libraries')
  return g.require_publishable()
 REVIEWED=('dna','atm','loaded_adapters','tagment','nt','neutralize','p5','p7','npm','initial_extension','index_pcr','pcr_cleanup_selection','pcr_cleanup','aliquot','normalization_bind_selection','normalization_bind','wash1_selection','wash1','wash2_selection','wash2','naoh','alkaline_elution','lns','transfer_lns','library')

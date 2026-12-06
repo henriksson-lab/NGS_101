@@ -23,6 +23,8 @@ The PMC full text, including the oligo list and stepwise procedure, was read.
 
 🟢 The amplification table names Nextera NPM, PPC and separate i7 and i5 index primers, but does not identify the index wells used for each library or print those ordered primer oligos. The canonical Nextera end structure in the schematic is supported by the named kit; a particular sample's index bases remain unspecified.
 
+Step 67 calls both the i7 and i5 entries “Index 1 primer.” The Illumina guide assigns Index 1 to i7 and Index 2 to i5, with the two primer stocks separate from NPM and PPC. The diagram uses the i7 and i5 roles printed in the protocol. The actual index kit and selected members remain open. [Illumina Nextera DNA 15027987 v01, pp. 13–14 and 25](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf)
+
 ## 4. Final library and reads
 
 The final library has canonical Nextera sequencing ends around `genomic tag — bridge —

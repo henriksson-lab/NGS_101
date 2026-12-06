@@ -67,6 +67,17 @@
         "locations": "06/14-1, Product Description p. 1, Procedure pp. 3–5 and Sequencing p. 5",
         "finding": "Experiment 2 SEQXE: semi-degenerate priming, single-primer PCR, edition-specific primer removal and two cleanups. Post-removal class has 5′ phosphates and 2-base 3′ overhangs. Study revision is inferred from kit ID."
       }
+    },
+    {
+      "id": "kunnev_protocol_2015",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4778562/",
+      "source_version": "Kunnev et al. detailed NSCR protocol, first online 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining Genome Research PMC4381527 Illumina sequencing l. 155–157; Kunnev et al. detailed protocol PMC4778562 Whole genome amplification and Sequencing library preparation, steps 26–28.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -124,6 +135,20 @@
       ],
       "oligo_scraper": "/tmp/nscr-audit-scraper.txt; source bundle rescanned, no exact native library sequence adopted.",
       "verification": "13 self-tests passed. Private build and duplex pairing lint passed. Both branch graphs report the unaccounted assembly obligation and missing library_prep and library_prep_stock source entries."
+    },
+    {
+      "round": "post-5020",
+      "reviewer": "checkpoint_5020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining Genome Research PMC4381527 Illumina sequencing l. 155–157; Kunnev et al. detailed protocol PMC4778562 Whole genome amplification and Sequencing library preparation, steps 26–28.",
+      "findings": "The follow-up directly names SEQXE plus primer removal and PrepX DNA ChIP, but identifies NEBNext ChIP-Seq as a separately tested alternative. The defining paper controls experiment assignment. Neither source supplies the missing PrepX adapter or primer order.",
+      "deferred": [
+        "Period-specific IntegenX PrepX DNA ChIP instructions and oligos, NEBNext historical revision, and native endpoint assembly."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "13 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
   ],
   "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."

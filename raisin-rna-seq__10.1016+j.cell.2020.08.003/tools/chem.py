@@ -121,14 +121,17 @@ def protocol_graph():
   g.discard(waste, 'Physically excluded supernatant and washes.')
   g.declare_reviewed_scope((beads.id, step_id), SOURCE)
   clean = recovered
- xt=g.input('transposome','NexteraXT FC-131-1096; inherited0.075ngcDNA/¼reactions;custombarcodeadapters',MaterialKind.ADAPTER)
+ xt=g.input('transposome','Nextera XT FC-131-1096 loaded tagmentation reagent; quarter-volume reference',MaterialKind.ADAPTER)
  tn5=g.input('tn5','source NexteraXT transposase',MaterialKind.CATALYST)
  tagged=g.product('tagged','native tagged cDNA substrate before indexPCR',MaterialKind.MOLECULAR,state=tagged_scene())
  nonamp=g.product('nonamplifying','candidate same-end/non-library tagged molecules',MaterialKind.MOLECULAR)
  g.react('tagment','Tagment amplified cDNA using inherited plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp))
  lf=g.input('library_forward','custom XT index-adapter primer; physical sequence/width unassigned',MaterialKind.OLIGO)
  lr=g.input('library_reverse','opposing custom XT index-adapter primer;physicalsequence/widthunassigned',MaterialKind.OLIGO)
- pol=g.input('library_polymerase','NexteraXT PCR system;¼source predecessor reaction',MaterialKind.CATALYST)
+ library_mix_source = ("Drokhlyansky et al., plate library preparation; Shekhar et al., "
+                       "Single-cell library preparation; Illumina Nextera XT 15031942 Rev C, PCR Amplification")
+ pol = g.input('library_polymerase', 'Nextera PCR Master Mix (NPM) for inherited quarter-volume PCR',
+               MaterialKind.CATALYST, source=library_mix_source)
  well=g.product('indexed_well','Indexed library from one RAISIN or nucleus well',
                 MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  residual=g.product('pcr_residual','Other material outside the tracked indexed-library class',

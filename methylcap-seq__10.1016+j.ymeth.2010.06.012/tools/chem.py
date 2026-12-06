@@ -185,10 +185,10 @@ def protocol_graph():
                                   "Historical study lot, opposite end and complete product remain unresolved."),
                     source=KIT_GUIDE)
         gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band')
-        primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1', MaterialKind.OLIGO,
+        primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1 (1000537)', MaterialKind.OLIGO,
                               state=Construct([Segment('Legacy primer 1.1', TRUSEQ_P5_FULL, inferred=True)]),
                               inferred=True, source=OLIGO_REFERENCE)
-        primer2 = graph.input(name + '_primer2', 'Guide PCR Primer 2.1', MaterialKind.OLIGO,
+        primer2 = graph.input(name + '_primer2', 'Guide PCR Primer 2.1 (1000538)', MaterialKind.OLIGO,
                               state=Construct([Segment('Legacy primer 2.1', LEGACY_REVERSE_PRIMER, inferred=True)]),
                               inferred=True, source=OLIGO_REFERENCE)
         pcr_enzyme = graph.input(name + '_pcr_enzyme', 'Guide Phusion polymerase',

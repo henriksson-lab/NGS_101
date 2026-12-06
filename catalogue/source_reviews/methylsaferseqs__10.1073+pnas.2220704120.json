@@ -23,6 +23,17 @@
       "source_version": "PublishedPMC10104560 main244/250\u2013274/398\u2013410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "saferseqs_published_supplement_note",
+      "role": "predecessor",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-021-00900-z/MediaObjects/41587_2021_900_MOESM1_ESM.pdf",
+      "source_version": "SaferSeqS v.o.r. Supplementary Note; associated PMC8627329 defining article",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "MethylSaferSeqS PMC10104560 Methods l. 400; SaferSeqS PMC8627329 Methods l. 125; SaferSeqS Supplementary Note p. 10, molecular barcode assembly.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -46,6 +57,20 @@
       ],
       "oligo_scraper": "MandatoryscrapersSMM6/2,Sci13/1,Methyl18/1; originalSMMp4 andMethylSITablep4inspected.",
       "verification": "39focusedchecks pass across3graphs;guard9wholetextmatches0failed8independentlyverifiedformattingexemptions5unassembledinputs;chemistry81unresolved0contradictory. No complete molecularvalidation oracceptedabsence claim."
+    },
+    {
+      "round": "post-5020",
+      "reviewer": "checkpoint_5020_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "MethylSaferSeqS PMC10104560 Methods l. 400; SaferSeqS PMC8627329 Methods l. 125; SaferSeqS Supplementary Note p. 10, molecular barcode assembly.",
+      "findings": "The delegated library replaces the original kit adapter architecture with its own sequential end-specific reactions; the MethylSaferSeqS paper substitutes methylated source orders at the same stage. Keep the existing local adapter register and conditional UID propagation separate from unverified parent-kit or native LM PCR sequence transfer.",
+      "deferred": [
+        "Original catalog-matched 21024 kit and second ligation ends; assembled LM PCR native contacts and product."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "16 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_review": {

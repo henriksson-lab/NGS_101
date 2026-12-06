@@ -172,7 +172,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("sort","Sort 25 nuclei into each second-index PCR well",StepKind.SELECTION,
                 ((pooled,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
     graph.discard(excluded,"events excluded by the sorting gate are excluded")
-    gap_pol=graph.input("gap_fill_polymerase","gap-fill and PCR polymerase",MaterialKind.CATALYST)
+    gap_pol = graph.input("gap_fill_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix",
+                          MaterialKind.CATALYST, source=source + "; Combinatorial ATAC-seq Methods")
     tagged = tagged_fragment()
     filled=graph.product("gap_filled","gap-filled A-to-B tagmentation fragments",
                          MaterialKind.MOLECULAR,state=tagged)

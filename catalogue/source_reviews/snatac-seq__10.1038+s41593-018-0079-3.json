@@ -163,6 +163,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "2026-12-06-source-curation-5020",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Preissl et al. PMC5862073 published Methods text 164–166, Combinatorial ATAC-seq; cited Cusanovich et al. 2015 PMC4836442 text 39–49, original combinatorial indexing concept.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The published 2018 Methods names NEBNext High-Fidelity 2× PCR Master Mix alongside the individually added i5/i7 primers for the same gap-fill and PCR program. The graph now names the local master mix, without importing predecessor enzyme stock assumptions.",
+      "deferred": [
+        "Exact NEB SKU and unresolved published i7 concentration discrepancy."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

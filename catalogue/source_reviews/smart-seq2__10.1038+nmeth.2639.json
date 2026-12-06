@@ -120,6 +120,21 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
+    },
+    {
+      "id": "illumina_nextera_kit_v01",
+      "role": "linked_material",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "discovered_from": "paper",
+      "source_version": "Illumina 15027987 v01, January 2016",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit Contents p. 25, extracted lines 1196–1268.",
+        "finding": "Same FC-121-1031 kit number as Supplementary Table 5. NPM is the master mix and PPC is separately listed. Postdates the study; formulation identity remains open."
+      }
     }
   ],
   "linked_information": {
@@ -270,6 +285,20 @@
         "Exact sample-specific aliquot and run index remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5000",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Picelli et al. 2013 Online Methods, Tagmentation reaction and final PCR amplification, extracted lines 677–693; Illumina 15027987 v01 p. 25, extracted lines 1196–1268.",
+      "scope": "Index-PCR reagent provenance",
+      "oligo_scraper": "Ran the cached bundle scanner and inspected the original Methods or guide sections.",
+      "findings": "The paper labels NPM PCR Primer Mix, while the FC-121-1031 manufacturer kit contents label NPM PCR Master Mix. Both identify PPC separately. The public discrepancy shows the wording and preserves the two reagent inputs.",
+      "deferred": [
+        "Historical stock formulations and complete PPC orders; selected indexes and actual cycle mask."
+      ],
+      "verification": "4 focused checks, public build, zero chemistry contradictions."
     }
   ]
 }

@@ -132,6 +132,20 @@
       ],
       "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
       "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
+    },
+    {
+      "round": "2026-12-06-source-curation-5020",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Li et al. published PMC5537732 Reagents text 190 and Step 67 text 684–700; Illumina Nextera DNA Library Prep 15027987 v01 pp. 13–14 and 25, kit contents and Amplify Tagmented DNA.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The named FC-121-1031 kit lists separate NPM and PPC, while the independent index kit supplies i7 and i5. The study adds all four entries separately and labels both index oligos Index 1. The graph now records the two i7 and i5 roles and explains the numbering discrepancy.",
+      "deferred": [
+        "Exact index-kit size, study members, PPC ordered bodies, native first copy and sequencing index acquisition."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

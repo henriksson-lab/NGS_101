@@ -177,7 +177,7 @@ def protocol_graph():
              StepKind.DEPROTEINIZATION,
              ((allocated,InputRole.TEMPLATE),(lysis,InputRole.CONDITION)),(released,),
              changes_molecule=False,source=PUBLISHED)
- polymerase=graph.input("polymerase","2X KAPA master mix (72 °C gap fill, then PCR)",MaterialKind.CATALYST,
+ polymerase=graph.input("polymerase","2× KAPA HiFi HotStart ReadyMix (gap fill and PCR)",MaterialKind.CATALYST,
                         source=PUBLISHED)
  filled=graph.product("gap_filled_fragments","gap-filled first-plate-indexed fragments",
                       MaterialKind.MOLECULAR,state=GAP_FILLED)
@@ -247,6 +247,14 @@ def protocol_graph():
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
      read_uses={"Read 1":"include","Read 2":"include"},
      limitation=SEQUENCING_UNAVAILABLE))
+ graph.annotate(SourceDiscrepancy(
+     "polymerase", "KAPA master-mix catalogue code in the Key Resources Table",
+     (SourceClaim("Wang et al. Key Resources Table p. e2", "KAPA HiFi HotStart ReadyMix, Cat# KM2602"),
+      SourceClaim("Roche KR0370 v10.19 (January 2019), p. 1 ordering table",
+                  "KAPA HiFi HotStart ReadyMix (2×), KK2602 / 07958935001")),
+     "The graph uses the named KAPA HiFi HotStart ReadyMix family and leaves the study SKU open.",
+     "The published PCR includes separate index oligos and the 2× master mix.",
+     "The exact ordering identifier used in the study remains unverified."))
  graph.annotate(SourceDiscrepancy(
      "barcoded_transposomes","Published Table S1 equivalence notes are offset by one row",
      (SourceClaim("Table S1 (mmc2.xlsx) sheet Mosaic-A&B, cells B3-B5",

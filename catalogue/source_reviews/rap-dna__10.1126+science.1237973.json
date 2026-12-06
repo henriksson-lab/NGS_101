@@ -47,6 +47,28 @@
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
       "reason": "First-party lab-hosted defining published RAP-DNA original; why: Primary lab original identified during discovery;verify printed title/DOI/version before treating as published chemistry."
+    },
+    {
+      "id": "neb_e6240_80_comparator",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6240.pdf?rev=944f4da0c4914207bd72740cd98a09d3",
+      "source_version": "NEB E6240S/L instruction manual v8.0, May 2018",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Science version Methods, plus Engreitz.SM.pdf p. 7 RAP DNA sequencing; NEB E6240 v8.0 kit inventory, §§1.1–1.5 and revision history.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "published_science_si_rap_dna",
+      "role": "supplement",
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1",
+      "source_version": "Published Science 2013 1237973 Supplementary Materials",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "P. 7 RAP DNA sequencing, with RAP RNA sequencing checked for scope. Table S6 identified; Table S5 primers belong to RNA.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -75,7 +97,7 @@
     },
     {
       "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1",
-      "scope": "2013 Science supplemental PDF identified at CaltechAUTHORS in the matching DOI/authorship record. Download, bare-file and repository content routes were inaccessible via the web reader in this pass."
+      "scope": "Now verified in the validated CaltechAUTHORS cache. Table S6 study run detail and other local library provenance remain open."
     }
   ],
   "open_questions": [
@@ -126,6 +148,20 @@
         "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1"
       ],
       "oligo_scraper": "Local bundle scraper ran and returned zero hits. No source-absence claim or exact sequence assignment."
+    },
+    {
+      "round": "post-5020",
+      "reviewer": "checkpoint_5020_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Science version Methods, plus Engreitz.SM.pdf p. 7 RAP DNA sequencing; NEB E6240 v8.0 kit inventory, §§1.1–1.5 and revision history.",
+      "findings": "Original SI says barcodes are on DNA adapters and the DNA run is HiSeq paired-25. The listed S5 PCR-primer indexes concern the separate RAP RNA library. E6240 v8 lists multiple separate optional oligo kits and assigns USER specifically to the NEB adapter branch. Record the DNA adapter stock distinctly, without importing a later oligo protocol.",
+      "deferred": [
+        "Study-era E6240 revision, DNA adapter/index source and historical library read geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "15 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "original_acquisition_analysis_review": {

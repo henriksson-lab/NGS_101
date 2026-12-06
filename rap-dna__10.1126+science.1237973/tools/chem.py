@@ -134,7 +134,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('released_dna_recovery_condition','recover_released_dna'),
                              recovery_source)
     library_source = 'Engreitz et al. 2013, deposited Science Supporting Materials p. 7, RAP DNA sequencing'
-    kit_source = 'NEB ChIP-Seq Library Prep Master Mix Set E6240 reference, sections 1.1–1.5; study revision open'
+    kit_source = 'NEB ChIP-Seq Library Prep Master Mix Set E6240 v8.0 (May 2018), sections 1.1–1.5; study revision open'
     fragment = Segment('Recovered genomic insert', 'X' * 12, placeholder=True)
     repaired = g.product('rap_library_repaired','Reference blunt DNA for library preparation',
                          K.MOLECULAR,state=Scene.duplex([fragment]),inferred=True)
@@ -151,7 +151,7 @@ def protocol_graph():
     g.react('tail_library_ends','INFERRED — add 3′ dA ends',S.TAILING,
             ((repaired,R.TEMPLATE),(tail,R.CATALYST),(tail_buffer,R.CONDITION)),(tailed,),source=kit_source)
     tailed = clean(g,'rap_tailed_cleanup',tailed,'INFERRED — recover the dA-tailed DNA before ligation',state=tailed.state)
-    adapter = g.input('rap_barcoded_adapter','Study barcoded adapter stock; identities and termini open',
+    adapter = g.input('rap_barcoded_adapter','Study DNA barcoded adapter stock supplied separately from the library enzyme mix',
                       K.ADAPTER,source=library_source)
     ligase = g.input('rap_library_ligase','Reference DNA ligase for adaptor attachment',K.CATALYST,source=kit_source)
     adapted = g.product('rap_adapted_library','Adapter-ligated genomic library precursor',
@@ -166,7 +166,7 @@ def protocol_graph():
     x = g.product('dna_library_product','Amplified barcoded RAP DNA library',K.LIBRARY,state=adapted.state)
     g.react('dna_library','Amplify the RAP genomic library for 10–16 cycles',S.PCR,
             ((adapted,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(polymerase,R.CATALYST)),(x,),
-            geometry=PCRGeometry.unavailable(adapted.state,reason='Exact study primer stocks and occupied sites remain open.'),
+            geometry=PCRGeometry.unavailable(adapted.state,reason='The DNA supplement places the study barcodes on the adapters. Table S5 primers are specific to RAP RNA sequencing; DNA primer stocks and occupied sites remain open.'),
             source=library_source)
     g.declare_reviewed_scope(('rap_barcoded_adapter','dna_library',fwd.id,rev.id,polymerase.id),library_source)
     g.declare_reviewed_scope((repair.id,'repair_library_ends','rap_repaired_cleanup_condition',

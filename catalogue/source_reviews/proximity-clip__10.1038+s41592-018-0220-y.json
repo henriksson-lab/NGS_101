@@ -310,6 +310,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-5020",
+      "reviewer": "checkpoint_5020_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Supplementary Protocol MOESM3 materials and intact-library handoff; revised NEB E7530 v10.1, pp. 2–3 and §§3.5–3.8; published manuscript PMC6289640 comparative footprint analyses.",
+      "findings": "The historical-comparator default prep adds adapter and USER from a separately required Illumina oligo stock and keeps index and universal primers separate from high-fidelity PCR mix. Record the shared comparator stock for the native-cell intact RNA branch; exact study oligo kit remains open.",
+      "deferred": [
+        "Study-era E7530 revision and accessory oligo kit, actual intact/tag library occupied primers and indexes."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

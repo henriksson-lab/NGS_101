@@ -223,7 +223,8 @@ def protocol_graph():
             StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (p5, p7),
             changes_molecule=False, source=primer_source)
     g.declare_reviewed_scope((mix.id, 'index_mix_components'), primer_source)
-    kapa = g.input('kapa', 'KAPA HiFi HotStart ReadyMix', MaterialKind.CATALYST)
+    kapa = g.input('kapa', '2× KAPA HiFi HotStart ReadyMix KK2602', MaterialKind.CATALYST,
+                   source=primer_source)
     paired_region = copied_p5_reference()
     first_copied = g.product('first_copied', 'representative copied RP-H region within the indexing PCR',
                              MaterialKind.MOLECULAR, state=paired_region, inferred=True)

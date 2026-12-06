@@ -167,6 +167,20 @@
       ],
       "oligo_scraper": "Cached bundle scanned and source oligos reread.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-06-source-curation-5020",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Stickels et al. published publisher PDF Methods text 1313–1331; Illumina Nextera XT 15031942 Rev C kit contents and PCR Amplification text 324–342, 1274–1285 and 1348–1351.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The article delegates Nextera XT tagmentation and prints its own TruSeq5/N700 indexing pair and cycling. The guide standard uses NPM and separate index primers. The model now limits the assignment to the reported primer families and leaves the study’s final PCR stock formulation open.",
+      "deferred": [
+        "Historical final PCR master mix, selected N700 member and native tagmentation junctions and contacts."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

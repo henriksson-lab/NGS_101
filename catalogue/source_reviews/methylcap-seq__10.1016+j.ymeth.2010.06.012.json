@@ -30,6 +30,17 @@
       "relevance": "relevant",
       "inspection_scope": "Illumina Part 11257047 Rev A, adapter ligation and PCR section headings. Study-period exact revision unresolved.",
       "discovered_from": "in_press_copy"
+    },
+    {
+      "id": "illumina_genomic_oligo_stock",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html",
+      "source_version": "Illumina Genomic DNA Sample Prep Kit Oligo Only contents, manufacturer listing",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Brinkman DOI-matched in-press copy §3.5; Illumina 11257047 Rev. A pp. 5–6; Illumina oligo-only kit Contents & Storage, Box 1.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -67,6 +78,20 @@
       "scope": "Bounded conventional methylation capture and library input routing.",
       "verification": "3 focused checks, private build and pairing passed",
       "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or absence claim."
+    },
+    {
+      "round": "post-5020",
+      "reviewer": "checkpoint_5020_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Brinkman DOI-matched in-press copy §3.5; Illumina 11257047 Rev. A pp. 5–6; Illumina oligo-only kit Contents & Storage, Box 1.",
+      "findings": "Official component numbers match the genomic adapter mix and both primer stocks already drawn as a historical comparator. Preserve the independence of the stock primers, adapter, and separate GAII lanes. The final publisher article did not open on retry.",
+      "deferred": [
+        "Final published full text and study-era stock lot, complete opposite-end precursor and historical PCR and sequencing contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

@@ -12,7 +12,7 @@ from proximity_linker import ThreePrimeBridgeLinker
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import role
 
 def seg(name,top,tag=None,**kw):return Segment(name,top,tag,**kw)
@@ -334,13 +334,15 @@ def protocol_graph():
         "Source step 67 takes the remaining two 10 µL aliquots into parallel PCRs. "
         "Their paths are outside this representative reaction.",
     ))
-    ppc=graph.input("ppc_primers","source PPC PCR primer cocktail; native strands unassigned",MaterialKind.OLIGO)
-    forward = graph.input("pcr_forward", "Nextera indexed PCR forward primer",
-                          MaterialKind.OLIGO)
-    reverse = graph.input("pcr_reverse", "Nextera indexed PCR reverse primer",
-                          MaterialKind.OLIGO)
-    polymerase = graph.input("pcr_polymerase", "Nextera NPM;initial72°C3min,then minimal cycles,generally≤13",
-                             MaterialKind.CATALYST)
+    indexing_source = SOURCE + " Step 67 and Illumina Nextera DNA 15027987 v01 pp. 13–14, 25"
+    ppc = graph.input("ppc_primers", "Nextera PCR Primer Cocktail (PPC); strands unassigned",
+                      MaterialKind.OLIGO, source=indexing_source)
+    forward = graph.input("pcr_forward", "Nextera i5 index primer; study member unassigned",
+                          MaterialKind.OLIGO, source=indexing_source)
+    reverse = graph.input("pcr_reverse", "Nextera i7 index primer; study member unassigned",
+                          MaterialKind.OLIGO, source=indexing_source)
+    polymerase = graph.input("pcr_polymerase", "Nextera PCR Master Mix (NPM)",
+                             MaterialKind.CATALYST, source=indexing_source)
     filled = filled_contact()
     fill_product = graph.product("filled_contact", filled.name, MaterialKind.MOLECULAR,
                                  state=filled, inferred=True)
@@ -354,11 +356,20 @@ def protocol_graph():
                   "the full historical primer tails, PPC composition, or barcode member.")
     library = graph.product("sequencing_library", FINAL_LIBRARY.name,
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "INFERRED reference product — index-amplify filled contacts on beads",
+    graph.react("library_pcr", "INFERRED reference product — index-amplify filled contacts on beads (usually ≤13 cycles)",
                 StepKind.PCR,
                 ((fill_product, InputRole.TEMPLATE), (ppc,InputRole.STRUCTURAL), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=primer_sites)
+    graph.annotate(SourceDiscrepancy(
+        "library_pcr", "Index numbering in the original Step 67 reagent table",
+        (SourceClaim("Li et al. Procedure step 67 table", "Labels both the i7 and i5 primers Index 1"),
+         SourceClaim("Illumina Nextera DNA 15027987 v01, pp. 13–14 and 25",
+                     "Index 1 supplies i7, and Index 2 supplies i5")),
+        "The graph labels the two independently added primers by their i7 and i5 roles.",
+        "The original specifies both roles separately, and the manufacturer stocks match those roles.",
+        "The historical index kit size, selected well and exact sequencing index acquisition remain open."))
+
     cleanup_source = SOURCE + " Procedure step 69 and Box 3, steps 2–8"
     others = graph.input("parallel_contact_pcr", "Products from the other two PCR tubes",
                          MaterialKind.MOLECULAR, source=cleanup_source)

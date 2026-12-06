@@ -41,6 +41,8 @@ T7 oligo mixed with MErev, 95 °C 5 min, 0.1 °C/s to 75 °C, cooled to RT; 37.5
 adaptor + 37.5 µM PAT at 25 °C for 60 min. Native single-cell CoBATCH differs
 by no fixation, tagmentation at 25 °C 1 h and lysis at 65 °C 10 min (not drawn).
 
+The published Key Resources Table (p. e2) gives **KM2602** for KAPA HiFi HotStart ReadyMix. The January 2019 Roche data sheet gives **KK2602 / 07958935001** for its 2× ReadyMix. The schematic uses the named master-mix family and shows the separate index oligos. The study's exact ordering code remains open. [Roche KR0370 v10.19](https://www.elisabeth.cz/cmsapi.php?chunk=api&document=1730&lang=cs&method=downloadDocument&module=web&product=2228)
+
 Earlier preprint-scoped record (round 2026-10-17-breadth-first-08): the
 author preprint (10.1101/590661v1, `590661_v1.full.pdf.txt` lines 470–495 and
 423–452) describes, for fixed single-cell CoBATCH, PAT-T5/PAT-T7 binding in

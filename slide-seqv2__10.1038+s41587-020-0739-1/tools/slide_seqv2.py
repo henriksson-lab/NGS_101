@@ -297,12 +297,15 @@ def protocol_graph():
     p5=graph.input("p5_primer","Truseq P5 primer",MaterialKind.OLIGO,
                    state=Construct([Segment("Truseq P5", TRUSEQ_P5)], name="Truseq P5"),
                    source=SOURCE+" Supplementary Table 6")
-    i7=graph.input("i7_primer","Nextera XT N700-series i7 index primer",MaterialKind.OLIGO)
-    index_pol=graph.input("index_polymerase","Nextera XT PCR mix; 72 °C 3 min, 95 °C 30 s, "
-                          "12 cycles (95/55/72 °C), 72 °C 5 min",MaterialKind.CATALYST)
+    index_source = SOURCE + " Methods, PCR cleanup and Nextera tagmentation"
+    i7 = graph.input("i7_primer", "N700-series i7 index primer; selected member unassigned",
+                     MaterialKind.OLIGO, source=index_source)
+    index_pol = graph.input("index_polymerase", "Index PCR mix; formulation unassigned",
+                            MaterialKind.CATALYST, source=index_source)
     pcr_lib=graph.product("pcr_library","amplified Slide-seqV2 library before cleanup",
                           MaterialKind.MOLECULAR,state=final)
-    graph.react("index_pcr","Amplify with Truseq P5 and an N7xx index primer",StepKind.PCR,
+    graph.react("index_pcr","Amplify with TruSeq P5 and N7xx after a 72 °C hold (12 cycles at 95/55/72 °C)",
+                StepKind.PCR,
                 ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),
                 (pcr_lib,),geometry=PCRGeometry.unavailable(

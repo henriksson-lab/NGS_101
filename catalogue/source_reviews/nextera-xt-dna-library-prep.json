@@ -232,6 +232,20 @@
       ],
       "scope": "Regional example in indexed PCR product only. No public sequencing reads sampled.",
       "verification": "Normal build, four checks, pairing lint and sequence gate."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5000",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Illumina Nextera XT 15031942 v07 pp. 16 and 20, extracted lines 1313–1325 and 1552–1574.",
+      "scope": "Post-PCR analytical and production routing",
+      "oligo_scraper": "Ran the cached bundle scanner and inspected the original Methods or guide sections.",
+      "findings": "Separate the 1 µl undiluted double-stranded analytical aliquot from the material that proceeds to the 20 µl bead normalization. The normalized physical endpoint remains single-stranded.",
+      "deferred": [
+        "ATM strands, initial extension geometry, selected native primers and run recipe."
+      ],
+      "verification": "4 focused checks, public build, zero chemistry contradictions."
     }
   ]
 }

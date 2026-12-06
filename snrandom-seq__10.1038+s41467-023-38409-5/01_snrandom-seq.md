@@ -15,6 +15,7 @@ Defining paper: Xu et al., *Nature Communications* 2023, [doi:10.1038/s41467-023
 - 🟢 Acrydite hydrogel beads carry a deoxyuridine-containing oligo and are assembled through three split-pool ligations. The published product is `[10-base barcode1]TGGT[10-base barcode2]GAGA[10-base barcode3]N8T20`.
 - 🟢 Droplet extension transfers the bead barcode to cDNA; PCR follows emulsion breakage.
 - 🟢 The named Vazyme universal Illumina kit performs end repair/adenylation, adapter ligation and library PCR. For the human–mouse mixture, Results (Fig. 2c) say the amplified cDNA was already suitable for sequencing without further fragmentation. The Library preparation Methods call the end-prep substrate “fragmented DNA” and describe no separate cutting operation. The schematic sends the purified amplicons from the Fig. 2c example directly into end preparation. Fragmentation for other preparations remains unresolved. Paired-end 150-base NovaSeq data use Read 1 for the 30-nt cell barcode plus 8-nt UMI and Read 2 for expression.
+- 🟢 After the final AMPure XP purification, Qubit 2.0 measures library concentration and Qsep100 measures fragment size. The schematic allocates separate analytical samples from the purified library and sends the retained stock to NovaSeq. The study does not give sampling quantities.
 - 🟡 Native Vazyme adapter strands and index allocation are unassigned in the current model; the version-matched vendor original remains deferred. The earlier inferred canonical outer arms have been removed.
 
 ## Oligos as printed

@@ -177,9 +177,22 @@ def protocol_graph():
              'and primer stock unspecified, so neither contact can be assigned on this precursor.'))
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste=g.product('final_cleanup_waste','final AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)
- g.react('final_cleanup','Final AMPure XP purification; Qubit/Qsep QC',StepKind.CLEANUP,((libraryamp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(library,waste))
+ g.react('final_cleanup','Final AMPure XP purification',StepKind.CLEANUP,((libraryamp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(library,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 and identifier extraction source-declared; exact native sequencing primer landing and index allocation unassigned.'))
+ qc_source = 'Sun et al. published Methods, Library preparation; Figs. 2c and 3c'
+ concentration = g.product('final_qubit_sample','Library sample for Qubit 2.0 concentration',
+                          MaterialKind.QC,state=library.state)
+ sizing = g.product('final_qsep_sample','Library sample for Qsep100 fragment sizing',
+                    MaterialKind.QC,state=library.state)
+ sequencing = g.product('sequencing_stock','Retained library for NovaSeq sequencing',
+                        MaterialKind.LIBRARY,state=library.state)
+ g.react('allocate_final_qc','Sample purified library for concentration and fragment sizing',
+         StepKind.SPLIT,((library,InputRole.TEMPLATE),),(concentration,sizing,sequencing),
+         changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(concentration.id,Disposition.QC,reason='Final library concentration assay.'))
+ g.mark_terminal(Terminal(sizing.id,Disposition.QC,reason='Final library fragment-size assay.'))
+ g.declare_reviewed_scope(('allocate_final_qc',sequencing.id),qc_source)
+ g.sequence(sequencing,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 and identifier extraction source-declared; exact native sequencing primer landing and index allocation unassigned.'))
  g.declare_reviewed_scope(('kit_primers','kit_primer_inventory'),primer_reference)
  g.declare_reviewed_scope(('preamp_reverse','nucleus','block_primer','block_polymerase','block_dna','blocked','wash_buffer','wash_block','washed_block','rt_primers','reverse_transcriptase','reverse_transcribe','cdna','wash_rt','washed_rt','tdt','da_tail','tailed','wash_tail','washed_tail','barcoded_bead','extension_mix','bead_extend','barcoded','pfo','break_emulsion','aqueous','ampure','purify_preamp','purified','preamp_primers','preamp','amplified','clean_amplicon','clean_amp','endprep','endprep_reagents','endprepped','adapter','ligase','ligate_adapter','adapted','select_library','selected','kit_pcr','library_pcr','library_amp','final_cleanup','library'),SOURCE)
  return g.require_publishable()

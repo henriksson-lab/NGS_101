@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Published JATS STAR Methods lines 179–200",
         "finding": "Confirms TDE1 tagmentation, sample barcode oligo step, and separate 10x ATAC/Multiome guide citations; unavailable supplementary methods and exact guide revisions block absence conclusions."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5020",
+          "date": "2026-12-06",
+          "locations": "PMC8611914 STAR Methods lines 189–199, Single nuclei ATAC-seq library construction and SNuBar-ARC",
+          "finding": "CG000168 Rev A or CG000209 Rev D apply to selected ATAC reagent systems. CG000365 Rev A covers isolation for the distinct ARC branch; CG000338 Rev A supplies ARC downstream kit guidance."
+        }
+      ]
     },
     {
       "id": "methods_s1",
@@ -94,6 +102,21 @@
         "finding": "Version of record agrees with the author-manuscript JATS on SBO, RPIX (GTGACTGGAGTT arm), P5, custom primers, 1.2X/1.8X separation, 1.5X barcode cleanup, 8:2 mix and FASTQ layout."
       },
       "pass_2": null
+    },
+    {
+      "id": "tenx_arc_guide",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "original",
+      "reason": "Exact guide cited for separately described SNuBar-ARC workflow. The selected graph documents SNuBar-ATAC only.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5020",
+        "date": "2026-12-06",
+        "locations": "Original CG000338 Rev A cached in TEA-seq bundle, printed title and Steps 5–7 contents",
+        "finding": "The exact delegate describes distinct ATAC and gene-expression library workflows. Its ARC kit specifications do not assign stocks or reactions in the selected non-ARC ATAC/SBO graph."
+      }
     }
   ],
   "linked_information": {
@@ -186,5 +209,6 @@
       ],
       "oligo_scraper": "Bundle scrape ran (92 collapsed hits in three representations). Existing exact PCR sites and source oligos remain source-guarded."
     }
-  ]
+  ],
+  "checkpoint_5020_scope": "Disentangled the two cited 10x documents for ARC from the ATAC-only kit guide requirements. Keep original CG000209 Rev D and CG000365 Rev A pending."
 }

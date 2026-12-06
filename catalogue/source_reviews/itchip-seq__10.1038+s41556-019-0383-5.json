@@ -29,7 +29,15 @@
         "date": "2026-10-16",
         "locations": "article_s41556-019-0383-5.html.txt lines 95-127",
         "finding": "Public publisher page gives abstract and figure titles but explicitly labels full article as subscription preview at lines 98-99; complete Methods cannot be checked from it."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5020",
+          "date": "2026-12-06",
+          "locations": "Nature DOI 10.1038/s41556-019-0383-5 publisher article lines 353–358, 531, 759–761",
+          "finding": "Reference 19 is the published precedent credited for the custom Nextera diagram. The paper separately cites the versioned Protocol Exchange workflow."
+        }
+      ]
     },
     {
       "id": "supp1",
@@ -48,7 +56,15 @@
         "date": "2026-10-16",
         "locations": "s41556-019-0383-5_41556_2019_383_MOESM1_ESM.pdf.txt lines 123-142",
         "finding": "Publisher supplement legends identify Table 1 as custom Tn5 barcode, Nextera PCR and custom sequencing primers; Table 2 is Tn5 amount by cell input. Figure legends are not complete reaction-order Methods."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5020",
+          "date": "2026-12-06",
+          "locations": "Published MOESM1 Supplementary Fig. 4 lines 74–81",
+          "finding": "The study labels T5/T7 as transposase-complex barcodes and i5/i7 as PCR-enrichment indexes. Its fragment-size distribution is an analysis of sequencing data, distinct from the qPCR loading assay."
+        }
+      ]
     },
     {
       "id": "table1",
@@ -163,5 +179,6 @@
       ],
       "verification": "Graph construction, page build, pairing lint, source guard, review schema and diff whitespace."
     }
-  ]
+  ],
+  "checkpoint_5020_scope": "Audited evidence for existing custom single-cell itChIP route. Preserve the actual publication supplement and versioned workflow evidence; current source bundle does not supply a newly checked copy of the bench PDF."
 }
