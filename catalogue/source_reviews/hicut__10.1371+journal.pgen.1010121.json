@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_s3_gwas_workbook",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8979432.1/pgen.1010121.s009.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published PLOS S3 Table",
+      "reason": "The verified section serves a comparison or analytical result outside library construction.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5620",
+        "date": "2026-12-06",
+        "locations": "Published XML S3 Table description and corresponding s009 workbook GWAS header",
+        "finding": "The GWAS workbook contains downstream variant and gene associations. It does not disclose the selected CUTANA-loaded oligo pair or any run-specific index assignment."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8979432.1/PMC8979432.1.xml",
@@ -125,6 +141,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "33 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5620",
+      "reviewer": "bounded-source-review-5620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published XML S3 Table description and corresponding s009 workbook GWAS header",
+      "findings": "The GWAS workbook contains downstream variant and gene associations. It does not disclose the selected CUTANA-loaded oligo pair or any run-specific index assignment.",
+      "deferred": [
+        "Delegated CUTANA stock information, selected index assignment and a private renderer."
+      ],
+      "verification": "all 33 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

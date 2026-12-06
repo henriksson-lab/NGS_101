@@ -93,7 +93,7 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length native genomic DNA; adducts inferred from nanopore signal'},
-        limitation='The published Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run. '
+        limitation='The published Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run with MUX scans every six hours. '
                    'Historical adapter, motor and native read-start geometry remain open.',
     ))
     g.add_source_item(SourceItem('unassembled','Sourcevolume/concentrationarithmeticdifference500uMvs1040ulliteralmixture, interpretedassourcevariantsnotnormalized.','Wholelibrarygeometry/upstreamref30kitdetailsunassembled; noabsenceaudit.'));return g

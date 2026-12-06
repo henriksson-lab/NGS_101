@@ -159,6 +159,21 @@
       "inspection_scope": "Published v2 PNAS Methods acquisition, line 133; original NextSeq vendor guide pp. 3–4, compatible combinations. The vendor distinguishes standard dual-index custom Read 1 and custom Index 2 loading on supported cartridges. This agrees with the defining article’s declaration of both custom primer roles and leaves the conflicting Read 1 order and actual cartridge revision unresolved. The repository history endpoint did not expose a publication-pinned instrument record.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "roche_kr0405_v817_kk4923",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "source_version": "Roche KR0405 v8.17 (January 2017), named product KK4923",
+      "reason": "Actual named analytical product comparison with original manufacturer table. Study's lot, standard stock and complete precursor contacts remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint 5620 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Isakova et al. PNAS PMC8713755 text 133; official Roche KR0405 v8.17 January 2017, pp. 1–2, KK4923 kit-code matrix and Product Description.",
+        "finding": "Resolved KK4923 to 07960441001 Universal qPCR master mix and Illumina primer premix. Corrected its graph stock description and notes to distinguish separately supplied standards. The study does not identify the actual standard stock; no native occupied contact was inferred."
+      }
     }
   ],
   "linked_information": {
@@ -223,6 +238,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "20 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Isakova et al. PNAS PMC8713755 text 133; official Roche KR0405 v8.17 January 2017, pp. 1–2, KK4923 kit-code matrix and Product Description.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Resolved KK4923 to 07960441001 Universal qPCR master mix and Illumina primer premix. Corrected its graph stock description and notes to distinguish separately supplied standards. The study does not identify the actual standard stock; no native occupied contact was inferred.",
+      "deferred": [
+        "Actual DNA standard stock and occupied analytical/production binding geometry, plus existing v2 custom Read 1 discrepancy."
+      ],
+      "verification": "20 local checks passed; source review schema validated."
     }
   ],
   "integration_verification": {

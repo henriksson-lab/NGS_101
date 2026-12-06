@@ -90,6 +90,20 @@
       ],
       "verification": "all 20 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5620",
+      "reviewer": "bounded-source-review-5620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "PMC13509204 Key Resources Table S7 link, and Library QC and sequencing",
+      "findings": "The exact NIHMS2201910-supplement-8.xlsx PMC Cloud route did not provide the linked workbook. Acquisition and D5000 QC are established by the methods, while the verified instrument identity does not supply the physical oligo orders.",
+      "deferred": [
+        "Recover the exact Table S7 workbook and verify both library arms and occupied read sites."
+      ],
+      "verification": "all 20 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

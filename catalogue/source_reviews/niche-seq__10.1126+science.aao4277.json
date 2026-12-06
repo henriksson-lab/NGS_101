@@ -136,6 +136,20 @@
       ],
       "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Associated Science manuscript PMC7234837 Results line 51 for native lymph-node downstream RNA handoff; original Jaitin 2014 Science supplemental Table S7; exact linked supplemental PDF checked for access.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The selected post-isolation native RNA aliquots enter the named MARS-seq library workflow. The predecessor establishes a class of first-strand primer in its own method only. A matching local NICHE supplemental library body is still required to establish actual study stocks and acquisition.",
+      "deferred": [
+        "Exact cited Science supplemental Methods body and which library details apply to the selected native cells."
+      ],
+      "verification": "8 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

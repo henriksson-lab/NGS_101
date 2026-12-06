@@ -61,6 +61,20 @@
       ],
       "scope": "Source-supported pre-index genotyping amplicon repair. No expansion of the upstream mutagenesis route and no finished-publication claim.",
       "verification": "Mandatory bundle scraper, 27 local checks including reference transcription, private page, visible-sequence gate, pairing lint and source schema checked."
+    },
+    {
+      "round": "post-5620",
+      "reviewer": "bounded-source-review-5620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published Supplementary Table 2 heading and activity-bin rows; published Methods, NovaSeq sequencing and Illumina library preparation",
+      "findings": "The table reports sorted-cell counts, Illumina read counts and fluorescence by sorting gate. Its sequencing counts corroborate the activity-bin sample mapping and provide no sample index assignments or physical sequencing contacts.",
+      "deferred": [
+        "Actual Nextera index primer family and sample-specific acquisition geometry."
+      ],
+      "verification": "all 28 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "pass_1": null,

@@ -78,6 +78,20 @@
       ],
       "oligo_scraper": "Cached source bundle scanned; applicable FP142s/RPcel SI Table S1 entries checked.",
       "verification": "Protocol test, private build, sequence and pairing checks, note build, source audit and diff check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published PNAS supplementary appendix native fixed-cell PCR for NGS section (text 187–189) and its explicit cross-reference to the outsourced NGS handoff (text 124–132).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The fixed-cell analytical branch cross-references the NGS handoff procedure within the same supplement. The stated input is the prepared PCR DNA sent for library construction; preparation by the sequencing provider remains unresolved.",
+      "deferred": [
+        "Sangon library recipe, index and flowcell primer identities, and actual acquisition layout."
+      ],
+      "verification": "21 local checks passed; source review schema validated."
     }
   ],
   "independent_implementation_recheck": {

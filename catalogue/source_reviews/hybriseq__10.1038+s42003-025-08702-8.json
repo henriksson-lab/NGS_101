@@ -33,6 +33,21 @@
         "finding": "Read Supplementary Fig. 4’s barcode extraction validation, which does not assign full production PCR orders. The native single-cell cleanup and PCR must stay separate from the bulk method and conventional RNA-seq control."
       },
       "pass_2": null
+    },
+    {
+      "id": "agilent_d1000_g2991_90030",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://download.chem.agilent.com/software/4200_tapestation_user_info_package_v2/tapestation%20user%20information/tapestation%20quick%20guides/agilent%20d1000%20quick%20guide_g2991-90030.pdf",
+      "source_version": "Agilent 4200 TapeStation D1000 original Quick Guide G2991-90030",
+      "reason": "Comparator for the named assay family; actual instrument model, aliquot volume and study assay lot remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint 5620 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Foyt et al. PMC12365068 single-cell library preparation, lines 174–176; Agilent original D1000 for 4200 G2991-90030 p. 1 specifications and sample assay purpose.",
+        "finding": "Modeled the analytical aliquot and its measured band profile separately from the retained pool, with the profile informing conditional gel selection. The manufacturer comparator verifies size-measurement scope independently; its instrument and suggested loading are not attributed to the study."
+      }
     }
   ],
   "bounded_checks": [
@@ -65,6 +80,20 @@
       ],
       "verification": "all 16 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Foyt et al. PMC12365068 single-cell library preparation, lines 174–176; Agilent original D1000 for 4200 G2991-90030 p. 1 specifications and sample assay purpose.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Modeled the analytical aliquot and its measured band profile separately from the retained pool, with the profile informing conditional gel selection. The manufacturer comparator verifies size-measurement scope independently; its instrument and suggested loading are not attributed to the study.",
+      "deferred": [
+        "Actual TapeStation model/reagent edition and complete adapter PCR order and binding."
+      ],
+      "verification": "16 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

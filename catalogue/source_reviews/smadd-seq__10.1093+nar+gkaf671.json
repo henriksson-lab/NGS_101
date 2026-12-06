@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published2025OA main84–98 and sourceidentity/Results53/76/Fig1caption154; actual selected nuclei/spheroplast angelicin labeling andONTloading.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Published PMC12276009 genomic DNA nanopore sequencing Methods line 98",
+        "finding": "The study names SQK-LSK110, FLO-MIN106 and a 24-hour MinION run with separate six-hour MUX timing. This is acquisition context and establishes no additional adapter geometry."
+      },
       "pass_2": null
     },
     {
@@ -21,7 +26,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedSI FigS1/S2captions5–37: libraryQC/sourcecontrol/concentration andminorcrosslinksideclasses; remainingSI analysesnotfullchemistrysourceaudit.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Published supplementary material Figure S1B–C caption",
+        "finding": "The workflow confirms SQK-LSK110 at study scope. Figure S1C describes measured nanopore output and excludes one chromatin replicate from downstream analysis, after sequencing."
+      },
       "pass_2": null
     },
     {
@@ -92,5 +102,6 @@
     "scope": "Same two selected originals: published nar_gkaf671_PMC12276009.xml Methods84–98 and nar_gkaf671_supp_gkaf671_supplemental_files_Supplementary_Material_250613.pdf FigS1/S2 captions5–37. Narrow implementation recheck only; combined two-original count unchanged, no new original/linked-source/absence audit.",
     "finding": "Selected spheroplast—not nuclei/control—route matches literal50ul10mMangelicin+490ulbuffer+500ulsuspension,1040ul nominal versus declared500uM,3x250ul wells with unresolved nominal290ul,seven5minUVA/dark rounds perwell and actual recovery/pool. SI explicitly supports side-crosslinked classes, not pure monoadduct. Source3–4ugHMW and~1.5ugfinishedlibrary selected aliquots/remainders and QC separations preserved; historicalLSK110/R9.4.1 not replaced. No blocking critical issue within selected scope.",
     "verification": "13 focused checks pass."
-  }
+  },
+  "checkpoint_5620_scope": "Recorded MUX timing on the native readout and distinguished measured run QC from physical library routing."
 }

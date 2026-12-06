@@ -130,7 +130,9 @@ FINAL_CAPTION = ("Paired-end RAMPAGE library (embryo and larva/pupa HiSeq runs, 
 SEQUENCING_INTRO = ("Read 1 (custom rampage_r1) identifies the library barcode and the "
                     "transcription start boundary; Read 2 (standard SBS8) supplies the "
                     "RT-primer 15-mer and downstream transcript connectivity. The raw read lengths include these "
-                    "technical intervals before trimming for alignment.")
+                    "technical intervals before trimming for alignment. The published analysis "
+                    "uses the RT-primer 15-mer together with alignment start, end and splice "
+                    "coordinates to distinguish duplicate reads from independent identical inserts.")
 
 
 def oligos():

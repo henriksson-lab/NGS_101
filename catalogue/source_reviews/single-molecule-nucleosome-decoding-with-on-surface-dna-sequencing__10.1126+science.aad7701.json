@@ -39,6 +39,20 @@
         "FullnativeDNAends/modifiedadapter/primersequence/capturestoichiometry/readgeometry remain unassembled."
       ],
       "oligo_scraper": "Mandatory bundle scan of selected associated main returned0sequencehits; actualMaterialsMethods/FigsS1–14 DOCXgated/unread, no inspectedwholeoligotable or sourceabsenceclaim."
+    },
+    {
+      "round": "post-5620",
+      "reviewer": "bounded-source-review-5620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Associated PMC4904710 Results and Figure 4A caption; exact associated DOCX retrieval and separate publisher supplement route",
+      "findings": "Figure 4A shows T incorporation, fluorophore and terminator cleavage, and C incorporation. Added the explicitly reported example to the direct same-surface readout without using it as cycle count, primer sequence or full construct. The exact supplement remains inaccessible.",
+      "deferred": [
+        "Recover verified published supplementary material for the surface adapter, blocked bases and sequencing primer."
+      ],
+      "verification": "all 11 checks passed; visible sequence gate fails; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

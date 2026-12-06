@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "AssociatedAMNIHMS1747554main89/Fig1caption270/MatMethdelegation193; final equivalence unverified.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Associated PMC9179101 Figure 1A caption at line 270 and Materials and Methods delegation at line 193",
+        "finding": "The defining caption describes native neuronal repair-library capture and downstream amplification. The methods direct procedural details to the supplement, so the caption alone cannot bind a Swift revision or precise indexing aliquot."
+      },
       "pass_2": null
     },
     {
@@ -34,7 +39,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Steps 24\u201361; transfer and PCR discrepancy at steps 52\u201356, converted lines 508\u2013541 and continuing.",
+        "locations": "Steps 24–61; transfer and PCR discrepancy at steps 52–56, converted lines 508–541 and continuing.",
         "finding": "Pre-capture adapter preparation, subsequent streptavidin selection, washed on-bead PCR and eventual eluate are confirmed. PCR input volume and some wording conflict within the protocol."
       }
     },
@@ -58,7 +63,7 @@
       "documents": 1,
       "scope": "AssociatedAM coarse positivepreparation only, no final-equivalence claim.",
       "locations": "AssociatedAMNIHMS1747554main89/Fig1caption270/MatMethdelegation193; final equivalence unverified.",
-      "findings": "Positive EdU24h\u2192genomeisolation/sonication\u2192clickbiotin\u2192streptavidin\u2192amplification sequence; exactMatMeth gated.",
+      "findings": "Positive EdU24h→genomeisolation/sonication→clickbiotin→streptavidin→amplification sequence; exactMatMeth gated.",
       "deferred": [
         "ActualnamedMatMethSI",
         "Fullcapture/library/primer/rungeometry andfinalversioncomparison"
@@ -71,7 +76,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Conventional library preparation, pull-down and amplification for neuronal repair measurement.",
-      "locations": "Steps 24\u201361; transfer and PCR discrepancy at steps 52\u201356, converted lines 508\u2013541 and continuing.",
+      "locations": "Steps 24–61; transfer and PCR discrepancy at steps 52–56, converted lines 508–541 and continuing.",
       "findings": "Pre-capture adapter preparation, subsequent streptavidin selection, washed on-bead PCR and eventual eluate are confirmed. PCR input volume and some wording conflict within the protocol.",
       "deferred": [
         "Published Science supplementary abb9032_reid_sm.pdf (HTTP 403); precise Swift kit version and end/priming geometry; conflicting indexing aliquot."
@@ -107,7 +112,8 @@
     "date": "2026-10-30",
     "documents": 1,
     "scope": "Same associatedNIHMS1747554/PMC9179101 main89,MaterialsMethodsdelegation193 andFig1caption270 only. Narrow implementation/source-limit recheck only, not pass2 or full linked-source/absenceaudit.",
-    "finding": "Source24hcellularEdUnucleosideincorporation\u2192isolategenomes\u2192sonication\u2192biotinclick\u2192streptavidinboundenrichment\u2192amplification/NGS matches coarse graph. No fresh invitroEdUTP, inheritedadapter/program or false pure-product/occupancy assumed. Non-retainedcapturefraction unresolved; actualnamedMatMethsupplement gated, no finalequivalence. No blocking critical issue in this selected component scope.",
+    "finding": "Source24hcellularEdUnucleosideincorporation→isolategenomes→sonication→biotinclick→streptavidinboundenrichment→amplification/NGS matches coarse graph. No fresh invitroEdUTP, inheritedadapter/program or false pure-product/occupancy assumed. Non-retainedcapturefraction unresolved; actualnamedMatMethsupplement gated, no finalequivalence. No blocking critical issue in this selected component scope.",
     "verification": "8focusedPASS."
-  }
+  },
+  "checkpoint_5620_scope": "Checked defining endpoint and delegation without duplicating an unverified reading of the published supplement."
 }

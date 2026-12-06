@@ -51,3 +51,5 @@ binding sites on the pooled product remain unassigned. The 0.8× AMPure XP
 cleanup supplies the MiSeq v3 paired-end library loaded at 15 pM. Both
 reads are 75 nt. Read 1 covers the cell barcode and Read 2 covers the
 probe and UMI. These assignments describe acquired DNA reporter reads.
+
+The D1000 TapeStation measurement uses a separate aliquot of the cleaned round 3 pool. In the conditional gel route, the measured size and relative band signal inform band excision from the retained production stock. The assay material does not enter the gel or the adapter PCR.

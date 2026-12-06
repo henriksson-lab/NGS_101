@@ -94,10 +94,27 @@ def protocol_graph():
     g.react('pcr_components','RepresentcopresentcomponentsofONEsourcePCRpreparation,nophysicalfractionation/extrastockaddition',S.GENERIC,((prep,R.TEMPLATE),),(poly,nts,f,r),changes_molecule=False)
     op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(x.state, reason='The inferred adapter-bearing interval represents the named E7645 workflow. Exact historical adapter and primer choices remain open.'))
     op('kit_complete','Completehistoricalkitpost-PCRprocessing;internalworkupandfractionsunassembled',S.MAGIC,(cond('kit_postprocessing','Sourcehistoricalkitcompletion'),))
-    qc('final_qc','SourceQubit/TapeStationanalyticalaliquots;separatefromproduction')
+    retained = g.product('final_qc_kept', 'Production library retained for molar normalization', K.MOLECULAR)
+    qubit_sample = g.product('final_qubit_sample', 'Library aliquot for Qubit', K.QC)
+    tape_sample = g.product('final_tapestation_sample', 'Library aliquot for TapeStation', K.QC)
+    g.react('final_qc', 'Withdraw separate analytical samples from the library',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, qubit_sample, tape_sample))
+    measurements = []
+    for key, sample, instrument, name in (
+        ('final_qubit', qubit_sample, 'Qubit', 'DNA quantity measurement'),
+        ('final_tapestation', tape_sample, 'TapeStation', 'Fragment size measurement'),
+    ):
+        device = g.input(key + '_instrument', instrument, K.CONDITION)
+        assayed = g.product(key + '_assayed', 'Measured analytical aliquot', K.QC)
+        observation = g.product(key + '_observation', name, K.CONDITION)
+        g.react(key, name, S.GENERIC, ((sample, R.TEMPLATE), (device, R.CONDITION)),
+                (assayed, observation), changes_molecule=False)
+        g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical aliquot.'))
+        measurements.append((observation, R.CONDITION))
+    x = retained
     aliquot('normalized_aliquot','Sourcenormalizedaliquotforequimolarlibrarypool;volumeunassigned','Untransferredownlibrarypreparation;amount/laterfateunassigned')
     other=g.input('other_library_stocks','Otherindependentlysource-preparedlibrariesforequimolarsequencingpool;preparation/provenanceoutsidecurrenttechnical-replicategraph',K.LIBRARY);oa=g.product('other_normalized_aliquots','Sourceothernormalizedlibraryaliquots',K.LIBRARY);ore=g.product('other_library_remainder','Untransferredotherlibrarystocks',K.LIBRARY);g.react('other_library_aliquots','Sourceactualother-libraryaliquotselectionforpool',S.SPLIT,((other,R.TEMPLATE),),(oa,ore));g.mark_terminal(Terminal(ore.id,Disposition.UNRESOLVED,'Otherlibrarystockremainder,notsilentlyconsumed.'))
-    lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE)),(lib,))
+    lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE),*measurements),(lib,))
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 50, 'Read 2': 50}, limitation='Published Illumina NovaSeq paired-end run. Biologicalreplicateincludespooledtechnicaltriplicates;pooltiming/technicalreplicatesindividualcontributionsunassigned,nofabricatedearlypool. Wholeadapter/index/readlandingunassembled. Coverage/DPCratio/readfiltersarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','CitedProtocolExchangev1accessactuallyCloudflareblocked;historicalkitoligos/endsandtechnicalreplicatepooltimingunassembled. Table6CRISPRi/otherassayoligosnotimposedonDPCkit.','Selectedsource-positiveprivatepreparation;noabsence/fullsourceaudit.'));return g
 def selftest():

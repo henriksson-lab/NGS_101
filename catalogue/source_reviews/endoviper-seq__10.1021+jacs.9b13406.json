@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Associated author manuscript NIHMS1587417 main43–56/Methods76/96/100; selected cellular mRNA sequencing route, synthetic assays and gene-specific validation separated. Final publication applicability unverified.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Associated PMC7286354 native brain mRNA Methods lines 94–100, end of preparation and sequencing",
+        "finding": "The source separately identifies the RNA input to the named Pico v2 kit, eight-base i5 and i7 indexes, and paired-end NextSeq acquisition. It describes computational adapter removal independently."
+      },
       "pass_2": null
     },
     {
@@ -157,8 +162,9 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_root_reader_round38",
     "date": "2026-10-30",
-    "scope": "Same one associated manuscript NIHMS1587417/PMC7286354 only: Results43\u201356/52 and Methods76/96/100; no new original, final published body or unavailable SI read.",
-    "findings": "Source order, calcium1mM noncleaving eEndoV\u2013MBP binding, source BSA/buffer inventory, bead preparation/selected allocation, captured/unbound/eluted fractions and subsequent deprotection consistent. Retained associated Results52 approximately4ng versus detailed Methods96 8ng discrepancy, with detailed Methods selected and final/actual value unresolved. Corrected explicit source i5/i7 molecular inventory components without claiming a premix/extra fresh stocks; complete orderings unassigned. Frozen500ng/30ul/-80C comparator fates now STORED; other replicate/remainders remain outside selected trace.",
+    "scope": "Same one associated manuscript NIHMS1587417/PMC7286354 only: Results43–56/52 and Methods76/96/100; no new original, final published body or unavailable SI read.",
+    "findings": "Source order, calcium1mM noncleaving eEndoV–MBP binding, source BSA/buffer inventory, bead preparation/selected allocation, captured/unbound/eluted fractions and subsequent deprotection consistent. Retained associated Results52 approximately4ng versus detailed Methods96 8ng discrepancy, with detailed Methods selected and final/actual value unresolved. Corrected explicit source i5/i7 molecular inventory components without claiming a premix/extra fresh stocks; complete orderings unassigned. Frozen500ng/30ul/-80C comparator fates now STORED; other replicate/remainders remain outside selected trace.",
     "verification": "14 focused checks PASS after narrow fixes; external-input guard0exact0failed0exempt0unknown, plus2 explicit produced unassembled oligo components;23 unresolved0contradictory chemistry. Selected implementation closure only, not complete final-source/molecular validation or accepted absence audit."
-  }
+  },
+  "checkpoint_5620_scope": "Native brain RNA isolated library readout only. Exact primer landing, index acquisition geometry and defining ACS full text remain open."
 }

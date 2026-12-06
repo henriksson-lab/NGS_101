@@ -64,6 +64,15 @@
       "relevance": "relevant",
       "source_version": "Author-hosted Cell publisher proof, printed DOI 10.1016/j.cell.2026.06.034",
       "inspection_scope": "STAR Methods, Visium preparation and Next generation sequencing. A bead cleanup separates amplified mRNA-derived cDNA in the bead fraction from proximity-library material in the supernatant. The RNA library uses a NextSeq 2000 P3 kit with 28/10/10/90 cycles. The distinct proximity library has its own NextSeq 550 and custom sequencing primer stocks. Exact Visium guide revision and original oligo tables remain unverified."
+    },
+    {
+      "id": "visium_cg000239_rev_f_reference",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000239_Visium_Spatial_Gene_Expression_User_Guide_Rev_F.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10x CG000239 Rev F; exact study revision unresolved",
+      "inspection_scope": "Cover, reagent inventory, §4 and oligonucleotide appendix. The cover and inventory identify PN-1000187 and PN-1000196, which also appear in the Sprox-seq Key Resources Table. §4 separates fragmentation and end preparation, adaptor ligation, sample-index PCR and QC. Applies as a named kit-family reference for RNA finishing; the study does not select a revision, index well or exact occupied library geometry."
     }
   ],
   "bounded_checks": [

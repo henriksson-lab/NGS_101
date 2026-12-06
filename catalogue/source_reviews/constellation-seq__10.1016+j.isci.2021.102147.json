@@ -100,6 +100,20 @@
       ],
       "verification": "all 59 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining iScience supplemental mmc1 native Drop-seq and Chromium library methods, text 793–832; Macosko and Goldman author-issued Drop-seq version 3.1, cover and protocol identification.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The defining supplement expressly returns the selected Drop-seq material to the production library workflow after the assay-specific upstream treatment. The Chromium comparison and targeted Chromium preparation use separately described inputs and acquisition. The authors’ Drop-seq v3.1 guide identifies itself as a later optimization of the primary study.",
+      "deferred": [
+        "Exact adapted Drop-seq PCR and tagmentation reagents, final primer landing and barcode/read mask."
+      ],
+      "verification": "59 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

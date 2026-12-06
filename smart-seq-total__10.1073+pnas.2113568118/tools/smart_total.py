@@ -477,7 +477,8 @@ def full_v2_graph():
                 S.GENERIC, ((fragment_qc, R.TEMPLATE), (analyzer, R.CONDITION)),
                 (trace,), changes_molecule=False, source=SOURCE)
         g.mark_terminal(Terminal(trace.id, Disposition.QC, 'Assay aliquot remains separate.'))
-        kit = inp(key+'_kapa', 'KAPA library quantification kit KK4923', K.CONDITION)
+        kit = g.input(key+'_kapa', 'KAPA KK4923 Universal qPCR master mix and Illumina primer premix',
+                  K.CONDITION, source='Roche KR0405 v8.17, pp. 1–2; DNA standards supplied separately')
         concentration = g.product(key+'_measured_concentration',
                                   'Plate-specific concentration estimated by analytical qPCR',
                                   K.CONDITION)

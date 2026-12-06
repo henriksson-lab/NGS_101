@@ -83,7 +83,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original PMC JATS links NIHMS665960-supplement-Supp.pdf at https://pmc.ncbi.nlm.nih.gov/articles/instance/4372803/bin/NIHMS665960-supplement-Supp.pdf; PMC download remains gated and direct PMC Cloud object returned HTTP 404 on 2026-10-16. Author thesis indexed with a 01–40 table also timed out, so no primary full membership can be checked. The original Current Protocols PMC text directly links NIHMS665960-supplement-Supp.pdf. The exact linked PDF was checked again and remained inaccessible. Author thesis remains a separately reviewed reproduction.",
+      "reason": "Original PMC JATS links NIHMS665960-supplement-Supp.pdf at https://pmc.ncbi.nlm.nih.gov/articles/instance/4372803/bin/NIHMS665960-supplement-Supp.pdf; PMC download remains gated and direct PMC Cloud object returned HTTP 404 on 2026-10-16. Author thesis indexed with a 01–40 table also timed out, so no primary full membership can be checked. The original Current Protocols PMC text directly links NIHMS665960-supplement-Supp.pdf. The exact linked PDF was checked again and remained inaccessible. Author thesis remains a separately reviewed reproduction. The publisher Current Protocols landing page was checked in checkpoint 5620 and did not expose a link to the original Supplementary File 1.",
       "discovered_from": "detailed",
       "scope_note": "2026-10-17: the 40 sequences this file is cited for are printed in the typeset published unit as Table 25B.11.1, read by two readers from the author thesis reproduction (row author_thesis_barcode_table). The author-manuscript Supplementary File 1 itself remains unretrieved; availability stays unavailable."
     },

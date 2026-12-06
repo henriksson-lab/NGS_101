@@ -129,16 +129,31 @@ def protocol_graph(*, gel_purification=True):
             S.POOL, ((one_well, R.TEMPLATE), (other_wells, R.TEMPLATE)), (x,),
             changes_molecule=False, source='Published single-cell library preparation Methods.')
     clean('round3_clean', 'Column-purify the pooled solutions with Zymo DNA Clean & Concentrator')
-    q=g.product('tapestation','SourceTapeStationQCaliquot,amountunassigned',K.MOLECULAR);k=g.product('qc_kept','RetainedpooledPCRstock',K.MOLECULAR);g.react('qc','SourceanalyticalTapeStationQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(q,k));g.mark_terminal(Terminal(q.id,Disposition.QC,'AnalyticalQCnotreturned.'));x=k
+    source = 'Published single-cell library preparation Methods, round 3 product QC.'
+    sample = g.product('tapestation', 'TapeStation analytical aliquot', K.QC)
+    retained = g.product('qc_kept', 'Retained pooled PCR stock', K.MOLECULAR)
+    g.react('qc', 'Withdraw a separate TapeStation QC aliquot', S.SPLIT,
+            ((x, R.TEMPLATE),), (sample, retained), changes_molecule=False, source=source)
+    instrument = inp('tapestation_d1000', 'Agilent TapeStation with D1000 assay', K.CONDITION, R.CONDITION)
+    measured = g.product('tapestation_measured', 'Analyzed DNA size profile', K.QC)
+    assay_outputs = (measured,)
     if gel_purification:
-        source = 'Published single-cell library preparation Methods, round 3 product QC.'
+        band_profile = g.product('band_profile', 'Measured band size and relative signal for gel selection',
+                                 K.CONDITION)
+        assay_outputs += (band_profile,)
+    g.react('measure_round3_dna', 'Measure product size and relative band signal',
+            S.GENERIC, ((sample, R.TEMPLATE), instrument), assay_outputs,
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the retained stock.'))
+    x = retained
+    if gel_purification:
         gel = inp('gel_choice', '3% TAE agarose gel', K.SELECTION, R.SELECTION)
         selected = g.product('selected_gel_band', 'Excised band at the size specified for the left probe',
                              K.MOLECULAR)
         excluded = g.product('outside_gel_band', 'Gel regions outside the chosen band', K.WASTE)
         g.react('conditional_gel', 'Excise the expected 252 ± 2 bp or 232 ± 2 bp band when '
                 'it is the predominant band and represents less than 90% of the library',
-                S.SELECTION, ((x, R.TEMPLATE), gel), (selected, excluded),
+                S.SELECTION, ((x, R.TEMPLATE), gel, (band_profile, R.CONDITION)), (selected, excluded),
                 changes_molecule=False, source=source)
         g.discard(excluded, 'Gel regions outside the excised interval.')
         x = selected

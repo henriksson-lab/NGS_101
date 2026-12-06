@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "AssociatedAM main203/209/Fig1caption636 andwholemodifiedKeyResources821/823; publishedfinalequivalenceunverified.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Associated PMC9547894 Sequencing libraries of END-seq, P1-END-seq and S1-END-seq, lines 207–209",
+        "finding": "The Methods name a default single-end schedule and an additional paired-end schedule. Parallel control sequencing in the same flow cell does not establish a shared physical library precursor."
+      },
       "pass_2": null
     },
     {
@@ -96,5 +101,6 @@
     "date": "2026-10-30",
     "scope": "SameassociatedAM205/209/636/821/823. Source200U100ulplugorderandwholeU/biotinT/PSorderingschecked; adapter1formattingexceptionverified. Ligationunknownendviewsnowshowknownadapter5P/modifiedinventoryalongsideunassembledsubstrateend; fullfold/ENDrecipe/readlandingunassembled.",
     "finding": "Selectedcriticalsource/modelreviewclosedwithstatedfixes. Noneworiginal, fullreaction/final-AMequivalenceorabsenceauditclaimed."
-  }
+  },
+  "checkpoint_5620_scope": "Native downstream mammalian library and control provenance only. Exact supplemental figures and selected pairings remain open."
 }

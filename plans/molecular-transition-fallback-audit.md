@@ -3361,3 +3361,12 @@ the acquisition and individual operations it specifies. Check separately
 for omitted attachments and resolve the exact kit scope before making
 base-level claims. Record the version and recovery route in the source
 manifest.
+
+### Checkpoint 5640 source priorities
+
+Prioritize source-identified gaps in final sample allocation and library
+geometry. For disabled workflows, attempt a specific repair from a
+recovered original. Record private previews separately from publishable
+pages, including failures of the visible-sequence gate or missing
+source coverage. Keep the study run settings separate from valid
+vendor-reference geometry when the exact stock is still unassigned.

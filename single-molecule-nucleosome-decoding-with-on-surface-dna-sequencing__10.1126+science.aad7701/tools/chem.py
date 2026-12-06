@@ -107,7 +107,14 @@ def protocol_graph():
     g.declare_reviewed_scope(('primer_binding_imaging', 'image_primer_binding'), imaging_source)
     library=g.product('surface_library','Actualsame-surfaceDNApreparation fordirectsinglemoleculeSBS; nosolubleIlluminalibraryinvented',K.LIBRARY,state=b.x.state)
     g.react('sequencing_ready','Source directsame-surface singlemolecule sequencing substrate',S.GENERIC,((b.x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation='DirectsinglemoleculeSBS/TIRFcycles nucleotideaddition→fluorophore/terminatorcleavage; actualcyclecount/completeprimerends/instrumentreagentinventoryunassembled. No PCR/readpair/indexmaskinvented. Sameflowcellx-ycoordinatesjoinimagingandDNAreadscomputationally, notsequenceUMIs.'))
+    g.sequence(library, SequencingPlan(
+        limitation='Direct same-surface single-molecule SBS with TIRF imaging. Figure 4A '
+                   'illustrates one thymine incorporation, removal of its fluorophore and '
+                   'terminator, and a subsequent cytosine incorporation. These are illustrated '
+                   'observations. The acquisition length, full primer and exact reagent '
+                   'inventory remain unresolved. Surface coordinates link the microscopy '
+                   'and sequencing records.',
+    ))
     g.add_source_item(SourceItem('strand_fates','Fig4A USERacts specifically non-biotinylated dU-containing adapterstrand afterhistoneeviction; sourceDNAdoublestrandssurface-retained.','MainFig1A chemicallycleavesadaptorfluorophore BEFOREantibodyimaging; no assumedbiotinanchorremoval. Wholemodifiedoligos/SBSreactionsunassembled.'));return g
 
 

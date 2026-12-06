@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "supplement_6_rt_qpcr",
+      "role": "supplement",
+      "locator": "https://cdn.elifesciences.org/articles/15316/elife-15316-supp6-v2.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "eLife published version 2 Supplementary File 6",
+      "reason": "The verified section serves a comparison or analytical result outside library construction.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5620",
+        "date": "2026-12-06",
+        "locations": "Published eLife v2 RT-qPCR methods and Supplementary File 6, Genes/Forward primer/Reverse primer columns",
+        "finding": "The gene-specific primers belong to a separate RT-qPCR assay. They cannot resolve the sequenced chromatin library, which the paper delegates to Bowman 2013."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://cdn.elifesciences.org/articles/15316/elife-15316-v2.xml",
@@ -99,6 +115,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "6 focused checks and private build pass; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-5620",
+      "reviewer": "bounded-source-review-5620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published eLife v2 RT-qPCR methods and Supplementary File 6, Genes/Forward primer/Reverse primer columns",
+      "findings": "The gene-specific primers belong to a separate RT-qPCR assay. They cannot resolve the sequenced chromatin library, which the paper delegates to Bowman 2013.",
+      "deferred": [
+        "Obtain Bowman Additional files 1–2 and trace the inherited library adapter and actual index."
+      ],
+      "verification": "all 6 checks passed; visible sequence gate fails; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedOA main181–187/319: actualKCl-SDSfractionation/technicalreplicatecomponent andcompleteoperativeparagraph,ref80exactv1identity.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Published PMC11098753 DPC-seq Methods lines 317–319, final DNA sequencing preparation",
+        "finding": "The study identifies Qubit and TapeStation analysis followed by an equimolar pool and paired-end NovaSeq acquisition. Measurements correspond to separate aliquots and enter the pooling operation as observations."
+      },
       "pass_2": null
     },
     {
@@ -93,5 +98,6 @@
     "date": "2026-10-30",
     "scope": "Samepublishedmain181–187/319; noadditionaloriginal.",
     "finding": "Selectedsourceorder/fractions reviewed;opaqueOTHERprePCRpreparationcorrectedtoactualmolecularcontributorwithoutnamedenzymeinference. Technical-preparationcomponentscope,pooltimingunassembled,Input/soluble/QCubiquotsvsstocks/3washes/PK-BSA/50ng/carriers-dye/SpinX/finalnormalizedpoolverified. Noabsence/wholegeometryaudit."
-  }
+  },
+  "checkpoint_5620_scope": "Separated physical library from analytical samples and retained sequence limits. The stepwise Protocol Exchange v1 remains inaccessible."
 }

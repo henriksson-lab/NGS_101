@@ -9,8 +9,13 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/PMC6813358.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedOA main205\u2013225/261, Results53\u201363; selectedpreparativefacts and sourceidentity.",
-      "pass_1": null,
+      "source_version": "PublishedOA main205–225/261, Results53–63; selectedpreparativefacts and sourceidentity.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5620",
+        "date": "2026-12-06",
+        "locations": "Published PMC6813358 DNA amplification and deep sequencing Methods lines 219–225",
+        "finding": "The two microlitre Qubit sample is separate from the fifteen microlitres of production PCR template. The shared acquisition section provides two pairing schedules without mapping either to the selected human library."
+      },
       "pass_2": null
     },
     {
@@ -20,7 +25,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6813358.1/41467_2019_12802_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI Table5physicalp17originalrender/lines4992\u20135018, Fig1caption321\u2013327.",
+      "source_version": "PublishedSI Table5physicalp17originalrender/lines4992–5018, Fig1caption321–327.",
       "pass_1": null,
       "pass_2": null
     },
@@ -63,8 +68,8 @@
       "reviewer": "dna_round31",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedOA main205\u2013225/261, Results53\u201363; selectedpreparativefacts and sourceidentity.; PublishedSI Table5physicalp17originalrender/lines4992\u20135018, Fig1caption321\u2013327.",
-      "locations": "PublishedOA main205\u2013225/261, Results53\u201363; selectedpreparativefacts and sourceidentity.; PublishedSI Table5physicalp17originalrender/lines4992\u20135018, Fig1caption321\u2013327.",
+      "scope": "PublishedOA main205–225/261, Results53–63; selectedpreparativefacts and sourceidentity.; PublishedSI Table5physicalp17originalrender/lines4992–5018, Fig1caption321–327.",
+      "locations": "PublishedOA main205–225/261, Results53–63; selectedpreparativefacts and sourceidentity.; PublishedSI Table5physicalp17originalrender/lines4992–5018, Fig1caption321–327.",
       "deferred": [
         "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence."
       ],
@@ -98,7 +103,8 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round31",
     "date": "2026-10-30",
-    "scope": "Samepublishedmain207\u2013225/SITable5p17image. Fourwholeorderings/reverseoriginalorientation/invdTretained/bothcohesiveends/5nucleosides3OHverified. P5formattingexceptionchecked; initialrepositoryP5mistakecorrected. Producedothercolumnbranchfixverified; actual2/50/2/15QCs/P7\u2192TDP2\u2192P5/nosecondendrepair/glycogen/BSA/BluePippin/poolconsistent.",
+    "scope": "Samepublishedmain207–225/SITable5p17image. Fourwholeorderings/reverseoriginalorientation/invdTretained/bothcohesiveends/5nucleosides3OHverified. P5formattingexceptionchecked; initialrepositoryP5mistakecorrected. Producedothercolumnbranchfixverified; actual2/50/2/15QCs/P7→TDP2→P5/nosecondendrepair/glycogen/BSA/BluePippin/poolconsistent.",
     "finding": "Selectedcriticalsource/modelreviewclosedwithstatedfixes. Noneworiginal, fullreaction/final-AMequivalenceorabsenceauditclaimed."
-  }
+  },
+  "checkpoint_5620_scope": "Checked downstream human production template and sequencing scope. Native exact PCR sites and selected run schedule still open."
 }

@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_fig2_enrichment_workbook",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/41592_2026_3217_MOESM10_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published Springer MOESM10",
+      "reason": "The verified section serves a comparison or analytical result outside library construction.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5620",
+        "date": "2026-12-06",
+        "locations": "Published MOESM10 workbook, Fig. 2i term and significance columns",
+        "finding": "The workbook records figure-level output, leaving the assay-specific physical adapter and index assignment unresolved. The study-selected reagent identity remains supported independently."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13645645.1/PMC13645645.1.xml",
@@ -97,6 +113,20 @@
       ],
       "verification": "all 18 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5620",
+      "reviewer": "bounded-source-review-5620",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published MOESM10 workbook, Fig. 2i term and significance columns",
+      "findings": "The workbook records figure-level output, leaving the assay-specific physical adapter and index assignment unresolved. The study-selected reagent identity remains supported independently.",
+      "deferred": [
+        "Find original occupied primer/index assignments and a private renderer for the modeled route."
+      ],
+      "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

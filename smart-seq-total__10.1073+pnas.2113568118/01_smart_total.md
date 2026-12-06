@@ -155,3 +155,5 @@ custom Read 1 and custom Index 2 roles for dual-indexed runs. The
 published v2 Methods name both roles. The guide leaves the actual loaded
 Read 1 order and the study cartridge revision unresolved.
 [Illumina custom-primer guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-500-550-custom-primers-guide-15057456-03.pdf)
+
+The period Roche KR0405 v8.17 data sheet identifies the study’s KK4923 as the Universal qPCR master mix and Illumina primer premix package (07960441001). The DNA standards are supplied separately from that package. The paper does not identify the study’s actual standard stock.
