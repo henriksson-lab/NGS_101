@@ -341,6 +341,10 @@ def render_page():
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
         info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The original assay orders antibody labeling and v1 droplet processing before the 0.6× SPRI split of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction through adapter ligation is conditional on the cited v1 reference. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('Published discrepancy: Online Methods, Antibody DNA barcode conjugations, prints a '
+             'poly(dT) reporter tail paired with bead poly(dT). Supplementary Methods, Overview and '
+             'Fig. 2, describe a poly(dA) reporter. The model uses the complementary '
+             'poly(dA) reporter and poly(dT) bead primer shown in the supplement.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_adapter_ligated')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),

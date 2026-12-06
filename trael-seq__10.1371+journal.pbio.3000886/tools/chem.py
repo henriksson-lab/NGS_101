@@ -230,7 +230,16 @@ def protocol_graph():
           changes_molecule=False,source=qc_source)
   g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
   g.declare_reviewed_scope((instrument.id,key+'_measure'),qc_source)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1',),
+ run_source = "Kara et al. 2021, published Methods, PMC8021198 JATS line 225"
+ platform = g.input('run_platform', 'Illumina MiSeq single-read 50 or NextSeq 500 High Output single-end 75',
+                    MaterialKind.CONDITION, source=run_source)
+ submitted = g.product('submitted_library', 'Indexed TrAEL-seq library submitted for sequencing',
+                       MaterialKind.LIBRARY, state=library.state)
+ g.react('submit_library', 'Submit the retained library for a reported single-end run',
+         StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+         (submitted,), changes_molecule=False, source=run_source)
+ g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
+ g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1',),
                                  limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
  g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

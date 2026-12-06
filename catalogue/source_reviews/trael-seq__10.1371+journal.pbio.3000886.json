@@ -581,6 +581,21 @@
   "conclusion": "Two independent source passes now cover all 26 checklist entries. Readable originals and NEB E7335 establish single i7 indexing and the molecular workflow; exact selected index numbers remain blocked. Five original figure TIFFs, seven XLSB cell sets and three linked author DOCs are still unavailable, so no missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5240",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Kara et al. 2021, published PMC8021198 JATS, Library amplification and Sequencing, lines 223–225.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review. No public reads sampled.",
+      "findings": "Track the retained indexed library through submission to one of the source-reported single-end run modes.",
+      "deferred": [
+        "Individual library assignment to MiSeq or NextSeq remains open here.",
+        "Native index acquisition and primer and USER-end geometry remain open."
+      ],
+      "verification": "2 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
       "date": "2026-10-17",

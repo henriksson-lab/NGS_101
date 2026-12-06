@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original Cell JATS j.cell.2020.09.056_PMC7669735.xml.txt STAR Methods lines 209-245, especially 211-215, 221-245; full source-bundle primer scraper run before reading",
         "finding": "Published Methods give three distinct 96-well hybridization plates, round-1 linker at 9 uM, blocking after each hybridization, then a single T4 DNA ligase sealing step after round 3; Tn5 uses Read1 and phosphorylated Read2 with blocked ME complement; RT primer has 10-nt UMI/biotin. After reverse crosslinking, affinity capture sends ATAC DNA to supernatant and RNA-derived cDNA to beads. Published line 213 calls the incoming end a 5-prime overhang, unlike preprint v1."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "Published PMC7669735, STAR Methods, Quantification and sequencing line 253",
+          "finding": "Both native libraries were separately quantified with the named KAPA kit, then pooled for sequencing. PCR enrichment measurements and final library quantification are distinct."
+        }
+      ]
     },
     {
       "id": "publisher_table_s1",
@@ -108,6 +116,21 @@
         "date": "2026-10-16",
         "locations": "Original bioRxiv v1 media-1 extracted PDF, concluding Supplementary tables list at lines 153–163; full 48-page PDF text searched for Table S1",
         "finding": "The supplement ends with a list that names “Table S1. Oligo design” but contains no oligo table body. It cannot verify the preprint-version ordering strings; later publisher mmc1 workbook is a separate source."
+      }
+    },
+    {
+      "id": "kapa_kr0405",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer original for the named Illumina-compatible analytical kit family.",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5260",
+        "date": "2026-12-06",
+        "locations": "Roche KR0405 v8.17 January 2017, kit list and Quantification by qPCR",
+        "finding": "Illumina kit family relies on separately assayed concentrations for the standard curve. Instrument-specific kit and experiment-specific aliquot conditions are not established."
       }
     }
   ],
@@ -200,5 +223,6 @@
     "source": "Published Cell STAR Methods, PMCID PMC7669735 text lines 245–253 (amplified cDNA recovery/Qubit, 50 ng tagmentation input, KAPA quantification and sequencing).",
     "finding": "Graph now separates the intermediate Qubit cDNA assay from retained cDNA used for measured input, and downstream read plan records reported post-KAPA pooling without assigning members or fractions.",
     "scope": "Selected cell-line RNA cDNA handoff and original final pooling statement. No public sequencing reads sampled."
-  }
+  },
+  "checkpoint_5260_scope": "Model the separate library-quantification measurements before selected acquisition. No pool weights or calibration results assigned."
 }

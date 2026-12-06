@@ -383,7 +383,9 @@ def protocol_graph():
         (SourceClaim("CG000183 Rev A, Appendix p. 54, Adaptor Oligos PN-2000094",
                      "The top-strand oligo is 32 bases and ends CAGTCA."),
          SourceClaim("CG000183 Rev A, Appendix p. 54, Ligation Product",
-                     "The adapter region in the printed ligation product ends CAGTCAC.")),
+                     "The adapter region in the printed ligation product ends CAGTCAC."),
+         SourceClaim("CG000315 Rev F, v3.1 Appendix, Step 3.3, Adaptor Oligos PN-2000094",
+                     "The same catalogue number is printed with a 33-base top strand ending CAGTCAC.")),
         "The adapter input and pre-index state use the printed 32-base oligo; the final library contains the terminal C.",
         "The sample-index reverse primer on p. 55 restores this C when its full sequence is copied.",
         "The source does not establish whether the extra C in its ligation product is a drawing error or the oligo list omits a base."))

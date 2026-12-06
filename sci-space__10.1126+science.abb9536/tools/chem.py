@@ -171,9 +171,18 @@ def protocol_graph():
  tagged=op("tagment","React copied populations with customn7Tn5; retainedhash/nativefragment classes unresolved",StepKind.TAGMENTATION,((ds,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),copies(False,True))
  stop=inp("zymo_stop","12µlZymoDNAbindingbuffer5minRT",MaterialKind.CONDITION)
  tagged=op("stop_tagment","Stop native tagmentation before physical recovery",StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),tagged.state)
- tagged=clean("tag_cleanup","36µlAMPure;17µlEBeluate;16µltransferred toPCR",tagged)
+ tagged=clean("tag_cleanup","Recover tagmented material in 17 µL EB after AMPure cleanup",tagged)
+ pcr_input=out("index_pcr_input","16 µL of eluate allocated to index PCR",tagged.state)
+ retained_eluate=out("tag_cleanup_remainder","Eluate outside the 16 µL PCR allocation",tagged.state)
+ allocation_source="Published sci-Space Supplemental Methods pp. 4–5, library preparation"
+ g.react("allocate_index_pcr","Transfer 16 µL of the recovered 17 µL eluate to the index PCR plate",
+         StepKind.SPLIT,((tagged,InputRole.TEMPLATE),),(pcr_input,retained_eluate),
+         changes_molecule=False,source=allocation_source)
+ g.mark_terminal(Terminal(retained_eluate.id,Disposition.UNRESOLVED,
+                         "The defining supplement does not assign a downstream fate to the residual eluate."))
+ g.declare_reviewed_scope(("allocate_index_pcr",pcr_input.id,retained_eluate.id),allocation_source)
  f=inp("p5","indexedP5primer; ordered full strand/member unassigned",MaterialKind.OLIGO);r=inp("p7","indexedP7primer; ordered full strand/member unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","NEBNextHiFi;75°C3min then18cycles98/66/72°C1minextension")
- tagged=op("initial_extension","Native75°C3min pre-cycle extension; completion/gaps bounded",StepKind.EXTENSION,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),copies(False,True))
+ tagged=op("initial_extension","Native75°C3min pre-cycle extension; completion/gaps bounded",StepKind.EXTENSION,((pcr_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),copies(False,True))
  amp=out("amplified","perPCRwell indexed transcript/hash libraries",library_state(),MaterialKind.LIBRARY)
  g.react("pcr","INFERRED native-end layout—PCR actual recovered native copied/tagged populations",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual native copied/tagged mixture supplied, not final duplexes. RTprimer/customn7/fullindexprimer geometry and firstcycle strand boundaries remain unassigned."))
  peerlibs=inp("peer_pcr_wells","other independently indexedPCRwelllibraries",MaterialKind.LIBRARY,library_state())

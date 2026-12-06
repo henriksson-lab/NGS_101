@@ -7,7 +7,7 @@ from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition, SourceClaim, SourceDiscrepancy
 import seqprimers as sp
 from illumina import INDEX1_PRIMER, STEM_COMPLEMENT
 ZIP1="GTAGCAACCACAGATCGCACCCGAGAATTCCATGATGC"+"A"*28
@@ -230,4 +230,13 @@ def protocol_graph():
  g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],limitation=LIMIT))
  # Manual source scope: local known operations only; no absence/full-review claim.
  g.declare_reviewed_scope(("gem_phase_recovery","gem_phase_recovery_selection","gem_silane_cleanup","gem_silane_cleanup_selection","prehybridize","coat","coat_wash","uncage","hybridize","tag_wash","block","block_wash","sort","cell_wash","partition","rt","cdna_pcr","split","zip_clean1","zip_clean2","fragment_endprep","rna_size","rna_ligate","rna_lig_cleanup","rna_index_pcr","zip_index_pcr","rna_final_size","pool","cells","antibody_anchor","caged_oligo","coat_wash_selection","light","zipcode","tag_wash_selection","blocker","block_wash_selection","sort_gate","cell_wash_selection","gem_conditions","bead_primer","rt_mix","cdna_primer","additive","amp_mix","split_selection","zip_clean1_selection","zip_clean2_selection","fragment_endprep_mix","rna_size_selection","rna_adapter","ligase","rna_lig_cleanup_selection","rna_forward","rna_reverse","rna_polymerase","zip_forward","zip_reverse","zip_polymerase","rna_final_size_selection","sequencing_pool"),SOURCE)
+ g.annotate(SourceDiscrepancy(
+     "rna_adapter", "Chromium PN-2000094 adapter terminal base",
+     (SourceClaim("CG000183 Rev A, Appendix p. 54, Adaptor Oligos and Ligation Product",
+                  "The v3 oligo input ends CAGTCA, and the same page shows CAGTCAC in the ligation product."),
+      SourceClaim("CG000315 Rev F, v3.1 Appendix, Adaptor Oligos PN-2000094",
+                  "The same catalogue number is printed with a 33-base top strand ending CAGTCAC.")),
+     "The ZipSeq view follows the 32-base input oligo in the v3 guide.",
+     "The selected ZipSeq tumor experiment names Chromium v3 and its exact guide revision is unpinned.",
+     "The cross-guide difference leaves the supplied distal base open. The local 3′ dT joining end matches both drawings."))
  return g.require_publishable()

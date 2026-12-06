@@ -325,6 +325,20 @@
         "Selected transposome ordered bases, occupied sequencing primer sites and study-specific ATAC index acquisition. Keep reagent and actual acquisition uncertainties visible."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5260",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining Cao NIHMS1033869 Supplementary Methods lines 109–162 and 231–244. Cusanovich 2015 NIHMS776051 Sample Processing/Sequencing lines 34–63.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical library handoffs.",
+      "findings": "The native first stage and RNA-dedicated cDNA tagmentation use different TDE1 preparations. The earlier 2015 procedure invokes Nextera and a different MiSeq implementation, and supplies no evidence for physical members of either selected sci-CAR stock. Cao directly invokes the 2018 custom acquisition reference for ATAC.",
+      "deferred": [
+        "Actual ordered members for the separate TDE1 stocks and 2018-derived ATAC acquisition particulars."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "conclusion_update": "The defining supplementary Methods and workbook are available and reviewed. Ref. 29 now has two bounded readers; it informs the ATAC custom acquisition approach while Cao reports its own mate lengths. Exact study-specific oligo assignments and index settings remain open."

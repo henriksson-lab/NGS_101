@@ -138,8 +138,8 @@ def protocol_graph():
         'wt_library_build', 'Two kit numbers identify different library chemistries',
         (SourceClaim('Associated manuscript STAR Methods, RedaC:T-seq preparation',
                      'E7760, NEBNext Ultra II Directional RNA.'),
-         SourceClaim('Associated manuscript Key Resources Table',
-                     'E7770S, which NEB identifies as the non-directional kit.')),
+         SourceClaim('STAR Protocols Key Resources Table, DOI 10.1016/j.xpro.2022.101858',
+                     'The table labels E7770S directional. NEB lists E7770 in its non-directional family.')),
         'The schematic shows cDNA synthesis, cleanup and end preparation shared by both kit families.',
         'Both catalog numbers are printed by the study. NEB documents dUTP marking of the '
         'second strand for E7760.',

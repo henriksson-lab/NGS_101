@@ -61,6 +61,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "BamHI recognition and staggered cleavage site only; no supplier or buffer assignment to CeU-seq from this reference."
+    },
+    {
+      "id": "published_online_methods_author_copy",
+      "role": "defining",
+      "locator": "https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome",
+      "source_version": "Li et al. 2015; printed DOI 10.1038/nchembio.1836",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "defining_article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5260",
+        "date": "2026-12-06",
+        "locations": "Li et al. 2015 publisher-formatted Online Methods, Library construction and read preprocessing; reference 46",
+        "finding": "Verified exact published local iCLIP modifications and their scope, including the linker, indexed RT primer, circle opening, both amplification orders and reported single-end 50 bp. These are local source evidence for the existing reference model."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -117,6 +133,20 @@
       ],
       "oligo_scraper": "Complete available bundle scanned, 43 candidates across two files; validation probes remain outside production chemistry.",
       "verification": "4 protocol self-tests passed. Private render, visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "post-5260",
+      "reviewer": "bounded-source-review-5260",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Li et al. 2015 publisher-formatted Online Methods, Library construction and read preprocessing; reference 46",
+      "findings": "Verified exact published local iCLIP modifications and their scope, including the linker, indexed RT primer, circle opening, both amplification orders and reported single-end 50 bp. These are local source evidence for the existing reference model.",
+      "deferred": [
+        "Resolve native PCR product geometry and reconcile deposited sample cycle fields with the reported read recipe."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "blocking_condition": "Defining Methods inaccessible. The deposited wild-type sample confirms the modified iCLIP workflow and reported acquisition, while the exact iCLIP revision, local oligos and read geometry remain unresolved.",

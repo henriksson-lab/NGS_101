@@ -25,11 +25,17 @@
       "id": "published_supplementary_methods",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9118175/bin/NIHMS1801003-supplement-Supplemental_Material_and_Methods.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The 77.5 MB original methods and figures PDF is listed by PMC, but the source fetcher receives the PMC Preparing to download gate; its chemistry and oligo tables have not been inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "The exact publisher-signed Science supplement was recovered through the Caltech original archive.",
+      "pass_1": {
+        "reviewer": "checkpoint 5260 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Exact published Science Supplementary Materials PDF preserved by Caltech, title/DOI and native library preparation pp. 4–5 (extracted lines 171–235).",
+        "finding": "Recovered the exact final Science supplement previously marked inaccessible. Its workflow separates the 17 µL cleaned eluate from the 16 µL transferred to index PCR. The graph now draws that transfer and retains the unallocated fraction as unresolved."
+      },
+      "pass_2": null,
+      "original": "https://authors.library.caltech.edu/records/zd6v5-5nb93/files/abb9536-Srivatsan-SM.pdf?download=1"
     },
     {
       "id": "grid_preparation_protocol",
@@ -159,10 +165,10 @@
     {
       "claim": "Individual grid/section hash and RT-barcode panel members are unavailable",
       "disposition": "blocked",
-      "evidence": "The cited grid ordering workbook and original supplementary methods are inaccessible in the source bundle, and the linked sci-RNA-seq guide does not print complete panels. This is an unresolved source-access task, not an accepted absence."
+      "evidence": "The exact final Science Supplemental Materials have been located and read for the native library handoff. The separately cited ordering workbook and exact grid/section assignments still need review."
     }
   ],
-  "conclusion": "Two independent readers verified the available sci-Space article and all three linked author protocols. A first located read of Cao 2017 predecessor is now recorded; its original supplement, sci-Space published supplement and named ordering workbook still need source review. In particular the available text does not establish the slide-specific hash tail. No missing claim is accepted.",
+  "conclusion": "The exact published Science Supplemental Materials are recovered and the actual indexed PCR aliquot is represented. The source review remains open for its independent original read, the exact ordering workbook and predecessor supplement.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -258,6 +264,20 @@
         "Exact native primer entrances and clipping coordinates after preprocessing for each molecular class."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5260",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Exact published Science Supplementary Materials PDF preserved by Caltech, title/DOI and native library preparation pp. 4–5 (extracted lines 171–235).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical library handoffs.",
+      "findings": "Recovered the exact final Science supplement previously marked inaccessible. Its workflow separates the 17 µL cleaned eluate from the 16 µL transferred to index PCR. The graph now draws that transfer and retains the unallocated fraction as unresolved.",
+      "deferred": [
+        "Independent read of the recovered publication supplement, author-linked grid ordering workbook and same-study reference 39 supplement scope."
+      ],
+      "verification": "Source review schema validated. Targeted sci-Space self-test and schematic build passed."
     }
   ]
 }

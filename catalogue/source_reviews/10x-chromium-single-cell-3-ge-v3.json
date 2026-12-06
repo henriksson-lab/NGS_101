@@ -55,6 +55,12 @@
           "date": "2026-12-06",
           "locations": "Original CG000183 Rev A §2.4 cDNA QC, §3.5 cycle choice and Appendix pp. 54–55.",
           "finding": "The guide specifies use of the carried-forward cDNA yield for the cycle recommendation. The appendix establishes the v3 primer architecture; the existing overview versus appendix Capture Sequence 1 discrepancy remains as recorded."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "10x CG000183 Rev A Appendix Steps 2.2 and 3.3, pp. 53–54",
+          "finding": "Prints the same PN-2000089 primer pair as v3.1 and a 32-base PN-2000094 top strand. The v3 ligation-product drawing includes a terminal extra C."
         }
       ]
     },
@@ -179,6 +185,27 @@
         "date": "2026-10-16",
         "locations": "Original vendor shared-sample-index JSON entire96-record structure, all384 sequence strings validated as8-ntACGT; A1 and H12 independently inspected; byte-identical JSON MD5 33753f66e9e450b5045960ec477ad8a7 in v2/v3 bundles",
         "finding": "Manufacturer map assigns four8-base members per SI-GA well. A1=GGTTTACT/CTAAACGG/TCGGCGTC/AACCGTAA; H12=GACAGCAT/TTTGTACA/AGGCCGTG/CCATATGC. Original v3 guide sample-index section lines4347–4351 identifies same SI-GA four-member mixtures. JSON has no further chemistry links; it specifies index members rather than bead barcodes."
+      }
+    },
+    {
+      "id": "cg000315_v31",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000315_ChromiumNextGEMSingleCell3__GeneExpression_v3.1_DualIndex__RevF.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Cross-edition comparison prompted by matching component catalogue number.",
+      "discovered_from": "cg000183",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5260",
+        "date": "2026-12-06",
+        "locations": "10x CG000315 Rev F, v3.1 Dual Index Appendix, amplification and ligation steps",
+        "finding": "The guide prints the same cDNA-primer stock and a 33-base version of PN-2000094. It does not establish that the earlier v3 kit used the same distal adapter base."
+      },
+      "pass_2": {
+        "reviewer": "central_curator_5260",
+        "date": "2026-12-06",
+        "locations": "Original CG000315 Rev F, Appendix steps 2.2 and 3.3, extracted lines 5439–5474; CG000183 Rev A Appendix steps 2.2 and 3.3, extracted lines 4919–4954.",
+        "finding": "Confirmed the same PN-2000094 label with a terminal C in the Rev F order that the Rev A ordered line lacks. The later guide corroborates the existence of the discrepancy and cannot select the physical earlier stock."
       }
     }
   ],
@@ -322,5 +349,6 @@
     "source_version": "KAPA KR0405 v8.17, effective January 2017",
     "locations": "Product table p. 1 and Product Description p. 2",
     "finding": "Historical family-only assignment. Checkpoint 5100 locates KK4824 in the guide's reagent table and records the two verified source passes."
-  }
+  },
+  "checkpoint_5260_scope": "Disclose the cross-guide shared part number and terminal base discrepancy while keeping the established v3 page rendering source-scoped."
 }

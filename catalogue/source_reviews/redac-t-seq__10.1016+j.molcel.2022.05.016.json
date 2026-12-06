@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9361928.1/PMC9361928.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedAMNIHMS1809916/PMC9361928main95\u2013101/231 andkeyresources1081\u20131085; selectedNaBH4NGSpreparation, nottranslationreporter/riboprofiling.",
+      "inspection_scope": "AssociatedAMNIHMS1809916/PMC9361928main95–101/231 andkeyresources1081–1085; selectedNaBH4NGSpreparation, nottranslationreporter/riboprofiling.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9365200.1/PMC9365200.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "ActualassociatedcorrectionNIHMS1822996/PMC9365200wholebody: cryo-EMFig7E/Fhydrogenbond2.1\u21922.1or2.7angstrom wording, notanassumedNGSrecipechange.",
+      "inspection_scope": "ActualassociatedcorrectionNIHMS1822996/PMC9365200wholebody: cryo-EMFig7E/Fhydrogenbond2.1→2.1or2.7angstrom wording, notanassumedNGSrecipechange.",
       "pass_1": null,
       "pass_2": null
     },
@@ -39,8 +39,24 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9676198/",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published Sturgill et al. 2022, DOI 10.1016/j.xpro.2022.101858, Library preparation steps 8\u201315. Applies to the later author protocol. Exact original-study kit and full route equivalence remain unresolved.",
+      "inspection_scope": "Published Sturgill et al. 2022, DOI 10.1016/j.xpro.2022.101858, Library preparation steps 8–15. Applies to the later author protocol. Exact original-study kit and full route equivalence remain unresolved.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "neb_rna_ultra_ii_codes_appendix",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/appendix-for-use-with-the-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765-and-nebnext-ultra-ii-rna-library-prep-kit-for-illumina-neb-e7770-e7775",
+      "source_version": "Current NEB online appendix; no historical study equivalence assigned",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "star_protocol",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5260",
+        "date": "2026-12-06",
+        "locations": "Arango et al. 2022 STAR Protocols Key Resources and NEB Ultra II appendix title",
+        "finding": "The STAR Protocols key-resource name says directional for E7770S. NEB assigns E7770 to the nondirectional family and lists E7760 separately. Clarified the source attribution for the existing physical kit discrepancy."
+      },
       "pass_2": null
     }
   ],
@@ -51,7 +67,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Selectedoriginals sourcepassclosedbeforeimplementation; source-qualifiedselectedbranch, notcompletechemistry/source/absenceaudit.",
-      "locations": "AssociatedAMNIHMS1809916/PMC9361928main95\u2013101/231 andkeyresources1081\u20131085; selectedNaBH4NGSpreparation, nottranslationreporter/riboprofiling.; ActualassociatedcorrectionNIHMS1822996/PMC9365200wholebody: cryo-EMFig7E/Fhydrogenbond2.1\u21922.1or2.7angstrom wording, notanassumedNGSrecipechange.",
+      "locations": "AssociatedAMNIHMS1809916/PMC9361928main95–101/231 andkeyresources1081–1085; selectedNaBH4NGSpreparation, nottranslationreporter/riboprofiling.; ActualassociatedcorrectionNIHMS1822996/PMC9365200wholebody: cryo-EMFig7E/Fhydrogenbond2.1→2.1or2.7angstrom wording, notanassumedNGSrecipechange.",
       "findings": "Positivephysicalpreparation andsource-version/identifier/catalog/correction distinctions retained; no similarmethod constructor or unsupportedabsence inherited. See detailednote.",
       "deferred": [
         "Exactfinalpublishedbody blocked at https://www.sciencedirect.com/science/article/pii/S109727652200483X; associatedAM/finalapplicabilityunverified.",
@@ -61,6 +77,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescancompleted; sourceprovidedwholeordersreadinselectedoriginals whereavailable. RedaCzero oligo-likehits doesnotmeanno sourcefiles/originals or confirmedabsence.",
       "verification": "12focusedPASS; externalguard0exact0fail/0externaloligounassembled; twoexplicitproducedkitoligoinventorieswholebodiesunassembled. Chemistry21unresolved0contradictory. Selectedindependentcriticalpeerclosed/noabsencepass2."
+    },
+    {
+      "round": "post-5260",
+      "reviewer": "bounded-source-review-5260",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Arango et al. 2022 STAR Protocols Key Resources and NEB Ultra II appendix title",
+      "findings": "The STAR Protocols key-resource name says directional for E7770S. NEB assigns E7770 to the nondirectional family and lists E7760 separately. Clarified the source attribution for the existing physical kit discrepancy.",
+      "deferred": [
+        "Establish the stock used in the original experiment and specific kit-backed strand selection and primer geometry."
+      ],
+      "verification": "all 12 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -79,7 +79,15 @@
         "date": "2026-10-16",
         "locations": "Published JATS Methods lines 98-144 and Extended Data Table 2 lines 282-304",
         "finding": "Source lists six MEDSA 8-base modality barcodes, MEDSB, custom R1/i5 and 38-8-60-60 NextSeq layout; 10x ATAC v1.1 is the inherited GEM/indexing shell."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "Published PMC10272075, Sequencing, lines 142–144",
+          "finding": "The native NextSeq 550 finish acquires custom i5/i7, Read 1 and Read 2. The documented PBMC chromatin-only alternative has shorter biological mates."
+        }
+      ]
     },
     {
       "id": "atac_v1_1_vendor_guide",
@@ -119,7 +127,15 @@
         "date": "2026-10-16",
         "locations": "Original NTT author resources page https://ntt-seq.com/html/nttseq_lib_struct lines 3–24 (MEDSA/B, phospho-ME bottom, P5/P7, custom Read 1 and Index 2), 25–59 (chromatin-library duplex and order), 60–90 (sequencing stages); local NTT bundle scraper run before reading",
         "finding": "Author page prints the six-region chromatin library, barcoded MEDSA and standard MEDSB, /Phos/ ME bottom, custom Read 1 GCGATCGAGGACGGCAGATGTGTATAAGAGACAG and custom i5 CTGTCTCTTATACACATCTGCCGTCCTCGATCGC. This corroborates the NTT chromatin model but does not define the optional antibody-tag final product or selected sample-index member."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "Author nttseq_lib_struct, custom sequencing-primer headings and steps 5–7",
+          "finding": "The custom i5 sequencing primer starts index reading upstream of multiple identifier segments. The author finishing diagram provides specific acquired roles separate from ordinary ATAC instrument assumptions."
+        }
+      ]
     },
     {
       "id": "asap_bridge_predecessor",
@@ -306,5 +322,6 @@
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
-  ]
+  ],
+  "checkpoint_5260_scope": "Review native sequencing finishing only. No upstream targeting or protein preparation evaluated in this pass."
 }

@@ -48,6 +48,22 @@
       "inspection_scope": "Defining published Supplementary Note and Tables 6–7; CG00026 Rev B workflow and Step 5 Sequencing Libraries. Distinguish the cited baseline transcriptome library from the custom antibody library. The v1 vendor run places its cell barcode in i7 and UMI in Read 2. The defining antibody layout instead specifies its own barcode read, so the baseline guide cannot assign protein primer polarity or index acquisition.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "version_of_record_ucsf",
+      "role": "defining",
+      "locator": "https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf",
+      "source_version": "Peterson et al. 2017; printed DOI 10.1038/nbt.3973",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5260",
+        "date": "2026-12-06",
+        "locations": "Peterson et al. 2017 Online Methods, Antibody DNA barcode conjugations; published Supplementary Methods, Overview and Fig. 2",
+        "finding": "The article prints a poly(dT) reporter tail paired with a bead poly(dT) primer. The supplement assigns a poly(dA) reporter and poly(dT) bead primer, which explains the existing pairing; added the discrepancy to the private schematic and note."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -128,6 +144,20 @@
         "Initial complete GEM strand copying, RNA-library finishing and acquisition, protein P7 polarity and index use. Existing full-publication gate remains active."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "post-5260",
+      "reviewer": "bounded-source-review-5260",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Peterson et al. 2017 Online Methods, Antibody DNA barcode conjugations; published Supplementary Methods, Overview and Fig. 2",
+      "findings": "The article prints a poly(dT) reporter tail paired with a bead poly(dT) primer. The supplement assigns a poly(dA) reporter and poly(dT) bead primer, which explains the existing pairing; added the discrepancy to the private schematic and note.",
+      "deferred": [
+        "Verify RNA-library finishing and the protein i5 orientation before publication."
+      ],
+      "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

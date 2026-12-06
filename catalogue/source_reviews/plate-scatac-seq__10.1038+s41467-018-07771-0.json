@@ -251,6 +251,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard 2 checked, 1 unrepresented"
+    },
+    {
+      "round": "2026-12-06-source-curation-5260",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6297232 Methods rationale and refs. 1–9, extracted lines 44–50 and 205–215. Buenrostro et al. 2015 Nature doi:10.1038/nature14590, PMC4685948 main and Fig. 1a.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical library handoffs.",
+      "findings": "The directly cited 2015 paper provides a microfluidic single-cell comparator. Its Fluidigm isolation-first workflow does not transfer into the plate assay, which performs bulk tagging before sorting. The local plate PCR and identifier design remain sourced to its own publication.",
+      "deferred": [
+        "Exact commercial transfer strands and sample-level index assignments remain model questions when not fixed in the native graph."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

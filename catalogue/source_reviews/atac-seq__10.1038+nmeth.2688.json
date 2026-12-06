@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "PMC3959825 Online Methods, native ATAC preparation and final QC, text lines 73–85.",
           "finding": "The final libraries were quantified by qPCR because the longer fragments observed on gels and Bioanalyzer complicate mass-based estimates. This source does not name a final qPCR kit."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "Published PMC3959825, Experimental Procedures, Prepare nuclei and transposition/PCR paragraphs",
+          "finding": "The native input uses an explicit lysis buffer, then Nextera transposase chemistry and separate custom primers. This boundary supports later use of the lysis method alone."
         }
       ]
     },
@@ -87,6 +93,12 @@
         "date": "2026-12-06",
         "locations": "Illumina 15029964 Rev C, p. 1, Tables 1–2 and MiSeq reagent discussion.",
         "finding": "The manufacturer distinguishes its Nextera library preparation kits from index kits and sequencing-primer kits. This distinction supports the study diagram keeping transposition and the custom PCR primers separate."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5260",
+        "date": "2026-12-06",
+        "locations": "Original Illumina 15029964 Rev C Nextera DNA insert, cover, Table 1 and kit contents",
+        "finding": "The insert distinguishes separately supplied Nextera sample preparation, index, and sequencing-primer stocks. It cannot establish the exact adapter-loaded strands in the selected native ATAC experiment."
       }
     },
     {
@@ -190,5 +202,6 @@
       "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
   ],
-  "checkpoint_4920_scope": "The article gives custom library PCR oligos and a final qPCR quantification method class. The exact lot, manufacturer guide edition in use and final quantification reagent remain open. The 2016 Nextera manual and manufacturer insert are scoped separately from the study."
+  "checkpoint_4920_scope": "The article gives custom library PCR oligos and a final qPCR quantification method class. The exact lot, manufacturer guide edition in use and final quantification reagent remain open. The 2016 Nextera manual and manufacturer insert are scoped separately from the study.",
+  "checkpoint_5260_scope": "Independent read of assay-specific lysis and historical kit-supply boundary. Exact loaded adapter stock remains open."
 }

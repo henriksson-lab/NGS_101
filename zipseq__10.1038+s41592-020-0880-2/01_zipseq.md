@@ -42,3 +42,5 @@ reference conditional on retention of the interval through amplification
 and recovery. The actual RPI member and physical PCR contacts still
 depend on the study-specific primer and recovered product.
 [CITE-seq published supplemental protocol](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fnmeth.4380/MediaObjects/41592_2017_BFnmeth4380_MOESM3_ESM.pdf)
+
+The selected tumor protocol uses Chromium v3. CG000183 Rev A Appendix p. 54 prints PN-2000094 as a 32-base top strand ending `CAGTCA`, then shows `CAGTCAC` in its resulting construct. The later Chromium v3.1 Dual Index guide CG000315 Rev F Appendix, Step 3.3, prints the same part number with a 33-base top strand ending `CAGTCAC`. The schematic uses the v3 oligo list, and both guide figures support the same local cohesive end. The precise historical distal base remains open.

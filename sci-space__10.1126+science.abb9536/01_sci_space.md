@@ -132,7 +132,9 @@ PDF. Corrections relative to the guide-based model above:
 - 🟢 Second strand: NEB mRNA second strand synthesis buffer and enzyme, 16 °C 150 min, after
   sorting 200 nuclei/well (slides 1–6) or diluting to 250/well (slides 7–14) (p. 4).
 - 🟢 Tagmentation with 0.01 µL custom n7-loaded Tn5 in 2× Nextera TD buffer, 55 °C 5 min;
-  12 µL Zymo DNA binding buffer; 36 µL AMPure XP; 17 µL EB elution (p. 4).
+  12 µL Zymo DNA binding buffer and 36 µL AMPure XP. The 17 µL EB eluate
+  supplies 16 µL to the index PCR plate. The remaining eluate has no assigned
+  downstream fate (pp. 4–5).
 - 🟢 PCR: NEBNext HF 2× master mix, 75 °C 3 min, 98 °C 30 s, 18 cycles (98 °C 10 s, 66 °C 30 s,
   72 °C 1 min), 72 °C 5 min; pooled, Zymo DNA Clean & Concentrator, 0.8× AMPure XP (p. 5).
 - 🟢 Acquired run: NextSeq 500 high-output 75-cycle kit, onboard primers, Read 1 18 (8-nt

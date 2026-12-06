@@ -76,3 +76,5 @@ Represent opposing 3′ dA tails on the barcode-bearing fragment carried through
 
 
 CG000183 Rev A, section 2.2 and Appendix pp. 54–55. The recovered single strand presents a copied TSO site to the reverse primer. Its first opposite strand provides the complementary bead-side site for subsequent PCR.
+
+CG000315 Rev F, the Chromium Next GEM v3.1 Dual Index guide, prints the same adapter catalogue number PN-2000094 with a 33-base top strand ending `CAGTCAC` in its Appendix, Step 3.3. That agrees with the older v3 ligation-product drawing but differs from the older v3 input-oligo list. The depicted v3 adapter input uses the v3 list. The current record leaves the actual distal base in the historical stock open.

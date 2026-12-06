@@ -108,6 +108,20 @@
         "locations": "Original Adey et al. Genome Research 2014 DOI 10.1101/gr.178319.114, printed p. 2047, Library construction.",
         "finding": "The native human CPT-seq preparation uses Amini libraries. The methods identify a different species-specific template-handling case; this does not establish a missing 2015 sci-ATAC oligo member."
       }
+    },
+    {
+      "id": "nextera_15027987_v01_early_branch",
+      "role": "vendor",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Historical Nextera index kit reference for the early standard index family; selected experiment assignments and later custom members remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint 5260 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining 2015 NIHMS776051 supplementary PDF Sample Processing/Sequencing lines 34–63. Illumina Nextera DNA Library Prep Guide 15027987 v01 pp. 24–26, extracted around lines 1195–1277.",
+        "finding": "The original separates the first three experiments that incorporated standard Nextera barcodes from the later 10-base PCR-index adaptation. The exact period guide identifies the commercial index kit separately from the master mix. It supports the early product-family attribution without establishing historical per-well picks, complete substrate contacts or the later ordered members."
+      }
     }
   ],
   "linked_information": {
@@ -186,6 +200,20 @@
       ],
       "scope": "Capped bounded pass on the defining supplement; not a full protocol review; no accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 11 established/5 conditional/7 unresolved/0 contradictory (6 steps); source guard 0 checked, 0 failed, 0 inputs without exact states; dependents sci-atac-seq3 1/1 + render, sci-atac-seq-2018 3/3 + build; Markdown built; audit --check pass (blocked 1); review schema preserved (append only)"
+    },
+    {
+      "round": "2026-12-06-source-curation-5260",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining 2015 NIHMS776051 supplementary PDF Sample Processing/Sequencing lines 34–63. Illumina Nextera DNA Library Prep Guide 15027987 v01 pp. 24–26, extracted around lines 1195–1277.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical library handoffs.",
+      "findings": "The original separates the first three experiments that incorporated standard Nextera barcodes from the later 10-base PCR-index adaptation. The exact period guide identifies the commercial index kit separately from the master mix. It supports the early product-family attribution without establishing historical per-well picks, complete substrate contacts or the later ordered members.",
+      "deferred": [
+        "Exact early and later assay-specific index sets and sample assignments, and a second independent read of the historical vendor comparison."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_4980_scope": "The existing early representative end and primer geometry agrees with the checked narrow scope. Exact 2015 run members and later local index stock remain open."

@@ -68,6 +68,22 @@
         "finding": "The native hESC transcriptome is a separately described sample scope. The author README identifies an RNA001/Min106 basecaller example. It cannot assign the historical hESC library-prep protocol revision, loaded motor or adapter order. The existing Tetrahymena adapter reference therefore cannot transfer to this sample."
       },
       "pass_2": null
+    },
+    {
+      "id": "publisher_author_correction_2020",
+      "role": "supplement",
+      "locator": "https://www.nature.com/articles/s41587-021-00841-7.pdf#page=1",
+      "source_version": "Publisher amendments PDF containing Aw et al. correction DOI 10.1038/s41587-020-00755-w to original DOI 10.1038/s41587-020-0712-z",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5260",
+        "date": "2026-12-06",
+        "locations": "Publisher amendments PDF p. 1, Aw et al. correction",
+        "finding": "The first exact publisher correction changes an author affiliation and funding acknowledgment only. It supplies no additional scope for the native hESC loading or motor configuration."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -100,6 +116,20 @@
         "Sample-specific hESC Methods and associated original RNA001 kit/guide edition and contacts."
       ],
       "verification": "all 12 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5260",
+      "reviewer": "bounded-source-review-5260",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Publisher amendments PDF p. 1, Aw et al. correction",
+      "findings": "The first exact publisher correction changes an author affiliation and funding acknowledgment only. It supplies no additional scope for the native hESC loading or motor configuration.",
+      "deferred": [
+        "Find the actual historical kit revision and preparation for the native hESC sample; separately check the March 2021 correction."
+      ],
+      "verification": "all 12 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],

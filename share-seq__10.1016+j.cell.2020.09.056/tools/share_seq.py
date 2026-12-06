@@ -546,10 +546,23 @@ def protocol_graph():
  for name, stock, endpoint, primers in (("rna", rna_clean, RNA, RNA_P),
                                         ("atac", atac_amp, ATAC, ATAC_P)):
   lib = g.product(name + "_library", endpoint.name, MaterialKind.LIBRARY, state=endpoint)
-  qc = g.product(name + "_kapa_sample", "KAPA library quantification aliquot", MaterialKind.QC)
+  qc = g.product(name + "_kapa_sample", "KAPA library quantification aliquot",
+                 MaterialKind.QC, state=endpoint)
   g.react(name + "_qc", "Allocate a KAPA quantification sample",
           StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (qc, lib), changes_molecule=False)
-  g.mark_terminal(Terminal(qc.id, Disposition.QC, "Assay aliquot volume unassigned."))
+  quant_source = ("Ma et al., STAR Methods, Quantification and sequencing; "
+                  "KAPA KR0405 v8.17, Quantification by qPCR")
+  assay = g.input(name + "_kapa_assay", "KAPA Illumina library qPCR with separately measured standards",
+                  MaterialKind.CONDITION, source=quant_source)
+  measured = g.product(name + "_kapa_measured", "Assayed aliquot and library concentration estimate",
+                       MaterialKind.QC)
+  step = name + "_measure_kapa_sample"
+  g.react(step, "Estimate concentration against the separately measured standard curve",
+          StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+          (measured,), changes_molecule=False, source=quant_source)
+  g.declare_reviewed_scope((assay.id, step, measured.id), quant_source)
+  g.mark_terminal(Terminal(measured.id, Disposition.QC,
+                           "Assay aliquot volume and instrument variant remain unassigned."))
   g.sequence(lib,SequencingPlan(library=endpoint,primers=tuple(primers),acquired_roles=tuple(READ_LENGTHS_NEXTSEQ),read_lengths=READ_LENGTHS_NEXTSEQ,limitation="Compatible Nextera sequencing primers inferred from source arms; acquired NextSeq30/99/8/30 source-positive, NovaSeq50/99/8/50 separate. The article reports library pooling after KAPA QC; pool membership and proportions are unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

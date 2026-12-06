@@ -1,6 +1,6 @@
 {
   "dir": "sci-atac-seq-2018__10.1038+nature25981",
-  "status": "in_progress",
+  "status": "reviewed",
   "source_checklist": [
     {
       "id": "paper",
@@ -163,29 +163,55 @@
       "id": "buenrostro_2013_lysis_buffer",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nmeth.2688",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "2018 Methods line 117 reference 34 attributes its baseline nuclei lysis buffer to this source and locally adds protease inhibitors."
+      "reason": "2018 Methods line 117 reference 34 attributes its baseline nuclei lysis buffer to this source and locally adds protease inhibitors.",
+      "pass_1": {
+        "reviewer": "checkpoint 5260 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "2018 PMC5866720 JATS Methods lines 115–117 and reference 34. Buenrostro et al. 2013 PMC3959825 Experimental Procedures, Prepare nuclei, line 73.",
+        "finding": "Both readers confirmed the named source supplies the baseline nuclei lysis-buffer formula. The 2018 preparation adds Sigma protease inhibitor and supplies its own later operations. Closure of the last named direct procedural source completes the source review for the selected 2018 library."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 5260 lysis provenance review",
+        "date": "2026-12-06",
+        "locations": "Buenrostro 2013 PMC3959825 Experimental Procedures, Prepare nuclei, line 73. Cusanovich 2018 PMC5866720 JATS line 117.",
+        "finding": "The earlier original states cold Tris-Cl/NaCl/MgCl2/IGEPAL lysis and pelleting. The defining 2018 paper explicitly refers to it for this formula, adds Sigma protease inhibitor and independently describes staining, sorting and barcoded tagmentation."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
-      "reviewer": "audit_s_z",
-      "date": "2026-10-15",
-      "locations": "Nature 2018 methods and original Table S12; author preprint and 2015 predecessor",
-      "finding": "Followed published oligo table and earlier versions; 2018-specific sequence claim is source-present."
+      "reviewer": "checkpoint 5260 native analytical source review",
+      "date": "2026-12-06",
+      "locations": "2018 PMC5866720 JATS Methods lines 115–117 and reference 34. Buenrostro et al. 2013 PMC3959825 Experimental Procedures, Prepare nuclei, line 73.",
+      "finding": "Both readers confirmed the named source supplies the baseline nuclei lysis-buffer formula. The 2018 preparation adds Sigma protease inhibitor and supplies its own later operations. Closure of the last named direct procedural source completes the source review for the selected 2018 library."
     },
     "pass_2": {
-      "reviewer": "audit_a_h",
-      "date": "2026-10-16",
-      "locations": "2018 original JATS lines 109-137; original Table S12 lines 1-219; author bioRxiv v1 lines 70-111; 2015 predecessor JATS lines 41-47 and manifest",
-      "finding": "Read final methods and original oligo table, compared author preprint and 2015 predecessor. 2018 oligo families are published in Table S12; 2015 supplement remains unavailable but is not needed to identify 2018 exact oligos."
+      "reviewer": "independent checkpoint 5260 lysis provenance review",
+      "date": "2026-12-06",
+      "locations": "Buenrostro 2013 PMC3959825 Experimental Procedures, Prepare nuclei, line 73. Cusanovich 2018 PMC5866720 JATS line 117.",
+      "finding": "The earlier original states cold Tris-Cl/NaCl/MgCl2/IGEPAL lysis and pelleting. The defining 2018 paper explicitly refers to it for this formula, adds Sigma protease inhibitor and independently describes staining, sorting and barcoded tagmentation."
+    },
+    "baseline_passes": {
+      "pass_1": {
+        "reviewer": "audit_s_z",
+        "date": "2026-10-15",
+        "locations": "Nature 2018 methods and original Table S12; author preprint and 2015 predecessor",
+        "finding": "Followed published oligo table and earlier versions; 2018-specific sequence claim is source-present."
+      },
+      "pass_2": {
+        "reviewer": "audit_a_h",
+        "date": "2026-10-16",
+        "locations": "2018 original JATS lines 109-137; original Table S12 lines 1-219; author bioRxiv v1 lines 70-111; 2015 predecessor JATS lines 41-47 and manifest",
+        "finding": "Read final methods and original oligo table, compared author preprint and 2015 predecessor. 2018 oligo families are published in Table S12; 2015 supplement remains unavailable but is not needed to identify 2018 exact oligos."
+      }
     }
   },
   "missing_claims": [],
-  "conclusion": "The previously gated 2015 procedural supplement has two original scope readings. The 2018 source and Table S12 govern the current reagent and run design. The direct Buenrostro lysis-buffer source remains to be scoped, and exact NPM assignment and index acquisition are open model questions.",
+  "conclusion": "Completed original-source review for the selected 2018 ATAC library. The earlier two-pass checks establish the 2015 precursor, Amini and Illumina scopes; two independent readings now close the remaining identified nuclei lysis reference. Exact NPM stock assignment and installed NextSeq index cycles remain model questions. No absence claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-16",
@@ -260,10 +286,21 @@
         "Read exact Buenrostro 2013 (10.1038/nmeth.2688) nuclei lysis scope independently twice. Actual supplied NPM variant and 2018 index-read settings remain study questions."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5260",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "2018 PMC5866720 JATS Methods lines 115–117 and reference 34. Buenrostro et al. 2013 PMC3959825 Experimental Procedures, Prepare nuclei, line 73.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical library handoffs.",
+      "findings": "Both readers confirmed the named source supplies the baseline nuclei lysis-buffer formula. The 2018 preparation adds Sigma protease inhibitor and supplies its own later operations. Closure of the last named direct procedural source completes the source review for the selected 2018 library.",
+      "deferred": [
+        "Actual 2018 NPM stock assignment and programmed NextSeq index cycles remain open model inputs."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
-  "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open.",
-  "pending_sources": [
-    "buenrostro_2013_lysis_buffer"
-  ]
+  "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open."
 }

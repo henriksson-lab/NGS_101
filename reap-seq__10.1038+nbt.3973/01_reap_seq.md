@@ -171,3 +171,5 @@ GEO identifies GSM2685243 as the PBMC protein sample. Its run SRR5758370 is depo
 ## Native cell-to-SPRI handoff
 
 The published REAP-seq assay washes DNA-barcoded antibody-labeled cells before Chromium 3′ v1 processing. The first 0.6× SPRI step retains longer RNA-derived cDNA on beads and saves the short reporter-containing supernatant for a separate recovery. The native GEM product geometry and complete RNA-library finishing remain open. [Published REAP-seq article and Online Methods, pp. 1 and 5–6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf)
+
+The [published Online Methods, Antibody DNA barcode conjugations](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6) print a poly(dT) reporter tail paired with a bead poly(dT) primer. Published Supplementary Methods, Overview and Fig. 2, identify the reporter tail as poly(dA). The model uses the supplement’s complementary reporter and bead primer.

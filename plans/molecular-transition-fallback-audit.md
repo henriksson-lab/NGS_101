@@ -3190,3 +3190,12 @@ claim. Check its document identity, then identify which workflow instance
 it supports. When a figure and its Methods name different equipment or
 reagents, show both and identify the route modeled. Where a named original
 is still unread, keep its stage open.
+
+### Checkpoint 5280 source priorities
+
+Prioritize nascent-RNA and end-capture workflows with distinct sample
+pooling, analytical QC, or read-processing stages. Verify each physical
+handoff against the defining study. Preserve alternative reagent or run
+assignments as conditional until a source selects one. Continue the
+disabled lane on preparations with a recoverable original or one
+specific verifier failure.

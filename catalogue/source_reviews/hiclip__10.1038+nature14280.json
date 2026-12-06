@@ -248,6 +248,22 @@
       "inspection_scope": "Defining High-throughput DNA sequencing; Illumina MiSeq Reagent Kit v2 guide pp. 4–6",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "hi_clip_followup_ucl",
+      "role": "detailed_protocol",
+      "locator": "https://discovery.ucl.ac.uk/id/eprint/1543857/1/Ule_2017%20Sugimoto%20for%20UCL%20discovery.pdf",
+      "source_version": "Sugimoto et al. 2017; UCL author accepted copy of 10.1038/nprot.2016.188",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_1",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5260",
+        "date": "2026-12-06",
+        "locations": "Sugimoto et al. 2017 author accepted manuscript PDF pp. 13, 19, 43–44; steps 119 and 122",
+        "finding": "The authors explicitly cross-reference the original 196-base STAU1 library, the LUs27_196 example and ERR605257. This corroborates the manuscript MiSeq setting and makes the sample scope explicit."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -343,6 +359,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5260",
+      "reviewer": "bounded-source-review-5260",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Sugimoto et al. 2017 author accepted manuscript PDF pp. 13, 19, 43–44; steps 119 and 122",
+      "findings": "The authors explicitly cross-reference the original 196-base STAU1 library, the LUs27_196 example and ERR605257. This corroborates the manuscript MiSeq setting and makes the sample scope explicit.",
+      "deferred": [
+        "Resolve why the archive lists HiSeq and verify the deposited run mask and loaded library index orientation."
+      ],
+      "verification": "all 13 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "integration_verification": {

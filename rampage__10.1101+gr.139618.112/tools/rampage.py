@@ -226,17 +226,28 @@ def protocol_graph():
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (carried_tso, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (complete,))
-    pooling = graph.input("pooling", "RNAClean XP; optionally after qPCR (rampage_F/R) quantification and equimolar pooling of barcoded RT products",
-                          MaterialKind.SELECTION)
-    pooled = graph.product("pooled", "purified (optionally pooled) barcoded cDNA:RNA hybrids",
-                           MaterialKind.MOLECULAR, state=complete.state, inferred=True)
+    pool_source = "Batut et al. 2012, Library preparation and sequencing; Batut and Gingeras, steps 12–13."
+    other_samples = graph.input("other_rt_products", "Barcoded RNA:cDNA hybrids from parallel RT samples",
+                                MaterialKind.MOLECULAR, source=pool_source)
+    mixed = graph.product("rt_product_pool", "Pool of separately barcoded RT products",
+                          MaterialKind.MOLECULAR, state=complete.state, inferred=True)
+    graph.react("pool_rt_products", "Pool the separately barcoded samples immediately after RT",
+                StepKind.POOL, ((complete, InputRole.TEMPLATE), (other_samples, InputRole.TEMPLATE)),
+                (mixed,), changes_molecule=False, source=pool_source,
+                reason="The defining study reports pooled RT products. The detailed protocol's "
+                       "qPCR-based normalization is a reference; the original sample inputs "
+                       "and per-sample contribution measurements are unassigned.")
+    pooling = graph.input("pooling", "RNAClean XP", MaterialKind.SELECTION, source=pool_source)
+    pooled = graph.product("pooled", "Purified pool of barcoded cDNA:RNA hybrids",
+                           MaterialKind.MOLECULAR, state=mixed.state, inferred=True)
     rt_waste = graph.product("rt_cleanup_waste", "RNAClean XP supernatant and washes",
                              MaterialKind.WASTE)
-    graph.react("pool", "Purify RT products; barcoded samples may be pooled here",
+    graph.react("pool", "Concentrate and purify the pooled RT products",
                 StepKind.CLEANUP,
-                ((complete, InputRole.TEMPLATE), (pooling, InputRole.SELECTION)),
-                (pooled, rt_waste), changes_molecule=False)
-    graph.discard(rt_waste, "bead supernatant and ethanol washes are discarded")
+                ((mixed, InputRole.TEMPLATE), (pooling, InputRole.SELECTION)),
+                (pooled, rt_waste), changes_molecule=False, source=pool_source)
+    graph.discard(rt_waste, "Bead supernatant and ethanol washes are discarded.")
+    graph.declare_reviewed_scope((other_samples.id, "pool_rt_products", mixed.id, pooling.id, "pool"), pool_source)
     cap_source = "Batut & Gingeras, Current Protocols Basic Protocol steps 14–21"
     periodate = graph.input("periodate", "Sodium periodate", MaterialKind.MOLECULAR)
     acetate = graph.input("oxidation_buffer", "Sodium acetate pH 4.5", MaterialKind.CONDITION)
@@ -376,7 +387,7 @@ def protocol_graph():
                 (library, rejected), changes_molecule=False, source=size_source)
     graph.discard(rejected, "Second supernatant and washes leave the preparation.")
     graph.declare_reviewed_scope(("size_select_upper", lower.id), size_source)
-    qc_source = "Batut and Gingeras detailed RAMPAGE protocol, final QC, PMC4372803 JATS line 720"
+    qc_source = "Batut and Gingeras detailed RAMPAGE protocol, final QC, PMC4372803 JATS lines 720–724"
     qc_aliquot = graph.product("final_qc_aliquot", "Analytical DNA aliquot and its serial dilutions",
                               MaterialKind.QC, state=library.state)
     retained = graph.product("sequence_stock", "Production RAMPAGE library", MaterialKind.LIBRARY,
@@ -388,16 +399,21 @@ def protocol_graph():
                       MaterialKind.CONDITION, source=qc_source)
     measured = graph.product("final_qc_measured", "Assayed library size and preliminary concentration",
                              MaterialKind.QC, state=library.state)
+    estimate = graph.product("preliminary_concentration", "Preliminary concentration estimate",
+                             MaterialKind.CONDITION)
     graph.react("measure_final_library", "Assess undiluted, tenfold and hundredfold analytical samples",
-                StepKind.GENERIC, ((qc_aliquot,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),
-                (measured,), changes_molecule=False, source=qc_source)
+                StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+                (measured, estimate), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate QC material."))
-    graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_final_library", retained.id), qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_final_library",
+                                  retained.id, estimate.id), qc_source)
     stock = graph.product("normalized_library", "RAMPAGE production stock adjusted to 10 nM",
                           MaterialKind.LIBRARY, state=retained.state)
     graph.react("normalize_library", "Adjust the retained production stock to 10 nM",
-                StepKind.GENERIC, ((retained, InputRole.TEMPLATE),), (stock,),
-                changes_molecule=False, source=qc_source)
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+                (stock,), changes_molecule=False, source=qc_source,
+                reason="The protocol calls the Bioanalyzer estimate preliminary. "
+                     "The exact production dilution and any additional measurement are unassigned.")
     acquisition_source = ("Batut et al. 2012, Library preparation and sequencing; "
                           "Batut and Gingeras detailed protocol, PMC4372803 JATS lines 726–734.")
     instrument = graph.input("hiseq", "Illumina HiSeq, defining study 2 × 101 branch",
@@ -417,7 +433,7 @@ def protocol_graph():
                                                       "and 2 × 76 on GAIIx for the adult library."))
     graph.declare_reviewed_scope((
         "rna", "tex", "tex_digest_step", "rt_primer", "tso", "reverse_transcriptase",
-        "reverse_transcribe", "template_switch", "pooling", "pool", "periodate", "oxidize",
+        "reverse_transcribe", "template_switch", "periodate", "oxidize",
         "oxidation_buffer", "periodate_quench_glycerol", "periodate_quench_tris",
         "quench_periodate", "oxidation_cleanup_beads", "oxidation_cleanup",
         "biotin_hydrazide", "biotinylation_buffer", "biotinylate", "rnase_i", "rnase_i_digest", "rnase_cleanup_beads", "rnase_cleanup", "streptavidin",

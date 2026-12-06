@@ -176,6 +176,21 @@
   "conclusion": "Original paper, detailed protocol, figure ZIP and later ENCODE implementation have two independent reads. Original 40-member Supplementary File 1 and author thesis copy of Table 25B.11.1 remain inaccessible; exact family and sample assignments stay blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5240",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Batut et al. 2012, PMC3530677 JATS, Library preparation and sequencing, lines 141–143; Batut and Gingeras, PMC4372803 JATS detailed protocol steps 12–13 and 40–42.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review. No public reads sampled.",
+      "findings": "Separate the defining study's post-RT pool of independently barcoded samples from the subsequent RNAClean XP cleanup. Carry the detailed protocol's preliminary concentration estimate into the 10 nM adjustment alongside the retained DNA.",
+      "deferred": [
+        "Actual post-RT per-sample contributions and any additional measurement before final normalization are unassigned.",
+        "The detailed protocol's equimolar qPCR procedure is a reference for the defining study."
+      ],
+      "verification": "6 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-16",
       "reviewer": "breadth_first_16",
       "date": "2026-10-17",

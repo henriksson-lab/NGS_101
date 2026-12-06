@@ -97,7 +97,15 @@
         "date": "2026-10-16",
         "locations": "Independently read official 10x CG000201 Rev A PDF original in this protocol bundle: v2/v3 reagent/gel bead comparison lines 82–125, read configurations lines 253–277, catalog numbers lines 311–345; scraper run on technical note source",
         "finding": "The manufacturer compares v2 737,000 gel-bead barcode diversity/10-base UMI with v3 3.5 million/12-base UMI, and prints 26/8/98 versus 28/8/91-cycle configurations. The technical note gives diversity counts, not complete barcode member sequences or a lot-specific bead map."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "10x CG000201 Rev A, Figure 3 and Sequencing table with footnote",
+          "finding": "The v2 architecture has a shorter UMI and uses a 26-cycle Read 1 recommendation; v3 requires 28 cycles. The vendor explicitly permits the v3 run configuration for a v2 library with the equivalent chemistry identity retained."
+        }
+      ]
     },
     {
       "id": "cellranger_inclusion_guide",
@@ -437,5 +445,6 @@
     "source_version": "KAPA KR0405 v8.17, effective January 2017",
     "locations": "Product table p. 1 and Product Description p. 2",
     "finding": "Historical family-only assignment. Checkpoint 5100 locates KK4824 in the guide's reagent table and records the two verified source passes."
-  }
+  },
+  "checkpoint_5260_scope": "Document the vendor-defined one-way run compatibility. Do not equate v2 and v3 library construction."
 }

@@ -228,6 +228,12 @@
         "date": "2026-12-06",
         "locations": "Kit Codes and Components p. 1; Product Description p. 2; Detailed Protocol pp. 6–7",
         "finding": "Whole primer orders match the terminal P5/P7 prefixes of the Omni-ATAC reference library. Premix uses both oligos, and calibration standards are run separately."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5260 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining Omni-ATAC Supplementary Protocol 1 MOESM3 lines 163–185. Roche KAPA Library Quantification KR0405 v8.17 January 2017, pp. 1–2 and 6–7.",
+        "finding": "Independently confirmed the exact KK4854 analytical library-quantification family, distinct primer premix and separately dispensed standards. This postproduction measurement is separate from the earlier cycle-selection qPCR. The named quantification kit supplies no production Ad1/Ad2 member mapping."
       }
     }
   ],
@@ -316,6 +322,20 @@
       ],
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions. Whole primer orders checked directly against the cached January 2017 data sheet.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The KAPA primer orders were also checked directly in the manufacturer data sheet."
+    },
+    {
+      "round": "2026-12-06-source-curation-5260",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining Omni-ATAC Supplementary Protocol 1 MOESM3 lines 163–185. Roche KAPA Library Quantification KR0405 v8.17 January 2017, pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical library handoffs.",
+      "findings": "Independently confirmed the exact KK4854 analytical library-quantification family, distinct primer premix and separately dispensed standards. This postproduction measurement is separate from the earlier cycle-selection qPCR. The named quantification kit supplies no production Ad1/Ad2 member mapping.",
+      "deferred": [
+        "Study-specific production index members, independent cycle-decision source record and scope of remaining cited preparation sources."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

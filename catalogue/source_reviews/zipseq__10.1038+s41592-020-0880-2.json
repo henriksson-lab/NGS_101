@@ -110,7 +110,15 @@
         "date": "2026-10-16",
         "locations": "Published JATS original Results lines 58-60, Methods oligo list 116-204, labeling 226-264, Library Construction 280-286, Data/Code Availability 317-323 and cited references around 425-448",
         "finding": "Independently verified 365-nm uncaging; exact anchor/caged/blocker/zipcodes and design-2 sequences; antibody or lipid anchor variants; 10x v2/v3 capture; short zipcode library retained from SPRI supernatant and amplified with CITE-seq primers. Publisher JATS drops red NPOM highlighting; rendered bioRxiv preprint supplies O1 positions but published PDF still needs visual comparison. Explicit chemistry-relevant links are CITE-seq predecessor, MULTI-seq lipid-anchor method, 10x v2/v3 kit guides, NPOM vendor page, and GEO read records."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "Published s41592-020-0880-2, rendered PDF p. 12 original Methods Oligonucleotide list",
+          "finding": "Original typeset page describes red NPOM markings for O1 and O2 but neither sequence row visibly shows colored base marks in the checked PDF rendition. No positional assignment made."
+        }
+      ]
     },
     {
       "id": "linked_citeseq",
@@ -190,7 +198,15 @@
         "date": "2026-10-16",
         "locations": "CG00052 Rev D, Step 4 Sequencing p. 44 / extracted lines 4575-4612; CG000183 Rev A Step 4 p. 45 / lines 4362-4389, oligo appendix pp. 53-55 / lines 4873-5020",
         "finding": "Independent original-vendor comparison: v2 recommended R1/i7/i5/R2 cycles 26/8/0/98 and has 16-base cell barcode plus 10-base UMI (also shown in local v2 molecular module); v3 recommends 28/8/0/91 and appendix prints 16-base barcode plus 12-base UMI, TSO, cDNA primer pair and ligation adaptor. Hu et al. say in-tube/wound/LN used v2 and tumor used v3. These originals resolve kit-dependent run geometry but Hu did not specify exact guide revision used; ZipSeq page now identifies v3 tumor as the represented construct."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5260",
+          "date": "2026-12-06",
+          "locations": "CG000183 Rev A, p. 54, Adaptor Oligos PN-2000094 and Ligation Product",
+          "finding": "The study tumor branch uses Chromium v3. The guide supports the depicted local dT-overhang ligation and has an internal distal base mismatch."
+        }
+      ]
     },
     {
       "id": "linked_npom_vendor",
@@ -299,6 +315,21 @@
       "discovered_from": "source_5",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "cg000315_v31",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000315_ChromiumNextGEMSingleCell3__GeneExpression_v3.1_DualIndex__RevF.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact catalogue stock comparator for GEX branch only.",
+      "discovered_from": "linked_tenx_v2_v3",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5260",
+        "date": "2026-12-06",
+        "locations": "Original CG000315 Rev F, v3.1 Dual Index Appendix Step 3.3",
+        "finding": "Same part number prints one more distal C than the earlier v3 oligo input line. The selected ZipSeq branch is v3 and no actual v3.1 workflow transfers."
+      }
     }
   ],
   "linked_information": {
@@ -399,5 +430,6 @@
       "scope": "Independent implementation review only; no source originals opened, no source-wide absence conclusion or historical status upgrade.",
       "verification": "Owner reports pages/guard/schema/pairing/chemistry pass with0contradictions. Reviewer independently reran ZipSeq page/suite2/pairing0 and TrAEL suite2; Tri-C historical suite empty, native graph construction/guard/chemistry provide checks. Corrected implementation inspected after owner writes."
     }
-  ]
+  ],
+  "checkpoint_5260_scope": "Display the inherited v3 preparation discrepancy; exact study distal adapter base and exact NPOM positions open."
 }
