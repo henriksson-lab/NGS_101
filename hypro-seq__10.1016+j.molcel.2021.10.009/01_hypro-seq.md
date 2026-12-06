@@ -69,3 +69,12 @@ No reads were sampled.
 ```
 {{scene: chem.kit_pcr_copy_reference(chem.kit_precursor_states()[2])}}
 ```
+
+## Conditional second PCR contact and recovered duplex
+
+The E7335 oligo manual supplies the universal PCR primer. Its 33-base 3′ interval matches the copy of the opposite USER-opened adapter arm after the checked i7-side extension. The selected duplex follows both reference contacts and remains visible through the kit's final bead recovery. Exact historical stock, outer index identity and occupied study sites remain open.
+[NEB adaptor and oligo manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
+
+```
+{{scene: chem.protocol_graph().materials["library_construct_product"].state}}
+```

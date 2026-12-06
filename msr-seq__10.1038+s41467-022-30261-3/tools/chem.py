@@ -203,8 +203,21 @@ def protocol_graph():
     reference = conditional_library()
     schematic = Scene.duplex(list(reference),label=reference.name)
     b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
-    libstock=g.product('off_bead_dna','SourceZymoDNAcleanedoff-beadPCRproduct',K.MOLECULAR,state=schematic);beadremain=g.product('post_pcr_beads','Residualbeads/otherclasses duringoff-beadDNAworkup; exactseparationscheduleunassembled',K.MOLECULAR);waste=g.product('column_waste','Actualexcludedcolumnworkupfractions',K.WASTE)
-    g.react('pcr_cleanup','SourceDNAcleanconcentratorafterPCR, productoffbead; exactbeadseparationunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cond('pcr_cleanup_condition','ActualZymoDNAcleancolumn')),(libstock,beadremain,waste),reason='Sourceoff-beadPCRendpoint/columncleanup, no extra magneticrelease timing invented.');g.discard(waste,'Actualsourcecolumnworkupfractions.');g.mark_terminal(Terminal(beadremain.id,Disposition.UNRESOLVED,'Actualresidualbeadfate outsidepartialtrace.'));b.x=libstock
+    cleanup_source = 'Published MSR-seq Library amplification, PMC9072684 JATS line 199'
+    libstock = g.product('off_bead_dna', 'Zymo-cleaned off-bead PCR product',
+                         K.MOLECULAR, state=schematic)
+    beadremain = g.product('post_pcr_beads', 'Residual original beads and associated material',
+                           K.MOLECULAR)
+    waste = g.product('column_waste', 'Excluded column workup fractions', K.WASTE)
+    column = b.cond('pcr_cleanup_condition', 'Zymo DNA Clean and Concentrate kit')
+    g.react('pcr_cleanup', 'Clean and desalt the PCR products before gel resolution',
+            S.CLEANUP, ((b.x,R.TEMPLATE),column), (libstock,beadremain,waste),
+            source=cleanup_source, changes_molecule=False,
+            reason='The study reports column cleanup. The bead handling and its timing remain unassigned.')
+    g.discard(waste, 'The column-cleaned DNA continues to the gel.')
+    g.mark_terminal(Terminal(beadremain.id,Disposition.UNRESOLVED,
+                             'The paper does not specify how or when residual beads were handled.'))
+    b.x = libstock
     band = g.product('selected_gel_band', 'Excised PCR product band', K.MOLECULAR,
                      state=b.x.state)
     rest = g.product('other_gel_regions', 'Nonselected gel regions', K.WASTE)

@@ -78,3 +78,7 @@ external sequencing-adapter stock remain unresolved.
 ```
 {{scene: chem.joined_adaptor_reference()}}
 ```
+
+### Checkpoint 3880 source follow-up
+
+The defining eTIPb Methods remove biotin from terminal adapters, then shear DNA and capture the remaining biotinylated molecules. The graph carries one conditional internal joined-adapter region from fragmentation through streptavidin capture and washing. The internal region can remain intact through these steps. Native fragment ends, recovery and product composition remain open. [Published eTIPb Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7596052/)

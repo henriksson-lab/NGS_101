@@ -51,6 +51,21 @@
         "finding": "Dual digest supports the contact-preparation ancestry. The predecessor biotin-14-dATP does not apply to HiCuT, which lists plain dATP."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse186011_gm12878_ctcf_runs",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE186011",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI GSE186011 RunInfo checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3880_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE186011 GEO sample names GSM5628866/67 and RunInfo SRR16356490/89",
+        "finding": "Both selected GM12878 CTCF replicates are paired NextSeq 500. Their mean deposited bases per spot are respectively 149 and 150. The paper establishes the nominal paired 75-base reads, not occupied primer contacts or index cycle layout."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

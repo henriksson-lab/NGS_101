@@ -5,7 +5,8 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_model import role
+from protocol_model import closed_circle, role
+from circular import CircularizationGeometry
 from restriction import RestrictionEnzyme
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
@@ -188,9 +189,20 @@ def protocol_graph():
     g.react('rt_inventory','Componentinventoryonly; notclaimedpremixedstockornewadditions',S.GENERIC,((supplies,R.TEMPLATE),),(enzyme,nts),changes_molecule=False)
     op('rt','SourceRTstopsatpeptideRNAadduct; actualRTprimerusedonce',((rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),product='SourcecDNA/recoverymixture; adduct-truncated classes andoffproducts, wholeRTjunctions/read-startrelationunassembled')
     clean('cdna_size','SourceTBEUreacDNAsizepurification; FigS1H/M/Lselectedidentityunassigned, not invented fixed sizecut')
-    op('circle','SourceCircLigaseIIcircularization',(
-        inp('circligase','ActualCircLigaseII',K.CATALYST,R.CATALYST),inp('circle_conditions','Actualsourcebuffer/cofactors/dosesunassembled')),
-        product='SourcecDNAcirclepreparation pluslinear/offproductclasses; 5P/3OH/wholecirclesunassembled')
+    reference_circle = closed_circle(
+        'Representative closed cDNA with conditional iCLIP-derived handle',
+        (role('unassigned 5′ primer flank'), umi_region(),
+         Segment('Cited iCLIP handle and cleavage site', ICLIP_RT_BODY, inferred=True),
+         role('copied cDNA; stop position unassigned')),
+        closure_label='INFERRED — join the cDNA 3′ end to the primer-derived 5′ end')
+    op('circle', 'Circularize the selected cDNA with CircLigase II', (
+        inp('circligase', 'Source CircLigase II', K.CATALYST, R.CATALYST),
+        inp('circle_conditions', 'Historical circularization buffer and cofactors')),
+        product='Source circle preparation with other molecular classes', kind=S.CIRCULARIZATION,
+        state=reference_circle, geometry=CircularizationGeometry.known(
+            'single-strand intramolecular ligation',
+            statement='Supplemental Methods identify CircLigase II closure. The selected topology '
+                      'uses the cited iCLIP handle as a conditional reference; native ends remain open.'))
     op('bamhi_anneal','INFERRED — the cut oligo pairs across the BamHI site',(
         inp('bamhi_oligo','Reported cut oligo; full 2013 order unresolved',K.OLIGO,R.STRUCTURAL),),
         kind=S.HYBRIDIZATION, product='Conditional local duplex from the cited iCLIP oligos',

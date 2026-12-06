@@ -202,11 +202,35 @@ def protocol_graph():
         (Segment('nucleosome-associated DNA', 'XXXX', placeholder=True),),
         label='Representative internal duplex of a fragmented nucleosome')
     b.op('digest','20ul2xlysis+MNase/10mMbutyrate; ice20min/37C10min',S.FRAGMENTATION,(b.stock('mnase','Source MNase M0247S'),b.cond('lysis','2x100mMTris8/300mMNaCl/2percentTriton/.2percentdeoxycholate/10mMCaCl2')),state=fragments)
-    adapter=g.input('adapter_stock','Actual 4 µL annealed T7 adapter; Table S2 prints the CGATGT family example',
-                    K.MOLECULAR,state=adapter_scene(),chemical_state={
-                        'sample_index_1':SAMPLE_INDEX_1,
-                        'five_prime_block':'Source5primeC3 spacer, non-nucleotide',
-                    })
+    adapter_source = 'Mint-ChIP manuscript §2, T7-adapter ligation and published Table S2'
+    duplex = adapter_scene()
+    sense_scene = Scene()
+    sense_scene.strand('T7 sense', list(duplex.strands['T7 sense'].segs), mod5='C3 spacer')
+    antisense_scene = Scene()
+    antisense_scene.strand('T7 antisense', list(duplex.strands['T7 antisense'].segs))
+    sense = g.input('adapter_sense', 'Table S2 source T7 sense adapter',
+                    K.OLIGO, state=sense_scene, source=adapter_source)
+    antisense = g.input('adapter_antisense', 'Table S2 source T7 antisense adapter',
+                        K.OLIGO, state=antisense_scene, source=adapter_source)
+    annealed = g.product('adapter_annealed_pool', 'Annealed T7 adapter stock',
+                         K.MOLECULAR, state=duplex)
+    g.react('anneal_t7_adapter', 'Anneal the T7 adapter strands before preparing frozen aliquots',
+            S.HYBRIDIZATION, ((sense, R.TEMPLATE), (antisense, R.STRUCTURAL)),
+            (annealed,), source=adapter_source)
+    adapter = g.product('adapter_stock',
+                        'Selected 4 µL annealed T7 adapter; Table S2 CGATGT family example',
+                        K.MOLECULAR, state=annealed.state, chemical_state={
+                            'sample_index_1': SAMPLE_INDEX_1,
+                            'five_prime_block': 'Source5primeC3 spacer, non-nucleotide',
+                        })
+    reserve = g.product('adapter_frozen_reserve', 'Other annealed T7 adapter aliquots',
+                        K.MOLECULAR, state=annealed.state)
+    g.react('t7_adapter_allocate', 'Allocate the selected T7 adapter from the frozen aliquot stock',
+            S.SPLIT, ((annealed, R.TEMPLATE),), (adapter, reserve),
+            changes_molecule=False, source=adapter_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.STORED, 'Source −20 °C adapter stock.'))
+    g.declare_reviewed_scope(('anneal_t7_adapter', 't7_adapter_allocate', 'adapter_stock'),
+                             adapter_source)
     # End-It and Fast-Link act in the same source reaction. This represents
     # a ligation-ready intermediate, with no separate physical workup implied.
     repaired = Scene.duplex(

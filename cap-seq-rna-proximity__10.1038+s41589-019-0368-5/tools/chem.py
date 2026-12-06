@@ -58,12 +58,15 @@ def selected_fragment(note, *, mod5='', mod3=''):
     return scene
 
 
+MTND1_ORDERS = (
+    ('MTND1 forward', 'CGATTCCGCTACGACCAACT'),
+    ('MTND1 reverse', 'GGAATGCTGGAGATTGTAATGGG'),
+)
+
+
 def rt_qpcr_orders():
     """Exact validation orders in published Supplementary Table 3."""
-    for name, sequence in (
-        ('MTND1 forward', 'CGATTCCGCTACGACCAACT'),
-        ('MTND1 reverse', 'GGAATGCTGGAGATTGTAATGGG'),
-    ):
+    for name, sequence in MTND1_ORDERS:
         yield oligo(name, [Segment(name, sequence)])
 
 
@@ -132,6 +135,32 @@ def protocol_graph():
     cdna=g.product('cdna','Source RNA-derived cDNA plus original RNA/adduct/reagent remnants; copying outcomes unassigned',
                    K.MOLECULAR, state=copied, inferred=True)
     g.react('rt','INFERRED — copy RNA from the retained formamide eluate',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
+    validation_source = 'Supplementary Figures 16 and 20 and Supplementary Table 3'
+    analytical_cdna = g.product('analytical_cdna', 'Separate cDNA for the MTND1 analytical route',
+                                K.MOLECULAR, state=cdna.state, inferred=True)
+    production_cdna = g.product('production_cdna', 'cDNA continuing to library preparation',
+                                K.MOLECULAR, state=cdna.state, inferred=True)
+    g.react('allocate_cdna_routes', 'INFERRED — distinguish analytical and sequencing contributions',
+            S.SPLIT, ((cdna, R.TEMPLATE),), (analytical_cdna, production_cdna),
+            changes_molecule=False, source=validation_source,
+            reason='The figure shows two uses after RT. Their physical allocation and whether '
+                   'one stock supplied both are unassigned.')
+    assay_primers = []
+    for key, (name, bases) in zip(('mtnd1_forward', 'mtnd1_reverse'), MTND1_ORDERS):
+        order = Scene()
+        order.strand('oligo', [Segment(name, bases)])
+        assay_primers.append(g.input(key, name, K.OLIGO, state=order, source=validation_source))
+    assay_mix = g.input('mtnd1_qpcr_mix', 'Analytical PCR polymerase supply; exact stock unassigned',
+                        K.CATALYST)
+    assay = g.product('mtnd1_qpcr', 'Independent MTND1 analytical PCR product', K.QC)
+    g.react('mtnd1_assay', 'Analyze the separate MTND1 cDNA preparation', S.PCR,
+            ((analytical_cdna, R.TEMPLATE), (assay_primers[0], R.STRUCTURAL),
+             (assay_primers[1], R.STRUCTURAL), (assay_mix, R.CATALYST)), (assay,),
+            geometry=PCRGeometry.unavailable(analytical_cdna.state,
+                                             reason='The gene target and primer orders are published; '
+                                                    'the actual occupied cDNA is unresolved.'),
+            source=validation_source)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material outside the sequencing library.'))
     prep=g.input('ngs_reagents','Actual source-delegated NGS molecularsupplies; identities/packaging blockedonunreviewedmain, notqPCRrecipe',K.MOLECULAR)
     # Figure 16 depicts a duplex with distinct terminal blocks at both ends.
     library_view = Scene.duplex((
@@ -143,7 +172,7 @@ def protocol_graph():
                              'Their widths in the figure give no base counts.')
     library = g.product('library', 'Source CAP-seq cDNA library with unresolved end geometry',
                         K.LIBRARY, state=library_view, inferred=True)
-    g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Supplementary Fig. 16 depicts the duplex library. The assembly operations, adapter identities and cleanup remain open.')
+    g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((production_cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Supplementary Fig. 16 depicts the duplex library. The assembly operations, adapter identities and cleanup remain open.')
     g.sequence(library, SequencingPlan(
         acquisition='unspecified',
         limitation='The published Reporting Summary specifies alternation of library indexes '

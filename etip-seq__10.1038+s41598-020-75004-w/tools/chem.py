@@ -248,9 +248,12 @@ def preparation_graph(branch='b'):
         b.op('stop','Sourceice10mMEDTAstop',ports=(b.inp('stop_conditions','Actual10mMEDTAonice'),),kind=S.QUENCHING,state=b.x.state)
         recover('b_recover')
         b.op('terminal_biotin_removal','SourceT4DNApolymerasewithdATP/dTTPremovesterminal-adaptorbiotinylatednucleotides',ports=(b.cat('terminal_t4pol','ActualfreshT4DNApolymeraseoperation'),b.inp('terminal_dntp','ActualdATPanddTTP',K.MOLECULAR,R.STRUCTURAL),b.inp('terminal_conditions','Sourceincubationdose/timeunassembled')),product='Sourceintendedterminal-adaptorbiotinremoval/internalbiotinretainedclasses; exactbackbone/byproducts/offproductsunassembled')
-        b.op('b_covaris','SourceCovarisshearing~200bp',ports=(b.inp('b_shear_conditions','ActualCovarisprogrammeunassigned'),))
-        sb=g.input('streptavidin_beads','ActualDynabeadsMyOneStreptavidinC1',K.SELECTION);yes=g.product('biotin_captured','Actualstreptavidinbead-associatedDNA; notpurejunction-only',K.MOLECULAR);no=g.product('biotin_unbound','ActualexcludedunboundDNAfraction',K.WASTE)
-        g.react('biotin_capture','SourcebiotinylatedfragmentcaptureAFTERterminalprocessing/Covaris',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(sb,R.SELECTION)),(yes,no));g.discard(no,'Actualsourceunboundfractionexcluded; recoveryunassigned');b.x=yes;b.cleanup('biotin_wash','Source3xTweenwash')
+        b.op('b_covaris', 'Shear DNA while retaining a selected internal joining junction',
+             ports=(b.inp('b_shear_conditions', 'Source Covaris shearing to roughly 200 bp'),),
+             kind=S.FRAGMENTATION, state=joined,
+             product='Sheared genomic population with a conditional retained internal biotin-bearing junction')
+        sb=g.input('streptavidin_beads','ActualDynabeadsMyOneStreptavidinC1',K.SELECTION);yes=g.product('biotin_captured','Actualstreptavidinbead-associatedDNA; notpurejunction-only',K.MOLECULAR,state=joined);no=g.product('biotin_unbound','ActualexcludedunboundDNAfraction',K.WASTE)
+        g.react('biotin_capture','SourcebiotinylatedfragmentcaptureAFTERterminalprocessing/Covaris',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(sb,R.SELECTION)),(yes,no));g.discard(no,'Actualsourceunboundfractionexcluded; recoveryunassigned');b.x=yes;b.cleanup('biotin_wash','Source3xTweenwash',state=joined)
         finish('b',15)
     return g
 

@@ -80,3 +80,10 @@ The publisher’s A-Mito and A-ERM workbooks (MOESM18 and MOESM19) report RNA en
 The original A-OMM basal and FCCP workbooks (MOESM20 and MOESM22) contain RNA enrichment, expression and drug sensitivity results. The defining article Methods remain unavailable through the attempted publisher and public author-copy routes, and the workbooks do not settle the kit identity or sequenced-library geometry.
 
 Published MOESM21 contains A-OMM cycloheximide response analyses. The five workbook tabs cover enrichment, regulation, unfiltered values, FPKM and field definitions. The original library procedure remains open.
+
+## MTND1 analytical material
+
+Supplementary Figure 16 separates RT-qPCR from the sequencing route.
+Supplementary Figure 20 and Table 3 identify MTND1 and its primer orders.
+The private preparation now carries these orders into the analytical arm.
+The physical allocation and occupied cDNA remain open.

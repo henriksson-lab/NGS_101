@@ -81,7 +81,26 @@ def protocol_graph():
     i7=g.product('kit_i7','Source8-base i7 sample-index oligo component; whole adapter/index body unassembled',K.OLIGO,chemical_state={'sample_index':feature('endoviper.i7','sample_index','unknown',note='Source8-base i7; value/coordinate/whole oligo unassembled')})
     other=g.product('kit_other','Other kit molecular supplies; whole identities and internal reactions unassembled',K.MOLECULAR)
     g.react('kit_components','Inventory decomposition only; not evidence of one prepared mix or fresh duplicate supplies',S.GENERIC,((kitstock,R.TEMPLATE),),(i5,i7,other),changes_molecule=False)
-    b.op('kit','Source SMARTer Stranded Total RNASeq Kitv2 Pico Input with8basei5/i7; whole kit chemistry unassembled',inputs=((i5,R.STRUCTURAL),(i7,R.STRUCTURAL),(other,R.STRUCTURAL)))
+    guide = 'Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian guide, Fig. 1 and §V'
+    b.op('pico_cdna', 'INFERRED — make template-switched cDNA in the named kit',
+               inputs=((other, R.STRUCTURAL),),
+               product='Kit-reference cDNA retaining the copied ends; exact sequence unassigned')
+    b.op('kit', 'INFERRED — add the i5 and i7 indexes in the first kit amplification',
+                   inputs=((i5, R.STRUCTURAL), (i7, R.STRUCTURAL)),
+                   product='First amplification prep with both index contributions')
+    b.clean('pico_first_clean', 'INFERRED — purify the indexed cDNA before ZapR treatment')
+    zapr = g.input('pico_zapr', 'ZapR nuclease contribution', K.CATALYST,
+                   source=guide, inferred=True)
+    probes = g.input('pico_r_probes', 'R-Probes recognizing ribosomal cDNA', K.MOLECULAR,
+                     source=guide, inferred=True)
+    b.op('pico_zapr_digest', 'INFERRED — treat the indexed mixture with the ribosomal cDNA depletion system',
+         kind=S.DIGESTION, inputs=((zapr, R.CATALYST), (probes, R.STRUCTURAL)),
+         product='Indexed cDNA species and cleaved rRNA-derived cDNA in the same mixture')
+    b.op('pico_finishing', 'INFERRED — amplify the retained library targets',
+         product='Finishing PCR mixture; native primer and final structure remain open')
+    b.clean('pico_final_clean', 'INFERRED — recover the library from the finishing reaction')
+    g.declare_reviewed_scope(('pico_cdna', 'kit', 'pico_first_clean', 'pico_zapr', 'pico_r_probes',
+                              'pico_zapr_digest', 'pico_finishing', 'pico_final_clean'), guide)
     b.aliquot('loading','Source selected sequencing loading allocation; mass/volume unassigned')
     b.finish();return g
 
@@ -93,7 +112,7 @@ def selftest():
     c('Capture consumes selected500ng',g.steps['bind'].inputs[0].material,'selected')
     c('Actual unbound capture fraction discarded',g.terminals['unbound'].disposition,Disposition.DISCARD)
     c('Elution supernatant retained',g.steps['spin_filter'].inputs[0].material,'eluate')
-    c('Fresh library input selected after QC',g.steps['kit'].inputs[0].material,'kit_input_selected')
+    c('Fresh library input selected after QC',g.steps['pico_cdna'].inputs[0].material,'kit_input_selected')
     c('Buffer BSA supplied as molecule',g.materials['buffer_bsa'].kind,K.MOLECULAR)
     c('BSA not fresh duplicate stock','buffer_bsa' in g.steps['binding_buffer_components'].outputs,True)
     c('Only source kit index oligos, no analytical primers',sorted(m.id for m in g.materials.values() if m.kind==K.OLIGO),['kit_i5','kit_i7'])

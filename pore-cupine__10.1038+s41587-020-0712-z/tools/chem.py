@@ -123,7 +123,7 @@ def protocol_graph():
     b.aliquot('loading','Source selected native-RNA sequencing allocation; amount unassigned')
     lib=g.product('library','Source selected modified native-RNA nanopore library; whole molecular geometry unassembled',K.LIBRARY)
     g.react('load','Actual selected native-RNA sequencing stock',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports MinION and SINGLE layout; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports one native-RNA read per sequenced molecule on MinION; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '

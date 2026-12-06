@@ -221,6 +221,17 @@ def protocol_graph():
            statement=RNA002_RTA_SOURCE + '. The study uses polyadenylated RNA and RNA002. '
                      'The shown tail width and kit revision are unassigned to the study.'),
        state=rta_sealed)
+    primer_reference = rta_ligation_reference(rna_parts)
+    rta_b = g.product('copresent_rta_b', 'RTA B priming strand already in the first ligation mixture',
+                      K.OLIGO, state=molecule('Conditional RTA B oligo',
+                                              list(primer_reference.strands['RTA B'].segs)),
+                      inferred=True, source=RNA002_RTA_SOURCE)
+    rt_input = g.product('rna002_rt_input', 'RNA–RTA preparation with its primer already associated',
+                         K.MOLECULAR, state=x.state)
+    g.react('retain_rta_primer', 'INFERRED — identify the RTA B priming component in the same mixture',
+            S.GENERIC, ((x, R.TEMPLATE),), (rt_input, rta_b),
+            changes_molecule=False, source=RNA002_RTA_SOURCE)
+    x = rt_input
     rt_supplies=components('rna002_rt','ActualhistoricalRNA002RTreagentinventory; packagingunassigned',[
         ('enzyme',K.CATALYST,R.CATALYST,'PositiveRTenzymeclass; actualidentity/doseunassembled'),
         ('nts',K.MOLECULAR,R.STRUCTURAL,'PositivecopresentRTnucleotideclass; dose/stockoriginunassembled, notextraaddition'),
@@ -228,7 +239,7 @@ def protocol_graph():
     hybrid = Scene()
     hybrid.strand('RNA', rta_parts, label='Native RNA with the RTA-associated region')
     hybrid.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
-    op('kit_rt','SourceRNA002RT50C30minplus1ulSUPERaseIn',rt_supplies+(inp('rt_inhibitor','Actualadditional1ulSUPERaseIn'),),
+    op('kit_rt','SourceRNA002RT50C30minplus1ulSUPERaseIn',rt_supplies+((rta_b, R.STRUCTURAL), inp('rt_inhibitor','Actualadditional1ulSUPERaseIn')),
        kind=S.REVERSE_TRANSCRIPTION,
        product='NativeRNAwithstabilizingcDNA/reagents/uncopiedclasses; RNAremainsporesubstrate, wholeduplexunassembled',
        state=hybrid)
@@ -283,7 +294,9 @@ def selftest():
     c('ResidualbeadsnotIVT',g.terminals['residual_beads'].disposition,Disposition.UNRESOLVED)
     c('IVTuses10of11',g.steps['ivt'].inputs[0].material,'ivt_aliquot_used')
     c('RNAQCseparate',g.terminals['rna_qc'].disposition,Disposition.QC)
-    c('RTbetweenligations',g.steps['kit_rt'].inputs[0].material,'kit_first_ligation_product')
+    c('RT uses the first ligation preparation and its co-present adapter primer',
+      (g.steps['retain_rta_primer'].inputs[0].material, g.steps['kit_rt'].inputs[0].material),
+      ('kit_first_ligation_product', 'rna002_rt_input'))
     c('Second ligation uses the recovered RT preparation',g.steps['kit_second_ligation'].inputs[0].material,'kit_rt_cleanup_kept')
     c('OnlynativeRNAproductionsequence',set(g.sequencing),{'native_rna_library'})
     c('NoPCRinvented',all(s.kind!=S.PCR for s in g.steps.values()),True)

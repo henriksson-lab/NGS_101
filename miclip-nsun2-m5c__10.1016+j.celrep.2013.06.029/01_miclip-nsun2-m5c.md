@@ -53,3 +53,8 @@ to the input for reverse transcription. The cited 2010 iCLIP supplement
 (p. 2, “RNA linker ligation”) instead lists a 5′-phosphorylated L3 order with
 3′ puromycin, so that order does not establish the 2013 linker sequence or
 distal modification. [2010 iCLIP supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)
+
+## Selected circularization and 25-cycle library boundary
+
+The supplement's miCLIP Methods identify CircLigase II treatment before BamHI. The private preview now shows a selected closed topology with the conditional cited iCLIP handle and the study's five-random-base UMI region. Supplementary Table S8 distinguishes three HEK293 25-cycle sequencing entries from the 35-cycle entries. Their filenames leave the original oligo orders and exact run masks open.
+[Published article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC3730056/#supplementary-materials)

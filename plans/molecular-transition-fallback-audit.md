@@ -2503,3 +2503,10 @@ remain implicit in the reaction graph. Where a primer or adapter family
 is shared between versions, compare the exact order and occupied interval
 before inheriting it. Prefer opening a fresh protocol when a repeatedly
 reviewed publication gap still depends on the same inaccessible original.
+
+### Checkpoint 3900 source priorities
+
+Prioritize fresh candidates with an available source that can resolve a
+named library or reagent handoff. Keep the physical assay aliquot and
+the decision it supports explicit in the graph. Use archive metadata
+to establish only the sample, instrument and deposited layout it covers.

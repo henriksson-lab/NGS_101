@@ -107,3 +107,10 @@ The published Extended Data Fig. 4f–i caption provides the Bioanalyzer readout
 
 The SRX8237438 construction field places column purification before RNA 3′ adapter ligation. The preview shows the column-recovered RNA as the input to ligation. The instrument and layout fields identify one single-read MinION run, SRR11676513. The run has no assigned treatment duration and cannot uniquely identify the plotted five-minute branch. Column chemistry, the exact flow cell and the occupied adapter junction remain open. The record's cDNA selection field does not explain the construction description of directly sequencing RNA.
 [NCBI experiment and run record](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
+
+## Tetrahymena acquisition scope
+
+The Tetrahymena NAI deposit records one native-RNA read per molecule on
+MinION. The graph declares that acquisition role while leaving the exact
+exposure duration, flow cell, and occupied adapter register unassigned.
+[NCBI sample experiment SRX8237438](https://www.ncbi.nlm.nih.gov/sra/SRX8237438)

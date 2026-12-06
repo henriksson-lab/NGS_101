@@ -106,7 +106,19 @@ def protocol_graph():
     b.aliquot('ribominus_input','Source10ugselectedRNAforRiboMinus','Actual10ugnonpolyARNA','UntransferrednonpolyARN Astock')
     b.op('ribominus','SourceRiboMinusTranscriptomeIsolationKitdepletion',inputs=(b.stock('ribominus_stock','ActualRiboMinusRNAdepletionpreparedstocks; internalcapture/otherfractionstatesunassembled'),))
     b.clean('depleted_precip','SourceethanolprecipitateafterrRNAdepletion')
-    b.aliquot('qubit','ActualQubitanalyticalquantification amountunassigned',qc=True)
+    assay_source = 'Published DRAP3R library preparation, PMC12775064 JATS line 204'
+    assay_input = g.product('qubit_selected', 'Post-depletion RNA aliquot for Qubit', K.QC)
+    library_stock = g.product('qubit_remainder', 'Remaining poly(A)- and rRNA-depleted RNA stock', K.MOLECULAR)
+    g.react('qubit', 'Allocate RNA for concentration measurement', S.SPLIT,
+            ((b.x,R.TEMPLATE),), (assay_input,library_stock), source=assay_source)
+    fluorometer = g.input('qubit_instrument', 'Qubit fluorometer; assay kit unassigned',
+                          K.CONDITION, source=assay_source)
+    measured = g.product('qubit_measured', 'Concentration determined for depleted RNA', K.QC)
+    g.react('qubit_measure', 'Measure depleted RNA concentration', S.GENERIC,
+            ((assay_input,R.TEMPLATE),(fluorometer,R.CONDITION)), (measured,),
+            changes_molecule=False, source=assay_source)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+    b.x = library_stock
     rna=b.aliquot('library_input','Source500ngselecteddepletedRNAforDRAP3R','Actual500ngRNA','UntransferredpolyA/rRNAdepletedRNAstock')
     a=g.input('oligo_a','Sourcewhole5P OligoA',K.OLIGO,state=a_scene(),chemical_state={'source_ordering':'/5PHOS/'+A})
     bb=g.input('oligo_b','Oligo B-TN, Supplementary Table 4',K.OLIGO,state=b_scene(),chemical_state={'known_stem':B_STEM,'three_prime_terminal':'AAAANN','source_reverse_reading':'3primeNNAAAA5prime','five_prime_arm':B_TAIL})

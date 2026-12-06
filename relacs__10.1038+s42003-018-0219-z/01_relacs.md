@@ -104,3 +104,7 @@ Covaris sonication as nuclei lysis to release barcoded chromatin into
 the preparation used for ChIP. The model carries one representative
 hairpin-bearing fragment from the combined pellets through release and
 dilution. How much chromatin is recovered or additionally sheared is open.
+
+### Checkpoint 3880 source follow-up
+
+The original study’s GSE111000 sample list identifies GSM3019929 as RELACS HepG2 H3K27ac. Its SRR6761485 RunInfo lists paired HiSeq 2000 with a mean of 150 deposited bases per spot. The published Methods report paired 75-base reads on HiSeq 3000. The page preserves the published biological layout and leaves the instrument choice scoped to the paper or the exact archive sample. [Published RELACS Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE111000)

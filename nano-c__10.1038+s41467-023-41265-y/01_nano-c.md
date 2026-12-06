@@ -62,3 +62,7 @@ and the run for a particular viewpoint panel remain open.
 No reads were sampled.
 [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)
 [ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB44135)
+
+### Checkpoint 3880 source follow-up
+
+The RNA002 reference identifies RTA B as the oligo that pairs to the selected poly(A) window. The graph now carries that conditional priming strand from the same first-ligation preparation into reverse transcription. This is an existing component of the RNA–RTA mixture. Native kit revision, actual occupied register and RMX junction remain open. [Published Nano-C Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/) [Oxford Nanopore RNA002 guide](https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna002)

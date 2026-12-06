@@ -151,3 +151,7 @@ The associated manuscript's Library construction section describes double SPRI c
 ## Source follow-up
 
 Published Library construction Methods state that libraries were quantified with Qubit, Agilent Bioanalyzer and/or KAPA KK4835. The graph shows the selected assay material consumed by an analytical step, with the instrument choice and assay amount left open for each library. Indexed production DNA stays on the pooling path.
+
+### Checkpoint 3880 source follow-up
+
+The defining T7-adapter ligation Methods state that the adapter is annealed and stored in frozen aliquots, then supplied as a measured contribution to the end-repair and ligation reaction. The graph now separates the selected adapter aliquot from the reserve while preserving the printed Table S2 index example and C3 block. The published per-assay index allocation and native sequencing contacts remain open. [Library construction Methods and Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/)

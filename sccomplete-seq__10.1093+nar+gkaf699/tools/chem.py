@@ -182,7 +182,19 @@ def protocol_graph():
         b.x=prepared
         if name in ('small','large'):
             deplete_ribosomal_cdna(b, name)
-        b.aliquot(name+'_qc','SourceBioanalyzeranalyticalsize/concentrationQC amountunassigned',qc=True)
+        qc_source = 'Published scComplete-seq library preparation, PMC12276002 JATS line 83'
+        aliquot = g.product(name + '_qc_selected', 'Separate library aliquot for Bioanalyzer', K.QC)
+        remainder = g.product(name + '_qc_remainder', 'Library stock retained for pooling', K.MOLECULAR)
+        g.react(name + '_qc', 'Allocate a separate library aliquot for QC', S.SPLIT,
+                ((b.x, R.TEMPLATE),), (aliquot, remainder), source=qc_source)
+        instrument = g.input(name + '_bioanalyzer', 'Agilent 2100 Bioanalyzer', K.CONDITION,
+                             source=qc_source)
+        measured = g.product(name + '_qc_measured', 'Library size and concentration verified', K.QC)
+        g.react(name + '_measure', 'Verify library size and concentration', S.GENERIC,
+                ((aliquot,R.TEMPLATE),(instrument,R.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material; exact amounts unassigned.'))
+        b.x = remainder
         selected.append(b.aliquot(name+'_pool_input','Sourceactualindexedlibrarypoolallocation, volumeunassigned','Selected'+name+'librarypoolaliquot','Untransferred'+name+'librarystock'))
     pool=g.product('library_pool','ActualsourceindexedlargeRNA/smallRNA/ADT/HTOsequencingpool',K.MOLECULAR);g.react('pool','Sourcephysicalindexedfourlibrarypool, exactamounts/indexchoicesunassigned',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,));b.x=pool
     library = g.product('library', 'scComplete-seq selected PBMC four-library pool', K.LIBRARY)

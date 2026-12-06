@@ -8,7 +8,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
-from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED, NEBNEXT_UNIVERSAL_PRIMER, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -24,7 +24,7 @@ class B:
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w),source=source);self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -151,6 +151,12 @@ def extend_kit_reference(b, tailed):
          source=KIT_REFERENCE)
     b.clean("kit_ligation_cleanup", "INFERRED kit reference — recover ligated cDNA on beads",
             state=opened, source=KIT_REFERENCE)
+    universal = Construct([Segment("E7335 universal PCR primer", NEBNEXT_UNIVERSAL_PRIMER,
+                                   inferred=True)])
+    second = PrimerExtension(reference.product(), universal, len(TRUSEQ_READ1),
+                             "The E7335 universal primer binds the copied opposite arm.")
+    daughter = Scene.duplex(tuple(second.product()),
+                            label="INFERRED — reference daughter duplex through both PCR contacts")
     b.op("library_construct", "INFERRED kit reference — amplify with barcoded primers",
          S.PCR,
          (b.stock("kit_pcr_forward", "Forward PCR primer contribution", K.OLIGO,
@@ -159,10 +165,16 @@ def extend_kit_reference(b, tailed):
                   source=KIT_REFERENCE, inferred=True),
           b.cat("kit_pcr_enzyme", "NEBNext Ultra II Q5 Master Mix")),
          product="Barcoded stranded RNA library; historical oligos and read sites unassigned",
+         state=daughter,
          geometry=PCRGeometry.unavailable(opened, reason=limit),
          source=KIT_REFERENCE)
     b.clean("kit_pcr_cleanup", "INFERRED kit reference — recover amplified library on beads",
-            source=KIT_REFERENCE)
+            state=daughter, source=KIT_REFERENCE)
+
+    b.g.declare_reviewed_scope(
+        ("kit_pcr_forward", "kit_pcr_reverse", "kit_pcr_enzyme", "library_construct",
+         "kit_pcr_cleanup_condition", "kit_pcr_cleanup"),
+        f"{KIT_REFERENCE}; {OLIGO_REFERENCE}; current-kit conditional reference only")
 
 
 def protocol_graph():

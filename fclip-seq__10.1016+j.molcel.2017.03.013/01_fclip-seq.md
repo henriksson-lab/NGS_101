@@ -95,3 +95,8 @@ The authors' HEK293T replicate 1 extraction record describes purification of amp
 ## Candidate Small RNA sequencing-primer contact
 
 The historical Illumina Small RNA sequencing primer has a 3′ tract matching the published Table S5 5′ adapter. On the computed selected indexed descendant, that tract pairs to the copied adapter and points toward the adapter's random prefix and the insert. The vendor primer's 5′ segment lies outside this local contact. The study's loaded primer, read cycles and native sequence register remain open. [Illumina Adapter Sequences v16, p. 74](https://www.aphl.org/programs/global_health/Documents/illumina-adapter-sequences.pdf#page=75).
+
+## Trimming intervals from the matching deposit
+
+The archive record for the HEK293T replicate links SRX2495288 and prints the two Cutadapt strings. The 5′ motif in Read 1 is a suffix of the published 5′ adapter. The Read 2 3′ string matches the 3′ adapter body. The detail shows the two processing intervals separately. Neither motif establishes read cycles or the actual loaded sequencing primers.
+[GSM2459873, data processing](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)

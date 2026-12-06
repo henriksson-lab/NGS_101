@@ -202,7 +202,15 @@ def protocol_graph():
     prod=g.product('post_qpcr_stock','Actualremainingproductionstock after qPCR sampling, amountunassigned',K.MOLECULAR,state=x.state)
     qa=g.product('qpcr_aliquot','ActualsourceqPCRaliquot, amount/reagentmixunassigned',K.MOLECULAR,state=x.state)
     g.react('qpcr_split','SourceqPCRtoassesscycles takesactualQCaliquot',S.SPLIT,((x,R.TEMPLATE),),(prod,qa))
-    g.mark_terminal(Terminal(qa.id,Disposition.QC,'SourceqPCRsample; wholeassay/reagentcomponentsunassembled, notproductionlibrary'));x=prod
+    assay_mix = g.input('qpcr_reagents', 'Source qPCR supplies; primer orders and reagent identities unassigned',
+                        K.CONDITION)
+    measured = g.product('qpcr_measured_sample', 'Analytical material outside the retained library', K.QC)
+    cycles = g.product('qpcr_cycle_choice', 'Cycle count chosen from the qPCR assay', K.CONDITION)
+    g.react('measure_qpcr', 'Use the analytical qPCR result to select production cycles',
+            S.GENERIC, ((qa, R.TEMPLATE), (assay_mix, R.CONDITION)), (measured, cycles),
+            changes_molecule=False, source=AUTHORITY)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical contribution.'))
+    x = prod
     pf=g.input('neb_forward','SourceNEBprimercomponent, wholebody/indexidentityunassembled',K.OLIGO)
     pr=g.input('neb_reverse','OtherNEBprimercomponent, wholebody/indexidentityunassembled',K.OLIGO)
     stock=g.input('pcr_supplies','Aggregate productionPCR reagent supplies; physical packaging/numberofstocks/composition/volumes unassigned',K.MOLECULAR)
@@ -211,7 +219,8 @@ def protocol_graph():
     pc=g.product('pcr_buffer','Condition supply component; stock packaging/composition unassigned',K.CONDITION)
     g.react('pcr_components','Represent copresent PCR supply components without asserting a premix or separate additions',S.GENERIC,((stock,R.TEMPLATE),),(pe,pn,pc),changes_molecule=False)
     op('pcr','SourceNEBprimerPCR, cycleschosenbyqPCR; conditionsunassigned',S.PCR,
-       ((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pc,R.CONDITION)),
+       ((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),
+        (pc,R.CONDITION),(cycles,R.CONDITION)),
        geometry=PCRGeometry.unavailable(x.state,reason='The representative Table S1 precursor has two known arm sequences on one strand. Exact NEB primer stocks, landing sites and full amplification products remain unassigned.'))
     clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded')
     loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR)
@@ -258,7 +267,7 @@ def selftest():
     c('RNA3ligationafternewendcreation',g.steps['rna3_ligate'].inputs[0].material,'endov_product')
     c('RecJfafterdeadenylase',g.steps['recjf'].inputs[0].material,'deadenylase_product')
     c('ProductionretainsactualpostQCstock',g.steps['pcr'].inputs[0].material,'post_qpcr_stock')
-    c('qPCRfractionisQC',g.terminals['qpcr_aliquot'].disposition,Disposition.QC)
+    c('qPCRfractionisQC',g.terminals['qpcr_measured_sample'].disposition,Disposition.QC)
     c('NoNEBprimerbodyborrowed',g.materials['neb_forward'].state,None)
     c('Privatepartial',bool(g.publication_problems()),True)
     c.report()

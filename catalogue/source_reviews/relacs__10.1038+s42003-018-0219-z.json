@@ -21,6 +21,21 @@
       "inspection_scope": "PublishedSI1actualFig1PDFp1\u20132/caption3\u201323, Table2p22whole35modifiedorderings/extracted569\u2013603, Fig11p18UMIvariantcontext. ActualFig1/Table2renderread;20baselinebarcodehairpins+15separateUMIvariants.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gse111000_hepg2_h3k27ac_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE111000",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI GSE111000 RunInfo checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3880_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE111000 series sample list and RunInfo GSM3019929/SRX3733781/SRR6761485",
+        "finding": "The selected HepG2 H3K27ac sample deposits paired 150 mean bases per spot and names HiSeq 2000. The defining Methods report HiSeq 3000 with two 75-base reads. The sample-specific platform evidence and published protocol statement are distinct."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

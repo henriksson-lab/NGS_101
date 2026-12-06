@@ -148,7 +148,11 @@ def protocol_graph():
        product='Quenched fragmented aRNA before bead cleanup')
     clean('fragment_clean','Source1.3xAMPure/elute10ulTris')
     op('second_rt_input','Source10uleluate→specified12ulRNAinput, unresolvedstockorigin/dilution/allocation',reason='Sourceallocationtraceunreconciled; no2ultopup, invented physicalsplit/remainder ornormalization.',product='Source-specifiedsecondRT RNAinput; actual12ulstockorigin/reconciliationwith10uleluateunassembled')
-    op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Sourcebuffer/DTT/inhibitor; distinctfrom150ulfirstRTstock')))
+    op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Second RT buffer, DTT and inhibitor; 25 °C for 10 min followed by 50 °C for 60 min')))
+    op('second_rt_stop','Heat-terminate the post-fragmentation reverse transcription at 80 °C for 10 minutes',
+       S.GENERIC,(inp('second_rt_stop_heat','80 °C for 10 minutes'),),
+       product='Heat-terminated cDNA reaction before water dilution',
+       source='Published sc-rDSeq post-IVT library preparation, PMC13076218 JATS line 118')
     op('dilute','Source+20ulwaterto40ul',S.GENERIC,(inp('dilution_water','Actual20ulwater'),))
     keep=g.product('cdna_production','Actual20ulproductionhalf',K.MOLECULAR);save=g.product('cdna_backup','Actual20ulbackup-80C',K.MOLECULAR)
     g.react('cdna_split','Actual40ul→20backup/20production',S.SPLIT,((x,R.TEMPLATE),),(keep,save));g.mark_terminal(Terminal(save.id,Disposition.STORED,'SourcecDNAbackup'));x=keep

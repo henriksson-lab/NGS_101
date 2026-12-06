@@ -97,3 +97,7 @@ elution passes remains open.
 [Zymo D5201/D5205 guide](https://files.zymoresearch.com/protocols/_d5201_d5205_chip_dna_clean_concentrator_kit.pdf)
 
 🟢 Published Library amplification Methods report Qubit fluorometry and qPCR using Illumina primers after 15 µL recovery from AMPure XP. The indexed library retained after analytical allocation proceeds to paired-end 75-base NextSeq sequencing. Exact assay primer orders, assay volumes and loading allocation remain open.
+
+### Checkpoint 3880 source follow-up
+
+The author’s GSE186011 series identifies GSM5628866 and GSM5628867 as the two GM12878 CTCF replicates. RunInfo links them to paired NextSeq 500 runs SRR16356490 and SRR16356489, averaging 149 and 150 deposited bases per spot. These metadata corroborate the paper’s paired acquisition and leave primer and index geometry open. [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE186011) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE186011)

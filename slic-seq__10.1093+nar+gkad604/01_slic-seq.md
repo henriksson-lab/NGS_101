@@ -73,3 +73,10 @@ and m¹A-Map. The Slic-seq Methods supply the local SuperScript III and
 post-RT adapter workflow. The predecessor’s extended recipe and
 publication-version comparison remain deferred, along with exact NEB
 stock identification. [Reference 29 author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6884687/pdf/#page=14)
+
+## qPCR cycle decision
+
+The published library preparation uses qPCR to choose the production PCR
+cycle count. The analytical aliquot now supplies the cycle decision, and
+the separately retained cDNA supplies the production template. The assay
+primer orders and native occupied contacts remain open.

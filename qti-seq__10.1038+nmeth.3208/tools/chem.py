@@ -201,8 +201,10 @@ def protocol_graph():
         'linear_band_gel', 'linear_band_select', 'linear_band_condition', 'linear_band',
     ), 'Gao et al., Online Methods, Reverse transcription and cDNA circularization.')
     first_contact, second_contact = conditional_pcr_contacts()
+    selected_duplex = Scene.duplex(
+        tuple(second_contact.product()), label='INFERRED — representative daughter after both primer copies')
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
-          oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'),
+          oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'), state=selected_duplex,
           geometry=PCRGeometry.unavailable(
               b.x.state,
               reason='The opened reference supports the qNTI201 contact on the RT left arm '

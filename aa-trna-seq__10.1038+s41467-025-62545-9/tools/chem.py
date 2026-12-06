@@ -219,8 +219,23 @@ def protocol_graph():
        state=rta_product,
        inputs=((rta,R.STRUCTURAL),reagent('rta_ligase','ActualT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rta_conditions','Actual4ulT4buffer/.5ulRNaseinhibitor')))
     clean('rta_beads','Source1.35xtRNAbeads RT cleanup/elute26ul')
-    aliquot('qubit','SourceQuant-iTQubitdsDNAHS assay aliquot, retained asprinted',qc=True)
-    aliquot('tapestation','SourceTapeStationHS-DNA1000 assay aliquot, retained asprinted',qc=True)
+    assay_source = 'Published aa-tRNA-seq Library construction, PMC12368100 JATS line 242'
+    for key, kit, result in (
+        ('qubit', 'Quant-iT Qubit dsDNA HS kit', 'Measured sample quantity'),
+        ('tapestation', 'Agilent TapeStation HS DNA 1000', 'Confirmed library size distribution'),
+    ):
+        portion = g.product(key + '_selected', 'Separate aliquot for ' + kit, K.QC, state=x.state)
+        remainder = g.product(key + '_remainder', 'Untransferred RTA ligation stock',
+                              K.MOLECULAR, state=x.state)
+        g.react(key, 'Allocate an analytical aliquot for ' + kit, S.SPLIT,
+                ((x,R.TEMPLATE),), (portion,remainder), source=assay_source)
+        assay = g.input(key + '_kit', kit, K.CONDITION, source=assay_source)
+        measured = g.product(key + '_measured', result, K.QC)
+        g.react(key + '_measure', result, S.GENERIC,
+                ((portion,R.TEMPLATE),(assay,R.CONDITION)), (measured,),
+                source=assay_source, changes_molecule=False)
+        g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+        x = remainder
     aliquot('rla_input','Actual50–400fmol in23ul fromRTAproduct stock')
     rla_view = molecule('RNA004 RLA stock', (role('RLA strands and ends unassigned'),))
     rla=g.input('rla','Actual6ulONT RNA004 RLA; wholeadapter/geometryunassembled',K.ADAPTER,state=rla_view)
@@ -286,7 +301,7 @@ def selftest():
     c('Enzymaticcaptureafter20pmolselection',g.steps['rnl2_capture'].inputs[0].material,'rnl2_input_selected')
     c('RTAafter12point5ultransfer',g.steps['rta_ligate'].inputs[0].material,'rta_input_selected')
     c('RLAafteractualQCstock',g.steps['rla_ligate'].inputs[0].material,'rla_input_selected')
-    c('DNAAssaysareQCnotlibrary',g.terminals['qubit_selected'].disposition,Disposition.QC)
+    c('DNAAssaysareQCnotlibrary',g.terminals['qubit_measured'].disposition,Disposition.QC)
     c("RTA example retains source uncharged adapter and its terminal dA tract",
       [part.top for part in g.materials["rta_ligate_product"].state.strands["selected ligated strand"].segs[1:3]],
       [rna_bases(UNCHARGED), "A" * 10])

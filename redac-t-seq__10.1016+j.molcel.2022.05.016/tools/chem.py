@@ -44,7 +44,12 @@ def protocol_graph():
         b.aliquot(key+'_one_ug','Actual1ugDNase-treatedRNAforribodepletion','Actual1ugRNAselected','ActualuntransferredDNase-treatedRNAstock')
         b.op(key+'_ribodeplete','SourceNEBNextrRNAdepletion, mainE7850/keyresourceE6310L unresolved',inputs=(b.stock(key+'_ribodeplete_inventory','Actualhistoricalribodepletionreagentinventory; completeenzyme/probe/formulationandproductfractionsunassembled'),),product='SourceribodepletedRNApreparation; rRNA/offtarget/recoveryfractionsunassembled')
         converted=g.product(key+'_reduced','SourceNaBH4-treatedfragmentedRNAclasses; fullmodification/yield/distributionunassembled',K.MOLECULAR,chemical_state={'source_reduction_class':'ac4C→tetrahydro-ac4C inreactedsubset','base_identity_scope':'ModifiedCresidueclass, notliteralRNA C→U substitution','conversion':'Incomplete/unreacted/otherNaBH4-reactiveRNAclassesunassembled','fragment_class':'Sourceapprox100–200bp wording, notvalidatedsizepurity'})
-        g.react(key+'_reduce','Source100mMNaBH4/20ul/55Cdark1h; openlidsevery10min',S.MAGIC,((b.x,R.TEMPLATE),b.stock(key+'_nabh4','ActualNaBH4chemicalcontribution100mM'),b.cond(key+'_reduce_conditions','Actual20ul55Cdark1h/10minventingprogramme')),(converted,),reason='SourcechemicalreductionplusRNAfragmentationcompoundboundary; occupiedmodificationpositions/stereochemistry/atommap/yields/offproductsunassembled. NoNaCNBH3substitution.');b.x=converted
+        reductant = b.stock(key+'_nabh4', 'Sodium borohydride molecular reagent')
+        reaction = b.cond(key+'_reduce_conditions', 'Source alkaline reduction and coincident fragmentation conditions')
+        g.react(key+'_reduce', 'Reduce ac4C and fragment RNA in the same treatment', S.CHEMICAL_CONVERSION,
+                ((b.x, R.TEMPLATE), reductant, reaction), (converted,),
+                source='Associated manuscript RedaC:T-seq preparation and published follow-up PMC9676198.')
+        b.x = converted
         b.clean(key+'_precipitate','Source.3MNaOAc5.5/2.5xethanolprecipitation',inputs=(b.stock(key+'_linear_acrylamide','Actual15ugmllinearacrylamidemolecularcarrier'),))
         b.aliquot(key+'_library_input','ActualsourcekitRNAinputallocation; quantityunassigned','SelectedtreatedRNAforlibrarypreparation','AnyuntransferredtreatedRNAstock; amount/fateunassigned')
         inventory=g.input(key+'_kit_inventory','ActualhistoricalNEBNextUltraIIDirectionalRNAkitinventory; mainE7760/keyresourceE7770S, packaging/stockcounts/formulationunassembled',K.MOLECULAR)

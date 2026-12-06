@@ -56,3 +56,11 @@ capture, washing and recovery. The upstream RC-Ai ligation,
 occupied human DNA contact during the P1 ligation and historical
 Ion sequencing-primer geometry remain open. No reads were sampled.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
+
+## Particle enrichment reference
+
+The OneTouch guide distinguishes preparation of templated particles from
+enrichment before chip loading. The private model shows this as a
+conditional reference between the source's named instrument and Ion 318
+chip. The study's exact kit and particle-bound strand remain open.
+[Ion PGM Template OT2 200 guide, chapters 3–4](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007220_Ion_PGM_Template_OT2_200_Kit_UG.pdf)

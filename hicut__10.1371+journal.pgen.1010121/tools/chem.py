@@ -216,7 +216,10 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         limitation='The published library method uses NextSeq paired-end 75-base reads. '
-                   'Exact loaded Tn5 strands, mature library, primer placement, loading allocation and index cycles remain open.'))
+                   'Matching GM12878 CTCF deposits SRR16356490 and SRR16356489 '
+                   'also specify NextSeq 500 paired reads, averaging 149 and 150 deposited bases '
+                   'per spot respectively. Exact loaded Tn5 strands, primer placement, '
+                   'loading allocation and index cycles remain open.'))
     g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','Bothretained; intendedconcentrationunassignedwithoutnormalization/publicationerrorclaim.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     return g

@@ -77,3 +77,8 @@ adapter and sealed junction, branch-specific USER chemistry and
 indexed amplification remain open.
 [NEB E7760 manual, §4.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
 [NEB E7770 manual, §4.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7770.pdf?hash=A989A3888DBD4BD9618C079300F0171D&rev=e03976a8a5dd4e499832ae79efa0c105)
+
+## Coupled RNA reduction and fragmentation
+
+The original associated manuscript and the later same-method protocol support a single sodium borohydride treatment with both chemical reduction and RNA fragmentation. The graph now types the transition as chemical conversion and retains both effects in its product description. It leaves individual fragment endpoints and reacted site occupancy open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC9361928/) · [Published detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC9676198/)

@@ -35,3 +35,12 @@ The final published article and the supplemental figures remain subject to sourc
 The associated manuscript Results52 describes approximately4ng for library preparation, while detailed Methods96 specifies8ng from each replicate. The model uses the detailed Methods allocation; the actual value and final published wording remain unverified. This is a discrepancy within the inspected associated manuscript, not a claimed final-publication error.
 
 The [published workbook](https://doi.org/10.1021/jacs.9b13406.s001) labels Table S15 as a list for trimming reads. It includes reference sequences from several library families. It does not assign an adapter strand or an index to a physical EndoVIPER library. The workflow distinguishes RNA binding by MBP–eEndoV in calcium buffer from the subsequent magnetic bead capture.
+
+## Named Pico v2 library reference
+
+The period Takara guide places index addition in the first amplification
+after template switching, followed by ZapR treatment and a finishing
+amplification. The reference attaches the study's i5 and i7 contributions
+to that first amplification. Selected oligo members, native contacts and
+the final published study Methods remain open.
+[Takara v2 Pico Input Mammalian guide, Fig. 1 and §V](https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf)

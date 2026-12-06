@@ -138,7 +138,9 @@ def render_page():
              'cleanup. The linked Protocol Exchange Appendix I gives 100 µM and 15 µM, '
              'and its section 7 gives 0.8× for the first cleanup. This schematic follows '
              'the study report for the selected experiment. The concentration actually used remains open. '
-             'Actual molecular occupancy and PCR and sequencing contacts remain open.'),
+             'The Methods report the HiSeq 3000, while the matched HepG2 H3K27ac archive '
+             'sample GSM3019929 lists the HiSeq 2000. Actual molecular occupancy and PCR and '
+             'sequencing contacts remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',
     ))
@@ -342,7 +344,7 @@ def protocol_graph():
     op('denature','Sourcedenaturation/instrumentloadingprep; exactIlluminarecipeunassembled',ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),kind=S.GENERIC)
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
     library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY)
-    g.react('load', 'Load the HiSeq 3000 library', S.GENERIC,
+    g.react('load', 'Load the library for paired-end HiSeq acquisition', S.GENERIC,
             ((x, R.TEMPLATE),), (library,), changes_molecule=False)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1', 'Read 2'),
@@ -353,7 +355,9 @@ def protocol_graph():
             'Read 2': 'Nuclear barcode followed by genomic sequence',
         },
         limitation='Supplementary Figure 1 identifies the nuclear barcodes and the separate index read. '
-                   'Index cycle count and native primer landings remain open.',
+                   'The main Methods report HiSeq 3000. The matched HepG2 H3K27ac '
+                   'deposit GSM3019929/SRR6761485 lists HiSeq 2000 and 150 mean deposited '
+                   'bases per spot. Index cycles and native primer landings remain open.',
     ))
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     g.cover_source_item(SourceCoverage('source_literals', 'modelled', 'hairpin_stock'))

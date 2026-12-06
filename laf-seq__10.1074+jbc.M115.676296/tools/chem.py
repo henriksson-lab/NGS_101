@@ -166,11 +166,23 @@ def protocol_graph():
                 StepKind.MAGIC, ((pool, InputRole.TEMPLATE), (one_touch, InputRole.STRUCTURAL)),
                 (particles,), reason="The paper identifies the system but leaves the kit version, "
                                       "particle-bound strand and templating primer geometry open.")
+    particle_guide = "Ion PGM Template OT2 200 guide MAN0007220, chapters 3–4 comparator"
+    enrichment = graph.input("ion_particle_enrichment", "Reference OneTouch ES particle enrichment",
+                             MaterialKind.SELECTION, inferred=True, source=particle_guide)
+    selected_particles = graph.product("enriched_particles", "Reference template-positive particle fraction",
+                                       MaterialKind.LIBRARY, inferred=True)
+    excluded_particles = graph.product("excluded_particles", "Particles outside the retained fraction",
+                                       MaterialKind.WASTE, inferred=True)
+    graph.react("enrich_ion_particles", "INFERRED — enrich template-positive particles before chip loading",
+                StepKind.AFFINITY_CAPTURE,
+                ((particles, InputRole.TEMPLATE), (enrichment, InputRole.SELECTION)),
+                (selected_particles, excluded_particles), source=particle_guide)
+    graph.discard(excluded_particles, "Outside the manufacturer-reference enriched fraction.")
     chip = graph.input("ion_318_chip", "Ion 318 chip", MaterialKind.MOLECULAR)
     loaded = graph.product("loaded", "Template-bearing Ion Sphere particles on the Ion 318 chip",
                            MaterialKind.LIBRARY)
     graph.react("load", "Load the template-bearing particles onto the Ion 318 chip",
-                StepKind.GENERIC, ((particles, InputRole.TEMPLATE), (chip, InputRole.STRUCTURAL)),
+                StepKind.GENERIC, ((selected_particles, InputRole.TEMPLATE), (chip, InputRole.STRUCTURAL)),
                 (loaded,), changes_molecule=False)
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",),
                    limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
