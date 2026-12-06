@@ -143,15 +143,32 @@ def protocol_graph():
     residual_rna=g.product("rt_template_rna","RNA template population remaining after RT; downstream recovery unassigned",MaterialKind.MOLECULAR,state=probed.state)
     g.react("rt","Random-prime and copy probed ribosomal RNA",StepKind.REVERSE_TRANSCRIPTION,((probed,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual_rna))
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,"RT copies RNA without physically removing it. The graph follows the cDNA target component through RNAClean; RNA recovery/degradation through that delegated purification and later reactions is unassigned, not an asserted RNA-free tube."))
-    beads=g.input("rt_cleanup","RNACleanXP recovery;25µL5mM Na-citrate pH6;200×dilution inwater",MaterialKind.SELECTION)
-    recovered=g.product("rt_clean","diluted recovered single-strand cDNA",MaterialKind.MOLECULAR,state=cdna.state)
+    beads=g.input("rt_cleanup","RNAClean XP recovery and sodium citrate resuspension",MaterialKind.SELECTION)
+    recovered=g.product("rt_clean","Recovered single-strand cDNA in sodium citrate",MaterialKind.MOLECULAR,state=cdna.state)
     rt_waste=g.product("rt_cleanup_waste","RNAClean supernatant/washes",MaterialKind.WASTE)
-    g.react("rt_recovery","Recover and dilute ribosome-route cDNA before ligation",StepKind.CLEANUP,((cdna,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(recovered,rt_waste),changes_molecule=False)
+    g.react("rt_recovery","Recover ribosome-route cDNA before dilution",StepKind.CLEANUP,((cdna,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(recovered,rt_waste),changes_molecule=False)
     g.discard(rt_waste,"excluded by source bead purification; exact molecular partition not reconstructed")
+    recovery_source = "Kielpinski and Vinther, published Methods, sequencing library preparation, line 40"
+    water = g.input("rt_dilution_water", "Water for the 200-fold cDNA dilution",
+                    MaterialKind.CONDITION, source=recovery_source)
+    diluted = g.product("rt_diluted", "Diluted single-strand cDNA", MaterialKind.MOLECULAR,
+                        state=recovered.state)
+    g.react("dilute_rt", "Dilute the recovered cDNA before ligation", StepKind.GENERIC,
+            ((recovered, InputRole.TEMPLATE), (water, InputRole.CONDITION)), (diluted,),
+            changes_molecule=False, source=recovery_source)
+    ligation_input = g.product("ligation_cdna_aliquot", "3 µL diluted cDNA for ligation",
+                               MaterialKind.MOLECULAR, state=diluted.state)
+    remaining = g.product("diluted_cdna_remainder", "Remaining diluted cDNA",
+                          MaterialKind.MOLECULAR, state=diluted.state)
+    g.react("take_ligation_cdna", "Transfer the source cDNA aliquot into ligation", StepKind.SPLIT,
+            ((diluted, InputRole.TEMPLATE),), (ligation_input, remaining),
+            changes_molecule=False, source=recovery_source)
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, "Remainder handling is unassigned."))
+    g.declare_reviewed_scope((water.id, "dilute_rt", "take_ligation_cdna"), recovery_source)
     adapter=g.input("adapter","5′PHO-LIGATION_ADAPTER_RB-3′NHC3",MaterialKind.ADAPTER,state=ligation_adapter_scene(),source="SupplementaryTableS1")
     ligase=g.input("ligase","CircLigase withATP,MnCl2,PEG6000,betaine;2h60°C,1h68°C,10min80°C",MaterialKind.CATALYST)
     ligated=g.product("ligated","3′adapter-ligated cDNA",MaterialKind.MOLECULAR,state=HRF_PCR_TEMPLATE)
-    g.react("ligate","Ligate the5′phosphorylated barcode adapter to cDNA3′OH",StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("single-strand",rt_product_scene(),ligation_adapter_scene(),statement="Methods CircLigase and TableS1 identify5′PHO adapter/3′NHC3 block; native cDNA3′OH joins adapter5′P. The nonnucleotide3′block remains terminal."))
+    g.react("ligate","Ligate the5′phosphorylated barcode adapter to cDNA3′OH",StepKind.LIGATION,((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("single-strand",rt_product_scene(),ligation_adapter_scene(),statement="Methods CircLigase and TableS1 identify5′PHO adapter/3′NHC3 block; native cDNA3′OH joins adapter5′P. The nonnucleotide3′block remains terminal."))
     ampure=g.input("ligation_beads","AMPureXP cleanup;16µLwater elution",MaterialKind.SELECTION)
     clean=g.product("pcr_template","purified ligated single-strand cDNA",MaterialKind.MOLECULAR,state=ligated.state, chemical_state=HRF_SINGLE_STRAND)
     lig_waste=g.product("ligation_waste","AMPure supernatant/washes",MaterialKind.WASTE)

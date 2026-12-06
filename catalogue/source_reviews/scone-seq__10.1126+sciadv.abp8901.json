@@ -115,6 +115,20 @@
       ],
       "oligo_scraper": "Cached bundle scan and direct source supplement reread.",
       "verification": "Protocol suite, standard page and notes builds, direct graph checks, pairing, source audit and diff."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7380",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published PMC9812385 JATS lines 227–229, scONE-seq sequencing library construction; scDASH component scope previously reviewed.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "The treated library drawing keeps representative intact library DNA and possible fragment classes together until the inherited physical recovery step.",
+      "deferred": [
+        "Exact scONE depletion assignments, optional double size selection and retained fraction composition remain open."
+      ],
+      "scope": "Bounded native analytical route and physical custody review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

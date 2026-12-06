@@ -98,12 +98,28 @@ def protocol_graph() -> ProtocolGraph:
                 (terminal, internal), changes_molecule=False)
     graph.discard(internal, "Retain the magnetic bead fraction.")
 
+    pre_digest_source = "Islam et al. 2014 Online Methods, Tagmentation and isolation of 5′ fragments"
+    pre_digest_buffers = graph.input("pre_digest_wash_buffers", "TNT and QIAquick PB washes",
+                                     MaterialKind.CONDITION, source=pre_digest_source)
+    pre_digest_beads = graph.product("pre_digest_washed_beads",
+                                     "Washed bead fraction with captured cDNA ends",
+                                     MaterialKind.MOLECULAR, state=terminal.state)
+    pre_digest_waste = graph.product("pre_digest_washes", "Removed pre-digestion washes",
+                                     MaterialKind.WASTE)
+    graph.react("wash_before_pvui", "Wash the captured ends before PvuI digestion",
+                StepKind.CLEANUP,
+                ((terminal, InputRole.TEMPLATE), (pre_digest_buffers, InputRole.CONDITION)),
+                (pre_digest_beads, pre_digest_waste), changes_molecule=False,
+                source=pre_digest_source)
+    graph.discard(pre_digest_waste, "The source retains the beads for restriction digestion.")
+    graph.declare_reviewed_scope((pre_digest_buffers.id, "wash_before_pvui"), pre_digest_source)
+
     enzyme = graph.input("pvui", "PvuI-HF", MaterialKind.CATALYST)
     digested = graph.product("digested_bound_mixture", "retained 5′ fragment and 3′ cleavage products",
                              MaterialKind.MOLECULAR, state=reference)
     graph.react("digest_three_prime", "Cut captured transcript-3′ fragments at the PvuI site",
                 StepKind.DIGESTION,
-                ((terminal, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (digested,))
+                ((pre_digest_beads, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (digested,))
     washed = graph.product("washed_beads", "washed beads carrying selected transcript-5′ fragments",
                            MaterialKind.MOLECULAR, state=reference)
     cuts = graph.product("cleaved_fragments", "wash containing released cleavage products",

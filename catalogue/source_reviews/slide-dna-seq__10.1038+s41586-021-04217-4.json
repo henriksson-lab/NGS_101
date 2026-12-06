@@ -510,6 +510,18 @@
         "Exact per-run conversion masks and adapter-trimmed biological lengths; archive stream names and molecular acquisition roles remain separately qualified."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "7400",
+      "reviewer": "audit_7400_native_recovery",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reaction and physical recovery",
+      "documents": 1,
+      "locations": "Published MOESM1 Supplementary Methods §1.5, pages 5–6",
+      "findings": "Verified that Proteinase K digestion precedes the named NucleoSpin recovery and that PCR receives the recovered DNA. Existing graph represents both explicitly. Study kit revision, exact membrane substeps and custom post-ligation native PCR contacts remain open.",
+      "deferred": [
+        "Study kit revision, exact membrane substeps and custom post-ligation native PCR contacts remain open."
+      ]
     }
   ],
   "checkpoint_6360_analysis_readouts": {

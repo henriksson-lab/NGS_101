@@ -382,8 +382,15 @@ def protocol_graph():
 
     scdash = g.input("scdash", "Cited scDASH depletion reagents; study panel unassigned",
                      MaterialKind.CONDITION)
+    treated_pool = Scene.duplex(
+        FINAL_LIBRARY.segments, label="Representative intact indexed library",
+        unpaired=tuple(segment.name + "'" for segment in FINAL_LIBRARY if segment.is_role_token()),
+    )
+    treated_pool.strand("fragment classes", [
+        role("Possible cut-library fragments and reaction remnants; recovery unassigned"),
+    ])
     digest = g.product("scdash_digest", "Treated pooled library with cut and intact classes",
-                       MaterialKind.MOLECULAR, state=pooled.state, inferred=True)
+                       MaterialKind.MOLECULAR, state=treated_pool, inferred=True)
     g.react("scdash_deplete", "scDASH depletion treatment of the indexed library pool",
             StepKind.MAGIC, ((pooled, InputRole.TEMPLATE), (scdash, InputRole.CONDITION)), (digest,),
             source=METHODS + " line 229",

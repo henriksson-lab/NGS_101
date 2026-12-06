@@ -133,6 +133,20 @@
   "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-7400",
+      "reviewer": "checkpoint_7400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "LAP-CAP independent production inputs and sequencing-prep transfer",
+      "locations": "Joglekar et al. published PMC11156538 Methods lines 210–228",
+      "findings": "Verified separate platform preparations and independent stock boundaries. PacBio preserves the post-ligation SPRI eluate; the ONT transition stays as a named source-limited bridge.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact SQK-LSK110 ACDE_9110_v110_revC_10Nov2020 and native adapter occupancy remain open."
+      ],
+      "verification": "Focused cached and empty-source selftests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

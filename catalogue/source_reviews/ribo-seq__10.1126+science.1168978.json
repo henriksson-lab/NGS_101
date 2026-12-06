@@ -144,6 +144,20 @@
   "conclusion": "Original supplementary Methods recovered from a mirror and used for the 2009 poly(A)-tail, circularization, reopening and PCR workflow. The reported sequencing primer differs from the computed binding site by one A. No absence claim accepted and no public reads examined.",
   "bounded_checks": [
     {
+      "round": "post-7400",
+      "reviewer": "checkpoint_7400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast footprint cDNA band recovery into PCR",
+      "locations": "Ingolia et al. 2009 published Supplementary Methods cDNA recovery, relinearization and sequencing lines 125–149",
+      "findings": "Separated linear cDNA gel band excision from recovery of the dissolved DNA substrate fed into PCR; slower circle band is outside the selected fraction.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Residual carryover and recovery yield remain open."
+      ],
+      "verification": "Focused cached and empty-source selftests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

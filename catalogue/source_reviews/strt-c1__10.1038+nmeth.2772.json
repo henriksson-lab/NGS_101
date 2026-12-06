@@ -161,6 +161,18 @@
       ],
       "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This scoped pass makes no sequence edits."
+    },
+    {
+      "round": "7400",
+      "reviewer": "audit_7400_native_recovery",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reaction and physical recovery",
+      "documents": 2,
+      "locations": "10.1038/nmeth.2772 version-of-record PDF mirror, Online Methods page 5; published Supplementary Note",
+      "findings": "Added the source pre-restriction wash to the selected bead-bound end preparation. The digestion receives that washed stock and retains a separate post-digestion wash. The 187ss direct strand path remains separate from the optional 187ds PCR preparation. Actual end-class recovery remains unquantified.",
+      "deferred": [
+        "The 187ss direct strand path remains separate from the optional 187ds PCR preparation. Actual end-class recovery remains unquantified."
+      ]
     }
   ],
   "checkpoint_6920_pcr_precursor": {

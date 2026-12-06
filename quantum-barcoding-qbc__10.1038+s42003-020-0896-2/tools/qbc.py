@@ -162,12 +162,58 @@ def protocol_graph() -> ProtocolGraph:
     current=reporters; reviewed=["fixed_cells","target_rt_primers","dna_antibodies","reverse_transcriptase","capture"]
     ligase=g.input("ligase","T4 DNA ligase",MaterialKind.CATALYST); splint=g.input("splint6","Splint6 scaffold",MaterialKind.OLIGO,state=splint_scene())
     reviewed += ["ligase","splint6"]
-    for n,name in enumerate(("SC1","SCN","SC2","SC3"),1):
+    split_source = "O’Huallachain et al., Methods, split-pool oligo barcoding, PMC7205613 lines 238–242"
+    wells = g.input("round_well_allocation", "Distribution into 60 wells per round",
+                    MaterialKind.CONDITION, source=split_source)
+    wash = g.input("hsm_round_wash", "HSM wash and cell recovery",
+                   MaterialKind.SELECTION, source=split_source)
+    g.declare_reviewed_scope((wells.id, wash.id), split_source)
+    for n, name in enumerate(("SC1", "SCN", "SC2", "SC3"), 1):
       ol=g.input(f"round_{n}_subcodes",f"{name} 60-member subcode plate ("+("5′-phosphorylated" if name!="SC3" else "no 5′ phosphate; partial Read 1 handle")+")",MaterialKind.ADAPTER,state=subcode_oligo(n))
-      out=g.product(f"after_round_{n}",f"reporters after {name} split-pool ligation",MaterialKind.MOLECULAR,state=(indexed_core(False),indexed_core(True)))
-      g.react(f"ligate_round_{n}",f"Split into 60 wells, ligate {name}, wash and pool",StepKind.LIGATION,
-        ((current,InputRole.TEMPLATE),(ol,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(out,),geometry=ligation_geometry(n))
-      current=out; reviewed += [f"round_{n}_subcodes",f"ligate_round_{n}"]
+      aliquots = tuple(g.product(f"round_{n}_{key}_cells", label, MaterialKind.MOLECULAR,
+                                 state=current.state)
+                       for key, label in (("selected", "Representative well"),
+                                          ("other", "Other 59 wells represented together")))
+      allocation = f"split_round_{n}"
+      g.react(allocation, f"Distribute cells for {name} ligation", StepKind.PARTITION,
+              ((current, InputRole.TEMPLATE), (wells, InputRole.CONDITION)), aliquots,
+              changes_molecule=False, source=split_source)
+      recovered = []
+      g.declare_reviewed_scope((allocation, ol.id), split_source)
+      for suffix, aliquot in zip(("", "_other_wells"), aliquots):
+        key = f"round_{n}{suffix}"
+        joined = g.product(f"joined_{key}", f"{name} ligation products in {aliquot.label}",
+                           MaterialKind.MOLECULAR, state=(indexed_core(False), indexed_core(True)))
+        ligate = f"ligate_{key}"
+        g.react(ligate, f"Ligate {name} subcodes in {aliquot.label.lower()}", StepKind.LIGATION,
+                ((aliquot,InputRole.TEMPLATE),(ol,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),
+                 (ligase,InputRole.CATALYST)),(joined,),geometry=ligation_geometry(n),
+                source=split_source)
+        retained = g.product(f"washed_{key}", f"Washed cells from {aliquot.label.lower()}",
+                             MaterialKind.MOLECULAR, state=joined.state)
+        wash_waste = g.product(f"wash_waste_{key}", "Excluded well wash", MaterialKind.WASTE)
+        wash_step = f"wash_{key}"
+        g.react(wash_step, "Recover the cells after washing unbound subcodes away",
+                StepKind.CLEANUP, ((joined, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (retained, wash_waste), changes_molecule=False, source=split_source)
+        g.discard(wash_waste, "Excluded by the per-well wash.")
+        recovered.append(retained)
+        g.declare_reviewed_scope((ligate, wash_step), split_source)
+      pooled = g.product(f"pooled_round_{n}", f"Pooled cells after {name} ligation",
+                         MaterialKind.MOLECULAR, state=recovered[0].state)
+      pool_step = f"pool_round_{n}"
+      g.react(pool_step, f"Pool all washed wells after {name} ligation", StepKind.POOL,
+              tuple((stock, InputRole.TEMPLATE) for stock in recovered), (pooled,),
+              changes_molecule=False, source=split_source)
+      current = g.product(f"after_round_{n}", f"Washed cell pool after {name} ligation",
+                          MaterialKind.MOLECULAR, state=pooled.state)
+      pooled_waste = g.product(f"pooled_wash_waste_{n}", "Excluded pool wash", MaterialKind.WASTE)
+      wash_pool = f"wash_pool_{n}"
+      g.react(wash_pool, "Wash the pooled reporter-bearing cells", StepKind.CLEANUP,
+              ((pooled, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+              (current, pooled_waste), changes_molecule=False, source=split_source)
+      g.discard(pooled_waste, "Excluded by the pooled-cell wash.")
+      g.declare_reviewed_scope((pool_step, wash_pool), split_source)
     rna_cells = g.product("rna_cells", "barcoded cell aliquot for the targeted-RNA preparation",
                           MaterialKind.MOLECULAR, state=indexed_core(False))
     ab_t = g.product("protein_template", "barcoded cells for direct protein-only PCR",

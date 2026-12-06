@@ -179,14 +179,27 @@ def protocol_graph():
                 StepKind.DIGESTION, ((closed, InputRole.TEMPLATE), (ape1, InputRole.CATALYST)), (reopened,))
     reopen_gel = graph.input("reopened_cdna_gel", "Denaturing 10% TBE-urea gel",
                              MaterialKind.SELECTION)
+    excised = graph.product("excised_reopened_cdna", "Relinearized ssDNA in the excised gel band",
+                            MaterialKind.MOLECULAR, state=reopened.state,
+                            chemical_state=reopened.chemical_state)
     selected_cdna = graph.product("selected_reopened_cdna", "Gel-purified relinearized ssDNA",
                                   MaterialKind.MOLECULAR, state=reopened.state, chemical_state=reopened.chemical_state)
     off_band = graph.product("reopened_cdna_off_band", "Material outside the excised linear band",
                               MaterialKind.WASTE)
-    graph.react("select_reopened_cdna", "Excise and recover the relinearized cDNA band",
+    graph.react("select_reopened_cdna", "Excise the relinearized cDNA band from the gel",
                 StepKind.SELECTION,
                 ((reopened, InputRole.TEMPLATE), (reopen_gel, InputRole.SELECTION)),
-                (selected_cdna, off_band))
+                (excised, off_band), changes_molecule=False)
+    gel_recovery_source = "Ingolia et al. 2009 published Supplementary Methods, Relinearization"
+    gel_recovery = graph.input("reopened_cdna_recovery", "Source DNA gel elution and recovery",
+                               MaterialKind.CONDITION, source=gel_recovery_source)
+    spent_gel = graph.product("reopened_cdna_spent_gel", "Residual gel material", MaterialKind.WASTE)
+    graph.react("recover_reopened_cdna", "Recover the relinearized DNA from the excised band",
+                StepKind.CLEANUP,
+                ((excised, InputRole.TEMPLATE), (gel_recovery, InputRole.CONDITION)),
+                (selected_cdna, spent_gel), changes_molecule=False, source=gel_recovery_source)
+    graph.discard(spent_gel, "The recovered DNA continues in the eluate.")
+    graph.declare_reviewed_scope(("reopened_cdna_recovery", "recover_reopened_cdna"), gel_recovery_source)
     graph.discard(off_band, "Outside the selected linear band, including slower-migrating circles.")
     forward = graph.input("forward_primer", "oNT1201 PCR primer", MaterialKind.OLIGO,
                           state=FORWARD)

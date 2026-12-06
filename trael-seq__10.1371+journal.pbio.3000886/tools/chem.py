@@ -172,9 +172,35 @@ def protocol_graph():
  clean=g.product('clean','washed bead-bound two-adapter material',MaterialKind.MOLECULAR,state=dual.state);dimers=g.product('ligation_waste','ligation supernatant/adapter2 homodimer-containing wash fraction',MaterialKind.WASTE)
  g.react('wash_beads','Discard ligation mix and wash beads',StepKind.CLEANUP,((dual,InputRole.TEMPLATE),(salt,InputRole.SELECTION)),(clean,dimers));g.discard(dimers,'Source ligation supernatant and bead washes; no total carrier depletion assumed.')
  user=g.input('user','USER enzyme',MaterialKind.CATALYST)
- opened=g.product('opened','combined two USER eluates',MaterialKind.MOLECULAR,state=opened_state(),inferred=True)
- remnants=g.product('user_remnants','biotin-loop/bead-associated or hydrolysed adapter remnants; exact fate unassigned',MaterialKind.MOLECULAR)
- g.react('user_elute','INFERRED retained arms — USER cleave/elute twice15min37°C; combine eluates',StepKind.DIGESTION,((clean,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,remnants));g.mark_terminal(Terminal(remnants.id,Disposition.UNRESOLVED,reason='Cleavage and target elution do not establish exact remnant physical disposal.'))
+ elution_source = 'Kara et al. published Methods, Library preparation, PMC8021198 line 221'
+ elution_buffer = g.input('user_elution_buffer', 'TE buffer for USER incubation and eluate collection',
+                          MaterialKind.CONDITION, source=elution_source)
+ retained = clean
+ fractions = []
+ for run in (1, 2):
+  treated = g.product(f'user_treated_{run}', 'USER-treated bead suspension',
+                      MaterialKind.MOLECULAR, state=opened_state(), inferred=True)
+  digest = f'user_digest_{run}'
+  g.react(digest, 'INFERRED retained arms — cleave USER-sensitive adapter regions',
+          StepKind.DIGESTION, ((retained, InputRole.TEMPLATE), (user, InputRole.CATALYST),
+                               (elution_buffer, InputRole.CONDITION)), (treated,), source=elution_source)
+  fraction = g.product(f'user_eluate_{run}', f'Collected USER eluate {run}',
+                       MaterialKind.MOLECULAR, state=treated.state, inferred=True)
+  retained = g.product(f'user_residual_beads_{run}', f'Residual bead fraction after collection {run}',
+                       MaterialKind.MOLECULAR)
+  extraction = f'user_collect_{run}'
+  g.react(extraction, f'Collect USER eluate {run} separately from the beads',
+          StepKind.EXTRACTION, ((treated, InputRole.TEMPLATE), (elution_buffer, InputRole.CONDITION)),
+          (fraction, retained), changes_molecule=False, source=elution_source)
+  fractions.append(fraction)
+  g.declare_reviewed_scope((digest, extraction), elution_source)
+ g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
+                          reason='Later handling and composition of the residual beads are unassigned.'))
+ opened=g.product('opened','Combined two USER eluates',MaterialKind.MOLECULAR,state=fractions[0].state,inferred=True)
+ g.react('user_elute', 'Combine the two separately recovered USER eluates', StepKind.POOL,
+         tuple((fraction, InputRole.TEMPLATE) for fraction in fractions), (opened,),
+         changes_molecule=False, source=elution_source)
+ g.declare_reviewed_scope((elution_buffer.id,), elution_source)
  aliquot=g.input('aliquot_amounts','source1.25µl testPCR and21µl mainPCR aliquots',MaterialKind.CONDITION)
  test_input=g.product('test_input','testPCR aliquot',MaterialKind.MOLECULAR,state=opened.state);main_input=g.product('main_input','mainPCR aliquot',MaterialKind.MOLECULAR,state=opened.state)
  g.react('aliquot','Separate test and main USER-eluate inputs',StepKind.PARTITION,((opened,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(test_input,main_input))

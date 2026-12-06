@@ -115,6 +115,20 @@
   "conclusion": "Selected POINT-seq source-qualified preparation is eligible; exact kit chemistry/read geometry and otherbranch producers remain unassembled. No accepted missing-information claim.",
   "bounded_checks": [
     {
+      "round": "post-7400",
+      "reviewer": "checkpoint_7400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected POINT-seq RNA fragmentation and kit workup",
+      "locations": "Sousa-Luís et al. 2021 defining PMC8122139 STAR Methods lines 489–501",
+      "findings": "Verified that the selected preparation retains the physical RNA fragmentation mixture then tracks kit workups. The study statement assigns small RNA loss only to the overall prep; the separate POINT-5 and POINT-nano size-selection descriptions do not place it in the selected branch.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The specific small-RNA removal step and exact native bead route remain open."
+      ],
+      "verification": "Focused cached and empty-source selftests and builds."
+    },
+    {
       "round": "post-6380",
       "reviewer": "checkpoint_6380_source_reader",
       "date": "2026-12-06",

@@ -198,15 +198,24 @@ def protocol_graph():
                 ((library, InputRole.TEMPLATE), (clean, InputRole.SELECTION)), (bound, supernatant),
                 changes_molecule=False, source=cleanup_source)
     graph.discard(supernatant,'The bead fraction continues to the ethanol washes.')
-    workup = graph.input('spri_wash_elution', 'Two 80% ethanol washes and published 20 µL low-TE elution',
+    rinse = graph.input('spri_ethanol', 'Two 80% ethanol washes', MaterialKind.CONDITION,
+                        source=cleanup_source)
+    washed_dna = graph.product('spri_washed_library', 'Washed bead fraction retaining library DNA',
+                               MaterialKind.MOLECULAR,state=bound.state)
+    rinse_waste = graph.product('spri_ethanol_waste','Removed ethanol washes',MaterialKind.WASTE)
+    graph.react('wash_library_beads','Wash retained library DNA on beads',StepKind.CLEANUP,
+                ((bound,InputRole.TEMPLATE),(rinse,InputRole.CONDITION)),(washed_dna,rinse_waste),
+                changes_molecule=False,source=cleanup_source)
+    graph.discard(rinse_waste,'The magnetic bead fraction continues to aqueous elution.')
+    workup = graph.input('spri_wash_elution', 'Published 20 µL low-TE elution',
                          MaterialKind.CONDITION, source=cleanup_source)
     ready = graph.product('sequencing_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
-    wash = graph.product('pcr_cleanup_wash', 'Ethanol washes and residual beads', MaterialKind.WASTE)
-    graph.react('cleanup_library', 'Wash retained DNA on beads, then transfer the aqueous eluate',
-                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (workup, InputRole.CONDITION)), (ready, wash),
+    wash = graph.product('pcr_cleanup_wash', 'Residual magnetic beads after aqueous elution', MaterialKind.WASTE)
+    graph.react('cleanup_library', 'Elute the washed library DNA and transfer the aqueous fraction',
+                StepKind.CLEANUP, ((washed_dna, InputRole.TEMPLATE), (workup, InputRole.CONDITION)), (ready, wash),
                 changes_molecule=False, source=cleanup_source)
     graph.discard(wash, 'The eluate is separated from the bead fraction before sampling for QC.')
-    graph.declare_reviewed_scope(('bind_library_cleanup',workup.id),cleanup_source)
+    graph.declare_reviewed_scope(('bind_library_cleanup',rinse.id,'wash_library_beads',workup.id),cleanup_source)
     graph.annotate(SourceDiscrepancy(
         "cleanup_library", "Published article and detailed protocol list different eluents",
         (SourceClaim("eLife Methods, Library preparation and sequencing",

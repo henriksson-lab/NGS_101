@@ -4325,3 +4325,12 @@ transformation with physical recovery. Place known reactions, washes,
 and fractions on the material path so the next step receives the
 recovered substrate. If the source names multiple platform variants,
 check whether they share a physical stock before assigning a split.
+
+### Checkpoint 7420 source priorities
+
+Rank fallback instances by traversing the inputs of each sequencing
+endpoint. This counts repeated reactions in the graph and keeps
+disconnected reference examples out of the initial ranking. Check
+the selected experimental route and exact source scope before
+assigning work. Retain the stock and reaction distinctions established
+in checkpoints 7380 and 7400.

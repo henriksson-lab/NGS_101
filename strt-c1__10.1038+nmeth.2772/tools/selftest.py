@@ -21,8 +21,8 @@ if __name__ == "__main__":
           graph.steps["preamp"].geometry.template is
           graph.materials["preamp_cycling_template"].chemical_state, True)
     check("C1 recovery and acquisition preserve the published operation order",
-          [step.id for step in graph.steps.values()][-8:],
-          ["pooled_capture_step", "remove_internal", "digest_three_prime",
+          [step.id for step in graph.steps.values()][-9:],
+          ["pooled_capture_step", "remove_internal", "wash_before_pvui", "digest_three_prime",
            "wash_digest", "release_strand", "clear_alkaline_eluate", "neutralize_eluate", "present_187ss_library"])
     check("Neutralized sample carries one modeled DNA strand",
           len(graph.materials["library"].state.strands), 1)

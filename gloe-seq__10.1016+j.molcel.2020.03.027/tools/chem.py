@@ -120,19 +120,29 @@ def protocol_graph():
   g.discard(cleanup_waste,'Methods S1 step 30 excludes these physical cleanup fractions.')
   sources=((recovered_fragments,R.TEMPLATE),)
   fragment_workup.extend((step,bead_cleanup.id,recovered_fragments.id,cleanup_waste.id))
- beads = g.input('streptavidin', 'MyOne C1 streptavidin beads and SSC washes', K.SELECTION)
+ beads = g.input('streptavidin', 'MyOne C1 streptavidin beads', K.SELECTION)
  bound = g.product('bound_fragments', 'Bead-bound proximal-adapter-linked fragments', K.MOLECULAR, state=CAPTURED)
- flowthrough = g.product('capture_flowthrough', 'Capture supernatant and SSC washes', K.WASTE)
- g.react('enrich', 'Capture tagged fragments and wash the beads with SSC', S.AFFINITY_CAPTURE,
+ flowthrough = g.product('capture_flowthrough', 'Initial capture supernatant', K.WASTE)
+ g.react('enrich', 'Capture tagged fragments on streptavidin beads', S.AFFINITY_CAPTURE,
          ((recovered_fragments, R.TEMPLATE), (beads, R.SELECTION)), (bound, flowthrough))
- g.discard(flowthrough, 'Methods S1 steps 31–34 remove these fractions.')
+ g.discard(flowthrough, 'Methods S1 step 33 removes the initial supernatant.')
+ capture_source = 'Published GLOE-seq Methods S1, steps 31–36'
+ ssc = g.input('capture_ssc', 'SSC for the two bead washes', K.SELECTION, source=capture_source)
+ washed_ssc = g.product('capture_ssc_washed', 'SSC-washed adapter-linked DNA on C1 beads',
+                       K.MOLECULAR, state=bound.state)
+ ssc_waste = g.product('capture_ssc_waste', 'Excluded SSC wash fractions', K.WASTE)
+ g.react('wash_capture_ssc', 'Wash the captured DNA on C1 beads with SSC', S.CLEANUP,
+         ((bound, R.TEMPLATE), (ssc, R.SELECTION)), (washed_ssc, ssc_waste),
+         changes_molecule=False, source=capture_source)
+ g.discard(ssc_waste, 'Methods S1 step 34 physical wash fractions.')
+ g.declare_reviewed_scope((ssc.id, 'wash_capture_ssc'), capture_source)
  alkali = g.input('splint_wash_condition', 'NaOH wash followed by water rinse', K.SELECTION)
  washed = g.product('washed_beads', 'Bead-bound, adapter-linked DNA after the splinter wash',
                     K.MOLECULAR, state=CAPTURED)
  wash = g.product('capture_wash', 'Discarded wash with removed splinter', K.WASTE,
                   state=Construct([Segment('3898 removed splinter', SPLINT)]))
  g.react('wash_splint', 'Wash away the splinter while DNA stays on the beads', S.CLEANUP,
-         ((bound, R.TEMPLATE), (alkali, R.SELECTION)), (washed, wash))
+         ((washed_ssc, R.TEMPLATE), (alkali, R.SELECTION)), (washed, wash))
  g.discard(wash, 'Methods S1 steps 35–36 remove the wash before heat elution.')
  elution = g.input('capture_elution_condition', 'Hot water and magnetic separation', K.CONDITION)
  retained = g.product('retained', 'Eluted adapter-linked DNA after splinter removal', K.MOLECULAR, state=CAPTURED)

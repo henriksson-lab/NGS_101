@@ -270,16 +270,27 @@ def protocol_graph():
  ice=g.input('bulk_heat_ice','Immediate chilling on ice after bulk heat treatment',K.CONDITION)
  for prefix,dna in [('bulk_input',control),('bulk_enriched',enriched)]:
   heated=g.product(prefix+'_heated','heat-treated DNA; reversible label removed',K.MOLECULAR,state=TaggedDNA('heat-deprotected DNA'))
-  outputs=(heated,)
-  if prefix=='bulk_enriched':
-   residual=g.product('bulk_residual_beads','Actual residual C1 beads/material after 15 µl water heat-elution and magnetic transfer',K.MOLECULAR)
-   outputs+=(residual,)
-  g.react(prefix+'_heat','Heat input or elute enriched DNA in 15 µl water at 95°C for 10 min; magnetically transfer actual eluate',S.THERMAL_TREATMENT,((dna,R.TEMPLATE),(heat,R.CONDITION)),outputs)
-  if prefix=='bulk_enriched':g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual source beads excluded from actual eluate; composition/fate unassigned'))
+  bulk_source = 'Published KAS-seq Supplementary Protocol, bulk steps 11–12'
+  g.react(prefix+'_heat', 'Heat the enriched bead suspension' if prefix == 'bulk_enriched'
+          else 'Heat the reserved DNA solution in parallel', S.THERMAL_TREATMENT,
+          ((dna,R.TEMPLATE),(heat,R.CONDITION)),(heated,),source=bulk_source)
+  chilled_input = heated
+  if prefix == 'bulk_enriched':
+   magnet = g.input('bulk_elution_magnet', 'Magnetic rack for eluate separation',
+                    K.SELECTION, source=bulk_source)
+   chilled_input = g.product('bulk_enriched_eluate', 'Transferred supernatant containing enriched DNA',
+                              K.MOLECULAR, state=heated.state)
+   residual=g.product('bulk_residual_beads','C1 beads and associated material after elution',K.MOLECULAR)
+   g.react('transfer_bulk_eluate', 'Magnetically clear and transfer the heated supernatant',
+           S.EXTRACTION, ((heated, R.TEMPLATE), (magnet, R.SELECTION)), (chilled_input, residual),
+           changes_molecule=False, source=bulk_source)
+   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                           'Residual source beads are excluded from the eluate. Later fate is unassigned.'))
+   g.declare_reviewed_scope((magnet.id, 'transfer_bulk_eluate'), bulk_source)
   cooled=g.product(prefix+'_cooled','Heat-recovered DNA after immediate chilling',
                    K.MOLECULAR,state=heated.state)
   g.react(prefix+'_chill','Chill the heat-treated DNA on ice',S.THERMAL_TREATMENT,
-          ((heated,R.TEMPLATE),(ice,R.CONDITION)),(cooled,),changes_molecule=False)
+          ((chilled_input,R.TEMPLATE),(ice,R.CONDITION)),(cooled,),changes_molecule=False)
   _bulk_library(g,prefix,cooled,'7–8' if prefix=='bulk_input' else '12–14')
  g.declare_reviewed_scope(('bulk_heat_ice','bulk_input_chill','bulk_enriched_chill'),
                           'Published KAS-seq Methods and Supplementary Protocol, bulk library preparation')
@@ -337,7 +348,7 @@ def walkthrough(g,branch):
   add('6 · Reserve 5 µl input; capture the other 95 µl on C1 beads','bulk_enriched',
       'INFERRED — biotin-bearing DNA enriched through streptavidin binding',
       'Prewash 10 µl Dynabeads Myone Streptavidin C1 three times and resuspend in 95 µl 2× binding/wash buffer. Incubate DNA/beads 15 min at room temperature, then magnetically remove supernatant and wash five times. The saved input follows its own library route; enrichment does not create a covalent DNA–bead bond or guarantee absolute specificity.')
-  add('7 · Heat-elute enriched DNA; heat the input in parallel','bulk_enriched_heated',
+  add('7 · Heat-elute enriched DNA; heat the input in parallel','bulk_enriched_eluate',
       'INFERRED — genomic DNA released after reversible tag removal',
       'Resuspend retained beads in 15 µl water, heat 95°C for 10 min, magnetically separate and transfer the supernatant. Heat the separately saved input under the same conditions; immediately ice both. Residual beads and untransferred stocks are retained separately in the reaction graph. This heat-elution step belongs to the bulk branch.')
   add('8 · INFERRED — attach the first truncated adaptor', 'bulk_enriched_swift_adapted',

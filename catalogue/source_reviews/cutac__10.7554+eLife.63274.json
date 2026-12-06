@@ -291,6 +291,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7400",
+      "reviewer": "checkpoint_7400_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained library bead fraction through pre-pooling QC",
+      "locations": "Henikoff et al. eLife final v2 Methods lines 1025–1033; CUTAC Version 2 bmbfk2jn steps 42–49 and step 50",
+      "findings": "Separated the retained ethanol-washed bead fraction from the aqueous eluate supplied to TapeStation and pooling, preserving the existing documented eluent discrepancy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact partition of low-molecular material and final pooled bead recovery conditions remain open."
+      ],
+      "verification": "Focused cached and empty-source selftests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

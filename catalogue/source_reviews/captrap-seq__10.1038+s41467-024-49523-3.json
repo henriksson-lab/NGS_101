@@ -198,6 +198,18 @@
         "Exact ONT kit assignment by preparation, occupied ends and actual PacBio loading details."
       ],
       "verification": "Local suite/build, direct branch and visible sequence checks"
+    },
+    {
+      "round": "7400",
+      "reviewer": "audit_7400_native_recovery",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reaction and physical recovery",
+      "documents": 1,
+      "locations": "PMC11211341 published CapTrap-Seq library construction, cap selection and recovery at line 216",
+      "findings": "Separated magnetic capture from the three physical washes. Only the washed beads feed the two cDNA releases. Scope covers only the native bead-capture route. Endpoint-specific commercial adapter assignments remain open.",
+      "deferred": [
+        "Scope covers only the native bead-capture route. Endpoint-specific commercial adapter assignments remain open."
+      ]
     }
   ]
 }

@@ -174,6 +174,11 @@ def protocol_graph():
  rna=prod("rna_fraction","bead-bound transcript cDNA",copies("transcript",True));z=prod("zip_fraction","decanted <200bp zipcode supernatant",copies("zipcode",True))
  g.react("split","SPRI physical bead/supernatant split; purity unassigned",StepKind.SELECTION,((amp,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(rna,z))
  z=clean("zip_clean1","First3×SPRI zipcode recovery",z);z=clean("zip_clean2","Second3×SPRI zipcode recovery",z)
+ rna=clean("rna_bead_elution",
+           "Wash the retained cDNA beads and transfer the eluate for fragmentation (CG000183 Rev A §2.3)",
+           rna)
+ g.declare_reviewed_scope(("rna_bead_elution", "rna_bead_elution_selection"),
+                          "Hu et al. Methods, cDNA library construction; CG000183 Rev A §2.3 e–m")
  endmix=inp("fragment_endprep_mix","CG000183 Rev A fragmentation, end-repair and A-tailing mix",MaterialKind.CATALYST)
  rna=op("fragment_endprep","Fragment/end-repair/A-tail cDNA (CG000183 Rev A)",StepKind.END_REPAIR,((rna,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),gex_intermediate())
  rna=clean("rna_size","Double-sided SPRI3.2",rna)

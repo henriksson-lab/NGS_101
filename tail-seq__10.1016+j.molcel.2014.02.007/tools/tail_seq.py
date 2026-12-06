@@ -189,12 +189,22 @@ def protocol_graph():
     graph.react("capture","Retain biotin-linked native terminal fragments",StepKind.AFFINITY_CAPTURE,((fragments,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,rejected),source=SI)
     graph.discard(rejected,"lacks the biotinylated native 3-prime-end adapter")
     repair=graph.input("end_repair","polynucleotide kinase (Takara 2021B)",MaterialKind.CATALYST,source=SI)
-    phosphorylated=graph.product("phosphorylated","5-prime-phosphorylated captured RNA",MaterialKind.MOLECULAR,state=captured.state)
+    phosphorylated=graph.product("phosphorylated","5-prime-phosphorylated captured RNA",MaterialKind.MOLECULAR,state=_rna_state(tagged_con, mod5="p"))
     graph.react("repair","Phosphorylate the selected RNA with PNK",StepKind.PHOSPHORYLATION,((captured,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(phosphorylated,),source=SI)
-    gel=graph.input("gel_selection","gel purification, 500-1000 nt",MaterialKind.SELECTION,source=SI)
-    repaired=graph.product("repaired","500-1000-nt captured RNA",MaterialKind.MOLECULAR,state=captured.state)
+    gel=graph.input("gel_selection","Gel selection, 500–1000 nt",MaterialKind.SELECTION,source=SI)
+    selected_band=graph.product("selected_band","500–1000-nt PNK-treated RNA in the selected gel fraction",
+                                MaterialKind.MOLECULAR,state=phosphorylated.state)
+    repaired=graph.product("repaired","Recovered 500–1000-nt PNK-treated RNA",
+                           MaterialKind.MOLECULAR,state=selected_band.state)
     offsize=graph.product("offsize","RNA outside 500-1000 nt",MaterialKind.WASTE)
-    graph.react("size_select","Gel-purify 500-1000 nt",StepKind.SELECTION,((phosphorylated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(repaired,offsize),source=SI)
+    graph.react("size_select","Select the 500–1000-nt gel fraction",StepKind.SELECTION,
+                ((phosphorylated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
+                (selected_band,offsize),changes_molecule=False,source=SI)
+    spent_gel=graph.product("spent_selection_gel","Residual material after gel recovery",MaterialKind.WASTE)
+    graph.react("recover_selected_rna","Recover the selected RNA for 5′ adapter ligation",StepKind.CLEANUP,
+                ((selected_band,InputRole.TEMPLATE),),(repaired,spent_gel),changes_molecule=False,source=SI)
+    graph.discard(spent_gel,"Only the recovered RNA is carried into ligation.")
+    graph.declare_reviewed_scope(("recover_selected_rna",), SI)
     graph.discard(offsize,"outside the 500-1000-nt gel window")
     adapter5=graph.input("five_prime_adapter","5′ RNA adapter",MaterialKind.ADAPTER,state=ADAPTER_5P_RNA,source=SI)
     ligase5=graph.input("five_prime_ligase","5′-adapter ligase (not named in the source)",MaterialKind.CATALYST)

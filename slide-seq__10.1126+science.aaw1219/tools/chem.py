@@ -168,15 +168,23 @@ def protocol_graph():
  measured=out("measured_library","Purified library retained after measurement",library.state,MaterialKind.LIBRARY)
  g.react("allocate_library_qc","Reserve purified library for Bioanalyzer quantification",StepKind.SPLIT,
          ((library,InputRole.TEMPLATE),),(qc,measured),changes_molecule=False)
- g.mark_terminal(Terminal(qc.id,Disposition.QC,"Used for final library quantification."))
+ analyzer = inp("final_bioanalyzer", "Bioanalyzer used for library quantification", MaterialKind.CONDITION)
+ assayed = out("assayed_library_sample", "Assayed library aliquot", kind=MaterialKind.QC)
+ concentration = out("library_concentration", "Measured final-library concentration",
+                     kind=MaterialKind.CONDITION)
+ g.react("quantify_library", "Measure the concentration on the separate aliquot", StepKind.GENERIC,
+         ((qc,InputRole.TEMPLATE),(analyzer,InputRole.CONDITION)),
+         (assayed,concentration),changes_molecule=False,source=SOURCE)
+ g.mark_terminal(Terminal(assayed.id,Disposition.QC,"Separate aliquot used for library quantification."))
  diluent=inp("normalization_diluent","Diluent for 4 nM normalization",MaterialKind.CONDITION)
  loaded=out("normalized_library","Library normalized to 4 nM for sequencing",library.state,MaterialKind.LIBRARY)
  g.react("normalize_library","Dilute the measured library to 4 nM",StepKind.GENERIC,
-         ((measured,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loaded,),changes_molecule=False)
+         ((measured,InputRole.TEMPLATE),(diluent,InputRole.CONDITION),
+          (concentration,InputRole.CONDITION)),(loaded,),changes_molecule=False)
  g.sequence(loaded,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},
                                   read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
                                   limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","normalization_diluent","normalize_library","normalized_library"),SOURCE)
+ g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","final_bioanalyzer","quantify_library","normalization_diluent","normalize_library","normalized_library"),SOURCE)
  graph.annotate(SourceDiscrepancy("tso", "Template-switch oligo versus SMART PCR primer",
      (SourceClaim("Published supplement Table S1 (PMC NIHMS1036108 supplement-1.docx, text line 316)",
                   "TSO AAGCTGGTATCAACGCAGAGTGAATrG+GrG"),

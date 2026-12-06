@@ -176,6 +176,20 @@
   "conclusion": "Original paper, detailed protocol, figure ZIP and later ENCODE implementation have two independent reads. Original 40-member Supplementary File 1 and author thesis copy of Table 25B.11.1 remain inaccessible; exact family and sample assignments stay blocked.",
   "bounded_checks": [
     {
+      "round": "post-7400",
+      "reviewer": "checkpoint_7400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Cap-trapped first-strand transfer into PCR",
+      "locations": "Batut and Gingeras detailed RAMPAGE protocol PMC4372803 cap trapping lines 600–624 and PCR lines 626–632",
+      "findings": "Separated alkaline release into neutralization buffer from the downstream AMPure XP recovery supplying the first PCR copy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact recovery efficiency and retained stock species remain open."
+      ],
+      "verification": "Focused cached and empty-source selftests and builds."
+    },
+    {
       "round": "post-6260",
       "reviewer": "checkpoint_6260_source_reader",
       "date": "2026-12-06",

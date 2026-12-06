@@ -164,7 +164,8 @@ def protocol_graph():
     g.discard(pap_waste,'The source resuspends the RNA pellet; the non-retained fraction is not assigned an exact species composition.')
     sample_qc = inp('labelled_rna_qc', 'Qubit RNA HS and either Bioanalyzer RNA Pico or TapeStation RNA HS',
                     MaterialKind.CONDITION)
-    qc_aliquot = prod('labelled_rna_qc_aliquot', 'Labelled RNA analytical aliquot', kind=MaterialKind.QC)
+    qc_aliquot = prod('labelled_rna_qc_aliquot', 'Labelled RNA analytical aliquot',
+                      state=pap_rna.state)
     library_rna = prod('library_rna', 'Recovered labelled RNA retained for library preparation',
                        state=pap_rna.state)
     react('allocate_labelled_rna_qc', 'Reserve labelled RNA for quantity and quality assessment',
@@ -177,8 +178,10 @@ def protocol_graph():
           (assayed_rna,), changes_molecule=False)
     g.mark_terminal(Terminal(assayed_rna.id, Disposition.QC,
                              'Analytical material remains separate from the prepared library.'))
-    ion_rna=prod('ion_rna','RNA assigned to the Ion library branch',state=tailed.state)
-    fwd_rna=prod('fwd_rna','RNA assigned to the Illumina FWD library branch',state=tailed.state)
+    ion_rna=prod('ion_rna','Recovered labelled RNA for the Ion branch, up to 5 µL',
+                 state=library_rna.state)
+    fwd_rna=prod('fwd_rna','Recovered labelled RNA for the Illumina FWD branch, up to 5 µL',
+                 state=library_rna.state)
     react('platform_variants','Represent separate source-reported platform variants',StepKind.MAGIC,
           ((library_rna,InputRole.TEMPLATE),),(ion_rna,fwd_rna),changes_molecule=False,
           reason='This comparison boundary represents alternative source-reported platform implementations. Actual sample assignment and aliquot relationships are unassigned; it is not a verified physical split or biochemical transformation.')
@@ -275,6 +278,7 @@ def protocol_graph():
         'No-bPAP, no-4sU, optional rRNA-depleted and size-fractionated workflows remain distinct source variants.'))
     g.annotate(Highlight('platform_variants','Platform variants are declarations of separate implementations',
         'The branch point compares source-reported platform routes; it is not evidence that a particular experimental sample was split between platforms. '
+        'The published Supplementary Methods specify a 5 µL maximum RNA input for library preparation. '
         'Ion inline barcodes are introduced in second-strand synthesis; the FWD guide introduces i7 by PCR. No selected barcode/index member is assigned.'))
     g.annotate(Highlight('fwd_library','Readout is conditional on reaching the RNA end',
         'Both dated guides read towards poly(A) from the random-primer side. FWD is distinct from the REV/CSP workflow. '

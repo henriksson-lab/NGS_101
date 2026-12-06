@@ -299,6 +299,18 @@
         "Actual kit edition/loaded adapter strand, chosen N700 member and Science-hosted original supplement remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7400",
+      "reviewer": "audit_7400_native_recovery",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reaction and physical recovery",
+      "documents": 1,
+      "locations": "Published PMC6927209 supplement NIHMS1036108, PCR cleanup and Nextera Tagmentation",
+      "findings": "Made the measured final-library concentration available to dilution via an analytical result from a separate aliquot, while the production stock stays on its own path. Exact native N700 member and occupied early-cycle contacts remain open.",
+      "deferred": [
+        "Exact native N700 member and occupied early-cycle contacts remain open."
+      ]
     }
   ]
 }

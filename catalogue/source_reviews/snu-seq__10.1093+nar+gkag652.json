@@ -628,6 +628,20 @@
         "Sample-level index choice, archived Zenodo 19616293 code equivalence, and exact applicability of the named optional guide modules."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7380",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published gkag652 Supplementary Methods pp. 19–20, native labelled RNA workup through platform assignment, text lines 359–391.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Carry recovered RNA into the analytical aliquot and model the two platform inputs as examples of the same upstream preparation type, with the published maximum input volume.",
+      "deferred": [
+        "Exact sample-to-platform assignment, barcode members and native primer contacts remain open. The comparison does not imply a physical split."
+      ],
+      "scope": "Bounded native analytical route and physical custody review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_5020_scope": "Scoped the exact author repository landing page to processing evidence. Existing vendor evidence and study-specific primer ordering/member identity limits remain."

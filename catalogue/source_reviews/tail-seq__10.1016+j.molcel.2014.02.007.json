@@ -107,6 +107,20 @@
   "conclusion": "The published defining article and published supplemental procedures and oligo orders are read. The exact study HiSeq 2500 cartridge revision and run primer stocks remain open. No absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7400",
+      "reviewer": "checkpoint_7400_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Phosphorylated gel fraction supplying 5′ RNA adapter ligation",
+      "locations": "Chang et al. 2014 published Supplement mmc1 Extended Experimental Procedures pp. 6–7 lines 1107–1120",
+      "findings": "Kept PNK-installed phosphate in the selected RNA geometry and modeled recovery of the in-range RNA before it supplies 5′ RNA adapter ligation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The source does not identify a gel recovery recipe or either ligase."
+      ],
+      "verification": "Focused cached and empty-source selftests and builds."
+    },
+    {
       "round": "post-7080",
       "reviewer": "checkpoint_7080_source_reader",
       "date": "2026-12-06",

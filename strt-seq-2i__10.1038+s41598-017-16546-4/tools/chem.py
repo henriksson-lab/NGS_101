@@ -200,6 +200,15 @@ def protocol_graph() -> ProtocolGraph:
                     statement="Table 1 prints a 21-nt P7 stub followed by the subarray barcode. "
                               "The full P2 primer would extend its contact three bases into the barcode. "
                               "The complete physical P2 contact and its consequence remain unresolved."))
+    pcr_supernatant = graph.product("pcr_supernatant", "Transferred on-bead PCR supernatant",
+                                    MaterialKind.MOLECULAR, state=unselected_library.state)
+    pcr_residual = graph.product("pcr_residual_beads", "Beads left after supernatant transfer",
+                                 MaterialKind.MOLECULAR)
+    graph.react("transfer_pcr_supernatant", "Transfer the supernatant from the second PCR",
+                StepKind.SPLIT, ((unselected_library, InputRole.TEMPLATE),),
+                (pcr_supernatant, pcr_residual), changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(pcr_residual.id, Disposition.UNRESOLVED,
+                                 "Residual bead-associated material remains unassigned."))
     cleanup_beads = graph.input("pcr_cleanup_beads", "0.7X AMPure beads",
                                 MaterialKind.SELECTION)
     cleaned_library = graph.product(
@@ -211,7 +220,7 @@ def protocol_graph() -> ProtocolGraph:
                                       MaterialKind.WASTE)
     graph.react("pcr_cleanup", "Clean the transferred PCR supernatant with 0.7X AMPure",
                 StepKind.CLEANUP,
-                ((unselected_library, InputRole.TEMPLATE),
+                ((pcr_supernatant, InputRole.TEMPLATE),
                  (cleanup_beads, InputRole.SELECTION)), (cleaned_library, pcr_cleanup_waste))
     graph.discard(pcr_cleanup_waste, "not retained by 0.7X AMPure binding")
     first_beads = graph.input("first_size_selection_beads", "0.5X AMPure beads",
@@ -284,7 +293,7 @@ def protocol_graph() -> ProtocolGraph:
         "first_size_selection_beads", "remove_first_bound_fraction",
         "size_selection_beads", "size_select", "library", "allocate_final_qc", "library_bioanalyzer", "assess_final_library", retained.id,
         "captured_dt_end_fragments", "ampure_binding_beads", "ampure_bind",
-        "pcr_cleanup_beads", "pcr_cleanup",
+        "transfer_pcr_supernatant", "pcr_cleanup_beads", "pcr_cleanup",
     ])
     graph.annotate(SourceDiscrepancy(
         "p1_second_pcr", "Second-PCR primer names and concentration",

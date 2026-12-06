@@ -222,16 +222,25 @@ def protocol_graph():
     captured = g.product("captured_hybrids", "bead-bound cap-complete hybrids", MaterialKind.MOLECULAR)
     unbound = g.product("unbound_hybrids", "uncapped or truncated (non-biotinylated) hybrids",
                         MaterialKind.WASTE)
-    g.react("cap_capture", "Capture biotinylated cap-complete hybrids and wash three times",
+    g.react("cap_capture", "Capture biotinylated cap-complete hybrids",
             StepKind.AFFINITY_CAPTURE, ((trimmed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
             (captured, unbound))
-    g.discard(unbound, "removed with the supernatant and three CapTrap washes")
+    g.discard(unbound, "Removed with the initial capture supernatant.")
+    wash_buffer = g.input("cap_wash_buffer", "CapTrap washing buffer", MaterialKind.CONDITION)
+    washed_capture = g.product("washed_cap_capture", "Washed cap-complete hybrids on beads",
+                               MaterialKind.MOLECULAR, state=captured.state)
+    cap_washes = g.product("cap_wash_supernatants", "Separated CapTrap wash fractions",
+                           MaterialKind.WASTE)
+    g.react("wash_cap_capture", "Wash the captured hybrids three times", StepKind.CLEANUP,
+            ((captured, InputRole.TEMPLATE),(wash_buffer, InputRole.CONDITION)),
+            (washed_capture, cap_washes), changes_molecule=False)
+    g.discard(cap_washes, "The washed magnetic beads feed cDNA release.")
     release_source = "Carbonell-Sala and Guigó, Protocol Exchange 10.21203/rs.3.pex-2646/v1, D.5"
     single_strand = Scene()
     single_strand.strand("cDNA", _dt_cdna_segments(), label="Selected first-strand cDNA",
                          mod5="P")
     releases = []
-    remaining_beads = captured
+    remaining_beads = washed_capture
     for number in (1, 2):
         heat = g.input(f"release_heat_{number}", "Heat-release conditions in the cited protocol",
                        MaterialKind.CONDITION, source=release_source)
@@ -479,7 +488,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         "rna", "anchored_oligo_dt", "reverse_transcriptase", "reverse_transcription",
         "periodate", "oxidation", "biotin_hydrazide", "biotinylation", "rnase_one",
-        "rnase_one_trim", "streptavidin", "cap_capture", "release_digest", "release",
+        "rnase_one_trim", "streptavidin", "cap_capture", "cap_wash_buffer", "wash_cap_capture", "release_digest", "release",
         "linker5", "ligase", "linker5_ligation", "linker3", "linker3_ligation", "sap_user", "sap_user_treatment",
         "umi8_primer", "kapa_hifi", "second_strand_dmso", "second_strand_program", "second_strand", "exonuclease_i", "exo_cleanup",
         "first_cdna_beads", "first_cdna_cleanup", "second_cdna_beads", "second_cdna_cleanup",

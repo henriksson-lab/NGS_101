@@ -319,7 +319,7 @@ def protocol_graph():
                 ((cleaned_hybrids, InputRole.TEMPLATE), (captrap, InputRole.SELECTION)),
                 (captured, unbound))
     graph.discard(unbound, "the supernatant and washes are discarded")
-    naoh = graph.input("naoh", "50 mM NaOH 10 min RT, neutralised with Tris-HCl pH 7.0; AMPure XP",
+    naoh = graph.input("naoh", "50 mM NaOH 10 min RT, neutralised with Tris-HCl pH 7.0",
                        MaterialKind.CONDITION)
     released_state = Scene()
     released_state.strand("native_cdna", list(NATIVE_CDNA), label=NATIVE_CDNA.name)
@@ -329,6 +329,20 @@ def protocol_graph():
     graph.react("release_cdna", "Alkaline elution of cDNA from the beads", StepKind.EXTRACTION,
                 ((captured, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (released, beads))
     graph.discard(beads, "beads are left on the magnet when the eluate is transferred")
+    release_source = "Batut and Gingeras, detailed RAMPAGE protocol, end of cap trapping and steps 36–37"
+    cleanup_beads = graph.input("release_cleanup_beads", "AMPure XP for neutralized cDNA eluate",
+                                MaterialKind.SELECTION, source=release_source)
+    cleaned_cdna = graph.product("cleaned_cdna", "AMPure XP-recovered first-strand cDNA for PCR",
+                                 MaterialKind.MOLECULAR, state=released.state,
+                                 chemical_state=released.chemical_state)
+    cleanup_waste = graph.product("release_cleanup_waste", "AMPure XP cleanup reject fractions",
+                                  MaterialKind.WASTE)
+    graph.react("cleanup_released_cdna", "Recover released first-strand cDNA by AMPure XP",
+                StepKind.CLEANUP,
+                ((released, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+                (cleaned_cdna, cleanup_waste), changes_molecule=False, source=release_source)
+    graph.discard(cleanup_waste, "The recovered cDNA eluate continues to PCR.")
+    graph.declare_reviewed_scope(("release_cleanup_beads", "cleanup_released_cdna"), release_source)
     forward = graph.input("pcr_forward", "rampage_F (P5 + TSO-handle 5′ 15 nt)", MaterialKind.OLIGO,
                           state=Construct([seg("P5", il.P5, "p5"),
                                            seg("TSO handle 5′ part", PCR_F_TAIL_3P, "r1")],
@@ -345,7 +359,7 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=first_copy_view,
                            chemical_state=_SECOND_COPY.template, inferred=True)
     graph.react("copy_rampage_f", "INFERRED — extend rampage_F in the source PCR",
-                StepKind.EXTENSION, ((released,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((cleaned_cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                                      (polymerase,InputRole.CATALYST)),
                 (copied,), geometry=_FIRST_COPY, source=pcr_source)
     indexed_strand = _SECOND_COPY.product()

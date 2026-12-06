@@ -113,6 +113,18 @@
       ],
       "verification": "all 25 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7400",
+      "reviewer": "audit_7400_native_recovery",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reaction and physical recovery",
+      "documents": 1,
+      "locations": "PMC7329539 published Methods, HiCoP library preparation line 143",
+      "findings": "Verified separately retained sonicate control, column selection and eluate, de-crosslinking and cleanup, then washed affinity bead stock. The native graph already follows these physically distinct fractions. Capture specificity and precise occupied chemistry remain unresolved.",
+      "deferred": [
+        "Capture specificity and precise occupied chemistry remain unresolved."
+      ]
     }
   ],
   "linked_information": {
