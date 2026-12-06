@@ -30,9 +30,9 @@ primer. The output shows the selected molecular class without
 assigning native occupancy.
 
 The record delegates library finishing to the cited 3′T-fill article
-and describes local exceptions. The historical adapter sequences
-and index assignment, actual read layout for the selected run and
-the defining publisher supplements remain open. No reads were sampled.
+and describes local exceptions. The published supplement establishes the common adapter and indexed
+primer family. The actual index member and full run settings remain
+open. No reads were sampled.
 [Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704) ·
 [Cited 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
 
@@ -99,8 +99,11 @@ remain under review.
 
 ## Selected yeast sequencing run
 
-GEO GSM1541704 links to experiment SRX756027 and paired HiSeq 2000
-run SRR1646629. NCBI and ENA report a mean of 87 deposited bases per
+GEO GSM1541704 (by_mono_1_p) is a BY4741 monosome-fraction sample
+from the by_mono_p condition in published Table S3. The sample record
+names S. pombe RNA and polyadenylated in vitro transcript controls
+in the starting mixture. It links to experiment SRX756027 and paired
+HiSeq 2000 run SRR1646629. NCBI and ENA report a mean of 87 deposited bases per
 paired spot. The ENA descriptor starts the forward application read
 at base 1 and the reverse application read at base 44, giving a
 43-base deposited Read 1 span. Read 2 length, physical cycle counts

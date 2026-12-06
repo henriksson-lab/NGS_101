@@ -261,10 +261,16 @@ def add_linearization(graph, prepared):
     duplex.anneal('cut', (paired_cut, Segment('Cut-oligo tail outside the checked window', CUT[23:])),
                   to='cDNA', pair=(paired_cut.name, cdna_site.name),
                   label='Published cut oligo')
-    hybrid = graph.product('hybrid', 'Local duplex across BamHI site', K.MOLECULAR,
-                           state=duplex)
+    hybrid = graph.product('hybrid', 'Retained indexed cDNA circle with the cut oligo at its BamHI window',
+                            K.MOLECULAR, state=circle.state)
     graph.react('cut_oligo_annealing', 'INFERRED — cut-oligo pairing across the BamHI site',
                 S.HYBRIDIZATION, ((circle, R.TEMPLATE), (cut_oligo, R.STRUCTURAL)), (hybrid,))
+    graph.annotate(DetailView(
+        'cut_oligo_annealing', 'INFERRED — local BamHI duplex in the retained circle',
+        'The published cut oligo pairs at the RT-derived window. The same circular cDNA '
+        'carries the inline barcode until BamHI opens it.',
+        state=duplex,
+    ))
 
     cut_offset = RT_HANDLE.index(BAMHI.site) + BAMHI.top_cut
     linear_view = Scene()

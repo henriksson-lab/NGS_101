@@ -344,7 +344,16 @@ def protocol_graph():
                                 "The Jurkat study aliquot, instrument and measured value remain open."))
     graph.declare_reviewed_scope(("allocate_library_quant", retained.id, sizing_conditions.id,
                                   "quantify_reference_library", sizing_result.id), sizing_source)
-    graph.sequence(retained, SequencingPlan(
+    run_source = "NCBI RunInfo and ENA run descriptors for SRR7616133 and SRR7616134"
+    sequencer = graph.input("jurkat_nextseq", "Illumina NextSeq 500",
+                            MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("jurkat_submitted_library", "Jurkat library submitted for sequencing",
+                              MaterialKind.LIBRARY, state=retained.state, inferred=True)
+    graph.react("submit_jurkat_library", "Submit the retained Jurkat library to the NextSeq 500",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((sequencer.id, "submit_jurkat_library", submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",),
         read_uses={"Read 1": "include"},
         limitation=SEQUENCING_ENDING))

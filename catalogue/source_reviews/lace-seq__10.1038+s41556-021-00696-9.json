@@ -35,7 +35,12 @@
         "locations": "TableS1 lines1–17;selectedTableS10 headers/rows33563–33670",
         "finding": "Positive inspected scope only; no complete chemistry or absence audit."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent checkpoint 8520 source review",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Table 10, converted lines 33563–33572 and 33658–33670.",
+        "finding": "The source explicitly labels the listed entries in these ranges as qPCR, SELEX or genotyping reagents. Their partial similarity to the low-input library oligos does not establish a selected library index member."
+      }
     },
     {
       "id": "protocol_v1",

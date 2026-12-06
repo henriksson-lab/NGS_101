@@ -257,6 +257,8 @@ def protocol_graph():
                                      "The current NEB 11.0_6/26 and earlier 10.1_1/26 combined manuals "
                                      "confirm one primer pair per well. These editions do not establish "
                                      "the study-era revision or exact BACS primer footprints and run index assignment. "
+                                     "The NEB protocol index also links the legacy standalone E6440 PDF "
+                                     "(manuale6440.pdf), which did not open during this source check. "
                                      "The defining Methods identify the 96-pair stock for both treated "
                                      "and control preparations without identifying the selected well."))
     return graph

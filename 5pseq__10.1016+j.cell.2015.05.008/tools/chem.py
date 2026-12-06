@@ -85,7 +85,15 @@ def random_primer_scene():
 
 def protocol_graph():
     g=ProtocolGraph('5PSeq nativeRNA5P fragment/randomRT/capture preparation',authority=AUTHORITY,representation='published_instance')
-    start=g.input('source','Actual50–100ugDNA-freeTOTALRNA mixture; native5P subset displayed, other5endclasses/populationsunassembled',K.MOLECULAR,primary=True,state=native_rna_scene(),chemical_state={'source_native_five_prime':'P on ligatable nativeRNAclass, notalltotalRNA','input_history':'DNAfree totalRNA already prepared; extraction/DNase history unassembled'})
+    start = g.input(
+        'source', 'GSM1541704 monosome-fraction RNA mixture; native 5′P class shown',
+        K.MOLECULAR, primary=True, state=native_rna_scene(), source=GEO,
+        chemical_state={
+            'source_native_five_prime': '5′ phosphate on the representative ligatable RNA class',
+            'input_history': 'DNase-treated BY4741 RNA from the monosome fraction, with '
+                             'S. pombe RNA and polyadenylated in vitro transcript controls',
+        },
+    )
     b=B.__new__(B);b.g=g;b.x=start
     oligo = g.input('barcode_oligo', 'Published rP5_RND molecular-barcode oligo',
                     K.OLIGO, state=source_oligo_scene(), source=TABLE_S2)

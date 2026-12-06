@@ -400,7 +400,10 @@ def protocol_graph():
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',
     ), g.authority)
     g.add_source_item(SourceItem('remaining_source_and_assembly','Native RNA/DNA copying topology and full occupied PCR and run-primer sites',
-                                 'Published Figure 1 and Methods line 223 provide anchored primer orders and PE150 acquisition. The observed read filters alone do not place both native junctions or resolve the archive/paper length difference.'))
+                                 'Published Figure 1 and Methods line 223 provide anchored primer orders and PE150 acquisition. '
+                                 'The published preparation permits multiple DNA inputs. The selected K562 archive links '
+                                 'to a specific paired run but supplies no occupied library junctions or trimming-stage '
+                                 'metadata that reconciles the observed mate lengths with the report.'))
     return g
 
 def selftest():

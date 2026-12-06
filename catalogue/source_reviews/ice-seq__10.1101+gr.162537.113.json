@@ -15,6 +15,12 @@
         "date": "2026-12-04",
         "locations": "Fig. 1B and Methods ICE-seq, converted lines 54 and 160–162.",
         "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 8520 source review",
+        "date": "2026-12-06",
+        "locations": "Published PMC3941116 ICE-seq Methods, JATS 160–162.",
+        "finding": "The selected analytical cDNA workflow explicitly identifies the Illumina PE Sample Prep v3.6 predecessor and a Genome Analyzer II paired-end endpoint."
       }
     },
     {
@@ -30,6 +36,12 @@
         "date": "2026-12-04",
         "locations": "ICE-seq library preparation and run, converted lines 16–19.",
         "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 8520 source review",
+        "date": "2026-12-06",
+        "locations": "Published Supplemental Methods, converted lines 16–19.",
+        "finding": "The study gives two physical size selections separated by local amplification. In the native untreated library, the two acquired mates were 75 bases. Shorter reported lanes were subsequently trimmed."
       }
     },
     {
@@ -45,6 +57,12 @@
         "date": "2026-12-04",
         "locations": "Steps 8–10 (gel purification, PCR and final gel purification).",
         "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 8520 source review",
+        "date": "2026-12-06",
+        "locations": "Illumina v3.6, printed version page and PCR/gel procedure, extracted lines 315–395.",
+        "finding": "The predecessor names PCR Primer 1.0 and PCR Primer 2.0 and describes separate pre-PCR and post-PCR gel recoveries. The inspected sections do not give complete ordered oligos."
       }
     },
     {

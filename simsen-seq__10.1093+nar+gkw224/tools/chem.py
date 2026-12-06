@@ -161,7 +161,11 @@ def protocol_graph():
     barcoding, library = tp2_geometry()
     x=g.input('dna','Source5–100nggDNAorcfDNA;DNAextraction/shearing/cell-versusplasmaapplicationnotforcedonepreparation',K.MOLECULAR,primary=True)
     f=g.input('forward','Sourcehairpin-protectedforwardprimerpool;shownstandardGGcomponentexampleonly,SMAnoGG/GGGvariantsandactualpanelallocationunassembled',K.OLIGO,state=primer_inventory())
-    r=g.input('reverse','Sourceuniversalreverse-targetprimer;fullspecifictargetbodyunassembled',K.OLIGO)
+    r=g.input('reverse', 'Reverse target primer inventory, inferred complete TP_2 component shown',
+              K.OLIGO, state=Construct((
+                  Segment('published reverse universal arm', REVERSE_ARM, inferred=True),
+                  Segment('published TP_2 target region', TP2_REVERSE),
+              )), source=SOURCE)
     ap=g.input('accuprime','Actual source0.2UAccuPrimeTaqHighFidelity',K.CATALYST)
     ab=g.input('accuprime_buffer','Actual1xAccuPrimePCRBufferII contributions; internal nucleotide/formulation inventory unassembled',K.MOLECULAR)
     x=o.join('barcode_pcr',(x,f,r),'AccuPrime3cyclebarcoding,98°C10s/62°C6min/72°C30s after98°C3min;newDNAcopiescarrysourcebarcodewhileoriginaltemplates/reagentsremain',kind=S.PCR,extras=((ap,R.CATALYST),(ab,R.STRUCTURAL)),
@@ -216,5 +220,8 @@ def selftest():
     src=Source(sources_root()/'simsen-seq__10.1093+nar+gkw224'/'nar_gkw224_supp_gkw224_Supplementary_Data_nar-03291-met-g-2015-File008.xlsx.txt','PublishedTableS1universalforward/hairpin/targetTP2rows')
     if have(c,src,label='Sourcehairpincomponenttranscription'):
         t=src.path.read_text();c('Wholegenericforwardbodymatchesoriginal',ADAPTER+'N'*12+'AT'+TAIL+'-fwd target primer' in t,True)
-        c('Selectedtargetarmoccursinsourcerow',p.target in next(x for x in t.splitlines() if x.startswith('TP_2\t')),True)
+        row = next(x for x in t.splitlines() if x.startswith('TP_2\t')).split('\t')
+        c('Selected forward target matches the Table S1 row', p.target, row[11])
+        c('Selected reverse target matches the Table S1 row', TP2_REVERSE, row[12])
+        c('Universal reverse arm occurs in Table S1', REVERSE_ARM in t, True)
     c('Incompletegeometrynopublicpromotion',g.publishable,False);c.report()

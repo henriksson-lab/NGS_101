@@ -172,10 +172,11 @@ def swift_library(g, template):
         role('full 5′ kit end'), role('insert context'), sequenced_motif,
         role('insert context beyond motif'), TAIL, role('full 3′ kit end'),
     )
+    unpaired_roles = tuple(part.name + "'" for part in product_parts if part.is_role_token())
     indexed_state = Scene.duplex(
         product_parts,
         label='Representative PCR duplex containing an observed telomere repeat unit',
-        unpaired=tuple(part.name + "'" for part in product_parts if part.is_role_token()),
+        unpaired=unpaired_roles,
     )
     indexed_state.strand("other products", [role("Unquantified residual and background molecules")],
                          label="Possible co-carried products before post-PCR purification")
@@ -189,7 +190,12 @@ def swift_library(g, template):
                 'Its appendix lists index motifs; the primer annealing tracts and their contacts on the '
                 'cleaned precursor are unresolved, as is the study’s selection of indexing reagents.'),
             source=KIT_SOURCE)
-    return cleanup(g, 'polish', 'Post-PCR SPRI cleanup', indexed, indexed.state)
+    retained_state = Scene.duplex(
+        product_parts,
+        label='Representative recovered PCR duplex; other retained species unassigned',
+        unpaired=unpaired_roles,
+    )
+    return cleanup(g, 'polish', 'Post-PCR SPRI cleanup', indexed, retained_state)
 
 @dataclass(frozen=True)
 class OGState:

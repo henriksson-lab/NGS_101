@@ -147,11 +147,16 @@ class GelFraction:
         top = Segment('Selected paired interval', 'X' * 12, placeholder=True,
                       note='Schematic span; actual sequence and length are unassigned.')
         if self.population == 'RNA/cDNA hybrids':
-            sc.strand('population', [top], label='First-strand cDNA at the ' + self.position)
-            sc.anneal('paired strand', [Segment('Complementary RNA interval', 'x' * 12,
-                                              placeholder=True)],
-                      to='population', pair=('Complementary RNA interval', top.name),
+            handle, random_hexamer = random_primer_segments()
+            partner = complement_segments((random_hexamer, top))
+            sc.strand('population', [handle, random_hexamer, top],
+                      label='INFERRED — random-primed cDNA in the recovered hybrid fraction')
+            sc.anneal('paired strand', partner, to='population',
+                      pair=(partner[0].name, top.name),
                       label='RNA paired to the representative first-strand cDNA')
+            sc.note('population', 'The source SMART-tagged hexamer contributes the 5′ DNA handle. '
+                    'This representative retains its pairing to RNA; copying and primer occupancy '
+                    'at the opposite end remain open.')
         else:
             sc.strand('population', [top], label='Genomic DNA at the ' + self.position)
             partner, = complement_segments([top])

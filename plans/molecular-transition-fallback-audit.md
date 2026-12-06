@@ -4918,3 +4918,14 @@ with comparably specific blockers and a recoverable original. A
 preview passing both checks is a candidate for review. Change its
 catalogue status only after verifying the selected source-backed route
 and the publication requirements.
+
+### Checkpoint 8520 single remaining publication holds
+
+Prioritize disabled previews that already show sequence in a visible
+reaction and report one remaining graph hold. Inspect the specific
+unaccounted source item against its original and the selected route.
+Where the source establishes where a material goes, attach that evidence
+to the existing reaction or add the physical step if it is missing.
+Where the original leaves the item unresolved, record the precise hold
+and keep the entry disabled. Rerun the full publication gate before
+changing any catalogue status.

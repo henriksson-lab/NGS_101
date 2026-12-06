@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "bounded-source-review-7960",
         "date": "2026-12-06",
-        "locations": "Supplemental Experimental Procedures, Library Construction, and Table S2, rendered PDF p. 7",
+        "locations": "Supplemental Experimental Procedures, Library Construction, and Table S2, rendered PDF p. 7; Table S3 (sample identities)",
         "finding": "The edition maps rP5_RND and BioNotI–P5–PET to the native route, confirms the two common adapter strands and identifies PE1.0 and twelve indexed PE2_MPX orders. The Methods spelling MTX differs from the MPX row labels. Sample-specific index assignment remains open. The Methods named T4 RNA ligase 1, Oligotex, fragmentation buffer, and M-280 bead stock; it delegates the post-second-strand library workflow to Wilkening et al. with local reagent and oligo choices."
       }
     },
@@ -23,7 +23,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Associated author manuscript identity/Methods native5PRNA ligation/fragmentation/randomRT/capture libraryorder versus PARE, SIroleassignment",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-8520",
+        "date": "2026-12-06",
+        "locations": "Experimental Procedures, Preparation of sequencing libraries and Sequence analysis (extraction lines 135–141); data availability",
+        "finding": "The native 5PSeq route uses direct ligation followed by enrichment or depletion, fragmentation, random-hexamer RT and capture of oligo-bearing cDNA. It refers library details to Extended Experimental Procedures and links GSE63120. The published Cell supplement covers the detailed library procedure."
+      },
       "pass_2": null
     },
     {
@@ -94,8 +99,8 @@
       "pass_1": {
         "reviewer": "bounded-source-review-8000",
         "date": "2026-12-06",
-        "locations": "GSM1541704 sample title, instrument model and Sample_relation",
-        "finding": "The selected untreated yeast sample by_mono_1_p links to SRX756027 and BioSample SAMN03173317."
+        "locations": "GSM1541704 sample title, instrument model and Sample_relation; Sample_characteristics, extraction protocol, and comparison with published Cell Table S3",
+        "finding": "The selected BY4741 monosome-fraction sample by_mono_1_p links to SRX756027 and BioSample SAMN03173317. The source lists S. pombe and polyadenylated in vitro transcript spike-ins. Published Table S3 identifies the parent by_mono_p condition as monosomes."
       },
       "pass_2": null
     },

@@ -374,7 +374,9 @@ def protocol_graph():
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem(
         'unreviewed_original', 'Native linker junctions and sequencing acquisition',
-        'The publisher supplement establishes T4 trimming and the blunt end class. The exact native '
+        'Published Supplemental Data (PII S0092867407016133, DNase I cleavage pattern) '
+        'describes T4 trimming of protruding ends and the blunt end class. It reports an average '
+        'offset for cleavages rather than exact overhangs at individual genomic sites. The exact native '
         'junctions, genomic terminal chemistry, workup and Solexa cycle allocation remain open. '
         'The cited MPSS, DNase-chip and plasmid-cloning routes have distinct library endpoints.'))
     return g

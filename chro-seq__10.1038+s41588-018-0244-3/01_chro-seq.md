@@ -194,10 +194,14 @@ conditions continue to govern the upstream step.
 SRA RunInfo maps the two Jurkat experiments SRX4480700 and SRX4480701
 to SRR7616133 and SRR7616134, respectively. Both records identify
 single-end NextSeq 500 sequencing with a mean read length of 76 bases.
+The original ENA descriptors each identify one forward application read
+starting at deposited base 1 and give no terminal boundary.
 The schematic records one acquired genomic read and keeps the physical
 cycle and index settings open. The deposit statistics provide no adapter
 assignment. No reads were sampled.
-[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4480700%2CSRX4480701)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4480700%2CSRX4480701) ·
+[SRR7616133 ENA descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7616133?format=xml) ·
+[SRR7616134 ENA descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7616134?format=xml)
 
 ## Source follow-up
 

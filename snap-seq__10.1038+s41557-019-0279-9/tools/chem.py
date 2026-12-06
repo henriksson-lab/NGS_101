@@ -440,7 +440,9 @@ def protocol_graph():
             for run in ('ERR2777659', 'ERR2777660', 'ERR2777661', 'ERR2777662')
         ),
         read_uses={
-            'Read 1': 'Trim 3′ adapters, discard residual 5′ P7 prefixes, and use filtered alignments for strand-specific AP-site tracks',
+            'Read 1': 'Trim 3′ adapters, exclude reads shorter than 15 bases after trimming '
+                      'and reads with residual 5′ P7 prefixes, then split filtered R1 alignments '
+                      'by strand for the genomic AP-site tracks',
             'Read 2': 'Acquire with Read 1; the published strand-specific genomic tracks select Read 1',
         },
         limitation='ArrayExpress E-MTAB-7152 and ENA PRJEB28471 identify the four HeLa '

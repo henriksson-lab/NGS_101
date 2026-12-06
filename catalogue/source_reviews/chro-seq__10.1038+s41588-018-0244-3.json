@@ -463,6 +463,19 @@
       "deferred": [
         "Full predecessor fractionation procedure is still inaccessible and cannot validate the exact local fractionation or any library reaction."
       ]
+    },
+    {
+      "round": "8520",
+      "reviewer": "checkpoint_8520_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected Jurkat library submission and archive application-read boundaries",
+      "locations": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR7616133?format=xml, RUN / EXPERIMENT_REF / READ_SPEC; https://www.ebi.ac.uk/ena/browser/api/xml/SRR7616134?format=xml, RUN / EXPERIMENT_REF / READ_SPEC",
+      "findings": "Both selected run descriptors match the GEO and SRA experiment relationships and specify one forward application read starting at base 1. The published graph now connects the retained Jurkat library to the reported NextSeq 500 submission.",
+      "deferred": [
+        "The descriptors do not supply a terminal boundary, instrument cycles or index acquisition. Adapter and primer assignments remain open."
+      ],
+      "verification": "Exact accession cross-check and local protocol suite. No raw reads sampled."
     }
   ],
   "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply."
