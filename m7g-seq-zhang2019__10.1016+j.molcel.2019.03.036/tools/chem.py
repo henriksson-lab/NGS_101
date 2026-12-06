@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -182,7 +183,25 @@ def protocol_graph():
         acquired_roles=('Read 1',), read_lengths={'Read 1': 80},
         limitation='Reported NextSeq 500 single-end 80 bp. Complete primer landing and read masks '
                    'remain open. The N10 tract has unassigned purpose and read placement.'))
+    g.declare_reviewed_scope(('pcr', 'load', lib.id),
+                             'Associated manuscript PMC6588483 Methods, line 215, named oligo family and acquisition')
     g.add_source_item(SourceItem('pending','Cited MethodS1 actual supplement1 PDF PMC gated; associated AM recipe not claimed entirely equivalent to final published body. Input/beforepulldown companion branches and complete sealed constructs unassembled.','No source absence claim.'));return g
+
+
+
+PAGE_FILE = 'm7g-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('m7G-seq (Zhang 2019)'), '<main class="wrap"><h1>m7G-seq (Zhang 2019)</h1>',
+        info('Private preview of the enriched human mRNA branch. The associated manuscript reports the two adapter additions, amplification and NextSeq single-end acquisition. Published Method S1, full precursor geometry and the selected index remain open.'),
+        info(AUTHORITY),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        "</main>",
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

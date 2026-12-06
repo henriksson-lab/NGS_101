@@ -104,6 +104,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Graph/self-test and end-geometry inspection"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Song et al. published PMC3679896 Methods, TAmC-Seq library generation, sequencing and read processing, lines 150–156",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before inspection of the original Methods.",
+      "scope": "Disabled graph-only native library delivery and acquisition boundary",
+      "findings": "The selected lane library and PhiX loading mixture now feed source-identified cBot cluster generation before the 51-base genomic read is acquired.",
+      "deferred": [
+        "Historical ChIP library adapter, primer and occupied cluster geometry remain open. No private renderer added."
+      ],
+      "verification": "Twelve focused tests passed with and without cached sources. Graph chemistry check found zero contradictions."
     }
   ]
 }

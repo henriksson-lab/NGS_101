@@ -229,6 +229,9 @@ def protocol_graph():
     g.react('pool_load', 'Combine retained DNA with other prepared libraries for a sequencing lane',
             S.POOL, ((retained,R.TEMPLATE),(other,R.TEMPLATE)), (pool,),
             changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope(('allocate_library_qc', 'qc_sizing_instrument', 'measure_sizing',
+                              'qc_quantification_instrument', 'measure_quantification',
+                              'other_libraries', 'pool_load', pool.id), qc_source)
     paired_alignment = 'Trim the first ten 5′ bases before paired alignment; unaligned mates may enter separate alignment passes'
     g.sequence(pool, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),

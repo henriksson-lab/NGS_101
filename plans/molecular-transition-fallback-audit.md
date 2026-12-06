@@ -4434,3 +4434,17 @@ actual library endpoint and source-scoped readout before adding a
 private preview. If the endpoint is unproven, record the missing
 handoff and verify any narrower repair on the graph. Use the same
 publication gates before a status change.
+
+### Checkpoint 7660 source priorities
+
+A graph-only survey of the 82 disabled entries with tools and no
+builder found 36 with visible sequence in a sequencing workflow, 42
+without it, one without an NGS terminal, and three survey errors.
+The survey exercised the generic workflow renderer in an empty-source
+configuration. It did not establish publication eligibility.
+
+For visible-sequence graphs, check the last supported material,
+sequencing endpoint, and the precise source inventory gaps before
+adding a private preview. For graph-only entries lacking sequence,
+look for evidence that can supply an actual reaction interval before
+adding a renderer.

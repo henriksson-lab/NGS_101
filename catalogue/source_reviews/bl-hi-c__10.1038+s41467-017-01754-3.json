@@ -71,6 +71,20 @@
   "conclusion": "Source-qualified private incomplete operational graph; no full source review, public promotion or accepted missing information.",
   "bounded_checks": [
     {
+      "round": "post-7640",
+      "reviewer": "checkpoint_7640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native HaeIII/two-step S2 library cleanup and readout",
+      "locations": "Published PMC5696378 Methods lines 96–100 and MOESM1 Supplementary Methods §§10–11, extracted 935–957",
+      "findings": "Attached reviewed source to physical post-PCR transfers and recovered terminal; preserved sample-to-run read mask boundary",
+      "oligo_scraper": "Source bundle scraper run as a locator where the bundle was available. CHART-seq exact original remains unread.",
+      "deferred": [
+        "Fixation discrepancy, full ligated and indexed geometry, and unresolved remaining reaction provenance"
+      ],
+      "verification": "Graph selftest cached and empty; publication gate still active"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-19",
       "reviewer": "dna_round19",
       "date": "2026-10-29",

@@ -95,8 +95,13 @@ def protocol_graph():
     b.clean('ont_ligation_cleanup','INFERRED — recover the ligated library by the kit guide’s bead cleanup; study buffer choice unresolved')
     b.split('loading','Sourceapproximately1.5ugfinishedlibraryselectedforflowcell',[('selected','Sourceapproximately1.5ugloadingaliquot',None),('remainder','Untransferredfinishedlibrarystock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
     library = g.product('library', 'Selected native DNA nanopore library aliquot', K.LIBRARY)
+    run_source = 'Published SMADD-seq Methods, measurement library preparation, PMC12276009'
+    flowcell = g.input('flowcell', 'MinION FLO-MIN106 flow cell with R9.4.1 pores',
+                       K.CONDITION, source=run_source)
     g.react('load', 'Load the MinION R9.4.1 flow cell', S.GENERIC,
-            ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+            ((b.x, R.TEMPLATE), (flowcell, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((flowcell.id, 'load'), run_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length native genomic DNA; adducts inferred from nanopore signal'},

@@ -263,6 +263,7 @@ def protocol_graph():
     g.declare_reviewed_scope((matrix.id, 'select_library_band'), run_source)
     x = cleanup(g, 'gel', excised, 'Extract the excised TCC band with QIAgel and elute in EB',
                 state=excised.state)
+    g.declare_reviewed_scope(('gel_condition', 'gel'), run_source)
     keep = g.product('library_qpcr_retained', 'Size-selected production stock', K.LIBRARY, state=x.state)
     aliquot = g.product('library_qpcr_assay', 'Separate library aliquot for quantification', K.QC)
     g.react('library_qpcr', 'Allocate a separate library aliquot for quantification', S.SPLIT,
@@ -284,7 +285,7 @@ def protocol_graph():
     g.react('library_identity', 'Submit the quantified library to the GAIIx', S.GENERIC,
             ((keep, R.TEMPLATE), (measured, R.CONDITION), (sequencer, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope(('library_qpcr', sequencer.id, 'library_identity'), run_source)
+    g.declare_reviewed_scope(('library_qpcr', sequencer.id, 'library_identity', lib.id), run_source)
     g.declare_reviewed_scope((method.id, 'quantify_library'), measurement_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},

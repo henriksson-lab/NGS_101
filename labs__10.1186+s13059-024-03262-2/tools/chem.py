@@ -252,6 +252,45 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 
+PAGE_FILE = 'labs.html'
+
+
+def render_page():
+    import html
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    title = 'LABS extracted human cfDNA'
+    parts = [
+        head(title),
+        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
+        info('Private preview. Source review and molecular verification are still open.'),
+        info('This view follows the human cfDNA library. The source reports single-end 75 for that library. The historical adapter geometry and the study-specific primer placement remain open.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+    ]
+    for endpoint, plan in graph.sequencing.items():
+        parts.extend((
+            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            unresolved_read_content_table(
+                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+                declared_only=True, read_uses=plan.read_uses,
+                read_length_basis=plan.read_length_basis,
+            ),
+        ))
+    parts.extend((
+        AnnotationSlot.AFTER_WORKFLOW,
+        AnnotationSlot.SEQUENCING,
+        '<p><a href="01_labs.html">Research notes and remaining sources</a></p></main>',
+    ))
+    return assemble_page(graph, parts)
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

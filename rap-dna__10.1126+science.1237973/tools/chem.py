@@ -87,7 +87,8 @@ class AntisenseRNAProbe:
 
 def protocol_graph():
     g=ProtocolGraph('RAP-DNA — published2013RNA-probe capture',authority=SOURCE,representation='published_instance')
-    cells=g.input('cells','Actualsourcecells BEFOREDSG/FAcrosslinking; XistRNAcontext, exactsampleunassigned',K.BIOLOGICAL,primary=True)
+    cells=g.input('cells','Wild-type female mouse F1 2-1 ES cells with endogenous Xist, before crosslinking',K.BIOLOGICAL,primary=True,
+                  source='Engreitz et al. Supporting Materials, ES cell lines and Female ES cell differentiation time course')
     template = scene("microarray oligo", "[representative 120-nt Xist target region]")
     template.note("microarray oligo", "One member of the tiled DNA pool. The view covers its "
                   "target region and leaves synthesis handles and complete ends unresolved.")
@@ -199,6 +200,7 @@ def protocol_graph():
                    'The deposited supplement specifies Illumina HiSeq 2×25 acquisition and alignment to mouse mm9. '
                    'Index acquisition and primer landing sites remain open.',
     ))
+    g.declare_reviewed_scope((cells.id,), 'Engreitz et al. Supporting Materials, ES cell lines and Female ES cell differentiation time course')
     g.add_source_item(SourceItem('pending','Study-era kit revision and native adapter/primer assembly',
                                  'The deposited 2013 Science supplement now identifies the NEB master-mix set, '
                                  'barcoded adapter ligation, 10–16 amplification cycles and HiSeq PE25. '

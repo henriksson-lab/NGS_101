@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRGeometry, PrimerExtension
 from illumina import TRUSEQ_READ1
@@ -350,7 +351,24 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         'finishing geometry remains open.'))
     return g
 
-def protocol_graph():return graph_for_branch()
+def protocol_graph():
+    return graph_for_branch(sample='k562')
+
+
+PAGE_FILE = 'laser-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('LASER-Seq'), '<main class="wrap"><h1>LASER-Seq</h1>',
+        info('Private preview of the native K562 LASER-MaP branch. The source establishes the genome-wide library endpoint and single-end read acquisition. The exact finishing-primer register and spacer-bearing circle amplification remain open.'),
+        info(SOURCE),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();p=rt_primer();circle=p.extend_selected().close()
@@ -369,7 +387,7 @@ def selftest():
     g=protocol_graph();c('SSII uses primerretainedthroughactualannealing',g.steps['rt'].inputs[1].material,'retained_rt_primer')
     c('RT consumesactualnucleotidecomponent',g.steps['rt'].inputs[3].material,'rt_nucleotides')
     c('Circle consumesactualATP component',g.steps['circle'].inputs[2].material,'circle_atp')
-    c('ActualotherEcoliRTbranchretained',g.terminals['rt_other'].disposition,Disposition.UNRESOLVED)
+    c('ActualotherEcoliRTbranchretained',graph_for_branch(sample='ecoli').terminals['rt_other'].disposition,Disposition.UNRESOLVED)
     c('FinalDNAstockremainderretained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('both RT readout branches stay source/library incomplete',all(graph_for_branch(b).publication_problems() for b in ('map','stop')),True)
     from checks import Source,have

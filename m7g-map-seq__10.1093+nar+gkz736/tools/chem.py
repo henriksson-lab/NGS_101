@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from illumina import P5, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
@@ -156,7 +157,9 @@ def protocol_graph():
     g.react("submit_library", "Submit the recovered small-RNA pool to the NextSeq",
             S.GENERIC, ((recovered, R.TEMPLATE), (platform, R.CONDITION)), (loaded,),
             changes_molecule=False, source=ARTICLE)
-    g.declare_reviewed_scope((platform.id, "submit_library"), ARTICLE)
+    g.declare_reviewed_scope((treated.id, 'pool', 'gel_select', 'ethanol_recover',
+                              platform.id, 'submit_library', loaded.id),
+                             ARTICLE + ' published Methods, Small RNA library preparation, p. 3')
     g.sequence(loaded, SequencingPlan(
         limitation="Published Illumina NextSeq. The small-RNA reads omit the separate regular-RNA "
                    "adapter barcode and its deduplication procedure. Actual kit indexes and raw "
@@ -167,3 +170,29 @@ def protocol_graph():
         "The selected library component starts from recovered human RNA. Historical kit revision, "
         "sample index members and exact run geometry remain open."))
     return g
+
+
+PAGE_FILE = 'm7g-map-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('m7G-MaP-seq'), '<main class="wrap"><h1>m7G-MaP-seq</h1>',
+        info('Private preview of the source-reported human small-RNA library from recovered RNA through NextSeq handoff. The adapter and primer contact views use a later vendor guide as a conditional reference. The study guide revision, sample indexes and exact read mask remain open.'),
+        info(ARTICLE),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        "</main>",
+    ))
+
+
+def selftest():
+    from checks import Check
+
+    graph = protocol_graph()
+    check = Check()
+    check("The recovered library feeds the NextSeq submission",
+          graph.steps["submit_library"].inputs[0].material, "library")
+    check("The selected adapter and RT-primer reference shares one binding scene",
+          set(primer_site().strands), {"RNA with 3′ adaptor", "kit RT primer"})
+    check.report()

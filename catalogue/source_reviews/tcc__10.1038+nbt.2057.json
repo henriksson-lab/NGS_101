@@ -88,6 +88,20 @@
   "conclusion": "The corrected TCC methods and cited Quail protocol establish preparative PCR conditions and distinguish qPCR. Illumina gives a compatible historical PE reference; the exact TCC kit identity and read geometry stay open.",
   "bounded_checks": [
     {
+      "round": "post-7640",
+      "reviewer": "checkpoint_7640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native HindIII tethered library recovery and paired acquisition",
+      "locations": "Corrected published Supplementary Information pp. 44–45, extracted 1930–1946, July 3 2012",
+      "findings": "Attached reviewed source to the already represented gel extraction and actual submitted library endpoint; retained reported paired 40-base acquisition",
+      "oligo_scraper": "Source bundle scraper run as a locator where the bundle was available. CHART-seq exact original remains unread.",
+      "deferred": [
+        "Other input and step source mappings, historical study adapter and primer specification, exact sequencing geometry and index acquisition"
+      ],
+      "verification": "Graph selftest cached and empty; publication gate still active"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-18",
       "reviewer": "dna_round18",
       "date": "2026-10-29",

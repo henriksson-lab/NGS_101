@@ -55,6 +55,20 @@
   "conclusion": "Positivecappedpreparativereading/privatepartialmodel;actualaccessbarriersqualifycurrentreview.Noacceptedabsence/fullmolecularreview/publicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-7640",
+      "reviewer": "checkpoint_7640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Untreated mammalian analytical branch versus treated sequencing branch",
+      "locations": "Published PMC11098753 DPC-seq Methods and Extended Data captions, extracted 317–323 and 481/489",
+      "findings": "Untreated samples support relative DPC fraction quantification in the inspected caption; sequencing readout and modeled terminal belong to explicitly treated samples",
+      "oligo_scraper": "Source bundle scraper run as a locator where the bundle was available. CHART-seq exact original remains unread.",
+      "deferred": [
+        "An exact untreated sequenced sample and matching source-to-library handoff are still required for this native preview"
+      ],
+      "verification": "Graph selftest cached and empty; publication gate still active"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-30",
       "reviewer": "dna_round30",
       "date": "2026-10-30",

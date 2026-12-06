@@ -46,6 +46,20 @@
   "conclusion": "Source-qualified private incomplete operational graph; no full source review, public promotion or accepted missing information.",
   "bounded_checks": [
     {
+      "round": "post-7640",
+      "reviewer": "checkpoint_7640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical 5fC traditional-BS and CAB study pool",
+      "locations": "Published supplementary methods pp. S6–S7, extracted 165–178",
+      "findings": "Attached source to physical pooling and the actual HiScan single-read endpoint for the selected analytical method; evaluated library-arm placeholders",
+      "oligo_scraper": "Source bundle scraper run as a locator where the bundle was available. CHART-seq exact original remains unread.",
+      "deferred": [
+        "Exact EpiGnome study oligos, MethylCode and CAB dependencies and a visible source-verified reaction interval"
+      ],
+      "verification": "Graph selftest cached and empty; publication gate still active"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-19",
       "reviewer": "dna_round19",
       "date": "2026-10-29",

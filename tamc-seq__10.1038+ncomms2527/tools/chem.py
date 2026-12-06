@@ -161,9 +161,20 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred production stock; no whole-stock loading assumption.'))
     phix=g.input('phix_spike','Actual source1percent PhiX loadingcontrol library contribution; full control polymer and stock preparation unreviewed',K.LIBRARY)
     pooled=g.product('loading_pool','Actual genomic library/PhiX loading mixture; no covalent fusion or genomic barcode assignment',K.MOLECULAR)
-    g.react('phix_pool','Actual1percentPhiX spike in samplelane; dedicatedPhiX lane remains a distinct source control outside selected lane',S.POOL,((load,R.TEMPLATE),(phix,R.TEMPLATE)),(pooled,));x=pooled
-    g.sequence(x, SequencingPlan(
+    g.react('phix_pool','Actual1percentPhiX spike in samplelane; dedicatedPhiX lane remains a distinct source control outside selected lane',S.POOL,((load,R.TEMPLATE),(phix,R.TEMPLATE)),(pooled,))
+    run_source = 'Song et al., published TAmC-Seq library sequencing and read processing'
+    cluster_kit = g.input('cluster_kit', 'Illumina TruSeq cluster kit v2-cBot-HS',
+                          K.CONDITION, source=run_source)
+    clustered = g.product('clustered_library', 'Flow cell with separate genomic and PhiX clusters',
+                          K.LIBRARY)
+    g.react('cluster', 'Generate clusters from the sample-lane loading mixture', S.GENERIC,
+            ((pooled,R.TEMPLATE), (cluster_kit,R.CONDITION)), (clustered,),
+            reason='The study identifies the kit. Occupied flow-cell contacts and cluster strands remain unresolved.',
+            source=run_source)
+    g.declare_reviewed_scope((cluster_kit.id, 'cluster'), run_source)
+    g.sequence(clustered, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 51},
+        read_uses={'Read 1': 'Map the genomic insert tag to mm9 for bin counts'},
         limitation='The published Methods specify single-end HiScan acquisition with TruSeq '
                    'cluster kit v2-cBot-HS and SBS kit v3-HS. The three capture libraries and '
                    'unenriched input remain independent. The analysis retains unique nonduplicate '

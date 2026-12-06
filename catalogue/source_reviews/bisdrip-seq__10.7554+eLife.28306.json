@@ -39,6 +39,20 @@
   "conclusion": "Selectedsource-qualifiedprivatepartialgraph;no complete linked-original/absenceaudit orpublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-7640",
+      "reviewer": "checkpoint_7640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native standard-IP analytical library pool",
+      "locations": "Published eLife.28306 v2 Methods, extracted 588 and 592; Zymo Pico Methyl-Seq manual D5455/D5456 LibraryAmp and Index PCR",
+      "findings": "Attached paper scope to separate sizing and quantification aliquots and physical sequenced pool; generic vendor index example cannot establish actual study index",
+      "oligo_scraper": "Source bundle scraper run as a locator where the bundle was available. CHART-seq exact original remains unread.",
+      "deferred": [
+        "Exact study kit revision, primer/adapter/junction and bibliography scope; reference index alone cannot support a study-specific visible reaction"
+      ],
+      "verification": "Graph selftest cached and empty; publication gate still active"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-22",
       "reviewer": "dna_round22",
       "date": "2026-10-30",

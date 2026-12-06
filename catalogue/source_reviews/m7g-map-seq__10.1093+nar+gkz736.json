@@ -128,6 +128,18 @@
         "Exact historical NEB edition and chosen index stock; exact local source-bundle cache unavailable for scanning."
       ],
       "verification": "Private graph constructed and publication hold verified; source review schema validated."
+    },
+    {
+      "round": "7640",
+      "reviewer": "audit_7640_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "Published NAR e126, Small RNA library preparation and Data processing, university-hosted VOR lines 278–297 and 434–437",
+      "findings": "Added a private preview of recovered human small-RNA library from named kit and physical gel/ethanol recovery through reported NextSeq acquisition. Later manual inference is visibly bounded. Publication still requires the historical kit revision, actual indexes and native read mask. Exact archived cache needed for scraper.",
+      "deferred": [
+        "Publication still requires the historical kit revision, actual indexes and native read mask. Exact archived cache needed for scraper."
+      ]
     }
   ]
 }

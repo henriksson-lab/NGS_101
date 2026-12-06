@@ -216,7 +216,7 @@ def protocol_graph():
     g.react('submit_solid_library', 'Submit the gel-purified ChIP-exo library for sequencing',
             S.GENERIC, ((lib, R.TEMPLATE), (platform, R.CONDITION)),
             (submitted,), changes_molecule=False, source=source)
-    g.declare_reviewed_scope((recovery.id, 'recover_library', platform.id,
+    g.declare_reviewed_scope((gel.id, 'gel', recovery.id, 'recover_library', platform.id,
                               'submit_solid_library', submitted.id), source)
     g.sequence(submitted, SequencingPlan(
         acquisition="unspecified",

@@ -217,6 +217,18 @@
       "deferred": [
         "Study-specific Table S5 probe tags and the final experimental procedures remain required. Defining DOI access did not resolve those attachments."
       ]
+    },
+    {
+      "round": "7640",
+      "reviewer": "audit_7640_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "Cell associated manuscript PMC4177037, Methods lines 143–164 and Fig. 1A caption",
+      "findings": "Selected native U1 in mouse ES cells, typed the reported library endpoint and paired acquisition, and added a private preview of the source-guide second-adapter junction. Published supplementary procedures and Tables S4/S5 are unreviewed. Exact complete library finishing, run platform and occupied primers remain open.",
+      "deferred": [
+        "Published supplementary procedures and Tables S4/S5 are unreviewed. Exact complete library finishing, run platform and occupied primers remain open."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

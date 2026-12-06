@@ -94,6 +94,20 @@
   "conclusion": "Identity/accessonly; uncollectedchemistry,nograph.",
   "bounded_checks": [
     {
+      "round": "post-7640",
+      "reviewer": "checkpoint_7640_source_reader",
+      "date": "2026-12-06",
+      "documents": 0,
+      "scope": "Native chromatin recovery versus executed sequencing library",
+      "locations": "Published PNAS DOI and PMC3251105 indexed Results on roX2 genomic binding; linked PNAS DCSupplemental identified but full procedural original inaccessible in this pass",
+      "findings": "Established boundary of present graph at reference aqueous recovery; genomic mapping result alone does not establish a library-producing graph handoff",
+      "oligo_scraper": "Source bundle scraper run as a locator where the bundle was available. CHART-seq exact original remains unread.",
+      "deferred": [
+        "Exact defining supplement library preparation and visible sequence from the selected roX2 route; source bundle unavailable"
+      ],
+      "verification": "Graph selftest cached and empty; no sequencing terminal remains"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-17",
       "reviewer": "round17_source_reader",
       "date": "2026-10-29",

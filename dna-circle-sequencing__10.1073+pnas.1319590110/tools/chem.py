@@ -66,18 +66,22 @@ def protocol_graph():
     pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reaction buffer and BSA; exact composition unreviewed',K.CONDITION);nts=g.input('rca_dntps','Source dNTPs',K.MOLECULAR)
     x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR,state=concatemer_population())
     g.react('rca','INFERRED — Phi29 strand displacement and secondary priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION),(nts,R.STRUCTURAL)),(x,))
+    acquisition_source = ('Published PNAS 2013, Circle Sequencing: Library Preparation and '
+                          'Materials and Methods, lines 128–157 and 499–508')
     library = g.product('library', 'MiSeq library prepared from the yeast tandem-copy reaction',
-                        K.LIBRARY)
+                        K.LIBRARY, source=acquisition_source)
     g.react('ngs_boundary', 'Prepare a sequencing library from the tandem-copy products',
             S.MAGIC, ((x, R.TEMPLATE),), (library,),
             reason='The article identifies ordinary library preparation after circle copying. '
-                   'The linked supplement remains needed to establish workup and adapter chemistry.')
+                   'The linked supplement remains needed to establish workup and adapter chemistry.',
+            source=acquisition_source)
+    g.declare_reviewed_scope(('ngs_boundary', library.id), acquisition_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published yeast experiment reports MiSeq 2 × 150 and 2 × 250 configurations. '
                    'The run assignment for this library, index cycles and primer contacts remain open.',
     ))
-    g.add_source_item(SourceItem('pending','ActualSI MaterialsMethods/FigS1 detailed preparation and end/workup/library inventories','Printed supplement index returned403; main repositoryoriginalread. Randomprimer resistance not silently translated to PS/hexamer.2014comment/reply identities noted,not inspected; no performance claim.'))
+    g.add_source_item(SourceItem('pending','ActualSI MaterialsMethods/FigS1 detailed preparation and end/workup/library inventories','Printed supplement index returned403; main repositoryoriginalread. The barcoded-sample clause delegates to Schmitt et al. 2012 (PMC3437896, Sequencing Library Preparation), which documents its own blunt-end repair, T-tailing and Duplex Tag adapter workflow. The defining Circle Sequencing Methods do not establish that the selected unassigned yeast tandem-copy library is one of those barcoded samples. No primer lengths, junctions or stock sequences are transferred.'))
     return g
 
 def selftest():

@@ -107,6 +107,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "13 focused checks and end-geometry inspection in graph"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7620",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published NAR PMC12276009, measurement library preparation, line 98",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before inspection of the original Methods.",
+      "scope": "Disabled graph-only native library delivery and acquisition boundary",
+      "findings": "The selected DNA library allocation now enters a loading step with the source-named FLO-MIN106 flow cell and R9.4.1 pore configuration.",
+      "deferred": [
+        "Native adapter, motor and read-start geometry remain open. No private renderer added."
+      ],
+      "verification": "Thirteen cached tests passed. Twelve empty-source tests passed with one expected source skip. Graph chemistry check found zero contradictions."
     }
   ],
   "independent_implementation_recheck": {

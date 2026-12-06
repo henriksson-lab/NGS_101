@@ -200,6 +200,10 @@ def protocol_graph():
     x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater')
     x=measure_library(g,x)
     lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    g.declare_reviewed_scope(('remove_dynabeads_condition', 'remove_dynabeads',
+                              'ampure_large_condition', 'ampure_large',
+                              'ampure_small_condition', 'ampure_small', 'identity', lib.id),
+                             'Published BL-Hi-C Supplementary Methods §§10–11')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published Methods describe HiSeq X Ten paired-end acquisition. '

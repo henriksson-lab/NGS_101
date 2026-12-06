@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -123,7 +124,9 @@ class RetainedRNAWithCopy:
 def graph_for_branch(branch='amt',short_target=True):
     if branch not in {'amt','fa','fa_dsg','minus_amt','noncrosslinked'}:raise ValueError('Actual sourcecrosslink/control branch required')
     g=ProtocolGraph('RAP-RNA — '+branch,authority=SOURCE,representation='published_instance')
-    x=g.input('cells','Associated-manuscript sourceEScells; selectedRNA target unassigned',K.MOLECULAR,primary=True)
+    selected_cells = ('V6.5 mouse ES cells, native U1 RNA capture' if branch == 'amt' and short_target
+                      else 'Associated-manuscript mouse ES cells, selected RNA target unassigned')
+    x=g.input('cells',selected_cells,K.MOLECULAR,primary=True)
     if branch in {'amt','minus_amt'}:
         x=op(g,'photo',x,'Source0.5mg/mlAMT(orPBSminusAMTcontrol),longwaveUV7min',S.CROSS_LINKING,reagent='AMT+UV' if branch=='amt' else 'SourcePBS+UVcontrol; noAMTintroduced',molecular=True,product='SourceAMT RNAcrosslinkpopulation withunreactedRNA andcellcompanions retained' if branch=='amt' else 'SourceUVcontrolcellpopulation; noinstalledAMTadductasserted')
         x=op(g,'nuclear_enrich',x,'SourceAMT nuclearenrichment; exactphysicalpartitiondetails in gatedSI',reagent='SourceunreviewedAMTnuclearenrichmentprocedure')
@@ -180,12 +183,42 @@ def graph_for_branch(branch='amt',short_target=True):
         x=op(g,'rnaseh_elute',x,'SourceFAbranchesRNaseHelution oftargetRNA/co-purifyingcomplexes',S.DIGESTION,reagent='SourceRNaseH',product='Releasedcomplexes withRNA-DNAhybridcleavageproducts/probe/beads andenzymes untilactualseparation')
         x=op(g,'proteinase',x,'SourceFAbranchesProteinaseKdigestion',S.DEPROTEINIZATION,reagent='SourceProteinaseK',product='RNA/probe/DNA/proteinremnantmixture; exactsourcecrosslinkreversalunassembled')
         x=clean(g,'recover_rna',x,'Sourceisolationofnucleicacids afterRNaseH/ProteinaseK')
-    x=op(g,'library_finish',x,'SourceRNAsequencinglibrary completion; detailedSIandpublishedfinalgeometryunreviewed',reagent='ActualsourceRNAadapter/RT/PCR/workup detailsunreviewed, not inferredfromRAP-DNA')
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='AssociatedMSMethods163 reports10–50millionreadpairs; sourceinstrument/cycles/primers unreviewed. AMTstoppedcDNA identifiesRNAinteractionproximity, notphysicalRNAdeletion. Finalpublishedapplicability unverified.'))
+    library_scope = 'Associated manuscript PMC4177037, Sequencing and Alignment, line 163'
+    finishing = g.input('library_finish_reagent', 'Study-specific downstream library assembly supplies',
+                        K.CONDITION, source=library_scope)
+    library = g.product('library_finish_product', 'Prepared RAP-RNA library for paired acquisition',
+                        K.LIBRARY, source=library_scope)
+    g.react('library_finish', 'Complete the library for paired acquisition', S.MAGIC,
+            ((x, R.TEMPLATE), (finishing, R.CONDITION)), (library,),
+            reason='The sequenced library is source-reported. Actual finishing geometry and '
+                   'the reagent identity remain open.',
+            source=library_scope)
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        limitation='The associated manuscript reports read pairs. Sequencer, cycles, '
+                   'and primer assignment remain open. AMT-associated cDNA stops report proximity. '
+                   'Final published applicability remains open.'))
+    g.declare_reviewed_scope(('library_finish', library.id), library_scope)
     g.add_source_item(SourceItem('pending','Published Supplemental Experimental Procedures, Tables S4/S5, remaining authors’ RAP guide sections, and Engreitz 2013 predecessor','The long-probe precursor and guide-scoped second cDNA adapter have been checked. Exact study tag sequences and complete library and acquisition geometry remain unresolved.'))
     return g
 
-def protocol_graph():return graph_for_branch()
+def protocol_graph():
+    return graph_for_branch()
+
+
+PAGE_FILE = 'rap-rna.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('RAP-RNA'), '<main class="wrap"><h1>RAP-RNA</h1>',
+        info('Private preview of native U1 RNA capture and AMT-associated cDNA readout. The authors’ 141018 guide supports the conditional second-adapter junction. Study-specific finishing and exact sequencer settings remain open.'),
+        info(SOURCE),
+        workflow_panel(workflow_from_protocol_graph(graph, next(iter(graph.sequencing)))),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

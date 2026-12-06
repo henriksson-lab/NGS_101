@@ -143,6 +143,9 @@ def protocol_graph():
     loaded=g.product('loading_selected','ActualselectedlibraryDNAsequencing contribution; sourceamountunassigned',K.LIBRARY);rest=g.product('loading_remainder','UntransferredsourcePCRDNAstock; laterfateunassigned',K.MOLECULAR)
     g.react('loading','SourceactualselectedDNA-librarycontribution, noentirestockconsumptionassumption',S.SPLIT,((out,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
     g.sequence(loaded,SequencingPlan(limitation='Actualsource deepsequencingandresectionendpointmapping; exactplatform/cycles/primersunreviewed. Genomicreadcoordinatesareinferredprocessed-boundarypositions,notnativeDSBcleavagepositionsoruniversalpreciseS1cuts.'))
+    g.declare_reviewed_scope(('first_ligation', 'extract', 'sonicate', 'biotin_recover',
+                              'second_ligation', 'pcr', loaded.id),
+                             'Associated Science manuscript PMC5234563 Figure 1A caption, line 440')
     g.add_source_item(SourceItem('gated_si','Actual2017Supplemental_material.pdf','PMCdownloadgate; figures/MaterialsMethods/TablesS1–2originalunread. Movies/Exo1simulationdonotreplacechemistrySI. Detailed2018methodnotpartofthisoriginalscope.'))
     return g
 

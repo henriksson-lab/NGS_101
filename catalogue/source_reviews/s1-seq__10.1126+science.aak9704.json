@@ -120,6 +120,18 @@
       "deferred": [
         "The defining 2017 supplementary procedures and Tables S1–2 remain unread. Local adapter sequences and exact acquisition remain unknown."
       ]
+    },
+    {
+      "round": "7640",
+      "reviewer": "audit_7640_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "Science associated PMC5234563 Figure 1A caption, line 440",
+      "findings": "Recorded the source-positive sequence of operations and the deep-sequencing endpoint explicitly in the graph review. Kept graph-only because no source-verified sequence-bearing native reaction is renderable. The defining 2017 supplementary procedures and Tables S1–2 remain unread. Adapter sequences, primers and acquisition remain unassigned.",
+      "deferred": [
+        "The defining 2017 supplementary procedures and Tables S1–2 remain unread. Adapter sequences, primers and acquisition remain unassigned."
+      ]
     }
   ]
 }

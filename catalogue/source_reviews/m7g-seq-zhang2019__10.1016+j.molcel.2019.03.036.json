@@ -8,11 +8,11 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6588483.1/PMC6588483.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated author manuscript PMC6588483.1/NIHMS1526211 main211\u2013215, Fig3B/main97 and proteinase reference207. Final published body equivalence unverified.",
+      "inspection_scope": "Associated author manuscript PMC6588483.1/NIHMS1526211 main211–215, Fig3B/main97 and proteinase reference207. Final published body equivalence unverified.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5560",
         "date": "2026-12-06",
-        "locations": "Associated original PMC6588483 Methods 211\u2013215, cDNA finishing and sequencing",
+        "locations": "Associated original PMC6588483 Methods 211–215, cDNA finishing and sequencing",
         "finding": "The three native RNA-derived material classes remain scoped separately in the source. It names universal and indexed NEBNext primer roles and single-end NextSeq acquisition, without a specific stock order or proof of the final article and supplement equivalence."
       }
     },
@@ -73,8 +73,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "Associated author manuscript PMC6588483.1/NIHMS1526211 main211\u2013215, Fig3B/main97 and proteinase reference207. Final published body equivalence unverified.",
-      "locations": "Associated author manuscript PMC6588483.1/NIHMS1526211 main211\u2013215, Fig3B/main97 and proteinase reference207. Final published body equivalence unverified.",
+      "scope": "Associated author manuscript PMC6588483.1/NIHMS1526211 main211–215, Fig3B/main97 and proteinase reference207. Final published body equivalence unverified.",
+      "locations": "Associated author manuscript PMC6588483.1/NIHMS1526211 main211–215, Fig3B/main97 and proteinase reference207. Final published body equivalence unverified.",
       "findings": "Associated-manuscript-qualified m7G reduction/abasic hydrazide-biotin enrichment, source-modified RNA/cDNA adapters and HIV-RT readout; selected mRNA pulldown branch.",
       "deferred": [
         "Full final-version equivalence and other listed supplements unreviewed.",
@@ -83,6 +83,18 @@
       ],
       "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation.",
       "oligo_scraper": "Mandatorybundle runs m7G4candidates/1file,m6Alabel686/8,NmMut213/2. Only selected original scopes support facts; rendered NmMut adapter pages checked."
+    },
+    {
+      "round": "7640",
+      "reviewer": "audit_7640_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "Molecular Cell associated manuscript PMC6588483 Methods line 215, native human mRNA and the separate library-preparation cohorts",
+      "findings": "Added a private preview with the reported native enriched library and 80-base single-end NextSeq endpoint. Source reports input, before-pull-down and pulled-down RNA as separate templates. Final published Method S1, precise whole-library configuration and final-version checked source inventory remain open.",
+      "deferred": [
+        "Final published Method S1, precise whole-library configuration and final-version checked source inventory remain open."
+      ]
     }
   ],
   "linked_information": {
@@ -101,7 +113,7 @@
     "date": "2026-10-30",
     "documents": 1,
     "scope": "Narrow selected source/implementation critical review only, not complete source or linked-information/absence review; no new originals and cap unchanged.",
-    "finding": "Coordinator directly read same associated AM207/211\u2013215: whole3rApp/C3,20ntRT and5P/N10/C3 orderings, enzyme/workup/stock boundaries. Actual decapping stock and unassembled molecular PCR preparation input retained; N10 purpose unassigned. Final published-body equivalence, MethodS1, complete products/read landing remain open.",
+    "finding": "Coordinator directly read same associated AM207/211–215: whole3rApp/C3,20ntRT and5P/N10/C3 orderings, enzyme/workup/stock boundaries. Actual decapping stock and unassembled molecular PCR preparation input retained; N10 purpose unassigned. Final published-body equivalence, MethodS1, complete products/read landing remain open.",
     "verification": "26focusedchecks(m7G9/m6Alabel6/NmMut11)pass;sourceguard1exact0failed0exceptions9unassembledinputs3graphs;scopedchemistry0established66unresolved0contradictory.Notcompletevalidation."
   },
   "checkpoint_5560_scope": "Isolated analytical RNA readout only. Actual Method S1 file remains inaccessible on the direct PMC supplemental endpoint and no verified final Methods substitute was found."

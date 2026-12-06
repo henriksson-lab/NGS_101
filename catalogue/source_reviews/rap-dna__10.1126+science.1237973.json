@@ -162,6 +162,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "15 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "7640",
+      "reviewer": "audit_7640_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "2013 Science deposited Supporting Materials, ES cell lines and female ES cell differentiation time course, RAP DNA sequencing p. 7",
+      "findings": "Specified the wild-type F1 2-1 female mouse source for endogenous Xist, keeping the general RAP-DNA PE25 endpoint. Graph-only because the exact adapter-bearing reaction remains unresolved. Native barcode adapter and occupied primers remain unspecified and the later NEB kit revision remains only a reference.",
+      "deferred": [
+        "Native barcode adapter and occupied primers remain unspecified and the later NEB kit revision remains only a reference."
+      ]
     }
   ],
   "original_acquisition_analysis_review": {

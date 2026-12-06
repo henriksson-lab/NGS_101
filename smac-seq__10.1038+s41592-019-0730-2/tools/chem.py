@@ -106,17 +106,16 @@ def protocol_graph_for(variant='yeast_combined'):
     g.discard(spent, 'Separated bead pellet outside the eluate.')
     g.declare_reviewed_scope(('kit_recovery_beads', 'kit_recovery_bind', 'kit_abb',
                               'kit_recovery_wash', 'kit_elb', 'kit_recovery_elute', 'library'), guide)
-    if variant == 'human_eco':
-        acquisition = "Published SMAC-seq Methods, GM12878 experiments and Nanopore sequencing"
-        flowcell = g.input('minion_flowcell', 'MinION R9.4 flowcell', K.CONDITION,
-                           source=acquisition)
-        loading = g.product('minion_library', 'Native human library submitted to MinION',
-                            K.LIBRARY, state=lib.state, inferred=lib.inferred)
-        g.react('load_minion', 'Submit recovered native DNA to MinION acquisition', S.GENERIC,
-                ((lib, R.TEMPLATE), (flowcell, R.CONDITION)), (loading,),
-                changes_molecule=False, source=acquisition)
-        g.declare_reviewed_scope(('minion_flowcell', 'load_minion', 'minion_library'), acquisition)
-        lib = loading
+    acquisition = "Published SMAC-seq Methods, Nanopore sequencing (PMC7968351, line 168)"
+    flowcell = g.input('minion_flowcell', 'MinION R9.4 flowcell', K.CONDITION,
+                       source=acquisition)
+    loading = g.product('minion_library', 'Recovered native DNA library submitted to MinION',
+                        K.LIBRARY, state=lib.state, inferred=lib.inferred)
+    g.react('load_minion', 'Submit recovered native DNA to MinION acquisition', S.GENERIC,
+            ((lib, R.TEMPLATE), (flowcell, R.CONDITION)), (loading,),
+            changes_molecule=False, source=acquisition)
+    g.declare_reviewed_scope(('minion_flowcell', 'load_minion', 'minion_library'), acquisition)
+    lib = loading
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Direct native DNA signal for base and modification calling'},

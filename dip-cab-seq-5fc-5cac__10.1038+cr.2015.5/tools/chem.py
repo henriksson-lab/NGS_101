@@ -155,6 +155,8 @@ def graph_for_target(target='5fC'):
         libraries.append(make_lib(g,key,used,SelectedCytosine(target, protected=key == 'cab')))
     inp=g.input('matched_input','Sourcegenotype-matchedNONENRICHEDgenomicDNAcontrol, independentstock;notIPflowthrough',K.MOLECULAR);libraries.append(make_lib(g,'input',inp))
     others=g.input('other_libraries','Otherphysicalsourcepooledlibraries/biologicalreplicates;membersnotassigned',K.LIBRARY);pool=g.product('pooled_library','SourcepooledphysicalDNA libraries; no covalentmerging',K.LIBRARY);g.react('pool','Sourcepoolsequencinglibraries',S.POOL,tuple((x,R.TEMPLATE) for x in libraries+[others]),(pool,))
+    g.declare_reviewed_scope(('pool', pool.id),
+                             'Published DIP-CAB-seq Supplementary Methods pp. S6–S7')
     # Published supplement pp. S6–S7 reports an executed single-read run.
     g.sequence(pool, SequencingPlan(
         acquired_roles=("Read 1",),
