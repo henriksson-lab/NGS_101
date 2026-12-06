@@ -269,7 +269,23 @@ def protocol_graph():
                           '5′ end at the prepared A/T contact. The opposite strand and the later '
                           'proximity junction remain outside this reference.', state=selected_seal))
     ready=cleanup(g,'bridge_clean','SDS stop and source PEG/NaCl bead recovery',bridged,bridged.state)
-    phosphorylated=treatment(g,'phosphorylate','T4PNK37C1h',S.PHOSPHORYLATION,ready,'source T4PNK in ligation buffer',K.CATALYST,R.CATALYST,ready.state)
+    phosphorylation_source = ('Ma et al., Fragment end phosphorylation and in-gel ligation, '
+                              'PMC4281301 Methods lines 130–132, and Supplementary Table 23')
+    pnk = g.input('phosphorylate_reagent', 'Source T4 PNK in ligation buffer',
+                   K.CATALYST, source=phosphorylation_source)
+    phosphorylated_view = ready.state.scene()
+    phosphorylated_view.strand(
+        'selected exposed bridge end',
+        [Segment('Respective exposed bridge end', BIO_BOTTOM, inferred=True)],
+        label='INFERRED — representative accessible bridge end after PNK',
+        mod5='p')
+    phosphorylated_view.note('selected exposed bridge end',
+                             'One accessible 5′ end is shown. End occupancy and complete population conversion remain unresolved.')
+    phosphorylated = g.product('phosphorylated', 'End-phosphorylated bridge-bearing population',
+                               K.MOLECULAR,state=phosphorylated_view, inferred=True)
+    g.react('phosphorylate', 'Phosphorylate accessible fragment ends before in-gel ligation',
+            S.PHOSPHORYLATION, ((ready,R.TEMPLATE),(pnk,R.CATALYST)),(phosphorylated,),
+            source=phosphorylation_source)
     gel=g.input('gel','0.4%low-melting agarose in source T4ligation buffer; solidify on ice',K.CONDITION)
     ligase=g.input('proximity_ligase','200U T4DNA ligase;16C4h then25C1h',K.CATALYST)
     joined = g.product('joined', 'In-gel contact-product population and other DNA',

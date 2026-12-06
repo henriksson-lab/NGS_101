@@ -28,7 +28,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Main PDF pp. 10\u201311, NOMe-HiC Methods; references 5 and 14, p. 16",
+        "locations": "Main PDF pp. 10–11, NOMe-HiC Methods; references 5 and 14, p. 16",
         "finding": "The DNA branch uses bead-associated end repair, dA tailing, and the named methylated Stubby adapter; the article establishes methodological ancestry and gives local reagent choices."
       },
       "pass_2": null,
@@ -45,7 +45,7 @@
       "pass_1": {
         "reviewer": "round15_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedVORPMC10018866 overview85\u201393/mainMethods153, computationalanalysis155\u2013163/175; targetedvalidation187 separatedfrommainlibrary.",
+        "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.",
         "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
       },
       "pass_2": null,
@@ -62,7 +62,7 @@
       "pass_1": {
         "reviewer": "round15_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedAdditionalfile1 SupplementaryMethodspp2\u20136/text48\u2013145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
+        "locations": "PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
         "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
       },
       "pass_2": null,
@@ -151,7 +151,7 @@
     "pass_1": {
       "reviewer": "round15_source_reader",
       "date": "2026-10-29",
-      "locations": "PublishedVORPMC10018866 overview85\u201393/mainMethods153, computationalanalysis155\u2013163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2\u20136/text48\u2013145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
+      "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
       "finding": "Direct named linkedpredecessors/vendors deferred at cap; no recursion or accepted absence."
     },
     "pass_2": null
@@ -163,7 +163,7 @@
       "scope": "Footprinting scope reviewed in post-5000; the Kelly predecessor does not supply the local NOMe-HiC library. Kelly supplemental material is retained as a deferred target if needed for a specific local dependency."
     },
     {
-      "locator": "SIpp3\u20136MagMAXA31881/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
+      "locator": "SIpp3–6MagMAXA31881/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
       "scope": "Historical kit/oligo/end/acquisitiongeometry unreviewed; sourceprinted procedure controls localbranches."
     },
     {
@@ -182,11 +182,11 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Bounded max10min/3originals; selectedoriginals only; samearticlePDF/XML oneoriginal.",
-      "locations": "PublishedVORPMC10018866 overview85\u201393/mainMethods153, computationalanalysis155\u2013163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2\u20136/text48\u2013145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
+      "locations": "PublishedVORPMC10018866 overview85–93/mainMethods153, computationalanalysis155–163/175; targetedvalidation187 separatedfrommainlibrary.; PublishedAdditionalfile1 SupplementaryMethodspp2–6/text48–145; sourceRNA/DNA branches, actual physical separations and downstreamlibraryacquisition. Originalp3 rendered verifies300ulRNA/1200ulDNA; sourceallocationdoesnotestablishnuclei-number homogeneity.",
       "findings": "Physicalmodification/copy/readout andphysicalfraction distinctions retained; deferredgeometry explicit. Independent implementation review corrected recapture inventory to retain original Silane beads and add binding buffer/isopropanol only; no fresh beads.",
       "deferred": [
         "Main85references5and14 originalNOMe-seq/MethylHiC",
-        "SIpp3\u20136MagMAXA31881/SMARTer634413/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
+        "SIpp3–6MagMAXA31881/SMARTer634413/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
         "PublishedAdditionalfile2TableS1andAdditionalfile3reviewhistory"
       ],
       "oligo_scraper": "Mandatoryscraper fullcache; pointers independentlychecked in originalselectedMethods/SI; emptyhits are not absence.",
@@ -198,7 +198,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Published main plus selected published Additionalfile1 paragraphs; no acquisition or new rendered-image claim.",
-      "locations": "Main preparativeMethods within151\u2013153 and SItext73\u2013104.",
+      "locations": "Main preparativeMethods within151–153 and SItext73–104.",
       "findings": "Actual initial/secondM.CviPI/SAM contributions, molecularfix/quench/stop supplies, RNAprotease/buffer and10ngstock allocation. DedicatedRNAQA notasserted fromDNAQAanalogy; exactkitQAunreviewed. Mainone-third vsSI300/1200 split stays explicit. Originalpending/wholegeometry remains; literal reviewedsubset only.",
       "deferred": [
         "HistoricalNOMe/MethylHiC,MagMAX,SMARTerv2,IDTstubby,TruSeq,Zymo originals.",
@@ -213,7 +213,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Local DNA PCR fallback and physical parent/product geometry only. No absence conclusion, read analysis, or complete publication claim.",
-      "locations": "Published NOMe-HiC JATS Methods153; published Additional file 1 Supplemental Methods lines 119\u2013144; bulk Methyl-HiC original PMC6765429 JATS Methods81.",
+      "locations": "Published NOMe-HiC JATS Methods153; published Additional file 1 Supplemental Methods lines 119–144; bulk Methyl-HiC original PMC6765429 JATS Methods81.",
       "oligo_scraper": "NOMe-HiC original bundle reviewed through the mandatory scraper; zero calls do not establish sequence absence.",
       "findings": "NOMe-HiC DNA remains associated with streptavidin beads through conversion and is recovered before separately supplied truncated TruSeq-compatible primers, ReadyMix and supplemental MgCl2. PCR uses the actual recovered converted-strand scene. A newly copied DNA lineage and possible residual converted template lineage are drawn independently. Methyl-HiC is explicit precedent but names different preparation/reagent variants and provides no matching exact primer footprint.",
       "deferred": [
@@ -228,7 +228,7 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Selected DNA branch physical end preparation and applicability of the cited bulk Methyl-HiC precedent.",
-      "locations": "Main PDF pp. 10\u201311, NOMe-HiC Methods; Additional file 1 pp. 4\u20135, text lines 119\u2013130; Li et al. bulk Methyl-HiC original PMC6765429 JATS Methods line 81.",
+      "locations": "Main PDF pp. 10–11, NOMe-HiC Methods; Additional file 1 pp. 4–5, text lines 119–130; Li et al. bulk Methyl-HiC original PMC6765429 JATS Methods line 81.",
       "findings": "Model the selected blunt duplex and opposing 3-prime dA overhangs through both source washes, retaining that substrate at methylated Stubby ligation. Show the named adapter, Quick Ligase, and buffer separately, with adapter ends and exact joined structure open.",
       "deferred": [
         "Original NOMe-seq and historical vendor kit procedures",
@@ -292,6 +292,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "round": "7620",
+      "reviewer": "audit_7620_disabled_graph_gate_review",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source and single graph publication issue review",
+      "documents": 2,
+      "locations": "Genome Biology PMC10018866 main NOMe-HiC Methods and Additional file 1, Library amplification and sequencing",
+      "findings": "The amplified product now shows a paired DNA interval with unassigned sequence, alongside the possible residual converted parent. The source-defined converted aliquot continues to feed PCR. Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open.",
+      "deferred": [
+        "Exact methylated Stubby, TruSeq-compatible index primers and historical library stock scopes remain open."
+      ]
     }
   ]
 }

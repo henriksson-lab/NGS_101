@@ -327,11 +327,15 @@ def protocol_graph():
             changes_molecule=False,source=clustering_source)
     strip = g.input('strip_tube_allocation', 'Eight-well strip tube for denatured library aliquots',
                     K.CONDITION, source=clustering_source)
-    strip_stock = g.product('strip_tube_library', 'Denatured library distributed for cBot loading',
+    strip_stock = g.product('strip_tube_library', 'Selected denatured contribution in the cBot strip',
+                            K.LIBRARY, state=loading.state)
+    strip_other = g.product('other_strip_contributions', 'Other aliquots in the loading strip',
                             K.LIBRARY, state=loading.state)
     g.react('allocate_clustering_strip', 'Distribute the denatured library into the eight-well strip',
-            S.GENERIC, ((loading,R.TEMPLATE),(strip,R.CONDITION)), (strip_stock,),
+            S.SPLIT, ((loading,R.TEMPLATE),(strip,R.CONDITION)), (strip_stock,strip_other),
             changes_molecule=False, source=clustering_source)
+    g.mark_terminal(Terminal(strip_other.id,Disposition.UNRESOLVED,
+                             'Other strip aliquots are outside the illustrated loading path; exact well allocation remains open.'))
     cluster_kit = g.input('cluster_kit', 'TruSeq v3 PE Cluster Kit PE-401-3001', K.CATALYST,
                           source=clustering_source)
     first_primer = g.input('cluster_read1_primer', 'Custom Read 1 primer from Supplementary Table 4',

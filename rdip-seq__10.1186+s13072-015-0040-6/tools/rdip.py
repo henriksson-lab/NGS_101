@@ -157,10 +157,13 @@ def protocol_graph():
     ung=inp('ung_enzyme','UNG37°C15min')
     ungstate=selected_ung_event(x.state)
     nucleotides = inp('pcr_dntps', 'Source dNTP mix added before UNG incubation', K.MOLECULAR)
+    buffer = inp('pcr_hf_buffer', 'HF buffer added before UNG and retained through PCR', K.CONDITION)
+    water = inp('ung_dilution_water', 'Water added to the same pre-UNG reaction', K.CONDITION)
     x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',
-         S.DIGESTION, ((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nucleotides,R.STRUCTURAL)),
+         S.DIGESTION, ((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nucleotides,R.STRUCTURAL),
+          (buffer,R.CONDITION),(water,R.CONDITION)),
          state=ungstate)
-    g.declare_reviewed_scope((nucleotides.id,), SOURCE)
+    g.declare_reviewed_scope((nucleotides.id, buffer.id, water.id), SOURCE)
     heat=inp('heat','98°C10min',K.CONDITION)
     x=op('ung_heat',x,'INFERRED eligible strand — heat the post-UNG mixture',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
     pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')
@@ -173,7 +176,8 @@ def protocol_graph():
     copied.note('top', 'This view preserves the copied duplex and the reported index interval. '
                 'Their exact position relative to the primers and companion template fates remain open.')
     x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,
-         ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),state=copied,geometry=PCRGeometry.unavailable(
+         ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nucleotides,R.STRUCTURAL),
+          (buffer,R.CONDITION)),state=copied,geometry=PCRGeometry.unavailable(
         x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
                "and separate products of uracil excision and heating. Historical adapter and primer sequences "

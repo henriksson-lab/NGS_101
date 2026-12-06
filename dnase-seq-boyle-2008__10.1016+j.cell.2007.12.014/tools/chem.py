@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -220,12 +220,23 @@ def protocol_graph():
     g.react('dnase_digest', 'INFERRED regional offset — digest intact nuclei with DNase I',
             S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,),
             source='Boyle 2008 published Results, Figure 5C and accompanying text')
+    split_source = 'Boyle et al., published Cell (2008), Experimental Procedures pp. 319–320, DNase I sample scope'
+    solexa_input = g.product('solexa_dnase_input', 'Digested CD4+ DNA allocated to the Solexa library',
+                             K.MOLECULAR,state=cut.state, inferred=True)
+    other_input = g.product('companion_dnase_input', 'Same DNase I sample material for separate analyses',
+                            K.MOLECULAR,state=cut.state, inferred=True)
+    g.react('allocate_dnase_material', 'Allocate digested material to the selected Solexa preparation',
+            S.SPLIT, ((cut,R.TEMPLATE),), (solexa_input,other_input),
+            source=split_source, changes_molecule=False)
+    g.mark_terminal(Terminal(other_input.id,Disposition.UNRESOLVED,
+                             'The study describes separate 454 and DNase-chip routes. The allocation amounts and their finishing geometry remain open.'))
+    g.declare_reviewed_scope(('allocate_dnase_material',),split_source)
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
     ligation1 = g.input('ligation1_condition', 'Linker I ligation activity; preparation, enzyme and conditions unresolved',
                         K.CATALYST)
     tagged = g.product('tagged', 'Linker-I-tagged genomic DNA with a conditional MmeI substrate view',
                        K.MOLECULAR, state=mmei_precursor_reference(), inferred=True)
-    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,), geometry=boundary_geometry(cut.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
+    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((solexa_input,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,), geometry=boundary_geometry(solexa_input.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
     mme = g.input('mmei', 'MmeI; recognition site at source linker-I 3-prime end', K.CATALYST)
     cut_mixture = mmei_cut_reference()
     cut_mixture.strand('other cleavage products', [role('untagged genomic DNA cleavage products')],

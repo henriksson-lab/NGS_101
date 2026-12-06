@@ -76,6 +76,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7620",
+      "reviewer": "checkpoint_7620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native observational RNA library from purified HEK293T RNA",
+      "locations": "Published Cell Supplement mmc1 lines 866–876 and publisher DOI/PII final HTML and PDF accessibility check",
+      "findings": "The supplement references the separate Table S5 but contains no new procedural original. Publisher fulltext and PDF remain inaccessible through the tested route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final STAR Methods, exact native geometry and sample-specific index assignments remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7320",
       "reviewer": "checkpoint_7320_source_reader",
       "date": "2026-12-06",

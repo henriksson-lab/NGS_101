@@ -215,13 +215,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
-      "locations": "Defining Kelly et al. PMC3514679, Library construction and sequencing JATS lines 121\u2013123.",
+      "locations": "Defining Kelly et al. PMC3514679, Library construction and sequencing JATS lines 121–123.",
       "findings": "Represent the same paired genomic context in the source-qualified end-repaired view and in the methylated-adapter-associated product. Source-known insert pairing survives the handoff while the legacy tail comparator and adapter arm uncertainty remain distinct.",
       "deferred": [
         "Study-specific adapter junction, repair terminal groups and exact deployed oligos."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Private build, graph self-test and product-state verification"
+    },
+    {
+      "round": "7620",
+      "reviewer": "audit_7620_disabled_graph_gate_review",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source and single graph publication issue review",
+      "documents": 2,
+      "locations": "Genome Research PMC3514679 Library construction and sequencing, lines 121–123, and Europe PMC supplementary ZIP directory",
+      "findings": "Verified IMR90 single-end acquisition and the separate GBM paired-end study arms. The downloadable archive contains thumbnails and figures from the article, leaving the publisher supplement and the nominated native end/primer obligations independent. Exact Miranda 2010 isolation procedure, publisher supplemental body and study-specific library ends remain open.",
+      "deferred": [
+        "Exact Miranda 2010 isolation procedure, publisher supplemental body and study-specific library ends remain open."
+      ]
     }
   ],
   "local_validation": {

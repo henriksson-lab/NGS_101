@@ -183,6 +183,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "10 focused checks; private build and pairing lint; visible sequence passes; library_geometry graph hold"
+    },
+    {
+      "round": "7620",
+      "reviewer": "audit_7620_disabled_graph_gate_review",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source and single graph publication issue review",
+      "documents": 1,
+      "locations": "Cell published Volume 165 supplement, Sequencing and Table S2",
+      "findings": "Confirmed paired-end cycle declaration for the sequencing library and separately qualified Table S2 as tandem H3-MINCE-qPCR evidence. The article does not support substituting those primers into the production library. Production adapter and index assignments and native primer landing remain open.",
+      "deferred": [
+        "Production adapter and index assignments and native primer landing remain open."
+      ]
     }
   ],
   "checkpoint_6980_library_evidence": {

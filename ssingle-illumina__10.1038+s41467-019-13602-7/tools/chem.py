@@ -302,9 +302,14 @@ def protocol_graph():
                             K.CONDITION, source=pcr_source)
     first_view = Scene()
     first_view.strand('parent class', [role('C-tailed parent templates and retained reaction material')])
-    first_view.strand('candidate first copy', [
-        role('P5G10-initiated daughter; completion and exact junctions unresolved', inferred=True),
-    ], label='INFERRED — initial copy class')
+    copied_daughter_interval = p7t12_contact().strands['first copy'].segs[-1]
+    first_daughter = (*primer_parts('P5G10',P5G10),
+                     role('Copied DNA interval; exact traversal unresolved', inferred=True),
+                     copied_daughter_interval)
+    first_view.strand('candidate first copy', first_daughter,
+                      label='INFERRED — selected daughter reaching the later P7T12 contact')
+    first_view.note('candidate first copy', 'This source-compatible class reaches the copied deoxy-T region. '
+                    'It does not establish that all first copies reach this interval.')
     first = g.product('first_pcr_copy_mix', 'PCR mixture after the first initiation cycle',
                       K.MOLECULAR, state=first_view)
     g.react('first_pcr_copy', 'Run the first initiation cycle on the cleaned C-tailed stock',
@@ -313,9 +318,13 @@ def protocol_graph():
     second_program = g.input('second_copy_program', 'Second source initiation cycle with slow ramp',
                              K.CONDITION, source=pcr_source)
     second_view = Scene()
-    second_view.strand('template and copies', [
-        role('Retained templates and copies with variable junctions', inferred=True),
-    ], label='INFERRED — mixture after the second initiation cycle')
+    second_view.strand('retained first daughter',first_daughter,
+                       label='Retained first-copy class')
+    second_view.strand('candidate second copy', [
+        *primer_parts('P7T12',P7T12),
+        role('Copied first-daughter interval; exact occupied termini unresolved', inferred=True),
+    ], label='INFERRED — second-copy class, full pairing unassigned')
+    second_view.strand('other retained material', [role('Other original templates and copies')])
     second = g.product('second_pcr_copy_mix', 'Same PCR preparation after the second initiation cycle',
                        K.MOLECULAR, state=second_view)
     g.react('second_pcr_copy', 'Run the second initiation cycle in the same PCR preparation',

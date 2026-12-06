@@ -131,6 +131,18 @@
       "deferred": [
         "Historical RDIP TruSeq adapter/primer orderings and ATP-tail discrepancy; predecessor Supplementary Fig. 1 and historical kit guides as future sources; actual index mask and survival distributions. No raw read analysis."
       ]
+    },
+    {
+      "round": "7620",
+      "reviewer": "audit_7620_disabled_graph_gate_review",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source and single graph publication issue review",
+      "documents": 1,
+      "locations": "Epigenetics and Chromatin published Additional file 1, directional library steps 5–6, pp. 22–24",
+      "findings": "Made HF buffer and dilution water explicit alongside nucleotide stock in the pre-UNG reaction. PCR uses the same carried nucleotide and buffer contributions after the intervening heat treatment. Historical native adapter/primer sequence and end geometry remain open, including the ATP reagent discrepancy.",
+      "deferred": [
+        "Historical native adapter/primer sequence and end geometry remain open, including the ATP reagent discrepancy."
+      ]
     }
   ],
   "superseded_sources": [

@@ -310,14 +310,15 @@ def protocol_graph():
                  (kapa, R.CATALYST)), (daughter,), geometry=geometry, source=OLIGO_SOURCE)
         daughter_template = daughter
 
-    duplex_view = Scene.duplex(list(r_strand), label='Selected primer-bounded duplex')
+    duplex_view = Scene.duplex(list(full_f_strand), label='Selected primer-bounded duplex')
     seed = g.product('pcr_seed', 'Selected duplex after reciprocal primer extension',
                      K.MOLECULAR, state=duplex_view, chemical_state=full_f_strand, inferred=True)
     g.react('pcr_reciprocal_copy', 'INFERRED — within library PCR, copy the reciprocal strand',
             S.EXTENSION, ((daughter_template, R.TEMPLATE), (forward, R.STRUCTURAL), (kapa, R.CATALYST)),
             (seed,), geometry=full_f, source=OLIGO_SOURCE)
     amplified = g.product('amplified', 'Amplified library with representative primer-bounded duplex',
-                          K.MOLECULAR, state=duplex_view, chemical_state=r_strand, inferred=True)
+                          K.MOLECULAR, state=duplex_view, chemical_state=seed.chemical_state,
+                          inferred=True)
     g.react('pcr', f'INFERRED — amplify descendants within the same {PCR_CYCLES}-cycle library PCR',
             S.PCR, ((seed, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (kapa, R.CATALYST)), (amplified,),

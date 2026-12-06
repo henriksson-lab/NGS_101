@@ -196,6 +196,18 @@
       "deferred": [
         "Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified."
       ]
+    },
+    {
+      "round": "7620",
+      "reviewer": "audit_7620_disabled_graph_gate_review",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source and single graph publication issue review",
+      "documents": 1,
+      "locations": "Nature Chemical Biology publisher MOESM157 pp. 5–7, Supplementary Figures 4–5, wild-type native human analytical scope",
+      "findings": "Confirmed the analytical 28S reverse-transcription comparison does not establish the downstream production library. GEO GSE73941 indexes the wild-type IP sample, but the exact GSM1906563 detailed record could not be reopened this round. Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open.",
+      "deferred": [
+        "Exact defining Methods and NEB module, and custody from the local 28S assay into any production library, remain open."
+      ]
     }
   ]
 }

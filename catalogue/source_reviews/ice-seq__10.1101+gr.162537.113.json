@@ -76,6 +76,20 @@
   "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
   "bounded_checks": [
     {
+      "round": "post-7620",
+      "reviewer": "checkpoint_7620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cDNA two gel recoveries and historical paired-end kit",
+      "locations": "Sakurai et al. published PMC3941116 Library Preparation line 162",
+      "findings": "Confirmed two bounded 300-bp gel workups bracket the separate amplification. The graph already follows the actual gel-selected precursor and endpoint.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact Illumina RNA-seq PE Sample Prep v3.6 original and occupied adapter/primer geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7320",
       "reviewer": "checkpoint_7320_source_reader",
       "date": "2026-12-06",

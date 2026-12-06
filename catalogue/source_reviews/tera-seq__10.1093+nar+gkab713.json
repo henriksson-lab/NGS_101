@@ -3,6 +3,23 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "dynabeads_myone_streptavidin_c1_65001",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_myone_savC1_man.pdf",
+      "original": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_myone_savC1_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Thermo Fisher MAN0008450 Rev. B.0, Cat. Nos. 65001 and 65002",
+      "reason": "The study lists catalog 65001. Guide identity and magnetic capture scope apply; study-specific washes, release and guide revision remain source-qualified.",
+      "pass_1": {
+        "reviewer": "checkpoint_7620_source_reader",
+        "date": "2026-12-06",
+        "locations": "pp. 1–2, Kit contents, product description and RNA applications",
+        "finding": "Guide confirms the named biotin-capture magnetic bead stock. The native RNA capture and release conditions are determined by the defining article."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/tera-seq__10.1093+nar+gkab713/nar_gkab713_PMC8599856.pdf",
@@ -195,6 +212,20 @@
   ],
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
+    {
+      "round": "post-7620",
+      "reviewer": "checkpoint_7620_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA capture source and independent ONT dependency",
+      "locations": "Published PMC8599856 Methods line 65 and reagent table line 235; Thermo Fisher MAN0008450 Rev B.0 catalog 65001 pp. 1–2",
+      "findings": "Resolved the manufacturer source identity for MyOne Streptavidin C1. The article provides the selected workflow applicability while the reagent guide supplies bead identity.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact RNA001 edition, RNA001 versus RNA002 sample allocation, motor-ligation geometry and outstanding probe sources remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-7300",
       "reviewer": "checkpoint_7300_source_reader",

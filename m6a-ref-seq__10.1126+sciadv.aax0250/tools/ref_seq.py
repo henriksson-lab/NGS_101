@@ -171,6 +171,8 @@ def protocol_graph():
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem(
         'historical_nr801', 'Study-specific NR801 revision, oligo and library sequence geometry',
+        'The contemporaneous Vazyme overview lists N813–N816 as the NR801 companion index '
+        'primer product family. It leaves the study-selected set and index member open. '
         'Candidate manufacturer version 7.1 offers separate PAGE and magnetic-bead workups. '
         'The study specifies fragmented mRNA and its own urea PAGE workup. The study '
         'does not identify the kit revision or exact occupied adapter and primer sequences.',

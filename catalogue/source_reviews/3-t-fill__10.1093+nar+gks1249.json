@@ -211,6 +211,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-7620",
+      "reviewer": "checkpoint_7620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cBot pre-sequencing mixture and unexplained V2 oligo",
+      "locations": "Wilkening et al. final PMC3597643 JATS line 56 and publisher PDF text lines 230–236; historical Illumina 2009 product guide v2 stock table",
+      "findings": "Inventory now comes from the same T-fill solution physically loaded into cBot at buffer exchange. Period Illumina kit table identifies a Genomic Sequencing Primer supply without resolving the exact V2 oligo.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact V2 ordered sequence and acquisition geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7200",
       "reviewer": "checkpoint_7200_source_reader",
       "date": "2026-12-06",

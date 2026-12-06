@@ -346,9 +346,11 @@ def protocol_graph():
             ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
-    g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
-                                         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
-                                         read_uses={'Read 1': 'Map human genomic sequence from MBD-enriched fragments'}))
+    g.sequence(submitted, SequencingPlan(
+        limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
+                   'to 120 bases computationally. This describes assignment to genomic windows.',
+        read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Map the acquired genomic interval from MBD-enriched fragments'}))
     g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)

@@ -86,6 +86,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7620",
+      "reviewer": "checkpoint_7620_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native downstream preparative library PCR provenance",
+      "locations": "Xie et al. published PDF Data preprocessing lines 249–263 and published ESI §10f lines 733–760",
+      "findings": "Verified the source names M0544L for the polymerase master mix and lists the universal and index primer stocks separately. The random-decamer readout statement does not identify their order or occupancy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual preparative primer catalogue and selected index remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7340",
       "reviewer": "checkpoint_7340_source_reader",
       "date": "2026-12-06",

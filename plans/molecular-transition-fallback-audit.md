@@ -4412,15 +4412,25 @@ the publication hold open.
 
 ### Checkpoint 7620 source priorities
 
-Of 333 disabled entries, 234 have a private graph and preview renderer
-that ran in an empty-source build. Of those, 171 show a concrete
-sequence in a visible reaction. Sixty-nine have visible sequence and
-one reported graph publication issue. The other 99 have no declared
-preview builder. A single issue can cover several missing sources or
-reaction assignments.
+Of 333 disabled entries, 234 have a private graph and a module-declared
+preview renderer that ran in an empty-source build. Of those, 171 show
+a concrete sequence in a visible reaction. Sixty-nine have visible
+sequence and one reported graph publication issue. The other 99
+include nine with a separate build wrapper, 82 with protocol tools
+but no renderer, and eight without protocol tools. A single issue can
+cover several missing sources or reaction assignments.
 
 Use the remaining graph issues and the source checklist to choose
 repairs. Prioritize a specific open requirement with a credible
 original over a broad source hold, and finish the affected molecular
 handoff before testing publication eligibility. Keep graph-only entries
 in the repair inventory.
+
+### Checkpoint 7640 source priorities
+
+Review graph-only disabled protocols where originals establish a
+sequence-bearing material through the terminal reaction. Check for an
+actual library endpoint and source-scoped readout before adding a
+private preview. If the endpoint is unproven, record the missing
+handoff and verify any narrower repair on the graph. Use the same
+publication gates before a status change.

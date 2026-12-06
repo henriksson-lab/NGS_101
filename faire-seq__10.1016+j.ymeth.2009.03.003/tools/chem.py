@@ -271,14 +271,32 @@ def protocol_graph():
             source=sizing_source, changes_molecule=False)
     g.mark_terminal(Terminal(sized.id,Disposition.QC,'Optional measurement; the source often omits it.'))
     g.declare_reviewed_scope(('allocate_optional_faire_gel', sizing_gel.id, 'measure_optional_faire_gel'), sizing_source)
-    dna = library_stock
+    quant_source = 'Giresi and Lieb, PMC2710428 Methods, DNA cleanup and High-throughput sequencing, lines 71 and 101'
+    aliquot = g.product('faire_concentration_aliquot', 'Analytical material for spectrophotometry',
+                        K.QC, state=library_stock.state)
+    quantified_stock = g.product('faire_quantified_stock', 'Retained purified FAIRE DNA',
+                                 K.MOLECULAR, state=library_stock.state)
+    g.react('allocate_faire_quantification', 'Withdraw a separate concentration sample from recovered DNA',
+            S.SPLIT, ((library_stock,R.TEMPLATE),), (aliquot,quantified_stock),
+            source=quant_source, changes_molecule=False)
+    spectrophotometer = g.input('faire_spectrophotometer', 'Spectrophotometric DNA measurement',
+                                 K.CONDITION, source=quant_source)
+    concentration = g.product('faire_concentration', 'Measured FAIRE DNA concentration', K.CONDITION)
+    measured = g.product('faire_concentration_assayed', 'Measured analytical DNA aliquot', K.QC)
+    g.react('measure_faire_concentration', 'Measure purified FAIRE DNA before library input selection',
+            S.GENERIC, ((aliquot,R.TEMPLATE),(spectrophotometer,R.CONDITION)),
+            (measured,concentration), source=quant_source, changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical aliquot. Volume unassigned.'))
+    g.declare_reviewed_scope(('allocate_faire_quantification',spectrophotometer.id,
+                              'measure_faire_concentration'),quant_source)
+    dna = quantified_stock
     mass = g.input('library_starting_mass', 'Source 100–200 ng library input', K.CONDITION)
     library_dna = g.product('faire_library_input', 'Selected mass of purified FAIRE DNA',
                             K.MOLECULAR, state=dna.state)
     rest = g.product('faire_dna_remainder', 'Any purified FAIRE stock outside the library input',
                      K.MOLECULAR, state=dna.state)
     g.react('allocate_library_input', 'Select 100–200 ng of purified FAIRE DNA for library preparation',
-            S.SAMPLING, ((dna, R.TEMPLATE), (mass, R.CONDITION)),
+            S.SAMPLING, ((dna, R.TEMPLATE), (mass, R.CONDITION), (concentration, R.CONDITION)),
             (library_dna, rest), changes_molecule=False)
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                              'The total recovered mass and remaining stock fate are open.'))

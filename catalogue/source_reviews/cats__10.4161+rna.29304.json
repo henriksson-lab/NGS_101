@@ -32,6 +32,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7620",
+      "reviewer": "checkpoint_7620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA CATS control recovery and physical run recipe",
+      "locations": "Turchinovich et al. published PMC4179956 Materials and Methods lines 162–166",
+      "findings": "Confirmed the source separates column purification, additional gel extraction and Bioanalyzer measurement. The 50-cycle kit and 77-cycle overall MiSeq run do not by themselves resolve read/index cycle allocation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study gel interval, exact mass/fraction assignment and complete cycle allocation remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7320",
       "reviewer": "checkpoint_7320_source_reader",
       "date": "2026-12-06",

@@ -352,19 +352,21 @@ def protocol_graph():
     phusion_fill = g.product('fill_phusion', 'Non-hot-start Phusion polymerase', K.CATALYST)
     taq_fill = g.product('fill_taq', 'Taq polymerase E', K.CATALYST)
     fill_buffer = g.product('fill_buffer', 'Aqueous Phusion HF buffer', K.CONDITION)
-    g.react('fill_components', 'Identify the contributors in the same T-fill solution',
-            S.GENERIC, ((fill_stock, R.TEMPLATE),),
-            (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
-            changes_molecule=False, source=fill_source)
     primer_environment = g.product(
         'fill_template', 'Surface-bound template in the replacement T-fill solution',
         K.MOLECULAR, state=x.state, inferred=True)
     replaced_buffer = g.product('replaced_priming_buffer', 'Displaced original cBot priming buffer',
                                 K.WASTE)
+    carried_fill = g.product('loaded_fill_solution','The replacement T-fill solution in the cBot',
+                              K.MOLECULAR)
     g.react('exchange_fill_buffer', 'Replace the cBot priming buffer with the T-fill solution',
             S.CLEANUP, ((x,R.TEMPLATE),(fill_stock,R.STRUCTURAL)),
-            (primer_environment,replaced_buffer), source=fill_source, changes_molecule=False)
+            (primer_environment,replaced_buffer,carried_fill), source=fill_source, changes_molecule=False)
     g.discard(replaced_buffer, 'The study replaces this buffer before primer alignment.')
+    g.react('fill_components', 'Identify the contributors in the same T-fill solution',
+            S.GENERIC, ((carried_fill, R.TEMPLATE),),
+            (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
+            changes_molecule=False, source=fill_source)
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
                        'upstream of the poly(A) tract', K.MOLECULAR,
                        state=conditional_fill_contact(rt_state), inferred=True)

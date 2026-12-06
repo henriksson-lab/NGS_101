@@ -135,3 +135,9 @@ inferred RNA–adapter junctions into subsequent reactions. The RT
 primer enters before 5′ ligation as a retained reagent with unassigned
 occupancy. The historical adapter orders and actual RNA termini remain
 unresolved, so the protocol stays disabled.
+
+The 2019 Vazyme overview lists N813–N816 as the index primer product
+family for NR801. This establishes that the pairing was available at
+the time of publication. The study-selected set, member, kit revision
+and occupied contacts remain unresolved.
+[Vazyme 2019 RNA-seq overview, Small RNA-Seq](https://www.lubio.ch/assets/PDFs/Vazyme_Library_Prep_for_RNA-Seq_190604.pdf#page=4)

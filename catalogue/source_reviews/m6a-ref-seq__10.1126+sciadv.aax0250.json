@@ -65,6 +65,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Vazyme N813–N816 index guide v8.1, Components, Sequence Information and Structure of libraries, compared to NR801 v7.1 FAQ 1. Six-base single-index library and sample N813 index 1 support reference geometry. Exact study lot and index selection remain unassigned."
+    },
+    {
+      "id": "period_nr801_product_overview",
+      "role": "vendor",
+      "locator": "https://www.lubio.ch/assets/PDFs/Vazyme_Library_Prep_for_RNA-Seq_190604.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Vazyme 2019 RNA-seq product overview, p. 4, Small RNA-Seq. Lists NR801 with N813–N816 index primer kits. Does not specify the historical study stock or order."
     }
   ],
   "linked_information": {
@@ -215,6 +223,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "7 focused checks; private build and pairing lint; historical NR801 graph gate remains"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7600",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Zhang et al. published PMC6609220 RNA library construction; Vazyme 2019 RNA-seq overview, Small RNA-Seq p. 4",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Disabled native analytical library and acquisition evidence",
+      "findings": "Recorded the contemporaneous NR801 and N813–N816 vendor product pairing. Kept the later v7.1 and v8.1 documents as candidate references.",
+      "deferred": [
+        "The study-selected revision, exact oligo orders and occupied contacts remain open. No reads sampled."
+      ],
+      "verification": "Empty-source focused checks and private build passed. Pairing and source schema checked."
     }
   ],
   "superseded_sources": [

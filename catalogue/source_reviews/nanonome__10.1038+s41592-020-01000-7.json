@@ -238,6 +238,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Private build, graph self-test and product-state verification"
+    },
+    {
+      "round": "7620",
+      "reviewer": "audit_7620_disabled_graph_gate_review",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source and single graph publication issue review",
+      "documents": 2,
+      "locations": "Nature Methods associated PMC7704922 Nanopore sequencing lines 143–145, and final published MOESM1 contents and acquisition figures",
+      "findings": "Cross-checked the 10 kb native library preparation against the alternate 20 kb sample branch. The supplement surveys analysis and readout and does not specify the historical genomic ligation stock or assign a sample-level leader. The applicable historical genomic SQK-LSK108 revision, whole leader geometry and final-version library workup remain open.",
+      "deferred": [
+        "The applicable historical genomic SQK-LSK108 revision, whole leader geometry and final-version library workup remain open."
+      ]
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",
