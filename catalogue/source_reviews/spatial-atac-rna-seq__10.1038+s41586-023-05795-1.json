@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC10076218 library sequencing and preprocessing lines 284, 292, 296, and 298",
           "finding": "The two native libraries share NovaSeq 6000 paired 150-base settings. DNA processing filters Read 2 by its linkers and extracts spatial barcodes. RNA processing extracts spatial barcodes and UMI from Read 2 and aligns processed Read 1."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5760",
+          "date": "2026-12-06",
+          "locations": "Published Methods lines 278–292, finishing PCR and NovaSeq readout",
+          "finding": "The native ATAC and RNA-derived libraries have published paired 150-base acquisition. The indexed P7/i7 and named P5 stocks do not state actual index read cycles."
         }
       ]
     },
@@ -46,7 +52,15 @@
         "date": "2026-10-16",
         "locations": "Original supplement Table 4 lines 594–657; Table 5 lines 658–1066; Table 6 lines 1067–1475; scraper hits checked",
         "finding": "Tables print RT primer with 5-prime phosphate and internal biotin, linker 1/2, sequencing/PCR oligos and two full spatial barcode families. These apply to shared spatial encoding in both original assay branches."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5760",
+          "date": "2026-12-06",
+          "locations": "Published MOESM1 primer table N501 and N701/N702 entries, extracted lines 616–631",
+          "finding": "The ordering table supports representative index-bearing arms but does not state the instrument mask or specimen-specific acquisition."
+        }
+      ]
     },
     {
       "id": "later_protocol",
@@ -293,5 +307,6 @@
       "verification": "Eight local source tests, five direct graph and chemistry assertions, notes/page build, pairing lint and source schema check."
     }
   ],
-  "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit."
+  "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",
+  "checkpoint_5760_scope": "Declared both index roles unassigned on the conditional exact DNA sequencing plan. Native RNA-derived endpoint remains paired PE150 with its own handling."
 }

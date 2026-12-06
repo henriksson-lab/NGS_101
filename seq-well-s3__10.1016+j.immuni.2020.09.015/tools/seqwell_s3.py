@@ -143,6 +143,7 @@ SEQ_PRIMERS = (
     sp.NEXTERA["I1"], sp.NEXTERA["R2"],
 )
 RUN_ROLES = ("Read 1", "Index 1 (i7)", "Read 2")
+UNASSIGNED_INDEX_ROLES = ("Index 2 (i5)",)
 
 
 def final_library(insert_nt: int = 28) -> Construct:
@@ -424,6 +425,7 @@ def protocol_graph() -> ProtocolGraph:
                                   load_source)
     graph.sequence(configured,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
+        unassigned_roles=UNASSIGNED_INDEX_ROLES,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
         limitation="The PBMC optimization Methods report a NextSeq 500 instrument and separately "
                    "name NextSeq 550 v2 sequencing kits. The method specifies the custom Read 1 "

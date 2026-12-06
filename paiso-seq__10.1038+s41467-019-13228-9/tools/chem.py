@@ -58,8 +58,16 @@ INSERT=FIRST_COPY.product('PAIso2019 BC3 representative PCR daughter')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
-SEQUENCING_ENDING='Source2019SequelSMRTbell CCS; loadedprimer/hairpin/kitversion unassigned. CCS≥10passes is computationalselection, not physical purification.'
-READ_SPECS=(sp.read_spec('Sequencing output','unassigned','Full cDNA and nativepolyAtail viaPacBioCCS;16ntsamplebarcode; no invented indexcycles','include'),)
+SEQUENCING_ENDING = (
+    'PacBio Sequel polymerase reads yield subreads for circular consensus. Sample '
+    'identity comes from a 16-nt barcode in the consensus sequence. The study '
+    'generally retained reads with at least ten passes for analysis. Exact '
+    'sequencing-primer geometry remains unresolved.'
+)
+POLYMERASE_HANDLING = 'Yes — derive consensus and use the inline barcode for demultiplexing'
+READ_SPECS = (sp.ReadContent('Polymerase read', 'not fixed',
+                            'Repeated subreads of full-length cDNA and its copied RNA poly(A) tail',
+                            POLYMERASE_HANDLING),)
 
 def native_state(stage):
  sc=Scene()
@@ -186,7 +194,11 @@ def protocol_graph():
              K.GENERIC,((final,I.TEMPLATE),(instrument,I.CONDITION)),(on_instrument,),
              changes_molecule=False,source=SOURCE)
  graph.declare_reviewed_scope(('sequel','load_sequel','loaded_smrtbell'),SOURCE)
- graph.sequence(on_instrument,SequencingPlan(acquired_roles=('Sequencing output',),limitation=SEQUENCING_ENDING))
+ graph.sequence(on_instrument, SequencingPlan(
+     acquired_roles=('Polymerase read',),
+     read_uses={'Polymerase read': POLYMERASE_HANDLING},
+     limitation=SEQUENCING_ENDING,
+ ))
  graph.declare_reviewed_scope(('equimolar_rule','rna','extension_oligo','extension_polymerase','extend_tail','user','open_du','clean_rna_selection','clean_rna','rt_primer','reverse_transcriptase','rt','tso','switch','pcr_primer','pcr_polymerase','primer_allocation','first_pcr_copy','pcr','allocate','select_200_selection','select_200','select_2000_selection','select_2000','shortcutoff_sample','longcutoff_sample','pool','native_kit','native_smrtbell','sequencing_primer','anneal_sequencing','sequencing_polymerase','bind_polymerase','magbeads','load_magbeads','sequencing_library'),SOURCE)
  graph.annotate(SourceDiscrepancy("extension_oligo","Guide-oligo dU/T spacing differs between Results and Supplementary Table 1",
      (SourceClaim("Results, first PAIso-seq paragraph (PMC6876564 JATS text line 54; article PDF text line 158)","3′ end 5′-dUTTTTTTTdUTTTTTTT-3′ (seven T after each dU)"),

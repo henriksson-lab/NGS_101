@@ -240,6 +240,8 @@ class SequencingPlan:
     which reads were acquired; it cannot also list acquired roles.  ``unplaced_reads`` are
     source-declared reads (``seqprimers.read_spec`` rows) acquired although their priming
     site is not represented on ``library``.
+    ``unassigned_roles`` identifies the roles whose acquisition remains unknown on an
+    otherwise declared exact-primer plan.
     """
 
     library: Any = None
@@ -250,6 +252,7 @@ class SequencingPlan:
     limitation: str = ""
     acquisition: str = "declared"
     unplaced_reads: tuple[Any, ...] = ()
+    unassigned_roles: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         exact = self.library is not None and bool(self.primers)
@@ -270,6 +273,14 @@ class SequencingPlan:
             raise ValueError("an unplaced read cannot also have a declared primer")
         if self.unplaced_reads and not exact:
             raise ValueError("unplaced reads accompany an exact primer plan")
+        if self.unassigned_roles:
+            if not exact or self.acquisition_unspecified or not self.acquired_roles:
+                raise ValueError("unassigned roles need an exact plan with explicit acquired roles")
+            unresolved = set(self.unassigned_roles)
+            if len(unresolved) != len(self.unassigned_roles):
+                raise ValueError("unassigned sequencing roles must be unique")
+            if unresolved & (set(self.acquired_roles) | set(unplaced)):
+                raise ValueError("a sequencing role cannot be both acquired and unassigned")
 
     @property
     def acquisition_unspecified(self) -> bool:
@@ -958,7 +969,8 @@ class ProtocolGraph:
                         dict(plan.read_uses),
                         acquired_roles=None if plan.acquisition_unspecified else required,
                         unplaced_reads=plan.unplaced_reads,
-                        acquisition_unspecified=plan.acquisition_unspecified)
+                        acquisition_unspecified=plan.acquisition_unspecified,
+                        unassigned_roles=plan.unassigned_roles)
                 except ValueError as exc:
                     problems.append(f"sequencing output {material_id!r}: {exc}")
 

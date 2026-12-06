@@ -49,12 +49,12 @@ def sequencing() -> str:
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
-{info('Read 1 reports the 12-nt cell barcode and 8-nt UMI; Index 1 reports the N700 sample index; Read 2 reports cDNA from the Tn5 end.')}
+{info('Read 1 reports the 12-nt cell barcode and 8-nt UMI; Index 1 reports the N700 sample index; Read 2 reports cDNA from the Tn5 end. The selected NextSeq library has a common P5 arm; technical Index 2 acquisition was not established.')}
 {sp.diagram(lib, S.SEQ_PRIMERS)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {sp.read_content_table(lib,S.SEQ_PRIMERS,
     {"Read 1":20,"Index 1 (i7)":8,"Read 2":50},
-    acquired_roles=tuple(p.role for p in S.SEQ_PRIMERS))}'''
+    acquired_roles=S.RUN_ROLES, unassigned_roles=S.UNASSIGNED_INDEX_ROLES)}'''
 
 
 def main() -> None:

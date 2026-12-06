@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "PMC7231560 JATS lines 65-69; scraper on local source bundle",
         "finding": "First wells pair indexed Tn5 adapter and corresponding barcoded RT primer; later split-pool ligations then separate DNA/RNA library branches."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5760",
+          "date": "2026-12-06",
+          "locations": "Published PMC7231560 final amplification and sequencing line 149",
+          "finding": "The stated HiSeq 2500 schedule contains three named reads: Read 1 at 53, Index 1 at 7 and Read 2 at 130. The physically present i5 sequence is outside this acquisition recipe."
+        }
+      ]
     },
     {
       "id": "oligo_table",
@@ -199,5 +207,6 @@
     "source": "Zhu et al. Nature Structural & Molecular Biology 2019, PMCID PMC7231560 text lines 141–149, TdT-Tailing and pre-amplification and Indexing PCR.",
     "finding": "Final selection now identifies its source 42.5 µL (0.85×) SPRI cleanup and corresponding retained library for HiSeq 2500. The source 10 nM index amplification criterion is distinct from earlier 1 µL analytical aliquot and does not specify a final quantification method or loading allocation.",
     "scope": "Shared final finishing method for selected analytical RNA/ATAC assay; no sequencing reads sampled."
-  }
+  },
+  "checkpoint_5760_scope": "Verified the exact source-reported three-read schedule and clarified the selected run’s Index 2 exclusion."
 }

@@ -202,7 +202,7 @@ def protocol_graph():
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  g.react('retain_dna','RetainDNA library',K.GENERIC,((dna,I.TEMPLATE),),(library,),changes_molecule=False)
- g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract_then_include'},limitation='INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
+ g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract_then_include'},limitation='INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
  cdna=op('switch','On-beadtemplate switch;MaximaHMinus/RT30min/42°C90min',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))

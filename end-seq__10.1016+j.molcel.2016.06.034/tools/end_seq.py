@@ -20,7 +20,12 @@ SOURCE = 'Defining source: <a href="https://doi.org/10.1016/j.molcel.2016.06.034
 SUMMARY = "Native DNA ends are blunted and trapped in agarose with a biotinylated P5 hairpin; after shearing and enrichment, a P7 hairpin captures the opposite library end and USER opens both loops for indexed PCR."
 PCR_CYCLES = 16
 SHOW_READ_CONTENT = False
-READ_SPECS = (sp.read_spec("Read 1", "50 (HiSeq2500) or75 (NextSeq500)", "processed break-derived genomic end; source alternative runs", "include"),)
+READ_SPECS = (
+    sp.read_spec("Read 1", "50 (HiSeq 2500) or 75 (NextSeq 500)", "Processed break-derived genomic end", "include"),
+    sp.read_spec("Index 1 (i7)", "unassigned", "Acquisition unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", "unassigned", "Acquisition unassigned", "undetermined"),
+    sp.ReadContent("Read 2", "—", "not acquired", "No — not sequenced"),
+)
 CAVEAT = "The paired USER-opened paths are inferred from the source hairpins and dA junctions. Actual outer PCR ends and index members/widths are unassigned; the source specifies single-end sequencing, not acquired dual-index or paired-end reads. Blunting deliberately erases the original overhang chemistry. Read 1 starts at the first base retained at the processed break end."
 A1 = UserHairpin("ENDseq adaptor 1", "GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGUUTUTUUACACTCTTTCCCTACACGACGCTCTTCCGATCT", (33,35))
 A2 = UserHairpin("ENDseq adaptor 2", "GATCGGAAGAGCACACGTCUUUUUUUUAGACGTGTGCTCTTCCGATCT")
@@ -217,7 +222,8 @@ def protocol_graph():
                 (library,),geometry=PCRGeometry.unavailable(
                     opened.state,reason="Actual USER-opened retained-arm DNA enters PCR. The source names TruSeq index adapters but exact physical primer members, footprints and cleavage termini remain unassigned."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1",), limitation="The original reports alternative50-base HiSeq2500 and75-base NextSeq500 single-end runs; exact index-cycle recipe is unassigned. Reference primer geometry does not assign actual loaded oligos."))
+                                          primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1",),
+                                          unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="The original reports alternative50-base HiSeq2500 and75-base NextSeq500 single-end runs; exact index-cycle recipe is unassigned. Reference primer geometry does not assign actual loaded oligos."))
     graph.declare_reviewed_scope((
         "genomic_dna","deproteinization_condition","deproteinize","repair_enzymes",
         "blunt","tailing_polymerase","tail_break","a1","ligase1","ligate_a1",

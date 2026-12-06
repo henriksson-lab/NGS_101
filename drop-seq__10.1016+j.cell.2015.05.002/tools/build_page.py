@@ -40,14 +40,18 @@ def construction()->str:
 def sequencing()->str:
     lib=D.final_library()
     alt=D.final_library(variant="SeqA")
-    return f'''{sp.section(lib,D.seq_primers(),heading="Sequencing primers and reads",
-            intro="NextSeq 500 with Read1CustomSeqB (SeqB beads) or Read1CustomSeqA (SeqA beads) as the custom Read 1 primer. Read 1 was 20 bp (bases 1-12 cell barcode, 13-20 UMI); paired Read 2 was 50 bp for the human-mouse experiment and 60 bp for the retina experiment (Supplemental Experimental Procedures). The Supplemental Information does not state the index-read length; the 8-base Index 1 shown here follows the inventor-lab Drop-seq v3.1 specification and is needed only when libraries are multiplexed.",
-            required_roles=tuple(p.role for p in D.seq_primers()),
-            read_lengths=D.READ_LENGTHS,show_read_content=True)}
-{sp.section(alt,D.seq_primers("SeqA"),heading="SeqA libraries (human-mouse and retina replicates 1-3)",
-            intro="The SeqA bead carries ACGT after the SMART handle; Read1CustomSeqA ends on that ACGT, so Read 1 again starts on the first cell-barcode base. P5-TSO_Hybrid ends at the shared AC and amplifies both bead batches.",
-            required_roles=tuple(p.role for p in D.seq_primers("SeqA")),
-            read_lengths=D.READ_LENGTHS,show_read_content=True)}
+    roles = ("Read 1", "Read 2")
+    unassigned = D.UNASSIGNED_INDEX_ROLES
+    return f'''{sp.section(lib, D.seq_primers(), heading="SeqB libraries (retina replicates 4–7)",
+            intro="NextSeq 500 with Read1CustomSeqB. The retina experiment acquired 20-base Read 1 and 60-base Read 2. "
+                  "Its index acquisition remains unassigned.",
+            required_roles=roles, unassigned_roles=unassigned,
+            read_lengths={**D.READ_LENGTHS, "Read 2": 60})}
+{sp.section(alt, D.seq_primers("SeqA"), heading="SeqA library (human–mouse experiment)",
+            intro="NextSeq 500 with Read1CustomSeqA and 20/50-base paired reads. The library carries N701 on P7 "
+                  "and the common P5 hybrid. The later inventor-lab guide specifies an 8-base i7 read when "
+                  "multiplexing; index acquisition for this experiment remains unassigned.",
+            required_roles=roles, unassigned_roles=unassigned, read_lengths=D.READ_LENGTHS)}
 '''
 
 

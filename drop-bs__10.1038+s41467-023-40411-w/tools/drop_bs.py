@@ -388,9 +388,10 @@ def protocol_graph():
                               "Published PMC10400590 Methods line 223, Library quantification and sequencing")
  graph.sequence(loaded,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
-     acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
+     acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
+     unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
      limitation="Index acquisition cycles remain unassigned; source150bp paired biological reads and source-primer-derived compatible sites are declared.",
-     read_uses={p.role:("demultiplex" if "Index" in p.role else "include") for p in SEQ_PRIMERS}))
+     read_uses={"Read 1": "include", "Read 2": "extract_then_include"}))
  graph.declare_reviewed_scope((
      "nucleus","mnase","mnase_fragmentation","barcode_bead","blocked_complement","ligation_ready_bead",
      "anneal_complement","fusion_condition","droplet_fusion","paired_droplet","fusion_loss",

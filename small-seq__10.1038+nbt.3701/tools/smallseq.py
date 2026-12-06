@@ -314,7 +314,7 @@ SEQ_PRIMERS = [
     sp.custom("Index 1 (i7)", "TruSeq Index 1 (13-nt 3′ annealing site)",
               sp.TRUSEQ["I1"].seq, sp.TRUSEQ["I1"].source,
               "Small-seq's 12-nt SRX common tail and the next RA3 base pair with "
-              "the primer's 13-nt 3′ end; the index read is printed in the supplement.",
+              "the primer's 13-nt 3′ end; the index sequence is printed in the supplement.",
               min_anneal=13),
     sp.mismatching(sp.TRUSEQ["I2"], "single-indexed: RP1 puts P5 directly on RA5, so there "
                                     "is no i5 index and no TruSeq i5 primer site"),
@@ -549,9 +549,11 @@ def protocol_graph():
                 changes_molecule=False)
     graph.sequence(loading_pool,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
-        acquired_roles=("Read 1", "Index 1 (i7)"),
-        read_lengths={"Read 1":READ_LEN, "Index 1 (i7)":SRX_INDEX_NT},
-        limitation="The model establishes the SRX index geometry and the UMI-first Read 1 entry site; it does not identify the loaded instrument Read 1 oligo. Read 1 uses the Step 38 minimum of 51 cycles (\"51 bp or longer\"); the Index 1 length is the 8-nt SRX barcode length from Supplementary Table 1, not a printed acquired index-cycle count."))
+        acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        read_lengths={"Read 1":READ_LEN},
+        limitation="The model establishes the physical SRX barcode and the UMI-first Read 1 entry site. "
+                   "The displayed Read 1 length is the Step 38 minimum of 51 bases. "
+                   "Index acquisition and the loaded instrument Read 1 oligo remain unassigned."))
     graph.declare_reviewed_scope(("single_cell_rna","rrna_mask","mask_rrna","ra3","rnl2",
       "ligate_3p","rtp","deadenylase","deadenylate","lambda_exonuclease",
       "digest_free_adapter","ra5","rnl1","ligate_5p","reverse_transcriptase",

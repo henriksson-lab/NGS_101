@@ -88,7 +88,8 @@ def render(m) -> str:
                                  show_read_content=not specs and getattr(m, "SHOW_READ_CONTENT", True),
                                  unplaced_reads=plan.unplaced_reads if exact_plan else (),
                                  acquisition_unspecified=bool(exact_plan and
-                                                              plan.acquisition_unspecified)))
+                                                              plan.acquisition_unspecified),
+                                 unassigned_roles=plan.unassigned_roles if exact_plan else ()))
         if limitation:
             parts.append(sp.unavailable_diagram(library, limitation))
         if specs:

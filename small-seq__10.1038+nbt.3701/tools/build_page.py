@@ -482,7 +482,7 @@ def scene_read1() -> Scene:
     return sc
 
 
-def sequencing() -> str:
+def sequencing(plan) -> str:
     lib = sm.library()
     rows = scene_read1().rows()
     return ("<h2>Sequencing</h2>\n"
@@ -491,8 +491,8 @@ def sequencing() -> str:
             UMI before CA and the RNA insert. Steps 37–38 refer instrument operation to
             the manufacturer's protocol and recommend a single read of at least
             {sm.READ_LEN} bases. Supplementary Table 1 prints the complete SRX index
-            primers and the reported eight-base indexes; the Index 1 length used below is
-            that barcode length, not a printed acquired index-cycle count. The binding calculations below
+            primers and the physical eight-base indexes. Index acquisition is unassigned.
+            The binding calculations below
             establish compatibility with the declared library; they do not establish which
             sequencing-primer mixture the authors loaded.""")
             + sp.section(lib, sm.SEQ_PRIMERS, intro=f"""Single-read, single-indexed
@@ -500,10 +500,8 @@ def sequencing() -> str:
             before the UMI. RP1 and the TruSeq DNA entries are binding comparisons.
             Read 1 reports {sm.RA5_UMI_LEN} UMI bases and {len(sm.RA5_LINKER)} CA bases
             before the insert.""",
-            required_roles=("Read 1", "Index 1 (i7)"),
-            content_primers=(sm.SEQ_PRIMERS[0], sm.SEQ_PRIMERS[3]),
-            read_lengths={"Read 1": sm.READ_LEN,
-                          "Index 1 (i7)": sm.SRX_INDEX_NT})
+            required_roles=plan.required_roles, content_primers=plan.primers,
+            read_lengths=plan.read_lengths, unassigned_roles=plan.unassigned_roles)
             + "<h3>Read processing</h3>\n"
             + table(["Step", "What happens"],
                     [[f"{sm.READ_LEN}-bp single read",
@@ -566,7 +564,7 @@ def main() -> None:
     parts = [head("Small-seq Chemistry"), preamble().replace(
              '<div class="wrap">','<div class="wrap" data-protocol-complete="true">'),
              oligos(), interlock(), WorkflowSection("Reaction workflow"),
-             final_library(), limits(), sequencing()]
+             final_library(), limits(), sequencing(graph.sequencing["loading_pool"])]
     OUT.write_text(assemble_page(graph, parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

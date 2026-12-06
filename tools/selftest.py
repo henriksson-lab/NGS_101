@@ -335,12 +335,21 @@ mixed_parts = []
 _render_terminal_sequencing(
     SimpleNamespace(TITLE="mixed read plans"), mixed_graph,
     [(["known"], SequencingPlan(library=known_insert_lib, primers=(sp.TRUSEQ["R1"],),
-                              acquired_roles=("Read 1",), read_lengths={"Read 1":100})),
+                              acquired_roles=("Read 1",), read_lengths={"Read 1":100},
+                              unassigned_roles=("Index 1 (i7)",))),
      (["unknown"], SequencingPlan(
          acquisition="unspecified", read_lengths={"Read 2": 127},
          limitation="Branch-specific primer identity unresolved"))],
     mixed_parts, lambda slot: None)
 mixed_html = "\n".join(mixed_parts)
+check("exact readout shows unassigned index acquisition separately from omitted reads",
+      ("<td>Index 1 (i7)</td><td>—</td><td>acquisition unassigned</td>" in mixed_html,
+       "<td>Index 2 (i5)</td><td>—</td><td>not acquired</td>" in mixed_html,
+       "<td>Read 1</td><td>100</td>" in mixed_html), (True, True, True))
+check.raises("an unassigned sequencing role cannot also be acquired",
+             lambda: SequencingPlan(
+                 library=known_insert_lib, primers=(sp.TRUSEQ["R1"],),
+                 acquired_roles=("Read 1",), unassigned_roles=("Read 1",)))
 check("mixed exact/unresolved plans retain both terminal sections and the local limitation",
       ("Final sequencing library: represented branch" in mixed_html,
        "Final sequencing library: unresolved branch" in mixed_html,

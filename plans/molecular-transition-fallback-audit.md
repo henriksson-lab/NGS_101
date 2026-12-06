@@ -3463,3 +3463,19 @@ roles as not acquired. Review the sources and distinguish a source-known
 absence from an unassigned role before changing the shared behavior.
 Keep confirmed reads visible and audit other callers that rely on the
 current explicit exclusion of roles.
+
+Exact sequencing plans can now mark individual acquisition roles as
+unassigned alongside confirmed reads. These roles keep any compatible
+primer illustration and are excluded from acquired-cycle derivation.
+Use original run metadata for the selected endpoint. An index sequence,
+its barcode width and a manufacturer's recommended mask each describe
+different evidence from the study's executed acquisition.
+
+### Checkpoint 5780 source priorities
+
+Review fixed cycle-count declarations whose sources provide a minimum,
+physical barcode width or processed read length. Start from the cases
+flagged in the acquisition audit. Keep the study's observed run
+settings separate from reference sizing and read processing, and check
+which display or analysis depends on the fixed value before changing
+it. Retain the source wording when a single observed count is unresolved.

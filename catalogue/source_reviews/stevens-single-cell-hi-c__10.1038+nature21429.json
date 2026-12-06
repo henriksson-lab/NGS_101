@@ -39,7 +39,15 @@
         "locations": "NIHMS71261 Supplementary_methods.docx.txt lines 1113-1169; scraper hits at lines 1130-1133",
         "finding": "Two branches are explicit: standard adapter ligation versus Nextera XT. The standard branch lists all twelve 3-base indexed adapter pairs plus two PCR primers and modifications."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5760",
+          "date": "2026-12-06",
+          "locations": "Original Supplementary Methods lines 1119–1121, independent adapter-ligation and Nextera XT routes, and lines 1166–1169 oligo inventory",
+          "finding": "Selected single-cell libraries were sequenced as paired 75-base MiSeq reads. Custom inline three-base tags and separately supplied XT i7/i5 amplification primers do not specify acquired index reads for either route."
+        }
+      ]
     },
     {
       "id": "supp_guide",
@@ -183,7 +191,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Local positive first-copy and paired PCR geometry for the custom ligation route only. Native Nextera XT route remains separate.",
-      "locations": "Published PMC5385134 defining article and published Supplementary Methods DOCX lines 1119\u20131120, CAA adapter lines 1128\u20131131, amplification primers and modifications 1165\u20131170.",
+      "locations": "Published PMC5385134 defining article and published Supplementary Methods DOCX lines 1119–1120, CAA adapter lines 1128–1131, amplification primers and modifications 1165–1170.",
       "oligo_scraper": "Published source bundle rescanned. Verified the printed CAA F/R and two modified PCR orderings in Supplementary Methods.",
       "findings": "Typed first reverse copy on the source 94 C-denatured CAA adapter-bearing strand uses a 33-base R-arm footprint. Its complementary F region supports the local 33-base forward site in the paired reference, within the same source 25-cycle Platinum Pfx reaction. Custom oligos are printed directly in the supplement, so no standard XT or other I5/P5 scheme is imported.",
       "deferred": [
@@ -206,5 +214,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5760_scope": "Declared both index acquisitions unassigned for the exact adapter-ligation route. Kept the distinct XT partial plan and did not transfer population Hi-C read settings."
 }

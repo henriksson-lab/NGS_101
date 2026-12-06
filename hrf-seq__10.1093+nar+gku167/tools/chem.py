@@ -111,6 +111,7 @@ SHOW_READ_CONTENT = False
 READ_SPECS = (
     sp.read_spec('Read 1', 100, 'Seven-base molecular barcode followed by accessibility-defined cDNA', 'extract_then_include'),
     sp.read_spec('Index 1 (i7)', 'unassigned', 'Physical six-base sample index; acquisition and cycle count unassigned', 'undetermined'),
+    sp.read_spec('Index 2 (i5)', 'unassigned', 'Acquisition is not stated', 'undetermined'),
     sp.read_spec('Read 2', 100, 'Random-primer coordinate followed by cDNA', 'include'),
 )
 READ_SPECS_NOTE = 'Methods establish paired100. A compatible index-primer site and a physical sample index do not establish whether an index read was acquired.'
@@ -218,6 +219,7 @@ def protocol_graph():
             changes_molecule=False,source=finishing_source)
     g.declare_reviewed_scope((beads.id,"purify_pcr",other.id,"pool_libraries",platform.id,
                               "load_library",loaded.id),finishing_source)
-    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="Methods specify an Illumina HiSeq 2 × 100 paired-end run. Table S1 supplies the six-base sample index; exact index-read acquisition remains unassigned."))
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="Methods specify an Illumina HiSeq 2 × 100 paired-end run. Table S1 supplies the six-base sample index; exact index-read acquisition remains unassigned."))
     g.declare_reviewed_scope(("input","split","fenton","cleave","ethanol","recover_probed","rt_primer","rt_enzyme","rt","rt_cleanup","rt_recovery","adapter","ligase","ligate","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","pcr_first_copy","pcr_reverse_copy","pcr_complete_duplex","library_pcr","library_size_selection","library_cleanup","library_library"),SOURCE)
     return g.require_publishable()

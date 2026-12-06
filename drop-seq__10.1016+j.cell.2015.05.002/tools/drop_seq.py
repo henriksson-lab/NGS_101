@@ -41,7 +41,8 @@ I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed",
                      note="Nextera_N701 is the member specified for the main library route.")
 FEATURES = {"cell barcode": CELL_BARCODE, "UMI": UMI_FEATURE,
             "i7 reverse complement": I7_FEATURE}
-READ_LENGTHS = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
+READ_LENGTHS = {"Read 1": 20, "Read 2": 50}
+UNASSIGNED_INDEX_ROLES = ("Index 1 (i7)", "Index 2 (i5)")
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -402,7 +403,7 @@ def protocol_graph() -> ProtocolGraph:
                                   acquisition_source)
     graph.sequence(flow_cell, SequencingPlan(
         library=final, primers=seq_primers(variant), acquired_roles=("Read 1", "Read 2"),
-        read_lengths={"Read 1": 20, "Read 2": 50},
+        read_lengths=READ_LENGTHS, unassigned_roles=UNASSIGNED_INDEX_ROLES,
         read_uses={"Read 1": "extract", "Read 2": "include"},
         limitation="Human–mouse comparison with SeqA and Read1CustomSeqA. The original "
                    "supplement specifies paired 20/50-base reads; index cycles are unassigned."))

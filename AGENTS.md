@@ -381,6 +381,9 @@ distinction does not waive source checks or establish that information is absent
 - **Sequencing primers are declared** by reference (`seqprimers`), and `sp.section()`
   derives where they bind; a declared primer without a site fails the build unless the
   protocol says why.
+  When an exact primer plan has confirmed reads and other roles with unresolved acquisition,
+  declare those other roles in `SequencingPlan.unassigned_roles`. Keep observed run cycles
+  separate from physical barcode lengths and compatible kit settings.
 - **Identifier meaning is structured data.** Attach a `chemdraw.feature(...)` to every
   barcode, sample index and UMI segment. Do not infer meaning from `cbc`/`umi` colours,
   placeholder letters or prose names. Preserve feature identity through transforms and

@@ -369,7 +369,7 @@ def read_contents(lib: Construct, primers,
                   read_lengths: dict[str, int] | None = None,
                   read_uses: dict[str, str] | None = None,
                   acquired_roles=None, *, unplaced_reads=(),
-                  acquisition_unspecified: bool = False) -> list[ReadContent]:
+                  acquisition_unspecified: bool = False, unassigned_roles=()) -> list[ReadContent]:
     """Describe R1/I1/I2/R2 from the construct and declared primer sites.
 
     The construct supplies order and meaning; primer geometry supplies direction.  A
@@ -382,6 +382,8 @@ def read_contents(lib: Construct, primers,
     primer).  They render as acquired without a site, never as ``not acquired``.
     ``acquisition_unspecified`` keeps every declared primer site and its derived content
     but states that the source does not say which reads were acquired.
+    ``unassigned_roles`` marks individual roles with unresolved acquisition when other
+    reads are known. Any compatible primer site for an unassigned role is still drawn.
     """
     primers = tuple(primers)
     read_lengths = read_lengths or {}
@@ -409,6 +411,11 @@ def read_contents(lib: Construct, primers,
     if undeclared_acquired:
         raise ValueError("acquired reads lack a declared primer: "
                          + ", ".join(sorted(undeclared_acquired)))
+    unassigned = set(unassigned_roles)
+    if unassigned - set(ROLES):
+        raise ValueError("unassigned acquisition names an unknown read role")
+    if unassigned & (acquired | set(unplaced)):
+        raise ValueError("a sequencing role cannot be both acquired and unassigned")
 
     out = []
     for role in ROLES:
@@ -416,6 +423,9 @@ def read_contents(lib: Construct, primers,
         if role in unplaced:
             row = unplaced[role]
             out.append(replace(row, content=f"{row.content} ({UNPLACED_SUFFIX})"))
+            continue
+        if role in unassigned:
+            out.append(ReadContent(role, "—", "acquisition unassigned", UNSPECIFIED_HANDLING))
             continue
         if primer is None and acquisition_unspecified:
             out.append(ReadContent(role, "—", "no sequencing primer declared",
@@ -531,11 +541,12 @@ def read_content_table(lib: Construct, primers,
                        read_lengths: dict[str, int] | None = None,
                        read_uses: dict[str, str] | None = None,
                        acquired_roles=None, *, unplaced_reads=(),
-                       acquisition_unspecified: bool = False) -> str:
+                       acquisition_unspecified: bool = False, unassigned_roles=()) -> str:
     """Render the four standard run reads, including roles that are not acquired."""
     rows = read_contents(lib, tuple(primers), read_lengths, read_uses, acquired_roles,
                          unplaced_reads=unplaced_reads,
-                         acquisition_unspecified=acquisition_unspecified)
+                         acquisition_unspecified=acquisition_unspecified,
+                         unassigned_roles=unassigned_roles)
     body = "\n".join(
         f"<tr><td>{html.escape(x.read)}</td><td>{html.escape(x.cycles)}</td>"
         f"<td>{html.escape(x.content)}</td><td>{html.escape(x.handling)}</td></tr>"
@@ -776,7 +787,7 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
             read_uses: dict[str, str] | None = None,
             content_primers=None,
             show_read_content: bool = True, *, unplaced_reads=(),
-            acquisition_unspecified: bool = False) -> str:
+            acquisition_unspecified: bool = False, unassigned_roles=()) -> str:
     """Render primers and reads; ``required_roles`` is also the set actually acquired.
 
     ``content_primers`` selects the loaded primer when ``primers`` deliberately includes
@@ -814,7 +825,9 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
     intro_html = f"<p><info>{intro}</info></p>\n" if intro else ""
     feature_table = ""
     if read_lengths and not show_read_content:
-        spans = feature_spans(lib, primers, read_lengths)
+        spans = feature_spans(lib, primers, {
+            role: cycles for role, cycles in read_lengths.items() if role not in unassigned_roles
+        })
         if spans:
             body = "\n".join(
                 f"<tr><td>{html.escape(x.read)}</td><td>{x.cycles}</td>"
@@ -833,7 +846,8 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
                                         acquired_roles=(None if acquisition_unspecified
                                                         else required_roles),
                                         unplaced_reads=unplaced_reads,
-                                        acquisition_unspecified=acquisition_unspecified)
+                                        acquisition_unspecified=acquisition_unspecified,
+                                        unassigned_roles=unassigned_roles)
                      if show_read_content else "")
     return (f"<h2>{html.escape(heading)}</h2>\n{intro_html}"
             "<p><info>Sequences come from <code>lib/</code>; the landing site and the first "

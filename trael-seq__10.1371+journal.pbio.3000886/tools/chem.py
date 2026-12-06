@@ -32,7 +32,8 @@ FINAL_CAPTION='Source-directed read strand: UMI8, variable T tract, then genomic
 SEQUENCING_INTRO='MiSeq50-base single-read or NextSeq500 high-output75-base single-end. Read1 reports UMI8/T tract/antisense genomic sequence; index acquisition allocation remains unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1','50 MiSeq;75 NextSeq500','UMI8 followed by variable T tract and genomic complement; computationally extract UMI and trim up to3T','extract_then_include'),sp.read_spec('Index 1 (i7)','unassigned','Native sample index acquisition/extent unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Index acquisition unassigned; no molecular i5 window invented','undetermined'))
+READ_SPECS=(sp.read_spec('Read 1','50 MiSeq;75 NextSeq500','UMI8 followed by variable T tract and genomic complement; computationally extract UMI and trim up to3T','extract_then_include'),sp.read_spec('Index 1 (i7)','unassigned','Native sample index acquisition/extent unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Index acquisition unassigned; no molecular i5 window invented','undetermined'),
+            sp.ReadContent('Read 2', '—', 'not acquired', 'No — not sequenced'))
 
 def adapter1_parts():
  biotin=ADAPTER1.index('UGCGCAGGCCATTGGCC')+len('UGCGCAGGCCATTGGCC')
@@ -240,6 +241,7 @@ def protocol_graph():
          (submitted,), changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
  g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1',),
+                                 read_uses={'Read 1': 'extract_then_include'},
                                  limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
  g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

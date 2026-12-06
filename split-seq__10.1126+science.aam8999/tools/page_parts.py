@@ -122,8 +122,13 @@ def render_page(protocol, *, graph_factory=None):
           sp.read_spec("Read 1", 74 if micro else None, "transcript sequence", "include"),
           sp.read_spec("Read 2", 86 if micro else None,
                        "UMI, barcode 3, barcode 2, barcode 1", "extract"),
-          sp.read_spec("Index 1 (i7)", 6 if micro else None,
-                       "sublibrary barcode (round 4)", "demultiplex"),
+          *(
+              [sp.read_spec("Index 1 (i7)", 6, "sublibrary barcode (round 4)", "demultiplex")]
+              if micro else [
+                  sp.read_spec("Index 1 (i7)", None, "Acquisition unassigned", "undetermined"),
+                  sp.read_spec("Index 2 (i5)", None, "Acquisition unassigned", "undetermined"),
+              ]
+          ),
       ], ("Read contents and primer landing sites are derived from Supplementary Table S3; "
           "cycle numbers are from the 2019 bioRxiv v2 supplement and 2024 protocol."
           if micro else "Read roles and contents are source-declared; Table S12 prints the PCR oligos, but this model has not reconstructed the exact primer-binding geometry.")),

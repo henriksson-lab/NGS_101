@@ -31,6 +31,7 @@ def render_page():
     import html
     g = protocol_graph()
     terminal = next(iter(g.sequencing))
+    plan = g.sequencing[terminal]
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
              info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT)]
@@ -52,6 +53,8 @@ def render_page():
     parts.extend(['<h2>Sequencing boundary</h2>',
                   sp.diagram(FINAL_LIBRARY, SEQ_PRIMERS, caption=FINAL_CAPTION),
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
+                  sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
+                                        unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
                   '<p>' + html.escape(SEQUENCING_ENDING) + '</p>', '</main>'])
     return '\n'.join(parts)
 
@@ -313,6 +316,7 @@ def protocol_graph():
                    + SEQUENCING_UNAVAILABLE + ' The reported 20-base tags enter MUMmer alignment, '
                    'and only unique genomic placements are retained.',
         acquired_roles=('Read 1',),
+        unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
         read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. Figure S11 is cited for DNase offsets. The NIHMS106456 attachment body remains inaccessible. GSM252783 also cites three Crawford predecessors; the 2006 MPSS linker differs, and the DNase-chip and inspected Crawford 2004 cloning original do not establish native Solexa library geometry.'))

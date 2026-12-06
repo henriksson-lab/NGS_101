@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC4005689 JATS Methods paragraphs and cited Supplementary Table S1",
         "finding": "Hydroxyl-radical cleavage/RT-stop workflow uses barcoded ligation adapters and primer positions for sequencing; original points to supplementary oligo table and inherits SHAPE-seq-type completion."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5760",
+          "date": "2026-12-06",
+          "locations": "Published PMC4005689 library construction and Methods line 40",
+          "finding": "The primary Methods specify HiSeq paired 100-base reads and a PCR reverse index primer but do not state technical index read cycles."
+        }
+      ]
     },
     {
       "id": "supp_oligos",
@@ -245,5 +253,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5760_scope": "Marked both technical index acquisitions unassigned and retained the first biological read molecular barcode and second read interpretation."
 }

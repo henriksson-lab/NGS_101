@@ -291,7 +291,8 @@ def protocol_graph() -> ProtocolGraph:
             (selected,offsize),changes_molecule=False)
     g.discard(offsize,"Outside the final bead eluate. Exact species recovery remains open.")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
-                                       acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
+                                       acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS,
+                                       unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
     g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_bwt_wash', 'alui_bwt_wash_selection', 'alui_wash', 'alui_wash_selection', 'end_prep', 'tail_datp', 'agarose', 'tail', 'tail_bwt_wash', 'tail_bwt_wash_selection', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_bwt_wash', 'adapter_bwt_wash_selection', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_dntp', 'pcr_buffer', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'allocate_prepool_qc', 'prepool_bioanalyzer', 'other_pooled_libraries', 'pool_adapter_libraries', 'first_size_selection', 'recover_first_supernatant', 'size_selection', 'recover_size_window', 'library'), CITATION)
     return g.require_publishable()
 

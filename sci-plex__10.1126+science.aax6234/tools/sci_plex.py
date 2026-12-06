@@ -70,8 +70,8 @@ SEQUENCING_INTRO="The released two-level workflow takes the eight-base UMI and t
 SHOW_READ_CONTENT=False
 READ_SPECS=(
     sp.read_spec("Read 1",None,"Two-level author parser: UMI at FASTQ bases 1–8 and RT well barcode at bases 9–18. Total acquisition length and primer contact are unassigned.","extract"),
-    sp.read_spec("Index 1 (i7)",None,"P7-side sci-RNA-seq arm; primer, index content and cycles not printed in the inspected sources","undetermined"),
-    sp.read_spec("Index 2 (i5)",None,"P5-side sci-RNA-seq arm; primer, index content and cycles not printed in the inspected sources","undetermined"),
+    sp.read_spec("Index 1 (i7)",None,"P7-side sci-RNA-seq arm; acquisition, primer, index content and cycles unassigned","undetermined"),
+    sp.read_spec("Index 2 (i5)",None,"P5-side sci-RNA-seq arm; acquisition, primer, index content and cycles unassigned","undetermined"),
     sp.read_spec("Read 2",None,"The author parser takes bases 1–10 as the candidate hash and checks for AAAA at bases 12–15. Transcript-derived mates carry cDNA.","extract_then_include"),
 )
 
@@ -221,6 +221,7 @@ def protocol_graph():
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
         read_uses={"Read 2":"extract_then_include"},
         unplaced_reads=(READ_SPECS[0],),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation=("The two-level author parser establishes Read 1 FASTQ content without establishing "
                     "its physical primer site or total cycle count. Read 2 has a computed contact on the "
                     "representative hash-derived molecule. Physical index acquisition remains unresolved.")))

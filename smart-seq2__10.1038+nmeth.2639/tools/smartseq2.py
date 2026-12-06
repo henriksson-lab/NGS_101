@@ -364,6 +364,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded, SequencingPlan(
         library=final, primers=primers,
         acquired_roles=tuple(p.role for p in primers),
+        read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
+                   "Index 2 (i5)": "demultiplex"},
         limitation="The article reports 43-base reads after demultiplexing, and the deposit "
                    "contains 43-base single reads. Acquired Read 1 and index cycle counts "
                    "are not established by those processed/deposited lengths."))

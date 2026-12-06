@@ -32,6 +32,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC5537732 boxed protocol Steps 71–72 lines 727–738",
           "finding": "After final size selection, Bioanalyzer sizing and Qubit are QC. The 300-cycle MiSeq run is preliminary paired-end sequencing, with optional deeper HiSeq or NextSeq acquisition."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5760",
+          "date": "2026-12-06",
+          "locations": "Published associated protocol overview line 88 and Procedure steps 67 and 72",
+          "finding": "The protocol describes paired 150- or 250-base possibilities. Step 72 defines an initial MiSeq QC setting and optional deeper sequencing. Step 67 labels both PCR index oligos Index 1; it is a reagent table and does not provide physical acquisition settings."
         }
       ]
     },
@@ -173,5 +179,6 @@
     }
   ],
   "checkpoint_5200_scope": "Record the historical manufacturer original already referenced by the modeled indexing reaction. Verify native junction scope separately from commercial strand assignments.",
-  "checkpoint_5400_scope": "Native contact-DNA route through final QC and preliminary sequencing. Optional instrument settings and inaccessible supplementary material remain open."
+  "checkpoint_5400_scope": "Native contact-DNA route through final QC and preliminary sequencing. Optional instrument settings and inaccessible supplementary material remain open.",
+  "checkpoint_5760_scope": "Marked both index acquisitions unassigned on the reference plan and kept independent QC versus optional deeper acquisition scope."
 }

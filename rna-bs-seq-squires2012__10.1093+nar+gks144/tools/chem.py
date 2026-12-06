@@ -6,11 +6,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from page import head, info
+from page import head, info, table
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             Disposition, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
+from seqprimers import READ_USES
 
 PAGE_FILE = "rna-bs-seq-squires2012.html"
 SOURCE = "Squires et al. 2012, doi:10.1093/nar/gks144, Materials and Methods"
@@ -165,9 +166,12 @@ def protocol_graph():
                 StepKind.TAILING, ((enriched, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
                                    (dutp, InputRole.STRUCTURAL)), (prepared,), source=BEAD_GUIDE)
     graph.sequence(prepared, SequencingPlan(
-        acquisition="unspecified", limitation="The study reports SOLiD v3 templated beads "
-        "and 50-nt color-space reads. The exact study bead and sequencing primer "
-        "geometry remains open."))
+        acquired_roles=("SOLiD color-space read",),
+        read_lengths={"SOLiD color-space read": 50},
+        read_uses={"SOLiD color-space read": "include"},
+        limitation="The study reports SOLiD v3 templated beads and 50-nt color-space reads. "
+                   "The kit supports optional multiplex barcodes. Their acquisition "
+                   "and the exact study sequencing-primer geometry remain unresolved."))
     graph.add_source_item(SourceItem(
         "open", "Study-specific adapter and bead workflow",
         "The historical Rev. F kit manual is a reference. Squires et al. names the kit "
@@ -177,6 +181,8 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["prepared_beads"]
+    read, = plan.acquired_roles
     return "\n".join((
         head("Squires RNA-BS-seq"), '<main class="wrap"><h1>Squires RNA-BS-seq</h1>',
         info("Private SOLiD kit reference. INFERRED — the displayed strand uses the standard "
@@ -185,6 +191,12 @@ def render_page():
              "supplies conversion precedent and uses separate target-specific validation primers. "
              "The transcriptome library instead follows the SOLiD kit workflow."),
         workflow_panel(workflow_from_protocol_graph(graph, "prepared_beads")),
+        '<h2>Readout</h2>',
+        info(plan.limitation),
+        table(("Read", "Reported length", "Content", "Use"), (
+            (read, f"{plan.read_lengths[read]} color-space positions",
+             "Sequenced cDNA from the converted native RNA library", READ_USES[plan.read_uses[read]]),
+        )),
         '<p><a href="01_pending_review.html">Research notes</a></p></main>',
     ))
 

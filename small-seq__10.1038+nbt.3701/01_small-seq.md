@@ -273,10 +273,10 @@ the 2018 SRX common link and RTP foot. The 2016 Methods pool the PCR products an
 them with a Zymo DNA Clean & Concentrator-5 column; they describe no size selection. These
 are published-version differences, not source discrepancies.
 
-🟡 Step 38 asks for "a single read of 51 bp or longer"; the model uses the 51-cycle
-minimum. The 8-cycle Index 1 length is the SRX barcode length from Supplementary Table 1;
-the protocol does not print an acquired index-cycle count. The sequencing-plan limitation
-on the page now says so.
+🟡 Step 38 asks for "a single read of 51 bp or longer." The model uses the 51-cycle
+minimum. Supplementary Table 1 gives the physical eight-base SRX barcodes. Step 37
+refers instrument operation to the manufacturer's protocol, so the acquisition and
+cycle counts of index reads remain unassigned for this implementation.
 
 
 ## Single-strand adapter geometry

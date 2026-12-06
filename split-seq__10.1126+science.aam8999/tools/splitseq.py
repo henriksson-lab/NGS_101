@@ -498,7 +498,8 @@ def graph_for(protocol: str):
         primers=MICRO_SEQ_PRIMERS if exact_micro else (),
         acquired_roles=(("Read 1","Read 2","Index 1 (i7)") if exact_micro else ("Read 1","Read 2")),
         read_lengths=lengths,
-        read_uses={"Read 1":"include","Read 2":"extract","Index 1 (i7)":"demultiplex"},
+        read_uses={"Read 1":"include","Read 2":"extract",
+                   **({"Index 1 (i7)": "demultiplex"} if exact_micro else {})},
         limitation=("" if exact_micro else
                     "The cultured-cell comparison sample GSM3017262 links to paired NextSeq 550 run SRR6750056, "
                     "with 160 bases per spot on average. Individual mate lengths, index acquisition and native primer contacts remain unassigned.")))

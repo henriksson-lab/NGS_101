@@ -388,8 +388,13 @@ def _local_graph(d, final, primers):
                                   "sequencing_pool"), quant_scope)
     graph.sequence(sequencing_pool, SequencingPlan(
         library=final, primers=tuple(primers),
-        acquired_roles=("Read 1", "Index 1 (i7)"),
-        read_lengths={"Read 1": 51}, limitation="Canonical Nextera sequencing sites are a compatible reference on the source-primer/probe-derived endpoint; the template-switch region outside the checked primer site remains unresolved. Index1 is acquired for demultiplexing, with no acquired cycle count assigned."))
+        acquired_roles=("Read 1",),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        read_lengths={"Read 1": 51},
+        limitation="Canonical Nextera sites are compatible references for this endpoint. "
+                   "Step 84 reports 51 single-end cycles for standard ChIL. Step 85 assigns "
+                   "separate index reads to mtChIL-seq. Ad2 supplies a physical i7 region, "
+                   "with acquisition unassigned for this standard ChIL run."))
     reviewed = ["chromatin", "antibody", "bind", "tn5", "transposome", "taps_dmf", "tagment",
                 "fill_in_enzymes", "post_transposition", "t7_polymerase", "transcribe",
                 "dnase", "dnase_digest", "rna_dnase", "well_rinse_buffer",

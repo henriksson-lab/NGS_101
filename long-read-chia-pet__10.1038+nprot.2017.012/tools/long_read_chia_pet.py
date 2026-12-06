@@ -404,7 +404,8 @@ def protocol_graph():
     graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Final library concentration assessment."))
     graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-        acquired_roles=("Read 1","Read 2"),limitation="Source biological reads2×150 or2×250 are alternatives. Exact acquired index cycles/member/width remain unassigned; canonical priming sites are a conditional reference."))
+        acquired_roles=("Read 1","Read 2"),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="Source biological reads2×150 or2×250 are alternatives. Exact acquired index cycles/member/width remain unassigned; canonical priming sites are a conditional reference."))
     graph.declare_reviewed_scope((
         "crosslinked_chromatin", "sonication", "fragment", "target_antibody",
         "immunoprecipitate", "end_repair_mix", "end_repair", "tailing_polymerase",

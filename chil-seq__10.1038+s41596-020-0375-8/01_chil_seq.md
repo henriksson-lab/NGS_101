@@ -174,8 +174,9 @@ Nextera sequencing-primer references are placed on that reconstructed product;
 this does not identify the physical formulation of a sequencer reagent.
 N11 is a degenerate random-priming sequence and has no barcode or UMI feature.
 No generic insert length, second sample index or acquired index cycles are added.
-Read1 remains 51 cycles and Index1 is acquired for demultiplexing with its cycle
-count unassigned; Read2 is not acquired.
+Read 1 remains 51 cycles. For standard ChIL, the guide leaves index acquisition
+unassigned. Its explicit dual-index acquisition applies to mtChIL. The genomic
+read is single-end.
 
 The actual RT product is single-strand cDNA, beginning with the source Read2+N11
 primer. Its fully copied probe priming span and template-switch-derived end remain

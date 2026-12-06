@@ -192,7 +192,8 @@ def _render_terminal_sequencing(m, graph, plans, parts, annotations):
                                 read_lengths=plan.read_lengths or None,
                                 read_uses=plan.read_uses or None,
                                 unplaced_reads=plan.unplaced_reads,
-                                acquisition_unspecified=plan.acquisition_unspecified))
+                                acquisition_unspecified=plan.acquisition_unspecified,
+                                unassigned_roles=plan.unassigned_roles))
         limitation = sequencing_limitation(plan)
         if limitation:
             parts.append(limitation)
@@ -249,7 +250,8 @@ def _render_page_sequencing(m, graph, plans, parts, annotations):
                                            plan.read_uses else getattr(m, "READ_USES", None)),
                                 show_read_content=show_read_content,
                                 unplaced_reads=unplaced,
-                                acquisition_unspecified=acquisition_unspecified))
+                                acquisition_unspecified=acquisition_unspecified,
+                                unassigned_roles=plan.unassigned_roles if exact_plan else ()))
         if not show_read_content:
             specs = getattr(m, "READ_SPECS", ())
             if not specs:
