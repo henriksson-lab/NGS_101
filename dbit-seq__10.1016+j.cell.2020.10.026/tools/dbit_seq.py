@@ -118,15 +118,15 @@ def ligation_ready_scene() -> Scene:
     sc.ligation_end("B oligo", "B linker", kind="splinted", polarity="3-prime",
                     owner="adapter", text="B 3′-OH at nick")
     sc.ligation_end("A oligo/cDNA", "A linker", kind="splinted", polarity="5-prime",
-                    owner="adapter", text="A 5′-phosphate at nick")
+                    owner="substrate", text="A 5′-phosphate at nick")
     sc.footer("The barcode/UMI/primer bodies project beyond opposite splint ends",
               "ligation splint", "A splint arm")
     return sc
 
 
-def ligation_geometry() -> AdapterLigationGeometry:
+def ligation_geometry(*substrate: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "splinted", ligation_ready_scene(),
+        "splinted", *substrate, ligation_ready_scene(),
         statement="Table S2 prints both 15-nt linker arms and their 30-nt universal splint.")
 
 
@@ -290,7 +290,7 @@ def protocol_graph():
     ligase=graph.input("ligase","T4 DNA ligase",MaterialKind.CATALYST)
     sealed=graph.product("sealed","covalently sealed B–A spatially barcoded cDNA",MaterialKind.MOLECULAR,state=ligation_scene())
     graph.react("ligate_ba","Seal B3′OH to A5′phosphate at the splinted nick",StepKind.LIGATION,
-        ((first,InputRole.TEMPLATE),(b,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(sealed,),geometry=ligation_geometry(),source=detailed)
+        ((first,InputRole.TEMPLATE),(b,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(sealed,),geometry=ligation_geometry(first.state),source=detailed)
     beads=graph.input("streptavidin","Dynabeads MyOne StreptavidinC1; twoB&W washes and Tris/Tween rinse",MaterialKind.SELECTION)
     lysis=graph.input("lysis","2mg/mL ProteinaseK,2%SDS,55°C2h; PMSF quench",MaterialKind.CONDITION)
     recovered_view = Scene()

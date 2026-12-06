@@ -99,15 +99,20 @@ SEQUENCING_INTRO = (
     "default Bismark orientation for R2. The index acquisition and exact index lengths remain unassigned."
 )
 
-def bead_ligation_geometry():
+def bead_ligation_geometry(substrate):
  sc=Scene();sc.strand("released bead oligo",[seg("bead PCR arm",BEAD_PCR_SITE,"p7"),seg("bead cell barcode","D"*CELL_LEN,"cbc",placeholder=True,feature=CELL_BARCODE),seg("ligation-end arm",BEAD_LIGATION_END[:-len(BLOCKED_SPLINT)],"me"),seg("splint-paired terminus",BEAD_LIGATION_END[-len(BLOCKED_SPLINT):],"me")],label="photocleaved bead oligo")
  sc.anneal("blocked complement",[seg("3′-blocked ligation splint",BLOCKED_SPLINT,"me")],to="released bead oligo",pair=("3′-blocked ligation splint","splint-paired terminus"),label="3′-SpC3; 5′-phosphorylated",mod5="P",mod3="SpC3")
  sc.ligation_end("released bead oligo","splint-paired terminus",kind="blunt",owner="adapter",text="source blunt duplex bead tail")
+ return AdapterLigationGeometry.known("blunt",substrate,sc,statement="Source FigS1 gives a 19nt complement paired flush with the bead oligo3′end. It forms a blunt duplex tail; it does not span bead and genomic molecules as a ligation splint.")
+
+def repaired_insert_end():
+ sc=Scene()
  insert=[seg("prepared insert end","X"*20,placeholder=True)]
  sc.strand("insert DNA",insert,label="MNase fragment after end repair; representative extent")
  sc.anneal("insert DNA complement",complement_segments(insert),to="insert DNA",pair=("prepared insert end'","prepared insert end"),label="computed opposite strand; flush repaired end")
  sc.ligation_end("insert DNA","prepared insert end",kind="blunt",owner="substrate",text="end-repaired genomic fragment")
- return AdapterLigationGeometry.known("blunt",sc,statement="Source FigS1 gives a 19nt complement paired flush with the bead oligo3′end. It forms a blunt duplex tail; it does not span bead and genomic molecules as a ligation splint.")
+ return sc
+
 def oligos():
  yield oligo("Barcode-bead oligo (5′ photocleavable linker)",list(bead_oligo()))
  yield oligo("3′-end blocked complement oligo",list(blocked_complement()),mods="/5Phos/",three="/3SpC3/-3′")
@@ -137,7 +142,7 @@ def protocol_graph():
  graph.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,"Fusion does not establish physical removal of unpaired droplets; exact recovery is unassigned."))
  repair=graph.input("repair_enzymes","End-It enzyme mix (Lucigen) with dNTPs and ATP",MaterialKind.CATALYST)
  repaired=graph.product("repaired_fragments","end-repaired genomic fragments in droplets",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=repaired_insert_end())
  graph.react("end_repair","End-repair the MNase fragments",StepKind.END_REPAIR,
              ((paired,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
  uv=graph.input("uv_release","365 nm UV, 160 mJ/cm2, 8 min (photocleaves the bead linker)",MaterialKind.CONDITION)
@@ -146,7 +151,7 @@ def protocol_graph():
  graph.react("barcode_ligation","Photorelease and ligate the bead barcode",
              StepKind.LIGATION,
              ((repaired,InputRole.TEMPLATE),(ready_bead,InputRole.STRUCTURAL),(uv,InputRole.CONDITION),
-              (ligase,InputRole.CATALYST)),(barcoded,),geometry=bead_ligation_geometry())
+              (ligase,InputRole.CATALYST)),(barcoded,),geometry=bead_ligation_geometry(repaired.state))
  recovery_source = source + " Methods, Single-cell DNA barcoding in droplets"
  inactivation_heat = graph.input("ligation_stop_heat", "70 °C for 15 minutes", MaterialKind.CONDITION)
  stopped = graph.product("stopped_ligation_droplets", "Intact droplets after enzyme inactivation",

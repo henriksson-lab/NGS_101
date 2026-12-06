@@ -142,7 +142,7 @@ def _local_graph(d, final, primers):
                 geometry=reported_adapter_end(
                     "E7335L hairpin adaptor", kind="cohesive", polarity="3-prime",
                     terminal_sequence=HAIRPIN.overhang_3, body_sequence=HAIRPIN.sequence[:-1],
-                    substrate_scenes=(dA_tailed_scene(TAILED),),
+                    substrate_scenes=(tailed.state,),
                     statement="The vendor v8.0 reference for the named kit specifies a "
                               "phosphorothioate-protected 3′ dT and 5′ phosphate. The "
                               "terminal dT pairs with the cfDNA dA. The historical lot "

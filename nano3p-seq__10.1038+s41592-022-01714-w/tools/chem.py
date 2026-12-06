@@ -38,10 +38,10 @@ def ready_scene():
     sc.overhang('CompA','CompA3′A overhang',polarity='3-prime',owner='substrate',text='reported CompA3′A end')
     return sc
 
-def amx_ligation_geometry():
+def amx_ligation_geometry(prepared_cdna):
     return reported_adapter_end(
         'SQK-DCS109 AMX', kind='cohesive', polarity='3-prime', terminal_sequence='T',
-        substrate_scenes=(ready_scene(),), inferred=True,
+        substrate_scenes=(prepared_cdna,), inferred=True,
         statement='INFERRED — the source CompA 3′ dA supplies the local duplex end. '
                   'ONT SQK-DCS109 revL pp. 4–5 ligates Adapter Mix to dA-tailed cDNA, '
                   'supporting the inferred complementary 3′ dT. AMX body and opposite '
@@ -95,7 +95,7 @@ def protocol_graph():
     amx=g.input('motor_adapter','SQK-DCS109 AMX motor adapter; inferred compatible 3′ dT end',MaterialKind.ADAPTER)
     ligase=g.input('adapter_ligase','Blunt/TA LigaseMix50µL;22.5µLcDNA,5µLAMX,22.5µLwater;RT10min',MaterialKind.CATALYST)
     ligated=g.product('amx_ligated','AMX-ligated cDNA target',MaterialKind.MOLECULAR,state=amx_ligated_scene(),inferred=True)
-    g.react('ligate_motor','INFERRED — ligate AMX to the CompA-bound cDNA end',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=amx_ligation_geometry())
+    g.react('ligate_motor','INFERRED — ligate AMX to the CompA-bound cDNA end',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=amx_ligation_geometry(ready.state))
     post=g.input('motor_cleanup','0.8×AMPureXP;WSB washes,elutionbuffer',MaterialKind.SELECTION)
     lib=g.product('library','purified PCR-free Nano3P library',MaterialKind.LIBRARY,
                   state=ligated.state,inferred=True)

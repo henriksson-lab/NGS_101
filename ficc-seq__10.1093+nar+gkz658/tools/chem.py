@@ -166,9 +166,14 @@ def protocol_graph():
     g.discard(wash, 'Actual wash fractions excluded before immunoprecipitation')
     b.x = lysate
     bound=g.product('ip_bound','ActualselectedTRMT2A-RNA/beadpreparation',K.MOLECULAR);sup=g.product('ip_supernatant','ActualexcludedIPsupernatant',K.WASTE);g.react('ip','SourceendogenousTRMT2AIP2h4Cgentlerotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(loaded,R.SELECTION)),(bound,sup));g.discard(sup,'ActualunboundIPfractionexcluded, nopurecapture/yieldclaim');b.x=bound;b.clean('ip_wash','Source5xlysisbuffer/2xPNKwash')
-    b.op('pnk3','Source20ulPNKpH6.5noaddedATP37C20min',S.DEPHOSPHORYLATION,(b.cat('pnk3_enzyme','Actual.5ulT4PNK'),b.cond('pnk3_conditions','Actual4ul5xPNK6.5/.5ulRNaseinhibitor/15ulwater')));b.clean('pnk3_wash','Source3xPNKwash')
+    acceptor = Scene()
+    acceptor.strand('RNA end', [Segment('native RNA interval', '[RNA]', placeholder=True, inferred=True)],
+                    mod3='OH', label='INFERRED — selected end class after PNK')
+    acceptor.ligation_end('RNA end', 'native RNA interval', kind='single-strand',
+                          owner='substrate', polarity='3-prime')
+    b.op('pnk3','Source20ulPNKpH6.5noaddedATP37C20min',S.DEPHOSPHORYLATION,(b.cat('pnk3_enzyme','Actual.5ulT4PNK'),b.cond('pnk3_conditions','Actual4ul5xPNK6.5/.5ulRNaseinhibitor/15ulwater')),state=acceptor);b.clean('pnk3_wash','Source3xPNKwash')
     l3=oligo_input(b,'l3_adapter','l3')
-    b.op('l3_ligation','Source5ul4xbuffer/1ulligase/.5ulinhibitor/1.5ul20uML3/4ulPEG400/16Covernight1100rpm',S.LIGATION,((l3,R.STRUCTURAL),b.cat('l3_ligase','ActualT4RNAligaseNEB, exactsubtypeunassigned'),b.cond('l3_conditions','Source4xbufferTris/Mg/DTT/PEG400; listed12ul, no furtherwateraddedinmodel')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('l3'),statement='Sourceknown5App/3ddCL3localend; healedRNA3OHconditional, wholeRNA/adduct/sealedjunctionunassembled.'));b.clean('l3_wash','Source3xPNKwash')
+    b.op('l3_ligation','Source5ul4xbuffer/1ulligase/.5ulinhibitor/1.5ul20uML3/4ulPEG400/16Covernight1100rpm',S.LIGATION,((l3,R.STRUCTURAL),b.cat('l3_ligase','ActualT4RNAligaseNEB, exactsubtypeunassigned'),b.cond('l3_conditions','Source4xbufferTris/Mg/DTT/PEG400; listed12ul, no furtherwateraddedinmodel')),geometry=AdapterLigationGeometry.known('single-strand',l3.state,b.x.state,statement='Sourceknown5App/3ddCL3localend; healedRNA3OHconditional, wholeRNA/adduct/sealedjunctionunassembled.'));b.clean('l3_wash','Source3xPNKwash')
     b.op('radio_pnk','SourcefreshPNK/gamma32PATP37C5min5endlabel',S.PHOSPHORYLATION,(b.cat('radio_pnk_enzyme','Actual1ulPNK'),b.stock('gamma_atp','Actual2ulgamma32P-ATPphosphatedonor'),b.cond('radio_conditions','Actual2ul10xPNKbuffer/15ulwater')));b.clean('radio_supernatant','Actualsupernatantremovedbeforeloadingbuffer')
     eluate = g.product('gel_input', 'Heat eluate containing labelled RNPs', K.MOLECULAR)
     beads = g.product('heat_residual_beads', 'Residual bead fraction', K.MOLECULAR)

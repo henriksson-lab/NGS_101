@@ -23,7 +23,10 @@ SOURCE_OLIGO_EXCEPTIONS={key:'AssociatedMS keyresource wholeordering ends in lit
 def adapter(name):
     if name not in {'rna','dna'}:raise ValueError('ExplicitRNA-targetorDNA-targetadapter')
     body=RNA_ADAPTER_BODY if name=='rna'else DNA_ADAPTER_BODY
-    sc=Scene();sc.strand('adapter',[Segment('source_body',body),Segment('terminal_ddC','C',note='Source-ddCisadditionalterminalmodifiedcytidine')],mod5='P',mod3='ddC; no3OH');return sc
+    sc=Scene();sc.strand('adapter',[Segment('source_body',body),Segment('terminal_ddC','C',note='Source-ddCisadditionalterminalmodifiedcytidine')],mod5='P',mod3='ddC; no3OH')
+    sc.ligation_end('adapter','source_body',through='terminal_ddC',kind='single-strand',
+                    polarity='5-prime',owner='adapter',text='Source 5′-phosphorylated donor')
+    return sc
 
 def written_ordering(name):
     st=adapter(name).strands['adapter']
@@ -32,13 +35,17 @@ def written_ordering(name):
 
 def ends(name):
     sc=adapter(name);sc.strand('substrate',[Segment('source_substrate','[RNA fragment unassembled]'if name=='rna'else'[cDNA unassembled]',placeholder=True)],mod3='OH')
-    sc.ligation_end('adapter','source_body',through='terminal_ddC',kind='single-strand',polarity='5-prime',owner='adapter',text='Source5Pdonor;3ddCblocksoppositeend')
     sc.ligation_end('substrate','source_substrate',kind='single-strand',polarity='3-prime',owner='substrate',text='SourceRNAafterFastAP orcDNA3OH;wholeproductunassembled');return sc
 
 def treated_ends():
     scene = Scene()
     scene.strand('RNA', [Segment('fragment', '[fragmented RNA]', placeholder=True)],
                  label='Representative dephosphorylated RNA fragment', mod5='OH', mod3='OH')
+    return scene
+
+
+def before_rna_recovery():
+    scene = treated_ends()
     scene.strand('DNA cleavage products', [
         Segment('residual DNA material', '[DNA digestion products]', placeholder=True)
     ], label='Concurrent DNA digestion products before cleanup')
@@ -138,16 +145,16 @@ def protocol_graph():
         ap = g.input(key('fastap'), 'FastAP, 3 U', K.CATALYST)
         b = g.input(key('end_buffer'), 'Source end processing: 37 °C, 30 min; Tris/Mg/Ca/K/Triton/DTT and RNase inhibitor', K.CONDITION)
         y = g.product(key('end_processed'), 'Dephosphorylated RNA and concurrent DNA digestion products',
-                      K.MOLECULAR, state=treated_ends(), inferred=True)
+                      K.MOLECULAR, state=before_rna_recovery(), inferred=True)
         g.react(key('end_process'), 'Dephosphorylate RNA while digesting DNA in the same reaction',
                 S.DEPHOSPHORYLATION, ((x,R.TEMPLATE),(dn,R.CATALYST),(ap,R.CATALYST),(b,R.CONDITION)),
                 (y,), source='Associated manuscript PMC8792297 JATS line 288')
         x = y
-        clean('silane2', 'SourceMyOneSILANE/RLTbetweenlibraryoperations')
+        clean('silane2', 'Recover the end-processed RNA before adapter addition', state=treated_ends())
         a=g.input(key('rna_adapter'),'Source20pmolRNA-targetadapter;targetlabeldoesnotassignallsugarchemistry',K.ADAPTER,state=adapter('rna'),chemical_state={'five_prime':'P','three_prime':'ddC','polymer':'RNA-targetadapter;exactbodiesaswrittenwithT,sugarpartitionunassigned'})
-        b=g.input(key('rna_adapter_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rna_template'),'RNAcomponentofsameheatedmixture',K.MOLECULAR);aret=g.product(key('retained_rna_adapter'),'Co-retained20pmoladaptercomponent;notnewaddition',K.ADAPTER,state=adapter('rna'));g.react(key('rna_adapter_prepare'),'Sourceadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
-        lig=g.input(key('rna_ligase'),'SourceT4RNAligase39U/RNaseinh12U/Ligase1buffer/9percentDMSO/1mMATP/20percentPEG8000',K.CATALYST);y=g.product(key('rna_adapted'),'Source3adapter-ligated/unligatedRNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('rna'),inferred=True);g.react(key('rna_ligate'),'Source25C90min3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('rna'),statement='AssociatedMS288FastAPdephosphorylatesRNAends;key884adapter5P/body/terminalddCknown. FullRNA/productandsugarpartitionunassembled.'));x=y;clean('silane3','SourceMyOneSILANE/RLTbetweenlibraryoperations')
-        p=g.input(key('rt_primer'),'Source10pmolDNAprimer;wholeorderingunassembled,notanalytical32Pprimer',K.OLIGO);b=g.input(key('rt_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rt_template'),'SourceRNAtemplatecomponentafterprimeraddition/heat',K.MOLECULAR);pret=g.product(key('retained_rt_primer'),'Same-tubeDNAprimercomponent;notnewfreeprimeraddition',K.OLIGO);g.react(key('rt_prepare'),'SourceRTprimeradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(b,R.CONDITION)),(templ,pret))
+        b=g.input(key('rna_adapter_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rna_template'),'RNA component of the same heated mixture',K.MOLECULAR,state=x.state);aret=g.product(key('retained_rna_adapter'),'Co-retained20pmoladaptercomponent;notnewaddition',K.ADAPTER,state=adapter('rna'));g.react(key('rna_adapter_prepare'),'Sourceadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
+        lig=g.input(key('rna_ligase'),'SourceT4RNAligase39U/RNaseinh12U/Ligase1buffer/9percentDMSO/1mMATP/20percentPEG8000',K.CATALYST);y=g.product(key('rna_adapted'),'Source3adapter-ligated/unligatedRNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('rna'),inferred=True);g.react(key('rna_ligate'),'Source25C90min3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',aret.state,templ.state,statement='Associated manuscript line 288 and Key Resources line 884 establish the selected RNA 3′ acceptor and the 5′-phosphorylated donor. Full RNA and donor sugar assignments remain open.'));x=y;clean('silane3','Recover the adapter-bearing RNA before priming',state=y.state)
+        p=g.input(key('rt_primer'),'Source10pmolDNAprimer;wholeorderingunassembled,notanalytical32Pprimer',K.OLIGO);b=g.input(key('rt_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rt_template'),'RNA template component after primer addition and heat',K.MOLECULAR,state=x.state);pret=g.product(key('retained_rt_primer'),'Same-tubeDNAprimercomponent;notnewfreeprimeraddition',K.OLIGO);g.react(key('rt_prepare'),'SourceRTprimeradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(b,R.CONDITION)),(templ,pret))
         rt=g.input(key('ssiii'),'SuperScript III for the library RT',K.CATALYST)
         nts=g.input(key('rt_dntps'),'Source RT dNTPs; per-base versus total concentration unassigned',K.MOLECULAR)
         first_copy = Scene()

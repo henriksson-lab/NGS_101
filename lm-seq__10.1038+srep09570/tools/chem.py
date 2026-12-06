@@ -90,10 +90,6 @@ def intended_acceptor_scene():
                     polarity='3-prime', owner='substrate', text='INFERRED intended cDNA 3primeOH acceptor')
     return sc
 
-def adapter_geometry():
-    return AdapterLigationGeometry.known('single-strand', adapter_scene(), intended_acceptor_scene(),
-        statement='Narrow source-known HZG885 donor5P/terminalddC; intended cDNA3OH is derived and marked inferred. Published Fig1caption says5prime cDNA; actual occupied substrate/whole junction remain unassembled.')
-
 def index_primer_scene(index='NNNNNNNNNN'):
     index = index.upper()
     if len(index) != 10 or set(index) - set('ACGTN'):
@@ -227,9 +223,8 @@ def protocol_graph():
         reagent('rt_nts', 'Source1ul10mM-each dNTP', K.MOLECULAR, R.STRUCTURAL),
         reagent('rt_additives', 'Source water/DTT/RNase inhibitor; no fresh primer addition')),
        product='RT mixture: cDNA/RNA hybrids, free RNA, retained HZG883 and unreacted/copied classes, not pure cDNA')
-    ss_cdna = Scene()
-    ss_cdna.strand('retained cDNA', cdna_body(), label='Single-stranded cDNA class')
-    ss_cdna.note('retained cDNA', 'Transcript sequence, occupied hexamer and cDNA length are unassigned.')
+    ss_cdna = intended_acceptor_scene()
+    ss_cdna.note('intended cDNA', 'Transcript sequence, occupied hexamer and cDNA length remain unassigned.')
     op('remove_rna', 'Source+.5ulRNaseH+.5ulRNaseA→11ul;37C15min/95C5min', S.DIGESTION,
        (reagent('rnases', 'Source RNaseA/H catalysts', K.CATALYST, R.CATALYST),
         reagent('rnase_conditions', 'Source11ulRNA digestion/heating conditions')),
@@ -252,7 +247,10 @@ def protocol_graph():
        ((donor, R.STRUCTURAL), reagent('rna_ligase1', 'Source3ul T4RNA ligase1 stock10000Uml', K.CATALYST, R.CATALYST),
         reagent('ligation_atp', 'Source3ul10mM ATP', K.MOLECULAR, R.STRUCTURAL),
         reagent('ligation_conditions', 'Source3ul10xbuffer/9.5ul50percentPEG8000')),
-       geometry=adapter_geometry(), state=ligated_view, inferred=True, product='Intended cDNA3OH-to-donor5P ligation population (derived direction), unligated cDNA/donor/free primers/off-products remain; whole junction unassembled')
+       geometry=AdapterLigationGeometry.known(
+           'single-strand', donor.state, x.state,
+           statement='HZG885 supplies the 5′ phosphate. The retained cDNA 3′ acceptor is inferred; Fig. 1 uses conflicting end wording.'),
+       state=ligated_view, inferred=True, product='Intended cDNA3OH-to-donor5P ligation population (derived direction), unligated cDNA/donor/free primers/off-products remain; whole junction unassembled')
     op('stop_ligation', 'Stop ligation with the source Tris/EDTA buffer', S.QUENCHING,
        (reagent('stop_buffer', 'Source20ulTris/EDTA stop'),), state=x.state, inferred=x.inferred)
     cleanup('ligation_clean1', 'Source90ulAMPure on50ul;15minRT/twoEtOH washes/elute22ul')

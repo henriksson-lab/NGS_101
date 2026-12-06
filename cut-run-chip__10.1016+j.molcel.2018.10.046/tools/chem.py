@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -36,25 +37,29 @@ KAPA_SOURCE = (
 )
 
 
-def library_geometry():
-    """Paired fragment and the local bonds to two family-reference adapter ends."""
+def prepared_library_end():
     d_a = Segment("fragment 3′ dA", "A", inferred=True)
-    d_t = Segment("adapter 3′ dT", "T", inferred=True)
     duplex_insert = Segment("symbolic paired yeast fragment", "N" * 24, placeholder=True)
     prepared = Scene()
     prepared.strand("fragment", [duplex_insert, d_a], mod5="P",
                     label="INFERRED end-prepared fragment")
     prepared.anneal("opposite strand", [duplex_insert, d_a], to="fragment",
                     pair=(duplex_insert.name, duplex_insert.name), mod5="P")
-    for strand in prepared.strands:
-        prepared.ligation_end(strand, d_a.name, kind="cohesive",
-                               polarity="3-prime", owner="substrate")
+    return prepared
 
-    ready = Scene()
-    ready.strand("fragment", [duplex_insert, d_a], mod5="P",
-                 label="INFERRED dA-tailed fragment")
-    ready.anneal("opposite strand", [duplex_insert, d_a], to="fragment",
-                 pair=(duplex_insert.name, duplex_insert.name), mod5="P")
+
+def reference_adapter_end():
+    adapter = Scene()
+    d_t = Segment("adapter 3′ dT", "T", inferred=True)
+    adapter.strand("adapter end", [d_t], label="INFERRED historical TruSeq-family tip")
+    return adapter
+
+
+def library_geometry(prepared, adapter):
+    """Project both local bonds from the selected input fragment and adapter tip."""
+    duplex_insert, d_a = prepared.strands["fragment"].segs
+    d_t, = adapter.strands["adapter end"].segs
+    ready = deepcopy(prepared)
     for strand, tip in (("fragment", "right adapter tip"), ("opposite strand", "left adapter tip")):
         ready.anneal(tip, [d_t], to=strand, pair=(d_t.name, d_a.name),
                      label="INFERRED adapter tip only")
@@ -78,7 +83,7 @@ def library_geometry():
         joined.junction(strand, d_a.name, outer_3.name, "Sealed fragment-to-adapter bond")
     joined.note("product strand", "Only the insert and the two A/T contacts specify pairing. "
                 "Structure and bases of the distal adapter arms remain unassigned.")
-    return prepared, ligation, joined
+    return ligation, joined
 
 
 AUTHORITY='Associated author manuscript PMC6475595 Methods107–129; no final-version equivalence or inherited predecessor/vendor whole recipe.'
@@ -150,13 +155,15 @@ def protocol_graph():
             name + '_ethanol_condition', name + '_precip_carrier', name + '_pellet_wash',
             name + '_pellet_wash_condition', name + '_elute', name + '_te',
         ), serial_source)
-        prepared, ligation, joined = library_geometry()
+        prepared = prepared_library_end()
         b.op(name+'_end_prep','INFERRED — KAPA end repair and 3′ dA tailing', S.END_REPAIR,
              (b.stock(name+'_end_prep_mix','KAPA end-preparation mix'),),
              product='Prepared DNA; representative dA-tailed duplex',state=prepared,source=KAPA_SOURCE)
+        adapter = g.input(name+'_adapter', 'Historical TruSeq-family adapter end reference',
+                          K.ADAPTER, state=reference_adapter_end(), source=KAPA_SOURCE, inferred=True)
+        ligation, joined = library_geometry(b.x.state, adapter.state)
         b.op(name+'_adapter_ligation','INFERRED — ligate TruSeq adapters to prepared ends', S.LIGATION,
-             (b.stock(name+'_adapter','Historical TruSeq-family adapter',K.ADAPTER,R.STRUCTURAL),
-              b.stock(name+'_ligase','KAPA adapter ligase')),
+             ((adapter, R.STRUCTURAL), b.stock(name+'_ligase','KAPA adapter ligase')),
              geometry=ligation,product='Adapter-ligated DNA; local bonds at both ends shown',
              state=joined,source=KAPA_SOURCE)
         b.clean(name+'_remove_free_adapters','AMPure XP removal of unligated adapters',state=joined)

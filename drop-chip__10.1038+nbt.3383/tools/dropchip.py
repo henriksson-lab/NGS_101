@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import blunt_duplex_scene
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -50,18 +51,19 @@ def adaptor_scene(barcode: str = REPRESENTATIVE_BARCODE) -> Scene:
     return Scene.duplex(list(barcode_adaptor(barcode)))
 
 
-def blunt_ligation_geometry() -> AdapterLigationGeometry:
-    sc = Scene()
-    sc.strand("insert", [_seg("repaired blunt nucleosomal end", "X" * 18,
-                               placeholder=True)], label="end-repaired nucleosomal DNA")
-    sc.ligation_end("insert", "repaired blunt nucleosomal end", kind="blunt",
-                    owner="substrate", text="blunt repaired DNA end")
-    sc.strand("adapter", list(barcode_adaptor()), label="published barcode adapter")
-    sc.ligation_end("adapter", "left blunt end", kind="blunt", owner="adapter",
-                    text="published TTAA blunt adapter end")
+def repaired_nucleosomal_end() -> Scene:
+    insert = Construct([_seg("repaired blunt nucleosomal end", "X" * 18, placeholder=True)])
+    scene = blunt_duplex_scene(insert, label="End-repaired nucleosomal DNA")
+    scene.ligation_end("top", insert.segments[0].name, kind="blunt",
+                       owner="substrate", text="blunt repaired DNA end")
+    return scene
+
+
+def blunt_ligation_geometry(substrate: Scene, adapter: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "blunt", sc,
-        statement="The defining source prints the double-stranded barcode adapter and specifies blunt ligation to end-repaired nucleosomal DNA.")
+        "blunt", substrate, adapter,
+        statement="The source specifies blunt ligation of the paired barcode adapter to "
+                  "end-repaired nucleosomal DNA in the same droplet preparation.")
 
 
 def blunt_ligated_fragment(barcode: str = REPRESENTATIVE_BARCODE) -> Construct:
@@ -214,11 +216,14 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.BIOLOGICAL, primary=True)
     repair = graph.input("repair_enzymes", "DNA end-repair enzymes", MaterialKind.CATALYST)
     repaired = graph.product("repaired_dna", "blunt end-repaired nucleosomal DNA",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=repaired_nucleosomal_end())
     graph.react("end_repair", "End-repair nucleosomal DNA", StepKind.END_REPAIR,
                 ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
+    adapter_end = adaptor_scene()
+    adapter_end.ligation_end("top", "left blunt end", kind="blunt", owner="adapter",
+                             text="published TTAA blunt adapter end")
     adapter = graph.input("barcode_adapter", "published symmetric barcode adapter",
-                          MaterialKind.ADAPTER, state=adaptor_scene())
+                          MaterialKind.ADAPTER, state=adapter_end)
     ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
     ligated_construct = blunt_ligated_fragment()
     ligated = graph.product("barcoded_fragments", ligated_construct.name,
@@ -226,7 +231,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("barcode_ligation", "Blunt-ligate barcode adapters to both fragment ends",
                 StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,), geometry=blunt_ligation_geometry())
+                 (ligase, InputRole.CATALYST)), (ligated,), geometry=blunt_ligation_geometry(repaired.state, adapter.state))
     paci = graph.input("paci", "PacI restriction enzyme", MaterialKind.CATALYST)
     trimmed_construct = paci_product()
     trimmed = graph.product("paci_trimmed", trimmed_construct.name, MaterialKind.MOLECULAR,

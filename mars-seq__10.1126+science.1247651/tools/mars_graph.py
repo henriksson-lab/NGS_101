@@ -70,14 +70,15 @@ def ivt_state(stage="intact",dnase=False,*,template_state=None):
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
-def pool_ligation_geometry():
+def pool_ligation_geometry(substrate):
     """Represent the ligation-competent class shown in 2014 Supplementary Fig. S2."""
     scene = adapter_state()
-    scene.strand("ligatable aRNA", rna_parts(), mod3="OH",
+    transcript = substrate.strands["aRNA"].segs
+    scene.strand("ligatable aRNA", transcript, mod3="OH",
                  label="INFERRED — tag-retaining aRNA with a ligatable 3′ end")
     scene.ligation_end("adapter", adapter_parts()[0].name, kind="single-strand",
                        polarity="5-prime", text="adapter 5′ phosphate")
-    scene.ligation_end("ligatable aRNA", rna_parts()[-1].name, kind="single-strand",
+    scene.ligation_end("ligatable aRNA", transcript[-1].name, kind="single-strand",
                        polarity="3-prime", owner="substrate", text="RNA 3′ hydroxyl")
     return AdapterLigationGeometry.known(
         "single-strand", scene,
@@ -217,7 +218,7 @@ def protocol_graph():
  arna=clean("fragment_cleanup","2×SPRI fragmented RNA recovery",arna)
  adapter=inp("pool_adapter","source5′phosphorylated/3′C3blocked DNA adapter",MaterialKind.ADAPTER,adapter_state())
  ligase=inp("rna_ligase","T4RNA ligase1+DMSO/ATP/PEG;22°C2h after70°C3min annealing")
- geom=pool_ligation_geometry()
+ geom=pool_ligation_geometry(arna.state)
  arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
  rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)

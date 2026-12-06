@@ -212,8 +212,11 @@ def protocol_graph():
     graph.discard(unbound,"material not retained by the RBP antibody is washed away")
     fastap=graph.input("fastap","FastAP alkaline phosphatase",MaterialKind.CATALYST)
     pnk=graph.input("t4_pnk","T4 PNK (pH 6.5 buffer)",MaterialKind.CATALYST)
+    rna_substrate = Scene()
+    rna_substrate.strand("RNA", [seg("RBP-bound RNA fragment", "X" * 24, placeholder=True)],
+                         mod3="OH", label="Selected on-bead RNA fragment")
     repaired=graph.product("repaired","on-bead RNA fragments with 3'-OH ends",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=rna_substrate)
     graph.react("dephosphorylate","Dephosphorylate RNA fragment ends on beads",
                 StepKind.DEPHOSPHORYLATION,
                 ((enriched,InputRole.TEMPLATE),(fastap,InputRole.CATALYST),
@@ -229,6 +232,7 @@ def protocol_graph():
     rna_geometry=reported_adapter_end(
         "X1A RNA adapter",kind="single-strand",polarity="5-prime",
         terminal_sequence=RNA_X1A_BARCODE+"N"*5+X1A_TAIL,
+        substrate_scenes=(repaired.state,),
         statement="The ENCODE SOP prints the X1A barcode, five random bases and its 22-base tail at the RNA 3-prime boundary; RiL19 is a distinct 19-base adapter.")
     graph.react("ligate_rna_adapter","Ligate the barcoded RNA adapter on beads",
                 StepKind.LIGATION,
@@ -287,8 +291,12 @@ def protocol_graph():
                 ((hydrolysed, InputRole.TEMPLATE), (hcl, InputRole.CONDITION)), (neutralised,))
     silane = graph.input("silane_cdna_beads", "MyONE Silane beads in RLT with ethanol binding",
                          MaterialKind.SELECTION)
+    cdna_substrate = Scene()
+    for name in ("Crosslink-truncated cDNA", "Read-through cDNA"):
+        cdna_substrate.strand(name, [seg(name, "X" * 24, placeholder=True)], mod3="OH",
+                             label=name + "; reach and sequence unassigned")
     clean_cdna = graph.product("clean_cdna", "Recovered single-stranded cDNA",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=cdna_substrate)
     rt_waste = graph.product("rt_waste", "Excluded Silane binding and wash fractions",
                              MaterialKind.WASTE)
     graph.react("cleanup_cdna", "Recover cDNA by MyONE Silane cleanup",
@@ -305,6 +313,7 @@ def protocol_graph():
     cdna_geometry=reported_adapter_end(
         "rand103Tr3",kind="single-strand",polarity="5-prime",
         terminal_sequence="N"*10+RAND103TR3_FIXED,
+        substrate_scenes=(clean_cdna.state,),
         statement="The SOP prints the rand103Tr3 N10 adapter and specifies its ligation to single-stranded cDNA.")
     graph.react("ligate_cdna_adapter","Ligate rand103Tr3 to both cDNA classes",
                 StepKind.LIGATION,

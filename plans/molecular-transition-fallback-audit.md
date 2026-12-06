@@ -5218,3 +5218,12 @@ each selected reaction to distinguish a valid projection of a retained
 strand from a footprint taken from an expected product or comparator.
 Derive supported contacts from the actual precursor. Keep separate
 reference views conditional where native occupancy remains unresolved.
+
+### Checkpoint 9160 check ligation views against retained inputs
+
+The graph scan flagged 189 protocols where a known ligation geometry
+lacks an object-identical template scene. Check whether each selected
+case is a valid local projection, a detached input, or an unsupported
+contact. Reuse the retained stock where the source establishes its
+geometry. Keep comparative views separate from the native junction,
+and verify that each pictured seal follows the declared reaction inputs.

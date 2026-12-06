@@ -276,8 +276,8 @@ def protocol_graph() -> ProtocolGraph:
                  (ligase,InputRole.CATALYST)),(ligated,),
                 geometry=reported_adapter_end(
                     "NEBNext hairpin",kind="cohesive",polarity="3-prime",
-                    terminal_sequence="T",
-                    statement="The NEBNext hairpin presents a terminal 3′ T to dA-tailed fragments."))
+                    terminal_sequence="T", substrate_scenes=(eluate.state,),
+                    statement="The NEBNext hairpin presents a terminal 3′ T to the retained dA-tailed cDNA eluate. Exact ligated junctions remain unassigned."))
     recovery_source = "Published HyDrop-RNA Methods, PMC8993220, HyDrop-RNA single-cell library preparation."
     recovery_mix = graph.input("post_ligation_beads", "EB and 0.8× AMPure after adapter ligation",
                                MaterialKind.SELECTION, source=recovery_source)

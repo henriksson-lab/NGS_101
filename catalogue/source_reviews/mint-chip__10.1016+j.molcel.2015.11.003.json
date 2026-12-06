@@ -225,6 +225,18 @@
       "deferred": [
         "Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open."
       ]
+    },
+    {
+      "scope": "Selected native chromatin same-pot repair and T7 adapter ligation",
+      "locations": "Associated PMC4707994 Methods §2 T7-adapter ligation, line 148; published Supplementary Table S2",
+      "findings": "The source combines End-It and Fast-Link in one tube. An inferred local repaired intermediate is immediately consumed by the ligation, which uses the allocated adapter and actual paired chromatin interval. No intermediate purification is assigned.",
+      "deferred": [
+        "Native occupied end classes, opposite seal and complete library and readout geometry."
+      ],
+      "documents": 2,
+      "round": "checkpoint-9160",
+      "reviewer": "checkpoint-9160-root",
+      "date": "2026-12-06"
     }
   ],
   "linked_information": {

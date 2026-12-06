@@ -28,12 +28,11 @@ def known_ends():
                     polarity='5-prime', owner='adapter',
                     text='Adapter 5′ phosphate')
     sc.ligation_end('cdna', 'RNA-derived cDNA to RT stop', kind='single-strand',
-                    polarity='3-prime', owner='substrate',
-                    text='cDNA 3′ hydroxyl at the RT stop')
+                    polarity='3-prime', owner='substrate', text='cDNA 3′ hydroxyl at the RT stop')
     return sc
 
 
-def cdna_class(*,adapted=False,debris=False):
+def cdna_class(*,adapted=False,debris=False,ligation_ready=False):
     parts=[Segment('RA3-derived RT handle',RT_BODY,'r2',inferred=True),
            Segment('random priming hexamer','N'*6,placeholder=True,inferred=True,note='Primer-derived degeneracy; not a UMI'),
            role('RNA-derived cDNA to RT stop',inferred=True)]
@@ -42,6 +41,9 @@ def cdna_class(*,adapted=False,debris=False):
     if adapted:
         sc.junction('cdna', 'RNA-derived cDNA to RT stop',
                     'ligated reverse-RA5 adapter', 'CircLigase II cDNA–adapter junction')
+    if ligation_ready:
+        sc.ligation_end('cdna', 'RNA-derived cDNA to RT stop', kind='single-strand',
+                        polarity='3-prime', owner='substrate')
     if debris:sc.strand('debris',[role('RNA cleavage products / free oligos',inferred=True)],label='Copresent until physical cleanup')
     return sc
 
@@ -117,16 +119,20 @@ def protocol_graph():
         def key(k):return arm+'_'+k
         def clean(k,label):
             nonlocal x
-            b=g.input(key(k+'_condition'),label,K.CONDITION);y=g.product(key(k+'_kept'),'SourcephysicallyretainedDNApreparation;yield/carryoverunassigned',K.MOLECULAR);w=g.product(key(k+'_waste'),'Actualsourcewash/gel/cleanupunretainedfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalfractionnotperfectmolecularselectivity');x=y
+            b=g.input(key(k+'_condition'),label,K.CONDITION);y=g.product(key(k+'_kept'),'SourcephysicallyretainedDNApreparation;yield/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key(k+'_waste'),'Actualsourcewash/gel/cleanupunretainedfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalfractionnotperfectmolecularselectivity');x=y
         spike=g.input(key('spike'),'Source100nginvitroRNAspikepoolwhereused;selectedspike-containingcase,wholemixturecompositionunassembled',K.MOLECULAR);y=g.product(key('spiked'),'SourcebiologicalRNAplusstudysyntheticRNAcontribution',K.MOLECULAR);g.react(key('spike_mix'),'Source100ngspikeallocation',S.GENERIC,((x,R.TEMPLATE),(spike,R.SPIKE_IN)),(y,),changes_molecule=False);x=y
         primer=g.input(key('rt_primer'),'SourceRA3reversecomplement/randomhexamerRTprimer',K.OLIGO,state=inventory('rt'));enz=g.input(key('amv'),'SourceAMVRT.5Uul/20ulRT',K.CATALYST);nts=g.input(key('dntps'),'Source'+('1mM'if arm=='high'else'.004mM')+'finaldNTPasstated;per-base-versus-totalconventionunassigned',K.MOLECULAR);b=g.input(key('rt_buffer'),'Source42C30min;RTbuffer/primerconcentrationunassigned',K.CONDITION);y=g.product(key('rt_product'),'SourcecDNApopulation/RNA/freeprimerreaction;lowdNTPstopsnotperfectsite-specificconversion',K.MOLECULAR);g.react(key('rt'),'Sourcehigh/lowdNTPRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(nts,R.STRUCTURAL),(enz,R.CATALYST),(b,R.CONDITION)),(y,));x=y
         heat=g.input(key('rt_heat'),'Source95C10minAMVinactivation',K.CONDITION);y=g.product(key('rt_stopped'),'SourceheatedRTmixture',K.MOLECULAR);g.react(key('rt_stop'),'SourceRTenzymeheatstop',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(heat,R.CONDITION)),(y,));x=y
         rnases=g.input(key('rnases'),'Source1ulRNaseH+1ulRNaseCocktail37C30min',K.CATALYST);y=g.product(key('rna_digested'),'SourcecDNAandRNAcleavage/freeprimercompanionsbeforephysicalcleanup',K.MOLECULAR);g.react(key('digest_rna'),'SourceRNAtemplateenzymaticdegradation',S.DIGESTION,((x,R.TEMPLATE),(rnases,R.CATALYST)),(y,));x=y
         clean('ampure','SourceAMPureXPrecoverscDNA/removesexcessprimer;notperfectselection')
         clean('gel','Source10percentTBEureaPAGE70–300ntslice')
-        elute=g.input(key('diffusion'),'SourceTE10mMTris/1mMEDTA37C16hmoderateshake',K.CONDITION);eluate=g.product(key('gel_eluate'),'SourcesolublecDNArecoveredfromgelslice;recoveryunassigned',K.MOLECULAR);res=g.product(key('gel_residue'),'Remaininggelslice/unrecoveredDNA;laterfateunassigned',K.MOLECULAR);g.react(key('diffuse'),'SourcepassivegelDNArecovery',S.EXTRACTION,((x,R.TEMPLATE),(elute,R.CONDITION)),(eluate,res));g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Sourcegelrecoverydoesnotestablishcompleterecovery'));x=eluate;clean('precipitate','Sourceethanolprecipitation')
-        adapter=g.input(key('adapter'),'Source5P/3C3reverseRA5DNAadapter',K.ADAPTER,state=inventory('adapter'),chemical_state={'five_prime':'P','three_prime':'C3 spacer','polymer':'DNA'})
-        circ=g.input(key('circligase'),'Source200UCircLigaseII65C6h;othercofactoramountsunassembled',K.CATALYST);y=g.product(key('adapted'),'Adapter-ligated and unligated cDNA classes; selected sealed strand shown',K.MOLECULAR,state=cdna_class(adapted=True));g.react(key('ligate'),'Sourceintermolecularadapter5PtocDNA3OHligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(circ,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',known_ends(),statement='Published Methods 70 gives the full 5′-phosphorylated, 3′-blocked donor and the cDNA 3′ hydroxyl. Native cDNA varies with the RT stop.'));x=y
+        elute=g.input(key('diffusion'),'SourceTE10mMTris/1mMEDTA37C16hmoderateshake',K.CONDITION);eluate=g.product(key('gel_eluate'),'Recovered soluble cDNA; one selected RT-derived end class shown',K.MOLECULAR,state=cdna_class(ligation_ready=True));res=g.product(key('gel_residue'),'Remaininggelslice/unrecoveredDNA;laterfateunassigned',K.MOLECULAR);g.react(key('diffuse'),'SourcepassivegelDNArecovery',S.EXTRACTION,((x,R.TEMPLATE),(elute,R.CONDITION)),(eluate,res));g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Sourcegelrecoverydoesnotestablishcompleterecovery'));x=eluate;clean('precipitate','Sourceethanolprecipitation')
+        donor = Scene()
+        donor.strand('adapter', [Segment('source_adapter', ADAPTER)], mod5='P', mod3='C3 spacer')
+        donor.ligation_end('adapter', 'source_adapter', kind='single-strand',
+                           polarity='5-prime', owner='adapter')
+        adapter=g.input(key('adapter'),'Source5P/3C3reverseRA5DNAadapter',K.ADAPTER,state=donor,chemical_state={'five_prime':'P','three_prime':'C3 spacer','polymer':'DNA'})
+        circ=g.input(key('circligase'),'Source200UCircLigaseII65C6h;othercofactoramountsunassembled',K.CATALYST);y=g.product(key('adapted'),'Adapter-ligated and unligated cDNA classes; selected sealed strand shown',K.MOLECULAR,state=cdna_class(adapted=True));g.react(key('ligate'),'Sourceintermolecularadapter5PtocDNA3OHligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(circ,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',adapter.state,x.state,statement='Published Methods 70 gives the full 5′-phosphorylated, 3′-blocked donor and the cDNA 3′ hydroxyl. Native cDNA varies with the RT stop.'));x=y
         first_reference, second_reference = primer_copy_reference(x.state)
         g.annotate(DetailView(x.id, f'INFERRED — {arm}-dNTP RPI conditional daughter',
                               second_reference.statement, state=second_reference.rows()))

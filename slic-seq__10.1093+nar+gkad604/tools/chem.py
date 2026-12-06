@@ -193,9 +193,12 @@ def protocol_graph():
        (reagent('periodate_reactant','Preparedperiodatereactant, notcatalyst',K.MOLECULAR,R.STRUCTURAL),reagent('periodate_conditions','Source25C30mindark')),
        state=oxidized_ends,
        product='SourceoxidizedoldterminalaldehydeRNAclasses plusunreacted/backgroundRNA; no perfectoxidationassumed',chemical_state={'selected_old_end':'oxidized-aldehyde','other_classes':'unreacted/otherendsunassigned'})
+    cleavage = intended_acceptor_scene('RNA')
+    cleavage.strand('downstream', [Segment('unknown downstream RNA', '[RNA]', placeholder=True)],
+                    mod5='P', label='Representative downstream cleavage product')
     op('endov','SourceEndoV37C60min;10mMTris7.5/.5mMMn/50mMK/1mMDTT/5percentglycerol',S.DIGESTION,
        (reagent('endov_enzyme','SourceEndonucleaseV NEBM0305S',K.CATALYST,R.CATALYST),reagent('endov_conditions','SourceMn-containingbuffer; noMg/Ca substitution')),
-       product='SelectedupstreamRNA3OH/downstreamRNA5P cleavageclasses atsecondbond3toI; oldoxidizedends/uncut/offtargetRNA retained asotherclasses, noexclusiveenrichmentclaim',
+       state=cleavage, product='SelectedupstreamRNA3OH/downstreamRNA5P cleavageclasses atsecondbond3toI; oldoxidizedends/uncut/offtargetRNA retained asotherclasses, noexclusiveenrichmentclaim',
        chemical_state={'selected_upstream_three':'OH','selected_downstream_five':'P','position':'secondphosphodiester3toI','old_ends':'oxidized-class retained','scope':'qualitative classes, wholeRNA/atommap/yieldsunassembled'})
     a=g.input('si_rna3','ExplicitSI-qualifiedRNA3adapterN6+19ntarm/5rApp/3SpC3; actualusedvariantunresolved',K.ADAPTER,state=adapter_scene('si','RNA3'),chemical_state={'five_prime':'rApp','three_prime':'SpC3','backbone_length':adapter_length('si','RNA3')})
     rna_insert = intended_acceptor_scene('RNA').strands['acceptor'].segs[0]
@@ -208,7 +211,7 @@ def protocol_graph():
                      'Selected RNA 3′ end to the SI adapter 5′ end')
     op('rna3_ligate','SourceRNA3adapterligation, SI-qualifiedlocalgeometry; ligaseidentity/dose/conditionsunassigned',S.LIGATION,
        ((a,R.STRUCTURAL),reagent('rna3_ligase','SourceRNA3ligationcatalystunassembled; identitynotborrowedfromref29',K.CATALYST,R.CATALYST),reagent('rna3_conditions','SourceRNA3ligationconditionsunassembled')),
-       geometry=si_geometry('RNA3'),state=adapted,
+       geometry=si_geometry('RNA3',acceptor=x.state),state=adapted,
        product='Selected RNA3 product and copresent released AMP, free RNA, adapter and other products',
        chemical_state={'copresent':'ActivationAMP released frombackbone butnotphysicallyseparated; fullbyproductfatesunassigned'})
     op('deadenylase','Deactivate unligated RNA3 adapter',S.CHEMICAL_CONVERSION,

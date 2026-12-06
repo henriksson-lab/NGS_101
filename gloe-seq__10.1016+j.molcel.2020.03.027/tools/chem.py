@@ -50,16 +50,21 @@ def oligos():
  for n,s,m in [('3898 splinter',SPLINT,'3-prime NH2; phosphorothioate between final two random bases'),('3899 proximal',PROXIMAL,'5Phos; 3-prime biotin-dT'),('3790 second-strand primer',SECOND,''),('3791 distal',DISTAL1,''),('3792 distal',DISTAL2,''),('P5',P5,''),('P7 six-base family',P7,'six N positions denote selected sample index')]:rows.append(oligo(n,[Segment(n,s,placeholder=False)],mods=m))
  return rows
 
-def proximal_geometry():
+def proximal_adapter_scene():
  # Six arbitrary terminal genomic bases are complementary to six random splint
  # bases. N is a degenerate substrate class, never a UMI annotation.
  sc=Scene()
  sc.strand('proximal',[Segment('adapter annealing core',PROXIMAL[:len(SPLINT_CORE)]),Segment('adapter tail',PROXIMAL[len(SPLINT_CORE):])],label='3899 adapter',mod5='5Phos',mod3='biotin-dT')
  sc.anneal('splinter',[Segment('splinter core',SPLINT_CORE),Segment('random splinter bases','N'*6,placeholder=True)],to='proximal',pair=('splinter core','adapter annealing core'),label='3898 splinter; final random bond phosphorothioate',mod3='NH2')
+ return sc
+
+
+def proximal_geometry():
+ sc=proximal_adapter_scene()
  sc.anneal('substrate',[role('genomic flank'),Segment('terminal genomic bases','N'*6,placeholder=True)],to='splinter',pair=('terminal genomic bases','random splinter bases'),label='native genomic 3-OH end')
  sc.ligation_end('substrate','terminal genomic bases',kind='splinted',polarity='3-prime',owner='substrate')
  sc.ligation_end('proximal','adapter annealing core',kind='splinted',polarity='5-prime',owner='adapter')
- return AdapterLigationGeometry.known('splinted',sc,statement='MethodsS1 p4, y23-28; FigureS1A: six-base random splinter, 3-NH2 block and 5-phosphorylated proximal adapter.')
+ return AdapterLigationGeometry.known('splinted',sc,statement='Methods S1 p. 4 and Figure S1A show the ligatable end class projected from denatured genomic DNA. Six matched bases represent a degenerate contact, with separate 3898 splinter and 5-phosphorylated 3899 adapter.')
 
 def a_tailed_distal_end():
  # Figure S1A marks the A used at the distal junction; this view tracks that end.
@@ -94,7 +99,7 @@ def protocol_graph():
   'treatment and processing the two portions in parallel. The schematic follows one extracted DNA '
   'input from the shared downstream library route. The source also offers a scaled single preparation.',
  ))
- adapter=g.input('proximal_adapter','3899 biotinylated/5-phosphorylated adapter annealed with blocked 3898 splinter',K.ADAPTER,state=proximal_geometry().scenes[0])
+ adapter=g.input('proximal_adapter','3899 biotinylated/5-phosphorylated adapter annealed with blocked 3898 splinter',K.ADAPTER,state=proximal_adapter_scene())
  ligase=g.input('t4_ligase','T4 DNA ligase; source ligation program',K.CATALYST)
  tagged_state = biotin_capture_strand()
  ligated=g.product('ligated','native end covalently sealed to proximal adapter',K.MOLECULAR,state=tagged_state)

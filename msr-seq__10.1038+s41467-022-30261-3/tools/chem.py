@@ -214,14 +214,19 @@ def protocol_graph():
     b.clean('rt_high_salt', 'Wash once with high-salt buffer')
     b.clean('rt_wash', 'Wash once with low-salt buffer')
     b.op('rnase_h','Source50ul.4UulRNaseH37C15min',S.DIGESTION,(b.cat('rnase_h_enzyme','ActualRNaseH'),b.cond('rnase_h_buffer','Actual1xRNaseHbuffer')));b.clean('rnase_h_wash','Sourcehighsalt/lowsaltwash/resuspend40ulwater')
-    b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='SourceunextendedterminalrUoxidizedclasses and DNA-endedcDNAremainingligationclasses; fullconversion/offproductsunassembled')
-    b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')));b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')
+    retained_dna = Scene()
+    retained_dna.strand('cDNA terminus', [role('selected retained cDNA interval', inferred=True)],
+                        mod3='OH', label='INFERRED — DNA end class available for second ligation')
+    retained_dna.ligation_end('cDNA terminus', 'selected retained cDNA interval',
+                              kind='single-strand', polarity='3-prime', owner='substrate')
+    b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='Source unextended terminal-rU oxidation classes and retained DNA-ended cDNA',state=retained_dna)
+    b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')),state=b.x.state);b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')
     l2=source_oligo(b,'l2','l2')
     g.cover_source_item(SourceCoverage(
         'degenerate_meaning', 'modelled', l2.id,
         'The selected baseline L2 contributes the random hexamer at the start of Read 1 '
         'for sequence complexity. The CMC analysis uses a distinct assignment.'))
-    b.op('second_ligate','Source50ul2UulRnl1/L22uM/RT12+h',S.LIGATION,((l2,R.STRUCTURAL),b.cat('second_rnl1','ActualfreshT4RNAligaseI2Uul'),b.stock('second_atp','Actual50uMATP'),b.cond('second_lig_conditions','Sourcebuffer/25percentPEG/7.5percentDMSO/1mMcobalt')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('l2'),statement='KnownsourceL25P andterminalddC; fullextendedDNA3OH/RNAhairpinoccupiedproductunassembled.'),product='Sourceon-beadsecond-adaptercDNA/freeCHO/TdT/unreactedpreparation; no completeoxidation/rejection/yieldclaim',state=selected_pcr_template())
+    b.op('second_ligate','Source50ul2UulRnl1/L22uM/RT12+h',S.LIGATION,((l2,R.STRUCTURAL),b.cat('second_rnl1','ActualfreshT4RNAligaseI2Uul'),b.stock('second_atp','Actual50uMATP'),b.cond('second_lig_conditions','Sourcebuffer/25percentPEG/7.5percentDMSO/1mMcobalt')),geometry=AdapterLigationGeometry.known('single-strand',l2.state,b.x.state,statement='KnownsourceL25P andterminalddC; fullextendedDNA3OH/RNAhairpinoccupiedproductunassembled.'),product='Sourceon-beadsecond-adaptercDNA/freeCHO/TdT/unreactedpreparation; no completeoxidation/rejection/yieldclaim',state=selected_pcr_template())
     b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),),state=b.x.state);b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
     b.aliquot('pcr_template','Actual5–10percentbeadslurryPCRallocation','Actualselected5–10percentbeadslurry','Actualuntransferredbarcodedbeadstock')
     pf=source_oligo(b,'pcr_f','pcr_f');pr=source_oligo(b,'pcr_r','pcr_r')

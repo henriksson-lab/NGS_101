@@ -145,7 +145,7 @@ def _captured_scene() -> Scene:
     return sc
 
 
-def _five_prime_geometry() -> AdapterLigationGeometry:
+def _five_prime_linker_scene() -> Scene:
     sc = Scene()
     upper = [Segment("upper paired handle", LINKER_CORE),
              Segment("three-base sample barcode", BARCODE, "cbc",
@@ -157,17 +157,25 @@ def _five_prime_geometry() -> AdapterLigationGeometry:
     sc.anneal("lower linker", [Segment("lower ligating strand", FIVE_LOWER)],
               to="upper linker", pair=("lower ligating strand", "upper paired handle"),
               label="5′ SOL-lower-AGA", mod5="p", mod3="/3AmMO/")
-    sc.strand("cDNA substrate", [Segment("captured cDNA", "C" * 28, placeholder=True)],
-              label="cap-selected single-strand cDNA")
     sc.ligation_end("lower linker", "lower ligating strand", kind="splinted",
                     polarity="5-prime", owner="adapter",
                     text="5′-phosphate aligned by the N6/GN5 splint tail")
-    sc.ligation_end("cDNA substrate", "captured cDNA", kind="splinted",
-                    polarity="3-prime", owner="substrate", text="cDNA 3′-OH")
     sc.mark("upper linker", "N6 splint tail", "randomly anneals at the cDNA terminus")
     sc.labels("upper linker")
+    return sc
+
+
+def _five_prime_geometry(template: Construct | None = None,
+                         linker: Scene | None = None) -> AdapterLigationGeometry:
+    if template is None:
+        template = _released_first_strand()
+    sc = Scene()
+    sc.strand("cDNA substrate", tuple(template),
+              label="Cap-selected single-strand cDNA", mod3="OH")
+    sc.ligation_end("cDNA substrate", "captured cDNA", kind="splinted",
+                    polarity="3-prime", owner="substrate", text="cDNA 3′-OH")
     return AdapterLigationGeometry.known(
-        "splinted", sc,
+        "splinted", sc, linker if linker is not None else _five_prime_linker_scene(),
         statement="Table 1 prints a 3′-phosphate-blocked N6/GN5 upper strand and a 5′-phosphorylated, 3′-amino-blocked lower strand; the random upper tail splints the lower 5′ phosphate beside the cDNA 3′-OH.")
 
 
@@ -206,7 +214,7 @@ def _second_strand_scene() -> Scene:
     return sc
 
 
-def _three_prime_geometry() -> AdapterLigationGeometry:
+def _three_prime_linker_scene() -> Scene:
     sc = Scene()
     sc.strand("3′ upper linker", [Segment("two-base 5-prime protrusion", "NN",
                                            placeholder=True),
@@ -217,14 +225,25 @@ def _three_prime_geometry() -> AdapterLigationGeometry:
               unpaired=("two-base 5-prime protrusion",), label="3′ lower linker")
     sc.overhang("3′ upper linker", "two-base 5-prime protrusion", polarity="5-prime",
                 owner="adapter", text="published 5′-NN protrusion")
+    return sc
+
+
+def _ecop15i_tag_end() -> Scene:
+    sc = Scene()
     sc.strand("EcoP15I tag", [Segment("two-base EcoP15I end", "NN", placeholder=True),
                                Segment("paired tag bases", "X" * TAG_PAIRED_NT,
                                        placeholder=True)],
               label="EcoP15I-cut tag, overhang strand (27 nt of tag)")
     sc.overhang("EcoP15I tag", "two-base EcoP15I end", polarity="5-prime",
                 owner="substrate", text="two-base EcoP15I end")
+    return sc
+
+
+def _three_prime_geometry(tag: Scene | None = None,
+                          linker: Scene | None = None) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "cohesive", sc,
+        "cohesive", tag if tag is not None else _ecop15i_tag_end(),
+        linker if linker is not None else _three_prime_linker_scene(),
         statement="Table 1 writes NN at the 5′ end of the 3′ upper linker; that two-base protrusion is the cohesive end used at the EcoP15I-cut tag boundary.")
 
 
@@ -310,7 +329,7 @@ def protocol_graph():
                 ((captured,InputRole.TEMPLATE),(naoh,InputRole.CONDITION)),(released,bead_rna))
     graph.discard(bead_rna,"beads are separated magnetically; only the supernatant is kept")
     linker5=graph.input("five_prime_linker","barcoded 5′ SOL linker, N6:GN5 mixture",
-                        MaterialKind.ADAPTER,state=tuple(_five_prime_geometry().rows()))
+                        MaterialKind.ADAPTER,state=_five_prime_linker_scene())
     graph.annotate(SourceDiscrepancy(
         "five_prime_linker","Published N6:GN5 linker ratio differs",
         (SourceClaim("Takahashi et al. 2012, Introduction, 'Providing a priming site for the second strand cDNA synthesis'",
@@ -330,7 +349,7 @@ def protocol_graph():
     graph.react("ligate_five_prime","Ligate the barcoded SOL linker to captured cDNA",
                 StepKind.LIGATION,
                 ((released,InputRole.TEMPLATE),(linker5,InputRole.STRUCTURAL),
-                 (ligase5,InputRole.CATALYST)),(linked,),geometry=_five_prime_geometry())
+                 (ligase5,InputRole.CATALYST)),(linked,),geometry=_five_prime_geometry(released.state, linker5.state))
     recovered = linked
     for pass_number, output_id in enumerate(("first_linker_eluate", "second_linker_eluate"), 1):
         step_id = f"linker_cleanup_{pass_number}"
@@ -392,7 +411,7 @@ def protocol_graph():
     ecop=graph.input("ecop15i","EcoP15I with sinefungin, 37 °C 3 h; MgCl2, 65 °C inactivation",
                      MaterialKind.CATALYST)
     tag=graph.product("cap_tag","27-nt EcoP15I cap tag",MaterialKind.MOLECULAR,
-                      state=tuple(_three_prime_geometry().rows()))
+                      state=_ecop15i_tag_end())
     long_piece=graph.product("long_piece","distal non-biotinylated EcoP15I cleavage product",
                              MaterialKind.MOLECULAR)
     graph.react("digest","Cut 27 nt into cap-derived cDNA",StepKind.DIGESTION,
@@ -404,7 +423,7 @@ def protocol_graph():
         "linkers, that length places the 3′ linker's 5′ NN at tag positions 26–27, "
         "opposite the cDNA-derived two-base overhang; this placement is derived."))
     linker3=graph.input("three_prime_linker","two-base-overhang 3′ linker",
-                        MaterialKind.ADAPTER,state=tuple(_three_prime_geometry().rows()))
+                        MaterialKind.ADAPTER,state=_three_prime_linker_scene())
     ligase3=graph.input("three_prime_ligase","T4 DNA ligase, 16 °C 16 h",
                         MaterialKind.CATALYST)
     ligated=graph.product("ligated","dual-linker CAGE tag",MaterialKind.MOLECULAR,
@@ -412,7 +431,7 @@ def protocol_graph():
     graph.react("ligate_three_prime","Ligate the exact 3′ linker",
                 StepKind.LIGATION,
                 ((tag,InputRole.TEMPLATE),(linker3,InputRole.STRUCTURAL),
-                 (ligase3,InputRole.CATALYST)),(ligated,),geometry=_three_prime_geometry())
+                 (ligase3,InputRole.CATALYST)),(ligated,),geometry=_three_prime_geometry(tag.state, linker3.state))
     mpg2=graph.input("tag_streptavidin","tRNA-coated MPG Streptavidin beads; four wash buffers and water",
                      MaterialKind.SELECTION)
     bead_tags=graph.product("bead_tags","bead-bound biotinylated CAGE tags (PCR template)",

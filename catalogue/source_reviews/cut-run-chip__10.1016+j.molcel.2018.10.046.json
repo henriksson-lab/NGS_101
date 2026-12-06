@@ -184,6 +184,18 @@
       "deferred": [
         "Full native TruSeq ends, exact PCR footprints and the version-of-record cross-check remain unresolved."
       ]
+    },
+    {
+      "scope": "Selected native yeast histone and saved-input library adapter contact",
+      "locations": "Associated PMC6475595 Methods line 127, Libraries for Illumina sequencing, with previously checked KAPA Hyper Prep family comparator",
+      "findings": "The inferred local adapter pairing is projected from the declared template and a supplied reference tip. The product retains the modeled substrate interval, and neither branch gains a complete adapter order.",
+      "deferred": [
+        "Exact historical kit applicability, ordered adapter ends, PCR contacts and VOR scope."
+      ],
+      "documents": 1,
+      "round": "checkpoint-9160",
+      "reviewer": "checkpoint-9160-root",
+      "date": "2026-12-06"
     }
   ],
   "linked_information": {

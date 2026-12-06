@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Row, Scene,Segment,complement_segments,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Row, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -35,7 +35,7 @@ SAMPLE_INDEX_1 = feature('mint.sample','sample_index','whitelist',
 RT_PRIMER_ARM = 'AGACGTGTGCTCTTCCGATCT'
 
 
-def adapter_scene(*, mark_end=False, sealed=False):
+def adapter_scene(*, mark_end=False):
     """Table S2 example and the productive end next to its sample index."""
     index = 'CGATGT'
     sense = [
@@ -47,22 +47,29 @@ def adapter_scene(*, mark_end=False, sealed=False):
         Segment('T7 adapter antisense core', T7_ADAPTER_ANTISENSE[len(index):]),
     ]
     sc = Scene()
-    chromatin = Segment('chromatin DNA window', 'X' * 12, placeholder=True)
-    label = ('INFERRED — productive selected junction; opposite backbone unassigned'
-             if sealed else 'Table S2 example, T7-adapter_s')
-    sc.strand('T7 sense', (*sense, chromatin) if sealed else sense,
-              label=label, mod5='C3 spacer')
+    sc.strand('T7 sense', sense, label='Table S2 example, T7-adapter_s', mod5='C3 spacer')
     sc.anneal('T7 antisense', antisense, to='T7 sense',
               pair=('T7 adapter antisense core', 'T7 promoter and partial SBS3 core'),
               label='Table S2 example, T7-adapter_as')
     if mark_end:
         sc.ligation_end('T7 sense', 'Index 1', kind='blunt', polarity='3-prime',
                         text='Blunt end next to the index; sense 3′ hydroxyl')
-    if sealed:
-        opposite = complement_segments([chromatin])[0]
-        sc.anneal('paired chromatin window', (opposite,), to='T7 sense',
-                  pair=(opposite.name, chromatin.name))
-        sc.junction('T7 sense', 'Index 1', chromatin.name, 'Selected adapter–chromatin seal')
+    return sc
+
+
+def ligated_chromatin(adapter, substrate):
+    sense = adapter.strands['T7 sense']
+    antisense = adapter.strands['T7 antisense']
+    insert = substrate.strands['top'].segs[0]
+    opposite = substrate.strands['bottom'].segs[0]
+    sc = Scene()
+    sc.strand('T7 sense', (*sense.segs, insert), mod5=sense.mod5,
+              label='INFERRED — productive selected junction; opposite backbone unassigned')
+    sc.anneal('T7 antisense', antisense.segs, to='T7 sense',
+              pair=('T7 adapter antisense core', 'T7 promoter and partial SBS3 core'))
+    sc.anneal('paired chromatin window', (opposite,), to='T7 sense',
+              pair=(opposite.name, insert.name))
+    sc.junction('T7 sense', 'Index 1', insert.name, 'Selected adapter–chromatin seal')
     return sc
 
 
@@ -203,7 +210,7 @@ def protocol_graph():
         label='Representative internal duplex of a fragmented nucleosome')
     b.op('digest','20ul2xlysis+MNase/10mMbutyrate; ice20min/37C10min',S.FRAGMENTATION,(b.stock('mnase','Source MNase M0247S'),b.cond('lysis','2x100mMTris8/300mMNaCl/2percentTriton/.2percentdeoxycholate/10mMCaCl2')),state=fragments)
     adapter_source = 'Mint-ChIP manuscript §2, T7-adapter ligation and published Table S2'
-    duplex = adapter_scene()
+    duplex = adapter_scene(mark_end=True)
     sense_scene = Scene()
     sense_scene.strand('T7 sense', list(duplex.strands['T7 sense'].segs), mod5='C3 spacer')
     antisense_scene = Scene()
@@ -234,24 +241,28 @@ def protocol_graph():
     # End-It and Fast-Link act in the same source reaction. This represents
     # a ligation-ready intermediate, with no separate physical workup implied.
     repaired = Scene.duplex(
-        (Segment('end-repaired chromatin DNA', 'XXXX', placeholder=True),),
+        fragments.strands['top'].segs,
         label='Representative blunt, 5′-phosphorylated chromatin DNA', mod5='P', mod3='OH')
-    repaired.ligation_end('top', 'end-repaired chromatin DNA',
+    repaired.ligation_end('top', 'nucleosome-associated DNA',
                           kind='blunt', polarity='5-prime', owner='substrate',
                           text='Blunt chromatin 5′ phosphate')
+    end_it = b.stock('end_it_mix', 'Source 1.6 µL End-It ER81050 End-Repair Enzyme Mix')
+    ligase = b.stock('fast_link_ligase', 'Source 1.6 µL Fast-Link LK6201H DNA ligase')
+    nt = b.stock('ligation_nt', 'Source 1.5 mM ATP and 1× NTP mix; sugar composition unassigned',
+                 K.MOLECULAR, R.STRUCTURAL)
+    buffer = b.cond('ligation_buffer', 'Source 1× kit buffer, 30 mM EGTA and 5 mM sodium butyrate')
+    b.op('repair_in_ligation_mix', 'INFERRED — repair fragment ends in the shared T7 ligation mix',
+         S.END_REPAIR, (end_it, nt, buffer, (adapter, R.STRUCTURAL), ligase), state=repaired,
+         product='Selected repaired chromatin ends in the same ligation mixture')
+    g.declare_reviewed_scope(('repair_in_ligation_mix',), adapter_source)
     geometry = AdapterLigationGeometry.known(
-        'blunt', repaired, adapter_scene(mark_end=True),
+        'blunt', b.x.state, adapter.state,
         statement='The named End-It mix supplies blunt, phosphorylated chromatin ends. '
                   'Table S2 supports the productive adapter end next to the index. '
                   'The status of the opposing backbone is unassigned.')
-    b.op('ligation', 'Repair chromatin ends and ligate the T7 adapter in one reaction (80 µL, 2 h)',
-         S.LIGATION, ((adapter, R.STRUCTURAL),
-                      b.stock('end_it_mix', 'Source 1.6 µL End-It ER81050 End-Repair Enzyme Mix'),
-                      b.stock('fast_link_ligase', 'Source 1.6 µL Fast-Link LK6201H DNA ligase'),
-                      b.stock('ligation_nt', 'Source 1.5 mM ATP and 1× NTP mix; sugar composition unassigned',
-                              K.MOLECULAR, R.STRUCTURAL),
-                      b.cond('ligation_buffer', 'Source 1× kit buffer, 30 mM EGTA and 5 mM sodium butyrate')),
-         geometry=geometry, state=adapter_scene(sealed=True))
+    b.op('ligation', 'Ligate the T7 adapter in the same reaction (80 µL, 2 h)',
+         S.LIGATION, ((adapter, R.STRUCTURAL), ligase, nt, buffer), geometry=geometry,
+         state=ligated_chromatin(adapter.state, b.x.state))
     tagged_chromatin = b.x.state
     sample=b.op('sample_dilute','Add80ul dilutionbuffer +5mMbutyrate',S.GENERIC,(b.cond('sample_dilution','50mMTris8/150mMNaCl/1percentTriton/50mMEGTA/50mMEDTA/.1percentdeoxycholate'),), state=tagged_chromatin)
     carrier=g.input('carrier_cells','Actual independent unlabeled carrier cells up to400000 perChIP',K.BIOLOGICAL);b.x=carrier
@@ -507,6 +518,9 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();c('Carrier factory is independent',g.steps['carrier_digest'].inputs[0].material,'carrier_cells');c('Sample pool follows source ligation',g.steps['pool_samples'].inputs[0].material,'sample_dilute_product');c('Four actual assay allocations',len(g.steps['split_assays'].outputs),4);c('Final actual assay pool',len(g.steps['pool_assay_libraries'].inputs),4);c('DNase after IVT',g.steps['h3_dnase'].inputs[0].material,'h3_ivt_product');c('PCR2 consumes selected stock allocation',g.steps['h3_pcr2'].inputs[0].material,'h3_pcr2_input_selected');c('Pool uses selected assay aliquot',g.steps['pool_assay_libraries'].inputs[0].material,'h3_pool_input_selected');c('C3 block source-known',g.materials['adapter_stock'].chemical_state['five_prime_block'].startswith('Source5primeC3'),True)
+    repaired = g.materials[g.steps['ligation'].inputs[0].material]
+    c('Same-pot ligation uses the state produced by repair',
+      g.steps['ligation'].geometry.scenes[0] is repaired.state, True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2015.11.003_PMC4707994.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2015.11.003')):
         t=p.read_text();c('Original carrier receives water','instead of ligation mix' in t,True);c('Original two separate MNase pools','pool 1' in t and 'pool 2' in t,True)

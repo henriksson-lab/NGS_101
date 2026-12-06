@@ -133,10 +133,6 @@ def protocol_graph():
     graph.react("a_tail", "A-tail with dATP/ddBTPs; INFERRED nick-termination candidate (37 °C 30 min)", StepKind.TAILING,
                 ((frag_clean, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                  (nts, InputRole.CONDITION)), (tailed, blocked))
-    graph.mark_terminal(Terminal(blocked.id, Disposition.UNRESOLVED,
-                                 "Not physically removed: the ddBTP-terminated strand is carried "
-                                 "into ligation but is unamplifiable (SI Note 4); its other "
-                                 "products are not modelled."))
     adapters = graph.input("duplex_adapters", "xGen Duplex Seq Adapters (IDT 1080799), 15 µM",
                            MaterialKind.ADAPTER, state=duplex_adapter_end(),
                            source=AM + " Methods (adapter strands not printed)")
@@ -144,12 +140,13 @@ def protocol_graph():
                          MaterialKind.CATALYST)
     adapted = graph.product("adapted", "adapter-ligated duplex-barcoded fragments",
                             MaterialKind.MOLECULAR,
-                            state=adapted_precursor())
+                            state=(*adapted_precursor().rows(), *blocked.state.rows()))
     graph.react("ligate", "Ligate duplex adapters (20 °C 20 min)", StepKind.LIGATION,
-                ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                ((tailed, InputRole.TEMPLATE), (blocked, InputRole.TEMPLATE),
+                 (adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", a_tailed_fragment(), duplex_adapter_end(),
+                    "cohesive", tailed.state, adapters.state,
                     statement="3' dA-tailed fragment ends meet the adapter 3' T overhang that "
                               "follows the 3-nt random barcode (AM read-processing Methods: "
                               "'T is the adapter overhang'); remaining adapter strands unprinted."))
