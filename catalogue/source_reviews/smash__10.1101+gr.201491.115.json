@@ -22,6 +22,20 @@
       "reason": "Actualcurl47redirectfailure; genericdownloadedsupplementaryZIPonlymainfigureimages. Notabsence.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "srp069815_ssc_smash_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP069815",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3900_source_reader",
+        "date": "2026-12-06",
+        "locations": "SRP069815 official RunInfo, eight HiSeq 2000 rows with SMASH-labelled human sample names",
+        "finding": "All eight standard SMASH runs are PAIRED and report 93 mean deposited bases per spot. Matched WGS controls are separate rows. The published Methods report paired-end 101-capable acquisition. Archive mean length does not establish instrument cycle count or preprocessing steps."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

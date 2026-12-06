@@ -215,13 +215,22 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 ((amplified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)), (band, short),
                 source=completion_source, changes_molecule=False)
     graph.discard(short, 'Outside the selected PAGE fraction.')
-    extraction = graph.input('library_page_workup', 'Salt elution, extraction and precipitation',
+    elution = graph.input('library_page_elution', 'TE with 300 mM NaCl; rotate overnight',
+                          MaterialKind.SELECTION, source=completion_source)
+    eluate = graph.product('library_page_eluate', 'Salt eluate from the excised PAGE band',
+                           MaterialKind.MOLECULAR, state=band.state)
+    spent_gel = graph.product('library_page_gel_remainder', 'Spent PAGE matrix', MaterialKind.WASTE)
+    graph.react('library_page_elute', 'Transfer DNA from the gel into the overnight salt eluate',
+                StepKind.EXTRACTION, ((band,InputRole.TEMPLATE),(elution,InputRole.SELECTION)),
+                (eluate,spent_gel), source=completion_source)
+    graph.discard(spent_gel, 'Only the salt eluate proceeds to extraction and precipitation.')
+    extraction = graph.input('library_page_workup', 'Extraction and precipitation',
                              MaterialKind.SELECTION, source=completion_source)
     library = graph.product('library_library', 'Recovered GRO-cap library', MaterialKind.LIBRARY, state=final)
     excluded = graph.product('library_page_workup_waste', 'Excluded gel and extraction fractions',
                              MaterialKind.WASTE)
-    graph.react('library_page_recovery', 'Elute and recover the library from the excised gel',
-                StepKind.CLEANUP, ((band, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
+    graph.react('library_page_recovery', 'Extract and precipitate the library from the gel eluate',
+                StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
                 (library, excluded), source=completion_source)
     graph.discard(excluded, 'Outside the recovered sequencing library.')
     graph.sequence(library, SequencingPlan(library=final, primers=(), acquired_roles=ACQUIRED_ROLES,
@@ -239,7 +248,7 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
         slot=AnnotationSlot.INTRO))
     reviewed.extend(('library_rt_primer', 'library_reverse_transcriptase', 'library_rt', 'library_rnases',
                      'library_digest_rna', 'library_pcr_forward', 'library_pcr_reverse', 'library_pcr_polymerase',
-                     'library_pcr', 'library_page_selection', 'library_page', 'library_page_workup', 'library_page_recovery', 'library_library'))
+                     'library_pcr', 'library_page_selection', 'library_page', 'library_page_elution', 'library_page_elute', 'library_page_workup', 'library_page_recovery', 'library_library'))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

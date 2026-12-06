@@ -78,3 +78,14 @@ The E7335 oligo manual supplies the universal PCR primer. Its 33-base 3′ inter
 ```
 {{scene: chem.protocol_graph().materials["library_construct_product"].state}}
 ```
+
+## Quantification aliquot and sequencing pool
+
+Published Methods, RNA sequencing, specifies NGSBIO Library Quant Kit Blue
+PB71.15-01 before indexed-library pooling.
+The [PCR Biosystems PB71.15 Lo-ROX manual, v2.1](https://pcrbio.com/app/uploads/PB71.15-NGSBIO-Library-Quant-Kit-Blue-Lo-ROX-1.pdf)
+documents qPCR quantification against kit standards. The graph follows the
+measured concentration into the pooling decision and the reserved library
+molecules into the physical pool. The manual supplies a reference assay
+identity. The study's historical manual revision, loading quantities, and
+quantification primer occupancy on the actual library remain open.

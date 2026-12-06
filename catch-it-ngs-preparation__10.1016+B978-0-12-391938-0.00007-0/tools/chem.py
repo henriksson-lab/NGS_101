@@ -137,11 +137,18 @@ def protocol_graph():
     graph.discard(waste, 'Outside the retained library eluate.')
     qc = graph.product('analytical', 'Library material sampled for gel and concentration checks',
                        MaterialKind.QC)
-    library = graph.product('library', 'Retained CATCH-IT sequencing library', MaterialKind.LIBRARY,
-                            state=eluate.state, inferred=True)
+    retained = graph.product('library_before_loading', 'Retained CATCH-IT library after analytical sampling',
+                             MaterialKind.MOLECULAR, state=eluate.state, inferred=True)
     graph.react('assay_allocation', 'Check a portion of the recovered library', StepKind.SPLIT,
-                ((eluate, InputRole.TEMPLATE),), (library, qc))
+                ((eluate, InputRole.TEMPLATE),), (retained, qc))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material outside the loaded library.'))
+    dilution = graph.input('loading_dilution', 'Source concentration-based dilution before flow-cell loading',
+                           MaterialKind.CONDITION)
+    library = graph.product('library', 'CATCH-IT library prepared for flow-cell loading',
+                            MaterialKind.LIBRARY, state=retained.state, inferred=True)
+    graph.react('prepare_loading', 'Dilute the retained library after analytical measurement',
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (library,), changes_molecule=False)
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='Figure 7.4 reports paired-end HiSeq 2000 acquisition. '

@@ -45,3 +45,14 @@ anie_201410647_sm_miscellaneous_information.pdf. Its linked download and
 the associated PMC supplement could not be opened in this pass.
 [Published Wiley supporting-information listing](https://onlinelibrary.wiley.com/doi/abs/10.1002/anie.201410647)
 [Associated supplementary PDF](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf)
+
+## Matched anti-m6A sequencing deposit
+
+The English article identifies GSE54921. Its HeLa anti-m6A sample
+[GSM1326565](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1326565)
+links SRX469996 and separately identifies the TruSeq Small RNA kit and Illumina
+Genome Analyzer. [SRR1168293](https://www.ncbi.nlm.nih.gov/sra/SRR1168293)
+has one archived 50-base read per spot (read length standard deviation zero).
+This applies to the selected replicate. The GSE series lists multiple
+instruments, and its HiSeq classification does not apply to this replicate.
+Original cycles, primer landings and gel selection remain open. No reads were sampled.

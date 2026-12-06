@@ -223,7 +223,15 @@ def protocol_graph():
     library = graph.product("library", f"remaining CAGEscan sequencing library ({FINAL_REMAINDER_UL:g} µL before concentration adjustment)", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("sample_final", "Take the source agarose-gel check aliquot", StepKind.SAMPLING,
                 ((cleaned, InputRole.TEMPLATE), (final_sampling, InputRole.CONDITION)), (qc, library), changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source 1% agarose-gel check. The methods also report ND-1000 spectrophotometry without identifying the spectrophotometer aliquot."))
+    gel_assay = graph.input("final_qc_gel", "1% agarose gel", MaterialKind.CONDITION)
+    checked = graph.product("final_qc_checked", "Library aliquot after analytical gel assessment",
+                            MaterialKind.QC, state=qc.state)
+    graph.react("check_final_gel", "Check the selected aliquot by agarose electrophoresis",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE),(gel_assay, InputRole.CONDITION)),
+                (checked,), changes_molecule=False)
+    graph.mark_terminal(Terminal(checked.id, Disposition.QC, "Analytical gel material."))
+    graph.annotate(Highlight("sample_final", "Reported spectrophotometry",
+                             "The source names the ND-1000 but does not identify which aliquot was measured."))
     concentration = graph.input("library_concentration_rule", "Adjust the checked library to 10 nM",
                                 MaterialKind.CONDITION)
     adjusted = graph.product("adjusted_library", "CAGEscan library after concentration adjustment",
@@ -243,7 +251,7 @@ def protocol_graph():
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",
                             "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; one compatible forward register is shown separately from the opposite-strand alternative.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
+    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "final_qc_gel", "check_final_gel", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))
     for prefix in ("pilot_semi", "semi_pcr", "pilot_final", "adapter_pcr"):

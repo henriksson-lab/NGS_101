@@ -83,3 +83,11 @@ a false whole-source biochemical validation.
 ## PCR inputs and founding contacts
 
 The two inferred region-tagged cDNA classes survive lysis and cleanup into the separate analytical and production aliquots. The universal primer pairs with the copied BL617 handle. The A012 analytical primer and the A0XX production family pair with the spatial-index arm on the complementary copy. Both references retain the spatial tag and UMI. The complete transcript and switch junction remain open.
+
+## Spatial read roles
+
+The defining paper assigns 100 bases of Read 1 to mapping and 200 bases
+of Read 2 to decoding the spatial barcode. Both roles now appear in the
+structured RNA sequencing plan. Exact occupied primer sites and index
+cycles remain open.
+[Published article and SI Fig. S1A](https://doi.org/10.1073/pnas.2527896123)

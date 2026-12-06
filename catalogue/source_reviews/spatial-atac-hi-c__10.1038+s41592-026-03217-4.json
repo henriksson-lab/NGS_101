@@ -21,6 +21,35 @@
       "inspection_scope": "PublishedSI1 actualTable1PDFp11/Tn5/N501/N701–707 andTable2PDFp12–13 spatialA/B sequences; originals rendered/inspected; primer and localA1/B1 fixtures selected, no wholelinker inference.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "published_read_processing_code",
+      "role": "other",
+      "locator": "https://github.com/wangjuan001/Spatial-ATAC-Hi-C/blob/main/bcsplit.py",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Defining paper authors repository default branch, checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3900_source_reader",
+        "date": "2026-12-06",
+        "locations": "Author bcsplit.py lines 16\u201322 and 53\u201357; 01.bcsplit.sh line 10",
+        "finding": "Input one is original Read 2. Passing trimmed R2 positions 23\u201330 and 61\u201368 supply the processed barcode and bases after position 117 supply the genomic output. Original R1 is carried separately."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "gse307620_runinfo_layout",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE307620",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3900_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE307620 public RunInfo, four rows for GSM9228169/70",
+        "finding": "All four fields list SINGLE and a mean of 294\u2013298 bases per spot. The assay Methods and author code use paired original reads. The archive packaging is not assigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

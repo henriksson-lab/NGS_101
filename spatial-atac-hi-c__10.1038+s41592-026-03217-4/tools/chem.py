@@ -160,7 +160,13 @@ def protocol_graph():
                           reference.statement, state=reference.rows()))
     b.clean('pcr_clean','Source1xAMPure/elute50ulwater')
     b.op('double_size','Sourceprinted0.55xthen0.15xAMPure double-size-selection',S.MAGIC,(b.stock('size_beads','ActualsourceAMPurestockallocations',K.SELECTION,R.SELECTION),),reason='Positive source double-size-selection; exactintermediatefraction/transfer schedule unassembled, notsilently interpreted as0.70xfinal.')
-    lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},limitation='SourceR2containsDNA+spatialbarcodes; pipelinecomputationallysplitstoR1DNA/R2barcodes andoriginalR1→R3DNA. Exactwholelinkers/readlanding/indexmaskunassembled;2500pixels notphysicalaliquots.'))
+    lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
+                   'Read 2': 'After trimming and linker filtering, positions 23–30 and 61–68 supply '
+                             'the barcode. Positions 118 onward supply the genomic output.'},
+        limitation='The published library acquisition and authors’ preprocessing use two 150-base '
+                   'reads. The four GSE307620 RunInfo rows instead label their deposits SINGLE '
+                   'with 294–298 mean bases per spot. Archive record packaging and native primer '
+                   'occupancy remain open.'))
     g.annotate(DetailView(
         lib.id, 'INFERRED — candidate sequencing sites on an N501/N701 product',
         'The printed primer pair gives compatible Nextera sequencing sites. The internal '

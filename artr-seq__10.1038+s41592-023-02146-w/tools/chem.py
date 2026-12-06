@@ -158,12 +158,15 @@ def protocol_graph():
     pcrmaster=g.input('pcr_master','ActualNEBNextUltraIIQ5MasterMixcontribution, final1xin40ul; stockvolumeunassigned',K.MOLECULAR);enz=g.product('pcr_enzyme','SameactualQ5masterDNApolymerasecomponent',K.CATALYST);pn=g.product('pcr_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);pb=g.product('pcr_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('pcr_components','Namedactualmastercomponents, nofreshseparateenzyme/NTadditions',S.GENERIC,((pcrmaster,R.TEMPLATE),),(enz,pn,pb),changes_molecule=False)
     primer_inventory=g.input('pcr_primer_inventory','Actual.5uMIlluminasequencingprimeraggregate supplies; sourceE7335Sisexample, stockcount/packaging/wholeorders/indexvaluesunassembled',K.MOLECULAR)
     pf=g.product('pcr_forward','ActualPCRforward-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);pr=g.product('pcr_reverse','ActualPCRreverse-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);g.react('pcr_primer_components','Aggregateactualprimersuppliesdecomposedintoforward/reversefunctionalclasses; noprovenpremixornewextraaddition',S.GENERIC,((primer_inventory,R.TEMPLATE),),(pf,pr),changes_molecule=False)
+    contacts = vendor_pcr_extensions()
+    reference_duplex = Scene.duplex(contacts[-1].product().segments,
+                                   label='INFERRED — selected E7335S reference duplex')
     for title, extension in zip(('Universal primer on the ligated cDNA',
-                                 'i7 arm on its complementary copy'), vendor_pcr_extensions()):
+                                 'i7 arm on its complementary copy'), contacts):
         g.annotate(DetailView(b.x.id, 'INFERRED — ' + title,
                               extension.statement + ' E7335S is a published example; the study primer pair is open.',
                               state=extension.rows()))
-    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),product='Sourceamplifiedlibraryclasses; originalbiotin-strands/copiedDNA/readlayoutunassembled')
+    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),state=reference_duplex,product='Amplified library with a selected E7335S comparator; study occupancy unassigned')
     gel = g.input('gel_conditions', 'Source 6% Novex TBE gel, 180–400 bp collection window',
                   K.SELECTION)
     band = g.product('library_selected_band', 'Excised 180–400 bp DNA band',
@@ -186,7 +189,7 @@ def protocol_graph():
     g.discard(spent_gel, 'Outside the recovered sequencing DNA fraction.')
     b.x = recovered
     b.aliquot('loading','Actualsequencingloadingallocation; amountunassigned')
-    lib=g.product('library','SourceARTRsequencinglibraryclass; exactfullconstruct/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceplatformsNextSeq550/2000/NovaSeq6000; exactstandardrunlengths/fullPCRprimer/strand/index/readlandingunassembled. Optionalbarcodedlowinput/tissueRead2processingnotautomaticallyassignedtobaselinerun.'))
+    lib=g.product('library','Source ARTR sequencing library with a separate comparator view',K.LIBRARY,state=recovered.state,inferred=True);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceplatformsNextSeq550/2000/NovaSeq6000; exactstandardrunlengths/fullPCRprimer/strand/index/readlandingunassembled. Optionalbarcodedlowinput/tissueRead2processingnotautomaticallyassignedtobaselinerun.'))
     g.cover_source_item(SourceCoverage('proximity_scope','modelled','localize_rt'))
     g.cover_source_item(SourceCoverage('identifier_scope','modelled','adapter_ligate'))
     g.declare_reviewed_scope(REVIEWED_PREPARATION, 'Published PMC10864177 standard ARTR Methods: fixation through washed antibody-localized RTase; prepared fusion stock boundary.')

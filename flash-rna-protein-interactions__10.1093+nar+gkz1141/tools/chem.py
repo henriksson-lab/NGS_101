@@ -177,8 +177,10 @@ def protocol_graph():
             ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published processing Methods describe paired mates and clipping 13 bases '
-                   'from the 3′ end of the first mate. Instrument, acquired cycles and native primer contacts remain open.',
+        read_lengths={'Read 1': 75, 'Read 2': 75},
+        limitation='GSM3323934 / SRR7657635 records two 75-base archived mates on a NextSeq 500 '
+                   'for QKI-A XF2 replicate A. The published processing Methods describe clipping 13 bases '
+                   'from the 3′ end of the first mate. The physical cycle mask and native primer contacts remain open.',
     ))
     return g
 

@@ -1,6 +1,6 @@
 {
   "dir": "2b-rad__10.1038+nmeth.2023",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "published_si",
@@ -21,27 +21,47 @@
     {
       "id": "defining_main",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/nmeth.2023",
+      "locator": "https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf",
       "original": "https://doi.org/10.1038/nmeth.2023",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "CoordinatorstandardDOIroute: no open full text found,publisherpageonly;no further acquisition duringimplementation.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3900_source_reader",
+        "date": "2026-12-06",
+        "locations": "Title page, Online Methods Library preparation and Quality filtering, PDF pp. 1 and 4.",
+        "finding": "The main preparation describes two PCR stages separated by gel selection. It reports 35-base reads and SRP008452 separately from the detailed preparation lane."
+      },
+      "pass_2": null,
+      "source_version": "Published Nature Methods version of record with Online Methods"
+    },
+    {
+      "id": "ler1_alfi_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRP008452",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI SRA RunInfo snapshot",
+      "pass_1": {
+        "reviewer": "checkpoint_3900_source_reader",
+        "date": "2026-12-06",
+        "locations": "Ler-1 AlfI SOLiD row, SRX098731 / SRR374361",
+        "finding": "Only matching Arabidopsis AlfI SOLiD experiment. Archive lists single-end SOLiD System 3.0 and 50 mean bases per deposited spot; main Methods state 35-base reads."
+      },
       "pass_2": null
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
-      "reviewer": "dna_round17",
-      "date": "2026-10-29",
-      "locations": "OnepublishedSI;detailedsourcebranchanddirectunreviewedtargets innotes",
-      "finding": "Definingmainactualaccessbarrier;historicalfullSOLiD/capbond/readgeometry remains ordinarydeferredreading,notconfirmedabsent."
+      "reviewer": "checkpoint_3900_source_reader",
+      "date": "2026-12-06",
+      "locations": "Version of record Online Methods, Library preparation and Quality filtering",
+      "finding": "Inspected the two preparation lanes and matched the Ler-1 AlfI SOLiD deposit. Other preparation branches are outside the displayed selected route. No reads were sampled."
     },
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "PrivateincompletepublishedSI-ownedSOLiDAlfIgraph;no publicpromotion,fullrevieworacceptedabsence.",
+  "conclusion": "The verified version of record and supplement describe differently organized preparation lanes. The matched archive establishes instrument/layout, and its reported mean length differs from the paper. Native adapter cap geometry, PCR contacts and instrument cycles remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-17",

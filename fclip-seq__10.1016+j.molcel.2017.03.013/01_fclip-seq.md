@@ -100,3 +100,13 @@ The historical Illumina Small RNA sequencing primer has a 3′ tract matching th
 
 The archive record for the HEK293T replicate links SRX2495288 and prints the two Cutadapt strings. The 5′ motif in Read 1 is a suffix of the published 5′ adapter. The Read 2 3′ string matches the 3′ adapter body. The detail shows the two processing intervals separately. Neither motif establishes read cycles or the actual loaded sequencing primers.
 [GSM2459873, data processing](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+
+## HEK293T replicate 1 archive read lengths
+
+[GSM2459873](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
+links SRX2495288. The official RunInfo and run XML for
+[SRR5179103](https://www.ncbi.nlm.nih.gov/sra/SRR5179103)
+identify the same sample and HiSeq 2500, with 151 archived bases per
+mate (zero length standard deviation). The lengths describe archived mates
+before the reported Cutadapt and downstream merge. Physical run mask and
+sequencing primer contacts remain open. No reads were sampled.

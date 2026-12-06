@@ -60,3 +60,7 @@ the input and CATCH-IT samples were sequenced paired-end on HiSeq 2000.
 The read cycles, selected quantification method and exact sequencing
 primers remain open.
 [Published chapter, §3.7 and Fig. 7.4](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=15)
+
+### Checkpoint 3900 source follow-up
+
+The standard fetcher recovered the complete author-hosted chapter. Section 3.7 separates analytical gel and concentration checks from dilution of the retained preparation before flow-cell application. The graph now carries that production dilution into the sequencing interface. Printed p. 184 gives a 2 µM preparation value, which is not an independently measured flow-cell loading concentration. The exact instrument primers and cycles remain open. [Published chapter, §3.7](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=16)

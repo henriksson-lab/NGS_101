@@ -197,8 +197,13 @@ def protocol_graph():
     x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer')
     kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
     g.react('collect_eluent','Sourcenext-dayeluenttransferto newtube',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Untransferredgel/retainedDNAarephysicallyseparate;laterfateunassigned.'))
-    g.sequence(kept,SequencingPlan(limitation='ActualSOLiDAlfIlibraries verifiedinTable6;exactrun/cycles/indexacquisition/fulllibrarygeometryunreviewed. Computationaltag/allelecountingdoesnotcreateuniformtagsorclearnon-targetDNA. OverhangNNnotUMI;study6ntsamplebarcodeunassigned.'))
-    g.add_source_item(SourceItem('pending','Definingmain,historicalSOLiDread/adaptor/capbondgeometryandfullsourcefigures','OnepublishedSIread;Table10p1/p2versusdetailed/appendixp5/p6namesandsetskeptscoped,notdeclaredapublicationerror. BsaXI/Illumina/RTRbranchesnotimported;RTRsource55.6%targetingnotperfectspecificity.'))
+    g.sequence(kept, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='The published Methods describe 35-base reads. SRP008452 RunInfo identifies '
+                   'the Ler-1 AlfI SOLiD preparation as SRX098731 / SRR374361, single-end '
+                   'on SOLiD System 3.0 with 50 mean deposited bases per spot. The discrepancy '
+                   'leaves instrument cycles and processed tag width unassigned.'))
+    g.add_source_item(SourceItem('pending','Historic SOLiD adapter, run priming and cap-bond geometry','The recovered version of record separates first PCR, gel recovery and barcoding PCR. The graph follows the differently organized detailed SOLiD AlfI supplement. Exact acquired cycles, cap geometry and primer contacts remain open.'))
     return g
 
 PAGE_FILE = '2b-rad.html'

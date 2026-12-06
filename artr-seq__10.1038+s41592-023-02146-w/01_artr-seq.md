@@ -59,3 +59,10 @@ reaction geometry remain open. No reads were sampled.
 ### Final DNA selection
 
 The standard ARTR-seq Methods specify purification on a 6% Novex TBE gel with a 180–400 bp collection window. The graph shows the selected DNA band and excluded gel regions, then follows recovered DNA into loading. The extraction kit and conditions remain unassigned. The NEB E7335S example in the same paragraph does not identify the exact primer pair used in a specific run.
+
+## Conditional duplex through gel recovery
+
+The two checked E7335S reference extensions define a selected duplex.
+The graph carries that view through the gel band and recovered library.
+The native primer order, amplified population and actual sequencing
+contacts remain open.

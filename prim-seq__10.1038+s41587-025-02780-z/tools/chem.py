@@ -18,8 +18,9 @@ AUTHORITY='Published2025/issue2026PRIMmainpreviewidentity/abstract/ED1–2 only;
 PAGE_FILE = 'prim-seq.html'
 GEO_SOURCE = 'GSE270010 / GSM8332737 (HEK-1), author-deposited extraction protocol'
 PLATFORM_NOTE = (
-    'The GSM8332737 extraction protocol names NovaSeq 6000, while its instrument field lists HiSeq 4000. '
-    'The preview leaves the exact platform unresolved.'
+    'The GSM8332737 extraction protocol names NovaSeq 6000 and 150 cycles per mate. '
+    'Its instrument field and the matched SRR29432925 archive report HiSeq 4000; '
+    'the archive has 101 bases per mate. The reason for the discrepancy is unresolved.'
 )
 
 
@@ -127,9 +128,9 @@ def add_library_handoff(graph):
     graph.discard(remainder, 'Outside the recovered sequencing library.')
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='The HEK-1 extraction record reports paired-end acquisition. '
-        'Primer placement and the platform discrepancy remain unresolved.',
+        read_lengths={'Read 1': 101, 'Read 2': 101},
+        limitation='The matched SRR29432925 archive reports 101 bases in each mate. '
+        'The sample narrative reports 150 cycles each. Primer placement and the acquisition mask remain unresolved.',
     ))
     graph.declare_reviewed_scope(
         ('hek_adapter_mix', 'hek_capture_beads', 'hek_capture', 'hek_wash_buffers', 'hek_wash',
@@ -177,7 +178,7 @@ def selftest():
       g.steps['hek_capture'].inputs[0].material,'hek_adapter_mix')
     c('The washed bead precursor receives the retained capture fraction',
       g.steps['hek_wash'].inputs[0].material,'hek_bound')
-    c('HEK-1 acquired read lengths', g.sequencing['hek_library'].read_lengths,
-      {'Read 1': 150, 'Read 2': 150})
+    c('HEK-1 archived read lengths', g.sequencing['hek_library'].read_lengths,
+      {'Read 1': 101, 'Read 2': 101})
     c('Componentisnotcompleteprotocol',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

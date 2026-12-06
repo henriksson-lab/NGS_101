@@ -142,7 +142,32 @@ def protocol_graph():
     b.op('cdna_pcr5','95C3min/5cycles98C20s65C45s72C3min',S.MAGIC,reason='Actualselectedtube withcarriedKAPA/NT/primers, nofreshaddition; wholeproductsunassembled.')
     free=g.product('free_cdna_pcr','ActualPCRproductseparatedfrombeads, carriedreactioncomponents',K.MOLECULAR);beads=g.product('post_pcr_beads','Actualseparatedbeads/residualclasses',K.MOLECULAR);g.react('release_pcr','SourcePCRproductseparatedfrombeads BEFOREqPCR',S.SPLIT,((b.x,R.TEMPLATE),),(free,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'BeadsnotimplicitlyreturnedtoqPCR.'));b.x=free
     b.op('sybr','AddSYBRGreen1xfinal',S.GENERIC,(b.stock('sybr_stock','ActualSYBRGreen',K.MOLECULAR,R.STRUCTURAL),))
-    b.op('cdna_qpcr','95C3min/up-to15cycles98C20s65C20s72C3min/stopplateau/72C5min',S.MAGIC,reason='Actualpost-beadPCRproduct/carriedpremixplusSYBR, nofreshKAPA/NT.');b.clean('cdna_amplicon_clean','.6xSPRI/elute20ul')
+    qpcr_source = 'Associated STAR Methods, RNA library generation after the initial five PCR cycles'
+    stock = b.x
+    qpcr_template = g.product('cdna_qpcr_template', 'Post-bead cDNA pool carrying the initial PCR mixture',
+                              K.MOLECULAR)
+    contributors = [
+        ('forward', K.OLIGO, R.STRUCTURAL, 'Carried first cDNA primer species'),
+        ('reverse', K.OLIGO, R.STRUCTURAL, 'Carried second cDNA primer species'),
+        ('polymerase', K.CATALYST, R.CATALYST, 'Carried KAPA polymerase'),
+        ('dntps', K.MOLECULAR, R.STRUCTURAL, 'Carried dNTPs'),
+    ]
+    supplied = [
+        (g.product('cdna_qpcr_' + suffix, label, kind), role)
+        for suffix, kind, role, label in contributors
+    ]
+    g.react('cdna_qpcr_inventory', 'Identify the already-present amplification components',
+            S.GENERIC, ((stock, R.TEMPLATE),),
+            (qpcr_template, *(material for material, _ in supplied)),
+            changes_molecule=False, source=qpcr_source)
+    b.x = qpcr_template
+    qpcr_conditions = b.cond('cdna_qpcr_program',
+        'Source 15-cycle maximum with fluorescence plateau stop and final extension')
+    b.op('cdna_qpcr', 'Amplify the recovered cDNA with SYBR monitoring and stop at plateau',
+         S.PCR, (*supplied, qpcr_conditions), geometry=PCRGeometry.unavailable(
+             Scene(), reason='The cDNA primer orders and occupied contacts remain open.'),
+         product='Amplified cDNA pool for Nextera XT preparation')
+    b.clean('cdna_amplicon_clean', '0.6× SPRI recovery of the amplified cDNA')
     b.split('xt_2ng','Actual2ngcDNAstockaliquot/diluteto5ul','Actual2ngXTinput','ActualuntransferredcDNAstock/otherPCRallocations')
     b.op('xt_tagment','10ulTagmentDNAbuffer/5ulAmpliconTagmentmix55C5min',S.MAGIC,(b.stock('xt_mix','ActualhistoricalXT5ulAmpliconTagmentmix; oligos/endinventoryunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('xt_buffer','Actual10ulTagmentDNAbuffer')),reason='ActualsourceXT2ngboundary, no canonicalvendoradapter/gapconstructor.')
     b.op('xt_stop','5ulNTbufferRT5min',S.QUENCHING,(b.cond('xt_nt','ActualNTbuffer'),))
@@ -179,7 +204,12 @@ def protocol_graph():
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
-    c=Check();g=protocol_graph();c('RTbeforecontactdigest',g.steps['digest'].inputs[0].material,'rt_wash_kept');c('ContactbeforeTn5',g.steps['post_sds'].inputs[0].material,'contact_product');c('ActualC1twofractions',set(g.steps['partition'].outputs),{'bound_cdna','gdna_supernatant'});c('HiCusesactualsupernatant',g.steps['gdna_purify'].inputs[0].material,'gdna_supernatant');c('RNAusesactualbeads',g.steps['cdna_wash'].inputs[0].material,'bound_cdna');c('PCRusesselected50ul',g.steps['cdna_pcr5'].inputs[0].material,'cdna_50ul_selected');c('SYBRafterbeadseparation',g.steps['sybr'].inputs[0].material,'free_cdna_pcr');c('XTusesselected2ng',g.steps['xt_tagment'].inputs[0].material,'xt_2ng_selected');c('Barcodeloadselectedstock',g.steps['channel_a_components'].inputs[0].material,'barcode_a_loaded');c('TwophysicalNGSclasses',set(g.sequencing),{'hic_library','rna_library'});c('OneactualKAPAstock',g.steps['cdna_pcr_mix_components'].inputs[0].material,'cdna_pcr_mix_stock');c('NofreshKAPAintoqPCR',len(g.steps['cdna_qpcr'].inputs),1)
+    c=Check();g=protocol_graph();c('RTbeforecontactdigest',g.steps['digest'].inputs[0].material,'rt_wash_kept');c('ContactbeforeTn5',g.steps['post_sds'].inputs[0].material,'contact_product');c('ActualC1twofractions',set(g.steps['partition'].outputs),{'bound_cdna','gdna_supernatant'});c('HiCusesactualsupernatant',g.steps['gdna_purify'].inputs[0].material,'gdna_supernatant');c('RNAusesactualbeads',g.steps['cdna_wash'].inputs[0].material,'bound_cdna');c('PCRusesselected50ul',g.steps['cdna_pcr5'].inputs[0].material,'cdna_50ul_selected');c('SYBRafterbeadseparation',g.steps['sybr'].inputs[0].material,'free_cdna_pcr');c('XTusesselected2ng',g.steps['xt_tagment'].inputs[0].material,'xt_2ng_selected');c('Barcodeloadselectedstock',g.steps['channel_a_components'].inputs[0].material,'barcode_a_loaded');c('TwophysicalNGSclasses',set(g.sequencing),{'hic_library','rna_library'});c('OneactualKAPAstock',g.steps['cdna_pcr_mix_components'].inputs[0].material,'cdna_pcr_mix_stock');
+    qpcr_inventory = g.steps['cdna_qpcr_inventory']
+    c('Monitored amplification uses only carried components and its thermal program',
+      (qpcr_inventory.inputs[0].material,
+       {port.material for port in g.steps['cdna_qpcr'].inputs if port.role != R.CONDITION}),
+      ('sybr_product', set(qpcr_inventory.outputs)))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.cell.2026.07.039_PMC13509204.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.cell.2026.07.039')):
         t=p.read_text();c('OriginalgDNAfraction','supernatant (containing gDNA)'in t,True);c('OriginalBonlytransposome','For Hi-C, Tn5 was assembled with Tn5MErev/ME-B only'in t,True);c('Originalbeadproductseparation','product was separated from beads'in t,True)

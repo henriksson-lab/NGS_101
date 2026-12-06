@@ -79,3 +79,7 @@ tube (PMC13645645, line 279). The graph preserves that whole-region
 transfer as a separate step. The two spatial identifiers remain on
 molecules in the same lysate. The source also places proximity ligation
 before transposition, with complete contact junctions unresolved.
+
+### Checkpoint 3900 source follow-up
+
+The authors’ wrapper passes original Read 2 to the splitter. The verified source slices identify positions 23–30 and 61–68 of the trimmed linker-filtered read as the processed barcode and positions 118 onward as the genomic output. The original Read 1 supplies the other genomic output. The published assay describes paired-end acquisition. The four GSE307620 RunInfo rows label their layout SINGLE and report 294–298 mean deposited bases per spot. Archive packing and physical contacts remain open. [Author splitter](https://github.com/wangjuan001/Spatial-ATAC-Hi-C/blob/main/bcsplit.py) [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE307620)

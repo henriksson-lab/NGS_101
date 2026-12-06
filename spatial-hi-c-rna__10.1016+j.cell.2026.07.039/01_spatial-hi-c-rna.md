@@ -88,3 +88,7 @@ acquisition on NovaSeq X Plus. Both library plans now record Read 1
 and Read 2 explicitly. The QC aliquots are typed as analytical
 material, and the Hi-C and RNA loading stocks stay separate. The
 index run mask remains open. [Accepted manuscript, STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+
+### Checkpoint 3900 source follow-up
+
+The RNA library-generation Methods report a second amplification after bead separation and addition of SYBR Green. The graph now identifies the primers, polymerase and nucleotides carried by the recovered first-PCR material and represents the monitored reaction as physical PCR. Its product proceeds to SPRI and Nextera XT. The Table S7 orders and occupied contacts remain open. [Accepted STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)

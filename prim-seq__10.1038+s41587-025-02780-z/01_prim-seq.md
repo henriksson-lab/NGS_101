@@ -62,3 +62,16 @@ The display uses those sequences as a vendor reference. The study kit lot,
 actual bead-bound primer contacts and index acquisition remain open.
 [NEB E7335 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf?rev=45002200f625434a9217d46599a1cbe2#page=5)
 [HEK-1 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8332737)
+
+## HEK-1 platform and read-length discrepancy
+
+The GSE270010 SOFT record for
+[GSM8332737](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8332737)
+links SRX24945765. Official RunInfo for
+[SRR29432925](https://www.ncbi.nlm.nih.gov/sra/SRR29432925)
+identifies the exact sample and lists the HiSeq 4000, as does the GEO instrument
+field. Run XML reports two 101-base archived reads with zero length standard
+deviation. The HEK-1 extraction prose names NovaSeq 6000 and 150 cycles per mate.
+The schematic records both observations. It uses archive lengths for the linked
+sequencing endpoint and leaves the original acquisition mask and reason for the
+disagreement open. No reads were sampled.

@@ -234,9 +234,20 @@ def protocol_graph():
     rt=g.input('superscript_iii','Source RTmix:5µl5xbuffer+1µlDTT+0.5µlSSIII+0.5µlRNasin; sourcecalls6µl although components sum7µl',K.CATALYST)
     cdna=g.product('rt_hybrid','INFERRED — source primer-derived cDNA plus RNA template/RT mixture',K.MOLECULAR,state=linear_cdna(),inferred=True)
     g.react('reverse_transcribe','INFERRED — SSIII42/50/55C; occupied adapter landing/copy derived, not established product yield',S.REVERSE_TRANSCRIPTION,((annealed,R.TEMPLATE),(retained,R.STRUCTURAL),(retained_nt,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
-    rnase=g.input('rnase_a','Source RNaseA1µl after95C2min;37C20min',K.CATALYST)
-    digested=g.product('rnase_mixture','cDNA plus RNA digestion products; fragments not yet removed',K.MOLECULAR,state=linear_cdna(),inferred=True)
-    g.react('remove_rna','Heat/RNaseA molecular digestion before physical recovery',S.DIGESTION,((cdna,R.TEMPLATE),(rnase,R.CATALYST)),(digested,))
+    digestion_source = 'Published iCLIP Supplementary Methods p. 3, RT and RNA removal'
+    denature_heat = condition('rt_hybrid_heat', '95 °C for 2 minutes before RNA removal')
+    denatured = g.product('heated_rt_hybrid', 'Heat-denatured reverse-transcription mixture',
+                           K.MOLECULAR)
+    g.react('heat_rt_hybrid', 'Heat the cDNA–RNA mixture before adding RNase A',
+            S.THERMAL_TREATMENT, ((cdna,R.TEMPLATE),(denature_heat,R.CONDITION)), (denatured,),
+            source=digestion_source)
+    rnase = g.input('rnase_a', 'Source RNase A, 1 µL; incubate at 37 °C for 20 minutes',
+                    K.CATALYST)
+    digested = g.product('rnase_mixture', 'cDNA and RNA digestion products before physical recovery',
+                         K.MOLECULAR, state=linear_cdna(), inferred=True)
+    g.react('remove_rna', 'Digest RNA with RNase A', S.DIGESTION,
+            ((denatured,R.TEMPLATE),(rnase,R.CATALYST)), (digested,), source=digestion_source)
+    g.declare_reviewed_scope((denature_heat.id, 'heat_rt_hybrid'), digestion_source)
     blue2=g.input('cdna_glycoblue','Source0.5µlGlycoBlue for cDNA precipitation',K.MOLECULAR)
     recovered=clean('cdna_precipitation',digested,'TE/acetate/ethanol precipitation;6µlresuspension',blue2)
     gel=clean('cdna_size_gel',recovered,'6percentTBEurea gel;100–175nt and175–350nt selected classes')

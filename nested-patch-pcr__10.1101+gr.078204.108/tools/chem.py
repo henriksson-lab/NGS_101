@@ -92,9 +92,23 @@ def patch_ligation_geometry():
                                     "remain unassigned.")
 
 def select_nested_targets(graph, sample):
-    amplicons = graph.input(sample + '_initial_amplicons',
-                            f'{sample.title()} multiplex PCR stock with dU-bearing primer ends',
-                            K.MOLECULAR, primary=True)
+    genomic = graph.input(sample + '_genomic_dna', f'{sample.title()} human genomic DNA',
+                          K.MOLECULAR, primary=True)
+    forward = graph.input(sample + '_locus_forward', 'Forward locus-specific dU primer pool', K.OLIGO)
+    reverse = graph.input(sample + '_locus_reverse', 'Reverse locus-specific dU primer pool', K.OLIGO)
+    polymerase = graph.input(sample + '_initial_polymerase', 'Source AmpliTaq Stoffel Fragment', K.CATALYST)
+    dntps = graph.input(sample + '_initial_dntps', 'Source dNTP substrate stock', K.MOLECULAR)
+    buffer = graph.input(sample + '_initial_buffer', 'Source magnesium and PCR buffer', K.CONDITION)
+    input_view = Scene.duplex([Segment('Selected human genomic target', 'XXXX', placeholder=True)])
+    amplicons = graph.product(sample + '_initial_amplicons',
+                              f'{sample.title()} multiplex PCR stocks with dU-bearing primer ends',
+                              K.MOLECULAR)
+    graph.react(sample + '_initial_pcr', 'Amplify human genomic targets with dU-bearing locus primers',
+                S.PCR, ((genomic, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                        (polymerase, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
+                (amplicons,), source=SOURCE,
+                geometry=PCRGeometry.unavailable(input_view, reason='The defining Methods identify the '
+                    'locus-primer pools. Their exact target-specific orders remain open.'))
     udg = graph.input(sample + '_udg', 'Heat-labile UDG', K.CATALYST)
     endoviii = graph.input(sample + '_endoviii', 'Endonuclease VIII', K.CATALYST)
     exoi = graph.input(sample + '_exoi', 'Exonuclease I for primer removal', K.CATALYST)

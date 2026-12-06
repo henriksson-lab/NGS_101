@@ -155,7 +155,10 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
         limitation='The published Methods specify HiSeq 2000 paired-end 101 for the SSC families. '
-                   'Native primer contacts, final adapter orders and index acquisition remain open.',
+                   'Eight matched HiSeq 2000 SMASH archive rows are paired and report 93 mean '
+                   'deposited bases per spot. The archive fields leave the reason for the '
+                   'different aggregate length open. Native primer contacts, adapter orders '
+                   'and index acquisition remain open.',
     ))
     g.add_source_item(SourceItem('size_scope','PublishedFig1caption250–700bp; Results/Methods300–700bp.','Actualbeadfractionoperationsrepresentedwithoutclaimingperfectcutoffs; no silent250/300repair.'))
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Privatepartialsourcepositivepreparation; no predecessoradaptersequenceinheritance/fullchemistry/acceptedabsence.'));return g

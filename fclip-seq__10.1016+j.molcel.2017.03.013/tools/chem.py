@@ -224,9 +224,10 @@ def protocol_graph():
                               "the physical read starts and loaded primers remain open.", state=trim_view))
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
-        limitation="GSM2459873 reports paired-end HiSeq 2500 sequencing. Physical library "
-                   "ends, read lengths and sequencing-primer placement remain open. The drawn "
-                   "duplex follows the selected fully copied descendant.",
+        read_lengths={"Read 1": 151, "Read 2": 151},
+        limitation="Matched GSM2459873 / SRR5179103 records two 151-base archived reads on "
+                   "HiSeq 2500. Physical library ends, acquisition mask and sequencing-primer "
+                   "placement remain open. The drawn duplex follows the selected fully copied descendant.",
     ))
     graph.declare_reviewed_scope(
         ("size_selected_rna", "three_prime_adapter", "truncated_kq", "attach_three_prime",

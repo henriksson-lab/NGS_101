@@ -49,3 +49,12 @@ open pending the article’s Supplemental Material 1. The Cold Spring
 Harbor follow-up protocol’s full text was inaccessible in this pass.
 [Published patent, Table C](https://patents.google.com/patent/US20120289414A1/en)
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)
+
+## Initial multiplex PCR boundary
+
+The defining Methods identify separate forward and reverse locus-primer
+pools, AmpliTaq Stoffel Fragment, nucleotides and buffer. Both sample
+routes carry their own dU-bearing products into primer removal. The
+original supplement is still needed for the individual orders and
+occupied target contacts.
+[Published article, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)

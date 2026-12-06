@@ -19,7 +19,7 @@ from batch_ngs import seg
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            StepKind, Terminal, Disposition)
 
 TITLE = "RAMPAGE — paired-end promoter profiling"
 NOTES = "01_rampage.html"
@@ -330,7 +330,24 @@ def protocol_graph():
                 (library, rejected), changes_molecule=False, source=size_source)
     graph.discard(rejected, "Second supernatant and washes leave the preparation.")
     graph.declare_reviewed_scope(("size_select_upper", lower.id), size_source)
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
+    qc_source = "Batut and Gingeras detailed RAMPAGE protocol, final QC, PMC4372803 JATS line 720"
+    qc_aliquot = graph.product("final_qc_aliquot", "Analytical DNA aliquot and its serial dilutions",
+                              MaterialKind.QC, state=library.state)
+    retained = graph.product("sequence_stock", "Production RAMPAGE library", MaterialKind.LIBRARY,
+                             state=library.state)
+    graph.react("allocate_final_qc", "Allocate a separate final-library QC aliquot",
+                StepKind.SPLIT, ((library,InputRole.TEMPLATE),),(qc_aliquot,retained),
+                changes_molecule=False, source=qc_source)
+    chip = graph.input("qc_chip", "Agilent Bioanalyzer High Sensitivity DNA chip",
+                      MaterialKind.CONDITION, source=qc_source)
+    measured = graph.product("final_qc_measured", "Assayed library size and preliminary concentration",
+                             MaterialKind.QC, state=library.state)
+    graph.react("measure_final_library", "Assess undiluted, tenfold and hundredfold analytical samples",
+                StepKind.GENERIC, ((qc_aliquot,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate QC material."))
+    graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_final_library", retained.id), qc_source)
+    graph.sequence(retained, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            read_lengths=READ_LENGTHS))
     graph.declare_reviewed_scope((

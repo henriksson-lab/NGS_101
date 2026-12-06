@@ -37,3 +37,13 @@ The actual insert, any residual linear material, primer occupancy and
 physical read layout remain open. No reads were sampled.
 [Defining article, Figure 1 and XF2 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7026646/) ·
 [Lucigen CL9021K manual, Introduction and General Considerations](https://www.cambio.co.uk/library/images/html_images/2022%20protocols/manual_CircLigase-II-ssDNA-Ligase.pdf)
+
+## Human QKI-A XF2 replicate A acquisition
+
+Author deposit [GSM3323934](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3323934)
+identifies QKI-A XF2 replicate A and a NextSeq 500. The linked experiment
+SRX4519265 and [SRR7657635](https://www.ncbi.nlm.nih.gov/sra/SRR7657635)
+give 75 archived bases for each mate with zero length standard deviation.
+The published Methods describe removing 13 bases at the 3′ end of the first
+mate downstream. Native sequencing primer geometry and cycle mask remain open.
+This records one exact experiment within the selected XF2 branch. No reads were sampled.

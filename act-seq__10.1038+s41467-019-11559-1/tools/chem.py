@@ -135,12 +135,21 @@ def protocol_graph():
  amplified=g.product('amplified','INFERRED — amplified bulk A/B library',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
  geometry=PCRGeometry.exact(filled.state,PCRPrimer('bulk P5',P5,anneal_nt=len(A)),PCRPrimer('bulk P7',P7,anneal_nt=len(B)),statement='Corrected Data2 full primers; derived A/B template; bulk Methods PCR.')
  g.react('pcr','INFERRED — indexed A/B PCR in the same reaction; source 15 cycles 98 C/65 C/72 C',S.PCR,((filled,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(amplified,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
- gel=g.input('gel','agarose electrophoresis, band excision, QIAquick purification',K.CONDITION)
+ gel=g.input('gel','Source agarose gel for preparative size selection',K.SELECTION)
+ selected_band=g.product('selected_band','Excised agarose fraction containing selected PCR products',
+                         K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+ off_band=g.product('off_band','Agarose outside the physical excision',K.WASTE)
+ g.react('select_band','Excise fragments in the desired size range',S.SELECTION,
+         ((amplified,R.TEMPLATE),(gel,R.SELECTION)),(selected_band,off_band),changes_molecule=False)
+ g.discard(off_band,'Outside the selected gel fraction.')
+ extraction_kit=g.input('gel_extraction_kit','QIAquick Gel Extraction Kit 28506',K.CONDITION)
  library=g.product('library','INFERRED — gel-purified bulk A/B library',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
  outside=g.product('outside_band','material outside excised gel band and purification washes',K.WASTE)
- g.react('gel_select','Gel-excise desired fragment range; QIAquick purification',S.CLEANUP,((amplified,R.TEMPLATE),(gel,R.CONDITION)),(library,outside));g.discard(outside,'Source excises desired gel fragments; universal size range not assigned.')
+ g.react('gel_select','Recover DNA from the excised agarose fraction',S.EXTRACTION,
+         ((selected_band,R.TEMPLATE),(extraction_kit,R.CONDITION)),(library,outside))
+ g.discard(outside,'Residual gel and removed purification fractions.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','target_components','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
+ g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','target_components','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','select_band','gel_extraction_kit','library','outside_band','gel_select'),g.authority)
  return g.require_publishable()
 
 def render_page():

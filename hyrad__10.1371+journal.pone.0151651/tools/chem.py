@@ -182,7 +182,13 @@ def protocol_graph():
     intact=g.product('target_intact','Actualsourceintact/nonsonicatedaliquotselected',K.MOLECULAR);sonic=g.product('target_sonication_input','ActualotheraliquotforparallelCovaris300bpbranch',K.MOLECULAR)
     g.react('target_split','SourcesplitsindividualDNAintointactandsonicatedparallelpreparations',S.SPLIT,((target,R.TEMPLATE),),(intact,sonic));sonicated=g.product('other_sonicated','ActualotherCovaris~300bpaliquot; parallelfinishingoutside selectedtrace',K.MOLECULAR);g.react('other_sonication','SourceCovaris300bpbranch',S.FRAGMENTATION,((sonic,R.TEMPLATE),inp('covaris','Actualmechanicalsonicationconditions')),(sonicated,),reason='Positiveparallelbranch, exactendstates/otherlibraryconstructionoutside selectedintacttrace.');g.mark_terminal(Terminal(sonicated.id,Disposition.UNRESOLVED,'OtheractualsonicatedDNAstocknotmergedintoselectedintactlibrary'));x=intact
     alloc('target_input','Actual8ulDNAforPNK')
-    op('target_pnk','Source95C10minice/10ulPNKreaction10U37C30min65C20min',(inp('pnk','Actual10UT4PNK',K.CATALYST,R.CATALYST),inp('pnk_conditions','Actual1xPNKbuffer; sourceexplicitly5primephosphorylatesDNA')),kind=S.PHOSPHORYLATION,product='Source5P-treatedDNAclassplusunreactedclasses; exactoccupiedendsunassembled')
+    op('target_denature', 'Denature the selected target DNA and chill it before PNK',
+       (inp('target_denaturation_conditions', 'Source 95 °C for 10 min followed by ice'),),
+       kind=S.THERMAL_TREATMENT, product='Denatured target DNA entering phosphorylation')
+    op('target_pnk','Phosphorylate the denatured target DNA in the reported PNK reaction',(inp('pnk','Actual10UT4PNK',K.CATALYST,R.CATALYST),inp('pnk_conditions','Actual1xPNKbuffer; sourceexplicitly5primephosphorylatesDNA')),kind=S.PHOSPHORYLATION,product='Source5P-treatedDNAclassplusunreactedclasses; exactoccupiedendsunassembled')
+    op('target_pnk_stop', 'Heat-inactivate PNK before cleanup',
+       (inp('target_pnk_stop_conditions', 'Source 65 °C treatment for 20 min'),),
+       kind=S.THERMAL_TREATMENT, product='Heat-stopped mixture retaining phosphorylated DNA')
     clean('pnk_clean','Source2xAMPure/elute10ulTris')
     op('tail','Source95C10minice/20ulTdT10U/4mMGTP/.25mMCoCl2/NEB4/37C30min70C10min',(inp('tdt','Actual10UTdT',K.CATALYST,R.CATALYST),inp('gtp','Actual4mMGTPASPRINTED; tailribose/deoxyriboseformunassembled, nodGTPsubstitution',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','ActualNEB4/cobaltconditions')),kind=S.TAILING,product='Sourceguanine-tailedDNAclassinCARRIED20ulTdTmix; exacttailresidues/sugar/lengthunassembled')
     g.annotate(DetailView(x.id,'INFERRED — P2 on the guanine-tail window',

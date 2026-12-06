@@ -99,3 +99,7 @@ insert. The separate RAD probe-precursor acquisition is a single
 300-base read. The exact study primers, occupied molecules, index
 members and index acquisition remain open.
 [Published Methods and Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4801390/)
+
+### Checkpoint 3900 source follow-up
+
+The published library Methods distinguish denaturation and chilling of the selected museum butterfly DNA, the PNK reaction on that preparation, and heat inactivation before AMPure recovery. The graph now carries their physical stock through all three operations. Exact end occupancy and the historical capture/adapter details remain open. [Published hyRAD Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4801390/)

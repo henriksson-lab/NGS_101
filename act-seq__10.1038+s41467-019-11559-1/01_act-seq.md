@@ -78,3 +78,11 @@ now traces the catalytic function through the loaded fusion and washed
 chromatin into Mg-activated tagmentation. The two views of the retained
 complex represent the substrate and its associated catalyst.
 [Addgene 121137 depositor record](https://www.addgene.org/121137/)
+
+## Bulk gel recovery
+
+The published bulk Methods place agarose excision before QIAquick Gel
+Extraction Kit 28506. The graph preserves the selected library duplex
+through the excised gel, then into the recovered fraction. The source
+leaves the selected size interval unassigned.
+[Published ACT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6702168/)

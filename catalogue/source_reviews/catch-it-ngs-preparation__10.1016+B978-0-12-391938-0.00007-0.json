@@ -15,12 +15,18 @@
     {
       "id": "defining_original",
       "role": "defining",
-      "locator": "https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/catch-it-ngs-preparation__10.1016+B978-0-12-391938-0.00007-0/source_pdf_8ac29ef3f378dfd15853.pdf.txt",
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Author-hosted typeset published original, DOI on p. 169; Drosophila S2 context, DNA isolation, \u00a73 overview and \u00a7\u00a73.1\u20133.7 on pp. 177\u2013183.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "checkpoint_3900_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published chapter printed pp. 169 and 182\u2013184, \u00a73.7 and Figure 7.4",
+        "finding": "Verified DOI/identity and downstream PCR, analytical checks and separate dilution for sequencing. Rendered p. 184 shows 2 \u00b5M in print. The guide does not establish actual loaded assay concentration or the variant-specific sequencing primer."
+      },
+      "pass_2": null,
+      "reason": "Complete author-hosted published chapter now retrieved by the standard source fetcher."
     }
   ],
   "bounded_checks": [

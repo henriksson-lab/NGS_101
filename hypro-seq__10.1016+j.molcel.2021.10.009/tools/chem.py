@@ -223,10 +223,37 @@ def protocol_graph():
          S.END_REPAIR, (b.cat("kit_endprep_enzyme", "E7765 Ultra II End Prep Enzyme Mix"),),
          state=tailed, source=KIT_REFERENCE)
     extend_kit_reference(b, tailed)
-    b.aliquot('quant','SourceNGSBIOPB71.15-01qPCRquantification analyticalamountunassigned',qc=True)
-    own=b.aliquot('pool_input','Actualselectedindexedlibrarypoolcontribution, amountunassigned')
-    others=g.input('other_libraries','Actualotherqualifiedbarcodedlibraryaliquots; sourceorigins/stockremaindersunassembled',K.MOLECULAR)
-    pool=g.product('pool','ActualsourcebarcodedlibraryNGSpool',K.MOLECULAR);g.react('pool_libraries','Sourcephysicalpoolofbarcodedlibrariesbeforesequencing',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
+    # Separate the material submitted to the kit from the molecules that enter the pool.
+    quant = g.product('quant_library', 'Indexed library aliquot for quantification',
+                      K.MOLECULAR, state=b.x.state)
+    reserve = g.product('unquantified_library', 'Remaining indexed library',
+                        K.MOLECULAR, state=b.x.state)
+    g.react('quant_allocation', 'Split off the aliquot for library quantification',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (quant, reserve), changes_molecule=False)
+    kit = g.input('quant_stock', 'NGSBIO Library Quant Kit Blue PB71.15-01', K.CONDITION)
+    assessment = g.product('quant_assessment', 'Measured indexed library concentration', K.QC)
+    allocation = g.product('quant_pool_constraint', 'Library concentration available for pooling',
+                           K.CONDITION)
+    g.react('quant_measurement', 'Quantify the separate library aliquot by kit qPCR',
+            S.GENERIC, ((quant, R.ANALYTE), (kit, R.CONDITION)), (assessment, allocation),
+            source='Published Methods, RNA sequencing; PCR Biosystems PB71.15 v2.1, pp. 1–2',
+            changes_molecule=False,
+            reason='The assay observes amplifiable library. The measured value and study-specific '
+                   'pooling volumes are unassigned.')
+    g.mark_terminal(Terminal(assessment.id, Disposition.QC, 'Quantification measurement.'))
+    b.x = reserve
+    own = b.aliquot('pool_input', 'Allocate a contribution from the indexed library')
+    others = g.input('other_libraries', 'Other indexed library aliquots', K.MOLECULAR)
+    pool = g.product('pool', 'Pooled indexed sequencing libraries', K.MOLECULAR)
+    g.react('pool_libraries', 'Pool indexed libraries after quantification', S.POOL,
+            ((own, R.TEMPLATE), (others, R.TEMPLATE), (allocation, R.CONDITION)), (pool,))
+    g.declare_reviewed_scope(
+        ('quant_allocation', 'quant_stock', 'quant_measurement', 'pool_input',
+         'other_libraries', 'pool_libraries'),
+        'Published Methods, RNA sequencing; PCR Biosystems PB71.15 Lo-ROX v2.1, pp. 1–2 '
+        '(reference assay identity only)',
+    )
+    b.x = pool
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
     b.finish('library', 'HyPro-seq RNA library pool', SequencingPlan(
         acquired_roles=('Read 1',),
@@ -248,7 +275,9 @@ def selftest():
     c('PKbeforecaptureactualorder',g.steps['total_rna'].inputs[0].material,'pre_capture_pk_product')
     c('NoMSproteinbeadamountsubstitution',g.materials['c1'].chemical_state['source_scale'],'10ulbeadsper20ugRNA')
     c('OnbeadPKusesactualwashedC1preparation',g.steps['onbead_pk'].inputs[0].material,'rna_bead_wash_kept')
-    c('Actualotherindexedlibrarycontribution',len(g.steps['pool_libraries'].inputs),2)
+    c('Actual other indexed library contribution',
+      tuple(x.material for x in g.steps['pool_libraries'].inputs),
+      ('pool_input_selected', 'other_libraries', 'quant_pool_constraint'))
     c('Controlstocknotreturnedtoproduction',g.terminals['infusion_control_product'].disposition,Disposition.UNRESOLVED)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2021.10.009_PMC8791277.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2021.10.009')):

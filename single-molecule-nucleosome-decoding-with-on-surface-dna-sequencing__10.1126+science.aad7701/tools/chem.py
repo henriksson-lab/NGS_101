@@ -99,6 +99,12 @@ def protocol_graph():
     primer=g.input('sequencing_primer','Actualsourcecomplementarysequencingprimer; wholebases/endlabelpositionsunassembled',K.MOLECULAR,chemical_state={'source_label':'Fig4A primerAlexa555 inbindingimage, covalentpositionunassigned'})
     b.op('primer_hybridize','SourceprimerannealstotheUSER-exposedadaptor site',S.HYBRIDIZATION,((primer,R.STRUCTURAL),b.cond('primer_conditions','Wholebindinggeometry/thermalprogrammeunassembled')),
          state=surface_dna_view('primed'))
+    imaging_source = 'Associated Shema et al. manuscript PMC4904710, Figure 4A panel 3 and caption'
+    b.op('image_primer_binding', 'Image the bound sequencing primer on the same surface before SBS',
+         S.GENERIC, (b.cond('primer_binding_imaging',
+                            'Two optical channels distinguish Alexa647-marked DNA and Alexa555-marked primer'),),
+         product='Same-surface primed DNA after the primer-binding image', state=b.x.state)
+    g.declare_reviewed_scope(('primer_binding_imaging', 'image_primer_binding'), imaging_source)
     library=g.product('surface_library','Actualsame-surfaceDNApreparation fordirectsinglemoleculeSBS; nosolubleIlluminalibraryinvented',K.LIBRARY,state=b.x.state)
     g.react('sequencing_ready','Source directsame-surface singlemolecule sequencing substrate',S.GENERIC,((b.x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation='DirectsinglemoleculeSBS/TIRFcycles nucleotideaddition→fluorophore/terminatorcleavage; actualcyclecount/completeprimerends/instrumentreagentinventoryunassembled. No PCR/readpair/indexmaskinvented. Sameflowcellx-ycoordinatesjoinimagingandDNAreadscomputationally, notsequenceUMIs.'))
