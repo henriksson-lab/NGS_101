@@ -109,7 +109,8 @@ def unknown_pcr(g,key,x,label,reagent):
     cat = g.input(key + '_enzyme', reagent, K.CATALYST)
     dntps = g.input(key + '_dntps', 'Separate study dNTP addition', K.MOLECULAR)
     buffer = g.input(key + '_buffer', 'Separate study iProof HF buffer', K.CONDITION)
-    y = g.product(key + '_product', 'PCR products and reaction companions', K.MOLECULAR)
+    y = g.product(key + '_product', 'PCR products and reaction companions', K.MOLECULAR,
+                  state=tag_library_precursor(), inferred=True)
     g.react(key, label, S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                                (cat, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
             (y,), source=SOURCE, geometry=PCRGeometry.unavailable(

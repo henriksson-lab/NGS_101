@@ -89,6 +89,18 @@
       ],
       "verification": "all 8 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "7900",
+      "reviewer": "audit_7900_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 1,
+      "locations": "Published PMC8993124 Methods lines 136–138, adapter preparation within native SMM library, and actual ready_hp graph ancestry",
+      "findings": "Rendered the separately prepared source hairpin from ordered stock through fold, fill, cut and workup. Its actual output enters the displayed genomic library ligation. Six-base visible reaction count increased from zero to three.",
+      "deferred": [
+        "Native complete ligation products, RCA occupancy and exact sample indexing remain unassigned."
+      ]
     }
   ],
   "independent_implementation_review": {

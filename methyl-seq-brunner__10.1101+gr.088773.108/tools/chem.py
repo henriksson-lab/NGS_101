@@ -123,13 +123,15 @@ def protocol_graph(enzyme="HpaII"):
 
 
 def render_page():
-    graph = protocol_graph()
     return "\n".join((
         head("Methyl-seq"), '<main class="wrap"><h1>Methyl-seq</h1>',
         '<p><a href="01_methyl_seq.html">Research notes</a></p>',
-        info("Private preview of the HpaII branch. INFERRED — the displayed genomic ends "
-             "follow the enzyme cleavage register. MspI is a separate digest."),
-        workflow_panel(workflow_from_protocol_graph(graph, "second_pcr_product")),
+        info("Private preview of the independent HpaII and MspI digest branches. "
+             "INFERRED — the displayed genomic ends follow each enzyme cleavage register."),
+        "<h2>HpaII digest library</h2>",
+        workflow_panel(workflow_from_protocol_graph(protocol_graph("HpaII"), "second_pcr_product")),
+        "<h2>MspI digest library</h2>",
+        workflow_panel(workflow_from_protocol_graph(protocol_graph("MspI"), "second_pcr_product")),
         info("The <a href='https://www.seqanswers.com/filedata/fetch?id=307372'>2007 Illumina "
              "Genomic DNA guide</a>, part 11251892 Rev. A, uses blunting and dA-tailing "
              "before ligation to a 3′ dT adapter. The study supplement is still needed "

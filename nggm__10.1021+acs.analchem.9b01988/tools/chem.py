@@ -15,7 +15,7 @@ def operations(g):
         g.react(key,label,kind,inputs,(y,));return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -124,20 +124,27 @@ def branch_graph(branch='lectin'):
     if branch == "lectin":
         mix = g.input("pcr1_mix", "First-round PCR polymerase and reagent stock",
                       K.CATALYST)
+        amplicon = Scene()
+        amplicon.strand('code1_copy', [
+            Segment('Unassigned first sample-index arm', '[sample index]', placeholder=True),
+            *lectin_code_reference().segments,
+            Segment('Unassigned second sample-index arm', '[sample index]', placeholder=True),
+        ], label='Selected Code1-derived first-round amplicon strand')
         amplified = g.product("pcr1_product",
                               "New sample-coded DNA amplicons and retained reaction companions",
-                              K.MOLECULAR)
+                              K.MOLECULAR, state=amplicon, inferred=True)
         g.react("pcr1", "Amplify the DNA codes with distinct sample-index primers",
                 S.PCR, ((chosen, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                         (mix, R.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(chosen.state, reason=
                     "The defined code has two 18-nt priming regions around its 20-nt glycan "
                     "identifier. A separate reference shows the Code1 contacts. Full index attachments remain open. "
-                    "The reference duplex does not assign post-boil strand occupancy."))
+                    "The shown amplicon carries the selected published code. Full sample indexes and post-boil occupancy remain unresolved."))
         peers = g.input("other_pcr1_products",
                         "Other independently amplified lectin sample products",
                         K.MOLECULAR)
-        x = g.product("pool_product", "Pooled first-round lectin amplicons", K.MOLECULAR)
+        x = g.product("pool_product", "Pooled first-round lectin amplicons", K.MOLECULAR,
+                      state=amplified.state, inferred=True)
         g.react("pool", "Mix comparable amounts of separate first-round PCR products",
                 S.POOL, ((amplified, R.TEMPLATE), (peers, R.TEMPLATE)), (x,),
                 changes_molecule=False)
@@ -145,7 +152,7 @@ def branch_graph(branch='lectin'):
         x=join(g,'pcr1',(chosen,f,r),'Source20–30cyclePCR;two sample-index sequences,newDNAcopies distinct from conjugate template')
         x=op('pool',x,'Mix comparable amounts of different first-roundPCR products;membership unassigned')
     x=clean('purify1',x,'PureLinkQuickPCR purification')
-    analytical=g.product('quantification_aliquot','Source analytical quantification aliquot;amount unassigned',K.MOLECULAR);production=g.product('quantified_production','ProductionDNA retained separately from analytical aliquot',K.MOLECULAR)
+    analytical=g.product('quantification_aliquot','Source analytical quantification aliquot;amount unassigned',K.MOLECULAR);production=g.product('quantified_production','ProductionDNA retained separately from analytical aliquot',K.MOLECULAR,state=x.state)
     g.react('quantify_split','Separate source quantification aliquot;amount unreviewed',S.SPLIT,((x,R.TEMPLATE),),(analytical,production))
     qc=g.product('quantification_qc','Analytically assayed DNA fraction;method unreviewed',K.QC);g.react('quantify','Source analytical quantification',S.GENERIC,((analytical,R.TEMPLATE),),(qc,));g.terminals[qc.id]=Terminal(qc.id,Disposition.QC,'Assayed fraction not automatically amplified as production library.');x=production
     x=op('pcr2',x,'Source printed10µg mixture,10cyclePCR addingNGSadapters;literal quantity retained','Source adapter primers/polymerase mixture;exact oligo/end geometry unassembled')

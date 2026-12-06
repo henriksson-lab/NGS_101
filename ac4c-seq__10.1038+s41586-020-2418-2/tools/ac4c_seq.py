@@ -333,7 +333,7 @@ def render_page():
         *(render_annotations(graph, slot) for slot in AnnotationSlot),
         '<h2>Published ac4C-seq spike-in control</h2>',
         info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '
-             'sequencing of these controls. The view tracks the selected chemical conversion '
+             'sequencing of these controls. The sequence-bearing reaction below depicts that control. The original endogenous library adapters and priming sites remain unresolved. The view tracks the selected chemical conversion '
              'within the corresponding RNA sequence window.'),
         workflow_panel(workflow_from_protocol_graph(graph_for_control(spike_reference=True), 'treated')),
         '<h2>Sanger validation primer contact</h2>',

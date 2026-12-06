@@ -268,8 +268,9 @@ def protocol_graph():
     g.react('resuspend_capture_beads', 'Suspend washed beads in binding buffer', S.GENERIC,
             ((prewashed, R.TEMPLATE), (binding, R.CONDITION)), (prepared_beads,),
             source=endprep_source, changes_molecule=False)
-    bound = g.product('biotin_capture_bound', 'Beads carrying selected biotinylated DNA',
-                      K.MOLECULAR)
+    captured_contact = dpnii_contact_scene()
+    bound = g.product('biotin_capture_bound', 'Beads carrying biotinylated DNA including selected contact fragments',
+                      K.MOLECULAR, state=captured_contact, inferred=True)
     unbound = g.product('biotin_capture_unbound', 'Material outside the captured fraction',
                         K.MOLECULAR)
     g.react('biotin_capture', 'Capture biotinylated DNA on streptavidin beads', S.AFFINITY_CAPTURE,
@@ -279,11 +280,12 @@ def protocol_graph():
                              'The separated unbound fraction has unassigned composition and fate.'))
     dna = bound
     for index in (1, 2):
-        washed = g.product(f'capture_wash_{index}_kept', 'Washed bead-bound DNA', K.MOLECULAR)
+        washed = g.product(f'capture_wash_{index}_kept', 'Washed bead-bound DNA',
+                           K.MOLECULAR, state=dna.state, inferred=True)
         rinse = g.product(f'capture_wash_{index}_waste', 'Removed Tween wash liquid', K.WASTE)
         g.react(f'capture_wash_{index}', f'Wash captured DNA with Tween buffer at 55 °C, pass {index}',
                 S.CLEANUP, ((dna, R.TEMPLATE), (tween, R.CONDITION)), (washed, rinse),
-                source=endprep_source)
+                source=endprep_source, changes_molecule=False)
         g.discard(rinse, 'Discarded wash liquid with unquantified carryover.')
         dna = washed
     g.declare_reviewed_scope((

@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "nextera_xt_v05_comparator",
+      "locator": "https://elta90mg.com/uploads/files/nextera-xt-library-prep-reference-guide-15031942-05.pdf",
+      "source_version": "Illumina Nextera XT Reference Guide 15031942 v05, May 2019, vendor-distributor mirror",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7900",
+        "date": "2026-12-06",
+        "locations": "Cover and revision history, workflow sections; compared with Weidmann published Methods lines 2565–2591.",
+        "finding": "The period comparator distinguishes several index product families. The defining native cytoplasmic route gives its own whole-mixture cool-down before neutralization, now drawn separately, but leaves the index kit and actual oligo member open."
+      }
+    },
+    {
       "id": "defining_pdf",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/rnp-map__10.1038+s41587-020-0709-7/source_pdf_3b2526f506f06437f6c9.pdf.txt",

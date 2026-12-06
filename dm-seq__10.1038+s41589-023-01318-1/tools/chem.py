@@ -53,7 +53,13 @@ def index_pcr(g, key, x, cycles, *, commercial):
     nt=g.product(key+'_nt','Nucleotide component from same actual KAPA ReadyMix allocation; exact formulation unassigned',K.MOLECULAR)
     buffer=g.product(key+'_buffer','Buffer component from same actual KAPA ReadyMix allocation; exact formulation unassigned',K.CONDITION)
     g.react(key+'_components','Expose actual ReadyMix components, not physical separation or fresh stocks',S.GENERIC,((master,R.STRUCTURAL),),(cat,nt,buffer),changes_molecule=False)
-    y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
+    indexed_state = deaminated_template()
+    indexed_state.strand('indexed_copies', [
+        Segment('Indexed DNA copies', '[indexed copies; primer bodies and genomic intervals unassigned]',
+                placeholder=True),
+    ], label='New DNA classes distinct from possibly co-carried input templates')
+    y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',
+                K.MOLECULAR,state=indexed_state,inferred=True)
     g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(cycles,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         x.state, reason='The retained original strand has adapter-derived ends. Exact 5pyC '
                         'orders, index primer footprints and strand associations at PCR entry remain open.'));return y
@@ -240,8 +246,10 @@ def graph_for_branch(branch='optimized_gbm'):
         x = retained
     else:
         x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
-    loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',K.LIBRARY)
-    untransferred=g.product('load_remainder','Untransferred postQC production stock; amount unassigned',K.MOLECULAR)
+    loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',
+                      K.LIBRARY,state=x.state,chemical_state=x.chemical_state)
+    untransferred=g.product('load_remainder','Untransferred postQC production stock; amount unassigned',
+                            K.MOLECULAR,state=x.state,chemical_state=x.chemical_state)
     g.react('load_allocate','Select actual loading contribution without assuming whole library stock consumed',S.SPLIT,((x,R.TEMPLATE),),(loading,untransferred),changes_molecule=False)
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'Untransferred source production stock, not silently discarded.'));x=loading
     limitation = ('Exact adapter, copy and primer geometry and SI elution-to-indexing scaling remain open. '

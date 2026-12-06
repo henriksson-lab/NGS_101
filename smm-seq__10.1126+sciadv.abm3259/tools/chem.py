@@ -230,6 +230,9 @@ def render_page():
     return "\n".join((
         head('SMM-seq'), '<main class="wrap"><h1>SMM-seq</h1>',
         info('Private preview. The selected SMM library enters NovaSeq as a pool after quantification. The diagram shows source-derived adapter and inferred fragment geometry. The conventional control library and the instrument index recipe are outside this preview.'),
+        "<h2>Prepare the P5_HP6N hairpin adapter</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "ready_hp")),
+        "<h2>Prepare and sequence the genomic library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
         unresolved_read_content_table(
             None, plan.limitation, read_lengths=plan.read_lengths,

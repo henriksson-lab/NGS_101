@@ -191,6 +191,13 @@ def nebnext_reference(g, x):
                 ready.state, reason='The E6200 manual supports several oligo sets. The historical '
                                     'study set, index and occupied primer contacts remain unassigned.'),
             source=source)
+    g.annotate(DetailView(
+        'library_prep', 'NEBNext ChIP-seq kit identity',
+        'The named kit family had both an E6200 reagent set and an E6240 master-mix set. '
+        'The E6200 path shown is a historical reference. The study does not select a SKU '
+        'or a separately supplied oligo set.',
+        pcr.state,
+    ))
     result = cleanup(g, 'chip_pcr_clean', 'INFERRED — recover the amplified library with beads',
                      pcr, pcr.state)
     g.declare_reviewed_scope((

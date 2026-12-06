@@ -4596,3 +4596,12 @@ reason when the known sequence belongs only to QC or the historical
 library input is still unverified.
 Apply the three-base publication gate to fresh renders. The six-base
 presentation ranking is a triage signal and can flag pages that already pass.
+
+### Checkpoint 7900 source priorities
+
+Continue the disabled preview audit using the actual three-base gate
+on fresh builds. Trace source-verified strands already present in the
+graph to the reaction that receives or yields them, including produced
+inputs that a linear view can omit. Distinguish such renderer gaps
+from partially assigned physical ends and unknown oligo orders.
+Retain existing publication holds when they extend beyond visibility.

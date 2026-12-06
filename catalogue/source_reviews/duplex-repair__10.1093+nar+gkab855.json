@@ -217,6 +217,18 @@
       ],
       "scope": "Bounded native analytical route and visible sequence check.",
       "verification": "Local build and suites passed, zero pairing problems and chemistry contradictions, visible sequence gate failed."
+    },
+    {
+      "round": "7900",
+      "reviewer": "audit_7900_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 1,
+      "locations": "Published PMC8755016 Methods, restricted tailing and custom duplex-UMI adapter use, and current private clinical library preview",
+      "findings": "The preceding repair and dA-tail steps are visible. Custom adapter body and occupied sites remain conditional or unresolved, with no qualifying verified three-base physical run in a visible library reaction.",
+      "deferred": [
+        "Study-specific custom IDT duplex-UMI adapter and occupied PCR/index sites remain unassigned."
+      ]
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",

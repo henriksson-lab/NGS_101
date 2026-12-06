@@ -44,7 +44,7 @@ def render_page():
                       workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps=stops))])
     parts.append(panel(
         telp_anchor_contact().rows(),
-        caption='Conditional TELP anchor contact',
+        caption='Cited TELP contact on the tail carried into the study’s on-bead extension',
     ))
     parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)

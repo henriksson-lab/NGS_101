@@ -90,11 +90,19 @@ def protocol_graph():
     graph.react("tagment", "Tagment the selected cytoplasmic cDNA", StepKind.TAGMENTATION,
                 ((selected, InputRole.TEMPLATE), (atm, InputRole.CATALYST),
                  (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION)), (tagged,))
+    cooling = graph.input("tagment_cooling", "Cool the whole tagmentation reaction to 10 °C",
+                          MaterialKind.CONDITION, source=SOURCE)
+    cooled = graph.product("cooled_tagged_dna", "Cooled tagmentation mixture",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("cool_tagmentation", "Cool to the reported neutralization temperature",
+                StepKind.THERMAL_TREATMENT,
+                ((tagged, InputRole.TEMPLATE), (cooling, InputRole.CONDITION)),
+                (cooled,), changes_molecule=False, source=SOURCE)
     nt_buffer = graph.input("nt_buffer", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
     neutralized = graph.product("neutralized_dna", "Whole neutralized tagmentation mixture",
                                 MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("neutralize", "Neutralize tagmentation before PCR", StepKind.QUENCHING,
-                ((tagged, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)), (neutralized,),
+                ((cooled, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)), (neutralized,),
                 changes_molecule=False)
     master = graph.input("pcr_master", "Nextera PCR Master Mix", MaterialKind.CATALYST)
     fwd = graph.input("forward_index", "Selected forward indexing primer", MaterialKind.OLIGO)
@@ -149,7 +157,8 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("buffer_exchanged_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
-         "nt_buffer", "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",
+         "tagment_cooling", "cool_tagmentation", "cooled_tagged_dna", "nt_buffer",
+         "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",
          "final_beads", "library_cleanup", "library", "allocate_sizing", "bioanalyzer",
          "measure_size", "sequencing_library"),
         SOURCE,

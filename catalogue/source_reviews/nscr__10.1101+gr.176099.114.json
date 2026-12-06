@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "neb_e6240_2018_comparator",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6240.pdf?rev=944f4da0c4914207bd72740cd98a09d3",
+      "source_version": "NEB E6240S/L instruction manual v8.0, May 2018",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7900",
+        "date": "2026-12-06",
+        "locations": "Cover, Library Kit Includes, Adaptor Ligation and PCR Enrichment; compared with defining paper Results and Methods for experiment 1.",
+        "finding": "NEB named both E6200 reagent and E6240 master-mix products in this family. E6240 v8.0 refers to separately supplied singleplex or multiplex oligos. The study assigns the family without SKU, guide edition or oligo order. The defining supplement prints separate control primers that do not identify the native library oligos."
+      }
+    },
+    {
       "id": "neb_e6200_v60_reference",
       "role": "vendor",
       "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6200.pdf",

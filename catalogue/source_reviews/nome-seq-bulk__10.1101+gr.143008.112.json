@@ -234,6 +234,18 @@
       "deferred": [
         "Exact Miranda 2010 isolation procedure, publisher supplemental body and study-specific library ends remain open."
       ]
+    },
+    {
+      "round": "7900",
+      "reviewer": "audit_7900_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 1,
+      "locations": "Published PMC3514679 Results, native accessibility and endogenous methylation calls, and current selected IMR90 preview",
+      "findings": "The three-base check already passes on the selected molecular workflow. The six-base ranking remains zero. The conditional sequencing reference is distinct from the native sample reaction.",
+      "deferred": [
+        "Exact historical adapter and primer assignments, cited library preparation and inaccessible publisher supplement remain open."
+      ]
     }
   ],
   "local_validation": {

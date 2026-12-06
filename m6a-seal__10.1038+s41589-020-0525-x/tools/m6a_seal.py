@@ -36,8 +36,13 @@ def protocol_graph():
                         K.MOLECULAR, primary=True, source=origin)
     beads = graph.input('poly_a_oligodt_beads', 'Magnetic beads bearing oligo(dT)25',
                         K.SELECTION, source=origin)
+    recovered_rna = Scene()
+    tail = Segment('Visible interval of RNA poly(A) tail', 'AAA',
+                   note='Three bases show the poly(A) sequence class. The tail length is unresolved.')
+    recovered_rna.strand('RNA', [role('Transcript and unshown tail bases'), tail],
+                         label='Recovered polyadenylated RNA')
     rna = graph.product('poly_a_rna', 'Recovered HEK293T poly(A) RNA for fragmentation',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=recovered_rna)
     remainder = graph.product('poly_a_capture_remainder', 'Other RNA and capture material outside the eluate',
                               K.MOLECULAR)
     graph.react('recover_polya', 'Recover polyadenylated RNA by oligo(dT)25 bead selection',

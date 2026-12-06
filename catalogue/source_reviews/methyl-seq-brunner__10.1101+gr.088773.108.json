@@ -159,6 +159,18 @@
       ],
       "verification": "all 2 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7900",
+      "reviewer": "audit_7900_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 1,
+      "locations": "Published Brunner et al. Genome Research 2009, Results Methyl-seq and Figure 1, plus existing HpaII and MspI graph branches",
+      "findings": "Added a separate MspI preview using the existing MspI reaction graph. Both branches expose the source recognition site through actual digestion without combining their material.",
+      "deferred": [
+        "The six-base ranking remains zero. Exact preligation treatment and library assembly from the original protocol supplement remain unresolved."
+      ]
     }
   ],
   "checkpoint_6020_publication_check": {

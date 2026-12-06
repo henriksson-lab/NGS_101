@@ -250,6 +250,18 @@
       "deferred": [
         "The applicable historical genomic SQK-LSK108 revision, whole leader geometry and final-version library workup remain open."
       ]
+    },
+    {
+      "round": "7900",
+      "reviewer": "audit_7900_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 1,
+      "locations": "Published PMC7704922 Methods, native human preparation and SQK-LSK108 library entry, and rendered selected branch",
+      "findings": "The three-base check passes on the existing native workflow. Checked the sequencing ancestry and left the low-input model-training controls outside the native preview.",
+      "deferred": [
+        "Study-specific motor/adapter assembly and exact historical kit contacts remain open."
+      ]
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",
