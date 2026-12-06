@@ -124,6 +124,20 @@
   "conclusion": "First pass located paper and current vendor sequences. Further supplement inspection and independent reader required; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-6880",
+      "reviewer": "checkpoint_6880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native selected RNA, sequential adapter addition and residual RNA",
+      "locations": "Published PMC8236090 Small RNA library construction Methods lines 329–331; NEB E7330 source register comparator",
+      "findings": "Build both ligated stages from the selected donor and retained RNA components. Carry the adapter-bearing residual RNA separately through RT and keep the library state after PAGE.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical kit lot, primer occupancy and junction distribution remain open."
+      ],
+      "verification": "3 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

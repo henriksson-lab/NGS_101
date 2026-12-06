@@ -126,7 +126,13 @@ def protocol_graph():
          S.HYBRIDIZATION,((current,R.TEMPLATE),(adapters,R.STRUCTURAL),
                           (annealing_condition,R.CONDITION)),(matched,))
  ligase=g.input('ligase','T4DNA ligaseHC,PEG8000,overnight16C',K.CATALYST)
- ligated=g.product('ligated','INFERRED — adapter-ligated damaged excision oligomers',K.MOLECULAR,state=single_strand(Construct((Segment('A5F',A5F),role('excised DNA containing CPD or6-4PP'),Segment('A3F',A3F)),name='INFERRED — ligated damaged strand'),mod3='SpacerC3'),inferred=True)
+ insert = role('excised DNA containing CPD or 6-4PP')
+ sealed = single_strand(Construct((Segment('A5F', A5F), insert, Segment('A3F', A3F)),
+                                 name='INFERRED — ligated damaged strand'), mod3='SpacerC3')
+ sealed.junction('dna', 'A5F', insert.name, 'Sealed 5′ adapter-to-insert boundary')
+ sealed.junction('dna', insert.name, 'A3F', 'Sealed insert-to-3′ adapter boundary')
+ ligated=g.product('ligated','INFERRED — adapter-ligated damaged excision oligomers',
+                   K.MOLECULAR,state=sealed,inferred=True)
  g.react('ligate','INFERRED — seal the annealed end-specific adapters',S.NICK_SEALING,((matched,R.TEMPLATE),(ligase,R.CATALYST)),(ligated,),
          geometry=AdapterLigationGeometry.known(
              'splinted', *matched.state,

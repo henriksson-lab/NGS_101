@@ -288,12 +288,22 @@ def _local_graph(d, final, primers):
         graph.discard(waste, "Physically removed during the source workup")
         return result
 
+    separation_source = "Wang et al., published Methods S1, Step 6d"
+    atac_washed_beads = recover_template(
+        "atac_washed_beads", bound, "Ethanol washes of the ATAC bead fraction",
+        "Wash the ATAC template while it stays on the first bead fraction")
     atac_template = recover_template(
-        "atac_template", bound, "Ethanol washes and Buffer EB (Methods S1 step 6d)",
-        "Elute the ATAC template from the first bead fraction")
+        "atac_template", atac_washed_beads, "Buffer EB (Methods S1 step 6d)",
+        "Elute the ATAC template from the washed bead fraction")
+    sbo_beads = recover_template(
+        "sbo_template_beads", supernatant, "Additional SPRIselect and ethanol washes",
+        "Capture and wash the SBO template on beads from the transferred supernatant")
     barcode_template = recover_template(
-        "barcode_template", supernatant, "Additional SPRIselect to 1.8X total, washes and water (Methods S1 step 6d)",
-        "Capture and elute the SBO template from the transferred supernatant")
+        "barcode_template", sbo_beads, "Water elution (Methods S1 step 6d)",
+        "Elute the SBO template from the washed beads")
+    graph.declare_reviewed_scope((
+        "atac_washed_beads_workup", "atac_washed_beads_recovery",
+        "sbo_template_beads_workup", "sbo_template_beads_recovery"), separation_source)
     reviewed = ["nuclei", "transposome", "tn5", "tagment", "snubar", "anneal_snubar",
                 "droplets", "partition", "dynabeads_cleanup_mix", "dynabeads_cleanup",
                 "first_spri", "separate_templates", "atac_template_workup",

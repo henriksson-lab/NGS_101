@@ -268,8 +268,15 @@ def protocol_graph():
             ((x, R.TEMPLATE), (water, R.CONDITION)), (dissolved,), changes_molecule=False)
     x = dissolved
     pcr_geometry, amplified = library_pcr_geometry(x.state)
-    f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','SourcePhusion/HFbuffer/dNTP',K.CATALYST);xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
-    g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(xout,),geometry=pcr_geometry)
+    f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','Phusion DNA polymerase',K.CATALYST)
+    pcr_source = 'He et al. published Supplementary Protocol, PCR Library amplification'
+    buffer = g.input('pcr_phusion_buffer', 'Phusion reaction buffer', K.CONDITION, source=pcr_source)
+    nucleotides = g.input('pcr_dntps', 'Separate deoxynucleotide mix for amplification',
+                         K.MOLECULAR, source=pcr_source)
+    g.declare_reviewed_scope((buffer.id, nucleotides.id), pcr_source)
+    xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
+    g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),
+             (buffer,R.CONDITION),(nucleotides,R.STRUCTURAL)),(xout,),geometry=pcr_geometry)
     selected_gel = cleanup(g, 'gel', xout, 'Excise the target region from the 2% agarose gel',
                            state=xout.state)
     dissolution = g.input('dissolve_gel_stock', 'Buffer QG and isopropanol', K.CONDITION)

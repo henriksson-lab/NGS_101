@@ -246,7 +246,8 @@ def graph_for_scope(targeted=False):
                  statement='The selected fold places the source 3′ dT at the ligating end. '
                            'The phosphorylated, dA-tailed genomic end forms a local A:T contact.'))
     x=clean(g,'ligation_cleanup',y,'Source0.9xSPRI cleanup')
-    x=op(g,'exonucleases',x,'SourceExoIII+ExoVII37C1h digest incompletely protected species',S.DIGESTION,reagent='Actual2.5ulExoIII100Uul+2.5ulExoVII10Uul+5ul10xCutsmart to40ulDNA',product='Closed selectedDNAclass plus digestedDNA products and any incompletely digested material; no perfect enrichment asserted')
+    x=op(g,'exonucleases',x,'SourceExoIII+ExoVII37C1h digest incompletely protected species',S.DIGESTION,reagent='Actual2.5ulExoIII100Uul+2.5ulExoVII10Uul+5ul10xCutsmart to40ulDNA',product='Closed selectedDNAclass plus digestedDNA products and any incompletely digested material; no perfect enrichment asserted',
+         state=x.state)
     x=clean(g,'exo_cleanup',x,'SourceZymo80ntcleanup afterexonuclease')
     x=selected(g,'nick_allocation',x,'Actual39ulfrom40ulcolumneluate forsource48ulUDG/EndoIVreaction')
     x = op(g, 'nick', x, 'INFERRED — excise and incise the hairpin dU',

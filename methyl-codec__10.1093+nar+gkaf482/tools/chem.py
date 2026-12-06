@@ -201,8 +201,10 @@ def protocol_graph():
     g.react('user_components', 'Identify the two enzymes in the same USER aliquot',
             S.GENERIC, ((user_mix, R.TEMPLATE),), (udg, endoviii),
             changes_molecule=False, source=user_source)
+    cleaved_insert = Scene.duplex((insert,), label='Native duplex retained through adapter cleavage')
+    cleaved_insert.note('top', 'USER cleavage is in the adapter. The cut adapter fragments and exact termini are unassigned.')
     cleaved = g.product('user_product', 'USER-treated adapter DNA with cleavage fragments and unprocessed classes',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=cleaved_insert)
     g.react('user', 'Excise dU and cleave the backbone before Phi29 extension',
             S.DIGESTION, ((x, R.TEMPLATE), (udg, R.CATALYST), (endoviii, R.CATALYST)),
             (cleaved,), source=user_source)

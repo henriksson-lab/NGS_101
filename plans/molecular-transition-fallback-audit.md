@@ -4074,3 +4074,14 @@ association through the next reaction. A representative oligo contact
 can be checked on that stock only when the source identifies the
 precursor. Keep unresolved bases symbolic and record the precise
 missing source or linkage.
+
+### Checkpoint 6900 source priorities
+
+Inspect extension reactions that declare multiple template inputs.
+The runtime inventory found candidates in which the materials may
+instead be co-present populations or may have different roles during
+copying. Start with the native library routes in GENIE-ATAC and RIC-seq.
+Use the cited original to identify the copied template, priming
+substrate and output in each view. Require joining geometry where two
+contributors form one continuous product and preserve distinct materials
+where the reaction processes independent molecules.

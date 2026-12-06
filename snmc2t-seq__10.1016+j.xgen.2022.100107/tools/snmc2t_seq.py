@@ -190,7 +190,12 @@ def protocol_graph():
  g.discard(bs_waste,'Physical wash fractions; exact species partition unassigned.')
  rp=g.input('random_primer','native2018 RP-H inline-indexed random primer; selected member unassigned',MaterialKind.OLIGO)
  heat=g.input('denature','inherited2018 denaturation95°C3min/ice2min',MaterialKind.CONDITION)
- denatured=g.product('denatured','denatured mixed original DNA with RP-H',MaterialKind.MOLECULAR,state=recovered.state)
+ primer_source = 'Luo et al. 2022 nuclear library methods; cited Luo et al. 2018 snmC-seq2 Supplementary Protocol RP-H order table'
+ denatured_view = converted_state()
+ denatured_view.strand('RP-H', random_parts(), mod5='SpC3',
+                       label='Source inline-indexed RP-H stock mixed with denatured templates')
+ denatured=g.product('denatured','Denatured mixed original DNA and separate RP-H primer stock',
+                      MaterialKind.MOLECULAR,state=denatured_view,source=primer_source)
  g.react('denature_originals','Denature recovered DNA before native random extension',StepKind.THERMAL_TREATMENT,((recovered,InputRole.TEMPLATE),(rp,InputRole.STRUCTURAL),(heat,InputRole.CONDITION)),(denatured,))
  klenow=g.input('klenow','native2018 Klenow exo-minus extension mix',MaterialKind.CATALYST)
  primed=g.product('primed','native RP-H copies of both molecule classes',MaterialKind.MOLECULAR,state=copied_state())

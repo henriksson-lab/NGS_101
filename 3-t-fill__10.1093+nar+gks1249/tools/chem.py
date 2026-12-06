@@ -281,8 +281,9 @@ def protocol_graph():
     x = clean(g, 'ligation_wash', x, 'Four B&W washes and an EB wash; resuspend in 50 µL',
               retain_state=True)
     prod = g.product('pcr_beads', '24 µL of 50 µL bead resuspension; '
-                     'representative retained P7 junction shown', K.MOLECULAR, state=sealed_end)
-    left = g.product('bead_remainder', '26 µL beads; fate unassigned', K.MOLECULAR)
+                     'representative retained P7 junction shown', K.MOLECULAR, state=x.state)
+    left = g.product('bead_remainder', '26 µL beads; fate unassigned',
+                     K.MOLECULAR, state=x.state)
     g.react('pcr_aliquot','Actual24of50ulPCRinput',S.SPLIT,((x,R.TEMPLATE),),(prod,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Unassignedremainder'))
     g.annotate(DetailView(
         prod.id, 'PE Primer 2.0 contact on the selected P7-ligated strand',
@@ -304,21 +305,30 @@ def protocol_graph():
         state.strand(name, [Segment(name, sequence)])
         primers.append(g.input(key, name, K.OLIGO, state=state))
     phusion = g.input('pcr_reagent', 'Phusion Master Mix', K.CATALYST)
-    x = g.product('pcr_product', 'Physical PCR mixture before recovery', K.MOLECULAR)
+    amplified = Scene.duplex(
+        [Segment('Amplified cDNA interval with unassigned sequence and ends',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected amplified cDNA duplex',
+    )
+    x = g.product('pcr_product', 'Physical PCR mixture before recovery',
+                  K.MOLECULAR, state=amplified)
     g.react('pcr', '18 cycles with Phusion and PE PCR Primers 1.0 and 2.0', S.PCR,
             ((prod, R.TEMPLATE), (phusion, R.CATALYST),
              (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
             geometry=PCRGeometry.unavailable(
                 prod.state, reason='The PE2 contact and conditional PE1 contact are checked separately. '
                 'The complete native bead-bound duplex and PCR product remain unresolved.'))
-    x=clean(g,'pcr_clean',x,'Recover the amplified library with 1.8× AMPure')
+    x = clean(g, 'pcr_clean', x, 'Recover the amplified library with 1.8× AMPure',
+              retain_state=True)
     cassette = g.input('library_size_selection_condition', '2% e-Gel SizeSelect cassette', K.SELECTION)
-    selected = g.product('selected_library', 'Selected approximately 300 bp library fraction', K.MOLECULAR)
+    selected = g.product('selected_library', 'Selected approximately 300 bp library fraction',
+                         K.MOLECULAR, state=x.state)
     excluded = g.product('outside_library_window', 'Material outside the collected size class', K.WASTE)
     g.react('library_size_selection', 'Select the 300 bp fraction on the 2% e-Gel',
             S.SELECTION, ((x, R.TEMPLATE), (cassette, R.SELECTION)), (selected, excluded))
     g.discard(excluded, 'Gel fractions outside the collected size class.')
-    x = clean(g, 'library_recovery', selected, 'Recover the selected 300 bp library for cBot loading')
+    x = clean(g, 'library_recovery', selected, 'Recover the selected 300 bp library for cBot loading',
+              retain_state=True)
     loading = g.input('cluster_loading', 'Library loading on the source cBot', K.CONDITION)
     loaded = g.product('cluster_loaded', 'Recovered library in the cBot template supply',
                        K.MOLECULAR, state=x.state)

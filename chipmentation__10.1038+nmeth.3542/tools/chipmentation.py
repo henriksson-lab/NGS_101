@@ -1,9 +1,10 @@
 """Schmidl2015 native bead-bound ChIPmentation; actual tagged DNA before PCR."""
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan,DetailView
@@ -105,10 +106,18 @@ QPCR_CYCLES=24
 
 def chromatin_scene(tagged=False, *, context=True):
  sc=Scene()
- for k in ('A','B'):
-  p=[role('genomic strand '+k+'; native modifications retained')]
-  if tagged:p=[role('native Tn5-transferred end '+k+'; gap/nick geometry unassigned'),*p,role('opposite native tagged boundary; composition unassigned')]
-  sc.strand(k,p,label='actual native '+('tagged DNA' if tagged else 'chromatin DNA')+' population')
+ core=Segment('paired genomic interior; native modifications retained', 'XXX...XXX', placeholder=True)
+ complement, = complement_segments((core,))
+ top, bottom = [core], [complement]
+ if tagged:
+  top = [role('native transferred end A; exact structure unassigned'), core,
+         role('opposite tagged boundary A')]
+  bottom = [role('native transferred end B; exact structure unassigned'), complement,
+            role('opposite tagged boundary B')]
+ label = 'Native tagged DNA with a paired interior' if tagged else 'Native chromatin DNA duplex'
+ sc.strand('A', top, label=label)
+ sc.anneal('B', bottom, to='A', pair=(complement.name, core.name), label=label,
+           unpaired=tuple(segment.name for segment in bottom if segment.is_role_token()))
  if context:sc.strand('independent context',[role('protein/antibody/bead and other molecular context; physical recovery unassigned')],label='independent context, not covalent DNA sequence')
  return sc
 
@@ -189,11 +198,8 @@ def protocol_graph():
   g.react(inventory, 'Identify the components of the allocated ReadyMix', K.GENERIC,
           ((mix,I.TEMPLATE),),(catalyst,nucleotides),changes_molecule=False)
   g.declare_reviewed_scope((inventory,), SOURCE)
-  nick_translated = Scene()
-  for name in ('A', 'B'):
-   strand = template.state.strands[name]
-   nick_translated.strand(name, strand.segs, label='Retained tagged DNA after nick translation')
-   nick_translated.note(name, 'The source applies nick translation. The filled tract and later primer register remain unassigned.')
+  nick_translated = deepcopy(template.state)
+  nick_translated.note('A', 'Nick translation acts at the tagged ends. The fill tract and primer register remain unassigned.')
   extended = g.product(key+'_out', label, M.MOLECULAR, state=nick_translated)
   forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO, state=f.state, inferred=True)
   reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=r.state, inferred=True)

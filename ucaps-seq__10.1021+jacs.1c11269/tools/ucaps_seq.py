@@ -84,15 +84,17 @@ def ad2_view(*, joined=False, retained_copy=None):
     return scene
 
 
-def indexed_library_reference():
+def indexed_library_reference(adapted):
     # A single-index NEBNext example, conditional on copying both adapter regions.
+    copied = adapted.strands['product'].segs
+    adapter = Segment('Adaptor 2 and complementary Read 1 arm', copied[-1].top, inferred=True)
     return Construct([
         Segment('P7 arm', P7, inferred=True),
         Segment('Unassigned example i7', 'N' * 6, placeholder=True, inferred=True,
                 feature=feature('ucaps_i7', 'sample_index', 'fixed')),
         Segment('Read 2 arm including O3p', TRUSEQ_READ2, inferred=True),
-        Segment('Copied genomic DNA', 'XXX...XXX', placeholder=True),
-        Segment('Adaptor 2 and complementary Read 1 arm', AD2_F, inferred=True),
+        *copied[1:-1],
+        adapter,
         Segment('P5 extension beyond Adaptor 2', P5_RC[4:], inferred=True),
     ], name='Conditional single-index NEBNext library duplex')
 
@@ -272,7 +274,7 @@ def protocol_graph():
     q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix", K.CATALYST)
     amplified = convert("pcr", "Amplify the Adaptor 2-ligated library", productive, S.PCR,
                         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (q5, R.CATALYST)),
-                        state=indexed_library_reference(),
+                        state=indexed_library_reference(productive.state),
                         geometry=PCRGeometry.unavailable(productive.state,
                            reason="The source identifies the primer family. Its exact study members and occupied sites remain open."))
     library = cleanup("library_cleanup", "Recover purified library after DNA FragSelect XP cleanup",

@@ -168,3 +168,8 @@ The published Supplementary Methods describe adding Sample Master Mix from Chrom
 The Chromium Genome v2 guide specifies a single amplification master mix, PN-220125, with separately supplied forward primer and selected sample index. Each finishing graph traces nucleotide, buffer and polymerase roles to that one mix. The native primer orders and occupied library sites remain open.
 
 The ChIA-Drop Supplementary Methods (MOESM1 p. 6) attribute library finishing to PN-120262. The [Chromium Genome Reagent Kits v2 Rev A guide](https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf) lists PN-120262 as an i7 index kit and describes its separate library-kit mix in §4.1. The reference route adds one mix before both repair and A-tailing. The study-specific formulation remains unassigned.
+
+The end-repair panel follows one of the recovered barcoded copies. Its
+barcode and random-primer interval stay on the same symbolic genomic
+insert as the model forms a blunt duplex and then adds opposite 3′ dA
+overhangs. The adapter ligation panel shows one local junction.

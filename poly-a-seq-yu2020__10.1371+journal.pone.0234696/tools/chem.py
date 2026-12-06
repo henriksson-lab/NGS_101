@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -93,11 +94,11 @@ def capture_view(*, named_stock):
     return view
 
 
-def rnase_end_scene(*, adapter=False, ligated=False, primed=False):
+def rnase_end_scene(*, adapter=False, ligated=False):
     sc=Scene()
     parts=native_tail_parts()
     adapter_end=role('GnomeGen adapter span; sequence and activation chemistry unassigned')
-    if primed:
+    if ligated:
         adapter_end = Segment('GnomeGen adapter contact window', 'XXXXX', placeholder=True)
     if ligated:
         sc.strand('native RNA', [*parts,adapter_end], mod5='OH',
@@ -106,11 +107,6 @@ def rnase_end_scene(*, adapter=False, ligated=False, primed=False):
     else:
         sc.strand('native RNA',parts,mod5='OH',mod3='OH',
                   label='native 3′ end of a fragment cleaved upstream')
-    if primed:
-        primer = Segment('RT primer contact window', 'xxxxx', placeholder=True)
-        sc.anneal('DNA RT primer', [primer], to='native RNA',
-                  pair=(primer.name, adapter_end.name), mod3='OH',
-                  label='Adapter-complementary contact; window length symbolic')
     sc.strand('cleaved RNA',[role('possible carried fragment with a newly cleaved end')],
               label='independent RNase T1 cleavage-end class',mod3='phosphate')
     if adapter:
@@ -122,8 +118,18 @@ def rnase_end_scene(*, adapter=False, ligated=False, primed=False):
     return sc
 
 
-def first_cdna_scene(*, digested=False):
-    sc = Scene() if digested else rnase_end_scene(ligated=True)
+def rt_contact_scene(ligated):
+    sc = deepcopy(ligated)
+    adapter_end = sc.strands['native RNA'].segs[-1]
+    primer = Segment('RT primer contact window', 'xxxxx', placeholder=True)
+    sc.anneal('DNA RT primer', [primer], to='native RNA',
+              pair=(primer.name, adapter_end.name), mod3='OH',
+              label='Adapter-complementary contact; window length symbolic')
+    return sc
+
+
+def first_cdna_scene(*, retained_rna=None, digested=False):
+    sc = Scene() if digested else deepcopy(retained_rna)
     sc.strand('first cDNA', [role('incorporated RT primer; adapter-complementary'),
                             Segment('Copied terminal poly(A) window', revcomp(TAIL_WINDOW), inferred=True),
                             role('remaining copied poly(T) tract; length unassigned'),
@@ -214,12 +220,12 @@ def protocol_graph_for(mode='nextseq'):
         x.id, 'RT primer contact on the ligated RNA adapter',
         'The source primer binds the GnomeGen adapter. Its 3′ end faces the RNA to be copied. '
         'The paired columns are symbolic and give neither the primer bases nor its footprint length.',
-        state=rnase_end_scene(ligated=True, primed=True)))
+        state=rt_contact_scene(x.state)))
     rt_primer=g.input('rt_primer','Source primer complementary to the 3′ adapter',K.OLIGO,
                       state=scene('RT primer','[adapter-complementary DNA primer]'))
     x=op(g,'rt',x,'Copy the 3′-adapted RNA from the adapter-complementary RT primer',S.REVERSE_TRANSCRIPTION,
          reagent='Historical source RT component; enzyme and conditions unassigned',
-         structural=(rt_primer,),state=first_cdna_scene(),
+         structural=(rt_primer,),state=first_cdna_scene(retained_rna=x.state),
          product='Representative first cDNA and RNA/reagent companions; physical RNA fate unassigned')
     g.declare_reviewed_scope(('rt_primer', 'rt'), rt_source)
     if mode=='nextseq':

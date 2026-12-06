@@ -150,3 +150,8 @@ The published Supplementary Note, ChIP version 2 (MOESM629, extracted lines 131�
 The second ChIPmentation bead treatment retains the selected DNA on beads. In the conditional workup, an ethanol wash leaves that fraction on the beads and an aqueous elution transfers the library into a separate solution. The study's two bead ratios come from the paper. The guide supplies the workup sequence, with the study's wash and elution settings open. [Published ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) · [Agencourt 000387v001, 96-well steps 6–9](https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/AMPureXPProtocol.pdf#page=6)
 
 The inferred daughter view stays qualified through the analytical qPCR response and the two physical size-selection fractions. Both amplification reactions still use their own nick-translated substrate view.
+
+The native DNA drawings retain an antiparallel, paired genomic interior
+through tagmentation, recovery and both nick-translation reactions.
+The tagged termini remain symbolic. The original does not assign the
+fill tract or the native PCR primer register in this model.

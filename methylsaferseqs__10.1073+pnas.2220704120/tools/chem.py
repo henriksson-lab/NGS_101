@@ -188,8 +188,10 @@ def protocol_graph():
     x = ligated
     clean("first_ligation_cleanup", "Recover first-ligation material by the cited SPRI cleanup")
     uid = next(part for part in donor.state.strands[donor_name].segs if part.feature is not None)
+    genomic_interval = Segment("Retained native genomic duplex", "X" * 24, placeholder=True)
     copied_uid = Scene.duplex(
-        [uid], label="INFERRED — paired UID interval after the coupled reaction",
+        [genomic_interval, Segment("Symbolic adapter context", "X" * 8, placeholder=True), uid],
+        label="INFERRED — retained genomic and copied UID intervals after the coupled reaction",
     )
     copied_uid.note("top", "The complementary UID is synthesized from the original adapter barcode. "
                     "The outer adapter and genomic seals are unresolved in this view.")

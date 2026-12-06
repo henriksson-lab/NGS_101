@@ -175,5 +175,11 @@
     }
   ],
   "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open.",
-  "checkpoint_5400_scope": "Native Drosophila S2 method. Preserved known end states and scoped the commercial kit and sequencing semantics to the actual selected route."
+  "checkpoint_5400_scope": "Native Drosophila S2 method. Preserved known end states and scoped the commercial kit and sequencing semantics to the actual selected route.",
+  "checkpoint_6880_geometry": {
+    "scope": "Published Supplementary Methods p. 6 and 10x CG00043 Rev A §4.1; source oligo scan",
+    "finding": "Build the blunt duplex from one actually represented recovered copy and A-tail the same duplex. Keep the assigned barcode, random-primer interval, symbolic genomic insert and opposite dA ends.",
+    "open": "Exact library adapter stock and other ligation geometry remain limited to the reported source scope.",
+    "verification": "Four focused tests, build, pairing lint and chemistry."
+  }
 }

@@ -224,7 +224,9 @@ def protocol_graph():
             inputs=(b.cond('page_elution', 'NaCl/Tris/EDTA; dry ice for 30 min, then room temperature overnight'),))
     b.clean('extract_cdna', 'Isopropanol-precipitate the eluted cDNA, wash twice and resuspend',
             inputs=(b.stock('glycoblue_extract', 'GlycoBlue carrier for cDNA precipitation'),))
-    closed = circularize_ssdna(body, five_prime_phosphate=True)
+    retained = b.x.state.strands['cDNA']
+    body = Construct(retained.segs, name='Recovered RT-primer-bearing cDNA')
+    closed = circularize_ssdna(body, five_prime_phosphate=(retained.mod5 == 'P'))
     other_cdna = Scene()
     other_cdna.strand('circularization residuals',
                       [role('Possible unclosed linear cDNA and adenylated intermediate')],

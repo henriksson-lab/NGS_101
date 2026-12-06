@@ -18,7 +18,8 @@ class B:
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy = tuple(self.g.product(key+'_'+name, txt, K.QC if disp is Disposition.QC else K.MOLECULAR)
+        yy = tuple(self.g.product(key+'_'+name, txt, K.QC if disp is Disposition.QC else K.MOLECULAR,
+                                 state=self.x.state)
                    for name, txt, disp in branches)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
         for y,(_,txt,disp)in zip(yy,branches):
@@ -59,13 +60,13 @@ def end(n):
         s.ligation_end('top','cohesive_T',kind='cohesive',polarity='3-prime',owner='adapter',text='Table5P5source3Tcohesiveend/adjacentbottom5P')
         s.ligation_end('substrate','dA',kind='cohesive',polarity='3-prime',owner='substrate',text='Conditional dA-compatible end; native Top2-side geometry remains unresolved')
     return s
-def sealed_p7_reference(sheared, *, tdp2_unmasked=False):
+def sealed_p7_reference(sheared, *, tdp2_unmasked=False, after_p5=False):
     """Preserve the sheared-end junction while the opposite 5′ end is unmasked."""
     donor = adapter(7)
     view = Scene()
     view.strand('sealed strand', (*sheared.strands['Tailed strand'].segs, *donor.strands['top'].segs),
                 label='INFERRED — P7 sealed to the sheared end',
-                mod5='P after TDP2' if tdp2_unmasked else 'Top2-linked end',
+                mod5='' if after_p5 else ('P after TDP2' if tdp2_unmasked else 'Top2-linked end'),
                 mod3=donor.strands['top'].mod3)
     genomic_partner = sheared.strands["Companion strand"].segs[0]
     genomic_interval = sheared.strands["Tailed strand"].segs[0]
@@ -77,6 +78,8 @@ def sealed_p7_reference(sheared, *, tdp2_unmasked=False):
     view.junction('sealed strand', 'Sheared-end dA', 'core',
                   'Genomic 3′ hydroxyl sealed to P7 5′ phosphate')
     view.note('sealed strand', 'This local projection retains the paired genomic interval. The partner’s terminal groups and the Top2-side geometry remain unassigned.')
+    if after_p5:
+        view.note('sealed strand', 'P5 has been supplied at the opposite end. The P5-side backbone seal and occupied termini remain unassigned.')
     return view
 
 
@@ -153,15 +156,10 @@ def protocol_graph():
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
     b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
     p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=adapter(5),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
-    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,end(5),statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT end. Its proposed contact is conditional; native Top2-side end geometry and the sealed junction remain open.'))
+    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,end(5),statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT end. Its proposed contact is conditional; native Top2-side end geometry and the sealed junction remain open.'),
+         state=sealed_p7_reference(sheared_end, after_p5=True))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     b.split('qubit2','Source17ul=15ulPCR+2ulQubit',[('production','Source15ulPCRtemplate',None),('qc','Source2ulQubit',Disposition.QC)])
-    precursor = Scene()
-    precursor.strand('Representative production precursor', [
-        Segment('P5 adapter region', '[P5 adapter]', placeholder=True),
-        Segment('sample DNA', '[sample DNA]', placeholder=True),
-        Segment('P7 adapter region', '[P7 adapter]', placeholder=True),
-    ])
     pcr_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, p. 7; historical study formulation unresolved'
     master_mix = g.input('pcr_master_mix', 'Ultra II PCR master mix; exact historical stock open',
                          K.MOLECULAR, source=pcr_source)
@@ -176,7 +174,7 @@ def protocol_graph():
         b.stock('p7_pcr_primers', 'Indexed primer pool at the P7 end', K.OLIGO, R.STRUCTURAL),
         (enzyme, R.CATALYST), (nucleotide, R.STRUCTURAL),
     ), geometry=PCRGeometry.unavailable(
-        precursor, reason='The Methods identify the primer roles and the 15 μL template aliquot. '
+        b.x.state, reason='The Methods identify the primer roles and the 15 μL template aliquot. '
         'The exact primer sequences, paired positions and complete library remain unassembled.'))
     b.op('pcr_dilution', 'Dilute the amplified library with 50 μL of 10 mM Tris-HCl',
          S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)

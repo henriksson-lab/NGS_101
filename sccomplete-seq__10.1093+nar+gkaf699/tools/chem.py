@@ -24,10 +24,10 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -119,11 +119,12 @@ def deplete_ribosomal_cdna(builder, branch):
             prefix + "_hybridize", f"Hybridize depletion probes, round {cycle}",
             S.HYBRIDIZATION, (probes, mix),
             product="Indexed library with probe-bound rRNA-derived cDNA in the reaction",
+            state=builder.x.state,
         )
         beads = builder.stock(prefix + "_beads", "Streptavidin-coated Purification Beads",
                               K.SELECTION, R.SELECTION)
         flowthrough = graph.product(prefix + "_supernatant", "Supernatant retained from the bead capture",
-                                    K.MOLECULAR)
+                                    K.MOLECULAR, state=hybrids.state)
         captured = graph.product(prefix + "_bead_fraction", "Beads with probe-bound cDNA", K.WASTE)
         graph.react(prefix + "_capture", f"Capture biotin–cDNA hybrids, round {cycle}",
                     S.AFFINITY_CAPTURE, ((hybrids, R.TEMPLATE), beads), (flowthrough, captured))
@@ -202,8 +203,10 @@ def protocol_graph():
         if name in ('small','large'):
             deplete_ribosomal_cdna(b, name)
         qc_source = 'Published scComplete-seq library preparation, PMC12276002 JATS line 83'
-        aliquot = g.product(name + '_qc_selected', 'Separate library aliquot for Bioanalyzer', K.QC)
-        remainder = g.product(name + '_qc_remainder', 'Library stock retained for pooling', K.MOLECULAR)
+        aliquot = g.product(name + '_qc_selected', 'Separate library aliquot for Bioanalyzer',
+                            K.QC, state=b.x.state)
+        remainder = g.product(name + '_qc_remainder', 'Library stock retained for pooling',
+                              K.MOLECULAR, state=b.x.state)
         g.react(name + '_qc', 'Allocate a separate library aliquot for QC', S.SPLIT,
                 ((b.x, R.TEMPLATE),), (aliquot, remainder), source=qc_source)
         instrument = g.input(name + '_bioanalyzer', 'Agilent 2100 Bioanalyzer', K.CONDITION,

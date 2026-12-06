@@ -374,6 +374,20 @@
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6880",
+      "reviewer": "checkpoint_6880_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA adapter contact entering RT",
+      "locations": "Published PMC7297374 Materials and Methods lines 79 and 99, Results lines 126–130",
+      "findings": "Place the symbolic RT contact on the actual adapter-bearing input scene. Preserve the same adapted RNA class as a companion of the copied DNA.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical GnomeGen oligo order, contact length and complete native product remain open."
+      ],
+      "verification": "9 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-22",
       "reviewer": "round22_RNA_source_reader",
       "date": "2026-10-30",

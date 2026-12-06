@@ -19,7 +19,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, inline_sequence, panel, revcomp
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import chain, closed_circle, molecule, role
 
@@ -318,6 +318,12 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 ((pmei_input, InputRole.TEMPLATE), (pmei, InputRole.CATALYST),
                  (pmei_buffer,InputRole.CONDITION)),
                 (pmei_templates,))
+    graph.annotate(DetailView(
+        "pmei_treated_templates", "Conditional circle without a susceptible PmeI site",
+        "The original STAR Methods transfer the PmeI-treated reaction directly into inverse PCR. "
+        "Only contact circles lacking an accessible PmeI site can retain the illustrated topology. "
+        "The sequence of the actual contact insert and the distribution of cleavage products remain open.",
+        state=circle_state))
     i501 = graph.input("i501_primer", "published NEB i501 inverse-PCR primer",
                        MaterialKind.OLIGO, source="Lu et al., 2023 Table 2; application to defining 2022 source unresolved",
                        state=Construct([Segment("NEB i501", I501_PCR)]))

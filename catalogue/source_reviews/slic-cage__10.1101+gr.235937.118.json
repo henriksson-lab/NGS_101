@@ -92,6 +92,20 @@
   "conclusion": "Private incomplete source-qualifiedcarrier-depletiongraph;twooriginalscapclosed,nopublicpromotion/fullsourceorabsenceclaim.",
   "bounded_checks": [
     {
+      "round": "post-6880",
+      "reviewer": "checkpoint_6880_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native linker-bearing cDNA after USER cleanup",
+      "locations": "Published PMC6280763 Methods lines 183–187 and Murata 2014 original chapter §§3.19–3.21 and Note 20",
+      "findings": "Carry a regional reference of the common linker end after cleavage of the other strand. Use that retained region for priming and second-strand continuation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study native linker strands and complete cleavage product geometry remain open."
+      ],
+      "verification": "15 scoped checks and built preview."
+    },
+    {
       "round": "post-6640",
       "reviewer": "checkpoint_6640_source_reader",
       "date": "2026-12-06",

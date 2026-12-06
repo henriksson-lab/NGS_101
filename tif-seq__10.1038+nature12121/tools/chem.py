@@ -414,7 +414,7 @@ def protocol_graph():
     fork.ligation_end('mp1PE2', '3′ dT', kind='cohesive', owner='adapter', polarity='3-prime')
     forked_adapter = g.input(
         'nebnext_adapter', 'Barcoded forked adapters, with the published mp1 example shown',
-        K.ADAPTER, state=fork)
+        K.ADAPTER, state=fork, source=tail_source)
     ligase = g.input('nebnext_reagent', 'Historical NEBNext ligation contribution', K.CATALYST)
     left_arm, left_pair, left_t = fork.strands['mp1PE2'].segs
     right_pair, right_arm = fork.strands['mp1PE1'].segs
@@ -443,9 +443,16 @@ def protocol_graph():
     x = adapted
     x = clean(g, 'adapted_bead_cleanup', x,
               'Use magnetic separation of the captured DNA instead of AMPure cleanup')
-    x = op(g,'final_pcr',x,'Source Phusion20-cycle library enrichment',S.PCR,reagent='HistoricalPhusion/Illuminalibraryprimers')
+    pcr_duplex = Scene.duplex(
+        [Segment('Amplified library interval with unassigned terminal sequence',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected library enrichment product',
+    )
+    x = op(g, 'final_pcr', x, 'Source 20-cycle Phusion library enrichment', S.PCR,
+           reagent='Historical Phusion and Illumina library primers', state=pcr_duplex)
     gel = g.input('library_egel', '2% E-Gel SizeSelect cassette', K.SELECTION)
-    selected = g.product('selected_library_band', 'Source approximately 300 bp library fraction', K.MOLECULAR)
+    selected = g.product('selected_library_band', 'Source approximately 300 bp library fraction',
+                         K.MOLECULAR, state=x.state)
     excluded = g.product('outside_library_band', 'Fractions outside the collected size class', K.WASTE)
     g.react('select_library_band', 'Select the approximately 300 bp library fraction', S.SELECTION,
             ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded), source=SOURCE)

@@ -20,4 +20,7 @@ for key in ('q_nick', 'main_nick'):
  c(key + ' retains both source tagged strand regions',
    [product.strands[name].segs for name in ('A', 'B')],
    [incoming.strands[name].segs for name in ('A', 'B')])
+ c(key + ' retains the paired genomic register',
+   (product.strands['B'].partner, product.strands['B'].rev, product.strands['B'].col),
+   ('A', True, incoming.strands['B'].col))
 c.report()

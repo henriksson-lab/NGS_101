@@ -1,4 +1,5 @@
 """PANDORA source-owned native pretreatment and historical-kit boundaries."""
+from copy import deepcopy
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
@@ -74,15 +75,14 @@ def sr5_donor():
  return sc
 
 
-def rna_scene(label,*,repaired=False,demethylated=False,adapters=0):
- sc=Scene();parts=[]
- if adapters==2:parts.append(sr5_segment())
- parts.append(role('small RNA; AlkB-treated, residual modification distribution unassigned' if demethylated else 'small RNA; internal modifications heterogeneous'))
- if adapters:parts.append(sr3_segment())
- sc.strand('RNA',parts,label=label,mod5='P' if repaired and adapters<2 else '',mod3='NH₂' if adapters else 'OH' if repaired else '')
- if adapters:sc.junction('RNA',parts[-2].name,parts[-1].name,'RNA ligation')
- if adapters==2:sc.junction('RNA',parts[0].name,parts[1].name,'RNA ligation')
+def rna_scene(label, *, repaired=False, demethylated=False):
+ sc = Scene()
+ context = ('small RNA; AlkB-treated, residual modification distribution unassigned'
+            if demethylated else 'small RNA; internal modifications heterogeneous')
+ sc.strand('RNA', [role(context)], label=label,
+           mod5='P' if repaired else '', mod3='OH' if repaired else '')
  return sc
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -106,22 +106,40 @@ def protocol_graph():
  aw=g.product('alkb_waste','postAlkB extraction/precipitation fractions',MaterialKind.WASTE)
  g.react('recover_alkb','Isolate RNA afterAlkB treatment',StepKind.EXTRACTION,((demeth,InputRole.TEMPLATE),(ar,InputRole.SELECTION)),(recovered,aw));g.discard(aw,'Physically excluded source extraction/precipitation fractions.')
  second_size=g.input('library_page','Library Methods:PAGE15–45nt stripe,recoverRNA',MaterialKind.SELECTION)
- selected=g.product('library_rna','15–45nt treated RNA for library preparation',MaterialKind.MOLECULAR,state=demeth.state)
+ selected=g.product('library_rna','15–45nt treated RNA for library preparation',MaterialKind.MOLECULAR,state=recovered.state)
  off=g.product('library_offsize','RNA outside15–45nt excision',MaterialKind.WASTE)
  g.react('library_size_select','Reselect15–45nt RNA for source library preparation',StepKind.SELECTION,((recovered,InputRole.TEMPLATE),(second_size,InputRole.SELECTION)),(selected,off));g.discard(off,'Not present in excised library-preparation gel stripe.')
  a3=g.input('three_adapter','E7330S 3′ SR adapter inferred from vendor catalogue number',MaterialKind.ADAPTER,state=sr3_donor())
  l3=g.input('three_ligation_system','Source3′adapter system;70°C2min,25°C1h or sperm16°C18h',MaterialKind.CATALYST)
- lig3=g.product('three_ligated','3′adapter-ligated RNA',MaterialKind.MOLECULAR,state=rna_scene('3′adapted RNA',repaired=True,demethylated=True,adapters=1))
+ native = selected.state.strands['RNA']
+ donor = a3.state.strands['donor']
+ ligated_three = Scene()
+ ligated_three.strand('RNA', [*native.segs, *donor.segs],
+                      label='3′-adapted RNA', mod5=native.mod5, mod3=donor.mod3)
+ ligated_three.junction('RNA', native.segs[-1].name, donor.segs[0].name, 'RNA 3′ ligation')
+ lig3 = g.product('three_ligated', '3′ adapter-ligated RNA',
+                  MaterialKind.MOLECULAR, state=ligated_three)
  g.react('three_ligation','INFERRED — ligate the E7330S 3′ adapter before RT-primer annealing',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(a3,InputRole.STRUCTURAL),(l3,InputRole.CATALYST)),(lig3,),geometry=AdapterLigationGeometry.known('single-strand', selected.state, a3.state, statement='Regional single-strand donor geometry inferred from the same catalogue number; 2021 lot unverified.'))
  primer=g.input('rt_primer','HistoricalE7330S RT primer;physical sequence unassigned',MaterialKind.OLIGO)
  anneal=g.input('anneal_conditions','75°C5min,37°C15min,15°C15min',MaterialKind.CONDITION)
- annealed=rna_scene('RNA/RT-primer mixture',repaired=True,demethylated=True,adapters=1);annealed.strand('RTprimer',[role('separate source RT primer; binding geometry unassigned')],label='RNA-bound/free primer population unresolved')
+ annealed = deepcopy(lig3.state)
+ annealed.strand('RTprimer', [role('separate source RT primer; binding geometry unassigned')],
+                 label='RNA-bound/free primer population unresolved')
  primed=g.product('primer_annealed','3′adapted RNA plus RT primer before5′ligation',MaterialKind.MOLECULAR,state=annealed)
  g.react('anneal_rt_primer','Add and anneal RT primer before5′adapter mix',StepKind.HYBRIDIZATION,((lig3,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(anneal,InputRole.CONDITION)),(primed,))
  a5=g.input('five_adapter','E7330S 5′ SR adapter inferred from vendor catalogue number',
             MaterialKind.ADAPTER,state=sr5_donor(),inferred=True)
  l5=g.input('five_ligation_system','Source5′adapter mix;70°C2min,25°C1h',MaterialKind.CATALYST)
- adapted=rna_scene('two-adapter RNA plus RT primer',repaired=True,demethylated=True,adapters=2);adapted.strand('RTprimer',[role('separate source RT primer; sequence unassigned')],label='independent RT primer')
+ retained = primed.state.strands['RNA']
+ donor = a5.state.strands['donor']
+ two_adapter_rna = Scene()
+ two_adapter_rna.strand('RNA', [*donor.segs, *retained.segs], mod3=retained.mod3,
+                       label='RNA carrying both selected adapter arms')
+ two_adapter_rna.junction('RNA', donor.segs[-1].name, retained.segs[0].name, 'RNA 5′ ligation')
+ two_adapter_rna.junction('RNA', retained.segs[-2].name, retained.segs[-1].name, 'RNA 3′ ligation')
+ adapted = deepcopy(two_adapter_rna)
+ primer_view = primed.state.strands['RTprimer']
+ adapted.strand('RTprimer', primer_view.segs, label=primer_view.label)
  dual=g.product('adapted_rna','two-adapter RNA/RT-primer population',MaterialKind.MOLECULAR,state=adapted)
  g.react('five_ligation','INFERRED adapter strands — ligate the 5′ adapter after RT-primer addition',StepKind.LIGATION,((primed,InputRole.TEMPLATE),(a5,InputRole.STRUCTURAL),(l5,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known(
      'single-strand', primed.state, a5.state,
@@ -131,7 +149,8 @@ def protocol_graph():
  rt=g.input('reverse_transcriptase','Source first-strand system;70°C2min,50°C1h',MaterialKind.CATALYST)
  ss=molecule('actual ss first-strand target',(role('source RT primer retained in cDNA'),role('copied3′adapter span beyond primer, extent unassigned'),role('small-RNA-derived cDNA'),role('copied5′adapter')))
  cdna=g.product('first_strand','actual source first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)
- residual=g.product('rt_rna','RNA templates after RT',MaterialKind.MOLECULAR,state=rna_scene('retained RNA templates',repaired=True,demethylated=True,adapters=2))
+ residual = g.product('rt_rna', 'RNA templates after RT', MaterialKind.MOLECULAR,
+                      state=two_adapter_rna)
  g.react('reverse_transcribe','Reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
  pcr_source = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing.'
  cocktail=g.input('pcr_primer_cocktail','Study PCR Primer Cocktail',MaterialKind.MOLECULAR,source=pcr_source)
@@ -154,10 +173,10 @@ def protocol_graph():
                       'Historical primer identity and the opposite contact remain open.',
                       state=forward_copy_reference(cdna.state)))
  page=g.input('final_page','Source postPCR PAGE purification;exact selected window unassigned',MaterialKind.SELECTION)
- lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=amp.state)
  waste=g.product('final_offsize','postPCR fractions outside selected gel band',MaterialKind.WASTE)
  g.react('purify_library','PAGE-purify source amplified library',StepKind.SELECTION,((amp,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(lib,waste));g.discard(waste,'Outside physically excised postPCR gel band.')
- g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),
+ g.sequence(lib,SequencingPlan(library=lib.state,acquired_roles=('Read 1',),
                              read_uses={'Read 1': 'include'}, limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(('total_rna','initial_page','initial_size_select','pnk','end_repair','pnk_recovery','recover_pnk','alkb','demethylate','alkb_recovery','recover_alkb','library_page','library_size_select','three_adapter','three_ligation_system','three_ligation','rt_primer','anneal_conditions','anneal_rt_primer','five_adapter','five_ligation_system','five_ligation','reverse_transcriptase','reverse_transcribe','pcr_forward','pcr_reverse','pcr_mix','library_pcr','final_page','purify_library','library'),SOURCE)
  return g.require_publishable()

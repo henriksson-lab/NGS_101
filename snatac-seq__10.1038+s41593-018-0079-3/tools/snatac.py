@@ -204,14 +204,32 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False)
     minelute = graph.input("minelute", "Four MinElute columns with PB and sodium acetate",
                            MaterialKind.SELECTION)
+    minelute_source = "Preissl et al., published combinatorial ATAC-seq Methods, PMC5862073 line 164"
+    allocations = tuple(
+        graph.product(f"minelute_input_{column}", f"Indexed DNA loaded on MinElute column {column}",
+                      MaterialKind.MOLECULAR, state=pooled_pcr.state)
+        for column in range(1, 5))
+    graph.react("allocate_minelute_columns", "Distribute the indexed DNA across four MinElute columns",
+                StepKind.SPLIT, ((pooled_pcr, InputRole.TEMPLATE),), allocations, source=minelute_source)
+    recovered_eluates = []
+    for column, incoming in enumerate(allocations, 1):
+        kept = graph.product(f"minelute_eluate_{column}", f"Indexed DNA eluate from column {column}",
+                             MaterialKind.MOLECULAR, state=incoming.state)
+        filtrate = graph.product(f"minelute_waste_{column}", "Excluded column flow-through and washes",
+                                 MaterialKind.WASTE)
+        step = f"minelute_recovery_{column}"
+        graph.react(step, f"Recover indexed DNA in the eluate from column {column}",
+                    StepKind.CLEANUP, ((incoming, InputRole.TEMPLATE), (minelute, InputRole.SELECTION)),
+                    (kept, filtrate), source=minelute_source)
+        graph.discard(filtrate, "Excluded during column recovery")
+        graph.declare_reviewed_scope((step,), minelute_source)
+        recovered_eluates.append(kept)
     eluate = graph.product("combined_minelute_eluate", "Combined MinElute column eluates",
-                           MaterialKind.MOLECULAR, state=final)
-    filtrate = graph.product("minelute_waste", "Excluded MinElute flow-through and washes",
-                             MaterialKind.WASTE)
-    graph.react("minelute_recovery", "Purify pooled DNA and combine the four column eluates",
-                StepKind.CLEANUP, ((pooled_pcr, InputRole.TEMPLATE), (minelute, InputRole.SELECTION)),
-                (eluate, filtrate))
-    graph.discard(filtrate, "Excluded during column recovery")
+                           MaterialKind.MOLECULAR, state=pooled_pcr.state)
+    graph.react("minelute_recovery", "Combine the four indexed DNA eluates",
+                StepKind.POOL, tuple((kept, InputRole.TEMPLATE) for kept in recovered_eluates),
+                (eluate,), changes_molecule=False, source=minelute_source)
+    graph.declare_reviewed_scope(("allocate_minelute_columns",), minelute_source)
     selected = graph.product("selected_eluate", "30 µL combined eluate for bead cleanup",
                              MaterialKind.MOLECULAR, state=final)
     stock = graph.product("remaining_eluate", "Unselected MinElute eluate",

@@ -281,18 +281,17 @@ def _chia_graph(spec):
     end_reagents = graph.input("end_repair_reagents",
                                "Reference v2 End Repair and A-tailing Mix added before both stages",
                                MaterialKind.CATALYST, inferred=True, source=end_source)
-    genomic_fragment = Segment("unknown copied genomic DNA", "XXX...XXX", placeholder=True)
-    insert = Construct([
-        _seg("GEM complex barcode", "B" * 16, "cbc", placeholder=True, feature=CHIA_COMPLEX),
-        _seg("Random-primer UMI", "U" * 8, "umi", placeholder=True, feature=CHIA_UMI),
-        genomic_fragment,
-    ], name="Representative barcoded duplex with unknown genomic insert")
-    repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex", MaterialKind.MOLECULAR,
-                             state=blunt_duplex_scene(insert, label="Blunt-ended barcoded duplex"))
+    represented_copy = recovered.state.strands["fragment 1"]
+    insert = Construct(represented_copy.segs,
+                       name="Representative barcoded duplex with unknown genomic insert")
+    repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex",
+                             MaterialKind.MOLECULAR,
+                             state=blunt_duplex_scene(insert, label="Blunt-ended barcoded duplex"),
+                             chemical_state=insert)
     graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
                 (repaired,), source=end_source)
-    duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
+    duplex = EndPreparedDuplex(repaired.chemical_state, five_prime_phosphate=None)
     tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
@@ -315,7 +314,7 @@ def _chia_graph(spec):
     opposite_tail = tailed.state.strands["bottom"].segs[-1]
     adapter_body = Segment("unknown adapter sequence", "XXX...XXX",
                            placeholder=True, inferred=True)
-    insert_name = genomic_fragment.name
+    insert_name = retained_insert[-1].name
     joined = [*retained_insert, tail, adapter_body]
     joined_complement = complement_segments(joined)
     sealed = Scene()
