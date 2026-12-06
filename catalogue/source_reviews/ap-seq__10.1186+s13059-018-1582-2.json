@@ -40,6 +40,14 @@
         "locations": "TableS1 header and all synthetic pulldown/qPCR oligo rows",
         "finding": "Validation oligos are not genomic KAPA library primers; no cross-branch substitution."
       }
+    },
+    {
+      "id": "precr_standard_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/standard-reaction-protocol-for-precr-repair-mix",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NEB M0309 Standard Reaction Protocol, reagent list and Procedure, co-present repair input roles. Applicable as kit reference only; historical study formulation and product-class details remain open."
     }
   ],
   "linked_information": {

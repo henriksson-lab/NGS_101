@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from pcr import PCRGeometry, PrimerExtension
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ2
 from protocol_views import render_annotations
 
 PAGE_FILE = 'ac4c-seq.html'
@@ -189,6 +190,30 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             geometry=PCRGeometry.unavailable(
                 precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '
                 'primer identities and landing sites remain open.'))
+    rna_adapter = 'AGATCGGAAGAGCACACGTC'
+    rt_primer = 'AGACGTGTGCTCTTCCG'
+    rt_contact = revcomp(rt_primer[1:])
+    upstream = rna_adapter[:rna_adapter.index(rt_contact)]
+    adapter = reference.strands['cDNA'].segs[-1]
+    tagged = Construct([
+        Segment('Completed later-protocol RT and first adapter interval',
+                rt_primer + revcomp(upstream), inferred=True),
+        Segment('cDNA insert', 'X' * 24, placeholder=True),
+        adapter,
+    ], name='Later ac4C-seq cDNA reference interval')
+    universal = Construct([Segment('Later protocol 2P universal primer', NEBNEXT_UNIVERSAL_PRIMER)])
+    indexed_arm = Construct([Segment('Fixed 3′ arm of 2P indexed primer family', TRUSEQ_READ2)])
+    first = PrimerExtension(tagged, universal, len(adapter.top),
+                            'The 2P universal primer pairs with the printed second-adapter body. '
+                            'The physical ddC block lies beyond the drawn footprint.')
+    second = PrimerExtension(first.product('Conditional 2P first copy'), indexed_arm,
+                             len(rt_primer) + len(upstream),
+                             'The indexed primer arm pairs with the reciprocal copy of the RT and '
+                             'first-adapter interval.')
+    for contact in (first, second):
+        g.annotate(DetailView('library_pcr', 'INFERRED — later protocol 2P primer contact',
+                              contact.statement + ' The 2020 library orders and occupancy remain open.',
+                              state=contact.rows()))
     archive = (
         'GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate '
         'on NextSeq 500. The sample title and characteristics identify HeLa, while the treatment '

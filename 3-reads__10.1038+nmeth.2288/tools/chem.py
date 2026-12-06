@@ -294,6 +294,24 @@ def graph_for_direction(direction='reverse'):
             'Supplementary Table 1 supports this local match if RT copies the '
             'reverse-route 5′ RNA adapter. The actual RT product and second PCR '
             'contact remain unresolved.', reference))
+    else:
+        primer_regions = reverse_pcr_primer().segments
+        fixed = primer_regions[-1]
+        nt = len(rna_adapter('forward'))
+        annealing = Segment('Published reverse PCR 3′ footprint',fixed.top[-nt:])
+        precursor = Scene()
+        copied = Segment('Complementary forward RNA adapter copy',revcomp(annealing.top),inferred=True)
+        if annealing.top != rna_adapter('forward').replace('U','T'):
+            raise ValueError('Table 1 forward RNA adapter and reverse PCR footprint disagree')
+        precursor.strand('conditional cDNA', [role('cDNA extent'), copied])
+        precursor.anneal('reverse PCR primer',
+                         [*primer_regions[:-1],Segment('Remaining fixed primer arm',fixed.top[:-nt]),annealing],
+                         to='conditional cDNA',pair=(annealing.name,copied.name))
+        g.annotate(DetailView(
+            'pcr', 'INFERRED — reverse PCR primer on a copied adapter reference',
+            'The common Table 1 reverse PCR primer has this exact 3′ match to a copy of the '
+            'forward 5′ RNA adapter if reverse transcription reaches that end. The actual '
+            'RT-stock assignment and the second PCR contact remain open.',precursor))
     lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
                                  limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))

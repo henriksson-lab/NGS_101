@@ -132,3 +132,12 @@ The later protocol’s selected second-adapter ligation drawing now appears besi
 
 The associated manuscript describes neutralization, ethanol precipitation and desalting in its *Reverse transcription and misincorporation analysis of RNAs by Sanger sequencing* subsection. Its *Ac4C-seq library preparation* subsection starts at FastAP. The adjacent Sanger workup cannot establish the native HeLa sequencing handoff on its own. The authors’ later ac4C-seq protocol describes neutralization followed by ethanol precipitation and pellet recovery for the sequencing preparation. The preview shows those operations as a conditional reference, preserving the selected RNA residue through both handoffs. The original HeLa experiment’s exact workup remains unassigned.
 [Associated manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/) · [Later protocol, steps 13–16 and 20–21](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)
+
+## Later 2P PCR reaction contacts
+
+The later author protocol prints the adapter, RT oligo and 2P primer
+families. The checked reference places the universal primer on the second
+adapter and the indexed primer arm on the reciprocal copy of the RT and
+first-adapter region. The physical ddC lies outside the first footprint.
+The 2020 cDNA termini and occupied sites remain open.
+[Later detailed protocol, Table 1 and steps 45–50](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)

@@ -63,7 +63,16 @@ def pcr(g, precursor, reference):
     p7 = indexed_forward()
     f = g.input("pcr_p0", p5.name, K.OLIGO, state=p5)
     r = g.input("pcr_p1", p7.name, K.OLIGO, state=p7)
-    enzyme = g.input("pcr_enzyme", "Qiagen Taq PCR master mix", K.CATALYST)
+    pcr_source = "Published CATS Materials and Methods, JATS line 162"
+    mix = g.input("pcr_master_mix", "Source Qiagen Taq PCR master mix", K.MOLECULAR,
+                  source=pcr_source)
+    enzyme = g.product("pcr_enzyme", "Taq contribution in the master mix", K.CATALYST)
+    nucleotides = g.product("pcr_mix_nucleotides", "Nucleotides in the same master mix", K.MOLECULAR)
+    buffer = g.product("pcr_mix_buffer", "Buffer in the same master mix", K.CONDITION)
+    g.react("pcr_mix_inventory", "Identify functions of the single PCR master-mix addition",
+            S.GENERIC, ((mix,R.TEMPLATE),), (enzyme,nucleotides,buffer),
+            changes_molecule=False,source=pcr_source)
+    g.declare_reviewed_scope((mix.id,"pcr_mix_inventory"),pcr_source)
     for identifier, primer, stock, overlap, name in (
         ("pcr_first_copy", p5, f, len(TSO_BODY[:21]), "P5-initiated second cDNA"),
         ("pcr_index_copy", p7, r, len(DT_BODY), "P7-initiated indexed strand"),
@@ -76,7 +85,8 @@ def pcr(g, precursor, reference):
         product = g.product(identifier + "_product", name + "; reaction companions remain",
                             K.MOLECULAR, state=state, chemical_state=reference)
         g.react(identifier, name, S.EXTENSION,
-                ((precursor, R.TEMPLATE), (stock, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                ((precursor,R.TEMPLATE),(stock,R.STRUCTURAL),(enzyme,R.CATALYST),
+                 (nucleotides,R.STRUCTURAL),(buffer,R.CONDITION)),
                 (product,), geometry=extension)
         precursor = product
     geometry = PCRGeometry.exact(
@@ -88,7 +98,8 @@ def pcr(g, precursor, reference):
     g.react("pcr", "Accumulate indexed duplexes in the same source 100 µl PCR",
             S.PCR,
             ((precursor, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-             (enzyme, R.CATALYST)), (product,), geometry=geometry)
+             (enzyme,R.CATALYST),(nucleotides,R.STRUCTURAL),(buffer,R.CONDITION)),
+            (product,),geometry=geometry)
     return product
 
 
@@ -113,7 +124,7 @@ def finish(g,x,reference,limitation):
  g.declare_reviewed_scope(
      ('template', 'tail_stock', 'tail', 'rt_primer', 'primer_preheat', 'preincubate_primer',
       'smartscribe', 'rt_nucleotides', 'rt_mix_conditions', 'first_synthesis',
-      'tso', 'switch', 'rt_transfer', 'pcr_enzyme', 'pcr_p0', 'pcr_p1',
+      'tso', 'switch', 'rt_transfer', 'pcr_p0', 'pcr_p1',
       'pcr_first_copy', 'pcr_index_copy', 'pcr_duplex_copy', 'pcr'),
      'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
      'Supplementary Figure 4. Selected known control and conditional primer-derived copy classes.')

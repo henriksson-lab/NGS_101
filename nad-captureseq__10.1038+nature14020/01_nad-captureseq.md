@@ -75,3 +75,7 @@ setup remain open.
 ## Source follow-up
 
 The 2015 oligo table supplies the AnchorA and AnchorB orders. The later Winz et al. protocol’s Supplementary Figure 2d–e reports ligation with the same phosphorylated C3-blocked AnchorA and a complementary support strand. The private graph shows a conditional selected C-tailed cDNA and AnchorA product with the join marked. The actual 2015 substrate occupancy, sealing and sequencing-library continuation remain open.
+
+## Source follow-up
+
+The selected B1 laboratory JM109 preparation uses Fwd-BC3 and Rev-BC4 in Supplementary Table 1. The graph derives conditional successive copies from their complete printed orders. The first copies from the AnchorA-derived region, and the second copies from the newly exposed complement of RTprimerA. The original C3 spacer remains on the template, and each inline barcode is preserved as the corresponding primer’s feature. The complete native library and read configuration remain open.

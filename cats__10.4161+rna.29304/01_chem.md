@@ -53,3 +53,7 @@ shorter RNA species described in the Results.
 ## Source follow-up
 
 The published optimized-library Materials and Methods (PMC4179956 JATS line 162) distinguish PAP, ATP, PAP buffer and recombinant RNase inhibitor for the RNA control, and TdT, dATP and TdT buffer for the DNA control. The graph exposes those physical contributors and terminates the tailing enzyme with the branch-specific source heat treatment before RT priming. Native tail lengths and the MiSeq cycle split remain open.
+
+## Source follow-up
+
+The optimized-library Methods (PMC4179956 JATS line 162) name a single Qiagen Taq PCR master mix. Its enzyme, nucleotide and buffer contributions now feed the three representative copies and subsequent cycling within the same reaction. The native template population and index acquisition remain open.

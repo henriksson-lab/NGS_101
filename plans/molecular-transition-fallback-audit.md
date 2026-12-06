@@ -2487,3 +2487,11 @@ publication obligation from the remaining molecular gap. For a PCR
 comparator, check successive strand contacts at the reaction and carry
 opened adapter geometry through the physical recovery. Look for actual
 source evidence before extending the comparison to the native library.
+
+### Checkpoint 3860 source priorities
+
+Prioritize remaining cases with a separately identified version of record
+or an exact vendor component number. Carry verified primer and adapter
+intervals into their reaction views while retaining the source scope
+of each comparison. Where a study identifies a kit family, distinguish
+its actual stock boundaries from reagent-role bookkeeping.

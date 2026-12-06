@@ -117,3 +117,7 @@ identify the Genomic DNA Sequencing primer V2 sequence or its occupied site.
 ### Checkpoint 3820 source follow-up
 
 NCBI RunInfo matches the Mpx 03-associated yeast sample GSM985061 to SRX176616/SRR539265. It reports paired HiSeq 2000 with 202 mean deposited bases per spot. The publication assigns forward cDNA and reverse barcode roles. Per-mate instrument cycles and the Genomic DNA Sequencing primer V2 contact stay open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE40110)
+
+### Checkpoint 3840 source follow-up
+
+The published anchored RT primer ends in VN. On the representative opposite strand, the first template position beyond the copied tail is the complement of V, the B class. It excludes A, so it supplies no complementary next base for the dTTP-only extension. The panel places this class explicitly at the fill boundary. The exact ordered genomic sequencing V2 primer and native occupancy remain open. [Published Methods and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

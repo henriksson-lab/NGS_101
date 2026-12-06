@@ -175,3 +175,7 @@ actual first-strand copying extent remain open.
 ### Checkpoint 3820 source follow-up
 
 The published library preparation Methods specify a separate 25-bp ladder lane and a full-size image used to guide excision. The graph exposes those two conditions on cDNA band selection. Official GSE53461 metadata show all 13 study runs as single-end HiSeq 1500, each averaging 101 deposited bases per spot. These means leave the acquisition cycle mask open. [Published PAT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE53461)
+
+### Checkpoint 3840 source follow-up
+
+The detailed supplemental protocol specifies a Bio-EE preparation with dNTPs and a separate Klenow exo− addition. The graph now identifies the molecular nucleotide source separately from the catalyst and the buffer mixture at the RNA 3′-end extension. The output continues to show the covalently extended RNA and independent Bio-EE template. [Published Supplemental Methods, Step 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

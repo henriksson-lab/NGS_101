@@ -79,3 +79,7 @@ December 2012, so the exact historical handling remains open.
 ## Source follow-up
 
 Ambion’s historical AM1922 manual fm_1922, §§II.E–F, documents separate wash solutions followed by warm THE RNA Storage Solution for recovery from the initial oligo(dT) beads. The graph follows the two wash stages before elution. The original paper delegates the starting poly(A) selection to this kit. Its precise lot/revision and recovered-RNA workup remain open, as do the RT-primer and PCR contacts. [Historical manual](https://tools.thermofisher.com/content/sfs/manuals/fm_1922.pdf).
+
+## Source follow-up
+
+Published Supplementary Table 1 gives the forward-labelled 5′ RNA adapter and the common reverse PCR primer. The last 21 bases of the primer match that RNA adapter in DNA notation. The forward branch now checks this contact on a conditional complementary cDNA copy. The actual RT primer assignment, full copied intermediate and opposing PCR contact remain open.

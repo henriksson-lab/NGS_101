@@ -8,6 +8,7 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClai
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from circular import CircularizationGeometry
 from protocol_model import Drawing, closed_circle
 
@@ -359,6 +360,24 @@ def protocol_graph():
            reagent='Historical NEBNext end-preparation contribution; exact formulation unassigned',
            product='End-prepared DNA retained on the streptavidin beads',
            state=scene('End-prepared DNA', '[bead-associated duplex; native termini unresolved]'))
+    tail_source = 'Pelechano et al. 2014, TIF-seq protocol, steps 75–87 and Table 1'
+    insert = Construct([Segment('Captured cDNA junction fragment', 'X' * 24, placeholder=True,
+                                inferred=True)])
+    tail_geometry = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False,
+                                                      overhang_inferred=True),
+                                    label='INFERRED — dA-tailed bead-associated duplex')
+    enzyme = g.input('nebnext_da_enzyme', 'Reference Klenow fragment exo−', K.CATALYST,
+                     inferred=True, source=tail_source)
+    buffer = g.input('nebnext_da_buffer', 'Reference dA-tailing buffer', K.CONDITION,
+                     inferred=True, source=tail_source)
+    tailed = g.product('nebnext_tailed', 'Reference dA-tailed fragment retained on beads',
+                       K.MOLECULAR, state=tail_geometry, inferred=True)
+    g.react('nebnext_da', 'INFERRED — add opposing 3′ dA overhangs to the captured duplex',
+            S.TAILING, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (buffer, R.CONDITION)),
+            (tailed,), source=tail_source)
+    x = clean(g, 'nebnext_da_wash', tailed, 'INFERRED — wash and resuspend the dA-tailed bead stock')
+    g.declare_reviewed_scope((enzyme.id, buffer.id, 'nebnext_da', 'nebnext_da_wash_condition',
+                              'nebnext_da_wash'), tail_source)
     fork = Scene()
     fork.strand('mp1PE2', [
         Segment('mp1PE2 fork arm', 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT'),

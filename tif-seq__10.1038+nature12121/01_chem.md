@@ -95,3 +95,8 @@ The associated manuscript, Library preparation, says the NotI digests were purif
 ## Source follow-up
 
 The original Methods identify a 2% Invitrogen E-Gel SizeSelect cassette. The contemporary manufacturer Quick Reference MAN0006812 describes collecting the band in a liquid recovery well. The graph models withdrawal from that well instead of a separate extraction reaction. The exact gel-cassette lot and native sequencing contacts remain open. [Invitrogen E-Gel guidance](https://www.thermofisher.com/us/en/home/technical-resources/technical-reference-library/nucleic-acid-purification-analysis-support-center/nucleic-acid-gel-electrophoresis-blotting-support-getting-started.html).
+
+## Reference dA-tailing step before the forked adapter
+
+The later TIF-seq protocol specifies bead-associated end repair, then Klenow exo− dA tailing and a separate magnetic wash and resuspension before ligating the same printed mp1 forked reference. The private workflow now carries a duplex with opposing 3′ dA overhangs through the wash. Its selected fragment sequence and the historical reaction conditions remain open.
+[Detailed protocol, steps 75–87 and Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4111111/)

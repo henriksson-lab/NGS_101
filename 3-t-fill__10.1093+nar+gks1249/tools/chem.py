@@ -95,12 +95,19 @@ def conditional_fill_contact(*, filled=False):
     """Show the compatible historical oligo on a representative copied P5 end."""
     primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
                      inferred=True)
-    target = Segment('Copied P5-side primer site', revcomp(primer.top), inferred=True)
+    if not il.TRUSEQ_P5_FULL.endswith(primer.top):
+        raise ValueError('The compatible sequencing primer must match the end of the printed P5 arm')
+    target = Segment('Copied P5-side primer site',
+                     revcomp(il.TRUSEQ_P5_FULL[-len(primer.top):]), inferred=True)
     added_tail = Segment('Representative copied poly(A) tract', 'A' * len(RT_TAIL[:-2]),
                          inferred=True)
-    downstream = Segment('Anchor and poly(A)-proximal cDNA', 'X' * 16, placeholder=True)
+    downstream = Segment('Second anchor base and poly(A)-proximal cDNA', 'X' * 16,
+                         placeholder=True)
+    stop = Segment('Complement of the V anchor', revcomp(RT_TAIL[-2]), bottom=RT_TAIL[-2],
+                   placeholder=True, inferred=True,
+                   note='This complement excludes A, so the dT-only extension has no next complementary substrate.')
     view = Scene()
-    view.strand('cluster template', [downstream, added_tail, target],
+    view.strand('cluster template', [downstream, stop, added_tail, target],
                 label='INFERRED — representative strand on the flow cell')
     extension = [Segment('Unlabeled dT fill', revcomp(added_tail.top), inferred=True)] if filled else []
     view.anneal('priming strand', [primer, *extension], to='cluster template',

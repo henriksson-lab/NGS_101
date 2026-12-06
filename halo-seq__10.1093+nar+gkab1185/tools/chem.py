@@ -172,7 +172,19 @@ def add_library(g, current, *, prefix, stock_description):
     untransferred=g.product(prefix + 'rna_untransferred', f'Untransferred RNA {stock_description}', K.MOLECULAR)
     g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
-    current=library_input
+    depletion_source = ('The defining RNAseq Methods report rRNA depletion. KR1351 is '
+                        'a comparison for possible placement before fragmentation.')
+    depletion = g.input(prefix + 'rrna_depletion', 'Study rRNA depletion contribution; chemistry unassigned',
+                        K.CONDITION, source=depletion_source)
+    depleted = g.product(prefix + 'depleted_rna', 'rRNA-depleted RNA for the finishing reference',
+                         K.MOLECULAR, inferred=True)
+    residue = g.product(prefix + 'rrna_excluded', 'Material outside the retained RNA preparation',
+                        K.WASTE, inferred=True)
+    g.react(prefix + 'deplete_rrna', 'INFERRED — place depletion before fragmentation in the reference',
+            S.CLEANUP, ((library_input, R.TEMPLATE), (depletion, R.CONDITION)),
+            (depleted, residue), source=depletion_source)
+    g.discard(residue, 'The chemical form and yield of excluded material are unassigned.')
+    current = depleted
     fragmentation = g.input(prefix + 'kapa_fragmentation',
                             'KAPA fragmentation; later author protocol reports 3 minutes, '
                             'original study fragmentation setting unassigned',
@@ -352,7 +364,10 @@ def selftest():
     c('DBF and PA are actual molecular contributors',(g.materials['dbf_stock'].kind,g.materials['pa_stock'].kind),(K.MOLECULAR,K.MOLECULAR))
     c('CuAAC contributions originate from actual grouped supplies',all(g.producer_of(k).id=='click_components' for k in ('click_biotin','click_ascorbate','click_thpta','click_copper','click_tris')),True)
     c('Photolabel step does not add fresh DBF or PA',tuple(p.material for p in g.steps['photolabel'].inputs),('pa_product','photolabel_stock'))
-    c('Historical kit consumes actual100ng allocation',g.steps['kit_handoff'].inputs[0].material,'rna_100ng')
+    c('The reference depletion carries the actual 100 ng allocation into fragmentation',
+      (g.steps['deplete_rrna'].inputs[0].material,
+       g.steps['kit_handoff'].inputs[0].material),
+      ('rna_100ng', 'depleted_rna'))
     c('Pre-enrichment library bypasses the capture workflow',
       (g.steps['input_library_input_allocation'].inputs[0].material,
        g.steps['capture'].inputs[0].material), ('input_rna', 'capture_rna'))

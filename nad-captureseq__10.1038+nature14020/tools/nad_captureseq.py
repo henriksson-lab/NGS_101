@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from pcr import PrimerExtension
 from page import head, info
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SourceItem, StepKind, Terminal)
@@ -173,7 +174,7 @@ def protocol_graph():
                         label="INFERRED selected C-tailed cDNA and ligated AnchorA")
     product_view.junction("ligated reference", selected[-1].name, anchor_arm.name)
     anchored = g.product("anchored_cdna", "Representative anchored cDNA; other reaction products unresolved",
-                         MaterialKind.MOLECULAR, state=product_view, inferred=True)
+                         MaterialKind.MOLECULAR, state=product_view, chemical_state=Construct([*selected, anchor_arm]), inferred=True)
     g.react("attach_cdna_anchor", "INFERRED — attach AnchorA to a compatible cDNA tail",
             StepKind.LIGATION,
             ((tail_product,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),
@@ -183,8 +184,35 @@ def protocol_graph():
                 statement="AnchorB supplies the paired reference across the cDNA 3′ and AnchorA 5′ ends. "
                           "The actual 2015 tail length, selection and sealing remain open."),
             source=anchor_source)
-    g.mark_terminal(Terminal(anchored.id, Disposition.UNRESOLVED,
-                             "Conditional anchored product. Native library and read geometry remain open."))
+    barcode = 'GCTCCA'
+    primer_source = OLIGO_TABLE + ' Fwd-BC3 and Rev-BC4 for B1.'
+    forward = Construct([Segment("B1 forward inline barcode", barcode,
+                                 feature=feature("b1_fwd", "sample_index", "fixed")),
+                         Segment("AnchorA contact",revcomp(ANCHOR_A))],"Fwd-BC3")
+    reverse = Construct([Segment("B1 reverse inline barcode", barcode,
+                                 feature=feature("b1_rev", "sample_index", "fixed")),
+                         Segment("First cDNA contact",RT_PRIMER)],"Rev-BC4")
+    enzyme = g.input("b1_polymerase","Reference PCR copying activity; historical stock unresolved",
+                     MaterialKind.CATALYST,inferred=True,source=primer_source)
+    g.declare_reviewed_scope((enzyme.id,),primer_source)
+    template = anchored
+    for direction, primer, footprint in (("forward",forward,len(ANCHOR_A)),
+                                        ("reverse",reverse,len(RT_PRIMER))):
+        stock = g.input("b1_" + direction,primer.name,MaterialKind.OLIGO,state=primer,source=primer_source)
+        copy = PrimerExtension(template.chemical_state,primer,footprint,
+                               "Conditional B1 copy derived from the matched original Table 1 primer.",
+                               template_mod3="C3 spacer" if direction == "forward" else "")
+        product = copy.product("Representative B1 " + direction + " copy")
+        copied = g.product("b1_" + direction + "_copy", product.name,MaterialKind.MOLECULAR,
+                           state=product,chemical_state=product,inferred=True)
+        step = "extend_b1_" + direction
+        g.react(step, "INFERRED — extend " + primer.name,StepKind.EXTENSION,
+                ((template,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),
+                (copied,),geometry=copy,source=primer_source)
+        g.declare_reviewed_scope((stock.id,step),primer_source)
+        template = copied
+    g.mark_terminal(Terminal(template.id, Disposition.UNRESOLVED,
+                             "Conditional B1 primer-derived copy. Finishing and read geometry remain open."))
     g.declare_reviewed_scope((anchor.id,ligase.id,"attach_cdna_anchor"),anchor_source)
     g.declare_reviewed_scope(("captured", "adaptor", "ligase", "attach_adaptor", "rt_primer",
                               "rt_enzyme", "reverse_transcribe"), FIGURE + " " + OLIGO_TABLE)
@@ -204,7 +232,7 @@ def render_page():
              "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
               "The conditional cDNA recovery and tailing use the later procedural reference. "
              "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "anchored_cdna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "b1_reverse_copy")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',
     ))

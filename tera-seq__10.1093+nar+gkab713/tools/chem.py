@@ -354,8 +354,14 @@ def protocol_graph_for(mode='both'):
     # RTA supplies the RT primer in the same ligation preparation.
     rt_template = g.product('rt_template', 'RTA-associated RNA in the prepared mixture',
                             K.MOLECULAR, state=x.state)
+    primer_state = None
+    if custom_rta:
+        primer_state = Scene()
+        primer_state.strand('RTA bottom', rta_bottom_parts(),
+                            label='The same custom RTA bottom strand supplies the RT primer')
     rt_primer = g.product('rt_primer', 'Co-present RTA priming strand; same supplied adapter',
-                          K.OLIGO)
+                          K.OLIGO, state=primer_state,
+                          source=RTA_SOURCE if custom_rta else None)
     g.react('rt_components', 'Use the RNA template and RTA primer from the same preparation',
             S.GENERIC, ((x,R.TEMPLATE),), (rt_template,rt_primer), changes_molecule=False)
     hybrid = splinted_rta_scene(sealed=True, copied=True, both=mode=='both') if custom_rta else None

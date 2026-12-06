@@ -203,10 +203,19 @@ def protocol_graph():
                          K.MOLECULAR, state=bio_ee_scene(), inferred=True)
     g.react('anneal_bio_ee', 'INFERRED — align the RNA 3′ poly(A) terminus with Bio-EE',
             S.HYBRIDIZATION, ((x,R.TEMPLATE),(ee,R.STRUCTURAL)), (annealed,))
-    x=op(g,'extend',annealed,'INFERRED — Klenow extends the RNA 3′ end with DNA at 37°C',
-         S.EXTENSION,reagent='Klenow exo-minus/dNTP/SSIII buffer/DTT/RNaseOUT',
-         state=bio_ee_scene(extended=True),
-         product='RNA–DNA chimeras, separate Bio-EE templates and possible unextended material')
+    end_extension_source = 'Published Supplemental Methods Step 1, Poly(A)-tail extension'
+    klenow = g.input('extend_reagent', 'Source Klenow exo− enzyme added at 37 °C',
+                     K.CATALYST, source=end_extension_source)
+    dntps = g.input('extend_dntps', 'Source dNTPs for copying the Bio-EE DNA handle',
+                    K.MOLECULAR, source=end_extension_source)
+    buffer = g.input('extend_buffer', 'SSIII buffer, DTT and RNaseOUT in the prepared mixture',
+                     K.CONDITION, source=end_extension_source)
+    x = g.product('extend_product', 'RNA–DNA chimeras, separate Bio-EE templates and possible unextended material',
+                  K.MOLECULAR, state=bio_ee_scene(extended=True))
+    g.react('extend', 'INFERRED — Klenow extends the RNA 3′ end with DNA',
+            S.EXTENSION, ((annealed, R.TEMPLATE), (klenow, R.CATALYST),
+                          (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
+            (x,), source=end_extension_source)
     x=op(g,'inactivate_klenow',x,'Heat at 80°C before limited RNA digestion',
          S.THERMAL_TREATMENT,reagent='Source 80°C hold and digest-buffer addition',
          state=bio_ee_scene(extended=True,paired=False),

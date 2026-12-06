@@ -284,12 +284,20 @@ def protocol_graph():
     g.react('end_repair', 'Blunt the FAIRE DNA and phosphorylate its 5′ ends', S.END_REPAIR,
             ((library_dna, R.TEMPLATE), (repair, R.CATALYST), (repair_buffer, R.CONDITION),
              (repair_nts, R.STRUCTURAL), (repair_atp, R.STRUCTURAL)), (blunt,), source=repair_source)
+    tail_source = 'Giresi and Lieb, High-throughput sequencing; 2007 UMass Solexa protocol, A tailing p. 2'
     tail = g.input('a_tail_reagent', 'Epicentre KL06041K exonuclease-minus Klenow', K.CATALYST)
+    d_atp = g.input('a_tail_datp', 'Reference separately added dATP', K.MOLECULAR,
+                     inferred=True, source=tail_source)
+    tail_buffer = g.input('a_tail_buffer', 'Reference Klenow reaction buffer', K.CONDITION,
+                          inferred=True, source=tail_source)
+    g.declare_reviewed_scope((d_atp.id,tail_buffer.id),tail_source)
     tail_view = dA_tailed_scene(dA_tail_only(fragment, top_five_prime_phosphate=True,
                                            bottom_five_prime_phosphate=True),
                                 label='Representative FAIRE duplex with opposed 3′ dA tails')
     tailed = g.product('tailed', '3-prime A-tailed DNA', K.MOLECULAR, state=tail_view)
-    g.react('a_tail', 'Add terminal A overhang', S.TAILING, ((blunt, R.TEMPLATE), (tail, R.CATALYST)), (tailed,))
+    g.react('a_tail', 'Add terminal A overhang', S.TAILING,
+            ((blunt,R.TEMPLATE),(tail,R.CATALYST),(d_atp,R.STRUCTURAL),(tail_buffer,R.CONDITION)),
+            (tailed,),source=tail_source)
     adapter_view = adapter_reference()
     geometry = AdapterLigationGeometry.known(
         "cohesive", adapter_view, tailed.state,

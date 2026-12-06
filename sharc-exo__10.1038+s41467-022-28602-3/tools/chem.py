@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
+from protocol_views import render_annotations
 
 def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -148,10 +149,13 @@ def graph_for_branch(branch='vivo',trim=True):
     x = clean(g, 'lig_recover', clarified, 'Precipitate and recover RNA with ethanol')
     borate = g.input('decrosslink_borate', 'Published 5× borate decrosslinking buffer, pH 11',
                      K.CONDITION)
-    diluted = op(g, 'decrosslink_dilute', x, 'Prepare the ligated RNA in 1× borate',
-                 S.GENERIC, reagent='Nuclease-free water used to make the working buffer',
-                 additional=((borate, R.CONDITION),),
-                 product='Ligated RNA with crosslinks retained in the diluted reaction mixture')
+    water = g.input('decrosslink_dilute_reagent', 'Nuclease-free water for the borate working mix',
+                    K.CONDITION)
+    diluted = g.product('decrosslink_dilute_product', 'Ligated RNA with crosslinks retained in the '
+                        'diluted reaction mixture', K.MOLECULAR, state=x.state)
+    g.react('decrosslink_dilute', 'Prepare the ligated RNA in 1× borate', S.GENERIC,
+            ((x, R.TEMPLATE), (water, R.CONDITION), (borate, R.CONDITION)), (diluted,),
+            changes_molecule=False)
     x = op(g, 'decrosslink', diluted, 'Reverse the RNA crosslinks at 45 °C for 2 h',
            S.CHEMICAL_CONVERSION, reagent='Heat treatment of the prepared borate mixture',
            product='RNA with new ligation junctions, released crosslink material and reaction companions')
@@ -197,6 +201,26 @@ def graph_for_branch(branch='vivo',trim=True):
     primed=g.product('primed','Actual RNA/1pmolbarcodedprimer/dNTP mixture after65C5minthenice; whole binding geometry unassembled',K.MOLECULAR)
     prime_condition=g.input('prime_condition','Actual65C5minthenrapidice',K.CONDITION)
     g.react('primer_anneal','Actual source RNA/primer/dNTP annealing preparation',S.HYBRIDIZATION,((x,R.TEMPLATE),(p,R.STRUCTURAL),(nts,R.STRUCTURAL),(prime_condition,R.CONDITION)),(primed,))
+    reference_source = 'Chemical crosslinking and ligation methods, PMC10994722, library oligonucleotide table'
+    adapter_suffix = Segment('Reference adapter RT contact', ADAPTER_BODY[-9:], inferred=True)
+    rt_suffix = Segment('Reference terminal nine primer bases', 'CTGAACCGC', inferred=True)
+    upstream = Segment('Rest of the reference primer, including spacer and barcodes',
+                       '[primer remainder]', placeholder=True)
+    contact = Scene()
+    contact.strand('ligated RNA', [
+        Segment('RNA insert', 'X' * 24, placeholder=True),
+        Segment('Reference adapter upstream sequence', ADAPTER_BODY[:-9], inferred=True),
+        adapter_suffix,
+        Segment('Terminal dideoxycytidine', 'C', inferred=True),
+    ], mod3='ddC')
+    contact.anneal('reference RT primer', [upstream, Segment('Unpaired reference primer bases', 'TA',
+                   inferred=True), rt_suffix], to='ligated RNA',
+                   pair=(rt_suffix.name, adapter_suffix.name), unpaired=(upstream.name,
+                   'Unpaired reference primer bases'))
+    g.annotate(DetailView('primer_anneal', 'INFERRED — later protocol RT contact',
+                          reference_source + ' prints the same adapter body and an RT primer whose '
+                          'terminal nine DNA bases pair. The study native order and barcode remain open.',
+                          state=contact))
     buffer=g.input('rt_buffer','Actual4ul5xMn2+buffer:Tris-HCl8.3/CH3COOK/MnCl2 source1x50mM/75mM/1.5mM',K.CONDITION)
     dtt=g.input('rt_dtt','Actual2ul0.1MDTT contribution',K.MOLECULAR)
     inhibitor=g.input('rt_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
@@ -299,6 +323,7 @@ def render_page():
              'junction is shown for an eligible terminal hydroxyl. Complete barcoded RT, '
              'circular-library PCR and sequencing geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Independent P4–P6 RNA preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph_for_branch('p4p6'), 'p4p6_rna_kept')),
         '</main>',

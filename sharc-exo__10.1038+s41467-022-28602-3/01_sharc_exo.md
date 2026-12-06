@@ -90,3 +90,8 @@ The Zymo DNA Clean & Concentrator-5 v1.2.1 manual describes column binding, wash
 ### Checkpoint 3800 source follow-up
 
 The Reverse crosslinking Methods add concentrated borate and nuclease-free water to the ligated RNA before incubation. The graph separates preparation of the working mixture from the subsequent chemical reaction. Native RT and circular PCR oligo orders remain open. [Published Reverse crosslinking Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)
+
+## Reference barcoded RT primer contact
+
+The later methods chapter prints the same dideoxy-blocked adapter body as the original and a barcoded RT oligo ending TACTGAACCGC. The reference detail verifies its 3′ nine-base contact to the adapter DNA and leaves the terminal dideoxycytidine outside the footprint. The original study’s ordered barcode, full RT primer and circular-library PCR geometry remain open.
+[Later methods chapter, library oligonucleotide table](https://pmc.ncbi.nlm.nih.gov/articles/PMC10994722/)

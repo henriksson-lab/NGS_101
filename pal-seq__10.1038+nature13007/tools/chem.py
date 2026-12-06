@@ -160,6 +160,21 @@ def rt_view(*, extended=False, released=False):
     return view
 
 
+def conditional_full_first_strand():
+    """Compute the possible opposite terminus from the source mixed left adapter."""
+    parts = list(rt_view(extended=True, released=True).strands['cDNA'].segs)
+    copied_rna = Segment('Copy of the RNA portion of the left adapter',
+                         revcomp(LEFT_RNA.replace('U', 'T')), inferred=True)
+    copied_dna = Segment('Copy of the DNA portion of the left adapter',
+                         revcomp(LEFT_DNA), inferred=True)
+    view = Scene()
+    view.strand('conditional cDNA', [*parts, copied_rna, copied_dna],
+                label='INFERRED — first-strand copy with both adapter-derived ends')
+    view.junction('conditional cDNA', parts[-1].name, copied_rna.name,
+                  'copy of the upstream RNA–adapter junction')
+    return view
+
+
 def conditional_flowcell_contact(*, extended=False):
     """Use the printed RT and capture sequences to derive the compatible primer site."""
     start, _ = rt_register()
@@ -368,7 +383,7 @@ PAGE_FILE = 'pal-seq.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
     return ''.join((
@@ -380,6 +395,8 @@ def render_page():
              'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '
              'flow-cell primer layouts remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        panel(conditional_full_first_strand().rows(),
+              caption='INFERRED — copy of the complete printed mixed 5′ adapter if first-strand synthesis reaches its end.'),
         '</main>',
     ))
 

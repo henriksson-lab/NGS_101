@@ -212,3 +212,8 @@ The accepted manuscript, p. 13, lists MnCl₂, CircLigase buffer II and water al
 
 The 2017 protocol's accepted version explicitly names the original LUs27_196 FASTQ and ERR605257, corroborating the original 196-base acquisition. Its demultiplexing example labels read GGTT high RNase and AATA low RNase. The 2015 accepted manuscript's ordered primers assign TATT to high RNase and AACC to low RNase, corresponding to read AATA and GGTT, respectively. The private graph preserves its 2015 order and displays the unresolved label conflict. No reads were examined.
 [2015 accepted manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=12) · [2017 accepted protocol, steps 119 and 122–124](https://discovery.ucl.ac.uk/id/eprint/1543857/1/Ule_2017%20Sugimoto%20for%20UCL%20discovery.pdf#page=43)
+
+## Cited iCLIP assembly and 2015 publication access
+
+The publisher’s Extended Data Fig. 1 caption points to König et al. 2010 for the iCLIP-derived conversion and sequencing steps. That original’s Methods confirm the inverse-adapter arrangement, circularization, restriction-site oligo and BamHI reopening. They describe a different barcode structure and GA2 run, so they cannot settle the hiCLIP high/low assignment or native read start. The Nature PDF request still returned a publisher landing page without the online Methods. The original STAU1 author repository explains its demultiplexing scope, but the analysis source itself could not be inspected in this pass.
+[Publisher Extended Data Fig. 1](https://www.nature.com/articles/nature14280#Fig5) · [König et al. 2010 Methods](https://file.biolab.si/papers/2010-Konig-NatStuctMolBiol.pdf#page=8) · [Author repository](https://github.com/ulelab/STAU1_hiCLIP)

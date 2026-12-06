@@ -151,3 +151,8 @@ GSE90963 identifies the poly(A) pair GSM2418443/GSM2418444. Their archive runs S
 
 The first trim string in the published SI Appendix's bioinformatics section begins with the entire TruSeq Small RNA RA3 sequence. Illumina's TruSeq Small RNA table prints an RT primer complementary to that 20-base interval. The private RT detail shows this contact as a reference alongside the kit named in the wet methods. Neither source identifies the native barcoded RT primer, and a trimming pattern alone cannot assign the complete ligated adapter.
 [Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) · [Illumina TruSeq Small RNA orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Conditional reference sequencing primer on the 5′ adapter copy
+
+The original SI second trimming string supports the sequence of the 5′ adapter interval in complementary orientation. The Illumina v1/v1.5 table prints a sequencing primer whose 25-base 3′ suffix exactly matches that interval. The detail checks this partial pairing, leaving the primer’s upstream region unpaired in the example and the original run’s physical read primers unassigned.
+[Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) · [Illumina v1/v1.5 oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

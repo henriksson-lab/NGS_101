@@ -188,3 +188,8 @@ Online Methods and Supplementary Methods describe directional Illumina ligation,
 
 Llorens et al. print GX1 and GX2 under those names for their legacy miRNA-seq preparation. The 21-base GX2 footprint pairs to a first-strand cDNA that has copied the full reference SRA 5′ adapter. GX1 pairs on the resulting reciprocal copy through the copied SRA RT primer. The two checked contacts now appear as a separate compatibility view. This original supplies explicit same-name orders in another study. The Aza-IP lot, exact primer orders and native PCR product remain unassigned.
 [Llorens et al., Illumina miRNA sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)
+
+## Daughter duplex of the legacy comparator
+
+The two checked GX contacts from the Llorens study now yield a separate representative daughter duplex. Both primer-derived ends and the symbolic RNA-derived interval survive in the comparison. The Aza-IP graph leaves the native stock and product unassigned.
+[Llorens et al., Illumina miRNA sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)

@@ -185,3 +185,7 @@ The 2021 defining TERA3 Methods specify storing annealed custom RTA as frozen al
 ### Checkpoint 3800 source follow-up
 
 In the defining capped-RNA route, oligo(dT) beads receive three Washing Buffer B washes after phosphatase treatment, then a separate ThermoPol exchange before RppH. The graph now keeps that final buffer exchange explicit while the captured RNA continues into decapping. The historical motor junction remains open. [Published capped-RNA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)
+
+### Checkpoint 3840 source follow-up
+
+Supplementary Table S1 and the defining TERA3 Methods identify the custom RTA bottom strand. The graph now carries its actual ordered sequence as the co-present RT primer in the same ligation mixture. Its 3′ arm is the contact already computed on the mixed RNA/DNA adapter. The RNA001/RNA002 kit priming strand and motor junction remain open. [Published Methods and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)

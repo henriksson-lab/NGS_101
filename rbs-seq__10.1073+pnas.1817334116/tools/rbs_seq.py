@@ -425,6 +425,27 @@ def graph_for_sample(fraction='polyA',bs=True):
             (final,), changes_molecule=False)
     scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input', 'library']
+    small_rna_seq = 'CGACAGGTTCAGAGTTCTACAGTCCGACGATC'
+    suffix = small_rna_seq[-len(TRUSEQ_SMALL_RNA_RA5):]
+    if suffix != TRUSEQ_SMALL_RNA_RA5:
+        raise ValueError('The reference sequencing primer does not match the 5′ adapter copy interval')
+    library_read_ref = Scene()
+    contact = Segment('Complement of the 5′ adapter interval', revcomp(suffix), inferred=True)
+    library_read_ref.strand('reference library strand', [
+        Segment('RNA-derived DNA', 'X' * 24, placeholder=True),
+        contact,
+        Segment('Unassigned outer sequence', 'XXXXXX', placeholder=True),
+    ])
+    flank = Segment('Reference sequencing primer 5′ prefix', small_rna_seq[:-len(suffix)], inferred=True)
+    binding = Segment('Reference sequencing primer 3′ contact', suffix, inferred=True)
+    library_read_ref.anneal('reference sequencing primer', [flank, binding],
+                            to='reference library strand', pair=(binding.name, contact.name),
+                            unpaired=(flank.name,))
+    g.annotate(DetailView('library', 'INFERRED — legacy sequencing primer 3′ contact',
+                          'The Illumina v1/v1.5 order contains the same 5′ adapter interval '
+                          'indicated by the second SI trimming string. Only the paired 25 '
+                          'bases are checked. The acquired read primers remain open.',
+                          state=library_read_ref))
     if fraction == 'polyA':
         deposited = 'SRR5058078' if bs else 'SRR5058084'
         g.annotate(SourceDiscrepancy(

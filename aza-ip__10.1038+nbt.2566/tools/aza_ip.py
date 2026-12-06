@@ -254,6 +254,11 @@ def protocol_graph():
                               extension.statement + ' Llorens et al. 2013, PMC3680220, '
                               'Illumina miRNA sequencing. The native Aza-IP stock remains unassigned.',
                               state=extension.rows()))
+    daughter = Scene.duplex(list(second_copy.product()),
+                            label='INFERRED — legacy GX1/GX2 reference duplex')
+    g.annotate(DetailView('library_pcr', 'INFERRED — reference daughter duplex after both GX copies',
+                          'The representative daughter derives from the two legacy primer contacts. '
+                          'The study products and occupied sites remain unresolved.', state=daughter))
     cleanup_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 24–26; study revision unassigned.'
     library = amplified
     for number, bead_id, step_id, output_id in (

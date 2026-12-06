@@ -198,6 +198,13 @@ def protocol_graph_for(mode='nextseq'):
          reagent='Historical GnomeGen sRNA-seq kit; later route K02420-L',
          structural=(adapter,),geometry=geometry,state=rnase_end_scene(ligated=True),
          product='RNA with a sealed native-end junction plus possible unreacted components')
+    if mode == 'nextseq':
+        g.annotate(DetailView(
+            'three_ligation', 'GnomeGen supply in the related patent',
+            'CN105734053B names K02420s for this related preparation and SSV21124 '
+            'for terminal tagging. The defining article leaves its NextSeq stock suffix open. '
+            'The comparison does not assign an adapter order or modification.',
+            state=rnase_end_scene(adapter=True)))
     rt_source = "Yu et al., published Materials and Methods (PMC7297374, lines 79 and 99)"
     g.annotate(DetailView(
         x.id, 'RT primer contact on the ligated RNA adapter',

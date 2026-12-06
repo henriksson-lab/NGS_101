@@ -154,3 +154,7 @@ The standard fetcher recovered the November 2010 protocol and publisher reprint 
 ### Checkpoint 3820 source follow-up
 
 Step 5d in the recovered lab protocol separates HEPES neutralization, a 30 µL allocation to the G-25 column, frozen retention of the rest, and transfer of 10 µL desalted material into the production PCR. These are explicit material handoffs. Actual occupied sites in the native PCR population remain open. [November 2010 protocol, p. 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)
+
+### Checkpoint 3840 source follow-up
+
+The recovered November 2010 protocol’s ordered Solexa primers permit computing a full conditional duplex after two successive extensions. The preview shows both primer-derived ends and a paired unspecified insert. The model accounts for the original finishing-primer orders in the PCR inputs. Its separate publication item for native occupied contacts and actual preparation remains open. [November 2010 protocol, pp. 2 and 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2)

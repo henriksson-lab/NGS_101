@@ -106,3 +106,7 @@ The associated manuscript’s PAL-seq Methods and the period cBot guide identify
 ### Checkpoint 3820 source follow-up
 
 The standard fetcher recovered the complete author-mirrored version of record. Its PAL-seq Methods distinguish 36 sequencing-by-synthesis cycles from three subsequent cleavage cycles that remove residual sequencing fluorophores. Fluorescent streptavidin imaging of tail incorporation follows on the same flow cell. The acquisition annotation keeps those cycles separate from the biological read length. Exact occupied primer and cleavage geometry remain open. [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf)
+
+### Checkpoint 3840 source follow-up
+
+The recovered version of record prints separate RNA and DNA segments of the 5′ adapter. The preview now computes their successive complements on a conditional first strand that reaches the entire adapter. The template’s 5′ C3 blocker contributes no copied base. Actual full-copy recovery and occupied cluster contacts remain open. [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf)

@@ -307,6 +307,17 @@ def protocol_graph():
             (y,), source=guide_scope)
     g.annotate(DetailView('second_strand', 'INFERRED — Rev B second-strand primer contact',
                           second_strand_contact.statement, state=second_strand_contact.rows()))
+    adt_template = Construct([
+        Segment('Copied mouse CD4 barcode', revcomp(CD4_BARCODE), feature=CD4_FEATURE, inferred=True),
+        Segment('Copied TotalSeq-A handle', revcomp(ADDITIVE.bases), inferred=True),
+    ], name='Conditional CD4 first-strand contact')
+    fb_contact = PrimerExtension(
+        adt_template, Construct([Segment('FB additive primer', ADDITIVE.bases)]),
+        len(ADDITIVE.bases),
+        'The FB 3′ end faces the copied CD4 barcode on this conditional strand. '
+        'The occupied site in study material and the remaining strand are unassigned.')
+    g.annotate(DetailView('second_strand', 'INFERRED — FB contact on a TotalSeq-A-derived first strand',
+                          fb_contact.statement, state=fb_contact.rows()))
     denaturation = g.input('visium_cdna_release_conditions',
                            'Comparator denaturation and collection into neutralizing buffer',
                            K.CONDITION)

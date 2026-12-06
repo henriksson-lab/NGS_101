@@ -45,6 +45,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Agilent document 600670-12 Rev G0, p. 1 Materials Provided and PCR Protocol. Later revision supports separate reagent roles as reference only; actual 2009 study formulation remains open."
+    },
+    {
+      "id": "umass_solexa_nov2007_tail",
+      "role": "other",
+      "locator": "https://cms-tenant2.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "November 2007 UMass NEMO protocol, p. 2 A Tailing of the Fragments. Independently demonstrates the same KL06041K Klenow stock with separate dATP and buffer. Reference roles only; exact FAIRE implementation and one-page original remain open."
     }
   ],
   "linked_information": {

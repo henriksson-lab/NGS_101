@@ -166,3 +166,7 @@ The associated manuscript’s DNA Precipitation section describes an optional ag
 ## Source follow-up
 
 The defining GAII library paragraph names Stratagene PfuUltra II #600670. Agilent document 600670-12 Rev G0 lists the polymerase and reaction buffer separately, with dNTPs added independently. The conditional PCR reference carries those components through the representative first copies and later cycling. The historical study formulation and the one-page cultured-cell bench attachment remain open. [Agilent instruction sheet](https://www.agilent.com/cs/library/usermanuals/public/600670.pdf).
+
+## Source follow-up
+
+The defining GAII paragraph calls for Epicentre KL06041K during dA tailing. The contemporaneous UMass Solexa Pipeline “A Tailing of the Fragments” section specifies the same stock plus separately added dATP and Klenow buffer. This supports the reference molecular contributor and reaction condition. The actual volumes, exact historical formulation and cultured-cell bench attachment remain open. [UMass Solexa protocol](https://cms-tenant2.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf#page=2).

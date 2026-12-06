@@ -122,3 +122,11 @@ RNA HyperPrep workflow and 14 PCR cycles. The later fragmentation
 setting is a reference condition, and the original kit revision,
 depletion workflow and occupied primer remain open.
 [Later author protocol, Basic Protocol 6 and Troubleshooting](https://pmc.ncbi.nlm.nih.gov/articles/PMC9097300/)
+
+## Depletion boundary in the library reference
+
+The original Methods describe rRNA-depleted libraries. The workflow now
+shows the candidate depletion boundary ahead of fragmentation on both
+input and pulldown paths, using KR1351 only for the order. The original
+depletion stock and the physical identity of the excluded fraction remain
+unassigned.

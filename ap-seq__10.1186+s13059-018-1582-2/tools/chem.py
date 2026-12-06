@@ -158,10 +158,21 @@ def protocol_graph():
                                  capture_source)
         precr = g.input(prefix + '_precr', 'Source PreCR M0309L repair enzyme mix',
                         K.CATALYST)
+        precr_source = ('NEB M0309 Standard Reaction Protocol, reagent list and Procedure; '
+                        'study formulation unassigned')
+        nad = g.input(prefix + '_precr_nad', 'Reference PreCR NAD⁺ contribution',
+                      K.MOLECULAR, inferred=True, source=precr_source)
+        nucleotides = g.input(prefix + '_precr_nts', 'Reference separately supplied dNTPs',
+                              K.MOLECULAR, inferred=True, source=precr_source)
+        conditions = g.input(prefix + '_precr_buffer', 'Reference ThermoPol reaction buffer',
+                             K.CONDITION, inferred=True, source=precr_source)
+        precr_inputs = ((precr,R.CATALYST),(nad,R.STRUCTURAL),(nucleotides,R.STRUCTURAL),
+                        (conditions,R.CONDITION))
+        g.declare_reviewed_scope((nad.id,nucleotides.id,conditions.id),precr_source)
         repaired = g.product(prefix + '_repaired_pulldown', 'PreCR-treated suspension before separation',
                              K.MOLECULAR, state=DamageHistory('precr_unknown', exposed))
         g.react(prefix + '_repair', 'Treat the complete pulldown suspension with PreCR',
-                S.CHEMICAL_CONVERSION, ((selected, R.TEMPLATE), (precr, R.CATALYST)), (repaired,))
+                S.CHEMICAL_CONVERSION, ((selected,R.TEMPLATE), *precr_inputs), (repaired,), source=precr_source)
         soluble = g.product(prefix + '_repair_soluble', 'Soluble PreCR-treated pulldown DNA',
                             K.MOLECULAR, state=repaired.state)
         bound = g.product(prefix + '_repair_bound', 'Retained bead-associated material',
@@ -172,7 +183,7 @@ def protocol_graph():
         recombined=g.product(prefix+'_recombined','purified soluble pulldownDNA recombined with source beads',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
         g.react(prefix+'_recombine','Recombine recovered supernatantDNA with bead-associated material',S.POOL,((purified,R.TEMPLATE),(bound,R.TEMPLATE)),(recombined,))
         repaired_input=g.product(prefix+'_input_repaired','source PreCR-treated matched input',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
-        g.react(prefix+'_repair_input','PreCR also treats the matched tagged input',S.CHEMICAL_CONVERSION,((input_dna,R.TEMPLATE),(precr,R.CATALYST)),(repaired_input,))
+        g.react(prefix+'_repair_input','PreCR also treats the matched tagged input',S.CHEMICAL_CONVERSION,((input_dna,R.TEMPLATE), *precr_inputs),(repaired_input,),source=precr_source)
         clean_input=cleanup(g,prefix+'_input_clean','AMPure purification of PreCR-treated input',repaired_input,repaired_input.state)
         for suffix,x in [('',recombined),('_input',clean_input)]:
             branch = prefix + suffix

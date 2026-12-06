@@ -18,11 +18,10 @@ def clean(g,key,x,label,*,library=False):
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None,molecular=False):
-    stock=g.input(key+'_reagent',('Source PCR operating conditions; physical supplies separately inventoried' if kind==S.PCR else reagent),K.CATALYST if catalyst else (K.MOLECULAR if molecular else K.CONDITION))
+    stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else (K.MOLECULAR if molecular else K.CONDITION))
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(x.state,reason='The half-allocated cDNA mixture is the PCR input. Primer footprints, complete cDNA ends and study kit revision remain unresolved.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular else R.CONDITION))]
     if molecular:
@@ -31,14 +30,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        supplies=g.input(key+'_supplies','Actual PCR reagent inventory; number/packaging/addition schedule of source stocks unassembled',K.MOLECULAR)
-        cat=g.product(key+'_polymerase','Source PCR polymerase functional class; identity/dose unassembled',K.CATALYST)
-        nts=g.product(key+'_nts','PCR nucleotide substrates; identities/doses unassembled, no precursor-recipe inheritance',K.MOLECULAR)
-        buf=g.product(key+'_buffer','Source PCR buffer components; composition unassembled',K.CONDITION)
-        primers=[g.product(key+'_primer_'+arm,'Source PCR primer functional class; body/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]')) for arm in ('f','r')]
-        g.react(key+'_inventory','Bookkeeping decomposition of actual PCR supplies; not a documented master-mix factory',S.GENERIC,((supplies,R.STRUCTURAL),),(cat,nts,buf,*primers),changes_molecule=False)
-        inputs.extend(((cat,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),*((p,R.STRUCTURAL) for p in primers)))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -213,17 +204,39 @@ def graph_for_mode(mode='single_cell_mnase'):
     g.react('replace_cdna_volume', 'Replace the reserved volume with water before PCR',
             S.GENERIC, ((amplified_half, R.TEMPLATE), (pcr_water, R.CONDITION)),
             (adjusted,), changes_molecule=False, source=library_source)
-    x=op(g,'pcr',adjusted,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted',state=amplified_footprint())
+    pcr_source = library_source + '; D-Plex guide v2 steps 4.1–4.2 comparator'
+    master_mix = g.input('pcr_mix', 'D-Plex PCR Master Mix', K.MOLECULAR, source=pcr_source)
+    polymerase = g.product('pcr_polymerase', 'Polymerase contribution in the master mix', K.CATALYST)
+    nucleotides = g.product('pcr_nts', 'Nucleotide contribution in the master mix', K.MOLECULAR)
+    buffer = g.product('pcr_buffer', 'Buffer contribution in the master mix', K.CONDITION)
+    g.react('pcr_master_mix_roles', 'Identify the contributions from the D-Plex PCR master mix',
+            S.GENERIC, ((master_mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
+            changes_molecule=False, source=pcr_source)
     if single_index:
-        module_scope = ('For single indexing, the later guide specifies separate additions of a '
-                        'forward primer and an indexed reverse primer.')
-    elif mode == 'mouse_mnase_udi':
-        module_scope = ('For unique dual indexing, the later guide specifies adding a paired '
-                        'index primer preparation.')
+        forward = g.input('pcr_primer_f', 'Separate D-Plex forward primer contribution',
+                          K.OLIGO, inferred=True, source=pcr_source)
+        reverse = g.input('pcr_primer_r', 'Separate D-Plex indexed reverse primer contribution',
+                          K.OLIGO, inferred=True, source=pcr_source)
     else:
-        module_scope = 'The study leaves the human single-cell index module unassigned.'
-    g.annotate(Highlight('pcr', 'D-Plex primer module scope',
-                         module_scope + ' The study-specific members and primer contacts remain open.'))
+        primer_label = ('D-Plex paired unique dual-index primer preparation' if mode == 'mouse_mnase_udi'
+                        else 'D-Plex PCR primer supply; selected module unassigned')
+        primer_stock = g.input('pcr_primer_stock', primer_label,
+                               K.MOLECULAR, inferred=True, source=pcr_source)
+        forward = g.product('pcr_primer_f', 'Forward contribution to PCR', K.OLIGO)
+        reverse = g.product('pcr_primer_r', 'Reverse contribution to PCR', K.OLIGO)
+        g.react('pcr_primer_roles', 'Identify the two primer contributions',
+                S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
+                changes_molecule=False, source=pcr_source)
+    x = g.product('pcr_product', 'Amplified DNA and unseparated reaction companions',
+                  K.MOLECULAR, state=amplified_footprint())
+    g.react('pcr', 'Amplify the selected cDNA aliquot for 17 cycles',
+            S.PCR, ((adjusted, R.TEMPLATE), (forward, R.STRUCTURAL),
+                    (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),
+                    (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)), (x,),
+            geometry=PCRGeometry.unavailable(
+                adjusted.state, reason='The study kit revision, primer members and full cDNA ends '
+                                       'remain open. The guide supports the depicted stock roles.'),
+            source=pcr_source)
     qc_source = 'Published Ribo-ITP Methods, library preparation paragraph'
     aliquot = g.product('qc_library_sample', 'Library aliquot for Bioanalyzer dilution',
                         K.MOLECULAR, state=x.state)

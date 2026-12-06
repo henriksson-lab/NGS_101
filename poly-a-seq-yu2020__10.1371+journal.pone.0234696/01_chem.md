@@ -133,3 +133,12 @@ The published analysis and the HeLa GEO sample record distinguish two uses of th
 ### Checkpoint 3820 source follow-up
 
 The author-deposited GSE84287 series identifies separate HCT116 and HeLa 40-nt-spike samples, GSM4056967 and GSM4056968. Their runs SRR10058827 and SRR10058828 are HiSeq X Ten paired-end with 300 mean deposited bases per spot, consistent with the paper’s reported 150-nt paired acquisition. The series records retrieved here list NextSeq 500 and HiSeq X Ten, so the NovaSeq branch retains its published acquisition and separate archive coverage. [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE84287) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE84287)
+
+## Granted patent comparison
+
+The granted CN105734053B PDF identifies GnomeGen K02420s and ScriptSeq
+SSV21124 in the related terminal-tagged preparation. The article leaves
+the exact NextSeq stock suffix open and identifies K02420-L for the later
+platform route. The comparison leaves the individual oligo orders and
+terminal modifications unresolved.
+[Granted patent PDF, paragraphs 0047–0050](https://patentimages.storage.googleapis.com/ad/b3/24/5ec7dfb77143f3/CN105734053B.pdf#page=6)

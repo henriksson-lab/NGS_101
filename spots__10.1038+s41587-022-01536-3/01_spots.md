@@ -118,3 +118,11 @@ The associated manuscript Methods specifies NextSeq 500 for both library types i
 The cDNA amplification panel exposes the catalytic, nucleotide and condition roles from the single Visium Amp Mix listed in the published supplement. The study stock composition and primer occupancy remain unresolved.
 
 GSE198353 sample titles and PRJNA814678 RunInfo match the GEX and ADT preparations by tissue and replicate. All matched runs are paired. The spleen groups report 118 mean bases per spot, while the breast cancer GEX and ADT groups report 120 and 148, respectively. These are deposited averages; the original instrument cycle masks and index layouts remain open. [RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA814678)
+
+## FB second-strand contact
+
+The printed FB additive pairs with the complement of the TotalSeq-A
+handle on the representative CD4 first strand. In that orientation its
+3′ end faces the copied barcode. The selected contact is a comparison
+with the vendor tag family. Study-lot tag boundaries and actual occupied
+sites remain open.

@@ -379,8 +379,25 @@ def protocol_graph():
             changes_molecule=False, source=finishing_source)
     g.discard(excluded, "Outside the selected library interval.")
     x = clean(g, "finishing_gel", selected, "Recover selected DNA using the MinElute gel kit")
-    g.add_source_item(SourceItem("finishing_sources", finishing_source,
-                                 "The recovered original verifies the finishing oligo orders and supports both conditional PCR contacts. Native occupancy remains open."))
+    from protocol_graph import SourceCoverage
+    g.add_source_item(SourceItem(
+        "finishing_sources", finishing_source, "Solexa finishing oligo identities and orders.",
+    ))
+    g.cover_source_item(SourceCoverage("finishing_sources", "modelled", "pcr",
+        "Both verified PCR oligo orders are explicit inputs. The native template and occupied contacts remain a separate required source item."))
+    conditional_copy = reverse_extension.product("Conditional full PCR copy")
+    duplex_parts = [
+        Segment(part.name, "N" * 12, placeholder=True, inferred=True)
+        if part.placeholder else part
+        for part in conditional_copy
+    ]
+    g.annotate(DetailView(
+        x.id, 'INFERRED — both primer-derived ends on a conditional PCR product',
+        'This duplex follows two successive extensions from a first strand that copied both adapter '
+        'junctions. The unknown insert remains paired but unspecified. Native product composition '
+        'is unassigned.',
+        state=Scene.duplex(duplex_parts, label='Conditional full PCR duplex').rows(),
+    ))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     paired_seq = revcomp(TRUSEQ_READ1)
     daughter_sequence = forward_daughter.top()
