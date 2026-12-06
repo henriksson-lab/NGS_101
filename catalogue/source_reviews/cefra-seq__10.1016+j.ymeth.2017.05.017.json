@@ -77,6 +77,20 @@
   "conclusion": "Defining 2017 preparation remains source-blocked and notes-only. Later companion and conditional kit precursor checked separately; no complete 2017 molecular graph or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "2017 methods versus later sample preparation",
+      "locations": "Defining ScienceDirect S1046202316304066 indexed preview; original 2018 ENCODE attachment pp. 1–2 and 10",
+      "findings": "Confirmed the later ENCODE guide dates itself December 2018, cites the 2017 original and names its own parallel enrichment or depletion choices and stranded kit family.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact 2017 full Methods and sequencing chemistry by experiment still open. No model module."
+      ],
+      "verification": "Source record and no module confirmed"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-11",
       "reviewer": "rna_round11_reader",
       "date": "2026-10-29",

@@ -176,12 +176,12 @@ def protocol_graph():
         finished.append((name,b.x))
     b.x=large
     fragmentation = g.input(
-        'large_fragmentation_reagent', 'Chromium v3.1 cDNA fragmentation reagent',
+        'large_fragmentation_reagent', 'Chromium v3.1 fragmentation, end-repair and dA-tailing reaction',
         K.CATALYST)
     fragmented = g.product(
-        'large_fragmented_cdna', 'Fragmented large cDNA, including capture-end fragments',
+        'large_fragmented_cdna', 'End-repaired, dA-tailed large cDNA fragments; exact ends unresolved',
         K.MOLECULAR)
-    g.react('large_fragmentation', 'Fragment the large cDNA fraction', S.FRAGMENTATION,
+    g.react('large_fragmentation', 'Fragment, end-repair and dA-tail the large cDNA fraction', S.FRAGMENTATION,
             ((large, R.TEMPLATE), (fragmentation, R.CATALYST)), (fragmented,))
     b.x = fragmented
     large_stock=g.input('large_construct_stock','Actualhistoricalv3.1largeconstructionpreparedstocks; molecularprecursors/formulationsunassembled, knownsourcePCRoligosretained',K.MOLECULAR)
@@ -189,7 +189,7 @@ def protocol_graph():
     lr=g.product('large_construct_r','SourceTableS2fragmented-libraryindexedreverse fromsameinventory',K.OLIGO,state=indexed_scene(LONG_R_TAIL),chemical_state={'source_ordering':SOURCE_ORDERINGS['longR']})
     other=g.product('large_construct_other','Otheractualhistoricalconstructioninventory, enzyme/NT/adapterintermediatesunassembled',K.MOLECULAR)
     g.react('large_stock_components','CopresentknownsourcePCRoligos andotherhistoricalconstructioninventory, notextraadditions',S.GENERIC,((large_stock,R.TEMPLATE),),(lf,lr,other),changes_molecule=False)
-    b.op('large_construct','Finish the fragmented cDNA with the historical Chromium v3.1 kit: end repair, dA tailing, adapter ligation and indexing',inputs=((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(other,R.STRUCTURAL)),product='Sourcelargefractionindexedlibrarypreparation; wholeends/adapters/productsunassembled',
+    b.op('large_construct','Finish the large cDNA library with the historical Chromium v3.1 kit, including adapter ligation and indexing',inputs=((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(other,R.STRUCTURAL)),product='Sourcelargefractionindexedlibrarypreparation; wholeends/adapters/productsunassembled',
          reason='The defining Methods delegate large-library construction to the kit. The exact historical preparation and native library geometry remain open.')
     finished.append(('large',b.x));selected=[]
     for name,prepared in finished:

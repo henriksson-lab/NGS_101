@@ -203,8 +203,14 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round39",
     "date": "2026-10-30",
-    "scope": "Same3publishedoriginals: main59/189/193 andactualFig1p4; Data1rawXLSXsheet1A37:B44whole8modifiedorders; SI1actualcaption930\u2013940(sequencingmetrics/comparisoncontextonly). No absence pass2. Same main bibliography398\u2013423 checked for relation identity.",
+    "scope": "Same3publishedoriginals: main59/189/193 andactualFig1p4; Data1rawXLSXsheet1A37:B44whole8modifiedorders; SI1actualcaption930–940(sequencingmetrics/comparisoncontextonly). No absence pass2. Same main bibliography398–423 checked for relation identity.",
     "findings": "Verified matureCCAdual-endcapture and truncated/fullcDNAfates, rGrTmainversusrGrUordering retainedwithoutsilentnormalization,physicalterminalddCnucleotide/nonnucleotideiSp18, RTNNunassignedmeaning andsourcebarcodetemplateunknownwidth. Criticalfix:actualRNA nowparticipatesin95C/37Canneal, sourceactualmixedtubecontinuesintosame-tubecomponentinventoryandligation, avoidingbypassedRNA/duplicatefreshadapter. Localadaptergeometryisreferenceonly; occupiedwholecomplex/productunassembled. ActualRTprimer/masterstocks/QC/multiplexingfates sourcequalified.18focusedchecksPASS;guard5exact0fail1narrowddCexception2unrepresentedstates. No completewhole-reaction/sourceaudit. Main59splintstrategyref27 isKurschat2005(10.1261/rna.2170705); YAMATisref25/comparator. Do not inferYAMATancestry fromsharedCCAadapterarchitecture ormisassignref27; no predecessororiginalopened.",
     "absence_pass_2": false
+  },
+  "checkpoint_6180_publication_check": {
+    "source_scope": "Defining PMC7428014, QuantM-tRNA-seq library preparation line 189; source data Bioanalyzer PDF Fig. 1 annotated sizing references. Native untreated HEK293 preparation only.",
+    "assessment": "Separated library Qubit and Bioanalyzer observations from qPCR, the stated pooling driver. The measured physical material remains outside the pool.",
+    "open": "The pooling qPCR orders, actual multiplex contributions, complete products and rU/rT assignment remain open.",
+    "verification": "Private graph tests and preview passed; 23 visible sequence-bearing states; publication blocked."
   }
 }

@@ -114,6 +114,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "distinct observational substitute and selected run",
+      "locations": "PMC3560312 associated Methods lines 130–135; exact publisher nmeth.2288 lookup",
+      "findings": "Associated Methods explicitly applies single-end 72 bases to 3′READS and 70 bases to a separate RNA-seq library, supporting the current physical handoff.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final Version of Record Methods, exact RT allocation and paired PCR geometry."
+      ],
+      "verification": "Private suite and preview; publication gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-19",
       "reviewer": "round19_source_reader",
       "date": "2026-10-29",

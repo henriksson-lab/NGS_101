@@ -112,7 +112,14 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(opened,reason='The source delegates to END-seq, which '
              'amplifies after USER opening. Native primer pairing and the study index remain open.'),
          state=amplified,source=END_FINISH)
-    return b.finish('AssociatedAMdefaultNextSeq550SE75; also150bppaired-endkits on literalMiSeq200label. CompleteENDPCR/index/readlandingunassembled. IndependentPacBioWGS/EdUcellcyclestainingexcluded.')
+    return b.finish(
+        'Associated manuscript: the default acquisition used a NextSeq 550 75-base '
+        'single-end kit. The authors also report a 150-base paired-end kit on the '
+        'instrument printed as “MiSeq 200”. When a treatment was run, the control '
+        'library was sequenced in parallel on the same flow cell. No pool composition, '
+        'selected run assignment, or physical index and sequencing primer contacts '
+        'are established for this representative library.'
+    )
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

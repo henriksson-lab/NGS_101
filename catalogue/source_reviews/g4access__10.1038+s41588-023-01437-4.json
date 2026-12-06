@@ -179,5 +179,11 @@
       "scope": "SAME2selectedoriginals: publishedNature2023title/DOI/abstract/Fig1headingandsupplementrolemapatindexedpreviewscope; actualMOESM1ReportingSummaryPDFp1/renderdate23Jan2023/statistics/software. ManifestexactofficialmainPDFHTML-notPDFfailureverified, no neworiginalfetch/retry.",
       "findings": "Narrowcriticalsource-scope/blockerreviewCLOSED. FullpreparativeMethods/librarychemistryunread, nosource-localgraphandcollectedfalsecorrect. ReporterSummaryp1notamethodsreplacement; workbook/scraperpointersnotadoptedassourceoligos. ActualabstractdefinesnucleaseenrichmentboundarywithoutprovingexclusivefoldedG4recovery. No extraoriginals/model/tests/recipe orabsenceclaim. ReviewJSONschemaPASS."
     }
-  ]
+  ],
+  "checkpoint_6180_publication_check": {
+    "source_scope": "Esnault et al. defining published Methods, G4access library preparation, publicly readable version-of-record text lines 1708–1745; named E7645S kit Version 6.1_5/20.",
+    "assessment": "Added explicit Bioanalyzer assessment and the source’s titration selection criterion. The qPCR evidence compares titration points and is not assigned to a specific sequencing-stock aliquot.",
+    "open": "Exact adapter and primer choices remain open; the selected workflow still lacks a visible reaction with three consecutive known bases.",
+    "verification": "Private graph tests and preview passed; 0 visible sequence-bearing states; publication blocked."
+  }
 }

@@ -211,6 +211,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "on-cluster fill primer and handoff",
+      "locations": "PMC3597643 Methods The 3′T-fill reaction line 56; Supplementary Table 3",
+      "findings": "Source separately names genomic DNA Sequencing primer V2 for cBot fill and the subsequent HiSeq 2000 acquisition. Registered the original Methods evidence for the single shared cBot priming and fill incubation; the compatible primer view remains conditional.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical V2 order, native primer register and acquisition."
+      ],
+      "verification": "Private suite and preview; publication gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-21",
       "reviewer": "round21_RNA_source_reader",
       "date": "2026-10-30",

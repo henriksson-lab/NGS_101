@@ -42,6 +42,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "untreated native 5′P RNA library and computational deduplication",
+      "locations": "PMC4461875 associated manuscript Experimental Procedures lines 135–141 and Fig. 1A caption 385; cited exact NIHMS688997-supplement-6.docx retrieval attempt",
+      "findings": "Existing model uses direct native end ligation and retains molecule-identifier deduplication as analysis. Exact attachment could not be opened and no source-specific acquisition was inferred.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact Cell Extended Experimental Procedures original, complete order and study-specific run assignment."
+      ],
+      "verification": "Private suite and preview; publication gate audit"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-37",
       "reviewer": "targeted_owner_round37",
       "date": "2026-10-30",

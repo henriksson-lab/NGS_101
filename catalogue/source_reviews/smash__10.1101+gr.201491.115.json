@@ -98,13 +98,19 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 1,
-    "scope": "Same ONE published gr.201491.115_PMC4889966.xml(.txt), Methods120/Results36\u201350 plus actualFigure1PDFp2/MethodsPDFp7. No DC1 supplement, Iossifov2012 or other source original opened.",
+    "scope": "Same ONE published gr.201491.115_PMC4889966.xml(.txt), Methods120/Results36–50 plus actualFigure1PDFp2/MethodsPDFp7. No DC1 supplement, Iossifov2012 or other source original opened.",
     "findings": [
       "Verified source2.5xshort-fragment removal RETAINS supernatant, followed by actualshortfragmentpolish/randomintermolecularconcatligation/cleanup/secondpolish/A-tail/adapterligation. Final0.6xbeadstep also RETAINSsupernatant, then8ul additionalbeads are0.16xORIGINAL50ul and sourceDNAis recovered from bead-bound fraction; no reversedfractionorwrongdenominator inherited.",
       "Known source intended3A substrate class is now drawn in partial substrate-onlyScene with a typed substrate3primeend, while adapter/occupiedjunction geometry stays manually unavailable/unassembled. Removed default overhang-not-reported absence wording; citedIossifovadapter and actualSI remain unreviewed.",
       "ActualPhusionHFmaster supplies copresentenzyme/NT/buffer; oneaggregatePCRprimerinventory exposes forward/reversefunctionalclasses with wholebodies/speciescounts/packaging unassigned. TypedPCR retains unavailablebindinggeometry, no fabricated canonicalprimer or historicaladapter recipe. Analyticalfractions/samplepool/loadingaliquotsanduntransferredstocks remainseparate.",
-      "OriginalFigure1caption250\u2013700bp versusResults/Methods300\u2013700bp bothreadandretained without claimingperfectbeadcutoffs. OriginalPDFp7 printsKlenow3prime\u21925primeexo withoutminus; enzymeform and fullendpolish/A-tailformulations remainunassembled, not silentlychangedtoexo-minus or provedpublicationerror. SSCPE101branch distinctfromSKBR3PE150; computationalchimeramapping notphysicalDNAcutting."
+      "OriginalFigure1caption250–700bp versusResults/Methods300–700bp bothreadandretained without claimingperfectbeadcutoffs. OriginalPDFp7 printsKlenow3prime→5primeexo withoutminus; enzymeform and fullendpolish/A-tailformulations remainunassembled, not silentlychangedtoexo-minus or provedpublicationerror. SSCPE101branch distinctfromSKBR3PE150; computationalchimeramapping notphysicalDNAcutting."
     ],
     "verification": "18focusedPASS; sourceguard0exact0fail0exceptions/1unassembledexternaladapter plus2producedunknownPCRprimerclassesoutsideexternalguard; chemistry30unresolved0contradictory. Selectedimplementationreviewclosed, not complete chemistry/source/absenceaudit."
+  },
+  "checkpoint_6180_publication_check": {
+    "source_scope": "Defining PMC4889966 Results and Methods lines 112–120, journal full PDF supplement locator; both DOI resolver and stable /content/suppl/2016/05/11/gr.201491.115.DC1 checked.",
+    "assessment": "Confirmed the stable publisher attachment location still did not yield readable Supplemental Methods. The alternate preparation and acquisition from the Results do not supply stock identities or run cycles for the selected SSC graph.",
+    "open": "DC1 remains inaccessible; exact adapters, native read contacts and source inventory remain open.",
+    "verification": "Private graph tests and preview passed; 2 visible sequence-bearing states; publication blocked."
   }
 }

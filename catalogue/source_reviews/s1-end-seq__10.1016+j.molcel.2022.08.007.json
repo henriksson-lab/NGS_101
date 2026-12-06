@@ -94,6 +94,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Associated manuscript PMC9547894, Sequencing libraries of END-seq, P1-END-seq and S1-END-seq JATS line 209.",
+      "findings": "The manuscript distinguishes its default single-end schedule and separately reports a paired-end kit. Clarify that treatment and control libraries were sequenced in parallel on a shared flow cell, without inferring one physical stock or precise selected run. Retain the source instrument spelling as printed.",
+      "deferred": [
+        "Exact final versus associated-methods applicability, loaded run membership and historical END-seq primer/index contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 direct graph checks; no renderer; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

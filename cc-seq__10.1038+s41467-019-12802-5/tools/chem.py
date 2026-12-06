@@ -18,7 +18,9 @@ class B:
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
+        yy = tuple(self.g.product(key+'_'+name, txt, K.QC if disp is Disposition.QC else K.MOLECULAR)
+                   for name, txt, disp in branches)
+        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
@@ -174,7 +176,22 @@ def protocol_graph():
     b.clean('pcr_clean', 'Isolate amplified DNA with AMPure XP at 84:100 beads to input '
             'and elute in 30 μL of 1 mM Tris-HCl, pH 8.1')
     b.clean('size_select','SourceBluePippin200–600bpactualphysicalselection')
-    b.split('bioanalyzer','SourceBioanalyzermolarityQC aliquot/remainingstock; volumesunassigned',[('production','Remainingproductionlibrary',None),('qc','ActualBioanalyzerQCaliquot',Disposition.QC)])
+    qc_source = 'Gittens et al., PCR and deep sequencing Methods, PMC6813358 lines 221–225'
+    qc_aliquot = g.product('bioanalyzer_qc', 'Bioanalyzer molarity-measurement aliquot', K.QC)
+    production = g.product('bioanalyzer_production', 'Size-selected production stock', K.MOLECULAR,
+                           state=b.x.state)
+    g.react('bioanalyzer', 'Allocate size-selected DNA for molarity assessment',
+            S.SPLIT, ((b.x,R.TEMPLATE),), (production,qc_aliquot),
+            changes_molecule=False, source=qc_source)
+    analyzer = g.input('bioanalyzer_instrument', 'Agilent Bioanalyzer', K.CONDITION, source=qc_source)
+    measured = g.product('bioanalyzer_measured', 'Assayed Bioanalyzer aliquot', K.QC)
+    g.react('measure_molarity', 'Measure molarity on the analytical aliquot',
+            S.GENERIC, ((qc_aliquot,R.TEMPLATE),(analyzer,R.CONDITION)), (measured,),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC,
+                             'The study does not give a Bioanalyzer-based allocation rule for the pool.'))
+    g.declare_reviewed_scope(('bioanalyzer', analyzer.id, 'measure_molarity'), qc_source)
+    b.x = production
     return b.finish('The human CC-seq Results report paired-end reads aligned to hg19. The paper describes 75-base MiSeq and 42-base NextSeq schedules in the shared acquisition Methods. The exact schedule for the modeled human library, index acquisition and native read contacts remain open.')
 def selftest():
     from checks import Check,Source,have

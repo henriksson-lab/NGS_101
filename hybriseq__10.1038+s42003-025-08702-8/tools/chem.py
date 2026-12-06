@@ -147,13 +147,18 @@ def protocol_graph(*, gel_purification=True):
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the retained stock.'))
     x = retained
     if gel_purification:
-        gel = inp('gel_choice', '3% TAE agarose gel', K.SELECTION, R.SELECTION)
+        gel = inp('gel_choice', '3% TAE agarose gel, 200 V for 20 min', K.CONDITION, R.CONDITION)
+        separated = g.product('separated_gel', 'Round 3 DNA separated into gel bands', K.MOLECULAR)
+        g.react('separate_round3_dna', 'Separate the retained DNA on the gel when the expected '
+                'band is predominant and represents less than 90% of the library',
+                S.GENERIC, ((x,R.TEMPLATE),gel,(band_profile,R.CONDITION)), (separated,),
+                changes_molecule=False, source=source)
+        excision = inp('gel_excision', 'Excise the band at the expected size', K.SELECTION, R.SELECTION)
         selected = g.product('selected_gel_band', 'Excised band at the size specified for the left probe',
                              K.MOLECULAR)
         excluded = g.product('outside_gel_band', 'Gel regions outside the chosen band', K.WASTE)
-        g.react('conditional_gel', 'Excise the expected 252 ± 2 bp or 232 ± 2 bp band when '
-                'it is the predominant band and represents less than 90% of the library',
-                S.SELECTION, ((x, R.TEMPLATE), gel, (band_profile, R.CONDITION)), (selected, excluded),
+        g.react('conditional_gel', 'Excise the expected 252 ± 2 bp or 232 ± 2 bp band',
+                S.SELECTION, ((separated,R.TEMPLATE),excision), (selected, excluded),
                 changes_molecule=False, source=source)
         g.discard(excluded, 'Gel regions outside the excised interval.')
         x = selected

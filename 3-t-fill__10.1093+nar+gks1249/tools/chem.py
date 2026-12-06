@@ -363,7 +363,7 @@ def protocol_graph():
     g.declare_reviewed_scope((hiseq.id, 'transfer_hiseq'), fill_source)
     g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
-        ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),
+        ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_priming_incubation', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
     mpx03 = p7_adapter(MPX_03, "03")
     g.annotate(DetailView('ligate', 'GSM985061 reverse-side barcode',

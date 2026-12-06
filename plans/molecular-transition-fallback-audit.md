@@ -3718,3 +3718,12 @@ claims or acquisition fields when the original supports the change.
 Treat deposited read lengths, conditional example contacts and
 exact run cycles as separate evidence. Retain the publication
 block wherever a required part still lacks support.
+
+### Checkpoint 6200 source priorities
+
+Prioritize maintainer-only entries where the defining article or a
+checked supplement supplies a sequence but the entry lacks a
+renderable reaction. Check that the sequence identifies the actual
+reaction participant and that the source establishes its operation.
+Use the normal publication verifier on the complete graph and
+record the remaining gate separately from preview availability.

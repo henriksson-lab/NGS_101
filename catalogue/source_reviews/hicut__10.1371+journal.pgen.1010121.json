@@ -155,6 +155,20 @@
       ],
       "verification": "all 33 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published PLOS Genetics PMC8979432, Library amplification JATS line 157.",
+      "findings": "The source puts AMPure XP size selection before the recovered eluate, then specifies both Qubit and qPCR on the library. Existing graph distinguishes separate assayed portions from the sequencing stock; no documented decision assigns a physical size-selection cutoff by calculation from these assays.",
+      "deferred": [
+        "Study-specific AMPure cutoff and exact loaded historic CUTANA orders/contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "33 direct graph checks; no renderer; publication graph blocked"
     }
   ],
   "linked_information": {

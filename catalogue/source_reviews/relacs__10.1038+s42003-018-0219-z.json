@@ -174,5 +174,11 @@
     "source_scope": "Defining RELACS PMC6281648, Library quality control and sequencing line 197.",
     "assessment": "Added explicit Qubit and Fragment Analyzer measurements on separate library material. The measured concentration informs molar normalization of reserved stock; the source does not assign a sizing-derived calculation.",
     "open": "Molarity target, conversion calculation, exact amount and other publication requirements remain open."
+  },
+  "checkpoint_6180_publication_check": {
+    "source_scope": "Original RELACS Protocol Exchange 10.1038/protex.2018.098 v1 pp. 7–8 steps 55–58; published PMC6281648 line 197.",
+    "assessment": "The companion method describes checking for adapter dimers and recommends a PhiX range. The defining selected route already shows its explicit QC, concentration-based normalization, and reported PhiX contribution. A mandatory dimer-triggered repeat cleanup is not established.",
+    "open": "Historical stock assignment and broad source inventory remain open.",
+    "verification": "Private graph tests and preview passed; 17 visible sequence-bearing states; publication blocked."
   }
 }

@@ -223,6 +223,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "25 focused checks; private build and pairing lint; publication graph blocked"
+    },
+    {
+      "round": "6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published Nature Communications PMC10497529, Direct-RNA sequencing Methods line 245.",
+      "findings": "The paper names SQK-RNA002 and specifically modifies the final cleanup and loading acquisition. Keep its explicit study workup separate from the vendor reference. The endogenous chromatin readout sequences RNA copied from previously captured DNA; no acquisition or physical contacts are inferred from the manufacturer platform alone.",
+      "deferred": [
+        "Study-matched historical kit lot/revision and native adapter/read entry. No probe or other upstream molecular design reviewed."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "25 focused checks; private build and pairing lint; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

@@ -144,6 +144,20 @@
       ],
       "verification": "all 16 checks passed; visible sequence gate fails; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Associated PMC6475595 JATS Methods, Library preparation and sequencing line 127.",
+      "findings": "The reported selected route omits size selection. Its AMPure cleanup removes free adapter before paired-end acquisition. This does not establish a historical kit SKU, complete primer contact or identical cleaning behavior to the comparator protocols.",
+      "deferred": [
+        "Versioned selected KAPA/TruSeq orders, linked procedural documentation and physical assay-library junction."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "16 focused checks; private build and pairing lint; visible sequence and graph gates blocked"
     }
   ],
   "linked_information": {

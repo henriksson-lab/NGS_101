@@ -149,5 +149,11 @@
     "finding": "Figure 2 supplies adapter and primer orders and an unresolved random cohesive end. Figure 3 shows selected K562-HindIII recovery; cost Table 4 does not establish a native run map.",
     "disposition": "Keep disabled. Main procedural text, occupied PCR and junction assignments, original acquisition geometry and source inventory remain open.",
     "verification": "Private graph and source-visible workflow rendering passed, including pairing lint."
+  },
+  "checkpoint_6180_publication_check": {
+    "source_scope": "Nature Genetics defining article and published MOESM1 Supplementary Figures 2 and 3; Hong et al. 2020 PMC7140825 §§2.5–2.6. Replaces dRNA-seq to retain native nonpathogen scope.",
+    "assessment": "Verified the published preparative gel and the follow-up’s processing context for the original K562 library. Cost examples and the software’s generic single-end mode do not assign the selected native run.",
+    "open": "Full defining Methods, sealed products, stock identity and exact acquisition remain unresolved.",
+    "verification": "Private graph tests and preview passed; 4 visible sequence-bearing states; publication blocked."
   }
 }

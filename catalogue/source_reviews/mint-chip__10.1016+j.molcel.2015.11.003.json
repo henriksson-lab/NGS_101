@@ -180,6 +180,20 @@
       ],
       "verification": "Protocol test, private build, PCR2 precursor-state check and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Associated PMC4707994 JATS Methods, Library construction line 168 and sequencing line 184.",
+      "findings": "The source distinguishes PCR2 input retained from PCR1, and downstream library quantification options. The source does not establish a uniform per-assay QC instrument, so the existing model retains the measured aliquot outside sequencing and leaves its actual modality and contribution amount open.",
+      "deferred": [
+        "Exact assay-specific PCR2 index member and read assignment, full primer contacts and VOR applicability."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "13 focused checks; private build and pairing lint; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

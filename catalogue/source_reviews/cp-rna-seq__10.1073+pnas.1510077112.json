@@ -68,7 +68,12 @@
         "locations": "Results and Fig. 5, lines 222–235; cP-RNA-Seq Materials and Methods and Bioinformatics, lines 323–327",
         "finding": "The BT-474 library was generated with TruSeq small RNA and sequenced on HiSeq 2000. Printed 3′ trimming sequence matches RA3."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_6180_source_reader",
+        "date": "2026-12-06",
+        "locations": "PNAS published PMC4517238 Results 222–234 and Materials and Methods 323–327",
+        "finding": "Independent original check confirms the selected BT-474 analytical library, named TruSeq Small RNA kit and HiSeq 2000, and separately reported computational adapter trim. The 2015 supplement and complete native kit and run geometry remain open."
+      }
     },
     {
       "id": "nature_protocols_2016_vor",
@@ -127,6 +132,20 @@
   ],
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
+    {
+      "round": "post-6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native BT-474 library handoff",
+      "locations": "Published PNAS PMC4517238 Results lines 222–234 and Materials and Methods lines 323–327; exact 2015 SI link attempted",
+      "findings": "Independent reading confirms the named kit, instrument, selected Methods size interval and reported trimming sequence. The later detailed procedure remains a separate reference.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "2015 SI appendix pnas.1510077112.sapp.pdf inaccessible through the tested route; exact historical kit configuration, selected primer and run mask remain open."
+      ],
+      "verification": "Private suite and preview; publication gate audit"
+    },
     {
       "round": "2026-10-29-ngs-expansion-21",
       "reviewer": "round21_RNA_source_reader",

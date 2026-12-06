@@ -58,13 +58,24 @@ def protocol_graph():
     graph.react("allocate_fragment_sizing", "Separate a portion to verify fragment size",
                 StepKind.SPLIT, ((recovered_fragments, InputRole.TEMPLATE),),
                 (library_stock, sizing_aliquot), source=ARTICLE)
-    graph.mark_terminal(Terminal(sizing_aliquot.id, Disposition.QC, "Source Bioanalyzer size verification."))
+    analyzer = graph.input("fragment_analyzer", "Bioanalyzer for size-selection verification",
+                           MaterialKind.CONDITION, source=ARTICLE)
+    sized = graph.product("fragment_sizing_result", "Assayed short-fragment sizing aliquot",
+                          MaterialKind.QC)
+    graph.react("verify_fragment_size", "Verify the size-selected DNA on a Bioanalyzer",
+                StepKind.GENERIC, ((sizing_aliquot, InputRole.TEMPLATE),
+                                   (analyzer, InputRole.CONDITION)), (sized,),
+                changes_molecule=False, source=ARTICLE)
+    graph.mark_terminal(Terminal(sized.id, Disposition.QC, "Analytical material outside the library."))
+    selection_basis = graph.input(
+        "titration_selection", "Selected digest with approximately 30% mononucleosomal fraction; targeted qPCR comparison",
+        MaterialKind.CONDITION, source=ARTICLE)
     size_selected = graph.product("size_selected", "50 ng of purified 0–100 bp Raji MNase fragments",
                                   MaterialKind.MOLECULAR, source=ARTICLE)
     unused = graph.product("unused_fragments", "Unallocated short-fragment stock",
                            MaterialKind.MOLECULAR)
     graph.react("allocate_library", "Select 50 ng of recovered short fragments for library preparation",
-                StepKind.SPLIT, ((library_stock, InputRole.TEMPLATE),),
+                StepKind.SPLIT, ((library_stock, InputRole.TEMPLATE), (selection_basis, InputRole.CONDITION)),
                 (size_selected, unused), source=ARTICLE)
     graph.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
     kit = graph.input("kit", "NEBNext Ultra II DNA E7645S End Prep Enzyme Mix",

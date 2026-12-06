@@ -380,6 +380,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "gDNA primer boundary and deposited application read",
+      "locations": "Bartel Lab November 2010 3PSeqProtocol PDF lines 103–106 and 452; existing original L2 run metadata dossier",
+      "findings": "Retained the observed single deposited 36-base application read in prose and removed its unverified assignment as a cycle count. The lab protocol supports the direction of the gDNA-primer read.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete PCR and sequencing contacts, historical adapter inventory and instrument cycle mask."
+      ],
+      "verification": "Private suite and preview; publication gate audit"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-19",
       "reviewer": "round19_source_reader",
       "date": "2026-10-29",

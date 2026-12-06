@@ -270,13 +270,24 @@ def protocol_graph():
             inputs=(b.stock('glycoblue_final', 'Source GlycoBlue carrier'),))
     qc_source = 'Published Methods, QuantM-tRNA-seq library preparation'
     qc = g.product('final_qc_selected', 'Separate aliquot for library quantification and QC', K.QC)
-    routine_qc = g.product('routine_library_qc', 'Separate library material for Qubit and DNA HS Bioanalyzer',
-                           K.QC)
-    retained = g.product('final_qc_remainder', 'Measured library stock retained for pooling', K.MOLECULAR, state=b.x.state)
+    qubit_sample = g.product('qubit_library_qc', 'Library aliquot for Qubit', K.QC)
+    sizing_sample = g.product('sizing_library_qc', 'Library aliquot for Bioanalyzer sizing', K.QC)
+    retained = g.product('final_qc_remainder', 'Measured library stock retained for pooling',
+                         K.MOLECULAR, state=b.x.state)
     g.react('final_qc', 'Withdraw analytical material from the recovered library', S.SPLIT,
-            ((b.x, R.TEMPLATE),), (qc, routine_qc, retained), changes_molecule=False, source=qc_source)
-    g.mark_terminal(Terminal(routine_qc.id, Disposition.QC,
-                             'Qubit concentration and DNA HS Bioanalyzer quality assessments.'))
+            ((b.x, R.TEMPLATE),), (qc, qubit_sample, sizing_sample, retained),
+            changes_molecule=False, source=qc_source)
+    for name, aliquot, instrument, label in (
+        ('qubit', qubit_sample, 'Qubit', 'Measure library concentration'),
+        ('bioanalyzer', sizing_sample, 'DNA HS Bioanalyzer chip', 'Assess library quality'),
+    ):
+        condition = g.input(name+'_library_instrument', instrument, K.CONDITION, source=qc_source)
+        analyzed = g.product(name+'_library_assayed', label+' aliquot after analysis', K.QC)
+        g.react(name+'_library_measurement', label, S.GENERIC,
+                ((aliquot,R.TEMPLATE),(condition,R.CONDITION)), (analyzed,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(analyzed.id, Disposition.QC,
+                                 'Separate analytical material. Source pooling is directed by qPCR.'))
     q_assay = g.input('quantification_assay', 'Library qPCR assay; oligos and aliquot unassigned',
                       K.CONDITION, source=qc_source)
     measured = g.product('measured_aliquot', 'Analytical material outside the pool', K.QC)

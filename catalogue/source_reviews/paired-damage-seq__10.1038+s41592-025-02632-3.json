@@ -103,6 +103,20 @@
       ],
       "scope": "Private shared preamplification only",
       "verification": "30 local checks, direct scene continuity/rows and source schema passed"
+    },
+    {
+      "round": "6180",
+      "reviewer": "checkpoint_6180_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Associated manuscript PMC12182908 Methods lines 181\u2013185, native HeLa RNA-derived library finishing only.",
+      "findings": "A common purified product has separately allocated RNA and DNA library tubes. For the native RNA-derived branch, the Methods describes a dedicated final tagged-cDNA purification and independent indexed amplification. The associated NovaSeq X recipe is separate from the recorded HeLa acquisitions and cannot establish HeLa cycles or index acquisitions. Existing model keeps the physical allocations separate.",
+      "deferred": [
+        "Final original methods equivalence, HeLa-specific index and cycle assignment, and actual physical native RNA-derived library contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "30 direct graph checks; no renderer; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

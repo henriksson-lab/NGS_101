@@ -109,5 +109,11 @@
     "scope": "Narrowselectedpublishedsource/modelcriticalreviewonly;combinedsourcecap2unchanged,notcompleteallsource,linked-information,chemistryorabsenceaudit.",
     "finding": "Coordinator read same publishedmain125\u2013177/Illumina paragraph plus actualMOESM3KIF23row5/Data6whole3P linkers/quenchers/representativebarcodes. Literalcommonhandle, inferredRNApair/5Prightprobe, source randomUMI8, opaqueplatepools and .5ng/QC/pellet/adapterPCRsourceconsistent. BulkRNAseqcomparators notmerged; fullproductionprimers/wholeproducts remainunassembled.",
     "verification": "32focusedchecks(Hybri16/TaDRIM16)pass;two-graphsourceguard8exact0failed0exceptions1unassembledinput;scopedchemistry9established1conditional65unresolved0contradictory.Narrowrelationsonly,notcomplete reactionvalidation."
+  },
+  "checkpoint_6180": {
+    "sources_checked": "PMC12365068 JATS line 176 and published Supplementary Information 1; defining-bundle scraper rerun.",
+    "corrections": "Separate source-conditioned gel electrophoresis from excision and recovery. The TapeStation measurement controls entry into electrophoresis.",
+    "deferred": "Whole production adapter-primer orders, reporter assembly and native contacts remain open.",
+    "verification": "16 checks passed. Both private graph variants verified."
   }
 }
