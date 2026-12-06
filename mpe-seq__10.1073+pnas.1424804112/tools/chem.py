@@ -180,7 +180,7 @@ def protocol_graph():
     ), SOURCE + ", published SI, Preparation of Sequencing Libraries and Sequencing and Mapping")
     graph.add_source_item(SourceItem(
         "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
-        "Exact adapters, qPCR and PCR oligos and acquired read structure remain open.",
+        "The published SI names the TruSeq primer mix without assigning the library oligo orders. Relevant originals are the matching study-era TruSeq and qPCR stock instructions. The exact adapter and the acquired read structure remain open.",
     ))
     return graph
 

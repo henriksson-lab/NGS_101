@@ -4786,3 +4786,12 @@ Review the original for stock identity and end chemistry before
 promoting a contact into the ligation-ready view. Keep evidence for
 the donor, the contact and the sealed junction distinct. Continue
 logging source blockers and keep current publication gates in force.
+
+### Checkpoint 8260 positive evidence for disabled previews
+
+Start with disabled graphs that still fail the visible-sequence gate
+and have a specific unreviewed procedural source or a source-known oligo
+already declared outside the affected reaction. Follow the original and
+trace each supported oligo through the physical input or output. Keep
+closed reference details out of the publication check. Recheck the
+remaining publication gates before changing any catalogue status.

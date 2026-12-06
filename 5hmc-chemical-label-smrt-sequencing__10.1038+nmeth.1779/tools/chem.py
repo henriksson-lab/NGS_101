@@ -105,8 +105,13 @@ def protocol_graph():
     geometry = AdapterLigationGeometry.known(
         'cohesive', end, statement='Representative A:T pair derived from the one-base '
         '3′ dA and complementary hairpin overhang illustrated by the cited predecessor.')
+    adapter_tip = Scene()
+    adapter_tip.strand('conditional genomic hairpin end', [
+        Segment('hairpin body', '[hairpin]', placeholder=True),
+        Segment('inferred dT', 'T', inferred=True),
+    ], label='INFERRED — Travers genomic route, hairpin 3′ end only')
     adapters = g.input('hairpin_adapters', 'Historical genomic SMRTbell hairpin adapters',
-                       K.ADAPTER)
+                       K.ADAPTER, state=adapter_tip, inferred=True, source=SOURCE)
     ligase = g.input('smrtbell_ligase', 'Historical ligation enzyme preparation', K.CATALYST)
     path = Construct((
         role('genomic strand carrying the thiol-label remnant'),

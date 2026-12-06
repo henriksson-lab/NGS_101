@@ -119,7 +119,9 @@ def protocol_graph():
     current=op(g,'permanganate','Source living-cell KMnO4 oxidation, preferential exposed pyrimidines/T; no arbitrary genomic coordinate assigned',S.CHEMICAL_CONVERSION,current,EndHistory('oxidized'),'Actual source KMnO4 molecular oxidant; dose/workup and exact originalSI recipe uninspected',K.MOLECULAR,R.STRUCTURAL,additional=((exposure,R.CONDITION),))
     current=op(g,'recovery_boundary','Original genomicDNA isolation/quenches/workups before end processing; detailedSI uninspected',S.MAGIC,current,current.state,'source original preparation boundary, not2017S1recipe; physical partition and RNase/protease details unreviewed')
     tdt=g.input('blocking_tdt','source TdT for original-end chain termination',K.CATALYST)
-    cord=g.input('cordycepin','source chain-terminating cordycepin5′triphosphate',K.MOLECULAR,state=molecule('source blocking nucleotide',(role('cordycepin5′triphosphate; exact incorporation assembly unreviewed'),)))
+    cord=g.input('cordycepin','source chain-terminating cordycepin5′triphosphate',K.MOLECULAR,state=molecule('source blocking nucleotide', (
+        Segment('Cordycepin base', 'A', note='3′-deoxyadenosine supplied as the 5′ triphosphate'),
+    )))
     blocked=g.product('blocked','Selected blocked original DNA ends plus background material',
                       K.MOLECULAR,state=EndHistory('blocked'),inferred=True)
     g.react('block_original_ends','Add a cordycepin terminator to selected original 3′ ends',

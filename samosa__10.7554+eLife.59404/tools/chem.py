@@ -261,7 +261,9 @@ def protocol_graph():
             source=adapter_source)
     enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST)
     ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=SMRTbellPreparation('possible unligated DNA, free adapters and reagents'))
-    g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, donor.state),'Historical SMRTbell end/hairpin assembly unreviewed; no source-absence assertion.'))
+    g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, donor.state),'The selected K562 end-prepared DNA receives the separately annealed SMRTbell donor. '
+        'The paper identifies the stock class and working preparation; its ordered stem, '
+        'end chemistry and sealing geometry remain open.'))
     x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.DIGESTION,ligated,SMRTbellPreparation('possible residual DNA, exonuclease products and reagents'),'source historical exonuclease module',K.CATALYST,R.CATALYST)
     x=cleanup(g,'cleanup_one','First source0.45xAMPurePB cleanup',x,x.state)
     x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',

@@ -171,7 +171,7 @@ def protocol_graph():
             S.GENERIC, ((prepared,R.TEMPLATE),), (lib,), changes_molecule=False,
             source='Published Genome Research Methods, Nascent strand abundance assay')
     native(g,lib,'Original IlluminaGAII/Solexa acquisition; cycles/priminglayout unreviewed, no paired-end orstrand-specific run guessed.')
-    g.add_source_item(SourceItem('supplement','Actual citedSupplementalMethods/Table1/DataAnalysis, publisherlinkedoriginalidentityunresolved','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
+    g.add_source_item(SourceItem('supplement','Publisher Supplemental Methods, Table 1 and Data Analysis attachment','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
     g.add_source_item(SourceItem('linked_isolation','Exact isolation adaptations and original DNA Prime/GAII documents','Wang describes denaturation and cites a further extraction procedure. Exact extraction adaptations and full library assembly remain open.'))
     return g
 

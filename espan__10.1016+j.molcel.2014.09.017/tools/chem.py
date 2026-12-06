@@ -155,7 +155,9 @@ def protocol_graph():
             ((duplex,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(lib,),
             geometry=end_boundary('Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open'))
     g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
-                                'Meyer et al. 2012 Fig. 1 and Supplement Fig. S2/Table S2; eSPAN chemistry supplement and exact local adoption remain unresolved.'))
+                                'Meyer et al. 2012 Fig. 1, Supplementary Fig. S2 and Table S2 give the CL9 sequence '
+                                'in the predecessor. The eSPAN Supplemental Experimental Procedures remain '
+                                'unavailable; the retained nascent ssDNA has no verified local primer order.'))
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         limitation='Reported paired-end HiSeq 2000 or 2500. Read lengths and full primer contacts remain unassigned.'))
     g.add_source_item(SourceItem('gated_si','Actual SupplementalExperimentalProcedures,sevenfigures/twotables','https://pmc.ncbi.nlm.nih.gov/articles/instance/4362665/bin/NIHMS667987-supplement-supplement_1.pdf; preparing-download gate.'))

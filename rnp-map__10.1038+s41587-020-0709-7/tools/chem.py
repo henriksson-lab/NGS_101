@@ -168,7 +168,9 @@ def protocol_graph():
                                      "The E6111 and E6110 manufacturer instructions both use the reported reagent names "
                                      "and aliquots. These matches do not identify the study stock."))
     graph.add_source_item(SourceItem("nextera_xt", "Tagmentation, neutralization, and indexing geometry",
-                                     "Illumina Nextera XT DNA Library Prep Kit, study-era version"))
+                                     "Published Methods lines 2569–2579 identify Amplicon Tagment Mix and "
+                                     "forward/reverse Nextera XT indexing primers. The exact study-era "
+                                     "guide revision, index set and occupied sequence contacts remain open."))
     return graph
 
 

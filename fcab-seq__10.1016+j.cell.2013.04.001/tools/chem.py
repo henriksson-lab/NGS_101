@@ -157,8 +157,9 @@ def protocol_graph():
                 S.PCR, ((current, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                         (polymerase, R.CATALYST)), (amplicons,),
                 geometry=PCRGeometry.unavailable(
-                    current.state, reason='Figure 6B–C identifies selected endogenous-locus amplicons. '
-                                          'Primer sequences and occupied sites await the Extended Experimental Procedures.'))
+                    current.state, reason='Figure 6B–C identifies the endogenous-locus products after '
+                                          'protection/conversion. Exact primers and contacts remain open until '
+                                          'the Supplement 01 Extended Experimental Procedures can be inspected.'))
         kit=g.input('library_'+branch+'_supplies','Extended Experimental Procedures library continuation remains unreviewed',K.CONDITION)
         lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=amplicons.state)
         g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,

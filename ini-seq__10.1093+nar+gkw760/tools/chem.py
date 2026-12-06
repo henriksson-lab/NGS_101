@@ -211,5 +211,7 @@ def protocol_graph():
         g.declare_reviewed_scope(tuple(k+t for t in ('_organic_condition','_organic_step','_ethanol_condition','_ethanol_step','_kit','_library_boundary')),g.authority)
     g.declare_reviewed_scope(('library', 'input_library'),
                              'Published ini-seq Methods, Illumina library preparation and sequencing.')
-    g.add_source_item(SourceItem('pending_originals','Full nuclei preparation and historical Illumina ChIP-seq kit applicability','Main Methods cite Krude for the cell-free assay, but exact EJ30 nuclei-preparation adaptations and the applicability of Illumina guide 11257047 A remain open.'))
+    g.add_source_item(SourceItem('pending_originals','Full nuclei preparation and historical Illumina ChIP-seq kit applicability','Main Methods cite Krude for the cell-free assay. The matched input and IP DNA each need '
+        'the actual ChIP-seq sample-prep edition used for library construction. Guide 11257047 A '
+        'is a historical comparison. Supplemental Table S1 locus primers belong to validation.'))
     return g

@@ -131,7 +131,7 @@ def render_page():
         'Research notes</a></p>',
         info('Private schematic based on the associated author manuscript, Figure 4A. '
              'The local duplex, exposed adapter interval and primer contact are schematic. '
-             'Exact adapter sequence, USER cleavage positions and run configuration remain open.'),
+             'Figure 4A shows isolated incorporation events and does not specify a contiguous sequence for the displayed primer or product. The associated Materials and Methods supplement, NIHMS791916-supplement-1.docx, remains the specific source dependency.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'surface_library')),
         '</main>',
     ))

@@ -32,6 +32,27 @@ def single_cell_adapter(which):
 def single_cell_orderings():
     return {'p5':P5_TAIL+ME,'p7_1':P7_TAIL+TN5_BC1+ME,'nontransferred':'/5Phos/'+revcomp(ME)}
 
+def single_cell_loading_graph():
+    """Represent the selected barcode contribution to one source loading well."""
+    source = "Published FOODIE for Single Cells Methods and SI Appendix Table S2"
+    graph = ProtocolGraph("High-throughput single-cell FOODIE adapter loading",
+                          authority=source, required_output=Disposition.STORED)
+    adapter = graph.input("barcode_duplex", "Table S2 P7-Tn5-1 adapter duplex", K.ADAPTER,
+                          state=single_cell_adapter("p7_1"), primary=True, source=source)
+    enzyme = graph.input("loading_tn5", "Tn5 for the single-cell loading well", K.MOLECULAR,
+                         source=source)
+    assembly = graph.product("loaded_well", "Tn5 assembly carrying the barcode 1 adapter",
+                              K.MOLECULAR, state=adapter.state, source=source)
+    graph.react("load_barcode", "Assemble the barcode 1 adapter with Tn5",
+                S.BINDING, ((adapter, R.TEMPLATE), (enzyme, R.STRUCTURAL)),
+                (assembly,), source=source)
+    graph.mark_terminal(Terminal(
+        assembly.id, Disposition.UNRESOLVED,
+        "This view ends at loading. The occupied integration geometry and downstream library are open.",
+    ))
+    return graph
+
+
 def bulk_pcr_precursor(*,preamplified=False):
     """Regional library view. The historical bulk oligo bodies remain unresolved."""
     sc=Scene()
@@ -82,6 +103,8 @@ def render_page():
              "The TruePrep example shows primer contacts on a separate reference duplex."),
         workflow_panel(workflow_from_protocol_graph(graph, "bulk_transposome")),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        "<h2>High-throughput single-cell FOODIE adapter loading</h2>",
+        workflow_panel(workflow_from_protocol_graph(single_cell_loading_graph(), "loaded_well")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p><a href="{TRUEPREP_REFERENCE}">TruePrep reference</a> · '
         '<a href="01_foodie.html">Research notes</a></p></main>',

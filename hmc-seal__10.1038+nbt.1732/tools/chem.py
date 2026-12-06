@@ -189,7 +189,7 @@ def protocol_graph():
         "pending", "Historical kit workups and exact library oligos",
         "Online Methods prints 111257047 Rev. A. The vendor original with the matching title and revision "
         "is 11257047 Rev. A; the study-specific input and gel selection override its defaults. "
-        "Exact adapter and run-primer bases and the historical Pierce Monomeric Avidin workup remain open."))
+        "The guide specifies individual terminal bases and primer stock names, but the study adapter and run-primer sequences remain unassigned. The historical Pierce Monomeric Avidin workup is a separate open dependency."))
     return g
 
 def render_page():

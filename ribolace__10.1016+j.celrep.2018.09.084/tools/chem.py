@@ -274,7 +274,10 @@ def protocol_graph():
     graph.add_source_item(SourceItem("ingolia", "Adapted footprint library preparation and readout",
                                      "Ingolia et al. 2012, doi:10.1038/nprot.2012.086"))
     graph.add_source_item(SourceItem("table_s2", "Study-specific forward and indexed reverse PCR primers",
-                                     "Clamer et al. Supporting Table S2"))
+                                     "Clamer et al., STAR Methods, RNA extraction and library preparation for "
+                                     "ribosome profiling, points to Table S2 for the forward and "
+                                     "indexed reverse primers. The separate whole-transcriptome "
+                                     "TruSeq workflow does not assign these footprint primers."))
     return graph
 
 

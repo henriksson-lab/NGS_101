@@ -18,6 +18,11 @@
 
 🟢 The high-throughput branch uses96tagwells then a physical pool before deamination and a second sorting/index-PCR round; ten nuclei per second well does not equal one nucleus per well. TableS2 also lists many P5/P7PCR primers and custom sequencing primers. Main300 prints10mM P5/P7primer values and a25µl PCR; these literal descriptions are not silently normalized or transferred into the selected bulk graph. Full high-throughput combinatorial assignments, index layouts and source concentration interpretation remain outside this partial implementation. Bulk and single-cell variants are one method entry, not extra protocol counts.
 
+The private preview also shows the Table S2 P7-Tn5-1 duplex entering
+the loading reaction for one high-throughput barcode well. It depicts
+that adapter contribution only. The bulk Vazyme adapter and the
+high-throughput occupied integration and PCR contacts remain open.
+
 Computed local duplex for the separate single-cell TableS2 component (not the bulk kit):
 
 ```
