@@ -237,8 +237,24 @@ def protocol_graph():
     pool=g.product('pooled_libraries','equimolar pool of independent barcoded libraries',MaterialKind.MOLECULAR,state=pooled_scene)
     g.react('pool_libraries','Pool individually barcoded gel-selected libraries equimolarly',StepKind.POOL,tuple((library,InputRole.TEMPLATE) for _,library in library_species)+((pooling,InputRole.CONDITION),),(pool,),changes_molecule=False)
     emulsion=g.input('solid_emulsion_pcr','source SOLiD emulsionPCR; native bead/primer geometry unassigned',MaterialKind.CONDITION)
-    sequenced=g.product('solid_library','SOLiD emulsionPCR-prepared pooled library species',MaterialKind.LIBRARY,state=pool.state)
-    g.react('solid_emulsion','Prepare the source SOLiD emulsionPCR pool',StepKind.MAGIC,((pool,InputRole.TEMPLATE),(emulsion,InputRole.CONDITION)),(sequenced,),reason='Published SupplementaryMethods names emulsionPCR before SOLiD3 sequencing; native physical bead/primer/product geometry is not reconstructed here.')
+    amplified_beads = g.product('solid_amplified_emulsion', 'Templated beads in the amplified emulsion',
+                                MaterialKind.MOLECULAR, state=pool.state, inferred=True)
+    g.react('solid_emulsion','Amplify the source pool in SOLiD emulsion PCR',StepKind.MAGIC,
+            ((pool,InputRole.TEMPLATE),(emulsion,InputRole.CONDITION)),(amplified_beads,),
+            reason='Published Supplementary Methods name emulsion PCR before SOLiD 3 sequencing. '
+                   'Native bead/primer occupancy and exact product geometry remain open.')
+    bead_source = 'Applied Biosystems SOLiD 3 Templated Bead Preparation Guide PN 4407421B, chapter 2'
+    separator = g.input('solid_emulsion_break_reagent', 'Guide-reference emulsion break and bead wash supplies',
+                        MaterialKind.SELECTION, source=bead_source, inferred=True)
+    sequenced = g.product('solid_library', 'Recovered templated bead library', MaterialKind.LIBRARY,
+                          state=pool.state, inferred=True)
+    phases = g.product('solid_emulsion_waste', 'Separated oil and aqueous reaction fractions',
+                       MaterialKind.WASTE, inferred=True)
+    g.react('break_solid_emulsion', 'INFERRED — break the emulsion and recover templated beads',
+            StepKind.CLEANUP, ((amplified_beads,InputRole.TEMPLATE),(separator,InputRole.SELECTION)),
+            (sequenced,phases), changes_molecule=False, source=bead_source)
+    g.discard(phases, 'Separated in the same-platform guide reference.')
+    g.declare_reviewed_scope((separator.id, 'break_solid_emulsion'), bead_source)
     g.sequence(sequenced,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},limitation='Published SupplementaryMethods reports ABI SOLiD3 50bp reads. This states biological read length, not a reconstructed color-space ligation-cycle recipe or index acquisition. '+SEQUENCING_ENDING))
     reviewed.extend(('equimolar_pooling','pool_libraries','solid_emulsion_pcr','solid_emulsion','solid_library'))
     g.annotate(Highlight(

@@ -90,3 +90,15 @@ guide revision or complete input state is inherited. Mandatory bundle scraper:
 was not established by this bounded reading.
 
 🟡 In the selected zero-stagger linear route, the purified locus-PCR product carries a copy complementary to the 15-base terminal interval of RPI-X. The indexing reaction shows that binding site on a representative duplex. P5generic acts at the opposite end, where the full native SI-PCR-derived target remains unresolved.
+
+### Historical 3′ v2 cDNA primer mix
+
+The selected GoT method uses the native 10x 3′ v2 cDNA reaction with one
+extra cycle, then reuses the 10x primer mix with KAPA HiFi HotStart ReadyMix
+for 3–4 additional cycles on the 3 µL genotyping aliquot
+(PMC6782071 JATS line 196). CG00052 Rev D §2.2 identifies the cDNA
+amplification master mix, additive, and primer mix. CG000108 Rev A Fig. 4
+prints two primer species for that mix. The two vendor documents print
+different part numbers, PN-220106 and PN-22016, respectively. The graph
+shows the printed reference components and leaves the study stock lot
+and native first-cycle geometry unresolved.

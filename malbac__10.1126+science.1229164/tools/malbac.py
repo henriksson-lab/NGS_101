@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from chemdraw import Construct, Scene, Segment, complement_segments
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (DetailView,InputRole,MaterialKind,MolecularRelation,ProtocolGraph,SequencingPlan,StepKind)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, MolecularRelation,
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from topology import HairpinTopology
 
 HANDLE_BASES = "GTGAGTGATGGTTGAGGTAGTGTGGAG"
@@ -86,19 +87,31 @@ def protocol_graph() -> ProtocolGraph:
                        source=source+" (handle sequence inferred; length and N8 architecture published)")
     polymerase=graph.input("strand_displacing_polymerase","strand-displacing DNA polymerase",
                            MaterialKind.CATALYST)
-    semi=graph.product("semi_amplicon",semi_amplicon().name,MaterialKind.MOLECULAR,
+    semi=graph.product("semi_amplicon","New semiamplicon and associated genomic parent",MaterialKind.MOLECULAR,
                        state=semi_amplicon(),inferred=True,
                        source=source+" (handle sequence inferred)")
     graph.react("first_extension","INFERRED handle — random-prime a semi-amplicon",
                 StepKind.EXTENSION,
                 ((genome,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(semi,))
+    semi_heat = graph.input("semi_heat", "94 °C source semiamplicon melting condition",
+                            MaterialKind.CONDITION)
+    released_semi = graph.product("released_semi_amplicon", "Representative released semiamplicon",
+                                  MaterialKind.MOLECULAR, state=semi.state, inferred=True)
+    genomic_parent = graph.product("melted_genomic_parent", "Genomic parent separated from the depicted semiamplicon",
+                                   MaterialKind.MOLECULAR)
+    graph.react("melt_semi", "Melt new semiamplicons off their original genomic templates",
+                StepKind.THERMAL_TREATMENT,
+                ((semi, InputRole.TEMPLATE),(semi_heat, InputRole.CONDITION)),
+                (released_semi, genomic_parent), source=source)
+    graph.mark_terminal(Terminal(genomic_parent.id, Disposition.UNRESOLVED,
+                                 "The schematic follows the released semiamplicon into the next copy."))
     full=graph.product("full_amplicon",full_amplicon().name,MaterialKind.MOLECULAR,
                        state=full_amplicon(),inferred=True,
                        source=source+" (handle sequence inferred)")
     graph.react("second_extension","Copy a semi-amplicon to install complementary handles",
                 StepKind.EXTENSION,
-                ((semi,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
+                ((released_semi,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(full,))
     loop_temp=graph.input("loop_temperature","58-degree intramolecular annealing condition",
                           MaterialKind.CONDITION)
@@ -158,7 +171,7 @@ def protocol_graph() -> ProtocolGraph:
         limitation="Downstream library preparation, physical primer sites and acquired run layout remain unassigned pending original SOM review."))
     graph.declare_reviewed_scope((
         "genome","random_primer","strand_displacing_polymerase","first_extension",
-        "second_extension","loop_temperature","loop","pcr_primer","pcr_polymerase",
+        "semi_heat","melt_semi","second_extension","loop_temperature","loop","pcr_primer","pcr_polymerase",
         "pcr_denaturation","open_loop","pcr","library_kit","downstream_library_prep","library"),source)
     return graph.require_publishable()
 

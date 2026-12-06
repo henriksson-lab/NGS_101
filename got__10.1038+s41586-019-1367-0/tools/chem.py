@@ -92,19 +92,49 @@ def oligos():
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  first=g.input('first_cdna','selected3′v2 native recovered first-strand10x cDNA; prior version-native kit chemistry bounded',M.MOLECULAR,state=native_state('recovered single-stranded firstcopy'),primary=True)
- kit=g.input('native_amp_kit','source10x cDNA amplification reagents/primer mix; one extra3′v2 cycle; native recommendedcyclecount unassigned',M.CONDITION)
- amp=g.product('native_amplified','native amplified10x cDNA mixture',M.MOLECULAR,state=native_state('amplified double-strand copies'))
- g.react('native_amp_boundary','Source native10x cDNA amplification with extra3′v2 cycle',K.MAGIC,((first,I.TEMPLATE),(kit,I.CONDITION)),(amp,),reason='Source delegates native10x version-specific mixture, ordered oligos and base program to manufacturer. Named amplification and sourceextra cycle explicit; no false symmetric unknownprimerpool.')
+ vendor = "10x CG00052 Rev D §2.2 and CG000108 Rev A Fig. 4"
+ kit = g.input("native_amp_kit", "Historical 10x 3′ v2 cDNA Primer Mix",
+               M.MOLECULAR, source=vendor)
+ forward = g.product("native_forward", "Reference v2 cDNA forward primer",
+                     M.OLIGO, state="CTACACGACGCTCTTCCGATCT", source=vendor)
+ reverse = g.product("native_reverse", "Reference v2 cDNA reverse primer",
+                     M.OLIGO, state="AAGCAGTGGTATCAACGCAGAGTACAT", source=vendor)
+ g.react("native_amp_components", "Track the two primer species in the v2 mix",
+         K.GENERIC, ((kit, I.TEMPLATE),), (forward, reverse), changes_molecule=False)
+ master_mix = g.input("native_amp_master_mix", "Reference v2 cDNA amplification master mix",
+                      M.CATALYST, source=vendor)
+ additive = g.input("native_amp_additive", "Reference v2 cDNA additive and water",
+                    M.CONDITION, source=vendor)
+ amp = g.product("native_amplified", "Native amplified 10x cDNA mixture",
+                 M.MOLECULAR, state=native_state("amplified double-strand copies"))
+ g.react("native_amp_boundary", "Amplify native 3′ v2 cDNA with one additional cycle",
+         K.PCR, ((first, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL),
+                 (master_mix, I.CATALYST), (additive, I.CONDITION)), (amp,),
+         geometry=PCRGeometry.unavailable(first.state, reason="The recovered study mixture "
+                                          "does not establish the template geometry for each primer."))
+ g.declare_reviewed_scope(("native_amp_components", forward.id, reverse.id,
+                           master_mix.id, additive.id), vendor)
+ g.annotate(SourceDiscrepancy(
+     "native_amp_boundary", "Reference v2 cDNA Primer Mix part number",
+     (SourceClaim("CG000108 Rev A Fig. 4", "PN-22016"),
+      SourceClaim("CG00052 Rev D §2.2", "PN-220106")),
+     model_choice="The component view uses the two sequences printed in Fig. 4.",
+     evidence="Both originals identify the cDNA amplification primer mix in step 2.2.",
+     uncertainty="The part-number discrepancy and the study stock lot remain unresolved."))
  amp=recover(g,'native_cleanup',amp,'SourceSPRIselect cleanup after cDNA amplification; ratio/partition unassigned')
  genotype=g.product('genotype_aliquot','3µl native3′v2 cDNA genotyping aliquot',M.MOLECULAR,state=amp.state)
  expression=g.product('expression_remainder','independent remaining native10x cDNA expression allocation',M.MOLECULAR,state=amp.state)
  g.react('allocate','Physically allocate genotyping aliquot and transcriptome remainder',K.SPLIT,((amp,I.TEMPLATE),),(genotype,expression))
  native_lib=g.product('expression_library','native10x expression library',M.LIBRARY,state=native_state('source expression-library daughter'))
- g.react('expression_boundary','Remainder follows standard10x library preparation',K.MAGIC,((expression,I.TEMPLATE),(kit,I.CONDITION)),(native_lib,),reason='Native version-specific fragmentation/adapters/cleanup/primers delegated, unread here. This is a separate aliquot from targeted GoT.')
+ g.react('expression_boundary','Remainder follows standard10x library preparation',K.MAGIC,((expression,I.TEMPLATE),),(native_lib,),reason='The authors delegate the expression workflow to standard 10x library preparation. Native adapter-to-product assembly remains outside this branch model. This is a separate aliquot from targeted GoT.')
  g.sequence(native_lib,SequencingPlan(limitation=SOURCE_LIMITATION))
  reamp=g.product('reamplified','3′v2 extra3–4cycle copies plusoriginals',M.MOLECULAR,state=native_state('extra amplified copies'))
- kapa=g.input('kapa','KAPAHiFiHotStartReadyMix+10x primer mix;3–4cycles',M.CONDITION)
- g.react('reamp','Native3′v2 aliquot extra3–4cycle amplification',K.MAGIC,((genotype,I.TEMPLATE),(kapa,I.CONDITION)),(reamp,),reason='Source names commercial primer mix but ordered components and firstcycle geometry unassigned; no invented primer species.')
+ kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix", M.CATALYST)
+ g.react("reamp", "Amplify the 3′ v2 genotyping aliquot for 3–4 additional cycles",
+         K.PCR, ((genotype, I.TEMPLATE), (forward, I.STRUCTURAL),
+                 (reverse, I.STRUCTURAL), (kapa, I.CATALYST)), (reamp,),
+         geometry=PCRGeometry.unavailable(genotype.state, reason="The study reuses the 10x "
+                                          "primer mix. Native duplex species and first-cycle geometry remain unassigned."))
  x=recover(g,'reamp_cleanup',reamp,'Source cleanup after3′v2 aliquot reamplification; exact ratio unassigned')
  f=g.input('si_pcr','nativeSI-PCR forward; actual ordered strand unassigned',M.OLIGO)
  v=g.input('locus_primer','selected zero-stagger CALR reverse',M.OLIGO,state=STAGGER+CALR)

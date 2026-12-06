@@ -166,7 +166,19 @@ def protocol_graph():
     gel=graph.input("cdna_gel","FlynnSteps52–57 denaturingPAGE;above unextendedprimer;PARIS>40ntinserts",MaterialKind.SELECTION)
     selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=cdna.state)
     primer_waste=graph.product("free_rt_primer","unextended RT primer/excluded gel products",MaterialKind.WASTE)
-    graph.react("cdna_size_select","Separate actual cDNA from unextended primer",StepKind.SELECTION,((recovered,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,primer_waste));graph.discard(primer_waste,"Excluded by source physical gel excision.")
+    page_source = 'Flynn et al. 2016, cited library preparation, steps 52–53'
+    loading_buffer = graph.input("cdna_page_buffer", "Gel loading buffer II",
+                                 MaterialKind.CONDITION, source=page_source)
+    page_heat = graph.input("cdna_page_heat", "Heat to 95 °C and cool on ice",
+                            MaterialKind.CONDITION, source=page_source)
+    pretreated = graph.product("page_ready_cdna", "Heat-conditioned cDNA sample for denaturing PAGE",
+                               MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("condition_cdna_for_page", "Prepare recovered cDNA in loading buffer before PAGE",
+                StepKind.THERMAL_TREATMENT,
+                ((recovered,InputRole.TEMPLATE),(loading_buffer,InputRole.CONDITION),
+                 (page_heat,InputRole.CONDITION)), (pretreated,), changes_molecule=False, source=page_source)
+    graph.declare_reviewed_scope((loading_buffer.id,page_heat.id,"condition_cdna_for_page"),page_source)
+    graph.react("cdna_size_select","Separate actual cDNA from unextended primer",StepKind.SELECTION,((pretreated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,primer_waste));graph.discard(primer_waste,"Excluded by source physical gel excision.")
     circligase=graph.input("circle_ligase","CircLigaseII/MnCl2;60°C2h;FlynnStep58",MaterialKind.CATALYST)
     circle=graph.product("cdna_circle","actual spacer-containing ssDNA circle",MaterialKind.MOLECULAR,state=CircleScene())
     graph.react("circularize_cdna","Seal cDNA3′OH to source5′phosphate",StepKind.CIRCULARIZATION,((selected,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known("single-strand intramolecular ligation",statement="Source inherited5′P primer andCircLigaseII close actualss cDNA. Physical iSp18 features remain in circle; this does not establish PCR copying through spacers."))

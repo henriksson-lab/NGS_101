@@ -207,7 +207,12 @@ def protocol_graph():
             StepKind.SAMPLING,
             ((amplified, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
             (library, qc_sample), changes_molecule=False)
-    g.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Source library QC; aliquot size unassigned"))
+    measured = g.product("bioanalyzer_result", "Analytical profile of the amplified DRIPc library",
+                         MaterialKind.QC)
+    g.react("measure_library_profile", "Measure the library aliquot on the Agilent BioAnalyzer",
+            StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+            (measured,), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Source library QC; aliquot size unassigned"))
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
                                      limitation=SEQUENCING_INTRO))
     g.annotate(Highlight("digest_dna", "Separate protocol versions",
@@ -217,7 +222,7 @@ def protocol_graph():
         "iscript_supermix", "rt_primers", "reverse_transcriptase", "prepare_rt", "rt_setup", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
         "qc_sampling", "sample_qc", "sonication", "fragment_cdna", "construction_reagents", "library_construction",
         "udg", "udg_treatment", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
-        "bioanalyzer_condition", "sample_final_library", "library"), SOURCE)
+        "bioanalyzer_condition", "sample_final_library", "measure_library_profile", "library"), SOURCE)
     return g.require_publishable()
 
 

@@ -164,14 +164,18 @@ def protocol_graph():
     geometry=AdapterLigationGeometry('unavailable','unavailable',(kit_rna.state,),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')
     g.react('ligation3','Source overnight3prime-adapter ligation',S.LIGATION,((kit_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(ligated,),geometry=geometry)
     library = _finish_small_rna_kit(g, ligated, remainder, prefix='', library_id='library')
-    selected=g.product('selected_library','SelectedDNA-library contribution for source clusterpreparation; volume unassigned',K.LIBRARY)
-    stored=g.product('library_remainder','Untransferred library stock; amount unassigned',K.LIBRARY)
+    selected=g.product('selected_library','SelectedDNA-library contribution for source clusterpreparation; volume unassigned',K.LIBRARY,state=library.state)
+    stored=g.product('library_remainder','Untransferred library stock; amount unassigned',K.LIBRARY,state=library.state)
     g.react('select_loading','Select actuallibrary-to-run contribution',S.SPLIT,((library,R.TEMPLATE),),(selected,stored),changes_molecule=False)
     g.mark_terminal(Terminal(stored.id,Disposition.UNRESOLVED,'No whole-library consumption, specific samplepool or untreated-input-control preparation is inferred.'))
-    run=g.input('run_supply','Associated-manuscript sourceTruSeqRapidPECluster/SBS/MultiplexPrimerkit supplies; exact historical components unassembled',K.MOLECULAR)
+    run=g.input('run_supply','Reported TruSeq Rapid PE cluster, SBS and Multiplex Sequencing Primer kit context',
+                K.CONDITION)
     run_condition=g.input('run_condition','Associated-manuscript sourceHiSeq2500,10pMtemplatepersample; readlength/indexmask unassigned',K.CONDITION)
-    loading=g.product('sequencing_input','Actual selectedDNA-library cluster/sequencing preparation interface',K.LIBRARY)
-    g.react('cluster_prep','Prepare selected library for the source sequencing system',S.MAGIC,((selected,R.TEMPLATE),(run,R.STRUCTURAL),(run_condition,R.CONDITION)),(loading,),changes_molecule=False,reason='Qualified source sequencing context from associated manuscript; no completeAM/VOR equivalence or exactrun-primer geometry claimed.')
+    loading=g.product('sequencing_input','Actual selectedDNA-library cluster/sequencing preparation interface',K.LIBRARY,state=selected.state)
+    g.react('cluster_prep','Supply the independently selected library for HiSeq 2500 cluster generation',
+            S.GENERIC,((selected,R.TEMPLATE),(run,R.CONDITION),(run_condition,R.CONDITION)),
+            (loading,),changes_molecule=False,
+            reason='Physical sample handoff. The manuscript gives 10 pM per sample; template hybridization and primer loading are outside the resolved geometry.')
     g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Associated manuscript reports pairedreads/HiSeq2500 and10pMtemplate. Exact rawlengths, sampleindexes, loadedprimers and wholelibrary geometry unassigned; R2start is sourceanalysis of capturedRNA3ends, not a derived primerlanding here.'))
     control_rna=g.input('control_rna','Associated-manuscript actual untreatedinput RNAfragments; sourceendhandling unassembled, not equated with treatedRNA',K.MOLECULAR,primary=True)
     control_kit = g.input('control_kit_supply',
@@ -199,14 +203,15 @@ def protocol_graph():
                 'adapter orders and occupied contacts remain open.', control_precursor))
     control_lib = _finish_small_rna_kit(g, control_ligated, control_remaining,
                                         prefix='control_', library_id='control_library')
-    control_aliquot=g.product('control_loading_aliquot','Selected untreatedcontrol library-to-run contribution; volumeunassigned',K.LIBRARY)
-    control_rest=g.product('control_remainder','Untransferred untreatedcontrol library stock; amountunassigned',K.LIBRARY)
+    control_aliquot=g.product('control_loading_aliquot','Selected untreatedcontrol library-to-run contribution; volumeunassigned',K.LIBRARY,state=control_lib.state)
+    control_rest=g.product('control_remainder','Untransferred untreatedcontrol library stock; amountunassigned',K.LIBRARY,state=control_lib.state)
     g.react('control_select_loading','Select actualcontrol library contribution',S.SPLIT,((control_lib,R.TEMPLATE),),(control_aliquot,control_rest),changes_molecule=False)
     g.mark_terminal(Terminal(control_rest.id,Disposition.UNRESOLVED,'No completecontrol endhandling or whole-stock loading is inferred.'))
-    control_loading=g.product('control_sequencing_input','Actualcontrol DNA-library clusterpreparation interface',K.LIBRARY)
-    g.react('control_cluster_prep','Prepare separatelyreported control library for source sequencing',S.MAGIC,
-        ((control_aliquot,R.TEMPLATE),(run,R.STRUCTURAL),(run_condition,R.CONDITION)),(control_loading,),changes_molecule=False,
-        reason='Source untreatedcontrol librarycontribution; actualrun/poolgrouping remains unassigned, no invented joint treated/controlphysicalpool.')
+    control_loading=g.product('control_sequencing_input','Actualcontrol DNA-library clusterpreparation interface',K.LIBRARY,state=control_aliquot.state)
+    g.react('control_cluster_prep','Supply the independently selected untreated library for cluster generation',
+            S.GENERIC, ((control_aliquot,R.TEMPLATE),(run,R.CONDITION),(run_condition,R.CONDITION)),
+            (control_loading,),changes_molecule=False,
+            reason='Physical sample handoff. The manuscript leaves instrument loading route and sample pooling unresolved.')
     g.sequence(control_loading,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Associated-manuscript untreatedinput control: pairedreads andHiSeq2500 context. Earliercontrolendhandling, exactcycle/indexmask, finalstrand and actualrun/poolgrouping unassembled.'))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
     return g.require_publishable()

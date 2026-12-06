@@ -253,6 +253,24 @@ def protocol_graph():
              (wash,InputRole.CONDITION)),(washed,washed_antibody,washed_ab,unbound_probes),changes_molecule=False,
             source="10x CG000674 Rev C p. 15: 'After hybridization, the unbound probes are washed off.'")
     g.discard(unbound_probes,"removed in the post-hybridization wash supernatant")
+    filter_source = "10x CG000674 Rev C, Step 1, Post-hybridization Sample Filtration"
+    filter_stock = g.input("sample_filter", "30 µm post-hybridization sample filter",
+                           MaterialKind.SELECTION, source=filter_source)
+    filtered = g.product("filtered_cells", "Filtered probe-hybridized cell suspension",
+                         MaterialKind.MOLECULAR, state=washed.state)
+    filtered_antibody = g.product("filtered_antibody", "Antibody-conjugated feature oligos on filtered cells",
+                                  MaterialKind.MOLECULAR, state=washed_antibody.state)
+    filtered_ab = g.product("filtered_ab", "Retained antibody multiplexing barcode view of the suspension",
+                           MaterialKind.MOLECULAR, state=washed_ab.state, inferred=True)
+    filter_retained = g.product("filter_retained", "Material excluded by the sample filter",
+                               MaterialKind.WASTE)
+    g.react("filter_sample", "Filter the washed suspension before GEM generation",
+            StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (washed_antibody, InputRole.STRUCTURAL),
+                               (washed_ab, InputRole.STRUCTURAL), (filter_stock, InputRole.SELECTION)),
+            (filtered, filtered_antibody, filtered_ab, filter_retained),
+            changes_molecule=False, source=filter_source)
+    g.discard(filter_retained, "Excluded material has no assigned downstream use.")
+    g.declare_reviewed_scope(("sample_filter", "filter_sample"), filter_source)
     droplets=g.input("droplets","Flex GEM partitioning condition",MaterialKind.CONDITION)
     occupied=g.product("occupied","partitioned RNA-bound adjacent probe halves",MaterialKind.MOLECULAR,state=adjacent.state)
     occupied_antibody=g.product("occupied_antibody","partitioned antibody-conjugated oligo",MaterialKind.MOLECULAR,
@@ -261,8 +279,8 @@ def protocol_graph():
                           inferred=True,source="10x CG000674 Rev C GEM Generation; physical AB oligo not reconstructed")
     failed=g.product("failed","empty or unresolved GEM material",MaterialKind.MOLECULAR)
     g.react("partition","Partition hybridized RNA probes and antibody conjugates with barcoded gel beads",StepKind.PARTITION,
-            ((washed,InputRole.TEMPLATE),(washed_antibody,InputRole.STRUCTURAL),(washed_ab,InputRole.STRUCTURAL),
-             (droplets,InputRole.CONDITION)),(occupied,occupied_antibody,occupied_ab,failed),changes_molecule=False)
+            ((filtered,InputRole.TEMPLATE),(filtered_antibody,InputRole.STRUCTURAL),
+             (filtered_ab,InputRole.STRUCTURAL),(droplets,InputRole.CONDITION)),(occupied,occupied_antibody,occupied_ab,failed),changes_molecule=False)
     g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,
         "GEM products are recovered together. Barcode resolution is computational and does not establish physical removal of empty/multiplet GEM classes."))
     ligase=g.input("ligase","probe-pair ligase in GEM",MaterialKind.CATALYST,source="10x CG000674 Rev C GEM Generation p. 16; enzyme identity not named")

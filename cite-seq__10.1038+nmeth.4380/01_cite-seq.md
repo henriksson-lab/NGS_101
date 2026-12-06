@@ -69,3 +69,7 @@ P5. These local alignments preserve the source bead and antibody
 identifiers. The exact VN/poly(A) register, participation of
 template switching on ADTs, partner-strand occupancy and selected
 RPI index remain open.
+
+### Chromium v2 transcript-library construction
+
+The CITE-seq Online Methods assign the CBMC transcript branch to the Chromium v2 manufacturer workflow. The inspected CG00052 Rev D §§3.1–3.6 comparator documents enzymatic fragmentation and end preparation, SPRI selection, adapter ligation, cleanup, sample-index PCR and final cleanup. The graph shows these conditional operations. The exact revision used by the study, native oligo contacts and chosen index well remain open. [10x Chromium v2 guide](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)

@@ -63,13 +63,43 @@
     {
       "id": "10x_v2_v3_guide",
       "role": "vendor",
-      "locator": "10x Chromium Single Cell 3-prime v2/v3 and 5-prime guides named in GoT Methods line 196",
-      "availability": "unavailable",
+      "locator": "10x Chromium Single Cell 3-prime v3 and 5-prime manufacturer guides for alternate GoT routes",
+      "availability": "unread",
       "relevance": "relevant",
-      "reason": "Version-matched upstream 10x kit source not independently inspected for this pass.",
+      "reason": "Alternate input routes remain outside the selected 3-prime v2 review.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "nature_article"
+    },
+    {
+      "id": "chromium_v2_procedure",
+      "role": "vendor",
+      "locator": "10x CG00052 Rev D https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Step 2.2, cDNA amplification reaction mix",
+        "finding": "Names master mix, additive, water and cDNA Primer Mix PN-220106."
+      },
+      "pass_2": null,
+      "discovered_from": "nature_article"
+    },
+    {
+      "id": "chromium_v2_oligos",
+      "role": "vendor",
+      "locator": "10x CG000108 Rev A https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000108_AssayConfiguration_SC3v2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Figure 4, step 2.2",
+        "finding": "Prints two cDNA primer species and labels the mix PN-22016, which disagrees with the user guide."
+      },
+      "pass_2": null,
+      "discovered_from": "chromium_v2_procedure"
     }
   ],
   "linked_information": {

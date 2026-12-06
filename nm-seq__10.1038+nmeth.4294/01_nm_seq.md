@@ -104,3 +104,7 @@ end handling, ligation temperature, exact oligo orders and run
 grouping remain open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712428/) ·
 [NEB small RNA manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf)
+
+### Treated and untreated library inputs to the sequencer
+
+The associated manuscript, Nm-seq Methods, reports HiSeq 2500 cluster generation at 10 pM per sample with TruSeq Rapid PE Cluster, Rapid SBS and Multiplex Sequencing Primer kits. Both branches now show the physical transfer of the selected library. The diagram leaves template hybridization, primer loading and study pool membership unresolved. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712428/)

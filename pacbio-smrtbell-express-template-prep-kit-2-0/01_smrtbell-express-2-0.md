@@ -75,3 +75,5 @@ The polymerase traverses the forward insert, opposite hairpin, reverse-complemen
 ### Preserve the saved AMPure supernatant
 
 PacBio procedure 101-693-800 v01, p. 15, instructs the reader to save the cleared 0.45× AMPure supernatant in a separate tube. The selected bead fraction is washed and then eluted. The graph records the saved supernatant separately from discarded washes and spent beads. It uses the 11 µL elution documented for the route without further size selection.
+
+The vendor training recommends fluorometric DNA quantification during SMRTbell construction. The diagram shows a reference Qubit aliquot from recovered SMRTbell DNA before the retained stock enters primer annealing. Exact loading concentration and run conditions remain unassigned. [PacBio Express 2.0 large-insert gDNA training](https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf)

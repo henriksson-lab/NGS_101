@@ -2636,3 +2636,12 @@ displayed workflow still hides an experimentally defined reaction.
 A direct-call scan also finds disabled protocols and construct-only
 entries. Apply the same source checks to those and record where an
 opaque boundary remains justified.
+
+### Checkpoint 4200 source priorities
+
+Prioritize public opaque library-finishing steps with an explicit reference to
+a named protocol route or a versioned guide. Check the original named section
+and the study's local substitutions before using a reference intermediate.
+Separate disclosed reagent composition from uncertain study-specific geometry.
+When the evidence supports an individual reaction inside a larger fallback,
+show that reaction and keep the remaining boundary specific.

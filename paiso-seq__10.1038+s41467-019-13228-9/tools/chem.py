@@ -103,8 +103,12 @@ def protocol_graph():
              (nucleotides,I.STRUCTURAL),(extension_heat,I.CONDITION)),(extended,))
  graph.declare_reviewed_scope((nucleotides.id, extension_heat.id),
                               'Published PAIso-seq Methods, PMC6876564 JATS 144')
- user=inp('user','USER37°C30min');digested=prod('digested','endextendedRNA plus cleavedguideDNA fragments','user')
- graph.react('open_du','Cleave guideDNA at two physicaldU sites',K.DIGESTION,((extended,I.TEMPLATE),(user,I.CATALYST)),(digested,))
+ user = inp('user', 'USER enzyme (NEB)')
+ cleavage_conditions = inp('user_incubation', '37 °C for 30 min', M.CONDITION)
+ digested=prod('digested','endextendedRNA plus cleavedguideDNA fragments','user')
+ graph.react('open_du','Cleave guideDNA at two physicaldU sites',K.DIGESTION,((extended,I.TEMPLATE),(user,I.CATALYST),(cleavage_conditions,I.CONDITION)),(digested,))
+ graph.declare_reviewed_scope((cleavage_conditions.id,),
+                              'Published PAIso-seq Methods, PMC6876564 JATS 144')
  binding_buffer = inp('rna_binding_buffer', '50 µL RNA-binding buffer', M.CONDITION)
  binding_ethanol = inp('rna_binding_ethanol', '50 µL absolute ethanol', M.MOLECULAR)
  binding_mix = graph.product('rna_binding_mix', 'End-extended and cleaved-guide RNAs in the column loading mix',

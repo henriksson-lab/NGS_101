@@ -140,3 +140,5 @@ one member of that batch. The publication does not give analytical
 aliquot sizes, pooling volumes or leftover stock quantities.
 
 The WGA preparation keeps each nuclear profile in its own inverted cap during lysis. The plate is cooled, inverted and centrifuged to collect each lysate in its corresponding well before heat inactivation and template preparation. Supplementary Table 1 tracks profiles individually. The exact WGA4 adapter attachment and primer chemistry remain unassigned. [Published Methods, Whole genome amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC5366070/).
+
+The WGA step now separates the reported 95 °C heating and cooling in preparation buffer and stabilisation solution from the later library-preparation enzyme incubation. The WGA4 bulletin identifies universal priming sites on the resulting OmniPlex molecules. The proprietary attachment chemistry and native PCR footprints remain open. [Published Whole genome amplification Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5366070/) · [Sigma WGA4 technical bulletin](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf#page=2)

@@ -257,3 +257,7 @@ The schematic now carries the looped full amplicon into an inferred
 opening step for PCR. The candidate common primer pairs to the opened
 3′ handle, and copying gives a representative duplex with opposed
 handles. The model still labels the candidate base sequence as inferred.
+
+### Semiamplicon release before the next copy
+
+Zong et al., defining text describing Figure 1, specifies melting the semiamplicons from original genomic templates before amplification creates full amplicons. The graph now shows the separated parental material and the released semiamplicon that feeds the next extension. The original SOM remains unavailable through its recorded PMC attachment and the downstream library chemistry remains open. [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3600412/)

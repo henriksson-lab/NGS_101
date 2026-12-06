@@ -78,13 +78,6 @@ def sonicated_material(*, fragmented=True):
     return sc
 
 
-def unknown_dna_substrate():
-    sc=Scene()
-    sc.strand("library DNA",[role("DNA library substrate; physical ends unassigned")],
-              label="DNA component for adaptor ligation; RNA fate is an explicit model boundary")
-    return sc
-
-
 def unknown_library():
     sc=Scene()
     sc.strand("sequencing library DNA", [role("Hybrid-associated DNA with attached Illumina adaptor")],
@@ -169,17 +162,6 @@ def protocol_graph():
     g.react("select_size","Size-select the sonicated material",StepKind.SELECTION,
         ((fragmented,InputRole.TEMPLATE),(size_rule,InputRole.SELECTION)),(selected,off_size),changes_molecule=False)
     g.discard(off_size,"material outside the recovered size fraction is not retained; numeric cutoffs are unassigned")
-    substrate=g.product("ligation_substrate","DNA component entering library-adaptor ligation",
-        MaterialKind.MOLECULAR,state=unknown_dna_substrate())
-    unassigned_rna = g.product("unassigned_capture_rna", "Co-captured RNA; physical fate unassigned",
-                               MaterialKind.MOLECULAR)
-    g.react("library_substrate_boundary", "Identify the DNA library component and unresolved RNA fate",
-        StepKind.MAGIC, ((selected, InputRole.TEMPLATE),), (substrate, unassigned_rna),
-        reason="These outputs track the DNA library substrate and the unresolved RNA contribution. "
-               "The source does not establish a physical RNA separation, degradation or carryover. "
-               "Preparation of the ends entering ligation remains unresolved.")
-    g.mark_terminal(Terminal(unassigned_rna.id, Disposition.UNRESOLVED,
-                             "RNA lineage is drawn separately without claiming a physical fraction or destruction."))
     adapter_view = Scene()
     adapter_view.strand("Illumina adaptor stock", [role("barcoded adaptor strands and ends unassigned")])
     adapters=g.input("library_adapters","2012 Illumina barcoded adaptors",
@@ -188,21 +170,21 @@ def protocol_graph():
     library=g.product("sequencing_library","2012 DRIP-seq DNA-fragment sequencing library",
         MaterialKind.LIBRARY,state=unknown_library())
     g.react("adapter_ligation","Ligate the source-named barcoded Illumina adaptors",StepKind.LIGATION,
-        ((substrate,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+        ((selected,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (library,),geometry=AdapterLigationGeometry.unavailable(
-            "The Methods name the barcoded adaptors after size selection. The processed DNA ends, "
-            "adaptor strands and sealed junction remain open.", substrate.state, adapters.state))
+            "The Methods name the barcoded adaptors after size selection. Co-captured RNA may still be present. The processed DNA ends, "
+            "adaptor strands and sealed junction remain open.", selected.state, adapters.state))
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_INTRO))
     g.annotate(Highlight("restriction_digest", "Representative EcoRI substrate and cut end",
         "EcoRI is one of the source's five enzymes. The input shows the intact GAATTC recognition duplex outside the RNA:DNA hybrid. Its cleavage produces the illustrated 5′ AATT overhang. Its genomic locus and survival during later sonication are unassigned."))
     g.annotate(Highlight("immunoprecipitate","Control samples are separate libraries",
         "The2012 Methods process RNaseH-pretreated material and input DNA as parallel controls. Their sequencing is not a fate of the captured experimental hybrid population. FigS5A's agaroseA/G experiment is an in-vitro validation, not an independently established genomic-IP bead recipe."))
-    g.annotate(Highlight("library_substrate_boundary","RNA fate is an unresolved boundary",
+    g.annotate(Highlight("adapter_ligation","RNA fate is an unresolved boundary",
         "Capture preserves the hybrid in this graph. Subsequent RNA fate, DNA-end processing and complete library structure remain unassigned; the2019 protocol is not represented as2012 chemistry."))
     g.declare_reviewed_scope(("rloop_chromatin","gentle_extraction","extract","restriction_cocktail",
         "restriction_digest","s96_antibody","bind_s96","capture_beads","immunoprecipitate",
         "capture_wash_buffer","wash_capture","recovery_protease","deproteinize_capture",
         "recovery_workup","recover_capture","sonication",
-        "fragment_captured_dna","size_selection","select_size","library_substrate_boundary",
+        "fragment_captured_dna","size_selection","select_size",
         "library_adapters","dna_ligase","adapter_ligation","sequencing_library"),SOURCE)
     return g.require_publishable()

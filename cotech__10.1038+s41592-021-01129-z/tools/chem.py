@@ -89,12 +89,32 @@ def protocol_graph():
  dna=g.product('dna_aliquot','conditional mixed native input class for chromatin finishing',M.MOLECULAR,state=prepared.state);rna=g.product('rna_aliquot','conditional mixed native input class for RNA finishing',M.MOLECULAR,state=prepared.state)
  g.react('branch_inputs','INFERRED — unknown native branch allocation relation; no physical split asserted',K.MAGIC,((prepared,I.TEMPLATE),(aliquot,I.CONDITION)),(dna,rna),reason='Published branch allocation/preparation was not inspected. These are conditional input-class references retaining both modalities, not evidence of a physical aliquot split or modality purification.')
  for key,x,lib in (('dna',dna,DNA_LIB),('rna',rna,RNA_LIB)):
-  finish=g.input(key+'_native_conditions','native '+key+' prePCR processing/adaptation/recovery specification unread',M.CONDITION)
-  pre=g.product(key+'_precursor','actual source-bounded incoming '+key+' PCR precursor class',M.MOLECULAR,state=mixed_state('unassigned native '+key+' precursor'),inferred=True)
-  g.react(key+'_native_finish','INFERRED — native '+key+' substrate preparation boundary',K.MAGIC,((x,I.TEMPLATE),(finish,I.CONDITION)),(pre,),reason='The published precursor-forming operations and their ordered conditions were not inspected. Table1 primer names are not an execution protocol; full actual assembly stays unassigned.')
+  branch_source = 'Xiong et al. published Nature Methods, Extended Data Fig. 1a–b'
+  pre=g.product(key+'_precursor','Actual library-directed mixture entering the final indexing PCR',
+                M.MOLECULAR,state=mixed_state('unassigned native '+key+' precursor'),inferred=True)
+  if key == 'rna':
+   transposome=g.input('rna_mea_adapter','MEA adapter class for RNA-library tagmentation',M.ADAPTER,
+                       source=branch_source)
+   enzyme=g.input('rna_library_tn5','Tn5 for tagmenting pre-amplified cDNA',M.CATALYST,
+                  source=branch_source)
+   g.react('rna_native_finish','Tagment the pre-amplified cDNA with Tn5-MEA',K.TAGMENTATION,
+           ((x,I.TEMPLATE),(transposome,I.STRUCTURAL),(enzyme,I.CATALYST)),(pre,),source=branch_source)
+   g.declare_reviewed_scope((transposome.id,enzyme.id,'rna_native_finish'),branch_source)
+  else:
+   common_forward=g.input('dna_first_forward','First enrichment PCR, common forward adapter-primer role',M.OLIGO)
+   common_reverse=g.input('dna_first_reverse','First enrichment PCR, common reverse adapter-primer role',M.OLIGO)
+   common_polymerase=g.input('dna_first_polymerase','First enrichment PCR polymerase class',M.CATALYST)
+   g.react('dna_native_finish','Amplify the DNA-directed preparation in the first enrichment PCR',K.PCR,
+           ((x,I.TEMPLATE),(common_forward,I.STRUCTURAL),(common_reverse,I.STRUCTURAL),
+            (common_polymerase,I.CATALYST)),(pre,),
+           geometry=PCRGeometry.unavailable(x.state,reason='The source reports two enrichment rounds. '
+                                           'First-round native primer sites and complete input strands remain open.'),
+           source=branch_source)
+   g.declare_reviewed_scope((common_forward.id,common_reverse.id,common_polymerase.id,
+                             'dna_native_finish'),branch_source)
   f=g.input(key+'_forward','native '+key+' forward-library primer assignment/member unverified',M.OLIGO);r=g.input(key+'_reverse','native '+key+' opposite-library primer assignment/member unverified',M.OLIGO);pol=g.input(key+'_polymerase','native '+key+' library PCRenzyme/cycling unverified',M.CATALYST)
   amp=g.product(key+'_library',lib.name,M.LIBRARY,state=mixed_state('native amplified/cocarried classes',True),inferred=True)
   g.react(key+'_pcr','INFERRED — native '+key+' library amplification relation',K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(pre.state,reason='Incoming native mixed precursor is explicit and source-bounded; completed library is not substituted as PCR template. Exact sourceprimer assignment/native first-cycle geometry not established.'))
   g.sequence(amp,SequencingPlan(library=lib,acquisition='unspecified',limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_pa_tn5','firstwell_tag','firstwell_rt_enzyme','firstwell_rt','native_shared_processing','native_common_boundary','aliquot_condition','branch_inputs','dna_native_conditions','dna_native_finish','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_native_conditions','rna_native_finish','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
+ g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_pa_tn5','firstwell_tag','firstwell_rt_enzyme','firstwell_rt','native_shared_processing','native_common_boundary','aliquot_condition','branch_inputs','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
  return g.require_publishable()

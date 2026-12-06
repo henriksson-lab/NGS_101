@@ -167,25 +167,33 @@ def protocol_graph():
                 ((chimera, InputRole.TEMPLATE), (unligated, InputRole.TEMPLATE),
                  (rnase_r, InputRole.CATALYST)),
                 (enriched, linear))
-    rnase_extract = graph.input("rnase_extract", "Phenol–chloroform, 70% ethanol wash, TS buffer",
+    rnase_extract = graph.input("rnase_extract", "Phenol–chloroform extraction, ethanol precipitation and 70% ethanol wash",
                                 MaterialKind.SELECTION)
     uv_input = graph.product("uv_input", "Recovered RNA enriched for RNase R-resistant molecules",
                              MaterialKind.MOLECULAR, state=enriched.state)
     rnase_partition = graph.product("rnase_partition", "Remaining material after RNase R cleanup",
                                     MaterialKind.MOLECULAR)
-    graph.react("rnase_recovery", "Extract RNA and resuspend in TS buffer", StepKind.EXTRACTION,
+    graph.react("rnase_recovery", "Extract RNA and recover it by ethanol precipitation", StepKind.EXTRACTION,
                 ((enriched, InputRole.TEMPLATE), (linear, InputRole.TEMPLATE),
                  (rnase_extract, InputRole.SELECTION)), (uv_input, rnase_partition))
     graph.mark_terminal(Terminal(rnase_partition.id, Disposition.UNRESOLVED,
         "Recovery of individual digestion products and nonchimeric RNA is unassigned."))
 
+    ts_buffer = graph.input("photoreversal_ts", "Source TS resuspension buffer",
+                            MaterialKind.CONDITION, source=SOURCE)
+    in_ts = graph.product("rna_in_ts_buffer", "Recovered RNA resuspended in TS buffer",
+                          MaterialKind.MOLECULAR, state=uv_input.state)
+    graph.react("resuspend_in_ts", "Resuspend the washed RNA before photoreversal",
+                StepKind.GENERIC, ((uv_input, InputRole.TEMPLATE),(ts_buffer, InputRole.CONDITION)),
+                (in_ts,), changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope((ts_buffer.id,"resuspend_in_ts"), SOURCE)
     uv254 = graph.input("photoreversal", "254 nm UV 10 min on ice; ethanol precipitation removes AMT",
                         MaterialKind.CONDITION)
     reversed_chimera = graph.product("reversed_chimera", "photoreversed RNA chimera",
                                      MaterialKind.MOLECULAR, state=chimera_state())
     graph.react("photoreverse", "Reverse AMT crosslinks at 254 nm",
                 StepKind.CHEMICAL_CONVERSION,
-                ((uv_input, InputRole.TEMPLATE), (uv254, InputRole.CONDITION)),
+                ((in_ts, InputRole.TEMPLATE), (uv254, InputRole.CONDITION)),
                 (reversed_chimera,))
 
     rt_primer = graph.input("rt_primer", "SMARTer first-strand primer adding a 5-prime universal sequence (sequence not printed)",

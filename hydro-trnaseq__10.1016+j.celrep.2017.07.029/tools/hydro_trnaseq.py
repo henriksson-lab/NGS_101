@@ -37,10 +37,14 @@ def graph_for_replicate(replicate):
     mixture=g.product('hydrolysis_mixture','all hydrolysis fragments and any deacylation-derived molecular products',MaterialKind.MOLECULAR)
     g.react('hydrolyze',f'Limited alkaline hydrolysis:{duration}min, source replicate{replicate}',
             StepKind.FRAGMENTATION,((enriched,InputRole.TEMPLATE),(carbonate,InputRole.CONDITION)),(mixture,))
-    cip=g.input('cip','calf intestinal phosphatase37°C1h',MaterialKind.CATALYST)
+    cip=g.input('cip','Calf intestinal phosphatase',MaterialKind.CATALYST)
+    cip_buffer = g.input('cip_buffer', 'Source CIP buffer with Tris, NaCl, MgCl₂, DTT and carbonate',
+                         MaterialKind.CONDITION)
+    cip_heat = g.input('cip_temperature', '37 °C for 1 hour', MaterialKind.CONDITION)
     treated=g.product('cip_treated','CIP-treated fragment mixture; exact residual cyclic/2′/3′phosphate distribution unassigned',MaterialKind.MOLECULAR)
     g.react('dephosphorylate','Source CIP dephosphorylation of hydrolysis products',
-            StepKind.DEPHOSPHORYLATION,((mixture,InputRole.TEMPLATE),(cip,InputRole.CATALYST)),(treated,))
+            StepKind.DEPHOSPHORYLATION,((mixture,InputRole.TEMPLATE),(cip,InputRole.CATALYST),
+             (cip_buffer,InputRole.CONDITION),(cip_heat,InputRole.CONDITION)),(treated,))
     prepared=g.product('pnk_input','RNA contribution entering source20µlPNK reaction; preceding50µlCIP transfer/preparation interface unassembled',MaterialKind.MOLECULAR)
     retained=g.product('cip_interface_residual','Other CIP-stage material, if any; allocation/partition/fate unassigned',MaterialKind.MOLECULAR)
     g.react('cip_pnk_interface','Source50µlCIP→20µlPNK preparation interface, not an inferred whole-stock transfer',StepKind.MAGIC,((treated,InputRole.TEMPLATE),),(prepared,retained),reason='Source names50µlCIP and20µlPNK reactions without assigning the intervening transfer/reconstitution here. No new cleanup/aliquot or negative volume is invented.')
@@ -53,7 +57,7 @@ def graph_for_replicate(replicate):
     inherited_library_trace(g,repaired,replicate)
     g.declare_reviewed_scope(('cip_pnk_interface',),SOURCE)
     g.declare_reviewed_scope(('total_rna','urea_page','size_enrich','rna_gel_elution','elute_enriched_rna','carbonate','hydrolyze',
-                             'cip','dephosphorylate','pnk','atp','rephosphorylate'),SOURCE)
+                             'cip','cip_buffer','cip_temperature','dephosphorylate','pnk','atp','rephosphorylate'),SOURCE)
     return g.require_publishable()
 
 def protocol_graph():

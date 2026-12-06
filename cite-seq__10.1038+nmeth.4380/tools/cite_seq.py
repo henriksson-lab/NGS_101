@@ -7,6 +7,8 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PrimerExtension
+from adapter_ligation import AdapterLigationGeometry
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -194,12 +196,64 @@ def protocol_graph():
     reviewed=["cells","fc_block","antibodies","stain","unbound","droplets","partition","occupied","failed","bead_primer","rt","reverse_transcribe","cdna","copied_adt","cdna_primers","cdna_primers_reverse","cdna_polymerase","amplify_cdna","amplified_pool","spri_06x","split","rna_branch","adt_branch",*adt_cleanup_scope]
     # The defining Methods delegate the complete transcript library preparation;
     # an invented generic terminal PCR cannot stand in for that multi-operation route.
-    vendor_prep=g.input("gex_vendor_prep","10x v2 transcript library construction per manufacturer",MaterialKind.CONDITION)
-    gex_final=g.product("gex_library","manufacturer-prepared transcript sequencing library",MaterialKind.LIBRARY,state=GEX)
-    g.react("gex_library_prep","Prepare transcript library by the 10x v2 manufacturer workflow",StepKind.MAGIC,
-            ((rna,InputRole.TEMPLATE),(vendor_prep,InputRole.CONDITION)),(gex_final,),
-            reason="Methods distinguish v2 manufacturer library preparation from v1/Drop-seq tagmentation. "
-                   "The versioned vendor fragmentation/end preparation/ligation/index PCR route is not reconstructed in this bounded pass.")
+    v2_source = 'CITE-seq Online Methods, 10x single cell run, and 10x CG00052 Rev D §§3.1–3.6 (kit-family reference)'
+    fragmentation=g.input("gex_fragmentation_mix","Chromium v2 fragmentation and end-preparation mixture",
+                          MaterialKind.CATALYST, inferred=True, source=v2_source)
+    fragments=g.product("gex_fragments","Enzymatically fragmented cDNA before end preparation",
+                        MaterialKind.MOLECULAR, inferred=True)
+    g.react("gex_fragment","INFERRED — fragment the transcript cDNA enzymatically",StepKind.FRAGMENTATION,
+            ((rna,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(fragments,),source=v2_source)
+    transcript_insert = Construct([Segment("Selected cDNA fragment, bases unknown", "X" * 24,
+                                          placeholder=True)])
+    prepared_fragment = repair_and_dA_tail(transcript_insert, inferred=True)
+    ended=g.product("gex_prepared_ends","Fragmented cDNA after kit end repair and A-tailing",
+                    MaterialKind.MOLECULAR, state=dA_tailed_scene(prepared_fragment), inferred=True)
+    g.react("gex_end_prep","INFERRED — repair fragment ends and A-tail in the same kit mixture",StepKind.END_REPAIR,
+            ((fragments,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(ended,),source=v2_source)
+    beads=g.input("gex_spri","SPRIselect cleanup stock",MaterialKind.SELECTION, inferred=True, source=v2_source)
+
+    def gex_cleanup(key, label, material, *, output=None):
+        retained = g.product(output or key + "_retained", label, MaterialKind.LIBRARY if output else MaterialKind.MOLECULAR,
+                             state=material.state, inferred=True)
+        removed = g.product(key + "_waste", "Physically excluded workup fractions", MaterialKind.WASTE)
+        g.react(key, "INFERRED — " + label, StepKind.CLEANUP,
+                ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (retained, removed), source=v2_source)
+        g.discard(removed, "Excluded by the versioned kit reference workup.")
+        return retained
+
+    selected = gex_cleanup("gex_fragment_selection", "Select the adapter-ready transcript cDNA size class", ended)
+    adapter = g.input("gex_adapter", "Chromium v2 Adaptor Mix PN-220026", MaterialKind.ADAPTER,
+                      inferred=True, source=v2_source)
+    enzyme = g.input("gex_ligase", "Chromium v2 DNA ligase", MaterialKind.CATALYST,
+                     inferred=True, source=v2_source)
+    ligated = g.product("gex_ligated", "Transcript cDNA after adaptor ligation", MaterialKind.MOLECULAR,
+                        inferred=True)
+    g.react("gex_ligate", "INFERRED — ligate the versioned kit adapter stock", StepKind.LIGATION,
+            ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
+            (ligated,), source=v2_source, geometry=AdapterLigationGeometry.unavailable(
+                "CG00052 identifies the adapter stock and prior A-tailing. Exact bound ends remain unassigned.",
+                selected.state))
+    purified = gex_cleanup("gex_ligation_cleanup", "Recover adapter-bearing transcript cDNA", ligated)
+    primer = g.input("gex_si_pcr_primer", "Chromium v2 SI-PCR Primer PN-220111", MaterialKind.OLIGO,
+                     inferred=True, source=v2_source)
+    index_primer = g.input("gex_index_primer", "Chromium v2 i7 Sample Index plate PN-220103", MaterialKind.OLIGO,
+                           inferred=True, source=v2_source)
+    polymerase = g.input("gex_index_mix", "Chromium v2 Amplification Master Mix", MaterialKind.CATALYST,
+                         inferred=True, source=v2_source)
+    indexed = g.product("gex_indexed", "Sample-indexed transcript library from the reference workflow",
+                        MaterialKind.MOLECULAR, state=GEX, inferred=True)
+    g.react("gex_index_pcr", "INFERRED — amplify and index the transcript library", StepKind.PCR,
+            ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (index_primer, InputRole.STRUCTURAL),
+             (polymerase, InputRole.CATALYST)), (indexed,), source=v2_source,
+            geometry=PCRGeometry.unavailable(
+                purified.state, reason="Exact study primer bodies, occupied contacts and sample-index well remain open."))
+    gex_final = gex_cleanup("gex_index_cleanup", "Recover the selected indexed transcript library", indexed,
+                            output="gex_library")
+    g.declare_reviewed_scope(("gex_fragmentation_mix", "gex_fragment", "gex_end_prep", "gex_spri",
+                              "gex_fragment_selection", "gex_adapter", "gex_ligase", "gex_ligate",
+                              "gex_ligation_cleanup", "gex_si_pcr_primer", "gex_index_primer", "gex_index_mix",
+                              "gex_index_pcr", "gex_index_cleanup", "gex_library"), v2_source)
     g.sequence(gex_final,SequencingPlan(library=GEX,limitation="10x v2 GEX adapter/index architecture, sequencing primer assignments and acquired cycles remain unassigned."))
     p5=g.input("adt_forward","Illumina PE1.0 P5 (two 3′ phosphorothioates)",MaterialKind.OLIGO,
         state=molecule("PE1.0 P5",(Segment("primer",PE1_P5.replace("*",""),note="two terminal phosphorothioates"),)),
@@ -223,6 +277,6 @@ def protocol_graph():
             ((adt_raw,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(adt_final,final_waste),changes_molecule=False)
     g.discard(final_waste,"Author protocol p5 physically removes supernatant and ethanol washes")
     g.sequence(adt_final,SequencingPlan(library=ADT,primers=ADT_P,limitation="Only compatible TruSeq Read1 is declared; small-RNA primer assignment/acquired cycles remain open. Methods sequence ADT/cDNA at10%/90% lane proportions."))
-    reviewed.extend(("gex_vendor_prep","gex_library_prep","gex_library","adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_pcr_product","adt_final_beads","adt_final_cleanup","adt_library","adt_final_waste"))
+    reviewed.extend(("adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_pcr_product","adt_final_beads","adt_final_cleanup","adt_library","adt_final_waste"))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

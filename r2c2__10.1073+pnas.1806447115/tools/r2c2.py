@@ -201,7 +201,17 @@ def _rapid_finish(graph, concatemers):
                 (library,), source=RAD_SOURCE,
                 reason="The kit reference gives rapid attachment after FRA. The study's exact "
                        "revision, installed junction and physical read-start coordinates remain open.")
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Volden et al. 2018, Materials and Methods, ONT sequencing"
+    flow_cells = graph.input("human_flow_cells", "R9.5 nanopore flow-cell loading context",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("human_loaded_library", "B-cell nanopore sequencing material at acquisition",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_human_flow_cells", "Supply the tagged B-cell library to the reported R9.5 runs",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (flow_cells, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("human_flow_cells", "load_human_flow_cells", loaded.id),
+                                 acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Sequencing output",),
         limitation="Human B-cell route, four R9.5 runs. Nanopore entry is motor-mediated. "
                    "The exact RAP and transposase adapter junction remains unresolved."))

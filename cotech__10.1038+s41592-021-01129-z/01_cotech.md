@@ -89,3 +89,5 @@ archival PDF and the full defining Methods remain unresolved in
 this audit. The model leaves loading combinations, exact reaction
 conditions, shared preamplification, and conditional branch inputs
 open.
+
+Published Extended Data Fig. 1 supports two DNA enrichment PCR rounds and MEA tagmentation of preamplified cDNA in the RNA route. The model now represents these operations before the branch-specific final amplification. Exact shared preamplification and physical allocation remain open. [Xiong et al., Extended Data Fig. 1](https://www.nature.com/articles/s41592-021-01129-z)

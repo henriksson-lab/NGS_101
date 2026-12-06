@@ -91,3 +91,5 @@ MBP–RNaseH1/amylose route used in the separate validation. The selected
 genomic DRIP-seq preparation follows the defining genomic Methods.
 Its exact bead stock, wash count and downstream adaptor orders remain
 open. [Published supplemental Figure S5, p. 8](https://ars.els-cdn.com/content/image/1-s2.0-S1097276512000834-mmc1.pdf#page=8)
+
+The size-selected captured preparation now feeds adaptor ligation directly. The drawing marks DNA as the molecular substrate for adaptor ligation and preserves uncertainty about whether RNA remains in the mixture. The 2012 methods do not establish a separate RNA fraction or a specific RNA-removal step. [Ginno et al., Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/)

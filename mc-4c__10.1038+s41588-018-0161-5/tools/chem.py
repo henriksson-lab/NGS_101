@@ -53,7 +53,11 @@ def protocol_graph():
          geometry=ligation_tips(DPNII),
          state=class_scene('concatemer'),
          product='Contact concatemers and other first-ligation material; example junctions shown')
-    b.op('reverse_crosslink','Sourcecrosslinkreversal beforeDNAprecipitation',S.MAGIC,(b.cond('reverse_crosslink_conditions','Delegatedregular4Cconditionsunassembled'),))
+    b.op('reverse_crosslink','Reverse cross-links in the primary ligation mixture before DNA recovery',
+         S.THERMAL_TREATMENT,
+         (b.cond('reverse_crosslink_conditions','Delegated regular 4C reversal; exact MC-4C conditions unassigned'),),
+         product='Released primary ligation DNA and reversal companions before precipitation',
+         state=b.x.state)
     clean(b,'first_precip','Actual20ulPbeads/2mlisopropanol/2x80percentEtOH/resuspendsecondaryrestrictionbuffer','Actual20ulNucleoMagPbeads')
     b.op('hindiii','SourceHS2HindIIIsecondarydigestovernight/heatinactivate',S.DIGESTION,(b.stock('hindiii_stock','ActualHindIII'),b.cond('hindiii_conditions','Sourceappropriatebuffer/overnight; Man1ASacIalternativeoutsidegraph')), state=ligation_tips(HINDIII))
     b.op('circularize', 'Circularize secondary HindIII fragments by dilute ligation',

@@ -97,9 +97,26 @@ def protocol_graph():
          (inactivated,), changes_molecule=False, source=wga_source)
  g.declare_reviewed_scope(('wga4_lysis_buffer', 'wga_cap_transfer', 'transfer_profile_lysate',
                            'wga_lysis_heat', 'inactivate_profile_lysis'), wga_source)
- wga=g.input("wga4_reagent","WGA4 library buffer,stabilisation solution,library-preparation enzyme",MaterialKind.CONDITION)
- prepared=g.product("prepared","WGA4 library-prepared profile DNA",MaterialKind.MOLECULAR,state=nuclear_profile_scene("prepared",amplified=True))
- g.react("prepare","Prepare WGA4 templates at95°C4min then16/24/37°C20min each,75°C5min",StepKind.MAGIC,((inactivated,InputRole.TEMPLATE),(wga,InputRole.CONDITION)),(prepared,),reason="The source names WGA4 reagents/times and30bp end adapters; native adapter attachment and oligo geometry are unassigned.")
+ preparation_source = "Beagrie et al. published Whole genome amplification Methods; Sigma WGA4 bulletin, Library Preparation"
+ wga=g.input("wga4_reagent","Single cell library preparation buffer and stabilisation solution",
+             MaterialKind.CONDITION,source=preparation_source)
+ denatured=g.product("wga_denatured","Profile DNA after the pre-enzyme heating and cooling",
+                      MaterialKind.MOLECULAR,state=inactivated.state)
+ g.react("denature_wga_template","Heat in WGA4 preparation buffer at 95 °C, then cool on ice",
+         StepKind.THERMAL_TREATMENT,((inactivated,InputRole.TEMPLATE),(wga,InputRole.CONDITION)),
+         (denatured,),source=preparation_source)
+ enzyme=g.input("wga4_preparation_enzyme","WGA4 Library Preparation Enzyme",
+                MaterialKind.CATALYST,source=preparation_source)
+ programme=g.input("wga4_prep_programme","16, 24 and 37 °C holds followed by 75 °C",
+                   MaterialKind.CONDITION,source=preparation_source)
+ prepared=g.product("prepared","WGA4 profile fragments flanked by universal priming sites",
+                    MaterialKind.MOLECULAR,state=nuclear_profile_scene("prepared",amplified=True))
+ g.react("prepare","Install the WGA4 common priming arms",StepKind.MAGIC,
+         ((denatured,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(programme,InputRole.CONDITION)),(prepared,),
+         source=preparation_source,
+         reason="The commercial procedure establishes template generation and common ends. "
+                "The native attachment chemistry, ordered oligos and contacts remain open.")
+ g.declare_reviewed_scope(("denature_wga_template",enzyme.id,programme.id),preparation_source)
  f=g.input("wga_forward","WGA4 forward primer role; physical pool/species unassigned",MaterialKind.OLIGO)
  r=g.input("wga_reverse","WGA4 opposing primer role; physical pool/species unassigned",MaterialKind.OLIGO)
  pol=g.input("wga_polymerase","WGA DNA polymerase plus amplification master mix; supplier PCR program",MaterialKind.CATALYST)

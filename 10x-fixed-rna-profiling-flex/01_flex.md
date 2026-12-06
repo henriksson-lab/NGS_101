@@ -60,3 +60,7 @@ native AB oligo remain unresolved. The local view stops before that
 attachment boundary.
 
 🟢 The represented CG000674 Rev C workflow uses 1 µL of 1:80 diluted library for Bioanalyzer sizing in each branch. Appendix quantification starts with 2 µL of stock for KAPA qPCR. Step 6 permits combining gene- and protein-expression libraries according to cell numbers and required read depth, with separate lanes for duplicate sample indexes.
+
+### Filtration after probe washing
+
+CG000674 Rev C, Sample Filtration, specifies a 30 µm filter after post-hybridization washing and before GEM generation. The graph follows the filtered suspension into partitioning with its associated reporter classes. Recovery of individual oligos and the antibody-multiplexing barcode attachment mechanism remain unresolved. [10x Flex guide](https://cdn.10xgenomics.com/image/upload/v1729115031/support-documents/CG000674_ChromiumFixedRNAProfiling_SingleplexedSamples_ProteinExpression_BarcodeOligoCapture_UserGuide_Rev_C.pdf)

@@ -158,10 +158,19 @@ def protocol_graph():
     failed=g.product("failed","empty or unresolved GEM products",MaterialKind.MOLECULAR)
     g.react("partition","Partition tagged nuclei with barcoded gel beads",StepKind.PARTITION,((tagged,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(occupied,failed),changes_molecule=False)
     g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Empty or multi-nucleus GEMs are pooled and recovered with the rest; exclusion is computational, not a physical discard."))
+    gem_source = SOURCE + " §2.4, Transfer GEMs"
+    transfer = g.input("gem_transfer_supply", "Recovery-well transfer to a chilled tube strip",
+                       MaterialKind.CONDITION, source=gem_source)
+    transferred = g.product("transferred_gems", "Recovered GEM emulsion in the incubation tube strip",
+                            MaterialKind.MOLECULAR, state=occupied.state)
+    g.react("transfer_gems", "Transfer the recovered GEMs to the incubation tube strip",
+            StepKind.GENERIC, ((occupied, InputRole.TEMPLATE), (transfer, InputRole.CONDITION)),
+            (transferred,), changes_molecule=False, source=gem_source)
+    g.declare_reviewed_scope(("gem_transfer_supply", "transfer_gems"), gem_source)
     rtprimer=g.input("rt_primer","GEX gel-bead oligo (Gel Beads A PN-2000261)",MaterialKind.OLIGO,state=GEX_BEAD,source=SOURCE+" (Rev G Appendix p. 80)")
     rt=g.input("rt","Barcoding Enzyme Mix PN-2000266 (RT activity)",MaterialKind.CATALYST)
     first=g.product("first_strand","GEM mixture with first-strand cell-barcoded cDNA",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell barcode + UMI + first-strand cDNA","adapter-tagged accessible DNA"))
-    g.react("reverse_transcribe","Capture poly(A) RNA and reverse-transcribe in the GEM",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
+    g.react("reverse_transcribe","Capture poly(A) RNA and reverse-transcribe in the GEM",StepKind.REVERSE_TRANSCRIPTION,((transferred,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
     tso=g.input("tso","Template Switch Oligo PN-3000228",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (in the GEM Master Mix; bases not printed in Rev G)")
     switched=g.product("switched","GEM mixture with template-switched cDNA",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell barcode + UMI + cDNA + TSO complement","adapter-tagged accessible DNA"),inferred=True,source=SOURCE+" (template-switch end not printed)")
     g.react("template_switch","INFERRED — copy the Template Switch Oligo at the cDNA 3′ end",StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))

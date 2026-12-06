@@ -410,10 +410,14 @@ def protocol_graph():
         "digest_bound_ad2", "depletion_wash_buffer", "wash_depletion_beads",
         "pool_depletion_liquids",
     ), dna_methods)
-    neb_kit=g.input("neb_kit","NEBNext Ultra DNA Library Prep Kit with distinct index primers per cell",MaterialKind.CONDITION)
+    neb_kit=g.input("neb_kit","NEBNext Ultra DNA Library Prep Kit for Illumina",MaterialKind.CONDITION)
+    indexes = g.input("genome_index_primer_supply", "Separate index-primer contribution for the selected cell",
+                      MaterialKind.OLIGO, source=dna_methods)
+    g.declare_reviewed_scope((indexes.id,), dna_methods)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
     g.react("dna_library_prep","Prepare indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
-        ((depleted,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION)),(dna_library,),
+        ((depleted,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
+         (indexes,InputRole.STRUCTURAL)),(dna_library,),
         reason="The original names the historical kit; its lot-specific end preparation/adapter/index PCR sequence is not reconstructed, and no later kit revision or canonical duplex is substituted.")
     g.sequence(dna_library,SequencingPlan(library=DNA,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 

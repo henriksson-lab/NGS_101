@@ -51,7 +51,7 @@ The archived PMC PDF and JATS Methods print PN 20002714 for the 4 µL pre-amplif
 
 The mixed RNA-derived cDNA and ATAC fragments still enter a single 10-cycle pre-amplification. The graph derives both primer roles from one commercial mix addition. The oligo species, their input contacts, and subsequent modality-specific geometries remain open. No reads were sampled. [Archived Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11499997/) · [Publisher PDF p. 9](https://www.nature.com/articles/s41467-024-53227-z.pdf#page=9)
 
-## RNA-only fragment-end preparation
+## GEX fragment-end preparation
 
 The published RNA-only Methods delegate sub-library construction
 to the Chromium 3′ v3 kit and specify a local partial P5 and i7
@@ -60,8 +60,7 @@ place fragmentation, repair and A-tailing before adaptor
 ligation. The model now shows this preparative reaction with
 a representative paired cDNA fragment bearing opposite 3′ dA
 overhangs. The kit revision, actual fragment boundaries and
-adaptor-ligated molecules remain open. The mixed Multiome
-aliquot is outside this inferred region. No reads were sampled.
+adaptor-ligated molecules remain open. No reads were sampled.
 
 The same kit guide (steps 3.3–3.4 and Appendix p. 54) shows the
 reference PN 2000094 adapter’s 3′ dT, its ligation to the cDNA
@@ -73,3 +72,11 @@ ligation-product strand ending in …TCAC. Both drawings show
 the same ligating end. The adapter view uses the printed stock
 sequence, and the product view ends at the local junction region.
 The native OAK distal end and first-cycle PCR geometry remain open.
+
+The published Multiome RNA methods delegate cDNA amplification and library
+construction to the OAK scRNA-seq route (PMC11499997 JATS line 200).
+The RNA-only methods name Chromium 3′ Library Kit v3 (line 191).
+Both GEX branches therefore show the conditional CG000183 Rev A
+fragmentation and end preparation, ligation junction, and post-ligation
+cleanup. The representative local junction leaves the complete historical
+Multiome precursor and the adapter’s distal geometry unresolved.
