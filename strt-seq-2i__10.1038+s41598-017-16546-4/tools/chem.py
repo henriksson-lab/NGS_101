@@ -98,8 +98,26 @@ def protocol_graph() -> ProtocolGraph:
         graph, amplified, indexed_state, identifier="subarray_pool",
         label="other well-indexed cDNA from the subarray")
     reviewed.extend(pool_reviewed)
+    extraction_source = source + " Methods, Indexed PCR and extraction"
+    extracted_sample = graph.product("extracted_cdna_qc", "Extracted cDNA for Bioanalyzer",
+                                     MaterialKind.QC, state=pooled.state)
+    extracted_stock = graph.product("assessed_cdna_stock", "Pooled cDNA retained for tagmentation",
+                                    MaterialKind.MOLECULAR, state=pooled.state)
+    graph.react("allocate_extracted_cdna", "Separate a cDNA sample for quality assessment",
+                StepKind.SPLIT, ((pooled, InputRole.TEMPLATE),), (extracted_sample, extracted_stock),
+                changes_molecule=False, source=extraction_source)
+    instrument = graph.input("extracted_cdna_bioanalyzer", "Bioanalyzer cDNA quality assay",
+                             MaterialKind.CONDITION, source=extraction_source)
+    result = graph.product("extracted_cdna_qc_result", "Bioanalyzer cDNA assessment",
+                           MaterialKind.QC)
+    graph.react("assess_extracted_cdna", "Assess the extracted cDNA aliquot",
+                StepKind.GENERIC, ((extracted_sample, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (result,), changes_molecule=False, source=extraction_source)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent cDNA quality assessment."))
+    graph.declare_reviewed_scope(("allocate_extracted_cdna", instrument.id, "assess_extracted_cdna"),
+                                 extraction_source)
     tagmented = tagmented_reference()
-    tagged = _tagment(graph, pooled, tagmented, reviewed)
+    tagged = _tagment(graph, extracted_stock, tagmented, reviewed)
     capture = graph.input("streptavidin_beads", "Dynabeads MyOne Streptavidin C1 in BB buffer",
                           MaterialKind.SELECTION)
     captured = graph.product("captured_cdna", "Streptavidin capture mixture with bead-associated cDNA",

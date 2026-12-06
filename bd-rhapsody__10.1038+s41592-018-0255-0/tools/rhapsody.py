@@ -204,9 +204,20 @@ def protocol_graph():
         product = graph.product(f"amplified_rpe_{n}", f"Amplified RPE in tube {n}",
                                 MaterialKind.MOLECULAR, state=aliquot.state,
                                 inferred=True, source=source + " (primer boundaries unresolved)")
+        forward = graph.product(f"rpe_tube_{n}_universal", "Universal oligo carried in this tube",
+                                MaterialKind.OLIGO)
+        reverse = graph.product(f"rpe_tube_{n}_reverse", "AbSeq primer carried in this tube",
+                                MaterialKind.OLIGO)
+        polymerase = graph.product(f"rpe_tube_{n}_polymerase", "BD PCR MasterMix carried in this tube",
+                                   MaterialKind.CATALYST)
+        components = f"rpe_tube_{n}_components"
+        graph.react(components, "Identify primer and polymerase contributions in this aliquot",
+                    StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE),),
+                    (forward, reverse, polymerase), changes_molecule=False, source=mix_source)
+        graph.declare_reviewed_scope((components,), mix_source)
         graph.react(f"rpe_pcr_{n}", f"Amplify RPE material in tube {n}", StepKind.PCR,
-                    ((aliquot, InputRole.TEMPLATE), (universal, InputRole.STRUCTURAL),
-                     (rpe_reverse, InputRole.STRUCTURAL), (rpe_pol, InputRole.CATALYST)),
+                    ((aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                     (product,), source=mix_source, geometry=PCRGeometry.unavailable(
                         aliquot.state, reason="The primers and catalyst remain co-present from the "
                         "prepared mix. Exact pairing on the recovered RPE fragment remains unresolved."))

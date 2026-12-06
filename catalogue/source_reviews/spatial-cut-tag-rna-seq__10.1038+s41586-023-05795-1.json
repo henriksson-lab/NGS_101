@@ -381,6 +381,19 @@
       "deferred": [
         "Whole paired-cycle state and occupancy of reported index families remain unassigned."
       ]
+    },
+    {
+      "round": "8620",
+      "reviewer": "checkpoint_8620_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "PCR reagent custody and the retained reaction",
+      "locations": "Published Methods, PMC10076218 JATS lines 278–290, plus published Supplementary Table 4",
+      "findings": "The CUT&Tag DNA reaction carries its P5 primer, indexed i7 primer and NEBNext mix through the initial holds into the 12-cycle PCR. Both RNA-derived preamplification routes carry the same primers and KAPA mix through bead removal and into the monitored PCR.",
+      "deferred": [
+        "Exact native DNA gap-fill product and study-specific P5/i7 orders remain open."
+      ],
+      "verification": "Scoped tests of PCR reagent input lineage, rendered pages and source checks."
     }
   ],
   "checkpoint_3440": {

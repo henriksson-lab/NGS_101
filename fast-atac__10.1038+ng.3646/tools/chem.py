@@ -134,24 +134,39 @@ def protocol_graph():
     ad2 = graph.input("ad2_primer", "indexed v2_Ad2 amplification primer family", MaterialKind.OLIGO,state=primer_states()[1])
     polymerase = graph.input("polymerase", "NEBNext High-Fidelity 2x PCR Master Mix (cited 2015 workflow)",
                             MaterialKind.CATALYST)
-    production_mix = ((ad1, InputRole.STRUCTURAL), (ad2, InputRole.STRUCTURAL),
-                      (polymerase, InputRole.CATALYST))
+    components = (ad1, ad2, polymerase)
+    roles = (InputRole.STRUCTURAL, InputRole.STRUCTURAL, InputRole.CATALYST)
+    amplification_source = "Fast-ATAC Methods ref. 48; Buenrostro et al., PMC4374986, PCR amplification and qPCR side reaction, lines 115–165."
+
+    def carried_components(stage, current):
+        return tuple(graph.product(
+            stage + "_" + original.id, original.label + " in the retained production reaction",
+            original.kind, state=prior.state, source=amplification_source)
+            for original, prior in zip(components, current, strict=True))
+
     extended=graph.product("gap_filled","gap-filled accessible-DNA template",MaterialKind.MOLECULAR,state=gap_filled_template())
+    after_hold = carried_components("after_hold", components)
     graph.react("gap_fill","72°C5min extension of transposition ends",StepKind.EXTENSION,
-        ((purified,InputRole.TEMPLATE), *production_mix),(extended,))
+        ((purified,InputRole.TEMPLATE), *zip(components, roles)),(extended, *after_hold),
+        source=amplification_source)
     forward,reverse=("".join(x.top for x in con) for con in primer_states())
     preamp = graph.product("preamp", "five-cycle pre-amplified ATAC library",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    after_preamp = carried_components("after_preamp", after_hold)
     graph.react("pre_amplify", "Five pre-amplification cycles after gap filling", StepKind.PCR,
-                ((extended, InputRole.TEMPLATE), *production_mix),
-                (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."), relations=(MolecularRelation.PCR_PRODUCT,))
+                ((extended, InputRole.TEMPLATE), *zip(after_hold, roles)),
+                (preamp, *after_preamp), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
+                    statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling.",
+                    amplicon_id=preamp.id), relations=(MolecularRelation.PCR_PRODUCT,))
     remaining = graph.product("remaining_reaction", "remaining 45 µl pre-amplified reaction",
                               MaterialKind.MOLECULAR, state=preamp.state)
     qc_template = graph.product("qpcr_template", "5 µl analytical aliquot",
                                 MaterialKind.MOLECULAR, state=preamp.state)
+    after_withdrawal = carried_components("after_withdrawal", after_preamp)
     graph.react("choose_cycles", "Split the 5 µl analytical aliquot from the production reaction",
-                StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (remaining, qc_template))
+                StepKind.SPLIT, ((preamp, InputRole.TEMPLATE), *zip(after_preamp, roles)),
+                (remaining, qc_template, *after_withdrawal), changes_molecule=False,
+                source=amplification_source)
     qpcr_ad1 = graph.input("qpcr_ad1", "Fresh analytical v2_Ad1", MaterialKind.OLIGO,
                            state=ad1.state, inferred=True)
     qpcr_ad2 = graph.input("qpcr_ad2", "Fresh analytical v2_Ad2", MaterialKind.OLIGO,
@@ -175,8 +190,7 @@ def protocol_graph():
     amplified = graph.product("amplified", "amplified, complexity-preserving ATAC library",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("amplify_n", "Run the remaining reaction for the additional N cycles", StepKind.PCR,
-                ((remaining, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
-                 (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                ((remaining, InputRole.TEMPLATE), *zip(after_withdrawal, roles),
                  (extra_cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.exact(remaining.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."), relations=(MolecularRelation.PCR_PRODUCT,))

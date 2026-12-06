@@ -91,30 +91,44 @@ def protocol_graph() -> ProtocolGraph:
                  (exonuclease, InputRole.CATALYST)), (cleaned,))
 
     preamp_primer = PCRPrimer("SINGV6", S.PCR_HANDLE)
-    preamp_oligo = graph.input("preamp_primer", "SINGV6 preamplification primer",
-                               MaterialKind.OLIGO,
-                               state=Construct([seg("SINGV6", S.PCR_HANDLE)]))
-    preamp_polymerase = graph.input("preamp_polymerase", "Terra direct polymerase",
-                                    MaterialKind.CATALYST)
+    preamp_source = source + "; cDNA synthesis Methods and Supplementary Methods, SINGV6"
+    preamp_stock = graph.input("preamp_master_mix", "Study Terra direct PCR master mix",
+                               MaterialKind.MOLECULAR, source=preamp_source)
+    preamp_oligo = graph.product("preamp_primer", "SINGV6 preamplification primer",
+                                 MaterialKind.OLIGO,
+                                 state=Construct([seg("SINGV6", S.PCR_HANDLE)]), source=preamp_source)
+    preamp_polymerase = graph.product("preamp_polymerase", "Terra direct polymerase",
+                                      MaterialKind.CATALYST, source=preamp_source)
     first_copy = PrimerExtension(cleaned.chemical_state, preamp_oligo.state, len(S.PCR_HANDLE),
                                  "The first SINGV6 copy starts on the copied template-switch handle.")
     copied_state = first_copy.product("Representative first SINGV6 copy")
     copied = graph.product("preamp_first_copy", copied_state.name, MaterialKind.MOLECULAR,
                            state=copied_state, chemical_state=copied_state)
-    preamp_source = source + "; cDNA synthesis Methods and Supplementary Methods, SINGV6"
+    preamp_buffer = graph.product("preamp_buffer", "Terra direct buffer in the one PCR premix",
+                                   MaterialKind.CONDITION, source=preamp_source)
+    graph.react("preamp_inventory", "Identify the components of the study preamplification mix",
+                StepKind.GENERIC, ((preamp_stock, InputRole.TEMPLATE),),
+                (preamp_oligo, preamp_polymerase, preamp_buffer),
+                changes_molecule=False, source=preamp_source)
+    mix_components = ((preamp_oligo, InputRole.STRUCTURAL),
+                      (preamp_polymerase, InputRole.CATALYST),
+                      (preamp_buffer, InputRole.CONDITION))
+    continued_mix = tuple(
+        (graph.product("carried_" + component.id, component.label + " retained after the first copy",
+                       component.kind, state=component.state, source=preamp_source), role)
+        for component, role in mix_components)
     graph.react("make_preamp_first_copy", "INFERRED within preamplification — copy the recovered first strand",
-                StepKind.EXTENSION, ((cleaned, InputRole.TEMPLATE), (preamp_oligo, InputRole.STRUCTURAL),
-                                     (preamp_polymerase, InputRole.CATALYST)), (copied,),
+                StepKind.EXTENSION, ((cleaned, InputRole.TEMPLATE), *mix_components),
+                (copied, *(component for component, _ in continued_mix)),
                 geometry=first_copy, source=preamp_source)
-    graph.declare_reviewed_scope(("make_preamp_first_copy",), preamp_source)
+    graph.declare_reviewed_scope(("make_preamp_first_copy", "preamp_inventory", preamp_stock.id),
+                                 preamp_source)
     preamp_state = S.preamp_product()
     amplified = graph.product("amplified_cdna", "amplified full-length cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Preamplify full-length cDNA with SINGV6: 15 cycles",
                 StepKind.PCR,
-                ((copied, InputRole.TEMPLATE),
-                 (preamp_oligo, InputRole.STRUCTURAL),
-                 (preamp_polymerase, InputRole.CATALYST)), (amplified,),
+                ((copied, InputRole.TEMPLATE), *continued_mix), (amplified,),
                 geometry=PCRGeometry.symmetric(
                     copied_state, preamp_primer,
                     statement="SINGV6 binds the shared handle at both cDNA ends."))

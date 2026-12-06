@@ -97,3 +97,9 @@ geometry and the distribution of retained molecular classes remain open.
 ## Cited predecessor scope
 
 The cited DBiT-seq original (Liu et al., 2020, “DBiT-seq workflow”) verifies the sequential orthogonal A/B barcoding design. The selected spatial ATAC–RNA source establishes its own universal linker and the chromatin and RNA-derived populations that acquire the spatial tags.
+
+
+The spatial ATAC workflow keeps the original DNA PCR reagent contributions through the initial extension and the five-cycle preamplification. The remaining production mixture continues with those carried reagents. The withdrawn analytical aliquot receives both newly added primers and a separate NEBNext mix.
+
+The on-bead RNA-derived preamplification carries both primers and the KAPA mixture from its initial denaturation through bead removal. SYBR Green is added to the retained PCR solution before monitored continuation.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)

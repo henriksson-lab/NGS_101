@@ -228,14 +228,19 @@ def protocol_graph():
     filled_state.strand('retained_TSO',(*tagged_state.strands['retained_TSO'].segs,role('native extended opposite adapter end')))
     filled_state.strand('internal',(*tagged_state.strands['internal'].segs,role('native extended adapter boundaries')))
     filled=g.product('filled','native extension products before index amplification',M.MOLECULAR,state=filled_state)
+    index_inputs = ((ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL), (ipol, I.CATALYST),
+                    (dntps, I.STRUCTURAL), (buffer, I.CONDITION))
+    carried_index_inputs = tuple(
+        (g.product('carried_' + material.id, 'Same mix after gap fill: ' + material.label,
+                   material.kind, state=material.state, chemical_state=material.chemical_state), role_)
+        for material, role_ in index_inputs
+    )
     g.react('gap_fill', 'First 72 °C extension in the assembled indexing PCR mixture',
-            K.EXTENSION, ((released, I.TEMPLATE), (ipol, I.CATALYST),
-                          (ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL),
-                          (dntps,I.STRUCTURAL),(buffer,I.CONDITION)),
-            (filled,), source=SOURCE)
+            K.EXTENSION, ((released, I.TEMPLATE), *index_inputs),
+            (filled, *(material for material, _ in carried_index_inputs)), source=stock_source)
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
     internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=INTERNAL_LIBRARY)
-    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((filled,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST),(dntps,I.STRUCTURAL),(buffer,I.CONDITION)),(lib,internal),geometry=PCRGeometry.unavailable(filled.state,reason='Two retained tagmented classes enter the same indexing mixture after the initial extension. The tag-retaining and internal copies have distinct endpoint roles. Exact occupied native adapter ends and both index-primer contacts remain open.'))
+    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((filled,I.TEMPLATE),*carried_index_inputs),(lib,internal),geometry=PCRGeometry.unavailable(filled.state,reason='Two retained tagmented classes enter the same indexing mixture after the initial extension. The tag-retaining and internal copies have distinct endpoint roles. Exact occupied native adapter ends and both index-primer contacts remain open.'))
     pool_state = Scene()
     pool_state.strand('retained_tso', list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
     pool_state.strand('internal', list(INTERNAL_LIBRARY), label=INTERNAL_LIBRARY.name)

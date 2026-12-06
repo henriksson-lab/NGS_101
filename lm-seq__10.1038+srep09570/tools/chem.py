@@ -167,9 +167,10 @@ def protocol_graph():
     def qc(key, label, assays):
         nonlocal x
         stock = g.product(key + '_stock', 'Retained production stock after QC allocation',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=x.state, inferred=x.inferred)
         aliquots = [
-            (g.product(key + '_' + assay + '_aliquot', 'Analytical material for ' + method, K.QC),
+            (g.product(key + '_' + assay + '_aliquot', 'Analytical material for ' + method, K.QC,
+                       state=x.state, inferred=x.inferred),
              assay, method, result)
             for assay, method, result in assays
         ]
@@ -286,6 +287,11 @@ def protocol_graph():
                           'The second copy carries the sample index. The blocked donor belongs '
                           'to the earlier template lineage and is not the new strand’s terminus.',
                           state=daughter))
+    selected_library = Scene.duplex(
+        list(duplex), label='INFERRED — representative amplifiable duplex class',
+        unpaired=tuple(part.name + "'" for part in duplex if part.is_role_token()))
+    selected_library.note('top', 'Tracked compatible class only. Actual sample index, '
+                                 'occupied founders and full mixture remain unresolved.')
     op('pcr', 'Source60.1ulFailSafePCR;95C1min/18cycles95C10s55C10s68C3min/68C7min', S.PCR,
        ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
         reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),
@@ -294,6 +300,7 @@ def protocol_graph():
        geometry=PCRGeometry.unavailable(
            x.state, reason='The incoming reference is single-stranded. The companion views '
            'check successive copying events and the two sites on the derived duplex.'),
+       state=selected_library, inferred=True,
        product='PCR copiedDNA plus remaining native donor/cDNA/primers/off-products; physical3ddC applies only to source original donor, not newly made DNA')
     cleanup('pcr_clean', 'Source60ulAMPure on60.1ulPCR (nominal1x);elute22ul')
     transfer('pcr_transfer', 'Source20ul transfer from22ul eluate')
@@ -301,7 +308,9 @@ def protocol_graph():
         ('concentration', 'the source Qubit dsDNA HS or PicoGreen assay', 'Individual library concentration'),
     ))
     other = g.input('other_indexed_libraries', 'Other actually prepared indexed library contributions; chosen samples/molecules/amounts unassigned', K.MOLECULAR)
-    op('pool', 'Source physically pool indexed libraries; selectedless-than48 branch', S.POOL, ((other, R.TEMPLATE),))
+    op('pool', 'Source physically pool indexed libraries; selectedless-than48 branch', S.POOL,
+       ((other, R.TEMPLATE),), state=x.state, inferred=x.inferred,
+       product='Mixed indexed pool; representative tracked library class and other samples')
     cleanup('pool_clean', 'Source nominal1xAMPure pool cleanup; selectedless-than48:elute14ul')
     transfer('pool_transfer', 'Source12ul transfer from14ul eluate;48/96 alternative27/25 outside branch')
     qc('pool_qc', 'Allocate separate aliquots for pooled-library QC', (
@@ -411,7 +420,8 @@ def selftest():
       second.anneal_nt, len(RT_TAIL))
     c('Incoming PCR species is the conditional single strand, not its derived duplex',
       g.steps['pcr'].geometry.template, g.materials['ligation_transfer2_used'].state)
-    c('Whole PCR copied products unassembled', g.materials['pcr_product'].state, None)
+    c('Retained pool keeps the inferred indexed PCR class across the analytical split',
+      g.materials['pool_qc_stock'].state is g.materials['pcr_product'].state, True)
     c('Final recovery follows the post-rebinding wash',
       g.steps['fragment_elute'].inputs[0].material, 'polya_wash_second_kept')
     c.report()

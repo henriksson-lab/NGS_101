@@ -346,20 +346,25 @@ def protocol_graph():
     measured = graph.product("qpcr_spent", "Spent analytical qPCR reaction", MaterialKind.QC)
     cycle_plan = graph.product("pcr_cycle_plan", "Production cycle estimate from the observed Cq",
                                MaterialKind.CONDITION)
-    graph.react("measure_qpcr", "Estimate production PCR cycles from the diluted cDNA assay",
+    amplified_assay = graph.product("qpcr_amplified_assay", "Amplified diluted analytical cDNA",
+                                    MaterialKind.MOLECULAR)
+    graph.react("measure_qpcr", "Amplify the diluted cDNA in the analytical qPCR well",
                 StepKind.PCR, ((diluted_assay, InputRole.TEMPLATE), (qpcr_d5, InputRole.STRUCTURAL),
                                (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST)),
-                (measured, cycle_plan), source=day4_source,
+                (amplified_assay,), source=day4_source,
                 geometry=PCRGeometry.unavailable(
                     diluted_assay.state,
                     reason="The assay receives a diluted aliquot of the same single-stranded cDNA "
                            "stock used for production. The SOP names analytical D5x/D7x stocks "
                            "separately from production D50x/D70x. The model cannot assign the "
                            "production reference contacts to the analytical primer mix."))
+    graph.react("estimate_production_cycles", "Use three fewer cycles than the analytical Cq",
+                StepKind.GENERIC, ((amplified_assay, InputRole.TEMPLATE),), (measured, cycle_plan),
+                changes_molecule=False, source=day4_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical reaction."))
     graph.declare_reviewed_scope((
         "ligated_cdna_silane", "cleanup_ligated_cdna", "allocate_qpcr", "qpcr_mix",
-        "qpcr_dilution_water", "dilute_qpcr_cdna", "qpcr_mix_components", "power_sybr", "measure_qpcr",
+        "qpcr_dilution_water", "dilute_qpcr_cdna", "qpcr_mix_components", "power_sybr", "measure_qpcr", "estimate_production_cycles",
     ), day4_source)
     d5 = graph.input("d5_primer", "D501 indexed PCR primer", MaterialKind.OLIGO,
                      state=D501_PRIMER)

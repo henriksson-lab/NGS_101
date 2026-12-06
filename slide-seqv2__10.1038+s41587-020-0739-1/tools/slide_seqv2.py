@@ -246,12 +246,6 @@ def protocol_graph():
                     source=SOURCE+" Supplementary Table 6")
     rev=graph.input("preamp_reverse","SMART PCR primer",MaterialKind.OLIGO,state=sm_body,
                     source=SOURCE+" Supplementary Table 6")
-    first_tru=graph.product("first_truseq_primer","TruSeq primer contributed to the first copy",
-                           MaterialKind.OLIGO,state=tru_body)
-    later_tru=graph.product("later_truseq_primer","Remaining TruSeq primer from the same addition",
-                           MaterialKind.OLIGO,state=tru_body)
-    graph.react("allocate_truseq","Account for uses of the same TruSeq primer addition",
-                StepKind.SPLIT,((fwd,InputRole.TEMPLATE),),(first_tru,later_tru))
     preamp_pol=graph.input("preamp_polymerase","Terra PCR Direct polymerase mix (Takara 639270); "
                            "95 °C 3 min, 4 cycles (65 °C anneal), 9 cycles (67 °C anneal), 72 °C 5 min",
                            MaterialKind.CATALYST)
@@ -268,9 +262,17 @@ def protocol_graph():
                        unpaired=tuple(part.name for part in first_reference if part.is_role_token()))
     paired=graph.product("paired_preamp_input","Representative paired cDNA within preamplification",
                         MaterialKind.MOLECULAR,state=paired_view,chemical_state=first_reference)
+    participants = ((fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
+                    (preamp_pol, InputRole.CATALYST))
+    remaining_mix = tuple(
+        (graph.product("carried_" + material.id, "In the same Terra reaction: " + material.label,
+                       material.kind, state=material.state), role_)
+        for material, role_ in participants
+    )
     graph.react("preamp_first_copy","Copy a dN-SMRT daughter within the source PCR program",
-                StepKind.EXTENSION,((washed,InputRole.TEMPLATE),(first_tru,InputRole.STRUCTURAL),
-                (preamp_pol,InputRole.CATALYST)),(paired,),geometry=extension)
+                StepKind.EXTENSION, ((washed, InputRole.TEMPLATE), *participants),
+                (paired, *(material for material, _ in remaining_mix)), geometry=extension,
+                source=SOURCE + " Published Online Methods, tissue removal and PCR")
     founder=graph.product("paired_pcr_founder", "Paired PCR input viewed from the Klenow strand",
                           MaterialKind.MOLECULAR, state=paired.state, chemical_state=washed.chemical_state)
     graph.react("track_paired_pcr_founder", "Track the paired cDNA after the first PCR copy",
@@ -289,8 +291,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR,state=product)
     graph.react("preamp","Amplify the paired cDNA within the source Terra PCR program",
                 StepKind.PCR,
-                ((founder,InputRole.TEMPLATE),(later_tru,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
+                ((founder, InputRole.TEMPLATE), *remaining_mix),
                 (amplified,),geometry=geometry)
     current = amplified
     cdna_cleanup_scope = []
@@ -407,7 +408,7 @@ def protocol_graph():
         "reverse_transcribe","tso","template_switch","tissue_digestion","digest_tissue",
         "bead_washes","wash_beads","exo_i","exo_digest","naoh","denature","second_primer",
         "second_polymerase","second_strand","preamp_forward","preamp_reverse",
-        "preamp_polymerase","allocate_truseq","preamp_first_copy","preamp",*cdna_cleanup_scope,"allocate_clean_cdna","transposome","tn5","tagment",
+        "preamp_polymerase","preamp_first_copy","preamp",*cdna_cleanup_scope,"allocate_clean_cdna","transposome","tn5","tagment",
         "p5_primer","i7_primer","index_polymerase","index_pcr","ampure_library",
         "library_cleanup","library","allocate_library_qc",diluent.id,"normalize_library",loaded.id),SOURCE)
     return graph.require_publishable()

@@ -92,7 +92,8 @@ def selftest():
     c('DNA produced after actual reverse transcription',g.steps['library_rt'].kind,StepKind.REVERSE_TRANSCRIPTION)
     c('RT carries source primer from elution','retained_carrier' in ports('library_rt'),True)
     c('RT does not re-add carrier stock','reverse_carrier' in ports('library_rt'),False)
-    c('PCR has actual molecular nucleotide supplies','library_pcr_nucleotides' in ports('library_pcr'),True)
+    c('PCR continues with the nucleotide supply from the first-copy preparation',
+      'carried_library_pcr_nucleotides' in ports('library_pcr'),True)
     c('untransferred cDNA remains accounted',g.terminals['pcr_template_rest'].disposition,Disposition.UNRESOLVED)
     c('ancestral polymer applicability marked inferred',all(g.materials[i].inferred for i in ('three_adapter','five_adapter','reverse_carrier','pcr_forward','pcr_reverse')),True)
     from checks import Source,have
@@ -271,9 +272,13 @@ def inherited_library_trace(g,source_rna,replicate):
                      K.MOLECULAR,state=paired_scene,chemical_state=copy,inferred=True)
     pcr_reagents = ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (pol, R.CATALYST), (pcrnt, R.STRUCTURAL))
+    continuation = tuple(
+        (g.product('carried_' + reagent.id, reagent.label + ' carried in the same PCR mixture',
+                   reagent.kind, state=reagent.state, chemical_state=reagent.chemical_state), role)
+        for reagent, role in pcr_reagents)
     g.react('library_pcr_first_copy','INFERRED local copy — extend the historical forward primer within PCR',
             S.EXTENSION, ((aliquot, R.TEMPLATE), *pcr_reagents),
-            (copied,), geometry=opening,
+            (copied, *(port for port, _ in continuation)), geometry=opening,
             reason='Both primers are present in the same PCR mixture. Only the forward-primer '
                    'contact is assigned on the inherited first strand.')
     reverse_copy = PrimerExtension(
@@ -299,7 +304,7 @@ def inherited_library_trace(g,source_rna,replicate):
         K.MOLECULAR, state=pcr_view,
         chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
     g.react('library_pcr', 'Continue amplification in the same inherited PCR mixture',
-            S.PCR, ((copied, R.TEMPLATE), *pcr_reagents), (amplified,),
+            S.PCR, ((copied, R.TEMPLATE), *continuation), (amplified,),
             geometry=PCRGeometry.unavailable(
                 copied.state, reason='Two local contacts are checked on consecutive copies in the '
                 'inherited reference. Actual target-study variants, occupancy and whole products '

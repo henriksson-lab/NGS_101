@@ -391,6 +391,19 @@
       "deferred": [
         "The predecessor establishes design ancestry, with no inheritance of physical stock or library route."
       ]
+    },
+    {
+      "round": "8620",
+      "reviewer": "checkpoint_8620_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "PCR reagent custody and the retained reaction",
+      "locations": "Published Methods, PMC10076218 JATS lines 278–290, plus published Supplementary Table 4",
+      "findings": "The spatial ATAC workflow keeps the original DNA PCR reagent contributions through the initial extension and the five-cycle preamplification. The remaining production mixture continues with those carried reagents. The withdrawn analytical aliquot receives both newly added primers and a separate NEBNext mix. Both RNA-derived preamplification routes carry the same primers and KAPA mix through bead removal and into the monitored PCR.",
+      "deferred": [
+        "Exact native DNA gap-fill product and study-specific P5/i7 orders remain open."
+      ],
+      "verification": "Scoped tests of PCR reagent input lineage, rendered pages and source checks."
     }
   ],
   "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",

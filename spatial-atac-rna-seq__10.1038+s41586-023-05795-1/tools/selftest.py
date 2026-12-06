@@ -34,4 +34,19 @@ if have(c,main,label="2023 modified TSO"):
     text=main.path.read_text()
     printed=re.search(r"template switch primer \(([^)]+)\)",text)
     c("source terminal RNA/RNA/LNA-G notation",P.TSO_WRITTEN,printed.group(1) if printed else None)
+graph=P.protocol_graph()
+for step_id, stage in (
+    ('rna_first_pcr', 'rna_copy_two'),
+    ('rna_more_pcr', 'rna_monitored'),
+    ('dna_pcr', 'dna_after_extension'),
+    ('dna_additional', 'dna_production'),
+):
+    step=graph.steps[step_id]
+    reagents={port.material for port in step.inputs
+              if port.role in (P.I.STRUCTURAL, P.I.CATALYST)}
+    c(step_id + ' uses the reagents carried in the existing reaction',
+      reagents, {f'{stage}_{role}' for role in ('forward', 'reverse', 'mix')})
+c('Analytical qPCR receives its own newly added primer pair and mix',
+  {port.material for port in graph.steps['qpcr'].inputs
+   if port.role in (P.I.STRUCTURAL, P.I.CATALYST)}, {'qpcr_p5', 'qpcr_p7', 'qpcr_mix'})
 c.report()

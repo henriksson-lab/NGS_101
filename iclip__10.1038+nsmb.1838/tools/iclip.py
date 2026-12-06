@@ -282,11 +282,16 @@ def protocol_graph():
     g.react('circularize','INFERRED — intramolecular source cDNA closure',S.CIRCULARIZATION,((cdna,R.TEMPLATE),(lig2,R.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published5Pprimer/CircLigaseII; unassigned captured RNA and efficiency.'),relations=(MolecularRelation.CIRCLE_CLOSURE,))
     opener=g.input('linearization_primer','Source BamHI-site annealing oligo;1µl10µM',K.OLIGO,state=Construct([Segment('linearization primer',LINEARIZATION_PRIMER)]))
     exposed=g.product('exposed_circle','Circle with annealed BamHI-site oligo; native occupancy unassigned',K.MOLECULAR,state=bamhi_binding(),inferred=True)
-    g.react('anneal_bamhi','95C then70steps reducing1C per cycle; expose source BamHI site',S.HYBRIDIZATION,((circle,R.TEMPLATE),(opener,R.STRUCTURAL)),(exposed,))
+    retained_opener=g.product('carried_linearization_primer','Linearization oligo retained in the annealed preparation',
+                              K.OLIGO,state=opener.state)
+    g.react('anneal_bamhi','95C then70steps reducing1C per cycle; expose source BamHI site',
+            S.HYBRIDIZATION,((circle,R.TEMPLATE),(opener,R.STRUCTURAL)),(exposed,retained_opener))
     bamhi=g.input('bamhi','Source3µlFastDigestBamHI37C30min',K.CATALYST)
     opened=g.product('opened_cdna','BamHI-linearized cDNA class; native products remain open',
                      K.MOLECULAR,state=opened_cdna_scene(),inferred=True)
-    g.react('linearize','Source BamHI reopening; no exact full-product claim',S.DIGESTION,((exposed,R.TEMPLATE),(bamhi,R.CATALYST)),(opened,))
+    g.react('linearize','Source BamHI reopening in the retained annealed mixture',S.DIGESTION,
+            ((exposed,R.TEMPLATE),(retained_opener,R.STRUCTURAL),(bamhi,R.CATALYST)),(opened,),
+            source=SOURCE + ' Supplementary Methods, pp. 3–4.')
     blue3=g.input('opened_glycoblue','Source0.5µlGlycoBlue molecular carrier',K.MOLECULAR)
     opened=clean('opened_precipitation',opened,'Source acetate/ethanol recovery;9µlresuspension',blue3)
     supply=g.input('pcr_primer_mix','Actual source0.3µlpaired-end primer mix;10µM each',K.MOLECULAR)

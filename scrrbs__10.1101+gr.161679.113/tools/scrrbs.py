@@ -230,12 +230,14 @@ def protocol_graph():
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',
                           later_contacts.statement, state=later_contacts.rows()))
     gel=g.input("gel","12%native polyacrylamide TBE gel;recover200–500bp",M.SELECTION)
-    library=g.product("size_selected_library","recovered200–500bp native indexed scRRBS library",M.LIBRARY,state=population("second_pcr",carrier=True))
+    library=g.product("size_selected_library","recovered200–500bp native indexed scRRBS library",M.LIBRARY,state=second.state)
     off=g.product("gel_waste","physical material outside recovered gel interval",M.WASTE)
     g.react("size_selection","Recover source200–500bp native-PAGE fraction",K.SELECTION,((second,I.TEMPLATE),(gel,I.SELECTION)),(library,off),changes_molecule=False)
     g.discard(off,"Physically excluded gel fraction; co-migrating originalDNA/tRNA/adaptor classes within the slice remain unresolved. Read filtering is computational, not physical removal.")
-    size_qc = g.product("fragment_analyzer_sample", "Fragment Analyzer sizing sample", M.QC)
-    quant_qc = g.product("library_qpcr_sample", "Standard-curve qPCR quantification sample", M.QC)
+    size_qc = g.product("fragment_analyzer_sample", "Fragment Analyzer sizing sample",
+                        M.QC, state=library.state)
+    quant_qc = g.product("library_qpcr_sample", "Standard-curve qPCR quantification sample",
+                         M.QC, state=library.state)
     retained = g.product("library", "Size-selected library retained for sequencing",
                          M.LIBRARY, state=library.state)
     g.react("allocate_final_qc", "Withdraw material for sizing and quantification",

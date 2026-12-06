@@ -173,6 +173,17 @@ def protocol_graph():
   beads=inp(key+'_selection',label,M.SELECTION);kept=g.product(key+'_out','retained '+x.label,M.MOLECULAR,state=x.state)
   waste=g.product(key+'_removed','physically removed supernatant/washes',M.WASTE)
   g.react(key,label,K.CLEANUP,((x,I.TEMPLATE),(beads,I.SELECTION)),(kept,waste),changes_molecule=False);g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.');return kept
+ def pcr_ports(components):
+  return tuple(zip(components, (I.STRUCTURAL, I.STRUCTURAL, I.CATALYST)))
+ def carry_pcr_components(stage, location, components):
+  carried = tuple(
+      g.product(f'{stage}_{role}', f'{label} {location}', component.kind,
+                state=component.state, chemical_state=component.chemical_state,
+                inferred=component.inferred, source=SOURCE)
+      for role, label, component in zip(
+          ('forward', 'reverse', 'mix'), ('Forward primer', 'Reverse primer', 'PCR mix'), components)
+  )
+  return carried
  def amp(key,label,x,state,fwd,rev,pol,conditions=(),geometry=None):
   out=g.product(key+'_out',label,M.MOLECULAR,state=state,inferred=True)
   rest=g.product(key+'_originals','original templates/nonselected molecular classes',M.MOLECULAR,state=x.state)
@@ -220,20 +231,27 @@ def protocol_graph():
  p5=inp('dna_p5','source P5PCR primer;N501 conditional reference',M.OLIGO,ss('Table4N501 reference',[Segment('N501',N501)]),inferred=True)
  p7=inp('dna_p7','source indexed i7PCR primer;N701 conditional reference',M.OLIGO,ss('Table4N701 reference',[Segment('N701',N701)]),inferred=True)
  pol=inp('dna_pol','NEBNextMasterMix;source assay-specific PCR programme',M.CATALYST)
- if CUTTAG:
-  hold=inp('cut_hold','58°C5min sourceprehold')
-  dna=op('dna_prehold','Source58°Cprehold withprimers/polymerase',K.THERMAL_TREATMENT,dna,dna.state,((hold,I.CONDITION),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(pol,I.CATALYST)))
- initial=inp('dna_initial','72°C5min beforecycling')
- dna=op('dna_initial_extension','Source72°C initial extension; native gap completion unassigned',K.EXTENSION,dna,dna.state,((initial,I.CONDITION),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(pol,I.CATALYST)))
- dna=amp('dna_pcr','INFERRED sourceDNA PCR;12cycles' if CUTTAG else 'INFERRED sourceDNA PCR;initial5cycles',dna,dna_copies(),p5,p7,pol)
- if not CUTTAG:
-  allocation=inp('qpcr_rule','5µl qPCR aliquot;45µl remaining preamp')
-  qc=g.product('qpcr_input','5µl forqPCR',M.MOLECULAR,state=dna.state);rest=g.product('dna_main','45µl main preamp',M.MOLECULAR,state=dna.state)
-  g.react('qpcr_sample','Sample actualqPCR aliquot',K.SAMPLING,((dna,I.TEMPLATE),(allocation,I.CONDITION)),(qc,rest),changes_molecule=False)
-  newp5=inp('qpcr_p5','source newP5PCRprimer;ordered identity unassigned',M.OLIGO)
-  qc=amp('qpcr','20cycle sourceqPCR withSYBRGreen;determineone-thirdplateau',qc,dna_copies(),newp5,p7,pol);unresolved(qc,'Measurement products not physically recombined with45µl mainlibrary; postmeasurementfate unassigned.')
-  threshold=inp('additional_cycles','sourceqPCR-selected additionalcyclecount;sample-specific')
-  dna=amp('dna_additional','INFERRED amplify45µl mainfraction tosourceqPCR-selected cyclecount',rest,dna_copies(),p5,p7,pol,conditions=(threshold,))
+ dna_components = (p5, p7, pol)
+
+ hold=inp('cut_hold','58 °C initial hold within the assembled DNA PCR')
+ preheld=g.product('dna_prehold_out','Tagged DNA after the initial hold',M.MOLECULAR,state=dna.state)
+ preheld_components=carry_pcr_components('dna_prehold', 'after the 58 °C hold', dna_components)
+ g.react('dna_prehold','Hold the assembled DNA PCR at 58 °C',K.THERMAL_TREATMENT,
+         ((dna,I.TEMPLATE),(hold,I.CONDITION),*pcr_ports(dna_components)),
+         (preheld,*preheld_components),changes_molecule=False)
+ dna, dna_components = preheld, preheld_components
+
+ initial=inp('dna_initial','72 °C, 5 min before cycling')
+ extended=g.product('dna_initial_extension_out','Tagged DNA after the opening extension',
+                    M.MOLECULAR,state=dna.state)
+ extended_components=carry_pcr_components('dna_after_extension', 'after initial extension', dna_components)
+ g.react('dna_initial_extension','Initial extension within the assembled DNA PCR',K.EXTENSION,
+         ((dna,I.TEMPLATE),(initial,I.CONDITION),*pcr_ports(dna_components)),
+         (extended,*extended_components),
+         reason='The source defines the opening extension; exact native gap completion remains open.')
+
+ dna=amp('dna_pcr','INFERRED — amplify the CUT&Tag DNA library for 12 cycles',
+         extended,dna_copies(),*extended_components)
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  _measure_and_present_library(g, 'dna', dna, library, 'allocate_dna_qc')
@@ -258,8 +276,11 @@ def protocol_graph():
  open_hold=inp('rna_pcr_open_hold','Source 95 °C initial hold within the five-cycle PCR')
  opening=g.product('rna_denatured_reference','Representative denatured bead-bound PCR template',
                    M.MOLECULAR,state=Drawing(tuple(cdna.state.rows())),chemical_state=bound_reference)
+ rna_components = (f, r, kapa)
+ opening_components = carry_pcr_components('rna_opening', 'after initial denaturation', rna_components)
  g.react('rna_pcr_open','Denature bead-bound cDNA within the source PCR',K.THERMAL_TREATMENT,
-         ((cdna,I.TEMPLATE),(open_hold,I.CONDITION)),(opening,))
+         ((cdna,I.TEMPLATE),(open_hold,I.CONDITION),*pcr_ports(rna_components)),
+         (opening,*opening_components))
  extension=PrimerExtension(bound_reference,p2_reference,len(PCR2),
      'Table 4 PCR Primer 2 pairs to the copied TSO on a representative bead-bound first strand. '
      'The primer extends across the transcript and barcode arms; the copied DNA carries no biotin.')
@@ -268,9 +289,10 @@ def protocol_graph():
                   M.MOLECULAR,state=ss('Primer 2 daughter',list(first_copy)),chemical_state=first_copy)
  bead_parent=g.product('rna_carried_bead_parent','Original bead-bound and co-carried molecules',
                        M.MOLECULAR,state=original_bound.state)
+ first_copy_components = carry_pcr_components('rna_copy_one', 'after the first selected copy', opening_components)
  g.react('rna_pcr_first_extension','Extend Primer 2 on the switched strand within the source PCR',
-         K.EXTENSION,((opening,I.TEMPLATE),(r,I.STRUCTURAL),(kapa,I.CATALYST)),
-         (seeded,bead_parent),geometry=extension)
+         K.EXTENSION,((opening,I.TEMPLATE),*pcr_ports(opening_components)),
+         (seeded,bead_parent,*first_copy_components),geometry=extension)
  opposite=PrimerExtension(first_copy,p1_reference,len(B_PREFIX),
      'Table 4 PCR Primer 1 pairs to the copied barcode-B arm on the free Primer 2 daughter.')
  opposite_copy=opposite.product('First copy initiated by PCR Primer 1')
@@ -279,17 +301,19 @@ def protocol_graph():
  daughter_pair.strand('primer 1 copy',list(opposite_copy),label='new Primer 1 daughter')
  two_copies=g.product('rna_opposite_copy','Selected Primer 1 and Primer 2 daughters',
                        M.MOLECULAR,state=daughter_pair,chemical_state=opposite_copy)
+ opposite_components = carry_pcr_components('rna_copy_two', 'after the opposite copy', first_copy_components)
  g.react('rna_pcr_opposite_extension','Extend Primer 1 on the free Primer 2 daughter',
-         K.EXTENSION,((seeded,I.TEMPLATE),(f,I.STRUCTURAL),(kapa,I.CATALYST)),
-         (two_copies,),geometry=opposite)
+         K.EXTENSION,((seeded,I.TEMPLATE),*pcr_ports(first_copy_components)),
+         (two_copies,*opposite_components),geometry=opposite)
  g.declare_reviewed_scope(('rna_pcr_opposite_extension',),
                           'Published Supplementary Information Table 4 and on-bead PCR')
  free_template=rna_copy_template()
  first_mixture=rna_copies(free_template)
  first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
  first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture,chemical_state=free_template)
+ rna_preamp_components = carry_pcr_components('rna_preamp', 'after five PCR cycles', opposite_components)
  g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,
-         ((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(first,),
+         ((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),*pcr_ports(opposite_components)),(first,*rna_preamp_components),
          geometry=PCRGeometry.unavailable(two_copies.state,
              reason='Both initiating contacts are shown separately in the selected ancestry. The representative '
                     'mixture does not establish a complete paired duplex or all products before bead removal.'))
@@ -297,17 +321,25 @@ def protocol_graph():
  bead_rule=inp('bead_removal_selection','Source removebeads after5PCRcycles',M.SELECTION)
  free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,
                 state=rna_copies(free_template),chemical_state=free_template);beads=g.product('removed_beads','removed originalbiotinDNA/matrix and possibleco-carriedclasses',M.MOLECULAR,state=original_bound.state)
- g.react('remove_beads','Physically remove originalcDNA beads',K.SELECTION,((cdna,I.TEMPLATE),(bead_rule,I.SELECTION)),(free,beads));unresolved(beads,'Source removes beads; subsequentstorage/disposal unassigned. Originalbiotin/RNA classes are not chemically erased by PCR.')
+ solution_components = carry_pcr_components('rna_bead_free', 'in the recovered PCR solution', rna_preamp_components)
+ g.react('remove_beads','Physically remove original cDNA beads',K.SELECTION,
+         ((cdna,I.TEMPLATE),(bead_rule,I.SELECTION),*pcr_ports(rna_preamp_components)),
+         (free,beads,*solution_components))
+ unresolved(beads,'Source removes beads; subsequentstorage/disposal unassigned. Originalbiotin/RNA classes are not chemically erased by PCR.')
  dye=inp('rna_qpcr_dye','SYBR Green added to the retained PCR solution')
- monitored=op('rna_add_dye','Add SYBR Green to the retained PCR solution',K.GENERIC,
-              free,free.state,((dye,I.CONDITION),),changes_molecule=False)
+ monitored=g.product('rna_add_dye_out','Retained PCR solution with SYBR Green',M.MOLECULAR,
+                     state=free.state,chemical_state=free.chemical_state)
+ monitored_components = carry_pcr_components('rna_monitored', 'after SYBR Green addition', solution_components)
+ g.react('rna_add_dye','Add SYBR Green to the retained PCR solution',K.GENERIC,
+         ((free,I.TEMPLATE),(dye,I.CONDITION),*pcr_ports(solution_components)),
+         (monitored,*monitored_components),changes_molecule=False)
  free_geometry=PCRGeometry.exact(
   free_template,PCRPrimer('Table 4 PCR Primer 1',B_PREFIX,anneal_nt=len(B_PREFIX)),
   PCRPrimer('Table 4 PCR Primer 2',PCR2,anneal_nt=len(PCR2)),
   statement='The source primers bind the B-barcode ligation arm and copied TSO site '
             'of a representative paired daughter after bead removal.')
  cdna=amp('rna_more_pcr','Continue the existing PCR to the onset of the qPCR plateau',
-          monitored,rna_copies(free_template),f,r,kapa,geometry=free_geometry)
+          monitored,rna_copies(free_template),*monitored_components,geometry=free_geometry)
  cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)

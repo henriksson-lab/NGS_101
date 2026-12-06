@@ -156,13 +156,21 @@ def protocol_graph():
                                  note='U represents physical deoxyuridine')], name='ISPCR23_2')
  ispcr_scene = Scene()
  ispcr_scene.strand('oligo', ispcr_body.segments, label='ISPCR23_2', mod5='SpC3')
- ispcr=g.input('ispcr','source ISPCR23_2',MaterialKind.OLIGO,
-               state=ispcr_scene, chemical_state=ispcr_body)
- kapa2g=g.input('kapa2g','KAPA2G Robust HotStart',MaterialKind.CATALYST)
+ amplification_mix = g.input('cdna_amplification_mix', 'One dispensed cDNA amplification mixture',
+                             MaterialKind.MOLECULAR, source=rt_source)
+ ispcr=g.product('ispcr','ISPCR23_2 in the amplification mixture',MaterialKind.OLIGO,
+                 state=ispcr_scene, chemical_state=ispcr_body)
+ kapa2g=g.product('kapa2g','KAPA2G Robust HotStart in the same mix',MaterialKind.CATALYST)
+ amp_buffer=g.product('cdna_amplification_buffer','KAPA 2G Buffer A in the same mix',
+                      MaterialKind.CONDITION)
+ g.react('cdna_amplification_components', 'Identify components in the same dispensed PCR mix',
+         StepKind.GENERIC, ((amplification_mix, InputRole.TEMPLATE),), (ispcr, kapa2g, amp_buffer),
+         changes_molecule=False, source=rt_source)
+ g.declare_reviewed_scope((amplification_mix.id, 'cdna_amplification_components'), rt_source)
  amplified=g.product('amplified','amplified methylated cDNA beside genome/RNA',MaterialKind.MOLECULAR,state=mixture('amplified'))
  g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,
          ((treated_rt,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),
-          (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=StrandPCRGeometry(
+          (carried_nt,InputRole.STRUCTURAL),(amp_buffer,InputRole.CONDITION)),(amplified,),geometry=StrandPCRGeometry(
           treated_rt.state,
           (PCRStrandContact('switched cDNA', ispcr.id, ispcr_body, len(ISPCR23),
                             primer_deoxyuridines=tuple(i for i, base in enumerate(ISPCR23) if base == 'U'),

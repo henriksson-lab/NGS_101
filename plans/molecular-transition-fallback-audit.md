@@ -4968,3 +4968,13 @@ especially where the next step rebuilds its input independently.
 Reuse the retained molecular state at that handoff and distinguish
 selection from new bond formation. Recheck the disabled d-seq and
 G4access visible-reaction failures only against applicable originals.
+
+### Checkpoint 8620 distinguish carried reagents from fresh additions
+
+Use the original ATAC-seq PCR repair as a pattern where a source
+reports continued cycling in an existing preparation, an analytical
+withdrawal, or sequential copies in one tube. Follow the remaining
+production template and reagent contributions through the graph.
+Represent a distinct fresh supply where the original specifies one.
+When a PCR emits an amplicon and carried oligos, identify its product
+explicitly so the chemistry checker can validate the intended output.

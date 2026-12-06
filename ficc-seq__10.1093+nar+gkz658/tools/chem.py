@@ -245,25 +245,32 @@ def protocol_graph():
     buf = g.product('accuprime_buffer', 'Buffer from that SuperMix', K.CONDITION)
     g.react('accuprime_components', 'Identify components of one AccuPrime SuperMix stock',
             S.GENERIC, ((master, R.TEMPLATE),), (enz, dn, buf), changes_molecule=False)
+    pcr_geometry = library_pcr_geometry(b.x.state, p5_construct)
+    p5_copy, = pcr_geometry.bindings()
+    p5_window = Scene()
+    p5_region = list(p5_copy.product())[:len(p5_construct.segments)]
+    p5_window.strand('P5-bearing window', [*p5_region, role('Remaining library sequence')],
+                     label='INFERRED — tracked P5-derived end of one library class')
+    p5_window.note('P5-bearing window', 'The complete amplified duplex and P3-side geometry remain open.')
     b.op('pcr', 'Amplify the recovered linear cDNA with source P5 and P3 primers', S.PCR,
-         geometry=library_pcr_geometry(b.x.state, p5_construct),
+         geometry=pcr_geometry, state=p5_window,
          inputs=((pf, R.STRUCTURAL), (pr, R.STRUCTURAL), (enz, R.CATALYST),
                  (dn, R.STRUCTURAL), (buf, R.CONDITION),
                  b.cond('pcr_conditions', 'Source primer aliquots and water')),
          product='Amplified library and unresolved companion material')
     b.op('library_electrophoresis', 'Resolve amplified library products on the source gel', S.GENERIC,
          inputs=(b.cond('library_gel_conditions', 'Source 6% TBE polyacrylamide gel'),),
-         product='Library and companion bands in the gel before staining')
+         product='Library and companion bands in the gel before staining', state=b.x.state)
     b.op('library_gel', 'Stain the resolved library products for band selection', S.BINDING,
          inputs=(b.stock('sybr', 'Source SYBR Green I stain'),),
-         product='Stained gel before excision; dye carryover unassigned')
+         product='Stained gel before excision; dye carryover unassigned', state=b.x.state)
     g.declare_reviewed_scope(('library_electrophoresis',),
                              'Published FICC-Seq Supplementary Methods, library gel and recovery')
     b.aliquot('library_band','Actual150to200ntlibrarybandexcision','Actualselected150to200ntlibrarygelpiece','Unselectedlibrarygelbands/material; fateunassigned')
     b.clean('library_extract','Sourcegelcrush/SpinXglasswoolflowthrough; literal400mlTE2h37C/executedvolumeunassigned')
     b.clean('library_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('library_glycogen','Actual1ulglycogencarrier'),))
     b.aliquot('loading','ActualHiSeq4000loadingallocation; amountunassigned')
-    lib=g.product('library','SourceFICCSeqDNAsequencinglibraryclass; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, read_uses={'Read 1':'extract_then_include'},
+    lib=g.product('library','SourceFICCSeqDNAsequencinglibraryclass; wholemolecules/readlandingunassembled',K.LIBRARY,state=b.x.state);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, read_uses={'Read 1':'extract_then_include'},
         limitation='The published Supplementary Methods specify 50 single-end instrument cycles. iCount uses the inline random UMI to remove PCR duplicates and strips adapter and sample barcode sequences before mapping. Unique alignments support inferred crosslink positions and cluster counts. Exact sample code and primer landing remain unassigned.'))
     g.cover_source_item(SourceCoverage('catalytic_trap','modelled','fu_exposure'))
     g.cover_source_item(SourceCoverage('source_units','modelled','cdna_extract'))

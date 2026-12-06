@@ -97,3 +97,9 @@ in each library branch. Sample volumes and index acquisition remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
 
 🟢 Both library branches use Bioanalyzer High Sensitivity sizing and concentration QC before NovaSeq 6000 PE150. DNA preprocessing filters the acquired Read 2 by linkers 1 and 2 before producing the Cell Ranger ATAC barcode read. RNA processing extracts A/B coordinates and the UMI from acquired Read 2 and aligns processed Read 1. These computational outputs do not specify physical run primers or index acquisition.
+
+
+The CUT&Tag DNA reaction carries its P5 primer, indexed i7 primer and NEBNext mix through the initial holds into the 12-cycle PCR.
+
+The on-bead RNA-derived preamplification carries both primers and the KAPA mixture from its initial denaturation through bead removal. SYBR Green is added to the retained PCR solution before monitored continuation.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
