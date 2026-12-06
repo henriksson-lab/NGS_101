@@ -5,22 +5,22 @@
     {
       "id": "article",
       "role": "defining",
-      "locator": "Roy et al., Communications Biology 2020 DOI 10.1038/s42003-020-0896-2",
-      "availability": "unavailable",
+      "locator": "Original publisher-layout s42003-020-0896-2_PMC7205613.pdf and corresponding JATS in external published-slug bundle.",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original full article not present in local source bundle.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Printed title and DOI; post-split-pool PCR and cleanup JATS 251–256, Sequencing 292. Source specifies alternative purification routes and broad instrument options."
     },
     {
       "id": "supp_oligos",
       "role": "supplement",
-      "locator": "Roy et al. 2020 Supplementary Data containing SC3/SC2/SCN/SC1 oligos and Splint6",
-      "availability": "unavailable",
+      "locator": "Original published s42003-020-0896-2_supp_42003_2020_896_MOESM3_ESM.xlsx (cached) in the external published-slug bundle.",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Supplementary sequence tables mentioned in existing protocol note are not cached.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Printed table and Splint6 entries, including C3, and adjacent subcode architecture. Scope only selected branch source identity and existing reagent roles, no exhaustive sequence census."
     },
     {
       "id": "nebnext_index",
@@ -82,6 +82,20 @@
       ],
       "scope": "Ordinary mammalian RNA and antibody-reporter library routing only. No public sequencing reads or absence confirmation.",
       "verification": "Protocol suite, page and notes builds, pairing lint, source guard, review schema and diff check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check original and sequence-table availability and source library finishing.",
+      "locations": "O’Huallachain et al. 2020 published PMC7205613 PDF title, JATS PCR and Sequencing lines 251–256 and 292; original MOESM3 workbook Splint6 and indexed subcode entries.",
+      "findings": "The defining article and published barcode workbook are available and match the procedure identity. PCR output can be recovered by gel or bead purification; the graph selects the source-supported bead option without assigning an actual experimental tube to that alternative. Prepared RNA and protein libraries remain independent.",
+      "deferred": [
+        "Native indexed-primer variants, exact purification allocation per sample and platform schedules stay open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

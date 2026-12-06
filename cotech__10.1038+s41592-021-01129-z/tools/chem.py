@@ -16,9 +16,15 @@ WELL=feature('cotech_round2','cell_barcode','unknown',note='secondary-well libra
 UMI=feature('umi','umi','degenerate',note='printed D8 IUPAC window')
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
-SEQUENCING_INTRO='Published native acquisition was not inspected. First-round barcode/UMI widths are molecular component facts, not an acquired read mask.'
+SEQUENCING_INTRO = ("Published Extended Data Fig. 1 reports paired-end 150 bases for both library branches. "
+                    "Index cycles and occupied run-primer sites remain unresolved.")
 SEQUENCING_ENDING=SEQUENCING_INTRO
-READ_SPECS=tuple(sp.read_spec(r,'unassigned','Published run allocation/native read landing not assigned in this bounded pass','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
+READ_SPECS = (
+    sp.read_spec('Read 1', 150, 'Published paired-end library read; native landing unassigned', 'include'),
+    sp.read_spec('Read 2', 150, 'Published paired-end library read; native landing unassigned', 'include'),
+    sp.read_spec('Index 1 (i7)', None, 'Index acquisition and selected member unassigned', 'undetermined'),
+    sp.read_spec('Index 2 (i5)', None, 'Index acquisition and selected member unassigned', 'undetermined'),
+)
 OLIGOS=(('Mosaic-A_primer (MEA)', 'TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG'), ('common annealing primer', '5Phos/CTGTCTCTTATACACATCT'), ('TSO', 'AAGCAGTGGTATCAACGCAGAGTACATrGrG+G'), ('IS primer', 'AAGCAGTGGTATCAACGCAGAGT'), ('P2 primer', 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC'), ('connector A', 'TCGTCGGCAGCGTCTCCACGC'), ('connector B', 'GTCTCGTGGGCTCGGCTGTCC'), ('Truseq 1st round forward primer', 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTTCGTCGGCAGCGTCTCCACGC'), ('Truseq 1st round reverse primer', 'GACTGGAGTTCAGACGTGTGCTCTTCCGATCTGTCTCGTGGGCTCGGCTGTCCC'), ('T5-1 (one of 24 PA-T5 barcode primers)', 'TCGTCGGCAGCGTCTCCACGCTATAGCCTGCGATCGAGGACGGCAGATGTGTATAAGAGACAG'), ('T7-1 (one of 25 PA-T7 barcode primers)', 'GTCTCGTGGGCTCGGCTGTCCCTGTCCCGAGTAATCACCGTCTCCGCCTCAGATGTGTATAAGAGACAG'), ('RT-barcode_01 (one of 96 barcoded oligo dT)', 'TCAGACGTGTGCTCTTCCGATCTAACGTGATDDDDDDDDttttttttttttttttttttttttt'))
 T5=OLIGOS[9][1]
 T7=OLIGOS[10][1]
@@ -115,6 +121,11 @@ def protocol_graph():
   f=g.input(key+'_forward','native '+key+' forward-library primer assignment/member unverified',M.OLIGO);r=g.input(key+'_reverse','native '+key+' opposite-library primer assignment/member unverified',M.OLIGO);pol=g.input(key+'_polymerase','native '+key+' library PCRenzyme/cycling unverified',M.CATALYST)
   amp=g.product(key+'_library',lib.name,M.LIBRARY,state=mixed_state('native amplified/cocarried classes',True),inferred=True)
   g.react(key+'_pcr','INFERRED — native '+key+' library amplification relation',K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(pre.state,reason='Incoming native mixed precursor is explicit and source-bounded; completed library is not substituted as PCR template. Exact sourceprimer assignment/native first-cycle geometry not established.'))
-  g.sequence(amp,SequencingPlan(library=lib,acquisition='unspecified',limitation=SEQUENCING_ENDING))
+  instrument = ('HiSeq X Ten or NovaSeq 6000, standard Illumina TruSeq acquisition'
+                if key == 'dna' else 'NovaSeq 6000 with both Nextera and TruSeq read primers')
+  g.sequence(amp, SequencingPlan(library=lib, acquired_roles=('Read 1', 'Read 2'),
+                                  read_lengths={'Read 1': 150, 'Read 2': 150},
+                                  limitation=instrument + ' per published Extended Data Fig. 1. '
+                                             'Index cycles and physical primer landing remain unresolved.'))
  g.declare_reviewed_scope(('cells','t5','t7','rt_primer','tso','firstwell_pa_tn5','firstwell_tag','firstwell_rt_enzyme','firstwell_rt','native_shared_processing','native_common_boundary','aliquot_condition','branch_inputs','dna_forward','dna_reverse','dna_polymerase','dna_pcr','dna_library','rna_forward','rna_reverse','rna_polymerase','rna_pcr','rna_library'),SOURCE)
  return g.require_publishable()

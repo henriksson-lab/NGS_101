@@ -16,12 +16,13 @@
       "id": "published",
       "role": "defining",
       "locator": "https://onlinelibrary.wiley.com/doi/10.1002/anie.201410647",
-      "availability": "unavailable",
-      "reason": "ActualdeclaredpublishedEnglishmainstandardfetchHTTP403.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Originalnotread; noabsenceclaim/final-equivalenceinference.",
+      "inspection_scope": "Scheme 1 and published library-kit paragraph, and Experimental Section on adapter and terminal-base removal before human genome alignment. English publisher page download was previously blocked; the typeset mirror supplied the checked sections.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "original": "https://static1.squarespace.com/static/5d7aa76320f74311abd0e171/t/61099107fae991252c54b85e/1628016905260/High-resolution%2BN6-methyladenosine%2B%28m6A%29%2Bmap%2Busing%2Bphoto-crosslinking-assisted%2Bm6A%2Bsequencing.pdf",
+      "source_version": "English Wiley version of record, DOI 10.1002/anie.201410647, pp. 1587–1590"
     },
     {
       "id": "si",
@@ -49,6 +50,20 @@
         "Directlylinkedhistoricalvendor/predecessororiginals andfullmolecularproducts/readlandings"
       ],
       "oligo_scraper": "Mandatorywholebundlerun QTI71/HyPro234/PA0hits; actualsourcepointersverified, QTIoriginalPDFp10modifiedorderingsviewed."
+    },
+    {
+      "round": "post-4660",
+      "reviewer": "checkpoint_4660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published English article full-text mirror pp. 1587–1590, Scheme 1 and Experimental Section; associated PMC4396828 lines 278–287",
+      "findings": "Explain that adapter trimming and first- and last-base removal occur after acquisition. Verify those analysis details in the version of record without assigning the native sequencer cycle mask or kit revision.",
+      "deferred": [
+        "Wiley English supporting information and exact native historical kit oligos, PCR contacts and run/index masks"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "12 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "linked_information": {

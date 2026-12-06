@@ -27,12 +27,13 @@
       "id": "si_tables",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7286354/bin/NIHMS1587417-supplement-Supplementary_tables.xlsx",
-      "availability": "unavailable",
-      "reason": "Standard fetch PMC TDM download gate; not in Cloud bucket.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Not read; actual main-linked workbook. No complete oligo coverage claim.",
+      "inspection_scope": "Supplementary Table 15 title, intended use and first adapter rows in the original workbook. These sequences are reference trimming inputs and do not assign sample adapters or selected indexes.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "original": "https://doi.org/10.1021/jacs.9b13406.s001",
+      "source_version": "ACS published Supplementary Tables workbook at Figshare, file 21922923"
     },
     {
       "id": "published_main",
@@ -93,6 +94,20 @@
         "Final version-of-record body and SI",
         "Exact historical study revision, local decisions about kit fragmentation/depletion, sample indexes and exact oligo geometry"
       ]
+    },
+    {
+      "round": "post-4660",
+      "reviewer": "checkpoint_4660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC7286354 EndoVIPER-seq and Read trimming Methods, lines 96–100; ACS DOI 10.1021/jacs.9b13406.s001 workbook Table S15, header and leading rows",
+      "findings": "Trace the native human brain RNA library to NextSeq 550 and distinguish the published Table S15 trimming entries from actual indexed adapter orders.",
+      "deferred": [
+        "Final article version, exact sample-specific adapter and index orders, occupied contacts and physical index cycle mask"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "14 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "linked_information": {

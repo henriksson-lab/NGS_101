@@ -38,12 +38,13 @@
       "id": "correction",
       "role": "defining",
       "locator": "https://doi.org/10.1016/j.cell.2016.08.063",
-      "availability": "unavailable",
-      "reason": "DeclaredstandardDOIretrievalfoundnoopenfulltext; correctiontext/scopeunread.",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actualoriginalnotread; doesnotestablishabsenceorirrelevance.",
+      "inspection_scope": "Verified DOI and both exact corrected orders, the restored 5′ phosphate, and the six-base index window. The printed correction does not cover the opposite adapter or the full native assembly.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "original": "https://www.researchwithrutgers.org/en/publications/erratum-cistrome-and-epicistrome-features-shape-the-regulatory-dn/",
+      "source_version": "Cell 166(6) p. 1598, DOI 10.1016/j.cell.2016.08.063, reproduced in author institutional record"
     }
   ],
   "bounded_checks": [
@@ -61,6 +62,20 @@
         "Linked2017detailedprotocol/vendororiginals"
       ],
       "oligo_scraper": "Mandatorywholebundle run; selectedoriginalsourcepointers verified; DSBPDFp9 andCATSIp16/p19 visuallyinspected."
+    },
+    {
+      "round": "post-4660",
+      "reviewer": "checkpoint_4660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC4907330 DAP-seq Methods Summary line 148 and DOI-matched Cell erratum landing record",
+      "findings": "Trace submission of the selected native Arabidopsis DNA-capture library to the HiSeq 2500 for the reported single-read acquisition. The correction stays limited to its published adapter and index-primer context.",
+      "deferred": [
+        "Original Supplemental Experimental Procedures mmc1/mmc5, exact opposite adapter, occupied primer sites and study index acquisition"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "9 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "linked_information": {

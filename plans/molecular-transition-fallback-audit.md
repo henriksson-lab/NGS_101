@@ -2890,3 +2890,12 @@ present in a DOI-matched cache. Check the original's identity and relevant
 section before updating the record. Distinguish the paper's actual kit and
 run from later vendor comparators. Where a preview's terminal changes, check
 the rendered readout entry point as well as the graph and focused tests.
+
+### Checkpoint 4680 source priorities
+
+Prioritize original errata, source-matched supplements and cited methods
+when they can resolve an existing schematic claim. Register an exact
+recovery route when a verified original lives outside the protocol's source
+bundle. Keep author manuscripts and final versions identified separately.
+For graph-only protocols, record the remaining publication and rendering
+requirements after the molecular checks.

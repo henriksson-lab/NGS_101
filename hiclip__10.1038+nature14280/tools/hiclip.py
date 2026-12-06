@@ -477,8 +477,10 @@ def protocol_graph():
                    'MiSeq with reagent kit v2 MS-102-2002. Its separate 50-cycle HiSeq statement '
                    'covers ribosome profiling and mRNA-seq. The later authors identify ERR605257 '
                    'as the LUs27 196-base library, while the study-level archive metadata lists '
-                   'HiSeq 2500. Exact instrument assignment for that accession, read mask and '
-                   'index layout remain open.'))
+                   'HiSeq 2500. The associated Methods use positions 3–6 as the experimental '
+                   'barcode and positions 1–2 and 7–9 as the random barcode. These are inline '
+                   'read coordinates. Exact instrument assignment for that accession, '
+                   'read mask and separate index layout remain open.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
         'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
@@ -534,8 +536,9 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'reference_recovered_library')),
         info('The manuscript reports 196 cycles on MiSeq. The E-MTAB-2937 study metadata '
              'lists HiSeq 2500 and repeats both PCR primer orders. The submitted sample table '
-             'identifies ERR605257 as the single-read hiCLIP deposit. The instrument '
-             'discrepancy and read mask remain open.'),
+             'identifies ERR605257 as the single-read hiCLIP deposit. The associated Methods '
+             'use inline positions 3–6 for the experimental barcode and positions 1–2 and '
+             '7–9 for the random barcode. The instrument discrepancy and read mask remain open.'),
         panel(first.rows(), caption='INFERRED — P5Solexa contact on the reopened cDNA'),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         sp.diagram(reference, (read1,), caption='INFERRED — standard Illumina Read 1 compatibility'),

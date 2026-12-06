@@ -106,7 +106,14 @@ def protocol_graph():
                           'Adaptor B. This local reference leaves the actual eluted fragment and '
                           'selected index open.', state=corrected_index_contact()))
     b.split('load_aliquot','Actualsequencingloadallocation, amountunassembled','SelectedDAPsequencingaliquot','UntransferredpurifiedDAPpreparation; exactfateunassembled')
-    lib=g.product('library','SourceDAP-seqselectednativeDNAcapturelibrary',K.LIBRARY);g.react('load','SourceHiSeq2500100bpSRsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Associated PMC4907330 DAP-seq Methods Summary, line 148'
+    device = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
+    lib = g.product('library', 'Native Arabidopsis DNA capture library submitted for sequencing',
+                    K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit the recovered plant DAP-seq library for single-read acquisition',
+            S.GENERIC, ((b.x, R.TEMPLATE), (device, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((device.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},

@@ -293,6 +293,20 @@
         "Actual sample primer arrangements, universal i5 route, and commercial adapter identity remain open"
       ],
       "oligo_scraper": "Bundle scrape ran (14 collapsed hits in seven representations). This pass retains existing exact source adapters and adds only class-level stagger geometry."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check published pool and acquisition order against the original detailed CUTAC version.",
+      "locations": "Henikoff et al. eLife version 2 Results and Methods JATS lines 87 and 313; cited author CUT&Tag-direct with CUTAC Version 2, September 18 2020, final post-PCR recovery/QC.",
+      "findings": "The published Results describes barcoded pooling, SPRI cleanup of the pooled material and sequencing. Methods specifies the HiSeq 2500 2-lane Turbo flow cell. The 2020 detailed reference remains a separate source for its existing cleanup/eluate differences.",
+      "deferred": [
+        "Exact pool composition, run length and native sequencing-primer landing remain open. No efficiency or resulting product proportions assigned."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "checkpoint_3440": {

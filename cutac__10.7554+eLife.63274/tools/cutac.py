@@ -220,7 +220,33 @@ def protocol_graph():
                 changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC,
         'The aliquot is analyzed by capillary electrophoresis for size distribution and concentration.'))
-    graph.sequence(retained, SequencingPlan(library=FINAL_LIBRARY,
+    finishing_source = "Henikoff et al. 2020, eLife 63274 v2, Results and Library preparation and sequencing"
+    other = graph.input("other_indexed_libraries", "Other independently indexed CUTAC libraries",
+                        MaterialKind.LIBRARY, source=finishing_source)
+    pooled = graph.product("sequencing_pool", "Pool of selected indexed CUTAC libraries",
+                           MaterialKind.LIBRARY,state=retained.state,inferred=retained.inferred)
+    graph.react("pool_libraries", "Combine independently indexed production libraries",
+                StepKind.POOL,((retained,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,),
+                changes_molecule=False,source=finishing_source)
+    pool_beads = graph.input("pool_cleanup_beads", "SPRI beads for source pooled cleanup",
+                             MaterialKind.SELECTION,source=finishing_source)
+    cleaned = graph.product("cleaned_pool", "Recovered sequencing pool",
+                            MaterialKind.LIBRARY,state=pooled.state,inferred=pooled.inferred)
+    excluded = graph.product("pool_cleanup_waste", "Physically excluded workup fractions",MaterialKind.WASTE)
+    graph.react("recover_pool", "Recover the selected pool after bead cleanup",
+                StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(pool_beads,InputRole.SELECTION)),
+                (cleaned,excluded),changes_molecule=False,source=finishing_source)
+    graph.discard(excluded,"Outside the recovered sequencing pool.")
+    platform = graph.input("hiseq_2500", "Illumina HiSeq 2500, 2-lane Turbo flow cell",
+                           MaterialKind.CONDITION,source=finishing_source)
+    loaded = graph.product("loaded_pool", "Recovered CUTAC pool presented for sequencing",
+                           MaterialKind.LIBRARY,state=cleaned.state,inferred=cleaned.inferred)
+    graph.react("load_pool", "Present the recovered pool for sequencing",
+                StepKind.GENERIC,((cleaned,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),
+                (loaded,),changes_molecule=False,source=finishing_source)
+    graph.declare_reviewed_scope((other.id,"pool_libraries",pool_beads.id,"recover_pool",
+                                  platform.id,"load_pool",loaded.id),finishing_source)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
         acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_sample_volume', 'sample_library_qc', retained.id), graph.authority)
     graph.declare_reviewed_scope(

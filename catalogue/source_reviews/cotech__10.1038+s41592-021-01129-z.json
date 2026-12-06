@@ -8,7 +8,15 @@
       "locator": "https://doi.org/10.1038/s41592-021-01129-z",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher full text is a manual row in MANIFEST; original article not locally read."
+      "reason": "Publisher full text is a manual row in MANIFEST; original article not locally read. Publisher Extended Data figures are accessible via indexed article content; full Methods remain gated.",
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4660_source_review",
+          "date": "2026-12-06",
+          "locations": "Publisher article Extended Data Fig. 1a–b library acquisition legends and Extended Data Fig. 3a K562 preamplification comparison; publisher Supplementary Table 1 Custom_primers rows 2–10.",
+          "finding": "Fig. 1 specifies PE150 for both branches and branch-specific Illumina sequencing formats. Fig. 3 reports Connector A/B after IS/P2 in the K562 comparison. This does not establish a general execution order or complete physical junction geometry."
+        }
+      ]
     },
     {
       "id": "oligo_table",
@@ -79,7 +87,7 @@
       "evidence": "MOESM3 publishes oligo families, but defining text and target-panel/version-specific linkage remain unavailable."
     }
   ],
-  "conclusion": "Author oligo table recovered; inaccessible defining article prevents a complete source review.",
+  "conclusion": "Publisher Extended Data Fig. 1 and Supplementary Table 1 support acquisition and oligo composition. Full journal Methods and remaining preparation obligations are open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-08",

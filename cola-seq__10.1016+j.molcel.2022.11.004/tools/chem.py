@@ -365,7 +365,11 @@ def protocol_graph():
              state=duplex)
     lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY,state=duplex)
     g.react('sequence','AcceptedsourceHiSeq4000 paired-end100',S.GENERIC,((p.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(read_lengths={'R1':READ_LENGTH,'R2':READ_LENGTH},limitation='Accepted-version sourcePE100. Study index assignment/acquisition and complete primer landing and product geometry remain open.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": READ_LENGTH, "Read 2": READ_LENGTH},
+        limitation="Accepted manuscript reports paired-end 100-base reads. Study index assignment "
+                   "and acquisition, complete primer landing and product geometry remain open."))
     g.add_source_item(SourceItem('accepted_main',AUTHORITY,'Actual source-positive preparation, not proof of final-version equivalence.'))
     g.add_source_item(SourceItem('lariat_topology','Acceptedintroduction72/workflow90–94','Known2prime5prime branch topology; actual genomic sequences/branch coordinates unknown. Invented example is separate and not a reaction substrate.'))
     return _publication_coverage(g)

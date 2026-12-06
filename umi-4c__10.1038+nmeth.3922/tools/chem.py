@@ -314,7 +314,23 @@ def protocol_graph() -> ProtocolGraph:
                               "on first-round product."))
     graph.mark_terminal(Terminal(linear.id, Disposition.UNRESOLVED,
         "Supplementary Figure 1c quantifies linear (Universal-Primer-2-only) amplification in the final library and states such products are not compatible with Illumina sequencing; no physical separation is represented."))
-    graph.sequence(library, SequencingPlan(
+    analytical = graph.product("size_profile_aliquot", "Analytical aliquot for the source library-size trace",
+                               MaterialKind.QC,state=library.state)
+    retained = graph.product("retained_library", "Amplified library retained for sequencing",
+                             MaterialKind.LIBRARY,state=library.state,inferred=library.inferred)
+    graph.react("allocate_size_profile", "Reserve a separate library aliquot for sizing",
+                StepKind.SPLIT,((library,InputRole.TEMPLATE),),(retained,analytical),
+                changes_molecule=False,source=SUPP_FIG1)
+    tapestation = graph.input("tapestation", "Agilent TapeStation", MaterialKind.CONDITION,
+                              source=SUPP_FIG1)
+    profile = graph.product("library_size_profile", "Measured UMI-4C library size profile", MaterialKind.QC)
+    graph.react("measure_library_size", "Measure the library size distribution",
+                StepKind.GENERIC,((analytical,InputRole.TEMPLATE),(tapestation,InputRole.CONDITION)),
+                (profile,),changes_molecule=False,source=SUPP_FIG1)
+    graph.mark_terminal(Terminal(profile.id,Disposition.QC,"Separate analytical material."))
+    graph.declare_reviewed_scope(("allocate_size_profile",tapestation.id,"measure_library_size",retained.id),
+                                 SUPP_FIG1)
+    graph.sequence(retained, SequencingPlan(
         final, tuple(primers), acquired_roles=tuple(p.role for p in primers
                                                     if p.role != "Index 1 (i7)"),
         limitation=definition.sequencing))

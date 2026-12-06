@@ -185,6 +185,17 @@ def preparation_graph(route='in_vivo'):
     g.declare_reviewed_scope(("amplified_library", "library_size_gel", "library_size_selection"),
                              selection_source)
     if matched:
+        acquisition_source = "Original GEO GSM1078906 and SRA SRX226004/SRR675382"
+        platform = g.input("hiseq_2000", "Illumina HiSeq 2000", K.CONDITION,
+                           source=acquisition_source)
+        loaded = g.product("loaded_library", "Recovered DNA presented for the matched source run",
+                           K.LIBRARY,state=library.state,inferred=library.inferred)
+        g.react("load_library", "Present the size-selected library for acquisition", S.GENERIC,
+                ((library,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+                changes_molecule=False,source=acquisition_source)
+        g.declare_reviewed_scope((platform.id,"load_library",loaded.id),acquisition_source)
+        library = loaded
+    if matched:
         plan = SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 40},
                               limitation="SRX226004/SRR675382 records single-end 40-base average "
                                          "HiSeq 2000 acquisition. Index acquisition and the exact "
@@ -240,7 +251,7 @@ def render_page():
       '<h2>Preparation</h2><p>MM1.S cells receive 5 µM bio-JQ1 and 1% formaldehyde together for 20 min. Nuclei are isolated and sonicated; BSA-blocked streptavidin T1 beads capture the biotin-linked ligand and associated chromatin. Washing precedes eluate recovery, crosslink reversal, RNase/proteinase K treatment and DNA purification.</p>',
       '<h2>Molecular relationships</h2><p>Biotin is covalently linked to the prepared ligand through a PEG-linked amide class. Ligand–BET binding and biotin–streptavidin capture are affinity interactions. The model does not assign a covalent drug–DNA bond, binding occupancy or perfect capture specificity. No DNA barcode or UMI is encoded by biotin.</p>',
       info('The selected manuscript specifies <strong>10% SDS, 65°C for 15 min</strong> for JQ1 eluate recovery. The separate AT7519 branch uses different conditions and is not substituted. In vitro Chem-seq instead fixes untreated cells and preloads beads with 200 µM ligand for 6 h, washing four times before capture; it is not a second dose added to the in-vivo sample.'),
-      '<h2>Library and reads</h2><p>Actual DNA sequencing is reported, with purification and sequencing delegated to references 34 and 33. The cited method supports the inferred blunt and dA-tailed precursors and a Solexa adapter interval in the amplified library. Exact oligo stocks, PCR settings and run configuration remain open.</p>',PlanLimitationSection('library'),
+      '<h2>Library and reads</h2><p>Actual DNA sequencing is reported, with purification and sequencing delegated to references 34 and 33. The cited method supports the inferred blunt and dA-tailed precursors and a Solexa adapter interval in the amplified library. Exact oligo stocks, PCR settings and run configuration remain open.</p>',PlanLimitationSection('loaded_library'),
       WorkflowSection('In-vivo bio-JQ1 preparation'),
       '<p><a href="01_chem-seq.html">Source notes and remaining questions</a></p></div>'])
 

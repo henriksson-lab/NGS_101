@@ -10,7 +10,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Publisher/PubMed abstract is accessible, but the complete original article and Online Methods redirect to a gated publisher login; no validated full-text copy is in the source bundle."
+      "reason": "Verified defining DOI and publication via publisher/PubMed identity. Full publisher Online Methods were not accessible. Final library sizing in this pass comes from independently retrieved Supplementary Fig. 1."
     },
     {
       "id": "supplementary_figures_tables",
@@ -170,6 +170,20 @@
         "Directly delegated methods if named by the inaccessible Online Methods"
       ],
       "verification": "Page build, pairing lint, computed footprint checks, scoped chemistry, source oligo guard, Markdown, schema and diff."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check original supplementary evidence for final analytical size measurement.",
+      "locations": "Schwartzman et al. 2016 Supplementary Figure 1 (MOESM330), visual and text panel labels and TapeStation software stamp; publisher DOI and PubMed 27376768 identity.",
+      "findings": "Supplementary Figure 1 explicitly compares size profiles of independent UMI-4C libraries and reports separately tested linear products. The final library analytical branch keeps the sizing aliquot outside the sequencing contribution. No measured fractions used as graph expectations.",
+      "deferred": [
+        "The full publisher Online Methods and exact run setup remain inaccessible; no inferred physical removal of linear products."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

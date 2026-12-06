@@ -8,7 +8,7 @@
       "locator": "Hagemann-Jensen et al Nature Biotechnology 2020 doi:10.1038/s41587-020-0497-0; local s41587-020-0497-0.html.txt lines627–720 (subscription preview/access options)",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher HTML retrieved and read, but text explicitly says subscription preview and omits Methods; original PDF route returns HTML. Available author protocol and preprint do not establish final-paper revision identity.",
+      "reason": "Publisher HTML retrieved and read, but text explicitly says subscription preview and omits Methods; original PDF route returns HTML. Available author protocol and preprint do not establish final-paper revision identity. Checkpoint 4660 retried the indexed publisher and alternate landing routes; these did not expose full Methods.",
       "pass_1": null,
       "pass_2": null
     },
@@ -50,7 +50,15 @@
         "locations": "Author protocols.io Smart-seq3 PDF text lines 70-131 and 1120-1128",
         "finding": "Original author protocol prints biotinylated oligo-dT30VN, modified TSO and advises custom 10-base/8-base Nextera index design, without a fixed index plate."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4660_source_review",
+          "date": "2026-12-06",
+          "locations": "Actual author protocols.io PDF in the bundle, printed DOI bcq4ivyw, date 19 Feb 2020 and steps 13–16, pp. 18–20.",
+          "finding": "PCR wells are combined and cleaned before whole-library sizing and quantification. The protocol allows single- or paired-end acquisition, and does not assign a fixed sequencing mask for this modeled pool."
+        }
+      ]
     },
     {
       "id": "supplements",

@@ -207,6 +207,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle scraper.",
       "verification": "11 module checks, private page build, reaction sequence gate, zero duplex lint and source-review schema validation."
+    },
+    {
+      "round": "post-4660",
+      "reviewer": "checkpoint_4660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC4707952 sequencing and FASTQ file manipulations, Read 1 and Read 2, lines 181–191",
+      "findings": "Specify the native yeast Read 2 adapter and terminal second-strand hexamer removal and subsequent reverse complementation. Keep gene assignment and terminal U-tag analysis distinct.",
+      "deferred": [
+        "Version-of-record Methods, source-specific ordered oligos and acquired native primer and index geometry"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "11 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ]
 }

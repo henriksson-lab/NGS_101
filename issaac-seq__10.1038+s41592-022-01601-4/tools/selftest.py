@@ -25,8 +25,10 @@ graph = P.protocol_graph()
 c("Final PCR uses both modality primers and the common P7",
   [p.material for p in graph.steps["final_pcr"].inputs[1:4]],
   ["atac_forward", "rna_forward", "p7_primer"])
-c("Both sequencing classes come from the same cleanup",
-  graph.steps["final_cleanup"].outputs[:2], ("atac_library", "rna_library"))
+c("The readout views share the single recovered eluate",
+  (tuple(x.material for x in graph.steps["represent_plate_readouts"].inputs),
+   graph.steps["represent_plate_readouts"].outputs),
+  ((graph.steps["final_cleanup"].outputs[0],), ("atac_library", "rna_library")))
 c("ATAC primer geometry uses the pre-library",
   graph.steps["final_pcr"].geometry.template.name, P.ATAC_PRE.name)
 c.report()

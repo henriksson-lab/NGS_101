@@ -8,7 +8,7 @@
       "locator": "https://www.nature.com/articles/nmeth.2886.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "OfficialdeclaredPDFstandardfallbackreturnedHTMLnotPDF; publisherpagerequiredidentityendpoint. Fullfinalbodyunread, nobypass.",
+      "reason": "Publisher VOR remains gated. DOI-matched publicly available associated manuscript was rechecked only for the downstream sequencing readout.",
       "inspection_scope": "PublishedDOI/titleidentityfromselectedledger andfailedmainidentity/bodyattempt only; notpreparationauthority.",
       "pass_1": null,
       "pass_2": null
@@ -139,6 +139,20 @@
         "Exact study QIAamp revision and settings; full version of record; exact Gateway and genomic junctions, PCR first-cycle geometry, and PacBio RS finishing. No public sequence reads sampled."
       ],
       "verification": "40 checks, public build, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Recheck only the downstream analytical amplicon handoff.",
+      "locations": "Dickel et al. associated manuscript PMC4008384, Methods corrected DOI and JATS line 145, UCSF author manuscript original also available.",
+      "findings": "The DOI-matched Methods describe separately recovered analytical groups, pooled independent recovery PCR products within each group, AMPure and PacBio RS sequencing. The existing model already separates these groups and does not assign native SMRT finishing geometry.",
+      "deferred": [
+        "Full VOR publisher access and exact run chemistry remain open. No upstream engineering reconstruction attempted."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "linked_information": {

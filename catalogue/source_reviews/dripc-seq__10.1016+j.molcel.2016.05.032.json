@@ -171,6 +171,20 @@
         "Complete2016 molecularendconstruction/secondstrand/UDGprocessing proof and acquisitionmetadata remain unassigned; noabsenceconclusion"
       ],
       "verification": "Read-only original-passage and code inspection; no additional build/test run. Parent focused validation remains separate; no implementation edits."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check initial DRIPc library handoff and source-version limits of the later procedure.",
+      "locations": "Sanz et al. 2016, associated manuscript PMC4955522, DRIP-seq and DRIPc-seq JATS line 137; Sanz and Chédin 2019, later PMC6615061 detailed protocol, library finish and acquisition.",
+      "findings": "The initial source names BioAnalyzer and HiSeq 2000. It supports the completed-library handoff independently of the 2019 version, which describes a separate native adapter/primer set and read recipe.",
+      "deferred": [
+        "Exact 2016 chemistry, acquired read layout and relevant gated NIHMS supplements remain open. No downstream raw reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

@@ -244,7 +244,10 @@ def graph_for_reaction_count(reaction_count=9):
         read_uses={'Read 1':'Gene identification', 'Read 2':'Terminal U-tag analysis'},
         limitation='Associated author manuscript, HiSeq 2500 paired-end 50 bp. PUF3-PUP2 example SRX1175942 '
                    '(SRR2225549 and SRR2225550) has paired runs with an average of 102 bases per spot. '
-                   'This metadata does not resolve instrument cycles, primer landing or index assignment.'))
+                   'The analysis uses Read 1 for gene identification. From Read 2 it removes '
+                   'the adapter and terminal second-strand hexamer, then reverse-complements '
+                   'the read for terminal U-tag analysis. Instrument cycles, primer landing '
+                   'and index assignments remain open.'))
     g.declare_reviewed_scope(('cells','tagging_inventory','pup2_fusion','intracellular_utp','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_first_condition','size_first','size_condition','size'),SOURCE)
     for i in range(1,reaction_count+1):
         key='pcr_'+str(i)

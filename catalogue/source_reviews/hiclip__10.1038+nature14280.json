@@ -304,6 +304,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4660",
+      "reviewer": "checkpoint_4660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated NIHMS62067/PMC4376666 Methods, Sequence processing of hiCLIP reads, lines 239–240",
+      "findings": "Document the experimental and random barcode positions directly in the acquisition interpretation and private preview. They are inline positions, while the independent index acquisition remains unresolved.",
+      "deferred": [
+        "Publisher Methods identity and applicability, matched hiCLIP instrument assignment and exact cycle/index mask"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "integration_verification": {

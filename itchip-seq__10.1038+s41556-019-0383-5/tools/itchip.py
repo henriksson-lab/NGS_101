@@ -207,7 +207,28 @@ def protocol_graph() -> ProtocolGraph:
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, discarded), changes_molecule=False, source=BENCH)
     graph.discard(discarded, "PCR carryover and out-of-range fragments are removed by bead cleanup")
-    graph.sequence(library, SequencingPlan(
+    sequencing_source = BENCH + "; Protocol Exchange steps 28–29"
+    qc = graph.product("library_qpcr_sample", "qPCR concentration sample",
+                       MaterialKind.QC, state=library.state)
+    sequencing_stock = graph.product("library_for_loading", "Retained itChIP sequencing stock",
+                                      MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_loading_qc", "Take a library qPCR sample before lane loading",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc, sequencing_stock),
+                changes_molecule=False, source=sequencing_source)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical library quantification."))
+    phix = graph.input("phix", "PhiX sequencing control library", MaterialKind.LIBRARY,
+                       source=sequencing_source)
+    balance_control = graph.input("base_diversity_stock", "Separate base-diversity control library",
+                                  MaterialKind.LIBRARY, source=sequencing_source)
+    loaded = graph.product("lane_stock", "Custom Nextera sequencing pool with both control libraries",
+                           MaterialKind.LIBRARY, state=sequencing_stock.state)
+    graph.react("pool_with_controls", "Add the PhiX and base-diversity control libraries for sequencing",
+                StepKind.POOL, ((sequencing_stock, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
+                                (balance_control, InputRole.TEMPLATE)),
+                (loaded,), changes_molecule=False, source=sequencing_source)
+    graph.declare_reviewed_scope(("allocate_loading_qc", phix.id, balance_control.id, "pool_with_controls", loaded.id),
+                                 sequencing_source)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="Protocol Exchange step 29 gives this custom HiSeq 2500 recipe for the "

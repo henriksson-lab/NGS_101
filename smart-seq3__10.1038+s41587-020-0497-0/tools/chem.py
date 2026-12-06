@@ -12,7 +12,10 @@ SUMMARY = 'Biotinylated asymmetric RT oligos install the eight-base UMI; native 
 CAVEAT = "Native unassigned oligos and adapter geometry remain role tokens; a later protocol's sequence does not establish the original reagent."
 SEQ_PRIMERS = ()
 ACQUIRED_ROLES = ()
-SEQUENCING_UNAVAILABLE = "Native sequencing primer and index assignments remain unverified in this bounded source pass."
+SEQUENCING_UNAVAILABLE = (
+    "Author protocol step 16 allows single-end or paired-end acquisition. "
+    "The selected run mask, sequencing primer sites and study index assignments remain unverified."
+)
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = "Illumina-compatible native cDNA library. Exact native sequencing geometry remains unassigned."
 READ_SPECS = (sp.read_spec('Sequencing output',None,'Author V.3 permits single-end or paired-end Illumina acquisition; read lengths and native run index assignment are unassigned here. The retained 5-prime class carries the TSO tag and eight-base UMI; internal fragments do not.','include'),)
@@ -226,13 +229,11 @@ def protocol_graph():
     qc_source = SOURCE + ' Author protocol step 15, after bead cleanup on the route without the optional gel cut.'
     sizing = g.product('final_library_sizing', 'Bioanalyzer library sizing aliquot', M.QC)
     quant = g.product('final_library_quantification', 'Qubit or equivalent quantification aliquot', M.QC)
-    retained_tso = g.product('sequencing_tso_class', 'TSO-retaining component of the sequencing stock',
-                             M.LIBRARY,state=FINAL_LIBRARY)
-    retained_internal = g.product('sequencing_internal_class', 'Internal component of the same sequencing stock',
-                                  M.LIBRARY,state=INTERNAL_LIBRARY)
+    measured_pool = g.product('sequencing_stock', 'Common SMART-seq3 library stock retained for loading',
+                              M.LIBRARY, state=(FINAL_LIBRARY, INTERNAL_LIBRARY))
     g.react('allocate_library_qc','Reserve sizing and concentration samples from the common pool',K.SPLIT,
             ((final,I.TEMPLATE),(final_internal,I.TEMPLATE)),
-            (sizing,quant,retained_tso,retained_internal),changes_molecule=False,source=qc_source)
+            (sizing,quant,measured_pool),changes_molecule=False,source=qc_source)
     for key, aliquot, assay_label, measurement in (
         ('sizing', sizing, 'Agilent Bioanalyzer High Sensitivity DNA', 'Library fragment distribution'),
         ('quantification', quant, 'Qubit fluorometer or equivalent', 'Library concentration'),
@@ -244,9 +245,17 @@ def protocol_graph():
                 changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
         g.declare_reviewed_scope((assay.id, 'measure_final_' + key), qc_source)
+    retained_tso = g.product('sequencing_tso_class', 'TSO-retaining component of the sequencing stock',
+                             M.LIBRARY,state=FINAL_LIBRARY)
+    retained_internal = g.product('sequencing_internal_class', 'Internal component of the same sequencing stock',
+                                  M.LIBRARY,state=INTERNAL_LIBRARY)
+    g.react('represent_sequencing_classes', 'Identify the two co-present classes in the same stock',
+            K.GENERIC, ((measured_pool, I.TEMPLATE),), (retained_tso, retained_internal),
+            changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope((measured_pool.id, 'represent_sequencing_classes'), qc_source)
     g.declare_reviewed_scope(('allocate_library_qc', retained_tso.id, retained_internal.id), qc_source)
-    g.sequence(retained_internal,SequencingPlan(library=INTERNAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
-    g.sequence(retained_tso,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_internal,SequencingPlan(library=INTERNAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_tso,SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

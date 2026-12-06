@@ -5,12 +5,16 @@
     {
       "id": "published_paper",
       "role": "defining",
-      "locator": "Xu et al. Nat Methods 2022 doi:10.1038/s41592-022-01601-4",
-      "availability": "unavailable",
+      "locator": "Verified local Springer publisher PDF s41592-022-01601-4.pdf and text twin; https://doi.org/10.1038/s41592-022-01601-4",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Published defining article full text is marked manual; only author preprint and published supplements were locally readable."
+      "pass_1": {
+        "reviewer": "checkpoint_4660_source_review",
+        "date": "2026-12-06",
+        "locations": "Valid publisher VOR PDF named s41592-022-01601-4.pdf; printed DOI and manifest identity, final plate cleanup and sequencing Methods text lines 1624–1652.",
+        "finding": "Plate-based and droplet run masks are physically distinct. The plate workflow yields one shared final cleaned library with both DNA- and RNA-derived classes. The selected cleanup follows Supplementary Protocol 2 where its cycle and bead parameters differ from Methods."
+      },
+      "pass_2": null
     },
     {
       "id": "author_preprint",
@@ -230,7 +234,7 @@
       "evidence": "Publisher MOESM4 prints plate/droplet oligo families and 10x CG000209 Rev G prints the v1.1 bead scaffold, narrowing the gap. Exact historical kit revision, selected index/barcode members and details hidden in inaccessible private assembly protocol remain unresolved."
     }
   ],
-  "conclusion": "Independent checks now cover the author preprint supplement and every available publisher attachment; their detailed protocols establish distinct droplet S5/S5 and plate S7/S7 second transposomes, now stated on the page. MOESM2/3/5/6 are reporting, review, and quantitative figure data, with no library-oligo ordering table. Published main article, private Tn5 assembly protocol, exact historical 10x guide revision, and selected index/barcode members remain unresolved. No missing claim accepted.",
+  "conclusion": "The publisher PDF and relevant supplements establish separate plate and droplet preparation and acquisition scopes. Private Tn5 assembly protocol, exact historical 10x guide revision and selected index/barcode members remain unresolved. No missing claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-11",

@@ -321,7 +321,16 @@ def protocol_graph() -> ProtocolGraph:
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(analytical.id, Disposition.QC, "The supplement gives 2% agarose as an example QC assay."))
     g.declare_reviewed_scope(("allocate_final_qc", "sequencing_stock"), qc_source)
-    g.sequence(sequencing_stock, SequencingPlan(FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
+    acquisition_source = "Liu et al., Oxford ORA accepted manuscript, Methods, Whole-genome TAPS"
+    phix = g.input("phix_control", "PhiX sequencing control library",
+                   MaterialKind.LIBRARY, source=acquisition_source)
+    loaded = g.product("nextseq_pool", "TAPS library with the PhiX sequencing control",
+                       MaterialKind.LIBRARY, state=sequencing_stock.state)
+    g.react("pool_with_phix", "Add the PhiX sequencing control to the retained library",
+            StepKind.POOL, ((sequencing_stock, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
+            (loaded,), changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((phix.id, "pool_with_phix", loaded.id), acquisition_source)
+    g.sequence(loaded, SequencingPlan(FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
                                      read_lengths=READ_LENGTHS, read_uses=READ_USES))
     g.annotate(SourceDiscrepancy(
         "end_repair_and_tailing", "Library-prep kit name",

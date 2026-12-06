@@ -65,6 +65,18 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Publisher spreadsheet headed Supplemental Table 2, primer rows 24–32 checked against the paired reagent names in associated-manuscript Methods line 254. The manuscript calls its related primer table Table S1."
+    },
+    {
+      "id": "stickels_slideseqv2",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8606189/",
+      "original": "https://doi.org/10.1038/s41587-020-0739-1",
+      "source_version": "Associated manuscript of the cited 2021 Slide-seqV2 original, NIHMS1751017",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Slide-seqV2 library preparation, Second Strand Synthesis, Library Amplification, and PCR cleanup and Nextera Tagmentation, lines 394\u2013465. The SPACE-seq native transcriptome route explicitly delegates the preparation to this source. SPACE-seq reports its own acquisition and does not inherit the predecessor sequencing settings.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -98,6 +110,20 @@
       ],
       "oligo_scraper": "Ran against the full cached bundle after publisher workbook retrieval and checked the original named rows.",
       "verification": "21 focused checks, including six literal publisher worksheet transcriptions and exact final indexing geometry."
+    },
+    {
+      "round": "post-4660",
+      "reviewer": "checkpoint_4660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC13401910 SPACE-seq whole-transcriptome Methods lines 246–252; cited Stickels et al. Slide-seqV2 PMC8606189 Library Amplification and PCR cleanup and Nextera Tagmentation",
+      "findings": "Record the cited native transcriptome route and its NextSeq P2 50/8/50 acquisition on the allocated cDNA branch. The predecessor explicitly uses Nextera XT with TruSeq5 and N700 enrichment. Prospective model work must keep the SPACE-seq acquisition separate from that of the predecessor.",
+      "deferred": [
+        "Publisher final body, study-specific transcriptome library geometry after allocation and historical Illumina kit order"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "21 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "linked_information": {

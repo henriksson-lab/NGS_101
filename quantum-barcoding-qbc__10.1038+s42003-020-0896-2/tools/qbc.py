@@ -191,13 +191,25 @@ def protocol_graph() -> ProtocolGraph:
       fp = g.input(f"{key}_forward_pcr_primer", f"NEBNext {kit} forward PCR primer", MaterialKind.OLIGO)
       rp = g.input(f"{key}_reverse_pcr_primer", f"NEBNext {kit} indexed PCR primer", MaterialKind.OLIGO)
       pol = g.input(f"{key}_pcr_polymerase", enzyme, MaterialKind.CATALYST)
-      out=g.product(f"{key}_library",lib.name,MaterialKind.LIBRARY,state=lib)
+      out=g.product(f"{key}_amplified",lib.name,MaterialKind.MOLECULAR,state=lib)
       g.react(f"{key}_pcr",f"Indexed library PCR for the {key} branch",StepKind.PCR,
         ((temp,InputRole.TEMPLATE),(fp,InputRole.STRUCTURAL),(rp,InputRole.STRUCTURAL),
          (pol,InputRole.CATALYST)),(out,),geometry=pcr_geometry(temp.state))
       reviewed.extend((fp.id, rp.id, pol.id))
+      cleanup_source = "O’Huallachain et al. 2020, Library preparation and PCR, PMC7205613 JATS line 256"
+      cleanup_beads = g.input(f"{key}_kapa_beads", "KAPA Pure Beads, source bead-cleanup option",
+                             MaterialKind.SELECTION, source=cleanup_source)
+      recovered = g.product(f"{key}_library", "Purified " + lib.name,
+                            MaterialKind.LIBRARY,state=out.state)
+      waste = g.product(f"{key}_cleanup_waste", "Physically separated bead-cleanup fractions",
+                        MaterialKind.WASTE)
+      g.react(f"{key}_recover_library", "Recover the amplified library using the reported bead option",
+              StepKind.CLEANUP, ((out,InputRole.TEMPLATE),(cleanup_beads,InputRole.SELECTION)),
+              (recovered,waste),changes_molecule=False,source=cleanup_source)
+      g.discard(waste,"Outside the recovered sequencing library.")
+      g.declare_reviewed_scope((cleanup_beads.id,f"{key}_recover_library"),cleanup_source)
       roles=tuple(p.role for p in PRIMERS)
-      g.sequence(out,SequencingPlan(library=lib,primers=PRIMERS,acquired_roles=roles,
+      g.sequence(recovered,SequencingPlan(library=lib,primers=PRIMERS,acquired_roles=roles,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract","Index 2 (i5)":"extract","Read 2":"include"}))
       reviewed.extend((f"{key}_pcr",f"{key}_library"))
     g.annotate(SourceDiscrepancy(

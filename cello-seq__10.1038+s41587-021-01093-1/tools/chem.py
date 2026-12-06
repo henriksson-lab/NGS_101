@@ -367,13 +367,22 @@ def protocol_graph() -> ProtocolGraph:
                 (cleaned_families, pcr_waste))
     graph.discard(pcr_waste, "Removed during bead purification.")
     ont_source = "Berrens et al., Long reads; ONT LSK109 amplicon and LSK110 gDNA kit-family guides"
+    ont_input = graph.product("ont_prep_input", "200 fmol selected for ONT library preparation",
+                              MaterialKind.MOLECULAR, state=cleaned_families.state)
+    reserve = graph.product("ont_prep_reserve", "Remaining purified family stock, if any",
+                            MaterialKind.MOLECULAR, state=cleaned_families.state)
+    graph.react("allocate_ont_prep", "Select the reported 200 fmol before kit preparation",
+                StepKind.SPLIT, ((cleaned_families, InputRole.TEMPLATE),), (ont_input, reserve),
+                changes_molecule=False, source=ont_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "The article gives the selected amount. Residual stock is unassigned."))
     ont_end_mix = graph.input("ont_end_mix", "ONT kit-family Ultra II End Repair/dA-Tailing module",
                              MaterialKind.CATALYST, source=ont_source, inferred=True)
     prepared_families = graph.product("ont_end_prepared_families", "Representative end-prepared PCR amplicons",
                                       MaterialKind.MOLECULAR, state=_end_prepared_amplicon_view(), inferred=True)
     graph.react("ont_end_prepare", "INFERRED — end-prepare CELLO-seq amplicons for ONT",
                 StepKind.END_REPAIR,
-                ((cleaned_families, InputRole.TEMPLATE), (ont_end_mix, InputRole.CATALYST)),
+                ((ont_input, InputRole.TEMPLATE), (ont_end_mix, InputRole.CATALYST)),
                 (prepared_families,), source=ont_source)
     motor_ligase = graph.input("motor_ligase", "ONT kit-family Quick T4 DNA ligase",
                               MaterialKind.CATALYST, source=ont_source, inferred=True)
@@ -399,7 +408,9 @@ def protocol_graph() -> ProtocolGraph:
                 (library, waste), changes_molecule=False, source=ont_source)
     graph.discard(waste, "Separated post-ligation fractions. Wash-buffer choice and insert-size effects remain unassigned.")
     graph.sequence(library, SequencingPlan(
-        limitation="Nanopore sequencing uses a proprietary motor adapter rather than a synthesis sequencing primer; its exact bases are unavailable.",
+        limitation="The Long reads Methods report MinION R9.4.1 flow cells, with SQK-LSK109 "
+                   "for human iPSCs and mouse two-cell blastomeres and SQK-LSK110 for mESCs. "
+                   "The exact motor-adapter bases are unassigned.",
         acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "include"}))
     graph.declare_reviewed_scope((
@@ -410,6 +421,6 @@ def protocol_graph() -> ProtocolGraph:
         "pool_cleanup_beads", "pool_cleanup", "allocate_pcr", "evagreen",
         "proxy_qpcr_first_copy", "proxy_qpcr_first_duplex", "family_pcr_first_copy",
         "family_pcr_first_duplex", "proxy_qpcr_assay", "family_pcr", "pcr_cleanup_beads", "pcr_cleanup",
-        "ont_end_mix", "ont_end_prepare", "motor_ligase", "ont_adapter", "ont_ligation",
+        "allocate_ont_prep", "ont_prep_input", "ont_prep_reserve", "ont_end_mix", "ont_end_prepare", "motor_ligase", "ont_adapter", "ont_ligation",
         "ont_cleanup_beads", "ont_cleanup", "library"), source)
     return graph.require_publishable()

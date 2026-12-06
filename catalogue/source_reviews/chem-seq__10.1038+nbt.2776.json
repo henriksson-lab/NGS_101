@@ -8,7 +8,7 @@
       "locator": "https://www.nature.com/articles/nbt.2776.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "OfficialdeclaredPDFstandardfallbackreturnedHTMLnotPDF; publisherpagerequiredidentityendpoint. Fullfinalbodyunread, no bypass.",
+      "reason": "Rechecked the publisher DOI route; full version of record remained inaccessible. Associated manuscript PMC4189815 identity and signed published supplement remain distinct.",
       "inspection_scope": "Publishedtitle/DOIidentityfromselectedledger andfailedmainidentity/bodyattempt only; notchemistryauthority.",
       "pass_1": null,
       "pass_2": null
@@ -108,6 +108,20 @@
         "Exact final-version equivalence and historical downstream primer contacts"
       ],
       "verification": "21 checks, public build, both route flow and sequence assertions, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check the source-matched capture-screening library acquisition.",
+      "locations": "Anders et al. 2014 associated manuscript PMC4189815 Methods and published study identity; linked GEO GSE44098 sample inventory and previously matched GSM1078906/SRX226004/SRR675382 metadata.",
+      "findings": "The native in vivo sample is confirmed under the cited GEO series. Its existing metadata describes HiSeq 2000, so its recovered gel fraction now enters the named source instrument interface. The in vitro case retains unresolved acquisition.",
+      "deferred": [
+        "Full publisher VOR access, native exact PCR and loaded sequencing oligos, and in vitro sample-specific acquisition are open. Direct GSM/SRA routes did not render during this pass. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "linked_information": {

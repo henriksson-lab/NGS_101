@@ -102,10 +102,9 @@
       "id": "oxford_accepted_manuscript",
       "role": "linked_material",
       "discovered_from": "published_article",
-      "locator": "University of Oxford ORA record https://ora.ox.ac.uk/objects/uuid%3A91d3f09f-9c55-497b-9dc2-103420db9343, file listed as “TAPS nbt final.pdf” (accepted manuscript, 3.3 MB)",
-      "availability": "unavailable",
+      "locator": "Oxford ORA accepted manuscript TAPS nbt final.pdf; https://ora.ox.ac.uk/objects/uuid:91d3f09f-9c55-497b-9dc2-103420db9343/files/m99b365793e5b6b2331dac8795c1b37d7",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Institutional record and file title are indexed, but the record returns HTTP 403 to the web reader and no file URL/content could be obtained; local fetcher DNS is unavailable. It is an accepted manuscript, not the version of record.",
       "pass_1": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
@@ -117,7 +116,15 @@
         "date": "2026-10-16",
         "locations": "Whole TAPS source-bundle oligo scraper first; ORA indexed record UUID 91d3f09f-9c55-497b-9dc2-103420db9343 and its Access Document file listing “TAPS nbt final.pdf” (3.3 MB, accepted manuscript) inspected; direct ORA record opened independently 2026-10-16, HTTP 403; independent exact-title/file search found no retrievable PDF.",
         "finding": "ORA record confirms an accepted-manuscript PDF exists but its actual pages and chemistry cannot be inspected. It is a linked recovery lead, not proof of the version-of-record wording; absence/variant claims remain blocked."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4660_source_review",
+          "date": "2026-12-06",
+          "locations": "Identity-checked local Oxford ORA file ora_TAPS_nbt_final_AAM.pdf, printed accepted manuscript, Methods Whole-genome TAPS source numbered lines 554–562.",
+          "finding": "The whole-genome acquisition includes PhiX control library alongside PE80 NextSeq 500 sequencing. The distinct chemical spike-ins occur earlier and are not represented by the sequencing control."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -148,7 +155,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Original Springer supplements and author preprint are readable; the Nature Biotechnology version-of-record full text remains inaccessible. Oxford ORA lists an author accepted manuscript but its file cannot be read here. Final article/supplement variant agreement remains blocked; no missing-information claim is accepted.",
+  "conclusion": "The Oxford accepted manuscript and published supplement are accessible and support scope-qualified preparation and whole-genome acquisition. Typeset main Methods and complete article/supplement equivalence remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",

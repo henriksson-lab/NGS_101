@@ -25,14 +25,23 @@ class B:
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
 
     def finish(self):
-        y=self.g.product('library','Source selected EndoVIPER SMARTer PicoV2 library; whole molecular state unassembled',K.LIBRARY)
-        self.g.react('library_load','Actual selected sequencing loading stock',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
+        run_source = 'Associated PMC7286354 EndoVIPER-seq Methods, line 96'
+        device = self.g.input('nextseq_550', 'Illumina NextSeq 550', K.CONDITION,
+                              source=run_source)
+        y = self.g.product('library', 'Selected brain RNA library submitted for sequencing',
+                           K.LIBRARY, state=self.x.state)
+        self.g.react('library_load', 'Submit the selected brain RNA library to the NextSeq',
+                     S.GENERIC, ((self.x, R.TEMPLATE), (device, R.CONDITION)), (y,),
+                     changes_molecule=False, source=run_source)
+        self.g.declare_reviewed_scope((device.id, 'library_load', y.id), run_source)
         self.g.sequence(y, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
             limitation='Associated Methods specify NextSeq 550 and eight-base physical i5 and i7 indexes. '
                        'The instrument index cycle mask and native primer contacts remain open. '
-                       'The first three bases of Read 2 are clipped during read processing.',
+                       'The first three bases of Read 2 are clipped during processing. '
+                       'Published Table S15 lists sequences used for trimming, with no '
+                       'sample-specific adapter or index assignment.',
         ))
         return y
 

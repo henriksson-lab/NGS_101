@@ -220,7 +220,14 @@ def protocol_graph():
             StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
             (measured,), changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, "Source library QC; aliquot size unassigned"))
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
+    platform = g.input("hiseq_2000", "Illumina HiSeq 2000", MaterialKind.CONDITION, source=SOURCE)
+    loaded = g.product("loaded_library", "DRIPc library presented for source acquisition",
+                       MaterialKind.LIBRARY,state=library.state,inferred=library.inferred)
+    g.react("load_library", "Present the production library for sequencing", StepKind.GENERIC,
+            ((library,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(loaded,),
+            changes_molecule=False,source=SOURCE)
+    g.declare_reviewed_scope((platform.id,"load_library",loaded.id),SOURCE)
+    g.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
                                      limitation=SEQUENCING_INTRO))
     g.annotate(Highlight("digest_dna", "Separate protocol versions",
         "The 2016 graph uses its source value: 4 U DNase I for 35 min. The later 2019 protocol states 6 U for 45 min; that later procedure and its exact P5/P7 primers are comparators, not a conflict or substitutes for the 2016 implementation."))

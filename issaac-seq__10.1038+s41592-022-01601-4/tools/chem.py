@@ -487,22 +487,30 @@ def protocol_graph():
         evidence="Both sources specify one shared PCR with 15 µl purified pre-library and both modality primers.",
         uncertainty="The article does not identify which final program was applied to each sequenced library."))
     beads = g.input("final_beads", "One 1.0× VAHTS DNA Clean Beads cleanup", MaterialKind.SELECTION)
-    libraries = (
-        g.product("atac_library", "ATAC library class in the shared eluate", MaterialKind.LIBRARY, state=ATAC),
-        g.product("rna_library", "RNA-derived library class in the shared eluate", MaterialKind.LIBRARY, state=RNA),
-    )
+    pooled = g.product("final_common_eluate", "Retained combined library in one bead-cleanup eluate",
+                       MaterialKind.LIBRARY, state=(ATAC, RNA))
     final_waste = g.product("final_bead_washes", "Shared bead-cleanup supernatant and wash fractions",
                             MaterialKind.WASTE)
     g.react("final_cleanup", "Clean both amplified classes together and retain one eluate",
             StepKind.CLEANUP, ((amplified_atac, InputRole.TEMPLATE), (amplified_rna, InputRole.TEMPLATE),
-                               (beads, InputRole.SELECTION)), (*libraries, final_waste))
+                               (beads, InputRole.SELECTION)), (pooled, final_waste))
     g.discard(final_waste, "Removed from the shared library during the source bead cleanup.")
+    libraries = (
+        g.product("atac_library", "ATAC library class in the shared eluate", MaterialKind.LIBRARY, state=ATAC),
+        g.product("rna_library", "RNA-derived library class in the shared eluate", MaterialKind.LIBRARY, state=RNA),
+    )
+    acquisition_source = "Xu et al., published Methods, Sequencing, and Supplementary Protocol 2"
+    g.react("represent_plate_readouts", "Identify the two molecular classes in the same plate library",
+            StepKind.GENERIC, ((pooled, InputRole.TEMPLATE),), libraries,
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope(("represent_plate_readouts",), acquisition_source)
     for library, final, primers, readout in zip(
             libraries, (ATAC, RNA), (ATAC_PRIMERS, RNA_PRIMERS), ("Plate ATAC library", "Plate RNA library"),
             strict=True):
         g.sequence(library, SequencingPlan(
             library=final, primers=tuple(primers), acquired_roles=tuple(p.role for p in primers),
-            read_lengths=PLATE_READ_LENGTHS, read_uses=READ_USES[readout]))
+            read_lengths=PLATE_READ_LENGTHS, read_uses=READ_USES[readout],
+            limitation="Published plate-based run mask, distinct from the droplet-based acquisition."))
     reviewed.extend(("atac_forward", "rna_forward", "final_pcr_allocation", "final_q5", "final_pcr",
                      "final_beads", "final_cleanup", "atac_library", "rna_library"))
     g.declare_reviewed_scope(reviewed, SOURCE)

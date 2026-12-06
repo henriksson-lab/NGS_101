@@ -5,11 +5,16 @@
     {
       "id": "nature_protocols_2019",
       "role": "defining",
-      "locator": "doi:10.1038/s41596-019-0164-4, main article",
-      "availability": "unavailable",
+      "locator": "Local publisher PDF s41596-019-0164-4.pdf and text twin; https://doi.org/10.1038/s41596-019-0164-4",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Full journal text is paywalled in the source manifest; the authors' open detailed procedure was read separately.",
-      "pass_2": null
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "checkpoint_4660_source_review",
+        "date": "2026-12-06",
+        "locations": "DOI verified in actual local typeset publisher PDF s41596-019-0164-4.pdf; pp. 1857–1858, steps 56–62 and QC3 cross-reference to Box 1.",
+        "finding": "Step 56 explicitly allocates a QC3 aliquot from the final library; steps 57–58 independently assess Qubit concentration and TapeStation size before normalization and loading."
+      }
     },
     {
       "id": "nature_supplementary_information",
@@ -131,7 +136,7 @@
       "evidence": "MOESM1 seq_batches.txt field description prints 3I.4P.50M; MOESM5 ligation-adapter rows print five random bases before the four-base pool barcode. The public page identifies both, models N5, and leaves the carryover explanation uncertain."
     }
   ],
-  "conclusion": "Pass 1 corrected the missing RT2/PCR claim; pass 2 and an inaccessible linked resource remain pending.",
+  "conclusion": "The published protocol and author protocol establish final QC and the no-index NextSeq run. The separate linked Tanay resource remains unavailable.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",

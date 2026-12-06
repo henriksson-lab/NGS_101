@@ -8,7 +8,7 @@
       "locator": "Ai et al Nat Cell Biol 2019 doi:10.1038/s41556-019-0383-5",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher HTML cached but contains abstract/references, not paywalled main Methods; complete original article unavailable.",
+      "reason": "Publisher HTML cached but contains abstract/references, not paywalled main Methods; complete original article unavailable. The publisher HTML preview gives Figure 5 and supplement legends, but full Methods were not exposed in checkpoint 4660.",
       "pass_2": null
     },
     {
@@ -101,7 +101,15 @@
         "date": "2026-12-03",
         "locations": "Title page and single-cell custom Nextera steps 26–29",
         "finding": "Version 1 and printed DOI match the cited protocol. The single-cell custom Nextera route specifies KAPA hold, 18–20 PCR cycles, 200–1000 bp selection and a 69/43/37/69 HiSeq 2500 run."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4660_source_review",
+          "date": "2026-12-06",
+          "locations": "Original Protocol Exchange pex-555 v1 PDF, printed page 9, steps 26–29, versus steps 30–35 for the alternative route.",
+          "finding": "The selected custom Nextera recipe quantifies library via qPCR and includes two separate sequencing control libraries. The TruSeq preparation and standard run recipe remain distinct."
+        }
+      ]
     }
   ],
   "linked_information": {

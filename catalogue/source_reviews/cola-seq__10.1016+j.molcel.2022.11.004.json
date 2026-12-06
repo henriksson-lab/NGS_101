@@ -106,6 +106,19 @@
       ],
       "scope": "Accepted-manuscript human library route. Positive adapter evidence only. No absence claim or public reads.",
       "verification": "Protocol build, 22 checks, visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical library handoff and instrument check",
+      "locations": "DOI-matched accepted manuscript NIHMS1854138/PMC10448999, STAR Methods JATS line 230. Publisher DOI route rechecked.",
+      "findings": "The accepted manuscript directly specifies both 100-base mate reads on HiSeq 4000, now declared in the plan. Publisher version of record still inaccessible; no equivalence claim.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Final publisher full text, study index acquisition, and complete primer contacts"
+      ]
     }
   ],
   "linked_information": {

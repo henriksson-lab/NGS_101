@@ -117,7 +117,21 @@ def protocol_graph():
     master=g.product('amp_master','Sourcebeadswithcompleteamplificationmixturebefore50uldivision',K.MOLECULAR);g.react('amp_mix','SourcecDNAamplificationmixtureaddition',S.GENERIC,((x,R.TEMPLATE),(e,R.CATALYST),(ps[0],R.STRUCTURAL),(ps[1],R.STRUCTURAL),(b,R.CONDITION)),(master,),changes_molecule=False)
     selected=g.product('amp_selected50','Sourceone50ulproductionreaction;totalmastervolumenotassigned',K.MOLECULAR);others=g.product('amp_parallel','Other50ulparallelproductionreactions;numberandpoolingnotexpanded',K.MOLECULAR);g.react('amp_allocate','Source50ulreactiondivision',S.SPLIT,((master,R.TEMPLATE),),(selected,others));terminal(others,'Otheractualparallelproductionreactionsnotreconstructed',Disposition.UNRESOLVED);x=selected
     y=g.product('amp_product','SourceamplifiedcDNA;wholeamplicon/retainedreagentsunassembled',K.MOLECULAR);g.react('amplify','SourceTerraamplification;cycleprogrammeunassignedinthisselectedscope',S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Source50ulaliquotalreadycontainsactualenzymeandbothprimers;program/wholeproductunassembled,noextraenzymeaddition.');x=y;clean('amp_clean','Source1.2xSPRIselect')
-    target=g.product('target10ng','Source10ngcDNAallocatedtoselectedTigreDARLINroute',K.MOLECULAR);rna=g.product('transcriptome_allocation','SourceallocationforwholetranscriptomeSlide-seqV2library;amountunassigned',K.MOLECULAR);rem=g.product('other_cdna','Otherlocus/libraryallocationsorstock;amount/fatesunexpanded',K.MOLECULAR);g.react('split_libraries','SourcepostcleanupcDNAsplit',S.SPLIT,((x,R.TEMPLATE),),(target,rna,rem));terminal(rna,'Transcriptomebranchdelegated23;actualfullrouteunassembled',Disposition.UNRESOLVED);terminal(rem,'Otheractualallocationsnotfabricated',Disposition.UNRESOLVED);x=target
+    target = g.product('target10ng', 'Source 10 ng cDNA allocated to the selected Tigre route',
+                       K.MOLECULAR)
+    rna = g.product('transcriptome_allocation', 'Whole-transcriptome Slide-seqV2 cDNA allocation',
+                    K.MOLECULAR)
+    rem = g.product('other_cdna', 'Other cDNA allocations and stock with unassigned fates',
+                    K.MOLECULAR)
+    g.react('split_libraries', 'Allocate cleaned cDNA to separate library routes', S.SPLIT,
+            ((x, R.TEMPLATE),), (target, rna, rem))
+    terminal(rna, 'The native transcriptome library follows Stickels et al. (2021), Slide-seqV2. '
+                  'The associated SPACE-seq manuscript reports NextSeq 1000/2000 P2 acquisition '
+                  'with Read 1 and Read 2 of 50 bases each and an eight-base i7 read. '
+                  'Stickels specifies Nextera XT and TruSeq5/N700 enrichment. Study-specific preparation geometry remains open.',
+             Disposition.UNRESOLVED)
+    terminal(rem, 'Other allocations and stock fates remain open.', Disposition.UNRESOLVED)
+    x = target
     pcr('darlin1','Source10cyclefirstspatialDARLINPCR',('P5-CARLIN-F1','TA-RA-Spatial-PCR1-F'));clean('darlin1_clean','Source1.2xSPRIselect')
     precursor, index_geometry, indexed = indexing_states()
     pcr('darlin2','SourceTigresecondDARLINPCR;cyclecountunassigned',('P5-PR1','Tigre_Bulk_PCR2_R'),state=precursor);clean('darlin2_clean','Source1.2xSPRIselect')

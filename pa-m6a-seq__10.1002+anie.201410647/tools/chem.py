@@ -188,8 +188,9 @@ def build_library(b):
         library=library, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
         limitation="For the human anti-m6A replicate GSM1326565, NCBI SRR1168293 reports "
                    "a single 50-base archived read on an Illumina Genome Analyzer. Run "
-                   "statistics do not establish the acquisition mask, loaded primers, reference "
-                   "kit revision or gel selection for the experiment.",
+                   "statistics leave the acquisition mask, loaded primers, kit revision and "
+                   "gel selection open. The published Experimental Section trims adapters "
+                   "and the first and last bases before alignment to the human reference.",
     ))
     g.add_source_item(SourceItem(
         "kit_family", KIT_GUIDE,

@@ -8,7 +8,15 @@
       "locator": "CELLO-seq Nature Biotechnology DOI 10.1038/s41587-021-01093-1",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "MANIFEST.tsv full text manual; no article on disk."
+      "reason": "Publisher version of record remains open. A distinct DOI-matched author manuscript is available and recorded below."
+    },
+    {
+      "id": "accepted_main",
+      "role": "defining",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7614850/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "DOI-matched author manuscript PMC7614850, Long reads JATS lines 205–207 and Primary data processing line 219."
     },
     {
       "id": "supp_table5",
@@ -80,6 +88,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 5/5 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/6 unresolved/0 contradictory; source guard 1 exact checked (top splint), 0 failed, 3 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical library handoff and instrument check",
+      "locations": "DOI-matched author manuscript PMC7614850, Long reads JATS lines 205–207 and Primary data processing line 219.",
+      "findings": "The manuscript reports 200 fmol before MinION library preparation and separate LSK109 and LSK110 kit/sample assignments. The modeled loading amount is not assumed to be the same as the input to kit preparation.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Publisher version of record and exact study motor-adapter components"
+      ]
     }
   ]
 }

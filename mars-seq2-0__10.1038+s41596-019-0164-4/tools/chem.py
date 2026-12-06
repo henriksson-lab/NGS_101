@@ -274,6 +274,16 @@ def protocol_graph():
          ((paired,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
          (library,),geometry=PCR_GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
+ if IS_MARS2:
+  qc3 = out("qc3_sample", "Final library aliquot for QC3 dilution", None, MaterialKind.QC)
+  finalized = out("post_qc3_stock", "Remaining library stock for concentration and size QC",
+                  library.state, MaterialKind.LIBRARY, library.chemical_state)
+  g.react("allocate_qc3", "Take the final library aliquot for QC3",
+          StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc3, finalized),
+          changes_molecule=False, source="MARS-seq2.0 Nature Protocols Step 56 and Box 1")
+  g.mark_terminal(Terminal(qc3.id, Disposition.QC, "Separate QC3 assay following dilution in EB8."))
+  g.declare_reviewed_scope(("allocate_qc3",), "MARS-seq2.0 Nature Protocols Step 56 and Box 1")
+  library = finalized
  qubit=out("qubit_sample","Qubit library concentration sample",None,MaterialKind.QC)
  tape=out("tapestation_sample","TapeStation library size-profile sample",None,MaterialKind.QC)
  retained=out("sequencing_stock","Library stock retained after QC sampling",library.state,
