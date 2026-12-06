@@ -23,3 +23,5 @@ duplex carries through sizing and analytical splits to the paired
 read handoff. The transcript interval, exact fragment boundaries,
 sequencing-primer contacts, and run and index cycle counts remain open.
 [Published article and oligo table](https://pmc.ncbi.nlm.nih.gov/articles/PMC8292322/)
+
+The published library preparation Methods describe high-sensitivity Bioanalyzer sizing and a separate Clontech quantification assay. The graph models each reported measurement on its analytical aliquot and passes the retained library to sequencing. The study does not assign a kit catalogue number or lot.

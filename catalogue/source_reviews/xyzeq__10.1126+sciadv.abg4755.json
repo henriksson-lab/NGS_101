@@ -22,11 +22,17 @@
       "role": "supplement",
       "locator": "http://advances.sciencemag.org/cgi/content/full/7/17/eabg4755/DC1",
       "original": "http://advances.sciencemag.org/cgi/content/full/7/17/eabg4755/DC1",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact printed SI index returnedHTTP403. Fetched ePMCZIP contains only mainfigureimages; filenames of actual SI originals unassigned.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "The original publisher route is retired or inaccessible. The same published supplement is available via the separately registered institutional copy and inspected within the stated scope.",
+      "pass_1": {
+        "reviewer": "checkpoint 5660 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Lee et al. PMC8059935 XYZeq methodology text 220–222; DOI-matched publisher-formatted DC1 in Innovative Genomics joint PDF title/contents and legends text 1227–1345.",
+        "finding": "The sponsor mirror includes the original supplementary figures and Table S1, despite the retired Science landing link. The sections describe analytical validation and gene-list results, and the published main Methods retain authority for cDNA handoff and library QC."
+      },
+      "pass_2": null,
+      "source_version": "Published DC1 appendix, matched by DOI in the exact institutional combined PDF"
     },
     {
       "id": "dc1_institutional_copy",
@@ -67,7 +73,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Positive prep notes/private incompletegraph; actualSI blocker, not acceptedabsence.",
+  "conclusion": "The published DC1 appendix has a readable original copy. Native adapter stock, occupied library contacts, and applicable linked methods remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-24",
@@ -97,6 +103,20 @@
       ],
       "verification": "all 7 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Lee et al. PMC8059935 XYZeq methodology text 220–222; DOI-matched publisher-formatted DC1 in Innovative Genomics joint PDF title/contents and legends text 1227–1345.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The sponsor mirror includes the original supplementary figures and Table S1, despite the retired Science landing link. The sections describe analytical validation and gene-list results, and the published main Methods retain authority for cDNA handoff and library QC.",
+      "deferred": [
+        "Native Nextera adapter/index stock and exact occupied primer contacts."
+      ],
+      "verification": "7 local checks passed; source review schema validated."
     }
   ],
   "independent_implementation_recheck": {

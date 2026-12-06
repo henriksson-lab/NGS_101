@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_dataset_s2",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7923680.1/pnas.2013106118.sd02.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Dataset S2",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5660",
+        "date": "2026-12-06",
+        "locations": "Sequencing-information worksheet header and eHAP cohort rows",
+        "finding": "Per-cell sequencing outcome data without platform or study index assignment."
+      },
+      "pass_2": null
+    },
+    {
       "id": "original_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/meta-cs__10.1073+pnas.2013106118/pnas.2013106118_PMC7923680.xml.txt",
@@ -72,6 +87,20 @@
       ],
       "scope": "Private regional PCR substrate topology",
       "verification": "7 local checks, 49 source oligos and direct scene continuity checks passed"
+    },
+    {
+      "round": "post-5660",
+      "reviewer": "bounded-source-review-5660",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Dataset S2, sequencing information header and eHAP cohort rows; Methods Sequencing section",
+      "findings": "Dataset S2 provides per-cell sequencing outcomes rather than a platform and index table. The Methods distinguish long and middle fractions from the short fraction sent to sequencing only for the specified 340-series samples.",
+      "deferred": [
+        "Exact historic NEB universal/index stock and assignment, and a private renderer."
+      ],
+      "verification": "all 8 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "independent_implementation_review": {

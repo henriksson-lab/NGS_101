@@ -94,6 +94,20 @@
       ],
       "verification": "all 12 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Chen et al. associated PMC4396828 native RNA library handoff lines 148–150; exact PMC attachment and Wiley supplement routes checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The available source documents a purified RNA handoff to the TruSeq Small RNA kit family. No assumption about an exact kit edition, indexing stock or loading recipe follows from the family name. The exact English supporting original remains inaccessible in this route.",
+      "deferred": [
+        "Published supporting information NIHMS676610-supplement-1.pdf, native kit edition and actual readout layout."
+      ],
+      "verification": "12 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedmainResults111–113/Methods193–205",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5660",
+        "date": "2026-12-06",
+        "locations": "Published PMC12571083 Pt sequencing Methods line 205, final library cleanup and readout",
+        "finding": "The purified final library is separately assessed by Equalbit/Qubit and TapeStation before the study-wide 150-base paired-end acquisition. Three possible platforms are named without a sample-specific assignment in this section."
+      },
       "pass_2": null
     },
     {
@@ -103,5 +108,6 @@
     "date": "2026-10-30",
     "scope": "Selected original sources and critical implementation;notfullsource/absenceaudit.",
     "finding": "Publishedmain193–205/SIoriginalFigS1p2viewed/TableS1sevenrows vsgraph:PSbondpositions/3NH2C7/5P/sampleindexdistinctfromNN6nonassignedUMI;inputcontrolstored/RecJfexoI/Q5/exoI/ssligation/2PCR/SbfI/6–8PCR/SbfI/cleanup/QC/PE150match. No consequential defect found within selected scope."
-  }
+  },
+  "checkpoint_5660_scope": "Downstream native genomic library and QC only. Exact sample-to-platform assignment, primer occupancy and cycle-level indexes remain open."
 }

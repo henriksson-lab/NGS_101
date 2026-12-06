@@ -36,7 +36,7 @@
       "locator": "https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Typeset version of record, selected inCITE-seq Methods and tag library preparation lines 659–667."
+      "inspection_scope": "Typeset version of record, selected inCITE-seq Methods and tag library preparation lines 659–667. Also checked the pooled NextSeq acquisition and the adjacent inCITE-seq and snRNA-seq data preprocessing section. The final source makes the separate sequencing and computational hashtag assignment stages explicit."
     }
   ],
   "bounded_checks": [

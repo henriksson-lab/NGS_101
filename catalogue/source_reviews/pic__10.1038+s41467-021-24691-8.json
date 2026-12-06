@@ -32,6 +32,21 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "actual supplementary tablep7; Published mainPMC8292322.1 overview56–66/Methods136–176 plus actualMOESM1 SI p7 rendered whole oligo table. PubMed34285220 administrative identity also counts."
+    },
+    {
+      "id": "clontech_library_quantification_638324",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://catalog.takara-bio.co.jp/PDFS/library_quantification_kit.pdf",
+      "source_version": "Takara/Clontech period manufacturer product sheet for 638324, dated October 2015",
+      "reason": "Same-name original product comparator. PIC does not identify a SKU or lot.",
+      "pass_1": {
+        "reviewer": "checkpoint 5660 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published PIC PMC8292322 Library preparation and sequencing text 170–172; period manufacturer Takara/Clontech Library Quantification Kit catalogue 638324 original product sheet, p. 1.",
+        "finding": "Made both reported analytical measurements explicit in the graph and kept measured aliquots separate from sequencing stock. The period Clontech product comparator verifies an actual named assay family; the study gives no SKU or lot."
+      }
     }
   ],
   "bounded_checks": [
@@ -64,6 +79,20 @@
       ],
       "verification": "6 self-checks, 4 source oligos, and direct Scene rendering",
       "oligo_scraper": "11 hits; checked the printed oligo rows"
+    },
+    {
+      "round": "2026-12-06-source-curation-5660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PIC PMC8292322 Library preparation and sequencing text 170–172; period manufacturer Takara/Clontech Library Quantification Kit catalogue 638324 original product sheet, p. 1.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Made both reported analytical measurements explicit in the graph and kept measured aliquots separate from sequencing stock. The period Clontech product comparator verifies an actual named assay family; the study gives no SKU or lot.",
+      "deferred": [
+        "Actual Clontech kit SKU, native oligo contacts and acquisition stock."
+      ],
+      "verification": "6 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

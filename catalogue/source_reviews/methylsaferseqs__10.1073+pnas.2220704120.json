@@ -81,6 +81,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "16 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5660",
+      "reviewer": "bounded-source-review-5660",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published SI Appendix Table S1, target-specific Watson/Crick nested PCR section; main WGS and indexed sequencing scope",
+      "findings": "The nested PCR rows are for a separate locus-specific clinical LM branch. WGS uses its own source-printed primer pair; the nested orders cannot assign native WGS indices or a second stage to the whole-genome scheme.",
+      "deferred": [
+        "Study-specific WGS index allocation and complete physical precursor geometry."
+      ],
+      "verification": "all 16 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "independent_implementation_review": {

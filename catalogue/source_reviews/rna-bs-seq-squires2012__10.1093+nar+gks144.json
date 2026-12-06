@@ -141,6 +141,20 @@
       ],
       "verification": "all 3 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Squires et al. NAR p. 5025, Library preparation and SOLiD sequencing / Sequenced read mapping and analysis; period Applied Biosystems SOLiD guide PN 4409491 Rev F, pp. 9–18.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The analytical source selects cDNA by insert size and submits physical beads to SOLiD v3. Colour-space mapping and bisulfite-tolerant mismatches are downstream computational decisions. The guide remains a kit reference without assigning the study’s actual adapter-mix member.",
+      "deferred": [
+        "Historical adapter-mix identity, study reaction revision and occupied sequencing contacts."
+      ],
+      "verification": "3 local checks passed; source review schema validated."
     }
   ]
 }

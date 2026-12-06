@@ -124,7 +124,17 @@ def protocol_graph():
     for name,part in libs:
         part=qc(g,name+'_qc','SourceQubit/TapeStationanalyticalaliquots,amountunassigned',part);chosen.append(aliquot(g,name+'_pool_input','Selected'+name+'libraryaliquotforactualNGSpool;volumeunassigned',part))
     pool=g.product('library_pool','ActualGEX+HTO+ADTselectedlibrarypool',K.MOLECULAR);g.react('pool_libraries','Sourcephysicalpoolthreeactuallibraryclasses; noassumedequimolarratio',S.POOL,tuple((x,R.TEMPLATE)for x in chosen),(pool,))
-    lib=g.product('library','SourceinCITE-seqsequencingpool',K.LIBRARY);g.react('loading','SourceNextSeq500loading',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Index 1','Read 2'), read_lengths={'Read 1':28,'Index 1':8,'Read 2':55}, limitation='Published Methods report a NextSeq 500 75-cycle kit and R1 28, I1 8, R2 55. The nearby v3.1 experiment is a separate snRNA-seq comparison. TotalSeq-A, bead, primer and index landings remain unassembled. Antibody DNA and endogenous RNA are separate inputs.'))
+    library = g.product('library', 'Pooled gene-expression, HTO and ADT libraries', K.LIBRARY)
+    g.react('loading', 'Load the pooled libraries on the NextSeq 500', S.GENERIC,
+            ((pool, R.TEMPLATE),), (library,), changes_molecule=False)
+    read_lengths = {'Read 1': 28, 'Index 1 (i7)': 8, 'Read 2': 55}
+    g.sequence(library, SequencingPlan(
+        acquired_roles=tuple(read_lengths), read_lengths=read_lengths,
+        limitation='Published Methods report a NextSeq 500 75-cycle kit. The nearby v3.1 '
+                   'experiment is a separate snRNA-seq comparison. After sequencing, '
+                   'DemuxEM assigns hashtag observations to nuclei and filters ambiguous '
+                   'treatment assignments. The physical tag and RNA libraries were pooled '
+                   'before the run. Exact tag, bead, primer and index contacts remain open.'))
     g.add_source_item(SourceItem('unassembled','AssociatedAMrecipe;publishedreportingsummaryidentitychecked. Published GEX handoff verified; exact study revision, CITE-A and nucleus-hashing component orderings remain open.','No full-sourceabsenceorchemistryvalidationclaim.'));return g
 
 def selftest():

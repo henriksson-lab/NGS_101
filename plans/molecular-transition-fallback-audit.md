@@ -3379,3 +3379,12 @@ publication gate against the current graph before selecting the source.
 Record which failing assertion the new evidence addresses. Keep
 repeated access failures in the existing source record until a distinct
 retrieval route or an original document becomes available.
+
+### Checkpoint 5680 source priorities
+
+Prioritize audit findings that expose a state or run declaration the
+current verifier can check directly. Test that the declared comparison
+matches the specific PCR precursor, aliquot boundary, or acquired role
+shown in the protocol. Preserve evidence limits where an exact historical
+attachment or stock still needs verification. Treat computational read
+reordering and index extraction as read handling after acquisition.

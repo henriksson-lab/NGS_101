@@ -19,14 +19,22 @@ def cleanup(g,key,x,label):
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state,inferred=x.inferred) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def assay(g,key,x,label):
- retained = g.product(key+'_0', 'Retained preparation after assay sampling',
-                      K.MOLECULAR, state=x.state, inferred=x.inferred)
- sample = g.product(key+'_1', label, K.QC, state=x.state, inferred=x.inferred)
- g.react(key, label, S.SPLIT, ((x,R.TEMPLATE),), (retained, sample),
-         changes_molecule=False)
- g.mark_terminal(Terminal(sample.id, Disposition.QC, 'Separate analytical sample.'))
- return retained
+def assay(g, key, preparation, instrument, measurement):
+    source = 'Published PIC Library preparation and sequencing, Methods text line 172'
+    retained = g.product(key + '_0', 'Retained library preparation',
+                         K.MOLECULAR, state=preparation.state, inferred=preparation.inferred)
+    sample = g.product(key + '_1', 'Separate library analytical aliquot', K.QC,
+                       state=preparation.state, inferred=preparation.inferred)
+    g.react(key, 'Withdraw a separate analytical aliquot', S.SPLIT,
+            ((preparation, R.TEMPLATE),), (retained, sample),
+            changes_molecule=False, source=source)
+    device = g.input(key + '_assay', instrument, K.CONDITION, source=source)
+    measured = g.product(key + '_measured', measurement, K.QC)
+    g.react(key + '_measure', measurement, S.GENERIC,
+            ((sample, R.TEMPLATE), (device, R.CONDITION)), (measured,),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the retained library.'))
+    return retained
 
 def pcr(g,key,x,label,primers):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=amplicon_reference(),inferred=True);geom=PCRGeometry.unavailable(final_rt_reference(show_primers=True), reason='The regional contacts use the printed uncaged and randomhexRT sequences; whole aRNA fragment and amplicon remain open.');g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
@@ -145,8 +153,8 @@ def protocol_graph():
  x=allocated(g,'pcr_allocation',x,'Source9ul RT product enters final PCR')
  x=pcr(g,'library_pcr',x,'Source RNA PCR1/2 primers1.8ul each10uM/22.5ulPhusionHFmastermix/9.9ulH2O;98C30s;11x98C10s/60C30s/72C30s;72C10min',(('Source RNA PCR1',oligo_scene('RNA PCR1',PCR1)),('Source RNA PCR2',pcr_reverse())))
  x=cleanup(g,'library_size',x,'Source AMPureXP purification/size selection250–500bp; no perfect size threshold asserted')
- x=assay(g,'bioanalyzer_qc',x,'Separate source Bioanalyzer2100 high-sensitivityDNA QC aliquot')
- x=assay(g,'quant_qc',x,'Separate source Clontech library-quantification aliquot')
+ x=assay(g,'bioanalyzer_qc',x,'Agilent Bioanalyzer 2100 high-sensitivity DNA assay', 'Measured library fragment profile')
+ x=assay(g,'quant_qc',x,'Clontech Library Quantification Kit', 'Measured library quantity')
  return finish(g,x,'Source IlluminaHiSeq1500; main data analysis extracts R1 pattern NNNNNNCCCCCC (6nt molecular UMI then6nt RT sample barcode), R2 gene mapping. PCR2 has sourceCGTGAT sequencer-index window; exact run/index-cycle settings and complete molecular landing geometry unassembled. RNA PCR/IVT products not native-RNA sequences. ROI coordinates are image selections, not assumed encoded spatial grid. Duplicate/UMI filtering computational, not physical DNA removal.')
 
 def selftest():

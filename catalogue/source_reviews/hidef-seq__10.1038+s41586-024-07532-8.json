@@ -36,7 +36,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11216816.319/PMC11216816.319.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedmainMethods316\u2013350/402\u2013406,allfourcustom5phoshairpins;withinmainreference8identity"
+      "inspection_scope": "AssociatedmainMethods316–350/402–406,allfourcustom5phoshairpins;withinmainreference8identity",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5660",
+        "date": "2026-12-06",
+        "locations": "Associated PMC11216816 HiDEF-seq library sequencing lines 402–406",
+        "finding": "Final library Qubit concentration informs multiplexing, while ScreenTape reports size distribution separately and does not itself impose a physical cutoff."
+      }
     },
     {
       "id": "source2",
@@ -44,7 +50,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-024-07532-8/MediaObjects/41586_2024_7532_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedNote1text41\u201383;initialno-nickligationversuslaternicksealed/nonAtailedbranches;otherNotesunreviewed"
+      "inspection_scope": "PublishedNote1text41–83;initialno-nickligationversuslaternicksealed/nonAtailedbranches;otherNotesunreviewed"
     }
   ],
   "bounded_checks": [
@@ -54,7 +60,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Capped selected originals including administrative identity; publishedSIcontrolsinspectedcomponentfacts; not absenceaudit",
-      "locations": "AssociatedmainMethods316\u2013350/402\u2013406,allfourcustom5phoshairpins;withinmainreference8identity; PublishedNote1text41\u201383;initialno-nickligationversuslaternicksealed/nonAtailedbranches;otherNotesunreviewed",
+      "locations": "AssociatedmainMethods316–350/402–406,allfourcustom5phoshairpins;withinmainreference8identity; PublishedNote1text41–83;initialno-nickligationversuslaternicksealed/nonAtailedbranches;otherNotesunreviewed",
       "findings": "Positivewetpreparationboundary;source-localprivateincompletegraph. Physicalworkups/QC/remnants/sourcebranchesretained; no borrowed wholechemistryconstructor.",
       "deferred": [
         "Full molecular/end/read geometry and unreviewed actualsource sections",
@@ -77,6 +83,7 @@
     "reviewer": "coordinator_round22",
     "date": "2026-10-30",
     "scope": "Independent selected original/model critical review, not full source/linked-material absence audit",
-    "finding": "CRISPR publishedMethods140\u2013172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68\u201398 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316\u2013364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
-  }
+    "finding": "CRISPR publishedMethods140–172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68–98 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316–364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
+  },
+  "checkpoint_5660_scope": "Modeled explicit, separate final QC assays and connected measured concentration to the production pool as an observation. Historical primer and loaded motor geometry remain open."
 }

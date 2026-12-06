@@ -176,7 +176,12 @@ def protocol_graph():
         'the complete sealed junctions open.', state=rca_contact()))
     op('pulse_rca','Source92C2min(step1),92C30s(step2),60C30s(step3),65C150s(step4),goto3ninetimes;4Chold',S.EXTENSION,'BIORONstranddisplacementpolymeraseHS25U/2ulbuffer/1ul10mMdNTP/0.6ul100mMMgCl2','Source pulse-RCAproduct mixture containing concatemerizedrepresentations ofbothoriginalstrands;fullcopycounts/ends/fidelityunassembled',('P5-RCA1ul concentrationunassigned',), state=concatemer_scene())
     clean('rca_clean','Source1.5xAMPure/elute23ulTE')
-    op('pcr','Whole23ulRCAproduct;98C30s,[98C10s65C75s]goto2eighttimes;65C5min',S.PCR,'NEBNextUltraIIQ5MasterMix25ul;listed50ultotal','SourcePCR libraryofindividualRCAcopies plusoriginaltemplates/primers/remnants; no USER imposed',('SourceP5dualindexoligo listed1ul; exacthistoricalinventoryunassembled','SourceP7dualindexoligo listed1ul; allocationwordingretained'))
+    op('pcr','Whole23ulRCAproduct;98C30s,[98C10s65C75s]goto2eighttimes;65C5min',S.PCR,'NEBNextUltraIIQ5MasterMix25ul;listed50ultotal','SourcePCR libraryofindividualRCAcopies plusoriginaltemplates/primers/remnants; no USER imposed',('P5 dual-index oligo; 1 µL inferred from the stated PCR total','P7 dual-index oligo; 1 µL inferred from the stated PCR total'))
+    g.add_source_item(SourceItem(
+        'pcr_oligo_allocation', 'Published Methods, pulse-RCA product indexing PCR',
+        'The paper gives a 50 µL total and lists 23 µL RCA product, 25 µL master mix and '
+        '“1 µl of P5 and P7 dual index oligos.” Reading this as 1 µL for each oligo balances '
+        'the total. Exact indexing oligos and their contacts remain unresolved.'))
     clean('pcr_clean','Source0.7xAMPure/elute30ulTE')
     qc('final_quant','SourceQubitpostPCRquantification')
     others=g.input('other_libraries','Sourceotherindependentlypreparedsamplelibraries; poolmembers/massesunassigned',K.LIBRARY,primary=True);pool=g.product('pool','Physicalsourcesequencingpool',K.MOLECULAR);g.react('pool_samples','Sourcepooling',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));x=pool

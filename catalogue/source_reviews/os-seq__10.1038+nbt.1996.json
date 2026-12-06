@@ -8,7 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4336783.1/PMC4336783.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated mainMethods68–98/explanation34–38;explicitversionqualification"
+      "inspection_scope": "Associated mainMethods68–98/explanation34–38;explicitversionqualification",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5660",
+        "date": "2026-12-06",
+        "locations": "Associated PMC4336783 Sequencing library preparation lines 86–90",
+        "finding": "The native fragmented human DNA enters a single-adapter library, and the optional index belongs to the library adapter. The paper does not establish one occupied primer or index identity for all libraries."
+      }
     },
     {
       "id": "source2",
@@ -16,7 +22,13 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.1996/MediaObjects/41587_2011_BFnbt1996_MOESM13_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSIMethods1–5;wholeprimer/modificationtablep2PDFp3rendered;C/D2deoxyU/8oxoGandoneprimerPCR"
+      "inspection_scope": "PublishedSIMethods1–5;wholeprimer/modificationtablep2PDFp3rendered;C/D2deoxyU/8oxoGandoneprimerPCR",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5660",
+        "date": "2026-12-06",
+        "locations": "Published MOESM13 Overview and Primer and adapter sequences, pages 2–3",
+        "finding": "The supplement models the single-adapter genomic library separately from the downstream instrument capture substrate."
+      }
     }
   ],
   "bounded_checks": [
@@ -64,5 +76,6 @@
     "date": "2026-10-30",
     "scope": "Independent selected original/model critical review, not full source/linked-material absence audit",
     "finding": "CRISPR publishedMethods140–172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68–98 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316–364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
-  }
+  },
+  "checkpoint_5660_scope": "Native extracted human analytical library and acquisition boundary only. Exact selected sample and instrument capture occupancy remain open."
 }

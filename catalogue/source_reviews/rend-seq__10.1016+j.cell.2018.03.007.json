@@ -188,6 +188,21 @@
         "locations": "Fig. 1 and §§II.B–D; compared published Rend-seq Methods lines 1966–1975",
         "finding": "The named kit anneals capture oligos to rRNA, uses complementary oligo magnetic beads and recovers supernatant plus bead wash. The paper explicitly specifies an isopropanol precipitation after depletion and omits depletion in its Terminator control. The historical study kit revision remains open."
       }
+    },
+    {
+      "id": "ingolia_2012_library_comparator",
+      "role": "predecessor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://courses.cs.duke.edu/spring15/cps262/pdf/ingolia.2012.pdf",
+      "source_version": "Nature Protocols 2012 DOI 10.1038/nprot.2012.086, corrected publisher facsimile",
+      "reason": "Original historical library comparator; only steps relevant to named library preparation inspected. Exact Rend-seq inherited orderings remain unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5660 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Lalanne et al. Cell associated manuscript PMC5978003 Rend-seq Methods lines 300–304; Ingolia et al. DOI 10.1038/nprot.2012.086 original downstream library protocol steps 45–65 via Duke facsimile; exact Table S4 attachment access checked.",
+        "finding": "The cited 2012 method specifies circularized cDNA followed by a depletion step and indexing. Rend-seq explicitly moves depletion before RNA fragmentation and names its own downstream implementation. This closes the older comparator scope without replacing Rend-seq’s precursor or its library orders."
+      }
     }
   ],
   "linked_information": {
@@ -202,7 +217,7 @@
       "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
     },
     {
-      "locator": "Linked Li2014/Ingolia2012 detailed method originals and complete endpoint/read layout remain unreviewed; do not inherit other riboprofiling preparations.",
+      "locator": "Relevant Li2014 procedural originals and exact Rend-seq endpoint/read layout remain unresolved. Ingolia2012 inspected as scoped comparator.",
       "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
     },
     {
@@ -255,6 +270,20 @@
       ],
       "verification": "all 10 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Lalanne et al. Cell associated manuscript PMC5978003 Rend-seq Methods lines 300–304; Ingolia et al. DOI 10.1038/nprot.2012.086 original downstream library protocol steps 45–65 via Duke facsimile; exact Table S4 attachment access checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The cited 2012 method specifies circularized cDNA followed by a depletion step and indexing. Rend-seq explicitly moves depletion before RNA fragmentation and names its own downstream implementation. This closes the older comparator scope without replacing Rend-seq’s precursor or its library orders.",
+      "deferred": [
+        "Exact Cell Table S4 workbook and any still-unreviewed applicable chemistry in the Li 2014 procedural chain."
+      ],
+      "verification": "10 local checks passed; source review schema validated."
     }
   ],
   "implementation_review": {

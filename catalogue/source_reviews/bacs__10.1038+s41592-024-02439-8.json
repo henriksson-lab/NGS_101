@@ -3,6 +3,36 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "neb_e6440_combined_v11",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440_e6442_e6444_e6446_e6448.pdf?hash=97633F1AA8DDCA5D97954A3D0F8A9B23&rev=7d50c085040f468fb40edc49c240cb87&sc_lang=en-us",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E6440–E6448 combined manual v11.0_6/26",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5660",
+        "date": "2026-12-06",
+        "locations": "Cover, plate description, and reaction setup",
+        "finding": "Each well supplies one pair. This later edition does not identify the study-era plate, well or primer landing."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "published_s3_he_la_sequencing_metrics",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11541003.1/41592_2024_2439_MOESM3_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Version-of-record Supplementary Table 3",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5660",
+        "date": "2026-12-06",
+        "locations": "HeLa total-RNA control rows and raw/clean Read 1 and Read 2 columns",
+        "finding": "The control rows are distinct from labeled and spike-in replicates. The table reports counts without the used index pair."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/bacs__10.1038+s41592-024-02439-8/s41592-024-02439-8_PMC11541003.xml.txt",
@@ -137,6 +167,20 @@
       ],
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "5 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5660",
+      "reviewer": "bounded-source-review-5660",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Supplementary Table 3, HeLa total-RNA control rows and paired-read columns; NEB combined E6440–E6448 v11.0_6/26 pp. 1–2",
+      "findings": "The assay input is native untreated HeLa RNA. Its paired-read outcomes are distinct from spike-in replicates. The later NEB manual confirms that each well holds a primer pair and supplies no study-era well assignment.",
+      "deferred": [
+        "Exact study-era E6440 guide, selected plate well and occupied sequencing contacts."
+      ],
+      "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "final_qc_handoff_review": {

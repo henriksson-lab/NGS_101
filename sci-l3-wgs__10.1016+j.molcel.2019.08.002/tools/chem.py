@@ -213,7 +213,12 @@ def protocol_graph():
     op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'))
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation=READOUT + ' The published pipeline reorders the paired reads before extracting '
+                   'the three cell-barcode tracts. Processed R1 therefore does not identify a fixed '
+                   'instrument-side barcode landing.',
+    ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

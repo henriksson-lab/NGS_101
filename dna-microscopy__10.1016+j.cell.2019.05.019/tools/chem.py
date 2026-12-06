@@ -82,13 +82,16 @@ def finish(g, recovered):
     g.react('library_identity', 'Identify the recovered material for sequencing', S.GENERIC,
             ((recovered, R.TEMPLATE),), (library,), changes_molecule=False)
     g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_lengths={'Read 1': R1_CYCLES, 'Index 1 (i7)': INDEX_CYCLES, 'Read 2': R2_CYCLES},
         read_uses={'Read 1': 'extract', 'Index 1 (i7)': 'demultiplex',
                    'Read 2': 'extract_then_include'},
         limitation='Figure S1D establishes the region order. STAR Methods identifies SBS3/SBS12 '
                    'and the 8-nt sample barcode. Table S1 gives run lengths and sample IDs. '
                    'Omitted transcript and stagger sections prevent exact cycle coordinates; '
-                   'the complete rev-ill-X body and sample-specific index bases remain unresolved.'))
+                   'the complete rev-ill-X body and sample-specific index bases remain unresolved. '
+                   'Published parsing filters on the mean quality of both mates before checking '
+                   'the primer and stagger intervals.'))
     return cover_source(g)
 
 
@@ -645,6 +648,8 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph();c('All three aliquot boundaries retain physical remainder',all(k in g.terminals for k in ('plate_transfer_1','ex_situ_allocation_1','barcode_allocation_1')),True);c('Source-qualified graph passes publication validation',g.publication_problems(),[]);c('UMI composition is not 29 unconstrained Ns',UMI_COMPOSITION.capacity<4**UMI_COMPOSITION.length,True)
+ c('Both biological reads and the sample index are declared for acquisition',
+   g.sequencing['library'].acquired_roles, ('Read 1', 'Index 1 (i7)', 'Read 2'))
  src=Source(sources_root()/'dna-microscopy__10.1016+j.cell.2019.05.019'/'cell_S0092867419305471_published.pdf.txt','Cell version of record, Fig. 1 Results and STAR Methods pp. e3–e4')
  if have(c,src,label='Published Cell source'):
   t=''.join(src.path.read_text().split());c('Whole canonical sequencing primer bodies verified',all(s in t for s in (TRUSEQ_READ1,TRUSEQ_READ2)),True);c('UEI20nt explicit in overview, not inferred diversity','new20-ntUEI' in t,True);c('Mixed-degeneracy UMI composition verified','[4=20and[2=9' in t,True)

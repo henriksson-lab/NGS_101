@@ -127,6 +127,20 @@
       ],
       "verification": "all 6 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5660",
+      "reviewer": "bounded-source-review-5660",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Methods Sequencing and Supplementary Figure S1 description of standard Read 1 and Read 2",
+      "findings": "The NA12878 NovaSeq S4 setting has no index cycle and 169 bases per read. The separate HCT116 DKO NovaSeq X setting has eight index cycles and 161-base reads. Figure S1 explains the intended contacts without providing the unresolved study reagent and complete precursor geometry.",
+      "deferred": [
+        "Select actual Q5U formulation and verified physical two-primer geometries; keep the two study acquisitions distinct."
+      ],
+      "verification": "all 6 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "independent_implementation_review": {

@@ -206,8 +206,32 @@ def graph_for_mode(mode, *, residual_dimers=False):
  x=op(g,'nuclease_cleanup',y,'Immediatelyadd4ulSMRTbellEnzymeCleanUp1.0A/B/C/Dmix,37C60min;physicaldigestionofunsealed/nickedclasses',S.DIGESTION,'SourcePacBioEnzymesA2ul/B0.5ul/C0.5ul/D1ul;actualenzymeidentities/endproductsunreviewed',state=closed)
  x=cleanup(g,'selection4',x,'Source1.2xdilutedAMPurePB,24ulTrispH8elution')
  if mode=='blunt':x=cleanup(g,'blunt_dimer_cleanup',x,'Additionalsource1.1xdilutedAMPurePBremovesresidualadapterdimers')
- x=assay(g,'final_qc',x,'SourceQubit/HighSensitivityD5000ScreenTapeassays;source<5percentmassbelow1kbandabove4kbQCcriterion,notautomaticphysicalcutoff')
- other=g.input('other_run_libraries','Independentsourcebarcodedlibrariesfortherun',K.LIBRARY,primary=True);pool=g.product('pooled','SourceQubitnormalizedrunpool≥50ngin≤15ul;concentrationmethodunassigned',K.MOLECULAR);g.react('pooling','Sourcephysicalrunmultiplexing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+ qc_source = 'Published HiDEF-seq library preparation and library sequencing Methods.'
+ retained = g.product('final_qc_retained', 'Library retained for sequencing', K.MOLECULAR, state=x.state)
+ qubit = g.product('final_qubit_aliquot', 'Library aliquot for Qubit', K.QC)
+ tape = g.product('final_screentape_aliquot', 'Library aliquot for ScreenTape', K.QC)
+ g.react('final_qc', 'Take separate Qubit and ScreenTape samples', S.SPLIT,
+         ((x, R.TEMPLATE),), (retained, qubit, tape), source=qc_source)
+ fluorometer = g.input('final_fluorometer', 'Qubit DNA quantification', K.CONDITION, source=qc_source)
+ qubit_measured = g.product('final_qubit_measured', 'Assayed Qubit aliquot', K.QC)
+ estimate = g.product('final_library_concentration', 'Final library concentration', K.CONDITION)
+ g.react('measure_final_qubit', 'Measure library concentration for multiplexing', S.GENERIC,
+         ((qubit, R.TEMPLATE), (fluorometer, R.CONDITION)), (qubit_measured, estimate),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(qubit_measured.id, Disposition.QC, 'Separate analytical aliquot.'))
+ screentape = g.input('final_screentape', 'High Sensitivity D5000 ScreenTape', K.CONDITION, source=qc_source)
+ tape_measured = g.product('final_screentape_measured', 'Assayed size distribution aliquot', K.QC)
+ g.react('measure_final_screentape', 'Measure size distribution for library quality assessment',
+         S.GENERIC, ((tape, R.TEMPLATE), (screentape, R.CONDITION)), (tape_measured,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(tape_measured.id, Disposition.QC,
+                         'The reported size criterion is an observation, not a physical cutoff.'))
+ other = g.input('other_run_libraries', 'Independent source-barcoded libraries for the run', K.LIBRARY, primary=True)
+ pool = g.product('pooled', 'Qubit-normalized pool of at least 50 ng in at most 15 µL', K.MOLECULAR)
+ g.react('pooling', 'Multiplex the retained libraries using final concentration measurements',
+         S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (estimate, R.CONDITION)), (pool,),
+         source=qc_source)
+ g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_screentape', 'pooling'), qc_source)
  if residual_dimers:
   pool = cleanup(g, "conditional_pool_cleanup", pool,
                  "If ScreenTape shows residual dimers: purify the pooled blunt libraries with 1.3× diluted AMPure beads")

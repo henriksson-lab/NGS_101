@@ -15,7 +15,12 @@
         "locations": "Printedfinalidentity/title/DOI/issue;Results128–177/215–260 andMethods499–513,Fig1Bcaption.",
         "finding": "Actual orderedpreparationprefix throughRCA;wholelibrary/primerconditionsunassembled. Noperformance/errorindependenceclaim."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5660",
+        "date": "2026-12-06",
+        "locations": "Version of record as hosted by PMC3856802, Materials and Methods and Bioinformatic Processing lines 235–241",
+        "finding": "The native S288C circle library and its computational consensus are distinct from the comparison barcoding datasets. The study links its own supplementary Methods for library detail."
+      }
     },
     {
       "id": "si",
@@ -24,7 +29,7 @@
       "original": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1319590110/-/DCSupplemental",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Exactsource-printedsupplementindexreturnedHTTP403;actualSI MaterialsMethods/FigS1 original inaccessible,filenameunassigned.",
+      "reason": "Exact alternate official PMC attachment https://pmc.ncbi.nlm.nih.gov/articles/instance/3856802/bin/1319590110_pnas.201319590SI.pdf identified from the defining article. It returns a browser challenge in this retrieval pass.",
       "pass_1": null,
       "pass_2": null
     }
@@ -89,5 +94,6 @@
     "date": "2026-10-30",
     "scope": "ActualfinalmainResults128–177/215–260/Fig1Bcaption/Methods499–513 andprivategraph;oneoriginalscope,notcompleteSI/linkedsourceorabsenceaudit.",
     "finding": "Selectedroute/retainedexodigest/partialclasses/glycosylasecotreatment/unknownlibraryboundary consistent. RemovedduplicateexternalrandomprimeradditionafteralreadyprimedmixtureenteredRCA;regressioncheckadded.9focusedpass;selectedreference inferred, no performance/independence guarantee."
-  }
+  },
+  "checkpoint_5660_scope": "Located exact PMC supporting PDF 1319590110_pnas.201319590SI.pdf. That route still returns a browser challenge, leaving historic yeast finishing stocks unresolved."
 }

@@ -9,8 +9,13 @@
       "original": "https://cdn.elifesciences.org/articles/28306/elife-28306-v2.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published v2 Methods514\u2013546/584\u2013592;controls556\u2013582identified",
-      "pass_1": null,
+      "source_version": "Published v2 Methods514–546/584–592;controls556–582identified",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5660",
+        "date": "2026-12-06",
+        "locations": "Published eLife v2 library preparation and sequencing lines 590–592",
+        "finding": "The Bioanalyzer and Quant-iT assays are distinct from the DNA pooled at five or six libraries per lane. The named run is single-index 100-base paired-end and does not establish exact source oligo contacts."
+      },
       "pass_2": null
     },
     {
@@ -39,7 +44,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Atmost10minutesandthreeoriginalsincludingadministrativeidentities;sourceinvestigationclosed;consistencyworkcontinued.",
-      "locations": "Published v2 Methods514\u2013546/584\u2013592;controls556\u2013582identified",
+      "locations": "Published v2 Methods514–546/584–592;controls556–582identified",
       "findings": "Standard non-denaturingbisulfite/S9.6IP preparation, physicalallocation/QC/remnants and opaquePicoMethylkitwithoutsecondconversion.",
       "deferred": [
         "Historical source-specific kit/adapter/primer/read geometry and source-cited precursor originals identified in note;ordinaryunread,notacceptedabsence."
@@ -66,7 +71,7 @@
     "reviewer": "independent_rna22_reader",
     "date": "2026-10-30",
     "scope": "Selected original sources and critical implementation;notfullsource/absenceaudit.",
-    "finding": "Publishedv2 Methods514\u2013546/584\u2013592 vsgraph:actual475ulallocations/remainders,20ugIP/QC,NaOHneutralize/RNaseI/RNaseH/PK/magneticrelease,aqueoustransfer,Covaris/PicoMethyl(no2ndbisulfite)/QC/pool/PE100correct. PhysicalDNAUversusreportedTseparate. No consequential defect found within selected scope."
+    "finding": "Publishedv2 Methods514–546/584–592 vsgraph:actual475ulallocations/remainders,20ugIP/QC,NaOHneutralize/RNaseI/RNaseH/PK/magneticrelease,aqueoustransfer,Covaris/PicoMethyl(no2ndbisulfite)/QC/pool/PE100correct. PhysicalDNAUversusreportedTseparate. No consequential defect found within selected scope."
   },
   "pico_index_reference_review": {
     "locator": "Zymo Pico Methyl-Seq manual D5455/D5456 v1.2.0 p. 8, Appendix item 8 index table; eLife.28306 v2 Methods, Library preparation and sequencing lines 584–592",
@@ -82,5 +87,6 @@
     "source": "Published eLife.28306 v2 Methods XML text lines 590–592, library assessments and sequencing setup.",
     "finding": "Made the two source instruments and separate assays explicit before lane pooling. Kit revision, primer/contact and acquired index details remain unresolved.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5660_scope": "Verified observed QC and acquisition without assuming concentration-normalization instructions absent from this Methods section."
 }

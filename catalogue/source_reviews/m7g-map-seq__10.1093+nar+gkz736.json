@@ -100,6 +100,20 @@
       ],
       "verification": "Graph constructs and publication verifier reports blockers; no private renderer; publication graph blocked",
       "oligo_scraper": "The defined local bundle was unavailable. The scraper was run on the cached NEB kit-family original from the Pandora-seq bundle. No new oligo assignments."
+    },
+    {
+      "round": "2026-12-06-source-curation-5660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Enroth et al. published NAR VOR in University of Southern Denmark institutional facsimile, Small RNA library preparation lines 278–297 and small-RNA read processing lines 434–437.",
+      "oligo_scraper": "Attempted local source-bundle scan. The directory is unavailable; inspected the exact published VOR in the institutional web mirror; no oligo transcription added.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The human small-RNA route delegates to the stated NEBNext family and uses its own pooled size selection before sequencing. The distinct total-RNA workflow’s adapter barcode and computational deduplication do not supply a small-RNA adapter or UMI.",
+      "deferred": [
+        "Exact historical NEB edition and chosen index stock; exact local source-bundle cache unavailable for scanning."
+      ],
+      "verification": "Private graph constructed and publication hold verified; source review schema validated."
     }
   ]
 }
