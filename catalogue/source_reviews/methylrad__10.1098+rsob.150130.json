@@ -206,6 +206,20 @@
         "Exact reagent formulations and actual MethylRAD index/acquisition assignments, together with the declared unassembled products."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
+      "locations": "Published Wang et al. 2015 PMC4680569, Methods \u00a7\u00a75.2\u20135.3.",
+      "findings": "Preserve the selected single-read 36-base acquisition. The computational processing removes adapters and terminal bases before reference/de novo tag analysis; add that usage without supplying a biological or technical index length.",
+      "deferred": [
+        "Index acquisition mask and native index primer occupancy."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "26 focused checks and public build; pairing and oligo guards"
     }
   ],
   "linked_information": {

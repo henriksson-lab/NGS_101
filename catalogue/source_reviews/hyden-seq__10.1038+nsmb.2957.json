@@ -156,5 +156,11 @@
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "Source-review schema and diff check; no graph changes"
     }
-  ]
+  ],
+  "checkpoint_6240_acquisition_check": {
+    "source_scope": "Defining Clausen et al. PMC4351163 Results line 69, acquisition line 134, and processing line 138.",
+    "assessment": "Recorded both paired 50-base reads as acquired. Read use now distinguishes trimming/paired alignment from reuse of mate 1 after paired alignment fails, and explains the 15-base post-trim cutoff.",
+    "open": "Exact acquired index cycle count remains unassigned.",
+    "verification": "Focused script and schematic build passed."
+  }
 }

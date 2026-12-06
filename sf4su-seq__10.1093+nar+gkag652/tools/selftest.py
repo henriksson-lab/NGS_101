@@ -49,7 +49,7 @@ if have(check, archive, label="Deposited size-selected library metadata"):
     check("sample-specific single genomic read length follows all four original run records",
           root.find(".//EXPERIMENT").get("accession") == "SRX11439177" and
           root.find(".//LIBRARY_LAYOUT/SINGLE") is not None and len(runs) == 4 and
-          all(run.find("./Statistics/Read[@index='0']").get("average") == str(chem.SPEC.READ_LENGTHS["Read 1"]) and
+          all(run.find("./Statistics/Read[@index='0']").get("average") == str(chem.DEPOSITED_READ_LENGTH) and
               run.find("./Statistics/Read[@index='0']").get("stdev") == "0" and
               run.find("./Statistics/Read[@index='0']").get("count") == run.get("total_spots") and
               run.find("./Statistics/Read[@index='1']").get("count") == "0" for run in runs))

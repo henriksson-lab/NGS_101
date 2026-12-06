@@ -876,5 +876,11 @@
       ],
       "verification": "Focused suite, source-oligo guard, public build and pairing"
     }
-  ]
+  ],
+  "checkpoint_6240": {
+    "sources_checked": "PMC4887338 associated JATS eCLIP library prep and processing lines 123–127; SOP oligo list and PCR inventory; defining-bundle scraper rerun.",
+    "corrections": "Record the two 55-base N10 mates, retain SOP index footprints with acquisition unassigned, and distinguish paired duplicate removal from Read 2 cluster calling.",
+    "deferred": "Index cycle counts and the archive-specific adapter variant and processing history remain open.",
+    "verification": "Published graph and preview build passed."
+  }
 }

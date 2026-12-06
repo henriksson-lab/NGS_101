@@ -357,7 +357,10 @@ def protocol_graph():
     graph.declare_reviewed_scope((hiseq.id, 'load_library'), acquisition_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
-                                          read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50},
+                                          acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+                                          read_lengths={"Read 1": 50, "Index 1 (i7)": 6, "Read 2": 50},
+                                          read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
+                                                     "Read 2": "include"},
                                           limitation=("Published TT-seq supplement names HiSeq 1500. "
                                                       "Four matched K562 TT-seq runs average 50 and two "
                                                       "average 100 deposited bases per paired spot. "

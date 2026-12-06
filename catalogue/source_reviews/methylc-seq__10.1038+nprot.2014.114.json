@@ -134,5 +134,11 @@
       ],
       "verification": "Three checks, standard public build, duplex lint, flow and visible sequence assertions, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_6240_acquisition_check": {
+    "source_scope": "Urich et al. Nature Protocols 2015 PMC4465251, Anticipated Results line 452 and final quantification steps.",
+    "assessment": "State that the protocol supports both single-end and paired-end sequencing. Keep single-index primer compatibility conditional and leave the actual run fields unspecified.",
+    "open": "No instrument, selected layout, or cycle count is assigned to this preparation.",
+    "verification": "Focused script and schematic build passed."
+  }
 }

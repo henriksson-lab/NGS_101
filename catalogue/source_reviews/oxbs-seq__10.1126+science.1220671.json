@@ -253,5 +253,11 @@
       "verification": "Normal page build and duplex lint, focused two-branch graph checks, source guard, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle (zero hits); the rendered source table discloses a cocktail name, not component sequences."
     }
-  ]
+  ],
+  "checkpoint_6240_acquisition_check": {
+    "source_scope": "Booth et al. Nature Protocols 2013, PMC3919000, step 35, archived expanded protocol scope.",
+    "assessment": "Both reference graph branches now state the available MiSeq/HiSeq instrument choices and unassigned acquisition roles/cycles. Kept the 2012 preparation separate.",
+    "open": "The cited step establishes no exact run lengths, indexes, or native primer contacts.",
+    "verification": "Focused script and schematic build passed."
+  }
 }

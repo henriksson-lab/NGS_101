@@ -136,6 +136,20 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
+      "locations": "Published ChIP-DIP Supplementary Information MOESM1 Sequencing and Read Processing, extracted lines 530\u2013557.",
+      "findings": "Keep 100/200 cycles on the selected 300-cycle preparation. Document the independent 50/150 NextSeq schedule and the distinct computational processing of genomic and antibody-ID molecules on Read 1 versus split-pool barcode extraction on Read 2.",
+      "deferred": [
+        "Exact native primer placement and physical index acquisition for the chosen multiplexed arm."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "11 focused checks and public build; pairing and oligo guards"
     }
   ],
   "linked_information": {

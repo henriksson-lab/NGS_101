@@ -93,7 +93,7 @@ if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS):
 
 FINAL_CAPTION = "Original paired-end eCLIP amplicon using the SOP's X1A/D501/D701 examples. Read 1 starts with the five-base randomer and reverse complement of the seven-base inline RNA barcode; Read 2 starts with the ten-base cDNA-adapter randomer."
 READ_LENGTHS = {"Read 1": 55, "Read 2": 55}
-SEQUENCING_INTRO = "Original eCLIP was sequenced on HiSeq 2500 or 4000 as paired-end 50-nt (N5 cDNA adapter) or 55-nt (N10 adapter, drawn here) reads, with D5/i5 and D7/i7 index reads whose cycle counts the paper does not state. Read 1 begins with five random bases then the reverse complement of the RNA-adapter barcode; Read 2 begins at rand103Tr3's ten-base randomer and approaches the RNA 5′ end/crosslink-stop boundary."
+SEQUENCING_INTRO = "Original eCLIP was sequenced on HiSeq 2500 or 4000 as paired-end 50-nt (N5 cDNA adapter) or 55-nt (N10 adapter, drawn here) reads. The SOP lists D5/i5 and D7/i7 PCR indexes. The original acquisition record does not assign individual index reads or cycles. Read 1 begins with five random bases then the reverse complement of the RNA-adapter barcode; Read 2 begins at rand103Tr3's ten-base randomer and approaches the RNA 5′ end/crosslink-stop boundary."
 
 
 def crosslinked_rna_rows():
@@ -407,8 +407,12 @@ def protocol_graph():
     graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
     graph.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
+                                          acquired_roles=("Read 1", "Read 2"),
+                                          unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
                                           read_lengths=READ_LENGTHS,
-                                          limitation="The drawn N10 reference uses the published 55-cycle configuration. "
+                                          limitation="The drawn N10 reference uses the published 55-base mate lengths. "
+                                                     "Both mapped mate starts contribute to duplicate removal. "
+                                                     "Cluster calling uses Read 2. The SOP indexes do not establish acquired index roles. "
                                                      "The human RBFOX2 replicate archive GSM2055432/SRX1563178 has unequal, "
                                                      "variable archived mate lengths; its precise adapter variant and processing "
                                                      "history are unresolved."))

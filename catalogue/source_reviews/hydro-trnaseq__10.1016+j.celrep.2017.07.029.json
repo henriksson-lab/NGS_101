@@ -143,6 +143,20 @@
   "conclusion": "Source-qualified common-core DNA-library schematic ready under normal gate; individual-study ancestral reagent/reference applicability inferred and source/version/control/readout limits visible. No whole chemical completeness or missing-information acceptance.",
   "bounded_checks": [
     {
+      "round": "post-6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "acquisition versus RNA insert size",
+      "locations": "PMC5564215 Methods hydro-tRNAseq line 124",
+      "findings": "Existing unassigned instrument cycles are appropriate. The source 19–35 nt interval describes selected RNA fragments used to make barcoded cDNA, followed by separate adapter trimming.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native read count/length and acquisition mask remain unassigned; do not transfer the 2012 guide run."
+      ],
+      "verification": "Suite (17), graph and public preview"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

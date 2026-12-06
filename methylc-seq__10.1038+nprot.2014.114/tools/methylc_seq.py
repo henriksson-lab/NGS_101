@@ -317,7 +317,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(library.id, Disposition.SEQUENCING), SequencingPlan(
         FINAL_LIBRARY, tuple(SEQ_PRIMERS), acquisition="unspecified",
         limitation="Urich et al. end at library quantification. The primer sites describe a compatible "
-                   "single-index configuration; instrument, acquired reads, and run cycles remain unassigned."))
+                   "single-index configuration. The source protocol supports either single- or paired-end sequencing. The represented library has no assigned instrument, acquired reads, or run cycles."))
 
     graph.declare_reviewed_scope((
         "genomic_dna", "mechanical_shearing", "fragment", "end_repair_enzymes",

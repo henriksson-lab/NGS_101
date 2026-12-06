@@ -45,7 +45,9 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
 def sequence(g,current,endpoint):
  lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=endpoint)
  g.react('retain_library','Retain recovered library for sequencing',K.GENERIC,((current,I.TEMPLATE),),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(lib,SequencingPlan(
+     library=endpoint, acquisition='unspecified',
+     limitation=SEQUENCING_UNAVAILABLE+' The E8015 manual gives paired 76-, 100-, and 150-base read examples. The run configuration is user-selected.'))
  return lib
 
 TITLE='NEBNext Enzymatic Methyl-seq v2'

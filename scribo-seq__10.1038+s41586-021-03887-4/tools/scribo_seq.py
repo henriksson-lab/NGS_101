@@ -345,7 +345,11 @@ def protocol_graph():
     graph.discard(unretained,"Excluded from the precipitated sequencing library.")
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                             primers=tuple(SEQ_PRIMERS),
-                                            read_lengths=READ_LENGTHS))
+                                            acquired_roles=tuple(READ_LENGTHS),
+                                            read_lengths=READ_LENGTHS,
+                                            read_uses={"Read 1": "extract_then_include",
+                                                       "Index 1 (i7)": "demultiplex",
+                                                       "Index 2 (i5)": "extract"}))
     graph.annotate(SourceDiscrepancy(
         "library", "Order of identifiers in the processed barcode record",
         (SourceClaim("VanInsberghe et al., Methods, Read processing",

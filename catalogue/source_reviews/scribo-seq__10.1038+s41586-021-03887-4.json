@@ -132,6 +132,20 @@
   "conclusion": "Partial first-pass source review. No missing-information claim accepted; unread or inaccessible relevant material and independent pass 2 remain.",
   "bounded_checks": [
     {
+      "round": "post-6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "acquired identifiers versus processed barcode record",
+      "locations": "Publisher PDF institutional mirror Methods Sequencing lines 1155–1158 and Data analysis Read processing",
+      "findings": "Declare Read 1 and both index acquisitions explicitly and identify RNA/UMI extraction, plate demultiplexing and cell-index extraction. Existing published discrepancy annotation still scopes processed barcode/UMI order.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact author processing commit used per library remains unassigned."
+      ],
+      "verification": "Suite, graph and public preview"
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

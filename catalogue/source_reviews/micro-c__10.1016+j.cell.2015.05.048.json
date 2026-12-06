@@ -119,6 +119,20 @@
         "Published full supplemental procedure (PMC NIHMS694804 supplement 1 and publisher CDN attempts did not expose a readable copy), exact native Micro-C adapters and independent scope review."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
+      "locations": "Hsieh et al. 2015 PMC4509605, Library preparation and sequencing and Sequence analysis and mapping, JATS lines 126\u2013132.",
+      "findings": "Original Methods identify paired-end HiSeq sequencing. The following computational section extracts 50 bases from each mate for mapping. Remove the unsupported typed acquired counts and describe extraction as analysis in both the plan and public table.",
+      "deferred": [
+        "Acquired template and index cycles and physical native primer sites."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "102 checks and public build; pairing and oligo guards"
     }
   ]
 }

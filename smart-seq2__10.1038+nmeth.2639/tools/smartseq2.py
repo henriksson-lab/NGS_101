@@ -350,15 +350,21 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.LIBRARY, state=final)
     graph.react("pool_libraries", "Pool the separately indexed libraries", StepKind.POOL,
                 ((normalized, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (library,))
-    loaded = graph.product("hiseq_submission", "Reported 10 pmol HiSeq 2000 submission",
-                           MaterialKind.LIBRARY, state=library.state)
+    allocated = graph.product("hiseq_aliquot", "Reported 10 pmol from the indexed pool",
+                              MaterialKind.LIBRARY, state=library.state)
     reserve = graph.product("pool_reserve", "Remaining pooled stock, if any", MaterialKind.LIBRARY,
                             state=library.state)
     graph.react("allocate_hiseq_submission", "Select the reported 10 pmol from the pool",
-                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (loaded, reserve),
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (allocated, reserve),
                 changes_molecule=False, source=source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "The article gives the submitted amount. Any residual stock is unassigned."))
+    platform = graph.input("hiseq2000", "Illumina HiSeq 2000", MaterialKind.CONDITION)
+    loaded = graph.product("hiseq_submission", "Indexed library submitted for sequencing",
+                           MaterialKind.LIBRARY, state=allocated.state)
+    graph.react("submit_hiseq", "Submit the measured pool contribution to the sequencer",
+                StepKind.GENERIC, ((allocated, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=source)
     # Online Methods "Read alignments": Nextera dual indexes (i7+i5), HiSeq 2000,
     # "43bp reads after demultiplexing"; index cycle counts are not printed.
     graph.sequence(loaded, SequencingPlan(
@@ -380,7 +386,8 @@ def protocol_graph() -> ProtocolGraph:
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
         "final_beads", "final_cleanup", "cleaned_library", "allocate_final_qc", "quantified_library", "normalization",
         "other_normalized_libraries", "pool_libraries", "library",
-        "allocate_hiseq_submission", "hiseq_submission", "pool_reserve",
+        "allocate_hiseq_submission", "hiseq_aliquot", "pool_reserve",
+        "hiseq2000", "submit_hiseq", "hiseq_submission",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     graph.declare_reviewed_scope((

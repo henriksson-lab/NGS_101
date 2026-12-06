@@ -216,8 +216,11 @@ def protocol_graph() -> ProtocolGraph:
     g.react("load_library", "Load the library on its dedicated flow cell", StepKind.GENERIC,
             ((library, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)), (loaded,),
             changes_molecule=False, source=METHODS)
-    g.sequence(loaded,SequencingPlan(acquired_roles=("Sequencing output",),
-        limitation="GridION, R9.4.1 flow cells, one flow cell per library; bases called with a customized Bonito telomere model. Motor entry is platform-driven; no sequencing primer binds the library."))
+    g.sequence(loaded,SequencingPlan(
+        acquired_roles=("Nanopore strand",),
+        read_uses={"Nanopore strand": "Basecall with the Bonito telomere model and identify telomeric reads with NCRF"},
+        limitation="GridION, R9.4.1 flow cells, one flow cell per library. "
+                   "Read length varies by molecule. Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials)+list(g.steps)),METHODS)
     return g.require_publishable()
 

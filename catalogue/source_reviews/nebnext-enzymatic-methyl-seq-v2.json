@@ -147,5 +147,11 @@
       ]
     }
   ],
-  "checkpoint_5100_scope": "Added the vendor-specified analytical instrument and observation after the existing split. The earlier June 2025 version remains an unresolved historical comparator; no revision equivalence is asserted."
+  "checkpoint_5100_scope": "Added the vendor-specified analytical instrument and observation after the existing split. The earlier June 2025 version remains an unresolved historical comparator; no revision equivalence is asserted.",
+  "checkpoint_6240_acquisition_check": {
+    "source_scope": "Named NEB E8015 manual v2.0_7/26 p. 12, Validate Libraries and platform/read-length guidance.",
+    "assessment": "Typed the reference run as unspecified and disclosed the paired-end examples as user choices. No example is assigned as a performed acquisition.",
+    "open": "The manual supplies no executed run or one required cycle count.",
+    "verification": "Focused script and schematic build passed."
+  }
 }

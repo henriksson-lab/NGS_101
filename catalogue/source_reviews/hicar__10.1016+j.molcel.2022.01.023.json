@@ -137,6 +137,20 @@
       ],
       "scope": "Capped defining-source pass; unavailable chemistry supplement deferred without further pursuit. Not complete chemistry validation or absence acceptance. Historical review passes/status preserved.",
       "verification": "local suite1/1 and page build pass; pairing0problems; chemistry0established/0conditional/15unresolved/0contradictory,2warned preparation/recovery boundaries; sourceguard2exact later-source PCR oligos checked,0failed,1unrepresented splint,inferred adapter excluded; Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
+      "locations": "Defining PMC8934281, Results HiCAR route and Figure S1A text line 704.",
+      "findings": "Read 1 maps the CviQI-side contact mate, and Read 2 maps the Tn5-side mate and supports accessibility peak calling. Add these uses beside the source-qualified acquisition while preserving both mate-cycle counts as open. Aggregate deposited length is not a per-mate measurement.",
+      "deferred": [
+        "Separate selected mate cycles, exact native primer sites and index acquisition."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "1 focused check and public build; pairing and oligo guards"
     }
   ]
 }

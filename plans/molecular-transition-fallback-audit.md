@@ -3745,3 +3745,12 @@ with their cited Methods or run documentation. Verify the study
 instrument and distinguish acquired roles and cycle counts from
 deposited read lengths and computational trimming. Review disabled
 entries when the same correction determines a publication gate.
+
+### Checkpoint 6260 source priorities
+
+Prioritize public sequencing plans that inherit acquired roles from
+the set of reference primer footprints. Check the original methods
+for actual mate and index acquisition. Keep a supported footprint
+available as reference geometry when the run role remains unassigned.
+Check that the schematic distinguishes instrument acquisition from
+demultiplexing, trimming and downstream read use.

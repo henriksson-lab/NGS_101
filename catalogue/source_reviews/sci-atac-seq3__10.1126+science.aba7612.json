@@ -160,6 +160,20 @@
       ],
       "oligo_scraper": "Ran cached source bundle and verified original Table S7 oligo rows against their operation order in the authors’ protocol.",
       "verification": "Focused suite, source guard, page build, pairing lint, source review schema, and diff check passed."
+    },
+    {
+      "round": "6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
+      "locations": "Defining Domcke et al. PMC7785298 Results and linked author protocol be8mjhu6, step 13 NextSeq recipe 3LV2_sciATAC_high.",
+      "findings": "The paper reports NovaSeq paired acquisition. The linked protocol explicitly describes a separate NextSeq QC option with 50 template bases and two called ten-base blocks across each index, separated by 15 dark cycles. Replace the unscoped 51-base/default layout with separate acquisition reporting; production cycle lengths stay unassigned.",
+      "deferred": [
+        "Executed NovaSeq cycle mask by batch and exact distribution across runs."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "1 focused check and public build; pairing and oligo guards"
     }
   ],
   "checkpoint_4980_scope": "The test branch now distinguishes the inferred pre-cycle opening extension and the source-stated diagnostic gel result. The exact linked Science supplementary original remains blocked."

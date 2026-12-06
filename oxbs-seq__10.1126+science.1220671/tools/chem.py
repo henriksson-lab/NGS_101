@@ -295,7 +295,7 @@ def protocol_graph():
         g.declare_reviewed_scope((branch + '_allocate_library_qc', stock.id), qc_source)
         g.sequence(stock, SequencingPlan(
             library=final, acquisition='unspecified',
-            limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
+            limitation='2013 step 35 permits Illumina MiSeq or HiSeq for both branches. It does not specify the acquired roles, run cycles, or native primer sites.'))
     g.declare_reviewed_scope(('epitect_column', 'epitect_desulfonation', 'epitect_elution'), epitect)
     g.annotate(Highlight('native_library_prep', 'Implementation boundary',
         'The detailed graph is the separately labelled 2013 sonicated TruSeq reference, not the 2012 oxRRBS recipe. '

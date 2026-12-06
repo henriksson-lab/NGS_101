@@ -226,7 +226,9 @@ def protocol_graph():
     g.declare_reviewed_scope((platform.id,), acquisition_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': READ_LENGTH},
+        read_uses={'Read 1': 'Remove adapter sequence and terminal bases during analysis, then map the retained tag.'},
         limitation='The published HiSeq 2000 run acquired one 36-base biological read. '
+                   'The analysis removed adapters and terminal bases before mapping the tag. '
                    'The index primer has six variable positions. Index acquisition cycles, '
                    'orientation and occupied primer sites remain open.'))
     g.add_source_item(SourceItem('main', 'PMC4680569 Methods5.1–5.3/overview2.1/Fig1', 'Source-positive preparation; no missing-information claim.'))

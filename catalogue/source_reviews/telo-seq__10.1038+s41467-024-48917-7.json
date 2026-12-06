@@ -170,5 +170,11 @@
       "verification": "Native suite 101 checks passed; 2 visible sequence steps; pairing lint 0 problems; source guard 7 exact sequences checked, 0 failed."
     }
   ],
-  "checkpoint_5420_scope": "Native human telomere library. Added the assigned flow-cell loading handoff. Exact historical AMII ligation kit guide remains unavailable and related chemistry stays open."
+  "checkpoint_5420_scope": "Native human telomere library. Added the assigned flow-cell loading handoff. Exact historical AMII ligation kit guide remains unavailable and related chemistry stays open.",
+  "checkpoint_6240_acquisition_check": {
+    "source_scope": "Defining PMC11189484, Telo-seq library preparation line 169 and sequencing analysis lines 173–184, selected nonpathogen host DNA.",
+    "assessment": "Acquisition now names the nanopore strand. Bonito basecalling and NCRF selection are downstream read use; molecule-dependent read length stays unassigned.",
+    "open": "Exact motor entry chemistry and individual molecule lengths remain limited by the source.",
+    "verification": "Focused script and schematic build passed."
+  }
 }

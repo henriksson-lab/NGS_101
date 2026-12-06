@@ -28,7 +28,11 @@ assert GEO.forward_hit.end==len(A) and GEO.reverse_hit.start==len(A)+len(TEMPLAT
 FINAL_LIBRARY=Construct(tuple(replace(s,inferred=True,top=s.top.upper() if s.feature else s.top) for s in (*F,TEMPLATE.segments[1],*complement_segments(tuple(RPR)))),name='INFERRED — ARC84 HydEn reference')
 FINAL_CAPTION='INFERRED — source ARC84 example, whole genomic interval retained between exact primer arms. No source study-index assignment or universal fragment length implied.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Source HiSeq2500 paired-end50; exact loaded run primers/index mask and selected experiment assignment remain unassigned.'
-SEQUENCING_ENDING='Read5-prime ends report captured DNA downstream of hydrolysis. Source shifts counts one base upstream to infer rNMP coordinates; computational shift does not change molecular bases.'
+SEQUENCING_ENDING = (
+    'Both acquired mates are trimmed and aligned together. Mate 1 is reused for failed paired alignment. '
+    'The 15-base cutoff applies after trimming. Read 5′ ends report captured DNA downstream of hydrolysis, '
+    'and the computational count shift places the inferred rNMP one base upstream.'
+)
 READ_SPECS=(sp.read_spec('Read 1',50,'captured downstream DNA5-prime boundary','include'),sp.read_spec('Read 2',50,'opposite fragment/priming end','include'),sp.read_spec('Index 1 (i7)','unassigned','ARC84molecular six-base example ACATCG; acquiredmaskunassigned','undetermined'))
 def end_state(label,*,rna=False):
  sc=Scene();sc.strand('dna',[role('genomic DNA fragment; end position unassigned')],label=label)
@@ -144,7 +148,12 @@ def protocol_graph():
          ((library,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
- g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50,'Read 2':50},acquired_roles=('Read 1','Read 2')))
+ g.sequence(loaded,SequencingPlan(
+     library=FINAL_LIBRARY, read_lengths={'Read 1': 50, 'Read 2': 50},
+     acquired_roles=('Read 1', 'Read 2'),
+     read_uses={'Read 1': 'Trim and align as a pair; reuse mate 1 when paired alignment fails',
+                'Read 2': 'Trim and align as a pair'},
+     limitation=SEQUENCING_UNAVAILABLE+' The 15-base cutoff applies after trimming.'))
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+('dna','hydrolyze_reagent','hydrolyze_product','hydrolyze','ethanol_condition','ethanol_dna','ethanol_waste','ethanol','heat1_reagent','heat1_product','heat1','phosphorylate_reagent','phosphorylate_product','phosphorylate','pnk_cleanup_condition','pnk_cleanup_dna','pnk_cleanup_waste','pnk_cleanup','heat2_reagent','heat2_product','heat2','arc140','rna_ligase','joined','capture','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','heat3_reagent','heat3_product','heat3','second_strand_adapter','primed','anneal','t7','filled','second_strand','second_cleanup_condition','second_cleanup_dna','second_cleanup_waste','second_cleanup','arc49','arc84','kapa','amp','pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 ADDITIONAL_REVIEWED_SCOPE=('retained_adapter','synthesis_nucleotides','kapa_stock','kapa_nucleotides','kapa_buffer','kapa_components','own_pool_aliquot_selected','own_pool_aliquot_remaining','own_pool_aliquot','other_library_stocks','other_pool_aliquots_selected','other_pool_aliquots_remaining','other_pool_aliquots','sequencing_pool','library_pool','loading_selected','loading_remaining','loading')

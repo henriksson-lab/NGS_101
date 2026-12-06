@@ -250,10 +250,14 @@ def protocol_graph():
     g.declare_reviewed_scope((run.id, 'submit_library'), sequencing_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 200},
-        read_uses={'Read 1': 'include', 'Read 2': 'extract'},
-        limitation='Selected Supplementary Information 300-cycle Illumina run. '
-        'Read 1 identifies genomic DNA or antibody-ID DNA; Read 2 carries the split-pool barcode. '
-        'Exact sequencing primer sites and index acquisition remain open.'))
+        read_uses={
+            'Read 1': 'Identify the molecule class, trim its tag, then map genomic DNA or extract the antibody-ID UMI.',
+            'Read 2': 'Extract the split-and-pool barcode and check its round positions.',
+        },
+        limitation='Selected 300-cycle Illumina run, with 100 and 200 cycles in Read 1 and Read 2. '
+                   'The Supplementary Information reports an alternative 200-cycle NextSeq run '
+                   'with 50 and 150 cycles. Exact sequencing primer sites and physical index '
+                   'acquisition remain open.'))
     g.annotate(SourceDiscrepancy(
         'da_tail', 'Two Klenow descriptions in the same dA-tailing paragraph', (
             SourceClaim('Supplementary Information, p. 29, first sentence of dA-tailing',

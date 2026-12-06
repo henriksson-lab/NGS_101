@@ -188,5 +188,11 @@
   ],
   "pass_1": null,
   "pass_2": null,
-  "checkpoint_4900_scope": "The modern kit reference remains conditional. Definitive study-era stock/index identity, per-library run mask and an independent 2016 comparator pass remain open."
+  "checkpoint_4900_scope": "The modern kit reference remains conditional. Definitive study-era stock/index identity, per-library run mask and an independent 2016 comparator pass remain open.",
+  "checkpoint_6240_acquisition_check": {
+    "source_scope": "Defining Wu et al. PMC4269366 library Methods and read processing lines 110–114.",
+    "assessment": "Assigned low-quality and adapter trimming to the typed single Read 1 and public wording. The 60- and 76-base outcomes remain alternatives instead of one cycle setting.",
+    "open": "Exact selected length and index acquisition remain unassigned.",
+    "verification": "Focused script and schematic build passed."
+  }
 }

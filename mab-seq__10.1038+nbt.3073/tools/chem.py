@@ -83,7 +83,11 @@ def indexed_duplex():
 
 
 SEQ_PRIMERS=()
-SEQUENCING_ENDING='Genome-scale libraries: HiSeq2500 single-end60or76bp. Final PCR cycles are qPCR-determined, not the five-cycle pre-amplification count.'
+SEQUENCING_ENDING = (
+    'The genome-scale libraries used HiSeq 2500 single-end reads of 60 or 76 bases. '
+    'Low-quality bases and adapter sequence were trimmed before alignment. '
+    'Final library PCR cycles were selected by qPCR after the five-cycle pre-amplification.'
+)
 SEQUENCING_UNAVAILABLE='HiSeq2500 single-end60or76bp is source reported; exact run-primer molecules, acquired index mask and selected index member remain unassigned.'
 READ_SPECS=(sp.read_spec('Read 1','60or76','bisulfite-derived genomic sequence; CpG T signal combines5fC/5caC and incomplete protection background','include'),sp.read_spec('Index 1 (i7)','unassigned','NEBNext Index Primers Set1 sample index; member unassigned','undetermined'))
 
@@ -206,7 +210,10 @@ def protocol_graph():
          ((loading,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
- g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
+ g.sequence(loaded,SequencingPlan(
+     library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+     read_uses={'Read 1': 'Trim low-quality bases and adapter sequence, then align'},
+     limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('first_index_extension','first_universal_extension','round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','measure_final_pcr_cycles','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 

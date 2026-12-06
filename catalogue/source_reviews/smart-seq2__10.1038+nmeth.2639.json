@@ -328,5 +328,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks; build, pairing lint and direct dependency check"
     }
-  ]
+  ],
+  "checkpoint_6240": {
+    "sources_checked": "Published Nature Methods Online Methods, local PDF lines 687–693 and 740–746; defining-bundle scraper rerun.",
+    "corrections": "Separate the reported 10 pmol aliquot from instrument submission, and keep the 43-base demultiplexed length out of acquired-cycle fields.",
+    "deferred": "Acquired Read 1 and index cycle counts remain open.",
+    "verification": "4 focused checks and published graph build passed."
+  }
 }

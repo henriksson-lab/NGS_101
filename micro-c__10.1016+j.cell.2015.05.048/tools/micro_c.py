@@ -26,7 +26,6 @@ def seg(name, top, tag=None, **kw):
 REPAIR = fill_five_prime_overhang("TAGC", substituted_bases=("A", "C"))
 SIZE_SELECTION_BP = (250, 350)
 PCR_CYCLES = (12, 15)
-READ_LENGTHS = {"Read 1": 50, "Read 2": 50}
 
 
 def mnase_scene():
@@ -258,9 +257,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((purification.id, "final_cleanup"), SOURCE + " Library preparation and sequencing")
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Read 2"),
-        read_uses={"Read 1":"include","Read 2":"include"},
-        read_lengths=READ_LENGTHS,
-        limitation="Original Sequence analysis and mapping specifies paired50-base reads. Exact ordered primers and their physical sites remain unassembled; original supplements are not checked in this bounded pass."))
+        read_uses={"Read 1": "Use the extracted 50-base first mate for mapping.",
+                   "Read 2": "Use the extracted 50-base second mate for mapping."},
+        limitation="The original Library preparation and sequencing Methods report paired-end HiSeq "
+                   "acquisition. Sequence analysis and mapping describes the extracted 50-base mates. "
+                   "The acquired cycle counts, exact ordered primers and physical sites remain open."))
     graph.declare_reviewed_scope(("crosslinked_chromatin","mnase","mnase_digest",
       "phosphatase","dephosphorylate","t4_polymerase","resection_atp","resect_ends","biotin_fill_nucleotides","fill_label","dna_ligase","proximity_ligate",
       "exonuclease_iii","remove_free_ends","crosslink_reversal","reverse_crosslinks",

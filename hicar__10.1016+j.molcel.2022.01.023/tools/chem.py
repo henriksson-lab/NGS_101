@@ -383,8 +383,10 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         {"Read 1": "include", "Read 2": "include"},
         limitation="GSM4977255 GM12878 HiCAR replicate 1 links SRX9690617/SRR19355492, "
                    "with paired DNBSEQ-T7 acquisition averaging 200 bases per spot. "
-                   "The primer views remain conditional references; native index acquisition "
-                   "and separate mate cycles are unassigned."))
+                   "Read 1 maps the CviQI-side contact mate. Read 2 maps the Tn5 side "
+                   "and also supports open-chromatin peak calling. The primer views remain "
+                   "conditional references; native index acquisition and separate mate cycles "
+                   "are unassigned."))
     graph.declare_reviewed_scope((
         "fixed_nuclei", "hicar7_transposome", "tn5", "tagment", "cviqi",
         "cviqi_digest", "truseq_r1_splint", "proximity_ligase", "proximity_ligation",

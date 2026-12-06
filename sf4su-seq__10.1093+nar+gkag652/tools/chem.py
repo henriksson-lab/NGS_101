@@ -31,20 +31,22 @@ def kit_oligos():
         "-3′; study-specific index/revision assignment remains open",
     )
 
+DEPOSITED_READ_LENGTH = 75
+
 DEFINITION = SimpleNamespace(
     title="sf4sU-Seq — size-fractionated 4sU sequencing", doi="10.1093/nar/gkag652",
     citation="Gerlevik et al., Nucleic Acids Research (2026)", notes="01_sf4su_seq.html",
     summary="Intact thio-labelled RNA is affinity-enriched, size-selected by denaturing gel and dialysis, decapped, and processed with the source-named small-RNA kit.",
-    endpoint="For deposited HEK293 library GSM5452295 (SRX11439177), original SRA metadata declares SINGLE on NextSeq 500; all four archived lane runs contain 75-base R1 reads. This is a sample-specific genomic read length, not a complete instrument/index mask. RNA alignment 5′/3′ coordinates are computed from the reads.")
+    endpoint=f"For deposited HEK293 library GSM5452295 (SRX11439177), original SRA metadata declares SINGLE on NextSeq 500; all four archived lane runs contain {DEPOSITED_READ_LENGTH}-base R1 reads. Instrument cycles and index acquisition remain unassigned. RNA alignment 5′/3′ coordinates are computed from the reads.")
 FINAL_LIBRARY = Construct([role("unassembled small-RNA-library end"), role("size-selected RNA-derived cDNA"),
                            role("unassembled opposite library end")], name="sf4sU library roles")
 SPEC = SimpleNamespace(TITLE=DEFINITION.title, NOTES=DEFINITION.notes,
     SOURCE='<a href="https://doi.org/10.1093/nar/gkag652">Gerlevik et al., NAR (2026)</a>; original Supplementary Methods and NEB E7300 manual Version9.0_07/25.',
-    SUMMARY=DEFINITION.summary, FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), READ_LENGTHS={"Read 1": 75}, ACQUIRED_ROLES=("Read 1",),
+    SUMMARY=DEFINITION.summary, FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), READ_LENGTHS=None, ACQUIRED_ROLES=("Read 1",),
     FINAL_CAPTION="Source-established library roles; the kit-guide oligos below are version-qualified, not an assigned study index or complete final assembly.",
     SEQUENCING_INTRO="", SEQUENCING_ENDING=DEFINITION.endpoint,
     SEQUENCING_UNAVAILABLE="Exact index member, technical/index-cycle acquisition and complete primer geometry remain open model questions; the represented deposited genomic read length is known.",
-    READ_SPECS=(sp.read_spec("Read 1", 75, "Deposited GSM5452295 single genomic read; alignment endpoints analysed with bedtools -5 and -3. Technical/index cycles unassigned.", "include"),),
+    READ_SPECS=(sp.read_spec("Read 1", None, f"Deposited GSM5452295 single genomic read of {DEPOSITED_READ_LENGTH} bases; alignment endpoints analysed with bedtools -5 and -3. Technical/index cycles unassigned.", "include"),),
     oligos=kit_oligos,
     CAVEAT="The 2026 supplement names E7300S. The available official manual is Version9.0_07/25; its positive adapter/primer family is shown without claiming verified study revision or index member. This is an INFERRED study mapping of a source-positive dated kit reference, not proof that every enriched RNA has compatible ends or is recovered. The sf4sU branch does not inherit SNU bPAP/QuantSeq or TT sonication/directional-library choices. Intact label-containing RNA may contain pre-existing sequence; capture does not establish that every base was synthesized during the pulse.")
 
@@ -382,7 +384,7 @@ def protocol_graph():
                 changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library quality assessment. "
                                  "Assay amount and sampled species proportions remain unassigned."))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=SPEC.ACQUIRED_ROLES, read_lengths=SPEC.READ_LENGTHS, limitation=SPEC.SEQUENCING_UNAVAILABLE))
+    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=SPEC.ACQUIRED_ROLES, limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_polymerase",
                      "sr_pcr_extension", "indexed_pcr_extension", "library_pcr", "library_amplified",
                      "allocate_library_qc", "library_quality_check", "library_library", "adapter_dimer"))

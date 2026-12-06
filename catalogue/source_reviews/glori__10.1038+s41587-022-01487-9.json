@@ -147,6 +147,20 @@
   "conclusion": "Blocked by unavailable defining article and later protocol; no absence accepted. 2026-10-17 deferred-followup-03: defining article and 2024 protocol now read once; PCR primer bases remain unprinted in both; no second independent pass.",
   "bounded_checks": [
     {
+      "round": "post-6240",
+      "reviewer": "checkpoint_6240_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native eCLIP-route paired acquisition and analysis",
+      "locations": "Published Nature Methods article Methods, eCLIP library and Detection and quantification of m6A, PDF text lines 2682–2696",
+      "findings": "The selected native RNA library is acquired in 2 × 150 paired-end mode, and its RNA-sense Read 2 is analyzed after removing its UMI. Keep both acquired mates and their distinct use roles.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Sample-index cycles and full study-specific primer placement remain open."
+      ],
+      "verification": "Suite (8), graph and public preview"
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

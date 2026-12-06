@@ -35,9 +35,9 @@ def render():
         '<h2>Sequencing</h2><p>Paired reads begin in the two nucleosome-derived genomic ends.</p>',
         '<div class="info">Primer placement unavailable: the source specifies Illumina paired-end sequencing but not the library kit or sequencing-primer sequences.</div>',
         sp.read_spec_table([
-            sp.read_spec("Read 1", M.READ_LENGTHS["Read 1"], "one nucleosome-derived genomic end", "include"),
-            sp.read_spec("Read 2", M.READ_LENGTHS["Read 2"], "the other nucleosome-derived genomic end", "include")],
-            "Original main Methods specifies paired50-base reads. Exact oligos and adapter assembly remain unassigned pending original supplementary source review; reaching the search cap does not establish absence."),
+            sp.read_spec("Read 1", None, "one nucleosome-derived genomic end", "include"),
+            sp.read_spec("Read 2", None, "the other nucleosome-derived genomic end", "include")],
+            "The HiSeq run acquired paired reads. The analysis extracted 50 bases from each mate for mapping. Acquired cycle counts and physical primer contacts remain unassigned."),
         '</div>'
     ])
 

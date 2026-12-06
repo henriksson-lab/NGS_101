@@ -81,8 +81,8 @@ SEQ_PRIMERS=()
 FINAL_CAPTION='INFERRED — representative daughter with the common regions of the cited ATAC-seq primers and unresolved study index assignments.'
 SEQUENCING_INTRO=(
     'The selected K562 H3K4me1 replicate 1 deposit, GSM1782725 / SRR2085879, reports '
-    'a single 50-base HiSeq 2000 read. Supplementary Table 2 also lists a separate '
-    '100-base paired-end entry for this replicate. The selected run’s index acquisition remains unassigned. '
+    'a single 50-base HiSeq 2000 read. Supplementary Table 2 lists two separate '
+    '100-base paired-end entries for this replicate. The selected run’s index acquisition remains unassigned. '
     'After trimming and alignment, the published analysis removes duplicate reads and shifts '
     'mapped read starts by +4 bases on the plus strand and −5 on the minus strand to '
     'estimate the transposition center.'
