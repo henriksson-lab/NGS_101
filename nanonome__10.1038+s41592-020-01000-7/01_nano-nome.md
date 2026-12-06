@@ -134,3 +134,7 @@ The E7546 guide exposes two supplies for one end-preparation mixture. The reacti
 ### Flow-cell loading
 
 The associated manuscript, Nanopore sequencing Methods, specifies a physical dose of more than 400 ng of adaptor-ligated DNA per flow cell and identifies two reported flow-cell types. The model separately allocates the library and loads it. It does not choose a flow-cell type for an individual sample. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+### Replenishment of the methyl donor within the native route
+
+The associated manuscript, Nucleosome footprinting Methods, specifies an initial M.CviPI marking reaction and a fresh SAM contribution at its midpoint. The model routes the same nuclear mixture into continued labeling with the new donor before quenching. It leaves access, reaction extent and donor occupancy unresolved. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)

@@ -57,10 +57,9 @@ def protocol_graph():
     g=ProtocolGraph('HiCuT selected CTCF contact/tagmentation preparation',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source100000cells; selectedCTCFpreparation, exactcell/genomeunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeproducts/ends/occupancy/yieldsunassembled',state=None,**kw):
+    def op(k,label,ports=(),*,kind,product='Actualsourceheterogeneousmixture; wholeproducts/ends/occupancy/yieldsunassembled',state=None,**kw):
         nonlocal x
         y=g.product(k+'_product',product,K.MOLECULAR,state=state)
-        if kind==S.MAGIC:kw.setdefault('reason','Sourcepositiveoperation; occupiedmolecules/endstates/fullproductsunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
     def clean(k,label,ports=(),*,source=None):
@@ -76,12 +75,32 @@ def protocol_graph():
         nonlocal x
         u=g.product(k+'_used',label,K.QC if qc else K.MOLECULAR);r=g.product(k+'_rest','Actualremainingstock; amount/fateunassigned',K.MOLECULAR)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(u,r));g.mark_terminal(Terminal(u.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else'Untransferredstocknotautomaticallydiscarded'));x=r if qc else u
-    op('formaldehyde','Source.5ml1percentFA10minRT/.2Mglycine5minRT15minice',(inp('fa_supplies','Actualformaldehyde/glycinechemicalsupplies; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),))
-    clean('first_wash','Source.05percentBSA/PBSwash/2000g5min',(inp('first_bsa','ActualBSAwashmolecularcarrier',K.MOLECULAR,R.STRUCTURAL),))
-    op('dsg','Source3mMDSG500ulPBS40minRTrotation/.4Mglycine5min',(inp('dsg_supplies','ActualDSG/glycinesupplies; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),))
-    clean('second_wash','Source.05percentBSA/PBSwash/2000g5min',(inp('second_bsa','ActualfreshBSAwashmolecularcarrier',K.MOLECULAR,R.STRUCTURAL),))
+    fixation_source = 'Published HiCuT Methods, Cells fixation and nuclei preparation'
+    for key, reagent, quench, wash_key, wash_bsa in (
+        ('formaldehyde','0.5 mL freshly prepared 1% formaldehyde, 10 minutes at room temperature',
+         '200 mM glycine, then 5 minutes at room temperature and 15 minutes on ice',
+         'first_wash','first_bsa'),
+        ('dsg','3 mM DSG in 500 µL PBS, 40 minutes with rotation',
+         '0.4 M glycine for 5 minutes','second_wash','second_bsa'),
+    ):
+        op(key,f'Fix the preparation with {reagent}',(inp(key+'_crosslinker',reagent),),
+           kind=S.CROSS_LINKING,product='Crosslinked cell preparation',source=fixation_source)
+        op(key+'_quench','Quench the crosslinking reagent with glycine',
+           (inp(key+'_glycine',quench),),kind=S.QUENCHING,
+           product='Quenched crosslinked cell preparation',source=fixation_source)
+        g.declare_reviewed_scope((key,key+'_crosslinker',key+'_quench',key+'_glycine'),fixation_source)
+        clean(wash_key,'Wash once with 0.05% BSA in PBS and recover the pellet',
+              (inp(wash_bsa,'BSA carrier in the wash',K.MOLECULAR,R.STRUCTURAL),))
     clean('nuclei','SourceHiClysis30minice/2500g5min/NEBuffer3.1wash')
-    op('permeabilize','Source161ulNEBuffer3.1+19ul1percentSDS65C10minice/21.5ul10percentTriton37C15min900rpm',(inp('permeabilization_supplies','ActualSDS/Tritonchemicalsupplies; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),))
+    contact_source = 'Published HiCuT Methods, In situ contact generation'
+    op('permeabilize','Permeabilize nuclei in SDS at 65 °C, then chill on ice',
+       (inp('permeabilization_sds','NEBuffer 3.1 plus 19 µL of 1% SDS'),),
+       kind=S.PERMEABILIZATION,product='SDS-permeabilized nuclei',source=contact_source)
+    op('quench_permeabilization','Quench SDS with Triton X-100 at 37 °C',
+       (inp('quench_sds_triton','21.5 µL of 10% Triton X-100'),),
+       kind=S.QUENCHING,product='Quenched permeabilized nuclei for restriction digestion',source=contact_source)
+    g.declare_reviewed_scope(('permeabilization_sds','permeabilize','quench_sds_triton',
+                              'quench_permeabilization'),contact_source)
     op('digest','Digest chromatin with DdeI and DpnII at 37 °C',
        (inp('ddei','Actual 200 U DdeI',K.CATALYST,R.CATALYST),
         inp('dpnii','Actual 200 U DpnII',K.CATALYST,R.CATALYST),
@@ -103,7 +122,9 @@ def protocol_graph():
        source='HiCuT, In situ contact generation; Hi-C 3.0, Basic Protocol steps 13–17')
     lig=components('ligation_master','ONEactual332.5ulligationmaster:60buffer/50Triton/6BSA/2.5ligase/214water',[
         ('ligase',K.CATALYST,R.CATALYST,'Actual2.5ul400UulT4DNAligase'),('bsa',K.MOLECULAR,R.STRUCTURAL,'Actual6ul10mgmlBSAcopresentcarrier'),('conditions',K.CONDITION,R.CONDITION,'Actual60ul10xbuffer/50ul10percentTriton/214ulwater')])
-    op('contact_ligate','SourceRT2–3hendoverendrotation',lig)
+    op('contact_ligate','Proximity-ligate the filled ends inside nuclei with T4 DNA ligase',lig,
+       kind=S.PROXIMITY_LIGATION,product='Nuclei containing proximity-ligated restriction fragments; '
+       'the selected full contact junction remains open',source=contact_source)
     clean('collect_ligated_nuclei', 'Pellet the proximity-ligated nuclei and remove the supernatant')
     clean('wash_ligated_nuclei', 'Wash the retained nuclei once in exchange buffer')
     op('exchange', 'Resuspend the washed nuclei in exchange buffer',

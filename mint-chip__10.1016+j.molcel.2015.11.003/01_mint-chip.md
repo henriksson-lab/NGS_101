@@ -159,3 +159,5 @@ The defining T7-adapter ligation Methods state that the adapter is annealed and 
 ### Checkpoint 4000 source follow-up
 
 Agilent 600850 is a formulated PCR master mix. The polymerase, nucleotides and buffer now enter each of the two MINT-ChIP PCRs as components of its separate allocation. The individual concentrations and native primer contacts remain open. [Agilent 600850 manual](https://www.agilent.com/cs/library/usermanuals/public/600850.pdf#page=1)
+
+The RNA isolation after post-IVT DNase now consumes the named Silane bead stock. The RNA eluate and unretained cleanup fractions are separate, and the recovered transcript preparation feeds reverse transcription. [Published Methods §5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/)

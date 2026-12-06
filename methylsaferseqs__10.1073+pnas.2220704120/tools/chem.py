@@ -106,6 +106,9 @@ def render_page():
              "adapter register and the MethylSaferSeqS methylated donor order."),
         workflow_panel(workflow_from_protocol_graph(graph, "lm_library")),
         workflow_panel(workflow_from_protocol_graph(graph, "la_library")),
+        info('Both WGS libraries were sequenced as paired 100-base reads on NovaSeq 6000. '
+             'After demultiplexing, the LA analysis groups reads into duplex families. '
+             'The LM methylation analysis aligns both mates to bisulfite-converted hg19.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_methylsaferseqs.html">Research notes</a></p></main>',
     ))
@@ -266,7 +269,9 @@ def protocol_graph():
         "la_wgs_pcr", "INFERRED — WGS primer contacts on the LA-derived duplex",
         la_wgs_reference.statement, state=la_wgs_reference.rows()))
     for library in (lm, la):
-        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
+        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                          read_lengths={'Read 1': 100, 'Read 2': 100},
+                                          limitation=READOUT))
     g.declare_reviewed_scope(
         ('lm_wgs_pcr', 'la_wgs_pcr'),
         'Published Methods, Library Preparation and Sequencing and Analysis '

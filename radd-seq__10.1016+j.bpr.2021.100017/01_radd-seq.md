@@ -65,3 +65,7 @@ remain unresolved.
 ### Checkpoint 4020 source follow-up
 
 The named TruSeq Nano Rev. D guide distinguishes qualitative library sizing from library quantification after PCR cleanup. The graph now separates a conditional analytical aliquot before the library proceeds to acquisition. The exact study assay choice, aliquot quantity and native primer geometry remain open. [Illumina TruSeq Nano guide, p. 24](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf#page=26)
+
+### Recovery of precleared DNA from tube 2
+
+Published Immunoprecipitation Methods distinguish incubation with Protein G in tube 2, magnetic separation, and physical transfer of the tube 2 supernatant onto the antibody-loaded beads in tube 1. The bead-associated and soluble fractions now separate at the magnetic step. The 500 µL input preparation still has an unresolved volume bridge from the preceding column. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8651515/)

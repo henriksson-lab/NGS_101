@@ -204,7 +204,24 @@ def graph_for_branch(branch='optimized_gbm'):
     g.declare_reviewed_scope(('qpcr', 'qpcr_master', 'qpcr_measure'), qpcr_source)
     x=index_pcr(g,'index_pcr',production,cycles,commercial=branch=='si_commercial')
     x=cleanup(g,'pcr_clean',x,'Source0.8xSPRI')
-    x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
+    if branch == 'si_commercial':
+        final_qc_source = 'Published MOESM1 Supplementary Note, BioAnalyzer Quality Control'
+        concentration = g.product('qubit_qc', 'Library concentration sample for Qubit HS',
+                                  K.QC, state=x.state)
+        sizing = g.product('bioanalyzer_qc', 'Library size and adapter-dimer measurement sample',
+                           K.QC, state=x.state)
+        retained = g.product('final_qc_retained', 'Library stock retained after analytical allocation',
+                             K.MOLECULAR, state=x.state)
+        g.react('final_qc', 'Allocate concentration and size QC samples from the same library',
+                S.SPLIT, ((x, R.TEMPLATE),), (retained, concentration, sizing),
+                changes_molecule=False, source=final_qc_source)
+        g.mark_terminal(Terminal(concentration.id, Disposition.QC, 'Qubit HS concentration measurement.'))
+        g.mark_terminal(Terminal(sizing.id, Disposition.QC,
+                                 'Bioanalyzer sizing and adapter-dimer assessment. Repeat SPRI is conditional.'))
+        g.declare_reviewed_scope(('final_qc',), final_qc_source)
+        x = retained
+    else:
+        x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
     loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',K.MOLECULAR)
     untransferred=g.product('load_remainder','Untransferred postQC production stock; amount unassigned',K.MOLECULAR)
     g.react('load_allocate','Select actual loading contribution without assuming whole library stock consumed',S.SPLIT,((x,R.TEMPLATE),),(loading,untransferred),changes_molecule=False)

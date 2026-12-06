@@ -166,12 +166,25 @@ def protocol_graph() -> ProtocolGraph:
     g.react("fragment_cleanup", "Clean sonicated DNA", StepKind.CLEANUP,
             ((fragmented, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, fragment_waste), changes_molecule=False)
     g.discard(fragment_waste, "removed during cleanup")
+    core_source = 'Flyamer et al. published Supplementary Methods, Single-nucleus Hi-C on mouse oocytes and zygotes'
+    core_submission = g.product("vbcf_submission", "Purified sonicated DNA submitted to the VBCF NGS Unit",
+                                 MaterialKind.MOLECULAR,state=cleaned.state)
+    rest = g.product("vbcf_submission_remainder", "Any sonicated stock retained outside the submission",
+                     MaterialKind.MOLECULAR,state=cleaned.state)
+    g.react("submit_library_input","Allocate the cleaned DNA for VBCF library preparation",StepKind.SPLIT,
+            ((cleaned,InputRole.TEMPLATE),),(core_submission,rest),changes_molecule=False,source=core_source)
+    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Amount or existence of a retained stock is unassigned."))
     final = final_library()
     library = g.product("library", final.name, MaterialKind.LIBRARY,
                         state=final, inferred=True, source=LIBRARY_CAVEAT)
-    g.react("library_prep", "Convert MDA material to paired-end library",
-            StepKind.MAGIC, ((cleaned, InputRole.TEMPLATE),), (library,),
-            reason="VBCF library preparation with 300–1300 bp selection is source-described; exact transition order, adapter and primer assignment remain unverified in this model.")
+    window = g.input("library_size_window", "300–1300 bp size-selection interval",
+                     MaterialKind.SELECTION,source=core_source)
+    g.react("library_prep", "Prepare the submitted library with the reported 300–1300 bp size selection",
+            StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE),(window,InputRole.SELECTION)), (library,),
+            source=core_source,
+            reason="The original specifies the service and interval. The size-selection timing, "
+                   "historical adapter, primer assignment and conversion sequence remain unverified.")
+    g.declare_reviewed_scope(("submit_library_input",window.id),core_source)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
                     MaterialKind.MOLECULAR, source=CITATION)
     lane_pool = g.product("lane_pool", "Multiplexed HiSeq lane pool (10–24 nuclei)",

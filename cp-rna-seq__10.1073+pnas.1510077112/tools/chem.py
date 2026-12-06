@@ -160,7 +160,10 @@ def render_page():
 def protocol_graph():
     g=ProtocolGraph('cP-RNA-seq —published 2016 detailed procedure',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceextractedtotalRNA;targetsizeclassesstillmixedbyterminalchemistry',K.MOLECULAR,primary=True)
-    x=clean(g,'rna_page',x,'Source15percentdenaturingPAGEtargetlengthwindow/elution/isopropanolprecipitation;50ulexample')
+    x = clean(g, 'rna_page', x, 'Excise the target interval of the 15% denaturing RNA gel')
+    x = clean(g, 'elute_initial_rna', x, 'Recover RNA from the crushed gel through a spin filter')
+    x = clean(g, 'precipitate_initial_rna', x,
+              'Precipitate recovered RNA with isopropanol and recover the washed RNA')
     x=split(g,'cip_input',x,'20ulof50ulexamplepurifiedRNA','20ulCIPinput','30ulremainingRNA')
     x=op(g,'cip',x,'CIP37C40min;removesaccessible5prime/3primephosphates,not3primecP',S.DEPHOSPHORYLATION,reagent='CIP/CutSmart/RNasin',product='RNA classes after phosphatase treatment',
          state=end_selection('2′,3′-cyclic phosphate', '2′,3′-cis-diol'))
@@ -297,7 +300,8 @@ def protocol_graph():
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
     procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
-    g.declare_reviewed_scope(('total_rna','rna_page_condition','rna_page'),
+    g.declare_reviewed_scope(('total_rna','rna_page_condition','rna_page','elute_initial_rna_condition',
+                              'elute_initial_rna','precipitate_initial_rna_condition','precipitate_initial_rna'),
                              procedure + ' steps 1–27.')
     g.declare_reviewed_scope(('cip_input','cip_reagent','cip','cip_clean_condition','cip_clean'),
                              procedure + ' steps 28–36.')

@@ -73,3 +73,7 @@ The supplement describes the custom 5pyC adapter as analogous to IDT 10005974. I
 ### DNA end-prep product
 
 The supplementary DM-Seq protocol lists E7546S in the reagent list and uses its enzyme mix and buffer in **End-Repair DNA**, directly before **Ligate Illumina Y-Shaped Adapters**. The [NEB E7546 manual, Overview](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7546.pdf?hash=7DDF77C1C66D463801555E300C2C095B&rev=20a490890ea84bd5b3d856ffb237ba8d#page=1) specifies 5′ phosphorylated, 3′ dA-tailed ends. The model shows this end class on a representative genomic duplex. The exact custom modified adapter contact and resulting junction remain unassigned.
+
+### Separate final QC branches in the commercial APOBEC guide
+
+Published Supplementary Note, BioAnalyzer Quality Control, specifies Qubit HS concentration measurement and Bioanalyzer sizing to identify potential adapter dimers. The commercial guide branch now allocates these analytical samples separately from the retained stock. The guide makes extra SPRI cleanup conditional on the sizing result. This comparison branch leaves the actual result and deployed instrument schedule open. [Published supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC10763687/)

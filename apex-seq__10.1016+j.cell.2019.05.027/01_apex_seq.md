@@ -46,3 +46,13 @@ STAR Methods (PMC6786773 JATS lines 245–249) distinguish typical handling of r
 ## Source follow-up
 
 An official GSE116008 record, GSM3207009, identifies the nuclear-fractionation comparator and names TruSeq generically. This is a separate preparation with RNeasy. Its library metadata cannot adjudicate the exact TruSeq lot or revision of the APEX-enriched sample. The current Cell/PMC supplemental retrieval routes did not expose a procedural original that resolves the discrepancy. [GEO GSM3207009](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207009).
+
+### Conditional Stranded mRNA cDNA preparation
+
+The Methods-named Stranded mRNA guide connects final poly(A) elution
+with fragmentation and random priming. Its next stages produce an
+RNA–cDNA hybrid, replace the RNA with a dUTP-marked second strand,
+and recover blunt cDNA with AMPure before adenylation. The preview
+now carries that conditional lineage through those reactions and keeps
+the published disagreement with the RNA v2 kit visible.
+[Illumina guide 15031047 Rev. E, pp. 19–27](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf)

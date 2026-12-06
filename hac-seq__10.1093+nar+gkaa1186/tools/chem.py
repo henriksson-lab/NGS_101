@@ -247,8 +247,16 @@ def graph_for_group(group):
  if group in {'Ctrl','DM-HAC'}:
   x=demethylate(g,'pre_hac_alkb',x,'Source pre-HAC AlkBcontrol;Methods77 totalRNA scale5ug, actual recovered stock/transfer relation unassigned')
  used,rest=split(g,'fragment_allocation',x,('Source2ugRiboMinusRNA with/withoutpriorDM enters fragmentation','Untransferred RiboMinus/pre-DM RNA stock; recovered amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No perfect recovery or automatic whole-stock consumption.'))
- x=op(g,'fragment',used,'Source10ulAM8740RNAfragmentation reagents70C10min;20mMEDTApH8quench; source~200nt size only nominal',S.FRAGMENTATION,'Source chemicalRNAfragmentation conditions; complete initialend inventoryunassembled')
- x=cleanup(g,'fragment_ethanol',x,'Source ethanol precipitation afterfragmentation')
+ x=op(g,'fragment',used,'Fragment the RNA with AM8740 reagents at 70 °C for 10 min',S.FRAGMENTATION,'Source chemicalRNAfragmentation conditions; complete initialend inventoryunassembled')
+ quench_source = 'Published HAC-seq Methods, PMC7969016 JATS 85'
+ stop = g.input('fragmentation_edta', '20 mM EDTA stop solution, pH 8', K.CONDITION,
+                source=quench_source)
+ stopped = g.product('fragmentation_stopped', 'Quenched fragmented RNA preparation',
+                     K.MOLECULAR, state=x.state)
+ g.react('stop_fragmentation', 'Quench fragmentation with EDTA before RNA recovery',
+         S.QUENCHING, ((x,R.TEMPLATE),(stop,R.CONDITION)), (stopped,), source=quench_source)
+ g.declare_reviewed_scope((stop.id, 'stop_fragmentation'), quench_source)
+ x=cleanup(g,'fragment_ethanol',stopped,'Source ethanol precipitation after fragmentation')
  x=op(g,'dephosphorylate',x,'Source Antarcticphosphatase followingmanufacturer protocol; before HAC',S.DEPHOSPHORYLATION,'SourceAntarcticphosphatase,fullconditionsunassembled')
  x=op(g,'rephosphorylate',x,'Source T4PNK followingmanufacturer protocol; sourceend-repaired RNA5P/3OH,exactsequence/endpopulationsunassembled',S.PHOSPHORYLATION,'SourceT4polynucleotidekinase; before chemicalcleavage,not after',state=rna_end_classes(cleaved=False))
  x=recover_end_repaired_rna(g,x)

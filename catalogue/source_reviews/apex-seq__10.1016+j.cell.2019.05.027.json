@@ -215,6 +215,14 @@
       "relevance": "not_relevant",
       "reason": "Nuclear fractionation comparator, separate from the selected APEX-enriched sample.",
       "inspection_scope": "Official GSE116008 sample GSM3207009, Characteristics and Extraction Protocol. The protocol is a nuclear fractionation comparator with RNeasy, poly(A) library and generic TruSeq name. It cannot settle the conflicting TruSeq names for the actual APEX pulldown, so excluded from assignment of the selected library."
+    },
+    {
+      "id": "stranded_rev_e_copying_reference",
+      "role": "other",
+      "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Manufacturer 15031047 Rev. E pp. 19\u201327: final elution, fragment/prime, FSA/SuperScript II first-strand cDNA, dUTP-marked second strand and AMPure recovery. Conditional support for Methods-named route. Published kit-family discrepancy remains open."
     }
   ],
   "linked_information": {
@@ -299,12 +307,12 @@
     }
   ],
   "conditional_stranded_finishing_review": {
-    "locations": "Fazal Cell STAR Methods, APEX-seq library preparation, and Key Resources Table (cached associated manuscript PMC6786773 plus prior published comparison; bundle scraped). Illumina TruSeq Stranded mRNA 15031047 Rev. E, printed pp. 28–40.",
+    "locations": "Fazal Cell STAR Methods, APEX-seq library preparation, and Key Resources Table (cached associated manuscript PMC6786773 plus prior published comparison; bundle scraped). Illumina TruSeq Stranded mRNA 15031047 Rev. E, printed pp. 28\u201340.",
     "finding": "The Methods-named guide provides a conditional local dA/dT ligation, fresh AMPure workup, two primer roles in one cocktail, and PCR/AMPure recovery that feed separate sequencing QC and production aliquots.",
     "gate": "Uncovered pending_kit remains. Shared or conditional guide support does not reconcile the two named study kits, exact adapter arms, index and occupied primer sites."
   },
   "checkpoint_3580": {
-    "source": "Cell STAR Methods “APEX-seq library preparation,” PMC6786773 JATS text line 249; final publisher full-text route attempted.",
+    "source": "Cell STAR Methods \u201cAPEX-seq library preparation,\u201d PMC6786773 JATS text line 249; final publisher full-text route attempted.",
     "finding": "Replaced opaque QC boundary and unsupported loading split with source-linked analytical acquisition and stock acceptance. Discrepant named TruSeq protocols still block publication.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }

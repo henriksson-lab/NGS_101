@@ -97,3 +97,7 @@ native contacts and read cycles remain open.
 ### Checkpoint 4020 source follow-up
 
 Supplementary Fig. S5 identifies the MiSeq example as TK102U and analyzes read families by molecular barcode, applying a cutoff to remove erroneous tags. The model records the read-use scope without assuming the separate Ion sample-index position or an exact instrument cycle mask. The article points to DRA002833, for which the direct NCBI RunInfo query returned no runs. [Published Supplementary Fig. S5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/) [Official archive query](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=DRA002833)
+
+### Ion OneTouch PCR and template-positive particle enrichment
+
+Published section 2.4 names the Ion PI Template OT2 200 Kit v2 or v3 and both OneTouch instruments. The v3 user guide MAN0009133 Rev. B.0, chapters 3–4, separates template amplification from recovery and enrichment of template-positive particles. The graph now withholds the unassembled amplification chemistry from the explicit enrichment operation. The exact kit revision for the selected sample and the particle PCR contacts remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/) · [Kit guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0009133_Ion_PI_Template_OT2_200_Kit_v3_UG.pdf#page=54)

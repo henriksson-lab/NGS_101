@@ -167,8 +167,18 @@ def protocol_graph():
            product='Eluted RNA and beads before magnetic collection')
     x=clean(g,'rna_elute',x,'Source magnetically collect16ul RNA supernatant; bead fraction separated')
     x=qc(g,'rna_qc',x,'Source optional1ul Bioanalyzer aliquot; allocated RNA scope')
-    x=op(g,'gi_tail',x,'Source GI tailing37C60min followed by stopsolution',S.TAILING,reagent='USBpolyAtail-lengthassay5xtailbuffer/10xtailenzymemix; exactenzyme/nucleotidecompositionunreviewed',product='SourceGI-taggedRNA classes plus original/freeRNA and kit/remnant reagents; no knownGIlength/composition asserted')
-    x=clean(g,'gi_clean',x,'Source1.8xRNAbeads/80percentEtOHtwice/elutesupernatant')
+    x=op(g,'gi_tail',x,'Extend RNA ends by GI tailing for 60 min at 37 °C',S.TAILING,reagent='USBpolyAtail-lengthassay5xtailbuffer/10xtailenzymemix; exactenzyme/nucleotidecompositionunreviewed',product='SourceGI-taggedRNA classes plus original/freeRNA and kit/remnant reagents; no knownGIlength/composition asserted')
+    stop_source = 'Published Supplementary Protocol MOESM3, GI tailing step 2'
+    stop = g.input('tail_stop_solution', '1.5 µL source tail stop solution', K.MOLECULAR,
+                   source=stop_source)
+    ice = g.input('tail_stop_ice', '2 minutes on ice', K.CONDITION, source=stop_source)
+    stopped_tail = g.product('gi_tail_stopped', 'Quenched GI-tailed RNA preparation',
+                             K.MOLECULAR, state=x.state)
+    g.react('stop_gi_tail', 'Quench the tailing reaction and hold it on ice',
+            S.QUENCHING, ((x,R.TEMPLATE),(stop,R.STRUCTURAL),(ice,R.CONDITION)),
+            (stopped_tail,), source=stop_source)
+    g.declare_reviewed_scope((stop.id, ice.id, 'stop_gi_tail'), stop_source)
+    x=clean(g,'gi_clean',stopped_tail,'Source1.8xRNAbeads/80percentEtOHtwice/elutesupernatant')
     primer = Scene()
     primer.strand('rt1', rt1_segments())
     rt = g.input('rt1', 'Published RT primer 1; N10 function unassigned', K.OLIGO, state=primer)

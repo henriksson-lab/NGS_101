@@ -111,3 +111,5 @@ and buffer components into the cycling stage from that same reaction.
 The drawn flow makes no second physical addition and preserves the
 unknown native post-fill sequence and contact geometry.
 [Published HiCuT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)
+
+The original Methods distinguish each fixation from its glycine quench, and SDS permeabilization from its Triton quench. These are now separate operations. T4-mediated joining of filled DNA ends is represented as proximity ligation, with the exact native contacts unresolved. [Published Methods, cell fixation and in situ contact generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)

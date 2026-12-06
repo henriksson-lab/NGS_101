@@ -160,8 +160,27 @@ def protocol_graph():
     g.react('antibody_load','Source independent anti-biotin loadingon50ulProteinG',S.BINDING,((pg50,R.TEMPLATE),(ab,R.SELECTION),(ac,R.CONDITION)),(abmix,))
     mag=g.input('antibody_magnet_condition','Source tube1magneticpulldown',K.CONDITION);loaded=g.product('antibody_beads','Source prepared anti-biotinProteinGbeads fromtube1',K.SELECTION);super1=g.product('antibody_supernatant','Source tube1supernatant afterloading',K.WASTE)
     g.react('antibody_magnet','Source removeantibodyloading supernatant',S.CLEANUP,((abmix,R.TEMPLATE),(mag,R.CONDITION)),(loaded,super1));g.discard(super1,'Source explicitlydiscardstube1supernatant beforeDNAtransfer.')
-    pc=g.input('preclear_condition','Source tube2 DNA+20ulProteinG2h4Crotation/vibration;magnet',K.CONDITION);free=g.product('precleared_dna','Source transferredtube2 supernatant DNA',K.MOLECULAR);prebound=g.product('preclear_beads','Source co-separated20ulProteinG/nonspecificboundDNA; laterfateunassigned',K.MOLECULAR)
-    g.react('preclear','Source DNApreclear independentof antibodyloading',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(pg20,R.SELECTION),(pc,R.CONDITION)),(free,prebound));g.mark_terminal(Terminal(prebound.id,Disposition.UNRESOLVED,'Nonspecificboundfraction is physically separated, not computationally removed.'))
+    preclear_source = 'Published RADD-seq Methods, Immunoprecipitation (PMC8651515)'
+    pc = g.input('preclear_condition', 'Tube 2 incubation: fragmented DNA with its 20 µL Protein G portion',
+                 K.CONDITION, source=preclear_source)
+    preclear_mix = g.product('preclear_mixture', 'Tube 2 after incubation, with free DNA and bead-associated material',
+                             K.MOLECULAR)
+    g.react('preclear', 'Incubate fragmented DNA with the independent preclear bead portion',
+            S.BINDING, ((x, R.TEMPLATE), (pg20, R.SELECTION), (pc, R.CONDITION)),
+            (preclear_mix,), source=preclear_source)
+    preclear_magnet = g.input('preclear_magnet', 'Tube 2 magnetic separation', K.CONDITION,
+                              source=preclear_source)
+    free = g.product('precleared_dna', 'Tube 2 supernatant DNA transferred to tube 1',
+                     K.MOLECULAR)
+    prebound = g.product('preclear_beads', 'Separated preclear beads and associated material',
+                         K.MOLECULAR)
+    g.react('recover_preclear_supernatant', 'Recover tube 2 supernatant after magnetic pull-down',
+            S.CLEANUP, ((preclear_mix, R.TEMPLATE), (preclear_magnet, R.CONDITION)),
+            (free, prebound), source=preclear_source)
+    g.mark_terminal(Terminal(prebound.id, Disposition.UNRESOLVED,
+                             'The separated bead fraction has no assigned downstream use.'))
+    g.declare_reviewed_scope(('preclear', 'preclear_magnet', 'recover_preclear_supernatant'),
+                             preclear_source)
     bc=g.input('capture_condition','Source transferDNA-supernatant2toantibodybeads1;overnight4Crotation/vibration',K.CONDITION);bound=g.product('ip_bound','Source anti-biotin-capturedDNA/beads with imperfectrecovery/specificity',K.MOLECULAR);unbound=g.product('ip_unbound','Source noncapturedDNA fraction afterIP; laterfateunassigned',K.MOLECULAR)
     g.react('capture','Source captureonpreparedanti-biotinProteinG, no fresh antibody/bead addition',S.AFFINITY_CAPTURE,((free,R.TEMPLATE),(loaded,R.SELECTION),(bc,R.CONDITION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Source workup transfersretainedbeads; exact noncaptured fractionfate unassigned.'));x=bound
     clean('ip_wash','Source seven700ulIPbufferwashes5min4Crotation/vibration; capturedbeadsretained')

@@ -244,7 +244,16 @@ def graph_for_template(template,rt_aliquot=1):
  g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                           'Untransferred RT stock volume and fate are open.'))
  x=pcr(g, used, reference)
- x=cleanup(g,'column',x,'SourceQIAquickPCRPurification column cleanup; small-empty/concatemer products not declared absent')
+ column_source = 'CATS published Methods line 162; QIAquick Spin Handbook 03/2008, pp. 19–20'
+ binding = g.input('column_buffer_pb', 'Kit-reference Buffer PB', K.CONDITION,
+                   source=column_source, inferred=True)
+ load_mix = g.product('column_load_mix', 'PCR products in kit-reference DNA binding buffer',
+                      K.MOLECULAR, state=x.state, inferred=True)
+ g.react('prepare_qiaquick_column', 'INFERRED — mix the PCR products with Buffer PB before loading',
+         S.GENERIC, ((x,R.TEMPLATE),(binding,R.CONDITION)), (load_mix,),
+         changes_molecule=False, source=column_source)
+ g.declare_reviewed_scope((binding.id, 'prepare_qiaquick_column'), column_source)
+ x=cleanup(g,'column',load_mix,'Source QIAquick PCR purification; class-specific recovery remains open')
  gel = g.input('gel_condition', 'Preparative 4% agarose gel', K.SELECTION)
  selected = g.product('gel_selected', 'Excised DNA-bearing agarose fraction',
                       K.MOLECULAR, state=x.state)

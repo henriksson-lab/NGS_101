@@ -295,7 +295,19 @@ def protocol_graph():
         g.declare_reviewed_scope((name + '_ivt', name + '_t7', name + '_rntp'),
                                  'Mint-ChIP manuscript §5 and published Table S2; NEB E2050 promoter reference')
         b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))
-        b.clean(name+'_rna','Source Silane RNA cleanup')
+        rna_cleanup_source = 'Published MINT-ChIP Methods §5, in vitro transcription'
+        silane = g.input(name+'_rna_silane','Silane beads, Life Technologies 37002D',
+                         K.SELECTION,source=rna_cleanup_source)
+        rna = g.product(name+'_rna_kept','Silane-recovered RNA eluate for reverse transcription',
+                        K.MOLECULAR,state=t7_transcript_reference(),inferred=True)
+        washes = g.product(name+'_rna_waste','Unretained Silane extract and wash fractions',K.WASTE)
+        g.react(name+'_rna','Isolate transcribed RNA and transfer its Silane eluate',
+                S.CLEANUP,((b.x,R.TEMPLATE),(silane,R.SELECTION)),(rna,washes),
+                changes_molecule=False,source=rna_cleanup_source)
+        g.discard(washes,'Separated before reverse transcription; exact composition remains open.')
+        g.declare_reviewed_scope((silane.id,name+'_rna'),rna_cleanup_source)
+        b.x = rna
+
         rt_reference = ('Mint-ChIP manuscript §6 and SuperScript III First-Strand Synthesis '
                         'SuperMix 18080-400, MAN0001347 Rev. A.0, p. 2, steps 2–6.')
         rt_primer = g.input(name+'_rtprimer', 'Table S2 source RT primer with random hexamer',

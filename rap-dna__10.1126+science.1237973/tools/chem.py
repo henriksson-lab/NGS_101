@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -36,13 +37,13 @@ def released_library_input():
     ], label='Separate material with unresolved recovery')
     return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None):
+def op(g,key,x,label,kind,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None):
     supplies=g.input(key+'_reagent','Actualsource supplies: '+reagent+'; exactcomposition/stockpackagingunassembled',K.MOLECULAR)
     inputs=[(x,R.TEMPLATE)];kwargs={}
     if kind==S.PCR:
@@ -59,14 +60,10 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         other=g.product(key+'_other','Otheractualsourceaddedmolecularsupplies, dosesunassembled',K.MOLECULAR);conditions=g.product(key+'_conditions',label+'; actualsourceconditions',K.CONDITION)
         g.react(key+'_parts','Actualadditiongroupcomponents, notextrafreshenzyme/reagentdoses',S.GENERIC,((supplies,R.TEMPLATE),),(enzyme,other,conditions),changes_molecule=False)
         inputs.extend(((enzyme,R.CATALYST),(other,R.STRUCTURAL),(conditions,R.CONDITION)))
-    elif key=='dna_library':
-        oligos=g.product('dna_library_oligos','ActualsourceIlluminaDNA-libraryoligofunctions; adapter/primerpartition/count/wholebodiesunreviewed',K.OLIGO);other=g.product('dna_library_other','OtheractualDNA-librarysupplies; internalworkup/end/enzymerecipeunassembled',K.MOLECULAR)
-        g.react('dna_library_parts','ActualsourceDNA-librarysupplyfunctions, not an inventedkitrecipe',S.GENERIC,((supplies,R.TEMPLATE),),(oligos,other),changes_molecule=False);inputs.extend(((oligos,R.STRUCTURAL),(other,R.STRUCTURAL)))
     else:
         inputs.append((supplies,R.STRUCTURAL))
         if kind in {S.CROSS_LINKING,S.EXTRACTION}:
             conditions=g.input(key+'_conditions',label+'; actualsourceconcentration/time',K.CONDITION);inputs.append((conditions,R.CONDITION))
-    if kind==S.MAGIC:kwargs['reason']='Positive sourceoperation; actualoccupiedmolecules/internalrecipe/quantitativeproducts unassembled, no sourceabsenceclaim.'
     if kind==S.GENERIC:kwargs['changes_molecule']=False
     y=g.product(key+'_product',product or label+'; sourcecompanions retaineduntilactualworkup',K.MOLECULAR,state=state,chemical_state=chemical_state)
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
@@ -75,7 +72,7 @@ def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
-SOURCE='PublishedScience3411237973 first-partyCaltechPDF source_pdf_61caebc669c26ad8bbc5.pdf printedtitle/DOI/date verified, Methods655–699 (pp5–6)/Fig1. AssociatedAMPMC3778663 Methods138 comparedonlyselectedscope. ActualSI .doc gated.'
+SOURCE='PublishedScience3411237973 first-partyCaltechPDF source_pdf_61caebc669c26ad8bbc5.pdf printedtitle/DOI/date verified, Methods655–699 (pp5–6)/Fig1. AssociatedAMPMC3778663 Methods138 comparedonlyselectedscope. Deposited Science Supporting Materials pp. 6–7 reviewed for capture/recovery and sequencing.'
 @dataclass(frozen=True)
 class AntisenseRNAProbe:
     region:str
@@ -118,6 +115,8 @@ def protocol_graph():
     beads=g.input('capture_beads','SourcestreptavidincoatedbeadsforbiotinRNAprobecomplexes',K.SELECTION);yes=g.product('bound','Sourceprobe-boundRNA/chromatinDNA/proteinbeadpreparation',K.MOLECULAR);no=g.product('capture_unbound','Physicallyseparatedunboundcapturecompanion, sourceexactfateunassigned',K.MOLECULAR)
     g.react('capture','Sourceprobecomplexstreptavidincapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(beads,R.SELECTION)),(yes,no));g.mark_terminal(Terminal(no.id,Disposition.UNRESOLVED,'Noidealpurity orsourceunstateddownstreamfate.'))
     x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation')
+    g.declare_reviewed_scope(('capture_beads','capture','wash_condition','wash'),
+                             'Deposited RAP Supporting Materials p. 6, capture and wash')
     x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin',state=released_library_input())
     recovery_source = 'Engreitz et al. Science 2013, published PDF pp. 1–2 and 7, RAP recovery and library preparation'
     recovery = g.input('released_dna_recovery_condition', 'Source DNA isolation workup after release; exact procedure open',
@@ -134,22 +133,69 @@ def protocol_graph():
                              'The detailed isolation procedure and residual material fate remain open.'))
     g.declare_reviewed_scope(('released_dna_recovery_condition','recover_released_dna'),
                              recovery_source)
-    x=op(g,'dna_library',purified,'Source standard Illumina library preparation from recovered genomic DNA',
-         reagent='Actual end-preparation, adapter and PCR contributions; native order and reagent identity unresolved')
+    library_source = 'Engreitz et al. 2013, deposited Science Supporting Materials p. 7, RAP DNA sequencing'
+    kit_source = 'NEB ChIP-Seq Library Prep Master Mix Set E6240 reference, sections 1.1–1.5; study revision open'
+    fragment = Segment('Recovered genomic insert', 'X' * 12, placeholder=True)
+    repaired = g.product('rap_library_repaired','Reference blunt DNA for library preparation',
+                         K.MOLECULAR,state=Scene.duplex([fragment]),inferred=True)
+    repair = g.input('rap_library_repair_mix','Reference NEB end-repair enzyme mix',K.CATALYST,source=kit_source)
+    g.react('repair_library_ends','INFERRED — end-repair the purified genomic DNA',S.END_REPAIR,
+            ((purified,R.TEMPLATE),(repair,R.CATALYST)),(repaired,),source=kit_source)
+    repaired = clean(g,'rap_repaired_cleanup',repaired,'INFERRED — recover the repaired DNA before dA tailing',state=repaired.state)
+    tail = g.input('rap_tail_enzyme','Reference Klenow fragment (3′→5′ exo−) tailing enzyme',
+                   K.CATALYST,source=kit_source)
+    tail_buffer = g.input('rap_tail_buffer','Reference dA-tailing reaction buffer',K.CONDITION,source=kit_source)
+    tailed = g.product('rap_library_tailed','Reference duplex with opposing 3′ dA overhangs',
+                       K.MOLECULAR,state=dA_tailed_scene(EndPreparedDuplex(Construct([fragment]),
+                           five_prime_phosphate=False,overhang_inferred=True)),inferred=True)
+    g.react('tail_library_ends','INFERRED — add 3′ dA ends',S.TAILING,
+            ((repaired,R.TEMPLATE),(tail,R.CATALYST),(tail_buffer,R.CONDITION)),(tailed,),source=kit_source)
+    tailed = clean(g,'rap_tailed_cleanup',tailed,'INFERRED — recover the dA-tailed DNA before ligation',state=tailed.state)
+    adapter = g.input('rap_barcoded_adapter','Study barcoded adapter stock; identities and termini open',
+                      K.ADAPTER,source=library_source)
+    ligase = g.input('rap_library_ligase','Reference DNA ligase for adaptor attachment',K.CATALYST,source=kit_source)
+    adapted = g.product('rap_adapted_library','Adapter-ligated genomic library precursor',
+                        K.MOLECULAR,state=scene('library precursor','[barcode-adaptor flanked genomic DNA]'))
+    g.react('ligate_barcoded_adapter','Ligate the study barcoded adapters',S.LIGATION,
+            ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+            geometry=AdapterLigationGeometry.unavailable('The study names barcoded adapters. The later kit guide supports the reference DNA end class; native adapter strands and junctions remain open.',tailed.state),
+            source=library_source+'; '+kit_source)
+    fwd = g.input('rap_pcr_forward','Study forward library PCR primer class',K.OLIGO)
+    rev = g.input('rap_pcr_reverse','Study reverse library PCR primer class',K.OLIGO)
+    polymerase = g.input('rap_pcr_polymerase','Library amplification polymerase class',K.CATALYST)
+    x = g.product('dna_library_product','Amplified barcoded RAP DNA library',K.LIBRARY,state=adapted.state)
+    g.react('dna_library','Amplify the RAP genomic library for 10–16 cycles',S.PCR,
+            ((adapted,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(polymerase,R.CATALYST)),(x,),
+            geometry=PCRGeometry.unavailable(adapted.state,reason='Exact study primer stocks and occupied sites remain open.'),
+            source=library_source)
+    g.declare_reviewed_scope(('rap_barcoded_adapter','dna_library',fwd.id,rev.id,polymerase.id),library_source)
+    g.declare_reviewed_scope((repair.id,'repair_library_ends','rap_repaired_cleanup_condition',
+                              'rap_repaired_cleanup',tail.id,tail_buffer.id,'tail_library_ends',
+                              'rap_tailed_cleanup_condition','rap_tailed_cleanup',ligase.id,
+                              'ligate_barcoded_adapter'),kit_source)
     loaded = g.product('loading_selected', 'Selected DNA sequencing library fraction', K.LIBRARY)
     rest = g.product('loading_remainder', 'Untransferred DNA library preparation', K.MOLECULAR)
     g.react('loading', 'Allocate the selected DNA library fraction for sequencing', S.SPLIT,
             ((x, R.TEMPLATE),), (loaded, rest))
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'The untransferred library stock has no assigned fate.'))
-    g.sequence(loaded, SequencingPlan(
+    peers = g.input('peer_rap_libraries','Other adapter-barcoded RAP libraries for the multiplexed run',
+                    K.LIBRARY,source=library_source)
+    pooled = g.product('pooled_rap_library','Multiplexed RAP DNA sequencing pool',K.LIBRARY,state=x.state)
+    g.react('pool_rap_libraries','Pool the barcoded RAP DNA libraries',S.POOL,
+            ((loaded,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,),changes_molecule=False,source=library_source)
+    g.declare_reviewed_scope((peers.id,'pool_rap_libraries'),library_source)
+    g.sequence(pooled, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 25, 'Read 2': 25},
-        read_uses={'Read 1': 'Align paired genomic DNA reads to mouse mm9',
-                   'Read 2': 'Align paired genomic DNA reads to mouse mm9'},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation='The published Methods specify paired-end DNA sequencing. '
-                   'The instrument, index acquisition and primer landing sites remain open.',
+                   'The deposited supplement specifies Illumina HiSeq 2×25 acquisition and alignment to mouse mm9. '
+                   'Index acquisition and primer landing sites remain open.',
     ))
-    g.add_source_item(SourceItem('pending','Published 2013 Science supplementary methods and study-era Illumina library guide','Engreitz et al. 2015 protocol §3.5 gives a later NEBNext Ultra workflow with a different capture-probe polymer. It does not specify the original Science study library stock. The 2013 supplement remains inaccessible from listed publisher and Caltech routes; its end preparation and chemistry remain open.'))
+    g.add_source_item(SourceItem('pending','Study-era kit revision and native adapter/primer assembly',
+                                 'The deposited 2013 Science supplement now identifies the NEB master-mix set, '
+                                 'barcoded adapter ligation, 10–16 amplification cycles and HiSeq PE25. '
+                                 'The kit revision, actual barcoded stock and native contacts remain open.'))
     return g
 
 def selftest():
@@ -171,7 +217,8 @@ def selftest():
     c('ProteinaseKisactualcatalyst',g.steps['proteinase_release'].inputs[1].material,'proteinase_release_enzyme')
     c('IVTconsumessamepreparedbiotinUTP',g.steps['probe_ivt'].inputs[1].material,'biotin_utp')
     c('Probe readinessdoesnotinventDNaseenzyme','probe_preparation_enzyme' in g.materials,False)
-    c('ActualDNA-libraryoligofunctionsnot hidden asconditions',g.steps['dna_library'].inputs[1].material,'dna_library_oligos')
+    c('RAP amplification consumes the barcoded adapter ligation product',
+      g.steps['dna_library'].inputs[0].material,'rap_adapted_library')
     c('PreclearbeforeRNAhybridization',g.steps['hybridize'].inputs[0].material,'precleared')
     c('2013releaseusesPKnot2014RNaseH','proteinase_release' in g.steps and 'rnaseh_elute' not in g.steps,True)
     q=Source(sources_root()/'rap-dna__10.1126+science.1237973'/'source_pdf_61caebc669c26ad8bbc5.pdf.txt','get_sources --slugs rap-dna__10.1126+science.1237973; exactcoordinator-declaredfirstpartyPDF')

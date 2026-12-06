@@ -153,10 +153,9 @@ def protocol_graph():
     g=ProtocolGraph('RELACS selectedHepG2baselinebarcodednuclei/pooledH3K27acChIP',authority=AUTHORITY,representation='published_instance')
     x=g.input('fixed_cells','ActualFA-fixedHepG2sourcepellet; sourceapprox500000nuclei processinggroup, exactidentityunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeoccupiedmolecules/products/ends/yieldsunassembled',*,state=None,**kw):
+    def op(k,label,ports=(),*,kind,product='Actualsourceheterogeneousmixture; wholeoccupiedmolecules/products/ends/yieldsunassembled',state=None,**kw):
         nonlocal x
         y=g.product(k+'_product',product,K.MOLECULAR,state=state)
-        if kind==S.MAGIC:kw.setdefault('reason','Sourcepositiveoperation; completechemicalproducts/enddistributions/recoveryunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
     def clean(k,label,ports=(),*,state=None):
@@ -177,7 +176,14 @@ def protocol_graph():
         for suffix,kind,role,text in spec:
             m=g.product(k+'_'+suffix,text,kind);out.append(m);ports.append((m,role))
         g.react(k+'_components','CopresentcomponentsofONEactualpreparedstock, nofreshduplicateadditions'if prepared else'Inventorygroupofactualseparatestocks; nopremixpackagingclaim',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False);return tuple(ports)
-    op('nexson','Source1mllysisbuffer/PIC/CovarisE20075W2percent200cycles60–120sHepG2',ports=(inp('lysis_supplies','ActuallysisbufferIgepal/PICingredients; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),inp('nexson_conditions','Actual10mMTris8/10mMNaCl/.2percentIgepal/programme')))
+    extraction_source = 'Published RELACS Methods, Nuclei extraction by sonication (NEXSON)'
+    op('nexson', 'Extract intact nuclei by sonication in lysis buffer',
+       ports=(inp('lysis_supplies','Lysis buffer with Igepal and protease inhibitor',
+                  K.MOLECULAR,R.STRUCTURAL),
+              inp('nexson_conditions','Covaris E200, 75 W, 2% duty factor, 200 cycles per burst; 60–120 s for HepG2')),
+       kind=S.EXTRACTION, product='Suspension of released nuclei and residual cell material',
+       changes_molecule=False, source=extraction_source)
+    g.declare_reviewed_scope(('lysis_supplies','nexson_conditions','nexson'),extraction_source)
     # The Methods describe the column-DNA cell estimate for tissue samples.
     # This graph follows the HepG2 route.
     clean('nuclei_pellet','Sourceapprox500000nuclei1000g5min')
@@ -252,7 +258,7 @@ def protocol_graph():
         ('ligase',K.CATALYST,R.CATALYST,'Actualligasecomponentclassofsame15ulstock'),('other',K.MOLECULAR,R.STRUCTURAL,'Othercopresentligationmasterco-componentsunassembled')])
     closed = barcoded_chromatin(restriction_fragment, used.state)
     op('barcode_ligate','INFERRED — representative doubly sealed hairpin product; source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,state=closed,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; population occupancy and alternate ligation products remain open.'))
-    op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.GENERIC,state=closed)
+    op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.QUENCHING,state=closed)
     other=g.input('other_barcoded_nuclei','Otheractualindependentlybarcoded/inhibitednucleicontributions; samplecount/barcodes/quantitiesunassigned; upstreampreparationoutside singledetailedbranch',K.MOLECULAR)
     pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
     pellet1=g.product('pellet_first','Actual5000g10min20Cnucleipellet',K.MOLECULAR);super1=g.product('super_first','ActualfirstsupernatantRETAINEDforrescue',K.MOLECULAR)

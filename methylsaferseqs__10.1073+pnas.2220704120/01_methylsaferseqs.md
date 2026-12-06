@@ -80,3 +80,7 @@ barcoding PCR and sequencing unspecified.
 ### Checkpoint 4040 source follow-up
 
 The published LA workup identifies the glycosylase and Endonuclease VIII contributions of USER on the same captured copy mixture. The graph exposes their shared supplied stock and follows the cleaved product into magnetic recovery. Complete bead-side junctions and native downstream primer geometry remain open. [Published Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
+
+### Paired-cycle allocation in the separate LA and LM libraries
+
+Published Sequencing and Analysis reports 100 bases per mate on NovaSeq 6000 for the barcoded WGS libraries. The plan records this length independently for the LA and LM material. LA mutation analysis groups demultiplexed reads into duplex families. LM methylation analysis aligns both mates to bisulfite-converted hg19. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)

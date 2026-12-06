@@ -201,9 +201,28 @@ def protocol_graph():
     current=op(g,'nuclei_lysis','Source trypsinized cells/0.25%NP40 resuspensionbuffer5minonice',S.EXTRACTION,cells,cells.state,'source100mMTris/100mMNaCl/30mMMgCl2 andNP40; nuclei isolation, not chromatin fixation')
     current=cleanup(g,'nuclei_pellet','Source500g5min4C nuclear recovery',current,current.state)
     enzyme=g.input('mcvi','source200UM.CviPI per500000nuclei/500µl',K.CATALYST)
-    sam=g.input('sam','source96µMSAM, replenished at7.5min, with300mMsucrose/1xbuffer',K.MOLECULAR,state=molecule('methyl donor',(role('sourceSAM methyl donor; product molecules unassembled'),)))
-    marked=g.product('marked','source15min37C1000rpm methylated nuclear preparation',K.MOLECULAR,state=NOMePopulation('methylated'))
-    g.react('gpc_mark','Source GpC methyltransferase marking; no ideal access/saturation guarantee',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(enzyme,R.CATALYST),(sam,R.STRUCTURAL)),(marked,))
+    sam_source = 'Associated author manuscript PMC7704922, Nucleosome footprinting Methods'
+    sam=g.input('sam','Initial SAM contribution in the marking reaction',
+                K.MOLECULAR,state=molecule('methyl donor',(role('SAM methyl donor; product molecules unassembled'),)))
+    marking_buffer = g.input('marking_buffer', 'M.CviPI reaction buffer with sucrose',
+                             K.CONDITION, source=sam_source)
+    intermediate=g.product('initial_marking_mixture','Nuclei, enzyme and donor after initial marking',
+                           K.MOLECULAR,state=NOMePopulation('methylated'))
+    g.react('gpc_mark','Begin M.CviPI marking in the nuclear preparation',
+            S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(enzyme,R.CATALYST),
+                                   (sam,R.STRUCTURAL),(marking_buffer,R.CONDITION)),
+            (intermediate,), source=sam_source)
+    fresh_sam = g.input('sam_replenishment', 'Fresh SAM contribution at the reported midpoint',
+                        K.MOLECULAR, source=sam_source)
+    marking_interval = g.input('marking_interval', 'Continued incubation in the original reaction mixture',
+                               K.CONDITION, source=sam_source)
+    marked=g.product('marked','Source nuclear preparation at the end of marking',
+                     K.MOLECULAR,state=NOMePopulation('methylated'))
+    g.react('continue_marking','Replenish SAM in the same tube and continue marking',
+            S.CHEMICAL_CONVERSION,((intermediate,R.TEMPLATE),(fresh_sam,R.STRUCTURAL),
+                                   (marking_interval,R.CONDITION)),
+            (marked,), source=sam_source)
+    g.declare_reviewed_scope(('marking_buffer', 'sam_replenishment', 'marking_interval', 'continue_marking'), sam_source)
     current=op(g,'stop','Source equal-volumeTris/600mMNaCl/1%SDS/10mMEDTA stop solution',S.QUENCHING,marked,marked.state,'source stop solution; no physical removal at quench')
     current=op(g,'proteinase','Source proteinaseK55C over2h; peptide remnants retained until extraction',S.DEPROTEINIZATION,current,NOMePopulation('proteolyzed'),'sourceProteinaseK',K.CATALYST,R.CATALYST)
     current = cleanup(g, 'organic', 'Recover the DNA-containing aqueous fraction after phenol:chloroform extraction',

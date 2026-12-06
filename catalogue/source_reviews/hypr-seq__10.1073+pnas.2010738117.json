@@ -8,7 +8,7 @@
       "locator": "https://pubmed.ncbi.nlm.nih.gov/33376219/",
       "availability": "read",
       "relevance": "not_relevant",
-      "inspection_scope": "administrative identity; Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
+      "inspection_scope": "administrative identity; Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
       "reason": "Identity-only administrative original, counted before chemistry reading; not chemistry evidence or an absence audit."
     },
     {
@@ -17,7 +17,7 @@
       "locator": "https://www.pnas.org/doi/full/10.1073/pnas.2010738117",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "selected published primaryHTML; Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed."
+      "inspection_scope": "selected published primaryHTML; Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed."
     },
     {
       "id": "unavailable_si1",
@@ -26,6 +26,22 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual directly linked original failed primarybrowser cache retrieval; no document read, no absence conclusion. Standard ePMC/PMC/officialCloud routes supplied no usable cached article/SI."
+    },
+    {
+      "id": "broad_published_droplet_methods",
+      "role": "defining",
+      "locator": "https://www.broadinstitute.org/files/publications/2021/04/HyPR-seq-%20Single-cell%20quantification%20of%20chosen%20RNAs%20via%20hybridization%20and%20sequencing%20of%20DNA%20probes.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Browser-readable publisher-format author-hosted PDF p. 33410, Droplet PCR. Verified the narrow provision for emulsion formation and subsequent primer release. Automated PDF retrieval returned HTTP 403. No locally validated source for the whole-oligo transcription check."
+    },
+    {
+      "id": "hypr_protocol_v1_export",
+      "role": "predecessor",
+      "locator": "https://www.protocols.io/view/hypr-protocol-3byl42pq2vo5/v1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The declared fetcher downloaded an export whose printed revision could not be verified as the cited v1. The response was retained as invalid outside the repository and supplied no reviewed procedure or attachments."
     }
   ],
   "bounded_checks": [
@@ -34,8 +50,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
-      "locations": "Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
+      "scope": "Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
+      "locations": "Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
       "findings": "Positive preparation boundary, source-owned private partial graph and physicalfates preserved. No unverified family constructor inheritance.",
       "deferred": [
         "Whole source-specific molecular/end/read geometry",
@@ -51,7 +67,7 @@
       "documents": 1,
       "locations": "Defining PNAS article Results (first section and Figure 1A caption), probe Design Methods (B1H1, complete readout and both initiator sequences), Experimental Protocol reporter ligation, and Data Availability reference 48.",
       "oligo_scraper": "The local scraper still reports no cached oligo-bearing original for this slug. The browser-readable PNAS Methods provided the actual source sequences used for the checked register.",
-      "findings": "Consecutive 18-, 16- and 15-base complementary sites on B1H1 establish the position of the 3′ initiator, the 5′ initiator and the readout's 3′ end. The regional geometry carries the nicked complex through the wash and seals readout 3′ hydroxyl to initiator 5′ phosphate into the DNA reporter. The target-specific homology remains symbolic.",
+      "findings": "Consecutive 18-, 16- and 15-base complementary sites on B1H1 establish the position of the 3\u2032 initiator, the 5\u2032 initiator and the readout's 3\u2032 end. The regional geometry carries the nicked complex through the wash and seals readout 3\u2032 hydroxyl to initiator 5\u2032 phosphate into the DNA reporter. The target-specific homology remains symbolic.",
       "deferred": [
         "Original PNAS SI Appendix, also listed by PMC; the direct PNAS and PMC PDF endpoints remain inaccessible",
         "The cited 2020 HyPR protocol, which resolves to protocols.io hypr-protocol-3byl42pq2vo5/v1 without readable procedure text",

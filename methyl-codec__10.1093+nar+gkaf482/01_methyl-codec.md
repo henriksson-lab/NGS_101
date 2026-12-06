@@ -60,3 +60,7 @@ brid5-1 and brid7-1 terminal tracts in Supplementary Table S1. It shows
 the adjacent brid7-1 GTT outside the checked contact. The intervening
 fold and USER cleavage geometry remain open.
 [Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)
+
+### USER cleavage before Phi29 extension
+
+Published Supplementary Methods identify NEB USER M5505 after adapter ligation. The vendor identifies uracil DNA glycosylase and Endonuclease VIII as components of the same dose. The graph follows the treated material to Phi29 and leaves the occupied cleavage register and complete fragment distribution open. [Published supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/) · [NEB M5505](https://www.neb.com/en/products/m5505-user-enzyme)

@@ -214,9 +214,11 @@ def protocol_graph():
                    chemical_state={'reference_composition':'0.1percentTriton;10mMHEPESpH7.5/10mMKCl/10percentglycerol/0.116g-mlsucrose/1mMDTT/1xproteaseinhibitor/2mMEDTA; no addedMgCl2'}),),
          kind=S.EXTRACTION)
     p.workup('nuclei','Source800g5min4C retain nuclei',removed='Actual removed cytoplasmic fraction')
-    p.op('nrb_nun','Source nuclei extraction NRB then slowly addedNUN,5min ice',
-         (p.supply('nrb','Actual aggregateNRB allocation;250ul per50M reference, not an unscaled one-dose claim',K.MOLECULAR,R.STRUCTURAL),
-          p.supply('nun','Actual aggregateNUN allocation;250ul per50M reference',K.MOLECULAR,R.STRUCTURAL),
+    p.op('resuspend_nuclei_nrb', 'Resuspend the retained nuclei in NRB',
+         (p.supply('nrb', 'Source NRB allocation to the retained nuclei', K.MOLECULAR, R.STRUCTURAL),),
+         kind=S.GENERIC)
+    p.op('nrb_nun', 'Add NUN slowly to the NRB suspension, invert and incubate on ice',
+         (p.supply('nun','Actual aggregateNUN allocation;250ul per50M reference',K.MOLECULAR,R.STRUCTURAL),
           p.condition('buffer_formulas','NRB20mMHEPESpH7.5/75mMNaCl/50percentglycerol/0.5mMEDTA/1mMDTT/PI;NUN50mMHEPESpH7.5/300mMNaCl/0.2mMEDTA/1Murea/1mMDTT/1percentNP40')),
          kind=S.EXTRACTION)
     p.workup('chromatin','Source800g5min4C retain chromatin',removed='Actual removed nucleoplasmic fraction')
@@ -413,7 +415,7 @@ SOURCE_TARGETS=(
   ('cdna_binding_buffer','cdna_neutralization','cdna_column_load_conditions','cdna_column_load',
    'cdna_loading_ethanol','cdna_column_wash_conditions','cdna_column_wash','cdna_wash_buffer','cdna_elution_water')),
  ('AcceptedNIHMS1854138/PMC10448999 STARMethods216–220: coldEDTAchromatinfractionation/actualbiologicalQC/reagentstockclasses andRNAextraction.50Mreferencevs200Mcohortscalingunassigned; JATSliteral200mLnotcorrected.',
-  ('cells','pbs','wash_conditions','wash','buffer_a','lysis','nuclei_conditions','nuclei','nuclei_other_qc_allocate','nrb','nun','buffer_formulas','nrb_nun','chromatin_conditions','chromatin','chromatin_other_qc_allocate','wash_premix','chromatin_wash_conditions','chromatin_wash','chromatin_qc','pellet_nrb','resuspend','extraction_reagents','trizol_conditions','trizol','dnase_genome','genomic_dnase','dnase_workup_conditions','dnase_workup')),
+  ('cells','pbs','wash_conditions','wash','buffer_a','lysis','nuclei_conditions','nuclei','nuclei_other_qc_allocate','nrb','resuspend_nuclei_nrb','nun','buffer_formulas','nrb_nun','chromatin_conditions','chromatin','chromatin_other_qc_allocate','wash_premix','chromatin_wash_conditions','chromatin_wash','chromatin_qc','pellet_nrb','resuspend','extraction_reagents','trizol_conditions','trizol','dnase_genome','genomic_dnase','dnase_workup_conditions','dnase_workup')),
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',
   ('spri1','size1_conditions','size1','ribozero_kit','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
  ('Illumina Ribo-Zero reference guide 15066012 v02, Hybridize Probes and Remove rRNA; exact study revision open.',

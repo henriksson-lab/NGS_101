@@ -174,7 +174,20 @@ def protocol_graph():
         state=bridge,
     ))
     clean('ligation_clean','Source0.9xAMPure/elute40ul')
-    op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
+    user_source = 'Methyl-CODEC Supplementary Methods, NEB USER M5505 product information'
+    user_mix = g.input('user_stock', 'One USER M5505 enzyme aliquot', K.MOLECULAR, source=user_source)
+    udg = g.product('user_udg', 'Uracil DNA glycosylase in the supplied USER aliquot', K.CATALYST)
+    endoviii = g.product('user_endoviii', 'Endonuclease VIII in the supplied USER aliquot', K.CATALYST)
+    g.react('user_components', 'Identify the two enzymes in the same USER aliquot',
+            S.GENERIC, ((user_mix, R.TEMPLATE),), (udg, endoviii),
+            changes_molecule=False, source=user_source)
+    cleaved = g.product('user_product', 'USER-treated adapter DNA with cleavage fragments and unprocessed classes',
+                        K.MOLECULAR)
+    g.react('user', 'Excise dU and cleave the backbone before Phi29 extension',
+            S.DIGESTION, ((x, R.TEMPLATE), (udg, R.CATALYST), (endoviii, R.CATALYST)),
+            (cleaved,), source=user_source)
+    g.declare_reviewed_scope(('user_stock', 'user_components', 'user'), user_source)
+    x = cleaved
     extension_source = 'Methyl-CODEC Methods, Phi29 strand displacing extension.'
     phi29 = g.input('copy_stock', 'Phi29 DNA polymerase (NEB M0269L)', K.CATALYST,
                     source=extension_source)

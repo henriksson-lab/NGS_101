@@ -60,3 +60,5 @@ RNA-probe study’s library stock unresolved. The
 [2013 Caltech supplementary attachment](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1)
 and Science supplementary route still did not yield an inspectable
 procedure. The private graph records that exact source blocker.
+
+The deposited 2013 Supporting Materials, p. 7, identify the NEB ChIP-Seq Library Prep Master Mix Set, barcoded adaptors, 10–16 cycle PCR and multiplexed HiSeq PE25. The graph now uses a conditional E6240 reference for end repair and dA-tailing before barcoded adaptor ligation. The native kit revision, adaptor/primer orders and occupied contacts remain open. The RNA sequencing recovery recipe is described separately in the supplement. [Original 2013 Supporting Materials](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1) · [NEB E6240 reference](https://www.neb.com/en-us/protocols/protocol-for-nebnext-chip-seq-sample-prep-master-mix-set-1-e6240)

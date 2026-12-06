@@ -172,7 +172,19 @@ def protocol_graph():
          ((b.x, R.TEMPLATE), (size, R.SELECTION)), (selected, excluded), changes_molecule=False)
  g.discard(excluded, 'Outside the recovered library fraction; exact length partition remains open.')
  b.x = selected
- b.aliquot('library_qc','ActualsourceQubitlibraryQCallocation;amountunassigned',True)
+ qc_source = 'Published HiCoP Methods, library size selection and Qubit measurement'
+ assay = g.product('final_qubit_aliquot','Separate final-library aliquot for Qubit',K.QC)
+ retained = g.product('library_qc_remainder','Size-selected DNA retained for sequencing',K.MOLECULAR,
+                      state=selected.state)
+ g.react('library_qc','Reserve a final-library aliquot for concentration measurement',S.SPLIT,
+         ((selected,R.TEMPLATE),),(assay,retained),changes_molecule=False,source=qc_source)
+ fluorometer = g.input('final_qubit','Qubit fluorometer',K.CONDITION,source=qc_source)
+ result = g.product('final_library_concentration','Final HiCoP library concentration',K.QC)
+ g.react('measure_final_library','Measure the final library aliquot on the Qubit',S.GENERIC,
+         ((assay,R.TEMPLATE),(fluorometer,R.CONDITION)),(result,),changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(result.id,Disposition.QC,'Separate from the earlier recovered-DNA quantification.'))
+ g.declare_reviewed_scope((fluorometer.id,'measure_final_library'),qc_source)
+ b.x = retained
  b.aliquot('loading_allocation','Actualsequencingloadingallocation;amountunassigned')
  b.library('hicop','ActualHiCoPlibrary','IlluminaNovaSeq',{'Read 1':150,'Read 2':150})
  return _publication_coverage(g)

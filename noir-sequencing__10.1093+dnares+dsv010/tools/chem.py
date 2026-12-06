@@ -221,9 +221,20 @@ def protocol_graph():
                         'Repeat the 1× AMPure XP cleanup and elute in 20 µL nuclease-free water',
                         state=x.state)
         if platform == 'Ion':
-            x = o.opaque('ion_load', x,
-                         'Source Ion OneTouch emulsion PCR and bead enrichment; exact historical geometry open')
-            g.sequence(x, SequencingPlan(acquisition='unspecified',
+            bead_source = 'Published section 2.4 and Ion PI Template OT2 200 Kit v3 guide MAN0009133 Rev. B.0, chapters 3–4'
+            amplified_beads = o.opaque('ion_emulsion', x,
+                                      'Ion OneTouch emulsion PCR; bead-associated and untemplated classes remain unresolved')
+            enrichment = g.input('ion_es', 'Ion OneTouch ES bead enrichment preparation',
+                                 K.SELECTION, source=bead_source)
+            templated = g.product('ion_load_out', 'Enriched template-positive Ion Sphere Particle suspension',
+                                  K.LIBRARY)
+            excluded = g.product('ion_enrichment_fractions', 'Particles and solution outside the enriched output',
+                                 K.WASTE)
+            g.react('ion_enrich', 'Enrich template-positive particles after emulsion PCR',
+                    S.SELECTION, ((amplified_beads, R.TEMPLATE), (enrichment, R.SELECTION)),
+                    (templated, excluded), source=bead_source)
+            g.discard(excluded, 'The template-positive particle suspension feeds acquisition.')
+            g.sequence(templated, SequencingPlan(acquisition='unspecified',
                 limitation='Source Ion Proton acquisition. Actual cycle and variant allocations remain open.'))
         else:
             library = g.product('illumina_load_out', 'Purified human DNA library supplied to MiSeq',
@@ -243,7 +254,10 @@ def protocol_graph():
     x=o.op('ds_pcr',x,'Source30cyclesPCRwithout10-cyclelinear-amplificationstep;nativeheteroduplexbasesnotcomputationallycorrected','PlatinumTaqHighFidelity')
     x=o.opaque('ds_finish',x,'Sourcevalidationlibraryphysicalworkup/loadingdetailsnotfullyassignedinselectedDSsection')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Publishedheteroduplexvalidationsequenced/analyzedusingmoleculartags;completeworkup/rungeometryunassembled.'))
-    g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE);g.add_source_item(SourceItem('unassembled','Remainingwholeoligos,endgeometry,platform/cleanupallocationandlinkedsourcekitrevisions',LIMIT));return g
+    g.declare_reviewed_scope(tuple(key for key in (*g.materials, *g.steps)
+                                   if key not in {'ion_es', 'ion_enrich'}),SOURCE)
+    g.declare_reviewed_scope(('ion_es', 'ion_enrich'), bead_source)
+    g.add_source_item(SourceItem('unassembled','Remainingwholeoligos,endgeometry,platform/cleanupallocationandlinkedsourcekitrevisions',LIMIT));return g
 
 def selftest():
     from checks import Check

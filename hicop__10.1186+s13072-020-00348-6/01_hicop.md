@@ -88,3 +88,5 @@ preparation into a proximity-ligation step. The marked local GATCGATC
 product is derived from the MboI cut definition and is retained through
 the wash before sonication. The actual partner sequences, fill-in
 occupancy and biotin attachment remain unresolved.
+
+The final size-selected library now has a separate Qubit concentration measurement. This measurement is independent of the earlier recovered-DNA measurement before streptavidin capture. The retained library continues to NovaSeq loading without passing through the final assay. [Published Methods, HiCoP](https://pmc.ncbi.nlm.nih.gov/articles/PMC7329539/)

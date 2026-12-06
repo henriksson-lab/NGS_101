@@ -160,7 +160,30 @@ def protocol_graph():
  beads=g.input('beads','Source20000custom68mer photocleavable primer beads per25ul premix',K.OLIGO,state=bead_stock());idx=g.input('indexing_primer','Source500nM indexing primer from actualDatasetS3; whole body/samplevalue unreviewed',K.OLIGO,state=unknown('Source DatasetS3 indexing primer'))
  mix=g.input('evagreen','Source12.5ul2xEvaGreenSupermix plus buffers/water to25ul premix; catalyst and droplets oil components not fully assembled',K.CONDITION);premix=g.product('pcr_premix','Source25ul cells+beads+indexingprimer+PCRreagents physical mixture',K.MOLECULAR);g.react('premix','Source co-loaded cell/bead/PCR mixture before emulsification',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
  used,rest=split(g,'cartridge_load',premix,('Source20ul25ul premix loaded to cartridge','Source untransferred5ul premix; subsequentfate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Loaded aliquot, not entire25ul source reaction.'))
- x=op(g,'droplet_uv_pcr',used,'SourceQX200with70uloil;UV365nm6.5J/cm2 lamp5min releases bead primers;~50ul droplets transferred/sealed;94C30s;30x94C5s/64C30s/72C30s;72C5min;printed50%ramp2C/min retained')
+ emulsion_source = 'Published HyPR-seq Methods, Droplet PCR, p. 33410'
+ oil = g.input('droplet_oil', 'QX200 droplet generation oil', K.MOLECULAR, source=emulsion_source)
+ droplets = g.product('generated_droplets', 'Emulsion containing the co-loaded reporters and bead primers',
+                      K.MOLECULAR)
+ g.react('generate_droplets', 'Emulsify the loaded reporter PCR premix',
+         S.GENERIC, ((used,R.TEMPLATE),(oil,R.STRUCTURAL)), (droplets,),
+         changes_molecule=False, source=emulsion_source)
+ uv = g.input('bead_primer_uv', 'Source 365 nm light exposure', K.CONDITION,
+              source=emulsion_source)
+ released = g.product('primer_released_droplets', 'Emulsion after photocleavable primer release',
+                      K.MOLECULAR)
+ g.react('release_bead_primers', 'Photocleave the bead-bound primers in the existing emulsion',
+         S.CHEMICAL_CONVERSION, ((droplets,R.TEMPLATE),(uv,R.CONDITION)), (released,),
+         source=emulsion_source)
+ g.declare_reviewed_scope((oil.id, 'generate_droplets', uv.id, 'release_bead_primers'), emulsion_source)
+ pcr_program = g.input('droplet_pcr_program', 'Source 30-cycle droplet PCR thermal program',
+                       K.CONDITION, source=emulsion_source)
+ x = g.product('droplet_uv_pcr_product', 'Amplified reporters in emulsion', K.MOLECULAR)
+ g.react('droplet_uv_pcr', 'Amplify the reporter DNA in the transferred emulsion',
+         S.MAGIC, ((released,R.TEMPLATE),(pcr_program,R.CONDITION)), (x,),
+         reason='The primers and catalyst were loaded into the emulsion earlier. '
+                'Native reporter/primer occupancy and exact PCR products remain open.',
+         source=emulsion_source)
+
  reference = bead_primer_reference()
  g.annotate(DetailView("droplet_uv_pcr", "INFERRED — bead-primer contact on a copied reporter",
                        reference.statement, state=reference.rows()))
@@ -178,7 +201,12 @@ def protocol_graph():
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();g=protocol_graph();p=SelectedProbePair('ACGT'*13);five,three=p.probes();c('Caller-selected reference defaults inferred',p.inferred,True);c('Selected 5prime probe uses downstream target25',five.strands['selected 5prime initiator'].segs[2].top,revcomp(p.target_reference[27:]));c('Cell and PCR stock remainders retained',all(k in g.terminals for k in ('cell_allocation_1','cartridge_load_1')),True);c('PCR mixture does not duplicate external primer additions',g.steps['droplet_uv_pcr'].inputs[0].material,'cartridge_load_0');c('Gel is separate QC, not invented preparative selection','gel_qc_1' in g.terminals,True);c('Exact index/read layout remains unassembled',bool(g.publication_problems()),True)
+ c=Check();g=protocol_graph();p=SelectedProbePair('ACGT'*13);five,three=p.probes();c('Caller-selected reference defaults inferred',p.inferred,True);c('Selected 5prime probe uses downstream target25',five.strands['selected 5prime initiator'].segs[2].top,revcomp(p.target_reference[27:]));c('Cell and PCR stock remainders retained',all(k in g.terminals for k in ('cell_allocation_1','cartridge_load_1')),True);c('Gel is separate QC, not invented preparative selection','gel_qc_1' in g.terminals,True);c('Exact index/read layout remains unassembled',bool(g.publication_problems()),True)
+ c('PCR follows primer release in the originally loaded emulsion',
+   tuple(tuple(port.material for port in g.steps[step].inputs) for step in
+         ('generate_droplets', 'release_bead_primers', 'droplet_uv_pcr')),
+   (('cartridge_load_0', 'droplet_oil'), ('generated_droplets', 'bead_primer_uv'),
+    ('primer_released_droplets', 'droplet_pcr_program')))
  geometry=g.steps['ligate_reporter'].geometry
  c('B1H1 primer-binding register at the two ligating ends',
    [part.top for part in geometry.scenes[0].strands['B1H1'].segs[:3]],

@@ -64,3 +64,13 @@ enrichment before chip loading. The private model shows this as a
 conditional reference between the source's named instrument and Ion 318
 chip. The study's exact kit and particle-bound strand remain open.
 [Ion PGM Template OT2 200 guide, chapters 3–4](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007220_Ion_PGM_Template_OT2_200_Kit_UG.pdf)
+
+### Conditional OneTouch templating and recovery
+
+The published route names the OneTouch 2 system and Ion 318 chip.
+The OT2 200 reference guide separates particle and library emulsification
+from PCR, emulsion breaking and particle recovery. The private library
+route now carries these material states into template-positive enrichment
+and then chip loading. The actual study kit, primer contacts, particle-bound
+strand and sequencing cycles remain open.
+[OT2 200 guide, chapter 3 and instrument status glossary](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007220_Ion_PGM_Template_OT2_200_Kit_UG.pdf)

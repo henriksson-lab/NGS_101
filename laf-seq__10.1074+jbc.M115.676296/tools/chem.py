@@ -158,15 +158,39 @@ def protocol_graph():
                          state=duplex)
     graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
                 ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
-    one_touch = graph.input("one_touch", "Ion OneTouch 2 and Ion Sphere particles",
-                            MaterialKind.MOLECULAR)
-    particles = graph.product("templated_particles", "Ion Sphere particles bearing sequencing templates",
-                              MaterialKind.LIBRARY)
-    graph.react("prepare_ion_templates", "Prepare sequencing templates on Ion Sphere particles",
-                StepKind.MAGIC, ((pool, InputRole.TEMPLATE), (one_touch, InputRole.STRUCTURAL)),
-                (particles,), reason="The paper identifies the system but leaves the kit version, "
-                                      "particle-bound strand and templating primer geometry open.")
-    particle_guide = "Ion PGM Template OT2 200 guide MAN0007220, chapters 3–4 comparator"
+    particle_guide = "Ion PGM Template OT2 200 guide MAN0007220 Rev. B.0, chapter 3 reference"
+    particle_stock = graph.input("one_touch", "Reference Ion Sphere particle stock",
+                                 MaterialKind.SELECTION, inferred=True, source=particle_guide)
+    reaction_oil = graph.input("ion_reaction_oil", "Reference OneTouch reaction oil",
+                               MaterialKind.CONDITION, inferred=True, source=particle_guide)
+    emulsion = graph.product("ion_emulsion", "Selected aqueous library and particle compartments in oil",
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react("emulsify_ion_templates", "INFERRED — partition library and particles in an emulsion",
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (particle_stock, InputRole.SELECTION),
+                                   (reaction_oil, InputRole.CONDITION)), (emulsion,),
+                changes_molecule=False, source=particle_guide)
+    amplification_mix = graph.input("ion_amplification_mix", "Reference OneTouch amplification mix",
+                                     MaterialKind.CATALYST, inferred=True, source=particle_guide)
+    amplified_emulsion = graph.product("ion_amplified_emulsion",
+                                       "Emulsion containing template-bearing and other particles",
+                                       MaterialKind.MOLECULAR, inferred=True)
+    graph.react("prepare_ion_templates", "INFERRED — copy library templates onto particles within the emulsion",
+                StepKind.EXTENSION, ((emulsion, InputRole.TEMPLATE),
+                                     (amplification_mix, InputRole.CATALYST)),
+                (amplified_emulsion,), source=particle_guide,
+                reason="The guide describes emulsion PCR. Exact primer products, contacts and the "
+                       "study's particle-bound strand remain open.")
+    recovery_solution = graph.input("ion_recovery_solution", "Reference OneTouch recovery and wash solutions",
+                                    MaterialKind.CONDITION, inferred=True, source=particle_guide)
+    particles = graph.product("templated_particles", "Recovered particle suspension for enrichment",
+                              MaterialKind.LIBRARY, inferred=True)
+    recovery_waste = graph.product("ion_recovery_waste", "Removed emulsion and recovery fractions",
+                                   MaterialKind.WASTE, inferred=True)
+    graph.react("recover_ion_particles", "INFERRED — break the emulsion and recover particles",
+                StepKind.EXTRACTION, ((amplified_emulsion, InputRole.TEMPLATE),
+                                      (recovery_solution, InputRole.CONDITION)),
+                (particles, recovery_waste), changes_molecule=False, source=particle_guide)
+    graph.discard(recovery_waste, "Physical separation in the reference workup.")
     enrichment = graph.input("ion_particle_enrichment", "Reference OneTouch ES particle enrichment",
                              MaterialKind.SELECTION, inferred=True, source=particle_guide)
     selected_particles = graph.product("enriched_particles", "Reference template-positive particle fraction",

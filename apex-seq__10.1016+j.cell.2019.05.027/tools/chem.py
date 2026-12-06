@@ -96,25 +96,80 @@ def protocol_graph():
             S.AFFINITY_CAPTURE, ((purified, R.TEMPLATE), (oligo_dt, R.SELECTION)),
             (selected_rna, selection_waste))
     g.discard(selection_waste, 'Unbound and wash fractions of the RNA-selection step.')
-    elution_buffer = g.input('poly_a_elution_buffer', 'TruSeq poly(A) elution conditions',
-                             K.CONDITION)
-    eluted = g.product('poly_a_eluted', 'Eluted polyadenylated RNA', K.MOLECULAR,
-                       state=poly_a_state(bound=False))
+    stranded_copies = 'Illumina TruSeq Stranded mRNA guide 15031047 Rev. E, pp. 19–27; conditional Methods route'
+    elution_stock = g.input('poly_a_elution_buffer', 'Reference Fragment, Prime, Finish Mix',
+                            K.MOLECULAR, inferred=True, source=stranded_copies)
+    hexamers = g.product('stranded_random_primers', 'Random hexamer component from the same mix',
+                         K.OLIGO, inferred=True)
+    fragmentation_buffer = g.product('stranded_fragment_buffer', 'Fragmentation buffer contribution',
+                                     K.CONDITION, inferred=True)
+    g.react('stranded_fragment_stock', 'Identify the co-present priming and fragmentation functions',
+            S.GENERIC, ((elution_stock, R.TEMPLATE),), (hexamers, fragmentation_buffer),
+            changes_molecule=False, source=stranded_copies)
+    primed = Scene()
+    rna_core = Segment('Selected RNA fragment', 'N' * 16, placeholder=True)
+    rna_contact = Segment('Random primer interval on RNA', 'N' * 6, placeholder=True)
+    primer = Segment('Selected random DNA hexamer', 'N' * 6, placeholder=True)
+    primed.strand('RNA', [rna_core, rna_contact], label='Selected RNA fragment')
+    primed.anneal('hexamer', [primer], to='RNA', pair=(primer.name, rna_contact.name))
+    fragmented = g.product('stranded_fragmented_rna', 'Primed RNA fragments in the final elution mixture',
+                            K.MOLECULAR, state=primed, inferred=True)
+    g.react('stranded_fragment_prime', 'INFERRED — fragment and prime RNA during final elution',
+            S.FRAGMENTATION, ((selected_rna, R.TEMPLATE), (hexamers, R.STRUCTURAL),
+                              (fragmentation_buffer, R.CONDITION)),
+            (fragmented,), source=stranded_copies)
+    eluted = g.product('poly_a_eluted', 'Recovered eluate of primed RNA fragments',
+                       K.MOLECULAR, state=primed, inferred=True)
     post_elution_beads = g.product('poly_a_elution_beads', 'Residual beads and retained RNA',
                                    K.MOLECULAR)
-    g.react('elute_poly_a', 'Recover polyadenylated RNA from the selection beads',
-            S.CLEANUP, ((selected_rna, R.TEMPLATE), (elution_buffer, R.CONDITION)),
-            (eluted, post_elution_beads))
+    g.react('elute_poly_a', 'INFERRED — transfer primed RNA away from the bead fraction',
+            S.CLEANUP, ((fragmented, R.TEMPLATE),), (eluted, post_elution_beads),
+            changes_molecule=False, source=stranded_copies)
     g.mark_terminal(Terminal(post_elution_beads.id, Disposition.UNRESOLVED,
                              'Residual material does not enter the library path.'))
-    kit = g.input('truseq', 'Named TruSeq library supplies; exact family remains discrepant',
-                  K.MOLECULAR)
-    insert = Segment('cDNA insert', 'X' * 16, placeholder=True)
-    duplex = g.product('blunt_cdna', 'Representative blunt cDNA before adenylation',
-                       K.MOLECULAR, state=Scene.duplex([insert], on=insert.name))
-    g.react('cdna_preparation', 'INFERRED — make library cDNA and prepare blunt ends',
-            S.MAGIC, ((eluted, R.TEMPLATE), (kit, R.STRUCTURAL)), (duplex,),
-            reason='Both named manuals lead to blunt cDNA. Their second-strand and end-preparation routes differ.')
+    rt = g.input('stranded_rt', 'Reference SuperScript II reverse transcriptase',
+                 K.CATALYST, inferred=True, source=stranded_copies)
+    act_d_mix = g.input('stranded_first_strand_mix', 'Reference first-strand synthesis Act D mix',
+                        K.CONDITION, inferred=True, source=stranded_copies)
+    hybrid_view = Scene()
+    dna_copy = Segment('Copied first-strand interval', 'N' * len(rna_core.top),
+                       placeholder=True, inferred=True)
+    hybrid_view.strand('RNA', [rna_core, rna_contact], label='Selected RNA fragment retained in hybrid')
+    hybrid_view.anneal('cDNA', [primer, dna_copy], to='RNA',
+                       pair=(primer.name, rna_contact.name), label='Selected first-strand cDNA')
+    hybrid = g.product('stranded_first_cdna', 'RNA and first-strand cDNA hybrid',
+                       K.MOLECULAR, state=hybrid_view, inferred=True)
+    g.react('stranded_first_strand', 'INFERRED — extend a primed RNA fragment with reverse transcriptase',
+            S.REVERSE_TRANSCRIPTION, ((eluted, R.TEMPLATE), (rt, R.CATALYST),
+                                      (hexamers, R.STRUCTURAL), (act_d_mix, R.CONDITION)),
+            (hybrid,), source=stranded_copies,
+            reason='The primer contribution is already present in the eluted mixture.')
+    second_mix = g.input('stranded_second_mix', 'Reference Second Strand Marking Master Mix',
+                         K.MOLECULAR, inferred=True, source=stranded_copies)
+    second_enzyme = g.product('stranded_second_enzyme', 'Second-strand synthesis enzyme contribution',
+                              K.CATALYST, inferred=True)
+    second_nucleotides = g.product('stranded_second_nucleotides', 'Nucleotide contribution with dUTP',
+                                   K.MOLECULAR, inferred=True)
+    g.react('stranded_second_inventory', 'Identify the co-present second-strand mix components',
+            S.GENERIC, ((second_mix, R.TEMPLATE),), (second_enzyme, second_nucleotides),
+            changes_molecule=False, source=stranded_copies)
+    copy_length = len(rna_core.top) + len(primer.top)
+    insert = Segment('Selected first-strand cDNA', 'N' * copy_length, placeholder=True)
+    second_view = Scene.duplex([insert], label='INFERRED — blunt cDNA duplex')
+    second_view.note('bottom', 'The second-strand guide substitutes dUTP for dTTP.')
+    copied_duplex = g.product('stranded_second_cdna', 'Blunt cDNA duplex with a dUTP-marked second strand',
+                              K.MOLECULAR, state=second_view, inferred=True)
+    g.react('cdna_preparation', 'INFERRED — replace the RNA strand with marked second-strand DNA',
+            S.EXTENSION, ((hybrid, R.TEMPLATE), (second_enzyme, R.CATALYST),
+                          (second_nucleotides, R.STRUCTURAL)),
+            (copied_duplex,), source=stranded_copies)
+    duplex = clean(g, 'stranded_second_cleanup', copied_duplex,
+                   'INFERRED — AMPure recovery of blunt cDNA before adenylation', state=second_view)
+    g.declare_reviewed_scope(('poly_a_elution_buffer', 'stranded_fragment_stock',
+                              'stranded_fragment_prime', 'elute_poly_a',
+                              'stranded_rt', 'stranded_first_strand_mix', 'stranded_first_strand',
+                              'stranded_second_mix', 'stranded_second_inventory', 'cdna_preparation', 'stranded_second_cleanup',
+                              'stranded_second_cleanup_condition'), stranded_copies)
     tailing = g.input('adenylation_mix', 'Candidate-kit adenylation enzyme mix', K.CATALYST)
     tailed = g.product('tailed_cdna', 'Representative cDNA with opposing 3′ dA overhangs',
                        K.MOLECULAR, state=dA_tailed_scene(EndPreparedDuplex(
@@ -199,8 +254,8 @@ def protocol_graph():
             changes_molecule=False, source=qc_source)
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. Exact library, index and primer geometry remain open.'))
     g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','bead_prewash_condition','bead_prewash','capture_salt','capture','capture_wash_condition','capture_wash','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
-    g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a', 'poly_a_elution_buffer',
-                             'elute_poly_a', 'truseq', 'cdna_preparation', 'adenylation_mix',
+    g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a',
+                             'adenylation_mix',
                              'adenylate', 'library_prep', 'loaded_library'),
                              SOURCE)
     g.add_source_item(SourceItem('pending_kit',

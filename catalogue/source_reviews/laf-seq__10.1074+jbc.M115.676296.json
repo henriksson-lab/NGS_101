@@ -42,6 +42,14 @@
         "locations": "Original PDF p. 400 barcode example diagram.",
         "finding": "Recovered ssDNA with P1 and RC-A1 opposite adapter ends supplies A-primer first copying. The whole A primer complementary site is computed from Table 1; the source inverted dT remains a terminal modification. Vendor barcode 1 matches the internal RC-A1 barcode."
       }
+    },
+    {
+      "id": "one_touch_reference_particle_recovery",
+      "role": "other",
+      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007220_Ion_PGM_Template_OT2_200_Kit_UG.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "MAN0007220 Rev. B.0, chapter 3 pp. 26\u201338 and instrument status glossary. Verified distinct emulsion preparation, PCR, physical emulsion breaking and particle recovery of the comparator. Historical study kit and strand/primer assignments remain open."
     }
   ],
   "bounded_checks": [

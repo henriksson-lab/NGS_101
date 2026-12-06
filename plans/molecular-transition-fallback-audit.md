@@ -2626,3 +2626,13 @@ product geometry. Carry that geometry through recovery and into the
 next reaction. Preserve uncertainty about historical lots and native
 populations. For archived sequencing, verify per-run RNA or DNA sample
 identity and distinguish deposited read lengths from instrument cycles.
+
+### Checkpoint 4180 source priorities
+
+Prioritize direct `MAGIC` calls with supported reaction names and local
+product geometry. Check whether each call is reached by the selected
+published or private route. Give preference to public protocols whose
+displayed workflow still hides an experimentally defined reaction.
+A direct-call scan also finds disabled protocols and construct-only
+entries. Apply the same source checks to those and record where an
+opaque boundary remains justified.
