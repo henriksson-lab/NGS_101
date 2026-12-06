@@ -208,7 +208,14 @@ def protocol_graph():
     g.react('nextflex_mix_components', 'Identify the co-present primers in one stock',
             S.GENERIC, ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
     ready_mix = g.input('pcr_stock', 'KAPA HiFi HotStart ReadyMix', K.CATALYST)
-    amplified = g.product('pcr_product', 'Amplified sequencing library mixture', K.MOLECULAR)
+    amplified_view = Scene.duplex([
+        Segment('Unknown NEXTflex library side A', '[Unknown NEXTflex library side A]', placeholder=True),
+        Segment('Linked copies in the selected amplicon; sequence unassigned', '[Linked copies in the selected amplicon; sequence unassigned]', placeholder=True),
+        Segment('Unknown NEXTflex library side B', '[Unknown NEXTflex library side B]', placeholder=True),
+    ], label='Representative paired library DNA; lengths and junctions unassigned',
+        unpaired=("Unknown NEXTflex library side A'", "Linked copies in the selected amplicon; sequence unassigned'", "Unknown NEXTflex library side B'"))
+    amplified = g.product('pcr_product', 'Amplified sequencing library mixture',
+                          K.MOLECULAR, state=amplified_view)
     g.react('pcr', 'Amplify the recovered NEXTflex library: 98 °C 45 s; 5–11 cycles '
             'of 98 °C 15 s, 65 °C 30 s, and 72 °C 1 min; 72 °C 4 min', S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
@@ -224,16 +231,23 @@ def protocol_graph():
         '514102. Its occupied contacts and sample index remain open.',
         state=nextflex_reference_contacts()))
     x = amplified
-    clean('final_clean_first','Recover the library by the first 0.8× AMPure pass in the bead route')
-    clean('final_clean_second','Repeat 0.8× AMPure recovery on the first eluate')
+    clean('final_clean_first','Recover the library by the first 0.8× AMPure pass in the bead route', drawing=x.state)
+    clean('final_clean_second','Repeat 0.8× AMPure recovery on the first eluate', drawing=x.state)
     g.add_source_item(SourceItem(
         'alternative_final_selection', 'Alternative 2% agarose size selection',
         'The defining Methods also permit 2% agarose size selection instead of the two AMPure '
         'passes. This graph follows the published bead option. The choice for individual libraries '
         'remains unassigned.'))
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    sequencing_source = 'Published PMC5458117 Results line 67 and Methods line 141; direct sequencing route'
+    platform = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION, source=sequencing_source)
+    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',
+                      K.LIBRARY,state=x.state)
+    g.react('loading','Submit the recovered bead-cleaned library for sequencing',S.GENERIC,
+            ((x,R.TEMPLATE),(platform,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
+    g.declare_reviewed_scope((platform.id, 'loading', library.id), sequencing_source)
+    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                     read_lengths={'Read 1': 125, 'Read 2': 125},
+                                     limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

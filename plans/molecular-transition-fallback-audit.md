@@ -4134,3 +4134,13 @@ with any delegated protocol and assign only their shared or explicitly
 inherited operations. Where a source gives acquisition cycles and
 archive metadata reports a different boundary, carry both observations
 with their respective scope.
+
+### Checkpoint 7020 source priorities
+
+Prioritize source-resolved discrepancies in library cleanup and
+sequence acquisition. Inspect the claimed source location and version
+before treating a difference as a publication discrepancy. When the
+paper gives a specific workup that differs from a cited vendor
+procedure, follow the study workup and preserve the recovered
+molecule into its documented next step. Keep unassigned base regions
+symbolic and record which evidence would resolve each open claim.

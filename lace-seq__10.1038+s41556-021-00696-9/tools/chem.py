@@ -118,19 +118,21 @@ def protocol_graph():
     graph.mark_terminal(Terminal(bead_residue.id, Disposition.UNRESOLVED,
                                  "Pre-PCR liquid is transferred; the later fate of the original beads is unstated."))
 
-    def bead_cleanup(key, label, material, bead_label, product_label, state=None):
+    def bead_cleanup(key, label, material, bead_label, product_label):
         beads = graph.input(key + "_beads", bead_label, MaterialKind.SELECTION)
-        recovered = graph.product(key + "_eluate", product_label, MaterialKind.MOLECULAR, state=state)
-        waste = graph.product(key + "_waste", "Discarded cleanup supernatant and wash fractions",
+        recovered = graph.product(key + "_eluate", product_label, MaterialKind.MOLECULAR,
+                                  state=material.state, inferred=material.inferred)
+        waste = graph.product(key + "_waste", "Discarded beads, supernatant and wash fractions",
                               MaterialKind.WASTE)
         graph.react(key, label, StepKind.CLEANUP,
-                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (recovered, waste))
-        graph.discard(waste, "The original procedure discards the liquid before water elution.")
+                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (recovered, waste),
+                    changes_molecule=False)
+        graph.discard(waste, "Pre-elution liquid and wash fractions are discarded. The final water eluate is transferred away from the beads.")
         return recovered
 
     ivt_template = bead_cleanup("pre_ivt_cleanup", "Clean soluble pre-PCR DNA and recover the water eluate",
                                 supernatant, "AMPure XP, 1.8:1",
-                                "Pre-PCR DNA eluate for in vitro transcription", supernatant.state)
+                                "Pre-PCR DNA eluate for in vitro transcription")
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
     ntp = graph.input("ivt_ntp", "Source IVT NTP mix", MaterialKind.MOLECULAR)
     template_region = Construct(ivt_template.state.strands["top"].segs)
@@ -159,7 +161,7 @@ def protocol_graph():
                 ((ivt, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (digest,))
     cleaned = bead_cleanup("ivt_cleanup", "Clean IVT RNA and recover the water eluate", digest,
                            "Agencourt RNA Clean beads, 2.2:1",
-                           "Purified IVT RNA", digest.state)
+                           "Purified IVT RNA")
     rt_input = graph.product("rt_input", "Purified IVT RNA retained for final reverse transcription",
                              MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
     qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS", MaterialKind.QC)

@@ -255,7 +255,16 @@ def protocol_graph():
          state=copied_tag)
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
-    g.sequence(x, SequencingPlan(
+    sequencing_source = 'German et al. 2008 published Supplementary Figure 1, final library preparation and SBS'
+    instrument = g.input('sbs_instrument', 'Illumina sequencing-by-synthesis instrument',
+                         K.CONDITION, source=sequencing_source)
+    loaded = g.product('sbs_library', 'Recovered PARE tag library presented for sequencing',
+                       K.LIBRARY, state=x.state)
+    g.react('load_sbs_library', 'Present the retained gel-purified tag library for SBS',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((instrument.id, 'load_sbs_library'), sequencing_source)
+    g.sequence(loaded, SequencingPlan(
         acquisition='unspecified',
         limitation='Published Supplementary Figure 1 describes sequencing by synthesis. '
                    'The matched plant xrn4 record GSM280227 names the Illumina Genome Analyzer '
@@ -292,7 +301,7 @@ def render_page():
         info("The 20-base SBS signature is printed in Supplementary Figure 2. "
              "The N20/N18 end positions and compatible adapter dinucleotide are inferred "
              "for this representative tag."),
-        workflow_panel(workflow_from_protocol_graph(graph, 'qc_retained')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sbs_library')),
         '</main></body></html>',
     ))
 

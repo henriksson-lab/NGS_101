@@ -58,6 +58,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7000",
+      "reviewer": "checkpoint_7000_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native paired genomic and transcript fractions handed off to kit",
+      "locations": "Hoople et al. institutional copy, published Gel-seq pp. 6–8, text 237–243 and 327–333; period SMART-Seq v4 manual §V.C",
+      "findings": "Confirmed direct kit input from genomic gel recovery and separate cDNA amplification plus recovery before kit use. Existing model carries each recovered parent into its own library branch.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact scaled SMART additions and detailed Nextera study-version assembly remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6680",
       "reviewer": "checkpoint_6680_source_reader",
       "date": "2026-12-06",

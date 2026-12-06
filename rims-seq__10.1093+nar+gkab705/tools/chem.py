@@ -70,12 +70,15 @@ def assay(g, key, template, label):
     return kept
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme','Ultra II Q5 Master Mix in the E7645 version 6.1 PCR reference; exact study lot unassigned',K.CATALYST, inferred=True, source='NEB E7645 version 6.1_5/20, PCR Enrichment of Adaptor-ligated DNA');y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme','Ultra II Q5 Master Mix in the E7645 version 6.1 PCR reference; exact study lot unassigned',K.CATALYST, inferred=True, source='NEB E7645 version 6.1_5/20, PCR Enrichment of Adaptor-ligated DNA');y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,
+  state=Scene.duplex([Segment('Amplified insert and adapter geometry unresolved', '[Amplified insert and adapter geometry unresolved]', placeholder=True)],
+                    label='Paired amplified library DNA',
+    unpaired=("Amplified insert and adapter geometry unresolved'",)));geom=PCRGeometry.unavailable(
      x.state, reason='The selected PCR input retains the opened adapter arms on treated genomic DNA. '
      'Exact historical primer pairing and the sample-specific index remain unresolved.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 SOURCE='Published RIMS-seq main PMC8565308 Methods114–120/Results188–212 and publishedSI Supplementarytext1/FigS1caption. Selected historical unmethylated-adapter RIMS route; bisulfite/methylated-adapter/Q5U comparison is separate. Exact kit revision and molecular/read geometry unassembled.'
 def protocol_graph():
@@ -130,7 +133,7 @@ def protocol_graph():
      '3′ tract pairs across the local junction. The paper names E7337A under PCR, so this '
      'vendor contact remains conditional on the study adapter and primer assignments.',
      state=e7337a_opened_contact()))
- x=cleanup(g,'post_pcr',x,'Source0.9xNEBNextSamplePurificationBeadsE7137AA,elute25ul0.1xTE; no perfect removal of every original uracil-bearing molecule')
+ x=cleanup(g,'post_pcr',x,'Source0.9xNEBNextSamplePurificationBeadsE7137AA,elute25ul0.1xTE; no perfect removal of every original uracil-bearing molecule',state=x.state)
  x=assay(g,'tapestation',x,'Separate source TapeStationHighSensitivityDNA1000 analytical allocation; amount unassigned')
  return finish(g,x,'Source Illumina paired-end sequencing, actual instrument/runlength/indexcycles and complete molecular primer geometry unassembled. SourceSI attributes R1C→T versus R2G→A imbalance to limitedm5C deamination and U-intolerant amplification; this readout explanation does not prove quantitative perfect U-gating, conversion, strand origin or physical destruction of all U-containing originals. Bisulfite control uses methylatedadapter/Q5U and separate lambdaDNAspike; not inherited here. OptionalXP12validation control and8oxoG-LCMS oligo test are separate experiments, not automatic sample components. Variant/motif filtering and assembly are computational.')
 

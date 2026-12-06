@@ -92,6 +92,20 @@
   "conclusion": "Private incomplete source-qualifiedcarrier-depletiongraph;twooriginalscapclosed,nopublicpromotion/fullsourceorabsenceclaim.",
   "bounded_checks": [
     {
+      "round": "post-7000",
+      "reviewer": "checkpoint_7000_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast production stock through QC and sequencer pool",
+      "locations": "Cvetesic et al. PMC6280763 Methods lines 185 and 195–201",
+      "findings": "Carry the production state through analytical withdrawals. Mark final pooling as physically preserving the selected preparation and keep the selected contribution as the pool's displayed state.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact inherited linker, occupied primer/read geometry and study QC branch outcomes remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6880",
       "reviewer": "checkpoint_6880_source_reader",
       "date": "2026-12-06",

@@ -111,5 +111,11 @@
     "assessment": "Models the source-reported A-tail as known on each strand; Ad1 geometry shows the actual retained duplex alongside its local cohesive contact. The selected ligated state persists through bead recovery.",
     "open": "Complete paired ligation product, native insert sequence/length and detailed historical kit revision remain unassigned.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_7000_library_handoff": {
+    "scope": "Published CLAPS-seq Methods PMC8643665 line 121 and Supplementary Table S1; source oligo scan",
+    "finding": "Represent a symbolic amplified duplex and carry it through the qualified aliquot, retained stock, pool and NovaSeq handoff.",
+    "open": "Exact multiplex kit member, native adapter placement, and per-mate acquisition remain open.",
+    "verification": "Eighteen focused checks, build and pairing lint."
   }
 }

@@ -238,6 +238,12 @@ def protocol_graph():
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'The assay chemistry and acceptance threshold remain open.'))
     g.declare_reviewed_scope(('qc_split', 'assess_ligation_quality'), qc_source)
+    amplified_state = Scene.duplex(
+        [Segment('Unassigned left library arm', 'X' * 8, placeholder=True),
+         Segment('Copied native genomic interval', 'X' * 24, placeholder=True),
+         Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
+        label='INFERRED — representative amplified library duplex')
+    amplified_state.note('top', 'The selected multiplex kit and native adapter positions remain open.')
     x = prod
     op(
         'pcr', 'Amplify the ligated production fraction with NEBNext multiplex oligos',
@@ -254,6 +260,7 @@ def protocol_graph():
                    'landings, and the complete library configuration remain unassigned.',
         ),
         product='Amplified production library; whole indexed products and read masks unassembled',
+        state=amplified_state,
     )
     g.annotate(DetailView(
         'pcr', 'INFERRED — E7335 universal primer on an AD2T reference',
@@ -293,11 +300,21 @@ def protocol_graph():
             changes_molecule=False, source=qc_source)
     g.declare_reviewed_scope((qualification.id, 'qualify_library_stock'), qc_source)
     x = qualified
-    load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
+    load_aliquot = g.product('loading_aliquot', 'Selected qualified aliquot; volume unassigned',
+                             K.LIBRARY, state=x.state)
+    load_rem = g.product('loading_remainder', 'Untransferred qualified library stock',
+                          K.LIBRARY, state=x.state)
+    g.react('loading_split', 'Transfer an aliquot of the qualified library to the pool',
+            S.SPLIT, ((x, R.TEMPLATE),), (load_aliquot, load_rem), changes_molecule=False,
+            source=qc_source)
+    g.mark_terminal(Terminal(load_rem.id, Disposition.UNRESOLVED,
+                             'The source does not assign the fate of the remainder.'))
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.LIBRARY, source=qc_source)
-    lib = g.product('library', 'Pool of qualified sequencing-library aliquots', K.LIBRARY)
+    lib = g.product('library', 'Pool of qualified sequencing-library aliquots',
+                    K.LIBRARY, state=load_aliquot.state)
     g.react('pool', 'Pool qualified library aliquots', S.POOL,
-            ((x, R.TEMPLATE), (others, R.TEMPLATE)), (lib,))
+            ((load_aliquot, R.TEMPLATE), (others, R.TEMPLATE)), (lib,),
+            changes_molecule=False, source=qc_source)
     acquisition_source = ('Published CLAPS-seq Methods, PMC8643665 line 121; '
                           'matched HeLa GSE181312 RunInfo')
     instrument = g.input('novaseq_acquisition', 'NovaSeq 6000 acquisition for the represented HeLa runs',
@@ -362,6 +379,8 @@ def selftest():
     c('QCnotproductionPCR',g.steps['pcr'].inputs[0].material,'production')
     c('Poolloadingretainsstockremainder',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('Actualpoolcombinesselectedandotheraliquots',g.steps['pool'].kind==S.POOL and {p.material for p in g.steps['pool'].inputs}=={'loading_aliquot','other_qualified_aliquots'},True)
+    c('The amplified duplex remains on the selected sequencing route',
+      g.materials['acquired_library'].state is g.materials['pcr_product'].state, True)
     c('Adapterstockremaindersretained',sum(k in g.terminals for k in ['ad1_remainder','ad2_remainder']),2)
     path=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkab1022_supp_gkab1022_supplemental_file.pdf.txt'
     if have(c,Source(path,'https://doi.org/10.1093/nar/gkab1022')):

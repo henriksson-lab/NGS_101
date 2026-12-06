@@ -59,6 +59,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7000",
+      "reviewer": "checkpoint_7000_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native retained library from final bead cleanup to flow cell",
+      "locations": "Published DRAP3R PMC12775064 PDF Methods extraction lines 795–804",
+      "findings": "Connect the actual AMPure-recovered library directly to the RA flow-cell loading step. A separate aliquot and remaining stock were not established in the selected source.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Loaded mass and volume, study-era RNA004 revision and full RLA contact/closure remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6700",
       "reviewer": "checkpoint_6700_source_reader",
       "date": "2026-12-06",

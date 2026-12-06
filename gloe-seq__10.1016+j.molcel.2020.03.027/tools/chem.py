@@ -195,22 +195,24 @@ def protocol_graph():
  salt_peg=g.input('pre_pcr_cleanup_condition','Salt, PEG and water for DNA rebinding to the carried beads',
                   K.CONDITION)
  initial_eluate=g.product('first_pre_pcr_eluate','DNA eluted after rebinding to original beads',
-                          K.MOLECULAR,state=TEMPLATE,inferred=True)
+                          K.MOLECULAR,state=preamp.state,inferred=preamp.inferred)
  original_beads=g.product('original_beads_and_washes','Original AMPure beads and first post-ligation wash fractions',
                           K.WASTE)
  g.react('rebind_original_beads','Rebind ligated DNA to the carried beads, wash and elute',S.CLEANUP,
-         ((preamp,R.TEMPLATE),(salt_peg,R.CONDITION)),(initial_eluate,original_beads))
+         ((preamp,R.TEMPLATE),(salt_peg,R.CONDITION)),(initial_eluate,original_beads),
+         changes_molecule=False)
  g.discard(original_beads,'Original beads and wash fractions leave the selected library path after elution.')
  fresh_beads=g.input('fresh_pre_pcr_beads','Fresh AMPure beads for the second post-ligation cleanup',
                      K.SELECTION)
  clean=g.product('clean_preamp','20 µl purified distal-ligated eluate',K.MOLECULAR,
-                 state=TEMPLATE,inferred=True)
+                 state=initial_eluate.state,inferred=initial_eluate.inferred)
  pre_waste=g.product('pre_pcr_waste','Fresh pre-PCR beads and second wash fractions',K.WASTE)
  g.react('pre_pcr_cleanup','Purify the first eluate on fresh AMPure beads',S.CLEANUP,
-         ((initial_eluate,R.TEMPLATE),(fresh_beads,R.SELECTION)),(clean,pre_waste))
+         ((initial_eluate,R.TEMPLATE),(fresh_beads,R.SELECTION)),(clean,pre_waste),
+         changes_molecule=False)
  g.discard(pre_waste,'The fresh beads and wash fractions leave the selected library path after elution.')
  pcr_input=g.product('pre_pcr_aliquot','7.25 µl distal-ligated DNA for library PCR',K.MOLECULAR,
-                     state=TEMPLATE,inferred=True)
+                     state=clean.state,inferred=clean.inferred)
  unused_eluate=g.product('residual_pre_pcr_eluate','Untransferred distal-ligated eluate',K.MOLECULAR)
  g.react('split_pre_pcr_eluate','Allocate purified distal-ligated DNA for library PCR',S.SPLIT,
          ((clean,R.TEMPLATE),),(pcr_input,unused_eluate))
@@ -227,7 +229,7 @@ def protocol_graph():
   step=f'cleanup_pcr_{repeat}'
   ampure=g.input(f'ampure_pcr_{repeat}',f'AMPure beads for cleanup {repeat}',K.SELECTION)
   eluate=g.product(f'pcr_eluate_{repeat}',f'Amplified library recovered after cleanup {repeat}',
-                   K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+                   K.MOLECULAR,state=recovered.state,inferred=recovered.inferred)
   waste=g.product(f'pcr_waste_{repeat}',f'AMPure supernatant and washes from pass {repeat}',K.WASTE)
   g.react(step,f'Recover amplified GLOE library by AMPure pass {repeat}',S.CLEANUP,
           ((recovered,R.TEMPLATE),(ampure,R.SELECTION)),(eluate,waste),changes_molecule=False)

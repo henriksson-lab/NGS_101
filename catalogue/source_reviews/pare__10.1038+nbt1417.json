@@ -85,6 +85,20 @@
   "conclusion": "Source-positive private incomplete operational graph through selected source-known acquisition; notes status, no public promotion.",
   "bounded_checks": [
     {
+      "round": "post-7000",
+      "reviewer": "checkpoint_7000_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native plant tag-library gel recovery to SBS",
+      "locations": "German et al. published Supplementary Figure 1 and caption, extracted lines 54–72",
+      "findings": "Expose the source's final SBS presentation step from the retained gel-purified tag library after independent analytical QC. Carry its representative state into sequencing.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact acquisition cycles, index assignments and occupied library primer geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6420",
       "reviewer": "checkpoint_6420_source_reader",
       "date": "2026-12-06",

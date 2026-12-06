@@ -230,8 +230,7 @@ def protocol_graph():
                 (eluate, gel_waste), source=ARTICLE, changes_molecule=False)
     graph.discard(gel_waste, "Removed during recovery from the excised gel slice")
     repair = graph.input("end_repair_mix",
-                         "1:5 T4:Klenow DNA polymerase mix (Illumina), 30 min 20 °C; phenol–chloroform–isoamyl "
-                         "alcohol (phase-lock tube), ethanol/glycogen/NH4OAc precipitation. Guide mix also "
+                         "1:5 T4:Klenow DNA polymerase mix (Illumina), 30 min 20 °C. Guide mix also "
                          "contains T4 PNK, dNTPs and ATP ligase buffer",
                          MaterialKind.CATALYST, source=ARTICLE + "; " + GUIDE)
     repaired = graph.product("end_repaired", "end-repaired phosphorylated ChIP DNA",
@@ -240,9 +239,25 @@ def protocol_graph():
                 StepKind.END_REPAIR,
                 ((eluate, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,),
                 source=ARTICLE)
+    def precipitate_and_recover(key, template, label, workup):
+        supplies = graph.input(key + "_supplies", workup, MaterialKind.SELECTION, source=ARTICLE)
+        retained = graph.product(key + "_retained", label, MaterialKind.MOLECULAR,
+                                 state=template.state, source=ARTICLE)
+        rejected = graph.product(key + "_excluded", "Excluded extraction and precipitation fractions",
+                                 MaterialKind.WASTE, source=ARTICLE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (supplies, InputRole.SELECTION)),
+                    (retained, rejected), source=ARTICLE, changes_molecule=False)
+        graph.discard(rejected, "Only the recovered DNA precipitate goes forward.")
+        graph.declare_reviewed_scope((key, supplies.id, retained.id, rejected.id), ARTICLE)
+        return retained
+
+    repaired = precipitate_and_recover(
+        "recover_repaired_dna", repaired, "Recover end-repaired DNA after extraction and precipitation",
+        "Phenol–chloroform–isoamyl alcohol with phase-lock gel, ethanol/glycogen/ammonium acetate precipitation",
+    )
     tailing = graph.input("tailing_polymerase",
-                          "Klenow exo− (3′ and 5′ exo minus; Illumina), 30 min 37 °C; phenol–chloroform "
-                          "extraction, precipitation, two 70% ethanol washes, 10 µL LoTE",
+                          "Klenow exo− (3′ and 5′ exo minus; Illumina), 30 min 37 °C",
                           MaterialKind.CATALYST, source=ARTICLE)
     datp = graph.input("datp", "1 mM dATP tailing nucleotide", MaterialKind.MOLECULAR, source=GUIDE)
     tailed = graph.product(
@@ -252,6 +267,10 @@ def protocol_graph():
                 StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tailing, InputRole.CATALYST)), (tailed,), source=ARTICLE)
+    tailed = precipitate_and_recover(
+        "recover_tailed_dna", tailed, "Recover and resuspend A-tailed DNA for adapter ligation",
+        "Extraction and precipitation as for repaired DNA, two 70% ethanol washes and LoTE resuspension",
+    )
     adapter = graph.input("genomic_adapter", "Illumina adaptor oligonucleotide mix (Adapter Oligo Mix, part 1000521), diluted 1/10",
                           MaterialKind.ADAPTER, state=adapter_scene(),
                           source=ADAPTER_INFERENCE, inferred=True)
@@ -269,7 +288,7 @@ def protocol_graph():
                     statement=("The article ligates Illumina adapters to single adenine-tailed DNA; the 2007 Illumina "
                                "guide states that the adapters carry a single 3′ T overhang that pairs with the "
                                "fragment's 3′ dA. " + ADAPTER_INFERENCE + ".")))
-    ligation_cleanup = graph.input("ligation_cleanup_medium", "QIAquick PCR Purification Kit",
+    ligation_cleanup = graph.input("ligation_cleanup_medium", "QIAquick PCR Purification Kit with warmed elution buffer",
                                    MaterialKind.SELECTION, source=ARTICLE)
     recovered = graph.product("recovered_ligated_dna", "QIAquick eluate containing ligated ChIP DNA",
                               MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
@@ -278,7 +297,7 @@ def protocol_graph():
     graph.react("ligation_cleanup", "Recover ligated DNA with QIAquick",
                 StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE),
                                    (ligation_cleanup, InputRole.SELECTION)),
-                (recovered, ligation_excluded), source=ARTICLE)
+                (recovered, ligation_excluded), source=ARTICLE, changes_molecule=False)
     graph.discard(ligation_excluded, "Excluded during column recovery; composition unresolved")
     aliquot_10 = graph.product("pcr_input_10", "Recovered adapter-ligated DNA for 10 cycles",
                                MaterialKind.MOLECULAR,state=recovered.state)

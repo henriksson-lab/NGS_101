@@ -122,9 +122,11 @@ def digest(g,key,x):
     y=physical_treatment(g,key+'_heat',y,'Heat-inactivate the restriction enzymes; retain the DNA mixture')
     return y
 def diagnostic(g,key,x,label):
-    keep=g.product(key+'_production','Source retained production preparation independently from analytical aliquots',K.MOLECULAR)
-    assay=g.product(key+'_assay',label,K.QC)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,assay));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Analytical material does not become the preparative DNA.'));return keep
+    keep = g.product(key+'_production', 'Source production preparation retained separately from the assay',
+                     K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+    assay = g.product(key+'_assay', label, K.QC)
+    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (keep, assay), changes_molecule=False)
+    g.mark_terminal(Terminal(assay.id,Disposition.QC,'Analytical material does not become the preparative DNA.'));return keep
 
 def graph_for_cleanup(short_fragments=None):
     if short_fragments is not None and type(short_fragments)is not bool:raise ValueError('Explicit QC outcome or unassigned outcome required')
@@ -274,9 +276,12 @@ def graph_for_cleanup(short_fragments=None):
     others = g.input('other_libraries', 'Other independently prepared and QC-checked yeast '
                      'library contributions; exact batch membership and amounts unassigned',
                      K.LIBRARY, source='Published SLIC-CAGE Methods, PMC6280763 lines 185 and 201')
-    pool=g.product('sequencing_pool','Source sequencing library pool, no covalent joining of independent samples',K.LIBRARY)
-    g.react('pool','Source child libraries pooled only before sequencing',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
     acquisition_source = 'SLIC-CAGE, published Methods, PMC6280763 JATS lines 185 and 201'
+    pool = g.product('sequencing_pool', 'Source sequencing pool showing the selected library contribution',
+                     K.LIBRARY, state=x.state, chemical_state=x.chemical_state)
+    g.react('pool', 'Pool individually prepared libraries immediately before sequencing', S.POOL,
+            ((x, R.TEMPLATE), (others, R.TEMPLATE)), (pool,),
+            changes_molecule=False, source=acquisition_source)
     platform=g.input('miseq','Illumina MiSeq, selected S. cerevisiae single-end branch',
                      K.CONDITION,source=acquisition_source)
     loaded=g.product('loaded_pool','Individually QC-checked production libraries presented for acquisition',

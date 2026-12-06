@@ -145,8 +145,12 @@ def protocol_graph():
                           MaterialKind.OLIGO)
     reverse = graph.input("reverse", "PCR reverse primer contribution; stock unassigned",
                           MaterialKind.OLIGO)
+    library_view = Scene.duplex([
+        Segment("Amplified DNA; adapter and insert bases unassigned", "[Amplified DNA; adapter and insert bases unassigned]", placeholder=True)
+    ], label="Paired product, with whole library geometry unresolved",
+        unpaired=("Amplified DNA; adapter and insert bases unassigned'",))
     amplified = graph.product("amplified", "Amplified DNA and PCR reaction companions",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=library_view)
     graph.react("pcr", "Amplify the recovered adapter-ligated DNA (eight cycles)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
@@ -159,7 +163,7 @@ def protocol_graph():
     final_beads = graph.input("final_beads", "Post-PCR bead cleanup at 0.8:1",
                               MaterialKind.SELECTION, source=ARTICLE)
     library = graph.product("library", "Final cleaned Raji G4access DNA library",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=amplified.state)
     excluded = graph.product("final_cleanup_waste", "Physically excluded post-PCR fraction",
                              MaterialKind.WASTE)
     graph.react("final_cleanup", "Recover the library after the 0.8:1 cleanup",
@@ -167,7 +171,15 @@ def protocol_graph():
                                    (final_beads, InputRole.SELECTION)),
                 (library, excluded), source=ARTICLE)
     graph.discard(excluded, "Study cleanup removes free adapters; exact carryover remains open.")
-    graph.sequence(library, SequencingPlan(
+    platform = graph.input("nextseq", "Illumina NextSeq 500 (selected Raji branch)",
+                           MaterialKind.CONDITION, source=ARTICLE)
+    acquired = graph.product("raji_library_at_acquisition", "Recovered Raji library at NextSeq acquisition",
+                             MaterialKind.LIBRARY, state=library.state, source=ARTICLE)
+    graph.react("submit_raji_library", "Submit the recovered Raji library for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (acquired,), changes_molecule=False, source=ARTICLE)
+    graph.declare_reviewed_scope((platform.id, "submit_raji_library", acquired.id), ARTICLE)
+    graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
         limitation="Published Raji NextSeq 500 paired 75-base acquisition. Two matched Raji DMSO "
@@ -192,7 +204,11 @@ def selftest():
           {(end.strand, end.polarity, prepared.strands[end.strand].segs[-1].top) for end in prepared.ligation_ends},
           {("top", "3-prime", "A"), ("bottom", "3-prime", "A")})
     check("PCR uses the recovered ligation", graph.steps["pcr"].inputs[0].material, "recovered")
-    check("Acquisition uses the post-PCR cleanup output", graph.producer_of("library").id, "final_cleanup")
+    check("Acquisition uses the post-PCR cleanup output",
+          tuple(port.material for port in graph.steps["submit_raji_library"].inputs
+                if port.role is InputRole.TEMPLATE), ("library",))
+    check("The sequencing terminal retains the cleanup state",
+          graph.materials["raji_library_at_acquisition"].state is graph.materials["library"].state, True)
     check("Selected library model remains private", bool(graph.publication_problems()), True)
     check.report()
 

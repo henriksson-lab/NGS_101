@@ -199,5 +199,11 @@
     "corrections": "Draw a selected continuous cDNA-to-adapter strand with the retained dA and a conditional local junction. Keep the adapter arm sequence open.",
     "deferred": "Reciprocal strand seal, historical study adapter stock and occupied native primer sites remain open.",
     "verification": "4 focused checks, private build and pairing passed."
+  },
+  "checkpoint_7000_library_handoff": {
+    "scope": "Published PMC3941116 Supplementary Methods, Preparation of cDNA for RNA-seq, lines 16–19; source oligo scan",
+    "finding": "Correct the first QIAquick eluate and trace resuspension before PCR and concentration before the second gel. Draw one conditional primer reference from the submitted stock.",
+    "open": "Historical loaded adapter and primer assignments and native occupancy remain unassigned.",
+    "verification": "Four focused checks, build and pairing lint."
   }
 }

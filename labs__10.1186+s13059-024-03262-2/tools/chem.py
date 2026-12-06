@@ -241,8 +241,14 @@ def protocol_graph():
     clean('rna_pcr_cleanup','Post-amplification bead cleanup (1× in vendor guide)')
     library=g.product('library','Source sequencing preparation; exact adapter geometry unassigned',
                       K.LIBRARY,state=x.state)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    sequencing_source = 'Published PMC11177480, Methods line 237 and Supplementary Table S1, cfDNA LABS row'
+    provider = g.input('genomics_core', 'University of Chicago Genomics Core Facility',
+                       K.CONDITION, source=sequencing_source)
+    g.react('loading','Submit the recovered cfDNA-derived sequencing library to the Genomics Core',S.GENERIC,
+            ((x,R.TEMPLATE),(provider,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
+    g.declare_reviewed_scope((provider.id, 'loading', library.id), sequencing_source)
+    g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),
+                                     read_lengths={'Read 1': 75}, limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

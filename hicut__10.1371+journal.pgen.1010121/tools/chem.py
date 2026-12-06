@@ -64,7 +64,7 @@ def protocol_graph():
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
     def clean(k,label,ports=(),*,source=None):
         nonlocal x
-        y=g.product(k+'_kept','Actualretainedproductionfraction; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_removed','Actualremovedworkupfraction',K.WASTE)
+        y=g.product(k+'_kept','Actualretainedproductionfraction; recovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(k+'_removed','Actualremovedworkupfraction',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label))+tuple(ports),(y,w),source=source);g.discard(w,'Actualremovedphysicalfraction; noperfectspecificityclaim');x=y
     def components(k,label,spec):
         st=g.input(k,label,K.MOLECULAR);outs=[];ports=[]
@@ -199,8 +199,12 @@ def protocol_graph():
     op('pcr', 'Amplify in the same mixture: 98°C 45 s, then 18 cycles at 98°C 15 s, '
               '60°C 10 s and 72°C 1 min',
        tuple(carried), kind=S.PCR,
+       state=Scene.duplex([
+           Segment('Indexed DNA library architecture unresolved', '[Indexed DNA library architecture unresolved]', placeholder=True),
+       ], label='Paired amplified DNA; sequence and size unassigned',
+        unpaired=("Indexed DNA library architecture unresolved'",)),
        geometry=PCRGeometry.unavailable(
-           prepared, reason='The primer arms and their possible local contacts are shown separately. '
+           filled.state, reason='The primer arms and their possible local contacts are shown separately. '
                             'The actual post-fill strand ends and both occupied contact sites remain unresolved.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — two local mosaic-end primer references',
@@ -223,9 +227,9 @@ def protocol_graph():
     g.declare_reviewed_scope(('selected_library_elution_buffer','elute_selected_library'),
                              'Published PMC8979432 JATS Methods line 157')
     assay_source = 'Published PMC8979432 JATS Methods line 157, Library amplification'
-    qubit = g.product('qubit_fraction', 'Library portion for Qubit fluorometry', K.MOLECULAR)
-    qpcr = g.product('qpcr_fraction', 'Library portion for qPCR', K.MOLECULAR)
-    lib = g.product('library', 'HiCuT library retained for paired-end NextSeq acquisition', K.LIBRARY)
+    qubit = g.product('qubit_fraction', 'Library portion for Qubit fluorometry', K.MOLECULAR, state=eluate.state)
+    qpcr = g.product('qpcr_fraction', 'Library portion for qPCR', K.MOLECULAR, state=eluate.state)
+    lib = g.product('library', 'HiCuT library retained for paired-end NextSeq acquisition', K.LIBRARY, state=eluate.state)
     g.react('allocate_library_qc', 'Allocate Qubit and qPCR portions from recovered indexed DNA',
             S.SPLIT, ((eluate, R.TEMPLATE),), (qubit, qpcr, lib),
             changes_molecule=False, source=assay_source)
@@ -284,6 +288,8 @@ def selftest():
     c('LigaseBSAcopresent',g.producer_of('ligation_master_bsa').id,'ligation_master_components')
     c('Qubitnotsequenced',g.terminals['qubit_qc_used'].disposition,Disposition.QC)
     c('qPCRnotsequenced',g.terminals['qpcr_qc_used'].disposition,Disposition.QC)
-    c('Wholelibraryunassembled',g.materials['library'].state,None)
+    c('Whole library sequence remains unassembled', g.sequencing['library'].library, None)
+    c('Production library keeps the recovered eluate state',
+      g.materials['library'].state is g.materials['selected_library_eluate'].state, True)
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

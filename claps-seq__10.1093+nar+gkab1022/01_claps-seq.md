@@ -104,3 +104,8 @@ reference arms. The historical primer pair and native occupancy remain open.
 All ten HeLa records in GSE181312 report paired NovaSeq 6000 and a mean of 300 deposited bases per spot. These metadata cover the selected library types in the series and leave each mate length, exact acquisition cycles, and index or primer assignments open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE181312)
 
 The selected HeLa sequencing pool now reaches a separate NovaSeq 6000 acquisition step based on the deposited study metadata. The exact read lengths and occupied sequencing primer sites remain open. [GSE181312 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE181312)
+
+The qualified production aliquot now carries the representative PCR
+duplex into the reported pool. It preserves the same molecular state
+as the remaining stock. The native adapter arms and exact multiplex
+primer assignments stay symbolic.

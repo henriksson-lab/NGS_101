@@ -180,7 +180,6 @@ def protocol_graph():
         'Published DRAP3R Methods, PMC12775064 PDF lines 795–803, and the available RNA004 '
         'guide, section 3. The study overrides bead type and ratio.',
     )
-    b.aliquot('loading','ActualRAflowcellloadingallocation, mass/volumeunassigned')
     loading_source = 'Published DRAP3R Methods, PMC12775064 PDF lines 800–804'
     instrument = g.input('minion_flowcell', 'MinION with RNA-specific RA flow cell',
                          K.CONDITION, source=loading_source)
@@ -188,7 +187,8 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length direct RNA read'},
         limitation='The published MinKNOW 20 nt setting is a read-retention threshold. '
-                   'The native RNA/RTA/RLA landing remains unresolved.',
+                   'The recovered library feeds the RA flow cell; the loaded mass and volume '
+                   'and native RNA/RTA/RLA landing remain unresolved.',
     ), instrument=instrument, source=loading_source)
     return g
 

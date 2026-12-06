@@ -349,16 +349,19 @@ def protocol_graph():
             (suspension,), changes_molecule=False)
     x = op(g, 'sonicate', suspension, 'Fragment resuspended circles by Covaris S220 sonication',
            S.FRAGMENTATION, reagent='Covaris S220, 4 min, 20% duty cycle, intensity 5, 200 cycles per burst',
-           product='Junction-bearing biotin fragments and other physical DNA fragments')
+           product='Junction-bearing biotin fragments and other physical DNA fragments',
+           state=scene('After sonication', '[Biotin-bearing junction fragments and other DNA fragments]'))
     ampure = g.input('fragment_cleanup_beads', 'AMPure XP for recovery of fragmented circular cDNA',
                      K.SELECTION, source=SOURCE)
-    retained = g.product('fragment_cleanup_bound', 'Bead-retained DNA fragment mixture', K.MOLECULAR)
+    retained = g.product('fragment_cleanup_bound', 'Bead-retained DNA fragment mixture',
+                         K.MOLECULAR, state=x.state)
     excluded = g.product('fragment_cleanup_unbound', 'Material outside the retained AMPure fraction', K.WASTE)
     g.react('fragment_bind', 'Recover fragmented DNA on AMPure XP beads', S.CLEANUP,
             ((x, R.TEMPLATE), (ampure, R.SELECTION)), (retained, excluded), source=SOURCE)
     g.discard(excluded, 'Separated by the AMPure recovery.')
     eluent = g.input('fragment_elution_buffer', '20 µL elution buffer (EB)', K.CONDITION, source=SOURCE)
-    x = g.product('fragment_eluate', 'Recovered fragment mixture before streptavidin capture', K.MOLECULAR)
+    x = g.product('fragment_eluate', 'Recovered fragment mixture before streptavidin capture',
+                  K.MOLECULAR, state=retained.state)
     used_ampure = g.product('fragment_cleanup_spent_beads', 'AMPure beads after elution', K.WASTE)
     g.react('fragment_elution', 'Elute the fragmented DNA before biotin capture', S.CLEANUP,
             ((retained, R.TEMPLATE), (eluent, R.CONDITION)), (x, used_ampure), source=SOURCE)

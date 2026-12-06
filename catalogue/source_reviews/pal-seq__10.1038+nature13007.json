@@ -249,6 +249,20 @@
   "conclusion": "Published version confirmed for the selected PAL-seq preparation. The graph shows the local inferred RT contact, release and recovery. Exact flow-cell primer placement and remaining linked chemistry sources are open; no public promotion.",
   "bounded_checks": [
     {
+      "round": "post-7000",
+      "reviewer": "checkpoint_7000_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native gel-recovered cDNA and physical transfer to insert acquisition",
+      "locations": "Subtelny et al. PMC4086860 PAL-seq Methods lines 448–475",
+      "findings": "Confirmed the model already feeds the selected PAGE recovery to denaturation, neutralization and cBot loading, then retains the same flow cell through extension and SBS. Imaging occurs after the 36-cycle insert read.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete occupied flow-cell contacts and historical molecular/readout gates remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6740",
       "reviewer": "checkpoint_6740_source_reader",
       "date": "2026-12-06",

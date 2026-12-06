@@ -295,12 +295,15 @@ def protocol_graph():
              state=transcript)
         g.declare_reviewed_scope((name + '_ivt', name + '_t7', name + '_rntp'),
                                  'Mint-ChIP manuscript §5 and published Table S2; NEB E2050 promoter reference')
-        b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))
+        b.op(name+'_dnase', 'Digest template DNA before Silane RNA recovery', S.DIGESTION,
+             (b.stock(name+'_dnase_stock', 'Actual IVT kit DNase'),),
+             product='Transcribed RNA after DNase exposure; residual DNA and products unassigned',
+             state=t7_transcript_reference())
         rna_cleanup_source = 'Published MINT-ChIP Methods §5, in vitro transcription'
         silane = g.input(name+'_rna_silane','Silane beads, Life Technologies 37002D',
                          K.SELECTION,source=rna_cleanup_source)
         rna = g.product(name+'_rna_kept','Silane-recovered RNA eluate for reverse transcription',
-                        K.MOLECULAR,state=t7_transcript_reference(),inferred=True)
+                        K.MOLECULAR,state=b.x.state,inferred=True)
         washes = g.product(name+'_rna_waste','Unretained Silane extract and wash fractions',K.WASTE)
         g.react(name+'_rna','Isolate transcribed RNA and transfer its Silane eluate',
                 S.CLEANUP,((b.x,R.TEMPLATE),(silane,R.SELECTION)),(rna,washes),

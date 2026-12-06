@@ -264,8 +264,17 @@ def protocol_graph():
                 x.state, reason='The incoming preparation includes newly extended indexing strands. '
                 'Its occupied enrichment primer sites and complete complementary copies are unverified.'))
     x = y
-    x=clean('gfx',x,'GFX column purification;retained DNA eluate')
-    x=clean('egel',x,'2%E-gel selection of199bp product;retain selected DNA fraction')
+    x=clean('gfx',x,'GFX column purification; retained DNA eluate')
+    egel = g.input('egel_selection', '2% size-selection E-gel with a 50 bp ladder', K.SELECTION)
+    selected = g.product('egel_kept', 'Recovered 199 bp indexed library fraction for qPCR and pooling',
+                         K.MOLECULAR)
+    excluded = g.product('egel_removed', 'Fractions outside the selected 199 bp product',
+                         K.WASTE)
+    g.react('egel', 'Select and recover the reported 199 bp product', S.SELECTION,
+            ((x, R.TEMPLATE), (egel, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=SOURCE)
+    g.discard(excluded, 'Gel fractions outside the reported product.')
+    x = selected
     x=measure(g,'quantify',x,'Source qPCR quantification of separate analytical aliquot;amount unreviewed')
     peers = g.input('other_indexed_reactions',
                     'Other independently indexed and quantified reactions in the selected group',

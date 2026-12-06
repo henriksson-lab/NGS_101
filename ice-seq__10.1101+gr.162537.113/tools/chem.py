@@ -30,12 +30,11 @@ def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECU
                 ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, separated),
                 source=SOURCE)
     graph.discard(separated, "Outside the selected gel band.")
-    kit = "QIAquick Gel Extraction Kit" if ident == "before_pcr" else "MinElute Gel Extraction Kit"
-    extraction = graph.input(ident + "_gel_kit", kit,
+    extraction = graph.input(ident + "_gel_kit", "QIAquick gel extraction",
                              MaterialKind.SELECTION, source=SOURCE)
-    volume = 30 if ident == "before_pcr" else 10
-    elution = graph.input(ident + "_eb", f"{volume} µL Buffer EB for elution",
-                          MaterialKind.CONDITION, source=SOURCE)
+    elution_label = ("50 µL Buffer EB for the reported first gel extraction"
+                     if ident == "before_pcr" else "Buffer EB in the referenced second gel workup")
+    elution = graph.input(ident + "_eb", elution_label, MaterialKind.CONDITION, source=SOURCE)
     selected = graph.product(ident + "_eluate", label, material_kind, state=band.state)
     waste = graph.product(ident + "_gel_extraction_waste", "Excluded gel extraction fractions",
                           MaterialKind.WASTE)
@@ -213,7 +212,16 @@ def protocol_graph():
                     (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
                     state=adapted.state, authority=PE_PREP)
     graph.declare_reviewed_scope(prep_scope, SOURCE + "; " + PE_PREP)
-    template = recover_gel(graph, "before_pcr", dna, "Recover the 300-bp cDNA fraction for PCR")
+    first_eluate = recover_gel(graph, "before_pcr", dna, "Recover the 300-bp cDNA fraction for PCR")
+    pcr_resuspension = graph.input("before_pcr_water", "Water for the reported 37 µL resuspension",
+                                   MaterialKind.CONDITION, source=SOURCE)
+    template = graph.product("before_pcr_resuspended", "Gel-recovered cDNA dried and resuspended for PCR",
+                             MaterialKind.MOLECULAR, state=first_eluate.state)
+    graph.react("resuspend_before_pcr", "Dry and resuspend the selected cDNA before PCR",
+                StepKind.GENERIC, ((first_eluate, InputRole.TEMPLATE),
+                                   (pcr_resuspension, InputRole.CONDITION)), (template,),
+                changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope((pcr_resuspension.id, "resuspend_before_pcr"), SOURCE)
     first_copy, second_copy = pe_reference_contacts(template.state)
     forward = graph.input("forward", "Illumina paired-end PCR primer 1.0", MaterialKind.OLIGO,
                           state=second_copy.primer)
@@ -239,7 +247,16 @@ def protocol_graph():
             contact.statement + " This view assumes the published legacy PE adapter order.",
             state=contact,
         ))
-    library = recover_gel(graph, "after_pcr", amplified, "Recover the amplified 300-bp library band",
+    post_pcr_recovery = graph.input("post_pcr_recovery_settings", "Recovery into 50 µL of 0.2× EB and concentration to 10 µL",
+                                    MaterialKind.CONDITION, source=SOURCE)
+    concentrated = graph.product("concentrated_pcr_product", "Concentrated amplified cDNA entering the second gel",
+                                 MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("recover_and_concentrate_pcr", "Recover and concentrate the amplified cDNA before the second gel",
+                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE),
+                                   (post_pcr_recovery, InputRole.CONDITION)), (concentrated,),
+                changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope((post_pcr_recovery.id, "recover_and_concentrate_pcr"), SOURCE)
+    library = recover_gel(graph, "after_pcr", concentrated, "Recover the amplified 300-bp library band",
                           MaterialKind.LIBRARY)
     qc_aliquot = graph.product("bioanalyzer_aliquot", "Analytical aliquot from the recovered 300-bp band",
                                MaterialKind.QC, state=library.state)
@@ -298,7 +315,7 @@ def render_page():
         "<h2>Independent size and quality assessment</h2>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "bioanalyzer_checked", stop_steps={"allocate_bioanalyzer"})),
-        sp.diagram(graph.materials["pcr_product"].state, (
+        sp.diagram(graph.materials["acquisition_input"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),
         ), caption="INFERRED — legacy PE primers contact opposite ends of the reference insert."),
@@ -313,9 +330,9 @@ def selftest():
     graph = protocol_graph()
     check = Check()
     check("The first gel supplies the PCR template",
-          graph.steps["amplify"].inputs[0].material, "before_pcr_eluate")
+          graph.steps["amplify"].inputs[0].material, "before_pcr_resuspended")
     check("The second gel selects PCR product",
-          graph.steps["after_pcr"].inputs[0].material, "pcr_product")
+          graph.steps["after_pcr"].inputs[0].material, "concentrated_pcr_product")
     check("The recovered band is physically separate from gel remainder",
           graph.terminals["after_pcr_remainder"].disposition, Disposition.DISCARD)
     check("Private preview lacks a publication marker", "data-protocol-complete=" in render_page(), False)

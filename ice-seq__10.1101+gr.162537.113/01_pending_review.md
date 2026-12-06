@@ -62,3 +62,10 @@ eluate feeds PCR. The second feeds library QC and acquisition.
 ### Checkpoint 4300 source follow-up
 
 The published Methods, “Illumina sequencing,” identify paired acquisition on Genome Analyzer II. The untreated preview now shows the production library separately from the Bioanalyzer aliquot and carries its conditional duplex through the instrument handoff. The exact study adapter and primer assignments remain open.
+
+The published supplementary workup elutes the first gel band with
+QIAquick and dries and resuspends it before PCR. After PCR it recovers
+and concentrates the amplified cDNA before the second gel, then
+refers back to its first gel recovery. The private page follows those
+two physical paths and draws the conditional primer contacts from the
+band submitted for sequencing.

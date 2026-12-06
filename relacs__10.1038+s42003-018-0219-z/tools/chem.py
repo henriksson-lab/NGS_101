@@ -315,7 +315,7 @@ def protocol_graph():
        state=closed, source=de_crosslink_source)
     g.declare_reviewed_scope(('rnasea', 'proteolysis', 'de_crosslink_conditions', 'de_crosslink'),
                              de_crosslink_source)
-    clean('chip_dna','SourceQiagenMinElutefinal20ul', state=closed)
+    clean('chip_dna', 'Recover de-crosslinked DNA in the reported 20 µL MinElute fraction', state=x.state)
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')
     pc=components('pcr_master','One 25 µL NEBNext Ultra II Q5 Master Mix stock',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
