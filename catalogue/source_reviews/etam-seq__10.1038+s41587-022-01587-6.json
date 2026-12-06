@@ -154,6 +154,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Official SRA experiment XML SRX17085463, RUN Statistics for SRR21070405 and SRR21070406; sample GSM6463599. Read indices 0 and 1 report means 60 and 160 with zero stdev and counts matching spots in each run. RunInfo confirms paired NovaSeq 6000. Instrument cycle mask and index reads remain open. No sequencing reads downloaded."
+    },
+    {
+      "id": "neb_e6440_udi_v11",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440_e6442_e6444_e6446_e6448.pdf?rev=7d50c085040f468fb40edc49c240cb87",
+      "source_version": "NEB E6440S/L instruction manual v11.0_6/26, later kit reference",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Accepted manuscript library preparation for recovered cDNA; NEB E6440S component table and index appendix",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -211,6 +222,20 @@
       ],
       "scope": "Private scoped improvement from prepared RNA through purified adapter-ligated cDNA; no sequencing endpoint or absence claim.",
       "verification": "Mandatory scraper, 9 local checks, private page build, pairing lint and source schema checked."
+    },
+    {
+      "round": "post-4940",
+      "reviewer": "checkpoint_4940_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Accepted manuscript library preparation for recovered cDNA; NEB E6440S component table and index appendix",
+      "findings": "The named commercial kit contains a discrete premixed i5/i7 plate E6441A. The currently available manual supports the stock distinction. It does not establish the historical lot, chosen well or exact occupied study primer footprints.",
+      "deferred": [
+        "Verify the historical E6440S manual and study well assignment; confirm the published library-preparation wording against the accepted manuscript."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "9 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "lineage_candidates": [

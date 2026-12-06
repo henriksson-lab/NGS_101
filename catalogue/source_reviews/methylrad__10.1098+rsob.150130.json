@@ -15,7 +15,12 @@
         "locations": "Original Royal Society publication PMC4680569 JATS Methods §§4.2 and 4.4, text lines 376 and 394.",
         "finding": "Methods explicitly use HiSeq 2000 single-end 36 bp for the library procedure and scallop application. The multiplex PCR installs a sample barcode, but these paragraphs do not specify physical sequencing-primer landing or index cycles."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published PMC4680569 JATS Methods §5.2 lines 373–377 and Results §2.1 / Figure 1.",
+        "finding": "Five microlitres of a 15 µL digest are checked on 1% agarose. Remaining digest enters ligation. Figure 1 caption and §2.1 differ on overhang polarity."
+      }
     },
     {
       "id": "si1",
@@ -24,7 +29,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "ActualrenderedTableS5PDFp6 whole9uniqueorderingenvelopes/mod3Amine/indexX6; extractedrows362–402 and supplementalfigure/table captions. Notmergedrowsfromscraper.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Publisher rsob150130supp1 PDF, Supplementary Table S5 p. 6.",
+        "finding": "The adapter design lists the degenerate cohesive windows used with the scoped FspEI digestion. The adapter table does not assign individual occupied genomic ends."
+      },
       "pass_2": null
     },
     {
@@ -71,6 +81,21 @@
         "date": "2026-12-05",
         "locations": "Cohen-Karni et al. Results, Sequence Recognition Determination, Figures 3 and 4 and Table 1.",
         "finding": "FspEI cleavage products support the selected family cut-offset model. Substrate context and oligonucleotide activator affect the predecessor assay; this does not establish a MethylRAD activator addition or exact occupied sites."
+      }
+    },
+    {
+      "id": "vendor_fspei",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en-us/products/r0662-fspei",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "main",
+      "source_version": "NEB R0662 Product Information for the named enzyme",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "NEB R0662 archived Product Information, recognition and overhang paragraph.",
+        "finding": "The manufacturer specifies four-base 5′ overhangs for the selected double-cut class. Product and current supplement notes are insufficient to infer historical buffer and activator use."
       }
     }
   ],
@@ -230,5 +255,6 @@
         "Independent review is scoped to these two source originals and current implementation, not full linked-source or missing-information pass2."
       ]
     }
-  ]
+  ],
+  "checkpoint_4940_scope": "The digestion gel is explicitly modeled as an observation of the withdrawn aliquot. Product fractions and the historical reaction lot are unassigned."
 }

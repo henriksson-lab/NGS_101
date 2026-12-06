@@ -84,3 +84,5 @@ Figure S1A places the distal 3′ dA on the strand initiated by primer 3790.
 The ligation input shows the paired genomic region and this single-base
 overhang alongside the 3791 T-overhang adapter. The genomic bases and the
 length shown for that region are schematic.
+
+Methods S1 step 40 marks QC sample 3 on the second-strand eluate before end polishing and distal-adapter ligation. Section E also describes that sample as a check of distal-adapter ligation. The graph leaves its withdrawal point open. For QC sample 4, the published Key Resources Table and Methods S1 Materials list 5067-4646 for the named Agilent 2100 High Sensitivity DNA kit. Agilent Quick Start Guide G2938-90322 lists 5067-4626. The model uses the named assay and leaves the study kit number unassigned.

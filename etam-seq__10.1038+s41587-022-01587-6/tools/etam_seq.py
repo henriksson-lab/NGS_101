@@ -261,15 +261,18 @@ def graph_for_control(control):
     g.react('clean_adapted_cdna_step', 'Purify adapter-ligated cDNA', StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, post_waste))
     g.discard(post_waste, 'Source physical column cleanup after adapter ligation.')
+    index_source = ('eTAM-seq library preparation names E6440S. NEB instruction manual '
+                    'v11.0_6/26 identifies E6441A as the primer-pair plate in this kit. '
+                    'The historical version and study well assignment remain open.')
     index_mix = g.input('pcr_index_mix', 'One E6440S premixed dual-index primer pair',
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, source=index_source)
     forward = g.product('pcr_forward', 'E6440S i5 primer; study order unassigned',
                         MaterialKind.OLIGO)
     reverse = g.product('pcr_reverse', 'E6440S i7 primer; study order unassigned',
                         MaterialKind.OLIGO)
     g.react('pcr_index_components', 'Identify the two primers in the same index pair',
             StepKind.GENERIC, ((index_mix, InputRole.TEMPLATE),), (forward, reverse),
-            changes_molecule=False)
+            changes_molecule=False, source=index_source)
     premix = g.input('pcr_master_mix', 'One NEBNext Ultra II Q5 M0544 master mix',
                      MaterialKind.MOLECULAR)
     q5 = g.product('pcr_q5', 'Polymerase in the M0544 mix', MaterialKind.CATALYST)

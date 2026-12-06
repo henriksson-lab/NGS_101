@@ -50,6 +50,11 @@ def render_page():
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
         info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The "
              "converted strands carry the Figure S1A flow-cell arms. The full quadruplex fold, USER cleavage and final library geometry remain unresolved."),
+        info('The article reports 25 µL of Q5U and cites NEB M0515. The manufacturer '
+             '<a href="https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515">'
+             'lists M0515 as an enzyme supplied with a separate buffer</a>. '
+             'The reaction formulation that supplied the reported volume remains unresolved. '
+             'The separately named KAPA KK2623 primer mix targets P5 and P7.'),
         markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
@@ -228,17 +233,24 @@ def protocol_graph():
        state=linked_strands(annealed=False, protected=True))
     op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products('U'))
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
-    primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix', K.MOLECULAR)
+    primer_source = 'Roche KAPA KR0408 v8.17, pp. 1–2 and 5, KK2623 (07958994001)'
+    primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix',
+                         K.MOLECULAR, source=primer_source)
     p5 = g.product('pcr_oligo_0', 'P5-targeting primer in the KK2623 mix', K.OLIGO)
     p7 = g.product('pcr_oligo_1', 'P7-targeting primer in the KK2623 mix', K.OLIGO)
     g.react('pcr_primer_components', 'Identify the two primer components in the same stock',
-            S.GENERIC, ((primer_mix, R.TEMPLATE),), (p5, p7), changes_molecule=False)
-    polymerase = g.input('pcr_stock', 'Q5U Hot Start Master Mix M0515', K.CATALYST)
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), (p5, p7),
+            changes_molecule=False, source=primer_source)
+    q5u_source = ('Methyl-CODEC Library amplification and NEB M0515 product instructions. '
+                  'The article specifies 25 µL with M0515; the vendor supplies an enzyme '
+                  'and separate reaction buffer. The study reaction formulation remains open.')
+    polymerase = g.input('pcr_stock', 'Q5U Hot Start High-Fidelity DNA Polymerase M0515',
+                        K.CATALYST, source=q5u_source)
     amplified = g.product('pcr_product', 'Amplified DNA reporting copied uracil as thymine',
                           K.MOLECULAR, state=conversion_products('T'))
     g.react('pcr', 'Amplify the converted library', S.PCR,
             ((x, R.TEMPLATE), (polymerase, R.CATALYST), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL)),
-            (amplified,),
+            (amplified,), source=q5u_source,
             geometry=PCRGeometry.unavailable(
                 x.state, reason='Figure S1A and Table S1 locate the P5 and P7-derived regions on the '
                                 'selected converted single strands. The Roche KK2623 data sheet '

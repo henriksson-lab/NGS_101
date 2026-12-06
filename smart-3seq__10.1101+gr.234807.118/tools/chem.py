@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,Highlight,AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -137,7 +137,7 @@ def render_page():
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>Smart-3SEQ</h1>',
         info('Reference-RNA route from <a href="https://doi.org/10.1101/gr.234807.118">Foley et al.</a> and Supplemental File 2 (January 2019).'),
         info('INFERRED — the switched duplex shows a representative local product with checked PCR sites. Transcript and sample index sequences vary.'),
-        WorkflowSection('Reaction workflow'),
+        WorkflowSection('Reaction workflow'), AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Reference-RNA run</h2><p>NextSeq 500 with High Output v2 (FC-404-2005), Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. Index member and complete sequencing-primer landing are unassigned.</p>',
         '<p><a href="01_smart-3seq.html">Research notes</a></p></main>',
     ))
@@ -243,6 +243,13 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The study names the dual-labeled probe assay. Study primer and probe '
                              'orders, contacts and calibration implementation remain open.'))
+    g.annotate(Highlight(
+        'measure_qpcr', 'Scope of the cited Quail assay',
+        'Quail et al. Supplementary Protocol 11 gives analytical primers and a 6-FAM/TAMRA probe '
+        'for its paired-end adapter. A matching P5 anchor can be located in the represented '
+        'Smart-3SEQ library. The Quail P7 primer reaches an unassigned Smart-3SEQ index base '
+        'at its 3′ end. The full PCR and exact study stocks remain unresolved.',
+    ))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is excluded from sequencing.'))
     b.x = retained
     pooling_source = ('Published Smart-3SEQ Methods, Library preparation and '

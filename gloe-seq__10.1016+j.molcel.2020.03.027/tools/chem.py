@@ -241,7 +241,19 @@ def protocol_graph():
                     state=FINAL_LIBRARY,inferred=True)
  g.react('allocate_qubit','Sample the purified library for concentration and fragment sizing',S.SPLIT,
          ((recovered,R.TEMPLATE),),(retained,qubit,sizing),changes_molecule=False,source=qc_source)
- g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Independent test for free adapters and adapter concatemers.'))
+ sizing_chip=g.input('final_sizing_chip','High Sensitivity DNA chip for Agilent 2100 Bioanalyzer',
+                      K.CONDITION,source=qc_source)
+ sizing_profile=g.product('final_sizing_profile','Analytical profile of the cleaned amplified library',K.QC)
+ g.react('measure_final_sizing','Analyze 1 µL of cleaned library on the Bioanalyzer',
+         S.GENERIC,((sizing,R.TEMPLATE),(sizing_chip,R.CONDITION)),(sizing_profile,),
+         changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(sizing_profile.id,Disposition.QC,'Independent test for free adapters and adapter concatemers.'))
+ g.annotate(Highlight(
+  'measure_final_sizing','High Sensitivity DNA kit catalogue number',
+  'The publication Key Resources Table and Methods S1 Materials list 5067-4646. '
+  'Agilent Quick Start Guide G2938-90322 lists 5067-4626 for the named Agilent 2100 High Sensitivity DNA kit. '
+  'The schematic uses the assay name from Methods S1 and leaves the study kit number unassigned.',
+ ))
  instrument = g.input('qubit_instrument', 'Qubit fluorometer and dsDNA quantification reagents',
                       K.CONDITION, source=qc_source)
  assayed = g.product('qubit_assayed_material', 'Quantified analytical aliquot', K.QC)
@@ -256,7 +268,7 @@ def protocol_graph():
                    state=FINAL_LIBRARY,inferred=True)
  g.react('pool_libraries','Combine quantified libraries into the 4 nM sequencing pool',S.POOL,
          ((retained,R.TEMPLATE),(siblings,R.TEMPLATE),(concentration,R.CONDITION)),(library,),changes_molecule=False)
- g.declare_reviewed_scope((instrument.id,'measure_qubit',sizing.id),qc_source)
+ g.declare_reviewed_scope((instrument.id,'measure_qubit',sizing.id,sizing_chip.id,'measure_final_sizing'),qc_source)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr',*final_workup,'allocate_qubit','other_libraries','pool_libraries','library'),g.authority)
  return g.require_publishable()

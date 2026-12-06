@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published main Methods136–146, UMI preprocessing and comparator branch limits.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published PMC6836736 JATS, Library characterization and sequencing line 142, reference Quail 2008.",
+        "finding": "The study cites Quail for dual-labeled-probe qPCR and uses its measurement for equimolar mixing. It does not explicitly identify either supplied PCR primer oligo."
+      },
       "pass_2": null
     },
     {
@@ -21,6 +26,36 @@
       "inspection_scope": "Published detailed protocol Jan8,2019; standard intactRNA procedure, pre-SPRI option2, oligopage10 actualrender, first listed6ntindex.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "quail_original",
+      "role": "linked_material",
+      "locator": "https://www.nature.com/articles/nmeth.1270",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "selected_0",
+      "source_version": "Publisher 2008 article, DOI 10.1038/nmeth.1270, publisher-format copy read",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Quail et al. Nature Methods 2008 publisher-format PDF, Quantification p. 1009.",
+        "finding": "The delegated method is an analytical qPCR with a dual-labeled probe and primers designed for conventional Illumina paired-end adapters, separate from the study production prep and PCR."
+      }
+    },
+    {
+      "id": "quail_supp11",
+      "role": "linked_material",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/gvnsk15531/files/inline-files/sanger_improvements_suppl.pdf",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "quail_original",
+      "source_version": "Publisher Supplementary Protocols, original PDF mirrored by UC Davis",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Original Nature Methods supplement to 10.1038/nmeth.1270, PDF Supplementary Protocol 11.",
+        "finding": "The original prints two primers and the 6-FAM/TAMRA probe. The representative Smart-3SEQ library has the comparator P5 anchor; the P7 primer reaches one base into its unassigned sample index. Exact study stock transfer and complete qPCR geometry remain conditional."
+      }
     }
   ],
   "bounded_checks": [
@@ -79,5 +114,6 @@
     "scope": "SamepublishedPMC6836736main136–146/154 andsamepublishedSupplementalFile2Jan8,2019standardintactRNA/option2/actualoligopage10, independentlyviewedrender.2combinedoriginals only.",
     "findings": "Verified source1Swholeordering usescanonicalR2minuslastT plus30T/V(noextraT),5biotin1S/2S,2S5NmolecularUMI+threeexplicitrG,sourceP5/P7singleterminalPSbond andi7sixclass. Sourcefragment-beforeRT/noaddedadapterligation, distinctindexedPCRpre-SPRIpool/ReSPRI/QCs/1percentPhiX actualDNAcontribution andreferenceNextSeq86/i7six retained. FFPE/LCM/MiSeqbranchesnotmerged; equimolarbatch/samplepoolallocation remainsunassembled. No criticaldefect found.",
     "verification": "11focusedchecks independently rerunPASS; no extraoriginals/fullTSproduct/sourceabsenceaudit."
-  }
+  },
+  "checkpoint_4940_scope": "The cited method supports a reference footprint, not assignment of the supplied physical P5 oligo or a fully modeled qPCR. Complete independent source passes and precise local stocks remain open."
 }

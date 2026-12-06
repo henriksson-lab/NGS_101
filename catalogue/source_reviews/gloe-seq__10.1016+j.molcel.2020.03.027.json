@@ -13,6 +13,12 @@
         "date": "2026-10-28",
         "locations": "Published title/DOI; Results Development and EndoSeq Comparison; STAR Methods GLOE-Seq library preparation, sequencing and GLOE-Pipe; lines79-127,484-506,528-540.",
         "finding": "Capture-before-fragmentation order; random-splinter ancestry explicitly scoped; opposite-strand reporting and direct versus indirect coordinate assignment; single/dual run descriptions."
+      },
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published PMC7276987 JATS, Key Resources Table lines 303–317.",
+        "finding": "The listed High Sensitivity DNA kit is named for the Agilent Bioanalyzer, with source number 5067-4646."
       }
     },
     {
@@ -26,6 +32,12 @@
         "date": "2026-10-28",
         "locations": "MethodsS1 p4 oligos; y23-28/m22-28; steps29-50; notes7-17; lines195-245,353-670.",
         "finding": "Exact modified splint, proximal biotin-dT adapter, second-strand/distal/P5/P7 oligos; complete core order, washes, A-tail and PCR. (X)6 notation checked locally."
+      },
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published Methods S1 pp. 8–11, steps 39–43, 48–50, Materials and Section E QC samples 3–4.",
+        "finding": "Step 40 marks QC sample 3 on the eluate before end repair and distal-adapter ligation. Section E ascribes both second-strand and distal-adapter checks to it. QC sample 4 is independently sourced from the final purified library."
       }
     },
     {
@@ -66,6 +78,21 @@
         "date": "2026-12-05",
         "locations": "Reijns et al., Nature Protocols 2015 DOI 10.1038/nprot.2015.099, PMC4876909 author manuscript Overview and Fig. 1 (rendered lines 104–113), Procedure steps 24–46 and target-end ligation after denaturation.",
         "finding": "Sonication and first-adapter ligation precede blocking pre-existing 3′ OH and generating target ends with RNase H2 or an EndoSeq endonuclease. This is a comparator for the selected GLOE-seq route, which tags existing 3′ OH before fragmentation. No reagent or sequence inheritance applies."
+      }
+    },
+    {
+      "id": "agilent_hs_dna_g2938_90322",
+      "role": "linked_material",
+      "locator": "https://www.agilent.com/cs/library/usermanuals/public/G2938-90322_HighSensitivityDNA_QSG.pdf",
+      "relevance": "relevant",
+      "availability": "read",
+      "discovered_from": "methods_s1",
+      "source_version": "Agilent Quick Start Guide G2938-90322",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Original manufacturer High Sensitivity DNA Kit Quick Start Guide G2938-90322, p. 1.",
+        "finding": "The guide identifies 5067-4626 as the reorder number of the named Agilent 2100 kit. This differs from the publication’s printed number and leaves the study stock code open."
       }
     }
   ],
@@ -152,5 +179,6 @@
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass makes no sequence edits."
     }
-  ]
+  ],
+  "checkpoint_4940_scope": "The public graph now distinguishes final Bioanalyzer sample and result, and shows the kit-number discrepancy and unresolved QC sample 3 withdrawal separately. Other delegated source reviews remain open."
 }

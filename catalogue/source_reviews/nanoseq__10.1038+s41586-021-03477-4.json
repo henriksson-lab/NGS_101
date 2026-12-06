@@ -148,6 +148,19 @@
         "Study UDI fulfillment, sample assignments and index acquisition geometry"
       ],
       "verification": "Protocol suite, page, pairing, direct source/discrepancy/graph checks, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "KK4835 and study-added analytical primer inventory",
+      "locations": "Author manuscript DNA quantification lines 1370–1380, existing version-of-record discrepancy review and Roche KR0405 v8.17 pp. 1–2",
+      "findings": "KK4835 maps to the ABI Prism formulation. Its supplied two-primer premix and both study-added primers now enter the same separate analytical PCR; the standard wells are physically distinct.",
+      "deferred": [
+        "Competing contacts on the native pre-index ligated ends and reagent revision in use remain unassigned."
+      ],
+      "verification": "2 native checks, graph lineage, page build and pairing lint; no reads sampled."
     }
   ]
 }

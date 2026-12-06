@@ -128,7 +128,9 @@ def render_page():
              "Genomic DNA guide</a>, part 11251892 Rev. A, uses blunting and dA-tailing "
              "before ligation to a 3′ dT adapter. The study supplement is still needed "
              "to confirm whether this sequence of end treatments applies to the "
-             "restriction fragments in Methyl-seq."),
+             "restriction fragments in Methyl-seq. "
+             "<a href='https://genome.cshlp.org/content/suppl/2009/05/01/gr.088773.108.DC1'>"
+             "The publisher’s supplement link</a> is the source named for Protocol 1."),
         panel(illumina_end_prep_reference().rows(),
               caption="INFERRED comparison — filled and dA-tailed DNA under the historical guide"),
         '</main></body></html>',

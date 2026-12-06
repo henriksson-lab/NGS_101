@@ -125,6 +125,19 @@
       ],
       "reviewer": "protocol-curation",
       "documents": 2
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "endpoint QC kit provenance",
+      "locations": "Defining bioRxiv v2 original Methods 1449–1457",
+      "findings": "Each indexed library is assessed by Bioanalyzer and quantified using a KAPA-branded library quantification kit. Reported Illumina acquisition is not a kit ordering.",
+      "deferred": [
+        "Exact kit formulation and occupied qPCR primer positions remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

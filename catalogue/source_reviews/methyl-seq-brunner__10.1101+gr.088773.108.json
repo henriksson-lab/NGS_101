@@ -68,10 +68,10 @@
     {
       "id": "supplemental_protocol_1",
       "role": "supplement",
-      "locator": "Brunner et al. 2009, DOI 10.1101/gr.088773.108, Supplemental Protocol 1",
+      "locator": "https://genome.cshlp.org/content/suppl/2009/05/01/gr.088773.108.DC1",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The defining Methods identify this original; no usable copy found in the bounded pass.",
+      "reason": "The exact published DC1 landing page and issue-relative attachment route did not expose a retrievable original.",
       "discovered_from": "publisher_early_release"
     }
   ],
@@ -115,6 +115,20 @@
       "scope": "Bounded defining-source review of conventional methylation library routing.",
       "verification": "Document identity and pathway order checked against the defining paper.",
       "oligo_scraper": "Local bundle returned zero hits and zero files; no oligo absence claim."
+    },
+    {
+      "round": "post-4940",
+      "reviewer": "checkpoint_4940_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Publisher early-release Methods pp. 15–16 and supplemental-material link on p. 35; publisher DC1 endpoint",
+      "findings": "The source explicitly places gel recovery between the two PCR stages. The exact DC1 URL is now recorded for the study Supplemental Protocol 1. Its contents remain unavailable and the restriction-end versus adapter-bound geometry remains provisional.",
+      "deferred": [
+        "Retrieve the exact publisher DC1 original and verify the study’s ligation preparation and both PCR primer stocks."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "2 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

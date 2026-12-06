@@ -8,7 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12078482.1/PMC12078482.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainFig1/Methods192–222 selectedHeLaSGroute"
+      "inspection_scope": "PublishedmainFig1/Methods192–222 selectedHeLaSGroute",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published PMC12078482 JATS Results, PHOTON assays transcriptome in subcellular compartments, lines 112–132.",
+        "finding": "The endogenous observation is localization of cellular RNA in defined subcellular regions. Independent HCR-FISH validates localization for selected transcripts. This Results scope does not establish a chromatin measurement or transfer the HCR-FISH specimen to the sequencing route."
+      }
     },
     {
       "id": "source2",
@@ -117,5 +123,6 @@
     "locator": "Published PMC12078482 JATS Methods lines 222 and 254, post-DASH library QC/sequencing and Sequencing data analysis",
     "finding": "Post-DASH libraries enter NextSeq 2000 or NovaSeq X Plus acquisition. Explicit paired read roles are separate from post-acquisition adapter and Q25 trimming and the 35-base retention filter.",
     "remaining": "Instrument assignment for a given sample, actual cycles, full sequencing-primer geometry and index occupancy remain open."
-  }
+  },
+  "checkpoint_4940_scope": "Source record only. Reviewed endogenous localization evidence and did not broaden the graph into a separate chromatin or additional preparation workflow."
 }

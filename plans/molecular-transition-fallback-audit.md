@@ -3029,3 +3029,12 @@ the instrument-specific master mix is unassigned. Verify invariance
 across the applicable configurations in the period manufacturer's
 document. Keep SKU-dependent contents open. Continue one lane of
 independent checks on short source lists.
+
+### Checkpoint 4960 source priorities
+
+Prioritize reaction gaps where a cited original or vendor edition names
+the missing reagent component. Resolve the incoming molecular state
+before declaring verified contacts. Apply the same scrutiny to analytical
+samples and production stock. When adding an applicable original to an
+already reviewed protocol, obtain an independent located pass for the new
+source before retaining the reviewed status.

@@ -40,6 +40,27 @@
         "locations": "CG000331 Rev E lines 4173–4233 and 6848–6996 (Appendix pp.73–74); compared Rev F lines 6865–7013 as corroboration",
         "finding": "The same eight v2 Mix 1/2 PN identifiers have published universal forward and all human/mouse T/B outer and inner reverse-primer strings in the original Appendix. The Rev F table repeats them. This resolves member-sequence availability for the named v3 enrichment kits, while individual gene coordinates and any unprinted lot-specific composition are outside the claim."
       }
+    },
+    {
+      "id": "kapa_kr0405_v1120",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cg000734",
+      "source_version": "KR0405 v11.20, November 2020",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit Codes and Components p. 1, Product Description p. 2, Detailed Protocol pp. 6–7",
+        "finding": "The complete Illumina kits contain the same two-primer premix and DNA standards across the listed master-mix variants. The library aliquot and standards occupy separate wells."
+      },
+      "pass_2": {
+        "reviewer": "independent manufacturer-source review",
+        "date": "2026-12-06",
+        "locations": "Roche KR0405 v11.20 pp. 1–2 and 6–7; CG000734 Rev A reagent table p. 108 and Appendix guide text lines 6435–6466 and 6529–6538",
+        "finding": "The reagent entry and KAPA qPCR Appendix identify the Illumina library quantification kit family and the Appendix uses both sample dilutions and DNA standards. Roche lists a common P5/P7 primer premix across complete family variants, and both contacts match the finished library duplex in the guide. Sample and standard wells are distinct. These guide sections leave the exact SKU and master-mix formulation open."
+      }
     }
   ],
   "linked_information": {
@@ -111,6 +132,20 @@
         "Original migration evidence limits and deferred targets remain unchanged."
       ],
       "verification": "Local suite and page build pass; scoped chemistry total across four protocols:1established5conditional44unresolved0contradictory (limited coverage). Source guard8exact strands checked0failed,1existing cross-bundle exemption,11inputs without exact states. Pairing0problems. Source-review schema and focused note builds pass. Independent population rows checked directly; legacy DISCOVER workflow also constructs successfully."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "CG000734 Rev A §4.6 and Quantification Appendix, extracted lines 6435–6468; KAPA KR0405 v11.20 pp. 1–2 and 6–7",
+      "scope": "Analytical quantification of indexed native V(D)J sequencing libraries.",
+      "findings": "Verify the common Illumina KAPA premix on the indexed reference. Its analytical amplification and reference wells contribute to the clustering estimate, and the retained library follows its own path.",
+      "deferred": [
+        "Instrument-specific SYBR FAST master-mix formulation and selected kit SKU remain open."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions. Exact printed KAPA oligo orders checked in the cached manufacturer document.",
+      "oligo_scraper": "Ran the owning bundle scraper. Checked both whole primer orders directly in the manufacturer data sheet."
     }
   ]
 }

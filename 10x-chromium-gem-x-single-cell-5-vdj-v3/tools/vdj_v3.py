@@ -9,7 +9,7 @@ sys.path[:0] = [str(HERE.parents[1] / "10x-chromium-single-cell-5-vdj" / "tools"
 from dataclasses import replace
 
 from vdj_common import VDJChemistry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
@@ -275,7 +275,7 @@ def protocol_graph() -> ProtocolGraph:
     qc_source = "CG000734 Rev A §4.6 and Appendix, Post Library Construction Quantification using KAPA qPCR."
     sizing = g.product("sizing_aliquot", "Diluted 1 µL sample for fragment sizing", MaterialKind.QC)
     quantification = g.product("quantification_aliquot", "Separate 2 µL library stock for qPCR dilution",
-                                   MaterialKind.QC)
+                                   MaterialKind.MOLECULAR, state=final)
     retained = g.product("retained_library", "Indexed library retained for sequencing",
                              MaterialKind.LIBRARY, state=final)
     g.react("allocate_final_qc", "Withdraw size and concentration samples from the indexed library",
@@ -289,13 +289,46 @@ def protocol_graph() -> ProtocolGraph:
                 ((sizing, InputRole.TEMPLATE), (chip, InputRole.CONDITION)), (measured_sizing, profile),
                 changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Independent analytical material."))
-    assay = g.input("quantification_assay", "KAPA Library Quantification Kit for Illumina",
-                        MaterialKind.CONDITION, source=qc_source)
+    kapa_source = "KAPA KR0405 v11.20 (November 2020), pp. 1–2, complete Illumina kit family."
+    p5_sequence, p7_sequence = illumina.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+    premix = g.input("kapa_primer_premix", "KAPA Library Quantification Primer Premix",
+                     MaterialKind.MOLECULAR, source=kapa_source)
+    p5_primer = g.product("kapa_p5", "Primer 1 in the KAPA premix", MaterialKind.OLIGO,
+                          state=Construct([Segment("KAPA Primer 1", p5_sequence)]))
+    p7_primer = g.product("kapa_p7", "Primer 2 in the KAPA premix", MaterialKind.OLIGO,
+                          state=Construct([Segment("KAPA Primer 2", p7_sequence)]))
+    g.react("inventory_kapa_primers", "Identify the two oligos in the supplied primer premix",
+            StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5_primer, p7_primer),
+            changes_molecule=False, source=kapa_source)
+    assay = g.input("quantification_assay", "KAPA SYBR FAST qPCR Master Mix, formulation unassigned",
+                      MaterialKind.CATALYST, source=kapa_source)
+    amplified_qc = g.product("amplified_kapa_sample", "Amplified analytical aliquot",
+                             MaterialKind.MOLECULAR, state=quantification.state)
+    g.react("kapa_quantification_pcr", "Amplify the separate library aliquot for quantification",
+            StepKind.PCR, ((quantification, InputRole.TEMPLATE), (p5_primer, InputRole.STRUCTURAL),
+                           (p7_primer, InputRole.STRUCTURAL), (assay, InputRole.CATALYST)),
+            (amplified_qc,), geometry=PCRGeometry.exact(
+                quantification.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                PCRPrimer("KAPA Primer 2", p7_sequence),
+                statement="Both primer components match the represented P5 and P7 ends."),
+            relations=(MolecularRelation.PCR_PRODUCT,), source=qc_source)
+    standards = g.input("kapa_standards", "KAPA DNA standards for independent reference wells",
+                        MaterialKind.MOLECULAR, source=kapa_source)
+    standard_curve = g.product("kapa_standard_curve", "Calibration curve from independent standards",
+                               MaterialKind.CONDITION)
+    reference_wells = g.product("kapa_assayed_standards", "Assayed KAPA reference wells", MaterialKind.QC)
+    g.react("calibrate_kapa_qpcr", "Obtain the standard curve from the separate reference wells",
+            StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (standard_curve, reference_wells),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(reference_wells.id, Disposition.QC, "Independent reference wells."))
+    g.declare_reviewed_scope((premix.id, p5_primer.id, p7_primer.id, assay.id, standards.id,
+                              "inventory_kapa_primers"), kapa_source)
+    g.declare_reviewed_scope(("kapa_quantification_pcr", "calibrate_kapa_qpcr"), qc_source)
     estimate = g.product("clustering_concentration", "Library concentration estimated for clustering",
                              MaterialKind.CONDITION)
     measured_qpcr = g.product("measured_qpcr", "Assayed qPCR material", MaterialKind.QC)
     g.react("quantify_library", "Estimate the clustering concentration using qPCR and fragment size",
-                StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (assay, InputRole.CONDITION),
+                StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION),
                                    (profile, InputRole.CONDITION)), (measured_qpcr, estimate),
                 changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
@@ -304,7 +337,7 @@ def protocol_graph() -> ProtocolGraph:
     g.react("prepare_acquisition", "Allocate retained DNA using the clustering concentration estimate",
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
                 (library,), changes_molecule=False, source=qc_source)
-    g.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size", assay.id,
+    g.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size",
                                   "quantify_library", "prepare_acquisition", library.id), qc_source)
     lengths={"Read 1":26 if CHEM.umi_nt==10 else 28,
              "Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}

@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedPMC8191787main181/227/237/239/selectedResults295; directRNAprobe closure, actualpool, sourcechemistry/timing andreference21identity.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published PMC8191787 JATS, Nonamer sequencing and Image acquisition for in situ sequencing, lines 237\u2013243.",
+        "finding": "There are eight optical acquisition rounds on the same fixed specimen. Each round generates fluorescence images for subsequent aggregate readout. The actual microscope is specified in the source."
+      },
       "pass_2": null
     },
     {
@@ -19,7 +24,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "OriginalworkbookidentitiesS1/S3; S1selectedgeneralprobeorders; S3C3/C4/C6\u2013C9/C12 sevenwholemodifiedorders originalZIP/XML; actualA1component andcopiedcode meaning. Otherpoolordersavailable/unexpanded, notabsent.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Tables workbook, Table S1, worksheet headers and first general-probe examples.",
+        "finding": "The table contains source-local ordered probes and separate RCA/FISH entries. General target-side orders do not establish complete nonamer reagent identities."
+      },
       "pass_2": null
     },
     {
@@ -29,8 +39,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSIselectedS8caption/actualPDFp12diagram18+4+23+8+7probe/\u00b1nonamerends/dyes/eightcycles. OtherSIsectionsordinaryunread.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published supplementary PDF, Figure S8 caption and panels, text lines 221\u2013226.",
+        "finding": "The parallel sequencing directions and fluorescence interpretation are defined per imaging round. They do not establish full nonamer orders or an exact universal dye-to-template offset."
+      },
       "pass_2": null
+    },
+    {
+      "id": "shendure_2005",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1126/science.1117389",
+      "relevance": "relevant",
+      "availability": "unread",
+      "discovered_from": "main",
+      "inspection_scope": "Direct citation 21 for nonamer sequencing approach. Potential scope is optical read design and reagent ancestry only."
     }
   ],
   "bounded_checks": [
@@ -103,5 +127,6 @@
       "Requestedandverifiedprimary=Trueforactualinitialbiologicalsource, withmeaningfulendpointprovenanceregression; no source or molecularorder change. No completechemical/source/absenceaudit."
     ],
     "verification": "25focusedPASS independentlyrerun (including7wholeoriginalS3orderfixtures); sourceguard35exact0failed1wholeexternalotherpanelunexpanded. Chemistry79steps18localestablished2conditional77unresolved0contradictory. Same3originalselectedcriticalimplementationreviewCLOSED."
-  }
+  },
+  "checkpoint_4940_scope": "The optical recording graph preserves the same physical sample and links all eight image records to its readout. Reference 21 is the delegated predecessor for nonamer sequencing and still needs exact component-scope review."
 }

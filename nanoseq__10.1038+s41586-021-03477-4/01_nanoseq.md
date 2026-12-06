@@ -102,3 +102,14 @@ primer-derived ends around the previously established duplex barcode
 core. Its oligos are separate from the qPCR assay reagents. The historical
 xGen adapter sequences, precise template footprints and the intervening
 arm-to-barcode spans remain open. No index width or sample member is assumed.
+
+
+## Analytical primer stock
+
+The study identifies KK4835 and adds two study primers to the supplied
+premix. The Roche data sheet identifies KK4835 as the ABI Prism mix and
+prints the two shared Illumina quantification primers. The reported study
+instrument is a LightCycler 480. The model preserves that instrument and
+kit combination, the separate standard wells and the study-added primer
+orders. Native contacts of these four primers on the pre-index ligated
+library remain open. [Roche KR0405 v8.17, pp. 1–2](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf)

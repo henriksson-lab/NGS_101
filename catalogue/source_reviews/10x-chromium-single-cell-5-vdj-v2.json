@@ -207,6 +207,27 @@
         "locations": "Original CG00053 Rev D title/contents; p2 assay/input table lines105–151; cell preparation and wash/resuspension headings, including lines416–450",
         "finding": "Independently confirmed broad cell/nuclei input handbook with explicit warning that nuclei do not support V(D)J. Input filtration/counting/washing and optional Flex/ATAC/surface-labeling preparation references do not define the plainV(D)J cDNA-library oligos. Keep page cell input and original CG000331 sequence authority."
       }
+    },
+    {
+      "id": "kapa_kr0405_v1120",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "cg000331_revf",
+      "source_version": "KR0405 v11.20, November 2020",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit Codes and Components p. 1, Product Description p. 2, Detailed Protocol pp. 6–7",
+        "finding": "The complete Illumina kits contain the same two-primer premix and DNA standards across the listed master-mix variants. The library aliquot and standards occupy separate wells."
+      },
+      "pass_2": {
+        "reviewer": "independent manufacturer-source review",
+        "date": "2026-12-06",
+        "locations": "Roche KR0405 v11.20 pp. 1–2 and 6–7; CG000331 Rev F reagent table p. 13, Appendix guide text lines 6670–6695 and 7110–7115",
+        "finding": "The Rev F table identifies KK4824. Roche maps it to 07960140001, the Universal SYBR FAST formulation with separate ROX supplies, and identifies the common P5/P7 primer pair in its primer premix. Both primer footprints match the ends of the completed library duplex in the guide. The Appendix and Roche procedure place library dilutions and DNA standards in distinct analytical wells."
+      }
     }
   ],
   "linked_information": {
@@ -292,6 +313,20 @@
       ],
       "verification": "10 guarded oligos, build and pairing",
       "oligo_scraper": "10 hits across two cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "CG000331 Rev F §4.6 and Quantification Appendix, extracted lines 6669–6696; reagent table 954–962; KAPA KR0405 v11.20 pp. 1–2 and 6–7",
+      "scope": "Analytical quantification of indexed native V(D)J sequencing libraries.",
+      "findings": "Model the separate diluted library and calibration wells, using the KK4824 pair. Check both P5/P7 contacts and analytical PCR product on the indexed reference.",
+      "deferred": [
+        "Study-specific dilution factor and selected loading amount remain unassigned."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions. Exact printed KAPA oligo orders checked in the cached manufacturer document.",
+      "oligo_scraper": "Ran the owning bundle scraper. Checked both whole primer orders directly in the manufacturer data sheet."
     }
   ]
 }

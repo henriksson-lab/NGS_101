@@ -184,6 +184,19 @@
         "Exact assay and loading aliquot quantities remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "pooled analytical PCR reagent scope",
+      "locations": "Published PMC5809388 Methods 198–204",
+      "findings": "The original separates individual MultiNA measurement and a Bioanalyzer/KAPA assay of the pooled Nextera XT library. The Methods identify the KAPA library product line without identifying the exact Illumina analytical stock.",
+      "deferred": [
+        "Exact kit order, study primer contacts and selected sample aliquot quantities remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

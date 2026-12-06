@@ -181,7 +181,9 @@ def render_page():
         head("Squires RNA-BS-seq"), '<main class="wrap"><h1>Squires RNA-BS-seq</h1>',
         info("Private SOLiD kit reference. INFERRED — the displayed strand uses the standard "
              "primer pair. The study adapter mix, bead protocol revision and read-primer "
-             "contact remain open."),
+             "contact remain open. The cited Schaefer et al. RNA bisulfite assay "
+             "supplies conversion precedent and uses separate target-specific validation primers. "
+             "The transcriptome library instead follows the SOLiD kit workflow."),
         workflow_panel(workflow_from_protocol_graph(graph, "prepared_beads")),
         '<p><a href="01_pending_review.html">Research notes</a></p></main>',
     ))

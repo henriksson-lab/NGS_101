@@ -23,6 +23,28 @@
       "source_version": "Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirstpage andoriginalTableS1p9 inspected; originalp8FigS7 viewed while locating table, no chemistry adopted;2originals. No genericCODEC constructor inherited.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_m0515_reagent_format",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515",
+      "source_version": "NEB M0515 current vendor instructions, General PCR reaction setup",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Methyl-CODEC Library amplification and readout; NEB M0515 General PCR reaction setup; Roche KR0408 v8.17 pp. 1–2 and 5",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "roche_kr0408_v817_kk2623",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KR0408_KAPA-Library-Amplification-Kit-V.-8.17_KK2610-11-12-20-21-23.pdf",
+      "source_version": "Roche KR0408 v8.17, KK2623 / 07958994001",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cover, Quick Notes and primer-mix section verify a distinct production PCR primer mix and P5/P7 targets. Exact sequence and paired footprint are unresolved.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -61,6 +83,20 @@
       ],
       "verification": "6 local checks, source guard, private build, pairing lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Ran the cached bundle scraper, whose five hits are illustrative sequences. No adapter bases added."
+    },
+    {
+      "round": "post-4940",
+      "reviewer": "checkpoint_4940_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Methyl-CODEC Library amplification and readout; NEB M0515 General PCR reaction setup; Roche KR0408 v8.17 pp. 1–2 and 5",
+      "findings": "The article specifies M0515 and 25 µL. NEB identifies M0515 as an enzyme supplied with separate buffer, with separately supplied dNTPs in its reaction setup. The study reaction formulation stays open. Roche identifies KK2623 as a separate P5/P7-targeted production PCR primer premix; canonical first-copy contacts are conditional.",
+      "deferred": [
+        "Resolve the study formulation, post-conversion input volume transfer, exact commercial primer footprint and both occupied first-copy sites."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "6 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_review": {

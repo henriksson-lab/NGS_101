@@ -142,6 +142,17 @@
         "finding": "Confirms the earlier end-selective sequential ligation design; material list is delegated to the supplementary methods. Mod-seq supplies its own target treatment and prints the mixed-sugar linker."
       },
       "pass_2": null
+    },
+    {
+      "id": "finnzymes_phusion_f530",
+      "role": "vendor",
+      "locator": "https://anatomy.med.gunma-u.ac.jp/protocols/F530S.20080314.pdf",
+      "source_version": "Finnzymes F-530 Phusion guide, historical original manufacturer document",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Talkish et al. Methods, library preparation; publisher 2019 corrigendum; Finnzymes F-530 guide p. 1",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -230,6 +241,20 @@
         "Native index identity and complete copy path across the circular template remain open."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "post-4940",
+      "reviewer": "checkpoint_4940_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Talkish et al. Methods, library preparation; publisher 2019 corrigendum; Finnzymes F-530 guide p. 1",
+      "findings": "The period product sheet corroborates separately supplied polymerase and HF buffer, and separate dNTP inputs in the article. The exact lot remains unknown. The published correction applies to the source reverse PCR arm; it does not fix a sample index or the full first-copy end. The final library analytical assessment uses TapeStation.",
+      "deferred": [
+        "Resolve the complete circular-cDNA first-copy path and study index mapping from the study sources."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

@@ -202,6 +202,19 @@
         "Exact study quantification draw and reserve amount remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native LIMprep quantification reagent",
+      "locations": "Published PMC4054835 LIMprep Methods PDF text 2033–2039 and JATS 262",
+      "findings": "LIMprep quantifies the recovered indexed library using a Kapa Biosystems kit. The original does not specify which KAPA quantitative kit configuration and predates the consulted Roche sheet.",
+      "deferred": [
+        "Original-period product assignment and amplification primers remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

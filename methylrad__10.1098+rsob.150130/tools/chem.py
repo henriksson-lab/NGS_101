@@ -107,17 +107,13 @@ def protocol_graph():
             kw['geometry'] = geometry
         g.react(key, label, kind, ((x, R.TEMPLATE),) + tuple(extra), (y,), **kw)
         x = y
-    def split(key, selected, remainder, *, qc=False):
+    def split(key, selected, remainder):
         nonlocal x
-        y = g.product(key + '_selected', selected, K.QC if qc else K.MOLECULAR, state=x.state)
+        y = g.product(key + '_selected', selected, K.MOLECULAR, state=x.state)
         r = g.product(key + '_remainder', remainder, K.MOLECULAR, state=x.state)
         g.react(key, selected, S.SPLIT, ((x, R.TEMPLATE),), (y, r))
-        if qc:
-            g.mark_terminal(Terminal(y.id, D.QC, 'Actual analytical material excluded from production.'))
-            x = r
-        else:
-            g.mark_terminal(Terminal(r.id, D.UNRESOLVED, remainder))
-            x = y
+        g.mark_terminal(Terminal(r.id, D.UNRESOLVED, remainder))
+        x = y
     def cleanup(key, label, extra=()):
         nonlocal x
         y = g.product(key + '_retained', label + ': actual retained fraction; recovery/carryover unassigned', K.MOLECULAR, state=x.state)
@@ -143,8 +139,18 @@ def protocol_graph():
             reason='The selected paired cut class coexists with other genomic products. '
                    'Genomic occupancy and historical activator and buffer allocations remain open.',
             state=fspei_tag_scene())
-    split('digest_qc', 'Actual5ul digest analytical1percent agarose gel aliquot',
-          'Actual10ul digest remains for production after5of15ul QC removal', qc=True)
+    digest_sample = g.product('digest_qc_selected', '5 µL analytical digest aliquot', K.QC, state=x.state)
+    digest_stock = g.product('digest_qc_remainder', '10 µL of digest retained for ligation',
+                             K.MOLECULAR, state=x.state)
+    g.react('digest_qc', 'Withdraw the analytical digest aliquot', S.SPLIT,
+            ((x, R.TEMPLATE),), (digest_sample, digest_stock), changes_molecule=False)
+    gel_assay = g.input('digest_qc_gel', '1% agarose gel for the digest check', K.CONDITION)
+    digest_result = g.product('digest_qc_result', 'Analytical digestion gel observation', K.QC)
+    g.react('inspect_digest', 'Inspect the analytical digest aliquot on the gel', S.GENERIC,
+            ((digest_sample, R.TEMPLATE), (gel_assay, R.CONDITION)), (digest_result,),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(digest_result.id, D.QC, 'Source check of digestion.'))
+    x = digest_stock
     master = g.input('ligation_master', 'Actual10ul source ligation master added to remaining digest', K.MOLECULAR,
                      chemical_state={'stock': 'One actual added master; component quantities not extra fresh additions.',
                                      'concentrations': 'Source0.2uM each adapter/1mM ATP/800U ligase; master-versus-final concentration convention unassigned.'})
@@ -231,7 +237,7 @@ def protocol_graph():
     # not generated from graph nodes. Molecular unknowns remain explicit above.
     g.declare_reviewed_scope((
         'genomic_dna', 'dna_allocation', 'fspei', 'digest_conditions', 'digest',
-        'digest_qc', 'ligation_master', 'master_components', 'ligation_temperature',
+        'digest_qc', 'digest_qc_gel', 'inspect_digest', 'ligation_master', 'master_components', 'ligation_temperature',
         'ligate', 'pcr1_allocation', 'pcr1_enzyme', 'pcr1_nt', 'pcr1_buffer',
         'pcr1_forward', 'pcr1_reverse', 'pcr1_programme', 'pcr1', 'gel_loading',
         'gel_condition', 'page_reagents', 'gel', 'diffusion_condition',

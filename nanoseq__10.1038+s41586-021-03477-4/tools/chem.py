@@ -147,8 +147,30 @@ def protocol_graph():
                               "'T is the adapter overhang'); remaining adapter strands unprinted."))
     ligated = _cleanup(graph, "ligated_clean", "1x AMPure-purified ligation product",
                        adapted, beads, adapted.state)
-    qpcr_mix = graph.input("kapa_qpcr", "KAPA library quantification KK4835 SYBR FAST mix plus supplied primer premix",
-                           MaterialKind.CATALYST)
+    kapa_source = "Roche KAPA Library Quantification Kit KR0405 v8.17 (January 2017), pp. 1–2, KK4835."
+    qpcr_mix = graph.input("kapa_qpcr", "KK4835 SYBR FAST ABI Prism qPCR Master Mix",
+                           MaterialKind.CATALYST, source=kapa_source)
+    premix = graph.input("kapa_primer_premix", "KK4835 library quantification primer premix",
+                         MaterialKind.MOLECULAR, source=kapa_source)
+    p5_sequence, p7_sequence = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+    p5 = graph.product("kapa_p5", "Supplied KAPA Primer 1", MaterialKind.OLIGO,
+                       state=Construct([Segment("KAPA Primer 1", p5_sequence)]))
+    p7 = graph.product("kapa_p7", "Supplied KAPA Primer 2", MaterialKind.OLIGO,
+                       state=Construct([Segment("KAPA Primer 2", p7_sequence)]))
+    graph.react("inventory_kapa_primers", "Identify the two supplied KAPA primer components",
+                StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5, p7),
+                changes_molecule=False, source=kapa_source)
+    standards = graph.input("kapa_standards", "KK4835 reference DNA standards in independent wells",
+                            MaterialKind.MOLECULAR, source=kapa_source)
+    curve = graph.product("kapa_calibration_curve", "Concentration calibration curve",
+                          MaterialKind.CONDITION)
+    measured_standards = graph.product("kapa_standards_qc", "Analyzed standard wells", MaterialKind.QC)
+    graph.react("calibrate_kapa", "Calibrate separately with the supplied DNA standards",
+                StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (measured_standards, curve),
+                changes_molecule=False, source=VOR)
+    graph.mark_terminal(Terminal(measured_standards.id, Disposition.QC, "Independent reference wells."))
+    graph.declare_reviewed_scope((premix.id, standards.id, "inventory_kapa_primers", "calibrate_kapa"),
+                                 kapa_source)
     qpcr1 = graph.input("nanoqpcr1", "Published NanoPCR1 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
                         state=oligo_scene(NANOQPCR1),
                         source=VOR)
@@ -160,15 +182,16 @@ def protocol_graph():
     quantified=graph.product("quantified","retained main library stock; concentration inferred from aliquot",MaterialKind.MOLECULAR,state=ligated.state)
     graph.react("sample_qpcr","Sample and dilute aliquot; retain main stock",StepKind.SAMPLING,((ligated,InputRole.TEMPLATE),(dilution_500,InputRole.CONDITION)),(aliquot,quantified),changes_molecule=False)
     readout = graph.product("qpcr_readout", "qPCR concentration (fmol/µl, 1:500 dilution)",
-                            MaterialKind.QC)
+                            MaterialKind.CONDITION)
     qpcr_products=graph.product("qpcr_products","quantification PCR amplicons in assay aliquot",MaterialKind.MOLECULAR,state=molecule("qPCR amplicons; native complete ends unassigned",(
                                 Segment("possible NanoPCR1-derived end", NANOQPCR1.top(), inferred=True),
                                 role("analytical amplicon interior; assay primer occupancy unassigned"),
                                 Segment("possible NanoPCR2-derived end", revcomp(NANOQPCR2.top()), inferred=True))))
     graph.react("qpcr", "qPCR-quantify a 1:500 aliquot", StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE), (qpcr1, InputRole.STRUCTURAL),
-                 (qpcr2, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST)),
-                (qpcr_products, readout),
+                 (qpcr2, InputRole.STRUCTURAL), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST)),
+                (qpcr_products,),
                 geometry=PCRGeometry.unavailable(
                     aliquot.state, reason="Adapter strands are not printed, so qPCR primer "
                                           "landing on the ligated molecule cannot be drawn."))
@@ -180,8 +203,14 @@ def protocol_graph():
         "The qPCR reagent uses the version-of-record sequence.",
         "The final published Methods control the represented NanoSeq preparation.",
         "The historical stock used in the experiments and the native xGen site remain unverified."))
-    graph.mark_terminal(Terminal(readout.id,Disposition.QC))
-    graph.mark_terminal(Terminal(qpcr_products.id,Disposition.UNRESOLVED,"Analytical aliquot; not the main library stock used for production PCR."))
+    measured = graph.product("assayed_qpcr_sample", "Analytical qPCR products after measurement",
+                             MaterialKind.QC, state=qpcr_products.state)
+    graph.react("read_qpcr", "Estimate library concentration against the independent standards",
+                StepKind.GENERIC, ((qpcr_products, InputRole.TEMPLATE),
+                                   (curve, InputRole.CONDITION)),
+                (measured, readout), changes_molecule=False, source=VOR)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Outside the production library."))
+    graph.declare_reviewed_scope(("read_qpcr",), VOR)
     diluted = graph.product("diluted", "library diluted to ~0.3 fmol in 25 µl (bottleneck)",
                             MaterialKind.MOLECULAR, state=ligated.state)
     target = graph.input("dilution_target", "volume from qPCR fmol/µl and r_opt ≈ 5.1 read pairs "
@@ -190,7 +219,8 @@ def protocol_graph():
     remainder = graph.product("undiluted_remainder", "ligated library not taken into the dilution",
                               MaterialKind.MOLECULAR, state=ligated.state)
     graph.react("bottleneck", "Dilute to the target fmol (typically 0.3 fmol)",
-                StepKind.SAMPLING, ((quantified, InputRole.TEMPLATE), (target, InputRole.CONDITION)),
+                StepKind.SAMPLING, ((quantified, InputRole.TEMPLATE), (target, InputRole.CONDITION),
+                                    (readout, InputRole.CONDITION)),
                 (diluted, remainder), changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Library not taken into the diluted PCR input; its storage or "

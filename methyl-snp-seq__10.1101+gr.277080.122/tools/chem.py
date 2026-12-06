@@ -327,7 +327,29 @@ def graph_for_scope(targeted=False):
     g.declare_reviewed_scope(
         ('bisulfite_column', 'bisulfite_bind', 'desulfonation_buffer', 'desulfonate',
          'bisulfite_recovery_condition', 'bisulfite_recovery'), reference)
-    x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct',state=linked_library_state(amplified=True),output_kind=K.LIBRARY)
+    pcr_source = ('Published Methyl-SNP-seq Supplemental Protocol step 7; '
+                  'NEB M0597 Reaction Setup, which lists amplification primers separately.')
+    mix = g.input('pcr_mix', 'NEBNext Q5U M0597 master mix', K.MOLECULAR, source=pcr_source)
+    polymerase = g.product('pcr_polymerase', 'Polymerase activity in the same master mix', K.CATALYST)
+    nucleotides = g.product('pcr_nucleotides', 'Nucleotides in the same master mix', K.MOLECULAR)
+    buffer = g.product('pcr_buffer', 'Buffer in the same master mix', K.CONDITION)
+    g.react('pcr_mix_inventory', 'Identify the co-present master-mix components', S.GENERIC,
+            ((mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
+            source=pcr_source, changes_molecule=False)
+    forward = g.input('pcr_forward', 'Study indexing PCR forward primer; order unresolved', K.OLIGO)
+    reverse = g.input('pcr_reverse', 'Study indexing PCR reverse primer; order unresolved', K.OLIGO)
+    amplified = g.product('pcr_product', 'Indexed PCR descendants and reaction remnants', K.LIBRARY,
+                          state=linked_library_state(amplified=True))
+    g.react('pcr', 'Amplify the bisulfite-converted library using the reported M0597 mix',
+            S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
+            (amplified,), source=pcr_source,
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The indexed PCR uses separately supplied primers. Their study '
+                                'orders and contacts on the converted adapter-bearing strands '
+                                'remain open. The supplement reports eight cycles.'))
+    g.declare_reviewed_scope((mix.id, 'pcr_mix_inventory', 'pcr'), pcr_source)
+    x = amplified
     if targeted:
         x=selected(g,'target_allocation',x,'Actual200–300ngindexedlibrary contribution tosourcecapturepool')
         others=g.input('other_capture_libraries','Actualotherindexedlibrarycontributions tosourcecapturepool; amount/membershipunassigned',K.MOLECULAR)

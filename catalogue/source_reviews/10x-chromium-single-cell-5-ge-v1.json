@@ -161,6 +161,19 @@
       ],
       "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This scoped pass makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "exact guide and KAPA applicability",
+      "locations": "10x CG000109 Rev D Table 2B and later CG000086 Rev K supplies 1124 and Appendix 6737 onward",
+      "findings": "Later Rev K explicitly lists KK4824. The selected original Rev D technical note gives native library architecture, but Rev K dose and analytical handoff cannot be assigned to that original by date alone.",
+      "deferred": [
+        "Corresponding historical CG000086 revision and exact analytical inputs remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

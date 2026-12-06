@@ -8,8 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7702699.1/NIHMS1645786-supplement-2.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publisher CellReports33,108373/10Nov2020/title/DOI/copyright verified, published Methods2218\u20132240/actualPDFp16e3 rendered units; appended SupplementaryTable2 RT-qPCR role/whole extracted row list, not library oligos. PublishedResults492\u2013508explicitHPDPreversibledisulfideclass/reductiverelease; wholeatommap/occupancyunassembled.",
-      "pass_1": null,
+      "inspection_scope": "Publisher CellReports33,108373/10Nov2020/title/DOI/copyright verified, published Methods2218–2240/actualPDFp16e3 rendered units; appended SupplementaryTable2 RT-qPCR role/whole extracted row list, not library oligos. PublishedResults492–508explicitHPDPreversibledisulfideclass/reductiverelease; wholeatommap/occupancyunassembled.",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Published Cell Reports PDF, printed e3 text lines 2228–2240, standard fastGRO.",
+        "finding": "RNA eluted after capture and in-column DNase is quantified with Qubit High Sensitivity assay, then the retained RNA enters the selected directional NEBNext workflow. The text does not specify a threshold for proceeding."
+      },
       "pass_2": null
     },
     {
@@ -18,7 +23,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7702699.1/PMC7702699.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedAMNIHMS1645786 Methods108\u2013141/standard129/LI133/spike137/141; subordinate to recovered published article, no complete equivalence claimed.",
+      "inspection_scope": "AssociatedAMNIHMS1645786 Methods108–141/standard129/LI133/spike137/141; subordinate to recovered published article, no complete equivalence claimed.",
       "pass_1": null,
       "pass_2": null
     },
@@ -29,7 +34,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Exact cited DOI protocol export ID32136/printed Oct2020 identity and selected standard full16page recipe; actualPDFp15 column DNase order independently rendered. LI export uninspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4940",
+        "date": "2026-12-06",
+        "locations": "Cited standard fastGRO protocols.io export 10.17504/protocols.io.bbmgik3w, pp. 15–16, final concentration and library choice.",
+        "finding": "The cited export confirms Qubit measurement of enriched RNA and allows library-kit options. The published experiment selects a particular kit family. This does not assign an assay result or an unlabeled local kit revision."
+      },
       "pass_2": null
     },
     {
@@ -58,7 +68,9 @@
       "scope": "Bounded repair of visible library end preparation and adapter ligation.",
       "locations": "Published Key Resources Table p. 14 and library Methods p. 16; NEB E7760/E7765 manual sections 1A.5–1A.9; E7335/E7500 oligo manual p. 3.",
       "findings": "Shows the regional hairpin stem and its junctions with dA-tailed cDNA for the named kit route. The historical adapter member is inferred.",
-      "deferred": ["Exact historical lots, index assignment, and acquired read geometry."],
+      "deferred": [
+        "Exact historical lots, index assignment, and acquired read geometry."
+      ],
       "verification": "Normal page build, all 19 local checks, sequence gate, and pairing lint passed."
     },
     {
@@ -66,8 +78,8 @@
       "reviewer": "targeted_owner_round42",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "Published standard HPDP route: nuclei\u2192equal-volume4sUTP run-on\u2192TRIzol/precip\u2192selected150ugRNA+preparedRNAspike\u2192sonication\u2192HPDPbiotin\u2192M280boundwash\u2192DTTrelease\u2192in-columnDNase\u2192opaqueNEBNextUltraIIDirectional\u2192NextSeq500. Detailed export differences retained, not merged.",
-      "locations": "Publisher CellReports33,108373/10Nov2020/title/DOI/copyright verified, published Methods2218\u20132240/actualPDFp16e3 rendered units; appended SupplementaryTable2 RT-qPCR role/whole extracted row list, not library oligos.; AssociatedAMNIHMS1645786 Methods108\u2013141/standard129/LI133/spike137/141; subordinate to recovered published article, no complete equivalence claimed.; Exact cited DOI protocol export ID32136/printed Oct2020 identity and selected standard full16page recipe; actualPDFp15 column DNase order independently rendered. LI export uninspected.",
+      "scope": "Published standard HPDP route: nuclei→equal-volume4sUTP run-on→TRIzol/precip→selected150ugRNA+preparedRNAspike→sonication→HPDPbiotin→M280boundwash→DTTrelease→in-columnDNase→opaqueNEBNextUltraIIDirectional→NextSeq500. Detailed export differences retained, not merged.",
+      "locations": "Publisher CellReports33,108373/10Nov2020/title/DOI/copyright verified, published Methods2218–2240/actualPDFp16e3 rendered units; appended SupplementaryTable2 RT-qPCR role/whole extracted row list, not library oligos.; AssociatedAMNIHMS1645786 Methods108–141/standard129/LI133/spike137/141; subordinate to recovered published article, no complete equivalence claimed.; Exact cited DOI protocol export ID32136/printed Oct2020 identity and selected standard full16page recipe; actualPDFp15 column DNase order independently rendered. LI export uninspected.",
       "findings": "4sUTP nuclear-run-on RNA is chemically HPDP-biotinylated after extraction/fragmentation, captured on streptavidin and released byDTT; physical chemistry differs from biotin-NTP run-on/base-conversion workflows, beyond speed/input change.",
       "deferred": [
         "LI protocol export and separate supplement1 ordinaryunread, no merged route.",
@@ -84,7 +96,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Independentboundedreinspectionofpreviouslyselectedsourceoriginals forpublicpage; no missing-informationaudit/recipeexpansion.",
-      "locations": "PublishedCellReports33,108373 PDFactualp16/e3 Methods2218\u20132240/Results492\u2013508 andexactcitedprotocol-exportID32136 selectedstandardrecipe/freezing/biotinylation/releasesections. Samealreadyselectedoriginals; no newAM/vendor/preprint/SI originals orfetch.",
+      "locations": "PublishedCellReports33,108373 PDFactualp16/e3 Methods2218–2240/Results492–508 andexactcitedprotocol-exportID32136 selectedstandardrecipe/freezing/biotinylation/releasesections. Samealreadyselectedoriginals; no newAM/vendor/preprint/SI originals orfetch.",
       "findings": "FouranalyticalallocationsnowK.QC; humanrunon/HPDPdisulfide/M280capture/DTTreleaseoverview, bufferconcentrationconvention/readsetup/kitlimits andpublicMethods-versus-exportdifferences; literalcuratorinventory andcompleteWorkflowSectionwarnings/fates. No historicalkitrecipe/unknownfacetdefaultadded.",
       "deferred": [
         "Wholeoccupiedmolecules andhistoricalrecipes outsideexistingdeclarations stayunassembled; publicationgateisnotamolecularcompletenessclaim."
@@ -135,11 +147,11 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 3,
-    "scope": "Same associatedAM PMC7702699 identity/version comparison; exact cited protocols.io PDF printedID32136 selected standard-route differences; actual supplement2 printed publishedCellReports33,1083732020 VOR Results492\u2013508 and Methods2218\u20132240/actualPDFp16. No neworiginal/vendor/LI branch opened.",
+    "scope": "Same associatedAM PMC7702699 identity/version comparison; exact cited protocols.io PDF printedID32136 selected standard-route differences; actual supplement2 printed publishedCellReports33,1083732020 VOR Results492–508 and Methods2218–2240/actualPDFp16. No neworiginal/vendor/LI branch opened.",
     "findings": [
       "Published VOR controls standardHPDP route; differing protocol24C/10Tris1EDTA/isopropanol/nuclei-stock values remain explicitly distinguished rather than merged. Literal sourceEDTA notation and50mM4sU spike retained with limits.",
       "Verified resident nuclear polymerase rather than fresh enzyme addition, same actual added NRO buffer components, RNA spike, RNA/QC allocations, prepared M280 capture, excluded supernatant, DTT eluate and residualbeads, columnDNase, and loading remainder.",
-      "Requested and verified narrow source-positive chemical-state refinement: HPDP makes reversible RNA-base\u2013disulfide\u2013biotin class; DTT reductively removes biotin adduct and releases thiol-labelledRNA. Neither streptavidin-biotin bond cleavage nor conversion to unmodifiedU is asserted; atommap/occupancy remain unassembled.",
+      "Requested and verified narrow source-positive chemical-state refinement: HPDP makes reversible RNA-base–disulfide–biotin class; DTT reductively removes biotin adduct and releases thiol-labelledRNA. Neither streptavidin-biotin bond cleavage nor conversion to unmodifiedU is asserted; atommap/occupancy remain unassembled.",
       "Actual kit oligo inventory/sample-index class is explicit while bodies, primer roles and whole endpoint remain unassembled; no vendor factory/default recipe or readlayout inherited."
     ],
     "verification": "Independently19focusedPASS after requestedchemical-state refinement; sourceguard0exact0failed0externalunknown (one produced whole-unassembled kitoligo inventory outside external-input guard); chemistry34unresolved0contradictory. Selected same3original implementation review closed."
@@ -147,5 +159,6 @@
   "fragmentation_assessment_review": {
     "locator": "Published PMC7702699 JATS Methods line 129, fastGRO protocol, fragmentation and TapeStation clause",
     "finding": "Unfragmented and sonicated aliquots feed a comparative analytical run on Agilent 2200 with High Sensitivity RNA ScreenTape; neither enters production enrichment. GSE143844 confirms series-wide NextSeq 500, individual records checked were inaccessible on the reviewed GEO route."
-  }
+  },
+  "checkpoint_4940_scope": "The selected graph records an independent enriched-RNA Qubit result. Exact kit edition and selected production index member remain open."
 }

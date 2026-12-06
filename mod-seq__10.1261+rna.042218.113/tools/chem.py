@@ -296,13 +296,16 @@ def graph_for_control(control='dms'):
         state=reverse_first_copy_contact()))
     f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
-    poly=g.input('phusion','Source Phusion DNA polymerase',K.CATALYST)
-    dntps=g.input('pcr_dntps','Source dNTP mix',K.MOLECULAR)
-    buffer=g.input('pcr_buffer','Source Phusion HF buffer',K.CONDITION)
+    pcr_source = ('Talkish et al. Methods, with published 2019 primer correction; '
+                  'Finnzymes F-530 Phusion guide, reference stock format')
+    poly = g.input('phusion', 'Source Finnzymes Phusion DNA polymerase', K.CATALYST,
+                   source=pcr_source)
+    dntps = g.input('pcr_dntps', 'Separate study dNTP mix', K.MOLECULAR, source=pcr_source)
+    buffer = g.input('pcr_buffer', 'Separate Phusion HF buffer', K.CONDITION, source=pcr_source)
     amp=g.product('amp','PCR products and original spacer-containing templates',K.MOLECULAR)
     g.react('pcr','Amplify with the corrected reverse-primer family',S.PCR,
             ((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),
-             (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),
+             (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,), source=pcr_source,
             geometry=PCRGeometry.unavailable(
                 pcr_input.state, reason='The forward contact is shown on the circle. The corrected reverse contact '
                                         'is conditional on a first copy reaching its site. Exact copy ends and '

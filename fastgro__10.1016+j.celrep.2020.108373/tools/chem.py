@@ -129,7 +129,14 @@ def protocol_graph():
          product='Column-associated RNA preparation before DNase digestion')
     b.op('column_dnase','Source in-column DNase removes genomic-DNA traces',S.DIGESTION,(b.stock('dnase','Actual source in-column DNase enzyme',K.CATALYST,R.CATALYST),b.cond('dnase_buffer','Source DNase reaction buffer; published exact volume/conditions unassigned')))
     b.clean('column_wash_elute','Source column purification/water elution after DNase')
-    b.aliquot('enriched_qubit','Actual Qubit RNAHS analytical allocation',qc=True)
+    b.aliquot('enriched_qubit', 'Reserve purified RNA for the RNA HS assay', qc=True, measure_later=True)
+    qubit = g.input('enriched_qubit_assay', 'Qubit fluorometer and RNA High Sensitivity assay',
+                    K.CONDITION)
+    measured = g.product('enriched_rna_quantity', 'Measured RNA concentration', K.QC)
+    g.react('measure_enriched_rna', 'Measure the concentration of the purified RNA aliquot',
+            S.GENERIC, ((g.materials['enriched_qubit_selected'], R.TEMPLATE),
+                        (qubit, R.CONDITION)), (measured,), changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Published measurement before library construction.'))
     b.aliquot('library_rna','Actual enriched RNA allocation for NEBNext UltraII Directional library; amount unassigned')
     cdna_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.5–2.8; kit named in the published Key Resources Table'
     rna_window = Segment('RNA-derived interval', 'N' * 24, placeholder=True)
@@ -243,7 +250,7 @@ def declare_page_scope(g):
         'm280_wash_buffer','prepare_beads','capture','hot_wash_condition',
         'hot_wash','rt_wash_condition','rt_wash','dtt','dtt_release_condition','dtt_release',
         'column_inventory','column_bind','dnase','dnase_buffer','column_dnase',
-        'column_wash_elute_condition','column_wash_elute','enriched_qubit',
+        'column_wash_elute_condition','column_wash_elute','enriched_qubit','enriched_qubit_assay','measure_enriched_rna',
         'library_rna','kit_random_primers','kit_rt_mix','kit_rt_conditions','kit_first_strand',
         'kit_second_mix','kit_second_buffer','kit_second_strand','kit_cdna_cleanup_condition',
         'kit_cdna_cleanup','kit_end_mix','kit_end_buffer','kit_end_prep','kit_adapter',

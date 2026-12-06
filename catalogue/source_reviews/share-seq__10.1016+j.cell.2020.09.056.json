@@ -181,6 +181,19 @@
       ],
       "scope": "Independent critical code/record review within supplied source scope; no independent original-source absence pass and no status upgrade.",
       "verification": "Focused suites7/1/1 pass; all3pages build; chemistry3established86unresolved0contradictory; sourceguard26checked0failed17unassigned0exemptions; pairing0problems; review-schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "ATAC and RNA analytical stock scope",
+      "locations": "Published PMC7669735 Quantification and Sequencing line 253 and Key Resources 1106–1112",
+      "findings": "The final KAPA library assay applies to both library types. KAPA HiFi HotStart ReadyMix is a different product from the final quantification assay and does not resolve its formulation or the two primer contacts.",
+      "deferred": [
+        "Exact analytical kit stock and per-library pooling contribution remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "checkpoint_3480": {

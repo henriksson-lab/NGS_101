@@ -120,6 +120,11 @@ def protocol_graph():
          (b.cond('tris', 'Source Tris–HCl at pH 8'),), state=rca_scene())
     b.wash('fixed_pbs', 'Three PBS rinses', state=rca_scene())
     # Eight actual chemistry/imaging rounds, not eight consecutive extensions of one anchor.
+    optics_source = "Published BOLORAMIS Methods, In situ sequencing, PMC8191787 lines 239–243."
+    microscope = g.input('sequencing_microscope',
+                         'Nikon Ti-E inverted microscope with Yokogawa CSU-X1 spinning-disc confocal',
+                         K.CONDITION, source=optics_source)
+    image_records = []
     for j in range(8):
         k='cycle'+str(j+1)
         anchors=[b.stock(k+suffix,'Actualsource23ntsequencinganchor '+suffix,K.OLIGO,R.STRUCTURAL,state=strand(ANCHOR,'anchor',mod5='P'if suffix=='minus'else''))for suffix in ('plus','minus')]
@@ -131,12 +136,25 @@ def protocol_graph():
         buffer=g.product(k+'_buffer','SameT4ligasebuffer/water',K.CONDITION);g.react(k+'_mix_parts','Sameactualnonamermixcomponents, noextraadditions',S.GENERIC,((supplies,R.TEMPLATE),),(lig,non,buffer),changes_molecule=False)
         b.op(k+'_ligate','SourceT4nonamerSBL45–60minRT; sourceknownendpolarity/anchorbinding, wholeoccupiedjunctionunassembled',S.LIGATION,ins=((lig,R.CATALYST),(non,R.STRUCTURAL),(buffer,R.CONDITION)),geometry=AdapterLigationGeometry.known('splinted',sequencing_anchor_scene(),nonamer_scene(),sequencing_anchor_scene(True),nonamer_scene(True),statement='ActualFigS8 ±direction knownanchor/nonamer5P versus3OH interfaces and dyeends; nonamerwholepatterns/cycleoffset/completeoccupiedjunctionandsealedproductsunassembled.'))
         b.wash(k+'_postwash','Three1min6xSSCwashes')
-        b.op(k+'_image','Actualin-situ fluorescenceimage, no physical aliquot removed',S.GENERIC,product='SAMEfixedsample afteropticalreadout; notconsumedDNA/QCstock')
+        imaged_sample = g.product(k+'_image_product', 'Same fixed sample after optical acquisition',
+                                  K.MOLECULAR, state=b.x.state)
+        image = g.product(k+'_image_record', 'Fluorescence image for this sequencing round',
+                          K.CONDITION)
+        g.react(k+'_image', 'Acquire fluorescence images of the fixed sample', S.GENERIC,
+                ((b.x, R.TEMPLATE), (microscope, R.CONDITION)), (imaged_sample, image),
+                changes_molecule=False, source=optics_source)
+        image_records.append(image)
+        b.x = imaged_sample
         if j<7:
             b.op(k+'_strip','Source80percentformamide/.0001percentTriton80C,three3minstrips',S.THERMAL_TREATMENT,(b.cond(k+'_strip_buffer','Source800ulformamide+10ul.01percentTriton+190ulwater; washprotocol80C'),))
             b.wash(k+'_rinse','Three6xSSCrinsesbeforenextfreshanchorround')
     lib=g.product('library','ActualfixedBOLORAMISsample readbyeightin-situSBLrounds; completefluorescentligatedstatesunassembled',K.LIBRARY)
-    g.react('readout','Sourceeightcycleopticalsequencingendpoint',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'in_situ_barcode':8},limitation='Source8roundsnonamerSBL ±direction/figureS8. Exactcycle-anchoroffset/dye-to-template-to-reportedbase mapping/readmasknotinferredfromrawprobeDNA; codetargetidentitynotUMI. In-situphysicalsample, notIllumina loadinglibrary.'))
+    g.react('readout', 'Record the optical sequencing endpoint from all eight rounds', S.GENERIC,
+            ((b.x, R.TEMPLATE), *((image, R.CONDITION) for image in image_records)),
+            (lib,), changes_molecule=False, source=optics_source)
+    g.declare_reviewed_scope((microscope.id, *(image.id for image in image_records)),
+                             optics_source)
+    g.sequence(lib, SequencingPlan(read_lengths={'in_situ_barcode':8},limitation='Source8roundsnonamerSBL ±direction/figureS8. Exactcycle-anchoroffset/dye-to-template-to-reportedbase mapping/readmasknotinferredfromrawprobeDNA; codetargetidentitynotUMI. In-situphysicalsample, notIllumina loadinglibrary.'))
     g.add_source_item(SourceItem('scope',AUTHORITY,'Source-knownmoleculeinterfaces/circlebackbone/RCAcopycheckedlocally; targetRNAperfectmatchinferred, wholesample/aa-dUplacement/BSPEG9adductstoichiometry/sequencingjunctions remainunassembled.'))
     reviewed_inventory(g)
     return g

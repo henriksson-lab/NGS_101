@@ -183,6 +183,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "NEB Library Quant Kit Experimental Considerations, primers complementary to P5 and P7. Compared with E7630/E7642 manual §1.1.3, which treats the primer mix as a separate stock. Reference supports arm roles only in the optional captured-library PCR; exact historic E7603 polymers and occupied sites remain open."
+    },
+    {
+      "id": "neb_m0597_reaction_setup",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/2019/04/09/reaction-setup-nebnext-q5u-master-mix-m0597",
+      "source_version": "NEB M0597 Reaction Setup, manufacturer protocol path dated April 2019",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Methods JATS 156 and 158; published Supplemental Protocol step 7; NEB M0597 Reaction Setup",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -289,6 +300,20 @@
       ],
       "oligo_scraper": "Ran the acquired definition bundle scraper.",
       "verification": "13 self-tests, private HTML build, zero duplex lint and direct regional end assertions across both routes."
+    },
+    {
+      "round": "post-4940",
+      "reviewer": "checkpoint_4940_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Methods JATS 156 and 158; published Supplemental Protocol step 7; NEB M0597 Reaction Setup",
+      "findings": "The manufacturer documents M0597 as PCR master mix with separate primers. The production graph now represents one co-present mix plus two unassigned indexing primers. The source-stated eight cycles and independent targeted amplification remain separate from any generic vendor cycle guidance.",
+      "deferred": [
+        "Establish exact study indexing primer orders and input geometry. Verify the separate postcapture E7603 stock designation against the original manufacturer documentation."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }
