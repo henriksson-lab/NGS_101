@@ -143,22 +143,27 @@ def protocol_graph():
         g.react(name + '_digest', 'MazF digest; selected ACA products and uncut molecules represented', S.DIGESTION,
                 ((heated, R.TEMPLATE), (mazf, R.CATALYST)), (digested,))
 
-        def clean(identifier, material, state, label):
+        def clean(identifier, material, state, label, procedure):
+            column = g.input(identifier + '_column', 'Zymo RNA Clean & Concentrator-5',
+                             K.SELECTION, source=SOURCE)
             purified = g.product(identifier, label, K.MOLECULAR, state=state.rows(), chemical_state=state)
             waste = g.product(identifier + '_waste', 'Physical RNA Clean & Concentrator-5 flowthrough/washes', K.WASTE)
-            g.react(identifier + '_cleanup', 'Source Zymo RNA Clean & Concentrator-5 purification', S.CLEANUP,
-                    ((material, R.TEMPLATE),), (purified, waste))
+            g.react(identifier + '_cleanup', procedure, S.CLEANUP,
+                    ((material, R.TEMPLATE), (column, R.SELECTION)), (purified, waste), source=SOURCE)
+            reviewed.append(column.id)
             g.discard(waste, 'Physical purification; exact population partition and quantitative recovery not asserted')
             return purified
 
-        purified = clean(name + '_clean', digested, history, 'Purified fragmented/uncut RNA population')
+        purified = clean(name + '_clean', digested, history, 'Purified fragmented and uncut RNA in the first eluate',
+                         'Purify MazF-treated RNA and retain the 20 µL water eluate')
         pnk = g.input(name + '_pnk', 'Vazyme T4PNK, source 1x buffer; 37°C for 30 min', K.CATALYST)
         history = history.repair()
         repaired = g.product(name + '_repaired', 'Source end-repaired RNA; precise termini unassigned', K.MOLECULAR,
                              state=history.rows(), chemical_state=history)
         g.react(name + '_repair', 'Source T4PNK end repair', S.END_REPAIR,
                 ((purified, R.TEMPLATE), (pnk, R.CATALYST)), (repaired,))
-        ready = clean(name + '_ready', repaired, history, 'Purified source RNA ready for historical VAHTS NR801 kit')
+        ready = clean(name + '_ready', repaired, history, 'Purified source RNA ready for historical VAHTS NR801 kit',
+                      'Purify the end-treated RNA for concentration measurement')
         add_library_boundary(g, name, ready)
         reviewed.extend(name + suffix for suffix in ['_buffer', '_pretreat', '_heat', '_denature', '_mazf', '_digest', '_clean_cleanup', '_pnk', '_repair', '_ready_cleanup'])
         if exposed:

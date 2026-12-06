@@ -325,7 +325,7 @@ def graph_for_branch(branch='vivo',trim=True):
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '
                                  'reviews. These locators leave the specific delegated extraction and ligation '
                                  'procedures unidentified. The barcoded RT primer specification remains open; '
-                                 'the line 217 citation was checked for PCR applicability.'))
+                                 'the citation in the library PCR paragraph is to a targeted cDNA library workflow. Its method does not establish a primer contact or cycling assignment for the SHARC circle.'))
     return g
 
 def circular_cdna_reference():

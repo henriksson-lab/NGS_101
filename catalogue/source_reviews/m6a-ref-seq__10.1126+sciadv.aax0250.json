@@ -206,5 +206,10 @@
     "findings": "Added omitted source thermal operation: RNA+3iLL heat/snap-cool before MAZTER ligation; first pre-FTO heating distinct from second pre-MazF heating in m6A-REF. Explicit unreviewed adapter-end state replaces an unsupported not-reported placeholder.",
     "verification": "Local suites6/7pass; both private pages rebuilt without finished marker."
   },
-  "blocking_condition": "Required historical_nr801 remains. The source establishes adapter ligation, 10 ng NR801 input, 15-cycle PCR, 8% urea PAGE and HiSeq X10. The kit's actual RNA-to-DNA reaction inputs, end geometry, adapter and primer sequences, and run layout remain unresolved. Qubit, kit-input, gel-purification and loading allocations are represented. Exact applicable kit-document revision and linked-source disposition remain open."
+  "blocking_condition": "Required historical_nr801 remains. The source establishes adapter ligation, 10 ng NR801 input, 15-cycle PCR, 8% urea PAGE and HiSeq X10. The kit's actual RNA-to-DNA reaction inputs, end geometry, adapter and primer sequences, and run layout remain unresolved. Qubit, kit-input, gel-purification and loading allocations are represented. Exact applicable kit-document revision and linked-source disposition remain open.",
+  "checkpoint_5980": {
+    "source": "Published PMC6609220 Library construction for NGS, extracted line 169; vendor NR801 v7.1 §8 and FAQ checked as candidate comparator.",
+    "finding": "Each matched arm now traces both documented column purifications. The first retains the 20 µL water eluate before end repair; the second retained RNA feeds concentration measurement without an assumed elution volume.",
+    "remaining": "The candidate manual does not establish assignment of the study kit revision, actual oligo orders or index choice. No reads were sampled."
+  }
 }

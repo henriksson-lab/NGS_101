@@ -469,7 +469,8 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem(
         'pending', 'Remaining library PCR and sequencing contact geometry',
-        'The final article, November 2010 lab protocol and selected run metadata are identified. '
+        'The final article, November 2010 lab protocol §5d and selected run metadata '
+        'are identified. The separate no-RT withdrawal is an analytical control. '
         'Actual PCR and sequencing occupancy and modified adaptor '
         'inventory remain open.',
     ))

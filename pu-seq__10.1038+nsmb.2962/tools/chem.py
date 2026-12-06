@@ -62,10 +62,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -185,7 +181,14 @@ def protocol_graph():
     amp=g.product('amp','source13cyclePCRpreparation with templates/remnants retained',K.LIBRARY,state=pop('source amplifiedsequencingDNA plusoriginaltemplates/USERfragments andPCRreagentremnants'))
     g.react('pcr','Source13cycles after delayedUSER',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='The USER-treated preparation enters PCR. Native primer strands and occupied registers remain open.'))
     x=cleanup(g,'library','Source finalAMPureXPpurification beforesequencing',amp,amp.state)
-    native(g,x,'Source100bp paired-endHiSeq2500 or150bp paired-endNextSeq500;exactsourceindexmember/priminggeometryunreviewed.')
+    g.sequence(x, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Mapped 5′ end locates the downstream hydrolysis product',
+                   'Read 2': 'Mate for paired alignment'},
+        limitation='The associated Methods report 100-base paired HiSeq 2500 and 150-base '
+                   'paired NextSeq 500 routes. The graph does not assign one instrument '
+                   'or cycle layout to the selected library. Exact sequencing contacts and '
+                   'index acquisition remain open.'))
     g.add_source_item(SourceItem('historical_assembly','Historical NEBNext Ultra adapter and primer assembly and final publication applicability','BioPrime guidance and Zhang adaptation scoped. NEBNext kit edition and exact sequences remain unresolved.'))
     return g
 

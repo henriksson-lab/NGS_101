@@ -6,9 +6,10 @@
       "id": "published_article",
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41587-022-01536-3",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Direct publisher page did not open through the current web route. Associated manuscript PMC10272089 JATS line 110 establishes tissue-specific platform assignment and the two library types. Publisher VOR Methods comparison remains open. Checkpoint 5560 again attempted the publisher route. Both graph acquisition statements now explicitly attribute the instrument assignment to the associated manuscript."
+      "inspection_scope": "Publisher preview exposes figure descriptions. The full operational Methods were not accessible; publisher figure evidence is recorded separately from Methods review.",
+      "reason": "Publisher returns a subscription preview with the full procedural Methods unavailable."
     },
     {
       "id": "published_protocol",
@@ -200,6 +201,20 @@
         "Publisher VOR Methods comparison and exact chosen sequencing cycles and Visium revision."
       ],
       "verification": "11 local tests and source review schema passed."
+    },
+    {
+      "round": "5980",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Nature Biotechnology s41587-022-01536-3 preview and associated PMC10272089 scope — Published Fig. 1 source overview and Extended Data Fig. 2a–d descriptions",
+      "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
+      "findings": "The publisher preview confirms a distinct GEX and ADT output after cDNA amplification and depicts the capture primer domains. It does not expose the detailed operational Methods. This scoped check does not establish exact Visium guide or study primer assembly.",
+      "deferred": [
+        "Accessible full version-of-record procedural Methods, study cDNA contacts, exact run assignment and linked chemistry."
+      ],
+      "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
+      "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
     }
   ],
   "linked_information": {

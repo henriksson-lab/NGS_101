@@ -100,7 +100,11 @@ def protocol_graph():
         add_library(graph, prefix, preparation)
     graph.add_source_item(SourceItem(
         'full_methods', 'Defining Methods and historical library mixture',
-        'Full published Methods and exact study guide revision, oligo and run geometry remain open.'))
+        'Published Supplementary Table 1 identifies HEK293T HiSeq X Ten PE150 '
+        'and provides processing totals. It leaves the historical adapter and order '
+        'unassigned. The published Methods and corresponding human deposition use '
+        'different levels of specificity for the library kit. Exact edition, USER '
+        'requirement, occupancy and index assignment remain open.'))
     return graph
 
 

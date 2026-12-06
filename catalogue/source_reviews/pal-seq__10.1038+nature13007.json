@@ -58,12 +58,13 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_41586_2014_BFnature13007_MOESM7_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature13007/MediaObjects/41586_2014_BFnature13007_MOESM7_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "reason": "Figure shows aggregate poly(A)-tail length distributions after quantitation. It does not specify native primer stock, reaction setup or acquisition geometry.",
+      "inspection_scope": "Subtelny et al. Nature version-of-record Figure 2 complete panel and captions, matched by MOESM7 slide title."
     },
     {
       "id": "source_6",
@@ -371,5 +372,11 @@
     "finding": "The same mammalian extension formulation supplies independent dTTP and biotin-16-dUTP molecular contributions and is replenished via repeated fresh aliquots before SBS. Geometry retains conditional mixed pyrimidine base class without predicting incorporation fractions."
   },
   "checkpoint_5540_scope": "Published PMC4086860 Methods lines 518–530 distinguish the single-locus read filter from background subtraction, cluster-density normalization and length-standard calibration. This processing explains the inferred tail-length measurement from the sequenced and imaged cluster. The manuscript does not resolve exact occupied flow-cell or primer geometry in this pass.",
-  "checkpoint_5580_scope": "A defined instrument measurement inheritance confirmed. Historical library and local geometry gaps remain open."
+  "checkpoint_5580_scope": "A defined instrument measurement inheritance confirmed. Historical library and local geometry gaps remain open.",
+  "checkpoint_5980_publication_check": {
+    "scope": "Subtelny et al. Nature version-of-record Figure 2 complete panel and captions, matched by MOESM7 slide title.",
+    "finding": "Figure shows aggregate poly(A)-tail length distributions after quantitation. It does not specify native primer stock, reaction setup or acquisition geometry.",
+    "disposition": "Keep disabled. The private graph now describes insert SBS as extension before fluorophore-cleavage and tail imaging. Complete flow-cell template, priming geometry and source inventory remain open.",
+    "verification": "Private suite, build and pairing lint pass. Publication still fails."
+  }
 }

@@ -387,7 +387,10 @@ def graph_for_condition(condition='K+'):
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)
     g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals, condition/replicate inventory and index assignments",
-                                  "Original Online Methods and cited Protocol Exchange"))
+                                  "The supplement's RTSscoring_minus_4reps_inds_seq script names four "
+                                  "Li and four K+PDS analysis columns. These are grouped analysis "
+                                  "inputs, with original Online Methods, complete run assignments "
+                                  "and physical indices still open."))
     return g
 
 

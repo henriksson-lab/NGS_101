@@ -3602,3 +3602,21 @@ it as available for review. Start with the applicable chemistry methods
 or supplements and recover only the step that each source supports.
 Rebuild the affected graph and apply the same publication checks as
 checkpoint 5960.
+
+### Checkpoint 6000 source priorities
+
+Prioritize source access by the named blocker in each disabled graph.
+Many available supplement rows are result tables, figure files, or
+members of the same archive. Check the original's contents and role
+before assigning a chemistry review. Use the exact source identity
+rather than the number of open rows to rank candidates. Resume a
+specific molecular or acquisition repair when the reviewed material
+provides the missing evidence, and record the precise access failure
+for a relevant procedural original that remains inaccessible.
+
+The publication audit currently accepts a placeholder segment rendered
+with the arbitrary text `AAAA` as fixed sequence. Reproduced through
+`Scene`, `workflow_panel()`, and `has_sequence_step()`. Carry the model's
+placeholder flag through SVG rendering and have the verifier break the
+sequence run at those spans. Add the rendered regression and check the
+public catalogue before promoting any affected private diagrams.

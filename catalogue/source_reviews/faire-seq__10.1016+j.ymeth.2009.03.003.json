@@ -25,10 +25,10 @@
       "id": "vor",
       "role": "other",
       "locator": "https://doi.org/10.1016/j.ymeth.2009.03.003",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher original not compared against author manuscript.",
-      "inspection_scope": "The DOI resolves to Elsevier PII S1046202309000504. The accessible publisher abstract preview does not expose Methods or the separate one-page cultured-cell bench attachment. The associated manuscript, Methods opening paragraph, establishes that this bench document is a genuine linked original. Exact attachment identity and comparison with VOR remain open."
+      "reason": "Publisher preview and associated Methods identify the article and the cultured-cell scope. Complete publisher text and the separately identified one-page cultured-cell attachment were inaccessible through the tested publisher routes.",
+      "inspection_scope": "ScienceDirect PII S1046202309000504 and associated PMC2710428 Methods lines 44–46 and 99–103."
     },
     {
       "id": "faire_2007",
@@ -178,5 +178,11 @@
     "gate": "unreviewed_original",
     "disposition": "Keep disabled.",
     "verification": "Private suite and build pass. 14 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  },
+  "checkpoint_5980_publication_check": {
+    "scope": "ScienceDirect PII S1046202309000504 and associated PMC2710428 Methods lines 44–46 and 99–103.",
+    "finding": "Publisher preview and associated Methods identify the article and the cultured-cell scope. Complete publisher text and the separately identified one-page cultured-cell attachment were inaccessible through the tested publisher routes.",
+    "disposition": "Keep disabled. The cultured-cell attachment and final route comparison are open.",
+    "verification": "Private suite, build and pairing lint pass. Publication still fails."
   }
 }

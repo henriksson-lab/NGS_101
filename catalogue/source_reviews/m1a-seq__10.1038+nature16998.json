@@ -219,11 +219,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM126_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM126_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "The workbook contains ANCOVA factors and statistical results, with no loaded adapter or sequencing primer specification. The associated Methods name the NEBNext Ultra family and TruSeq sequencing supplies.",
+      "inspection_scope": "Published MOESM126 Supplementary Data3-Ancova headers and factors; associated PMC4842015 m1A-seq Methods line 160."
     },
     {
       "id": "source_17",
@@ -460,5 +461,11 @@
     "source": "Associated accepted manuscript PMC4842015 Methods “m1A-seq,” XML text line 160.",
     "finding": "Represented the 10 pM per sample template preparation with TruSeq SR Cluster Kit v3 as a separate molecule-preserving physical loading step, and source HiSeq 2500 SBS acquisition. This does not assign any exact oligo, cycle counts, pooling, or final published Methods applicability.",
     "scope": "Private human analytical route, downstream loading preparation only. No sequencing reads sampled."
+  },
+  "checkpoint_5980_publication_check": {
+    "scope": "Published MOESM126 Supplementary Data3-Ancova headers and factors; associated PMC4842015 m1A-seq Methods line 160.",
+    "finding": "The workbook contains ANCOVA factors and statistical results, with no loaded adapter or sequencing primer specification. The associated Methods name the NEBNext Ultra family and TruSeq sequencing supplies.",
+    "disposition": "Keep disabled. Historical NEBNext kit geometry and applicability of the final Methods remain open.",
+    "verification": "Private suite, build and pairing lint pass. Publication still fails."
   }
 }

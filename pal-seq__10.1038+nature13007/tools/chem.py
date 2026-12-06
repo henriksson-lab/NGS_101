@@ -413,10 +413,16 @@ def protocol_graph():
     tail_measurement_source = 'Associated PMC4086860 PAL-seq Methods, lines 463–480'
     optics = g.input('insert_sbs', 'Genome Analyzer II sequencing by synthesis',
                      K.CONDITION, source=tail_measurement_source)
+    sbs_polymerase = g.input('insert_sbs_polymerase', 'Sequencing synthesis polymerase; stock identity unassigned',
+                             K.CATALYST, source=tail_measurement_source)
+    sbs_nucleotides = g.input('insert_sbs_nucleotides', 'Sequencing nucleotides; formulation unassigned',
+                              K.MOLECULAR, source=tail_measurement_source)
     sequenced = g.product('flowcell_after_sbs', 'Flow cell after 36 cycles of insert SBS; new insert-copy bases unassembled',
                           K.MOLECULAR, state=acquired.state)
     g.react('sequence_insert', 'Acquire the insert read by sequencing by synthesis',
-            S.GENERIC, ((acquired, R.TEMPLATE), (optics, R.CONDITION)), (sequenced,),
+            S.EXTENSION, ((acquired, R.TEMPLATE), (optics, R.CONDITION),
+                          (sbs_polymerase, R.CATALYST), (sbs_nucleotides, R.STRUCTURAL)),
+            (sequenced,),
             source=tail_measurement_source)
     cleavage_source = ('PMC4086860 PAL-seq Methods and Bartel lab PAL-seq protocol, '
                        'February 2014, Sequencing and Streptavidin Binding')
@@ -450,7 +456,7 @@ def protocol_graph():
             changes_molecule=False, source=tail_measurement_source)
     for record in tail_images:
         g.mark_terminal(Terminal(record.id, Disposition.QC, 'Optical record separate from the retained flow cell.'))
-    g.declare_reviewed_scope((optics.id, 'sequence_insert', cleavage.id, 'remove_sbs_fluorophores',
+    g.declare_reviewed_scope((optics.id, sbs_polymerase.id, sbs_nucleotides.id, 'sequence_insert', cleavage.id, 'remove_sbs_fluorophores',
                               blocker.id, 'record_tail_background', dye.id, 'measure_tails'),
                              tail_measurement_source)
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')

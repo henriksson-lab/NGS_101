@@ -115,11 +115,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd03.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd03.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Dataset S3 describes candidate m1A outputs and mutation-aligned summaries. The SI invokes SuperScript II manufacturer instructions in both protocols, but the library uses barcoded RT primers and targeted validation uses random hexamers.",
+      "inspection_scope": "Published Dataset S3 sheet legends and candidate-site/alignment headers; SI Appendix pp. 6–7, barcoded library RT and targeted RT-PCR."
     },
     {
       "id": "source_7",
@@ -424,5 +425,11 @@
     "scope": "Private human analytical library acquisition handoff. No public sequencing reads sampled."
   },
   "checkpoint_5480_scope": "Native-RNA analytical readout only. Kept historical kit applicability and particular oligos and contacts open.",
-  "checkpoint_5700_scope": "Verified published native analytical acquisition and separately scoped the final called-site workbook."
+  "checkpoint_5700_scope": "Verified published native analytical acquisition and separately scoped the final called-site workbook.",
+  "checkpoint_5980_publication_check": {
+    "scope": "Published Dataset S3 sheet legends and candidate-site/alignment headers; SI Appendix pp. 6–7, barcoded library RT and targeted RT-PCR.",
+    "finding": "Dataset S3 describes candidate m1A outputs and mutation-aligned summaries. The SI invokes SuperScript II manufacturer instructions in both protocols, but the library uses barcoded RT primers and targeted validation uses random hexamers.",
+    "disposition": "Keep disabled. The historical SuperScript II revision, occupied library primer and complete adapter/PCR geometry remain open.",
+    "verification": "Private suite, build and pairing lint pass. Publication still fails."
+  }
 }

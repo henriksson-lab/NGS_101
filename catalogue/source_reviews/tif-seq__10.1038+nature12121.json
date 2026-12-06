@@ -562,6 +562,20 @@
         "Original study primer stocks and occupied ends; remaining applicable predecessor and exact kit details."
       ],
       "verification": "10 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-5980",
+      "reviewer": "checkpoint_5980_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published SI Fig. 1, Supplementary Note published cDNA generation and Table 2; associated manuscript lines 244–266 and 326–328",
+      "findings": "Mark diagnostic cap-side bases and the RT-side tube-specific interval on the selected amplicon and retained NotI-cut class. Those controls remain distinct from the sequencing sample index.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact historical kit and native sequencing footprints and acquisition spans. Keep disabled."
+      ],
+      "verification": "Private suite/build and pairing lint, current gate and source-review schema"
     }
   ],
   "implementation_review": {

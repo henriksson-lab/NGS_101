@@ -483,6 +483,20 @@
         "Original Online Methods, complete run-specific sample/index inventory and kit coverage. Verifier blocked_main."
       ],
       "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+    },
+    {
+      "round": "post-5980",
+      "reviewer": "checkpoint_5980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published source supplement software 361, RTSscoring_minus_4reps_inds_seq lines 41–48 and 51–58; Protocol Exchange step 31 retained from prior round",
+      "findings": "Separate the four Li and four K+PDS analysis columns from a physical sequencing sample, index or run manifest.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Original Online Methods, complete run assignments and study index members. Keep disabled."
+      ],
+      "verification": "Private suite/build and pairing lint, current gate and source-review schema"
     }
   ],
   "unlinked_page_adjudication": {

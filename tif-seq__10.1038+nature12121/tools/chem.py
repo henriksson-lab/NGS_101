@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
@@ -87,7 +87,7 @@ def finish(g, x, label, limitation):
             'Read 2': 'include',
         },
         limitation=limitation))
-    g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; fixed A/B inline-control feature spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
+    g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; exact A/B inline-control acquisition spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
 SOURCE = ('Pelechano et al. Nature 497 (2013), published Methods in UCSF-hosted PDF p. 6; '
@@ -169,12 +169,20 @@ def matched_amplicon(key, *, cut=False):
     cap_side, bio_suffix = bio.split('[BtndT]')
     cap_prefix, cap_inner = cap_side.split(NOTI_SITE)
     rt_inner, rt_suffix = revcomp(amp).split(NOTI_SITE)
+    cap_tag = feature('tif_chimera_cap', 'inline_barcode', 'fixed',
+                      group='tif_chimera', part='cap',
+                      note='Tube-specific diagnostic bases in 5BioNotI, Table 2')
+    rt_tag = feature('tif_chimera_rt', 'inline_barcode', 'fixed',
+                     group='tif_chimera', part='rt',
+                     note='Tube-specific interval after NotI in 3AmpNotI, Table 2')
     internal = [
         Segment('Cap-side NotI retained bases', NOTI_SITE[-2:] + cap_inner, inferred=True),
         Segment('Internal biotin-dT', 'T', inferred=True, note='Inherited from the incorporated 5BioNotI primer'),
-        Segment('Capping primer-derived interval', bio_suffix, inferred=True),
+        Segment('Cap-side chimera-control diagnostic bases', bio_suffix[:2], inferred=True, feature=cap_tag),
+        Segment('Capping primer-derived shared sequence', bio_suffix[2:], inferred=True),
         Segment('Transcript-derived and RT anchor intervals', 'XXXX...XXXX', placeholder=True),
-        Segment('RT-side NotI retained bases', rt_inner + NOTI_SITE[:2], inferred=True),
+        Segment('RT-side chimera-control interval', rt_inner, inferred=True, feature=rt_tag),
+        Segment('RT-side NotI retained bases', NOTI_SITE[:2], inferred=True),
     ]
     label = f'INFERRED — Tube {key.upper()} selected amplicon'
     if not cut:

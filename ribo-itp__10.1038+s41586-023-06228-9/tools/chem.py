@@ -123,7 +123,13 @@ def graph_for_mode(mode='single_cell_mnase'):
     for i,(written,body) in enumerate(MARKERS):
         m=BlockedMarkerDNA(body);a=g.input('marker_'+str(i),'SourcefluorescentDNAmarker '+written,K.OLIGO,state=m.scene('marker_'+str(i)),chemical_state=m);inputs.append((a,R.SPIKE_IN))
     xmix=g.product('lysate_markers','Actualdigestedlysate plusblockedfluorescentDNAmarkers',K.MOLECULAR)
-    g.react('add_markers','SourcefluorescentmarkeradditionbeforeITP',S.GENERIC,inputs,(xmix,))
+    g.react('add_markers', 'Add separate fluorescent mobility markers before ITP',
+            S.GENERIC, inputs, (xmix,), changes_molecule=False,
+            source='Published Methods, On-chip RPF extraction using ITP, and '
+                   'Supplementary Fig. 1 source-data lane descriptions.')
+    g.declare_reviewed_scope(('marker_0', 'marker_1', 'add_markers'),
+                             'Published Methods, Supplementary Table 7 and '
+                             'Supplementary Fig. 1 source-data lane descriptions.')
     channel_source = ('Published Methods, On-chip RPF extraction using ITP; '
                       'online Ribo-ITP v1 §4.9 and Supplementary Table 6')
     apparatus = g.input('itp_chip', 'PDMS chip with 5% and 10% polyacrylamide, '
@@ -329,7 +335,12 @@ def graph_for_mode(mode='single_cell_mnase'):
                        'with 100 mean bases per deposited spot. The instrument cycle mask remains open.'))
     else:
         g.sequence(x, SequencingPlan(acquisition='unspecified', limitation=limitation))
-    g.add_source_item(SourceItem('pending','Remaining Supplementary Information and historical D-Plex kit revision','Study-specific kit primer sequences, complete end geometry, index assignments and read geometry remain open.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical D-Plex kit revision and native library geometry',
+        'Supplementary Fig. 1 source-data lane descriptions identify marker mobility '
+        'controls. Published library Methods assign modules by sample class. The historical '
+        'core kit primer orders, complete end geometry, sample indices and run geometry '
+        'remain open.'))
     return g
 
 def protocol_graph():return graph_for_mode()

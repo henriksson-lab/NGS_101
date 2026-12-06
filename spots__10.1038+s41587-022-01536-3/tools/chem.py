@@ -541,6 +541,8 @@ def render_page():
             + '<p><a href="01_spots.html">Research notes</a></p>'
             + ''.join(workflow_panel(workflow_from_protocol_graph(g,x))
                       for x in ('gene_library_product','adt_sequencing_library'))
+            + info('The published Extended Data Fig. 2 shows distinct GEX and ADT outputs after '
+                   'cDNA amplification. Exact study primer and acquisition details remain open.')
             + info(g.sequencing['gene_library_product'].limitation)
             + info(g.sequencing['adt_sequencing_library'].limitation)
             + render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)

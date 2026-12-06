@@ -306,12 +306,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-transrepform-v2.docx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-transrepform-v2.docx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-check-5980",
+        "date": "2026-12-06",
+        "locations": "Reporting form data availability and sample-design section",
+        "finding": "Reporting form, data availability and sample-design fields, report separate assay families. Native library procedure remains open."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file transrepform: Transparent reporting form"
+      "reason": "eLife supplementary file transrepform: Transparent reporting form",
+      "inspection_scope": "Reporting form, data availability and sample-design fields, report separate assay families. Native library procedure remains open."
     },
     {
       "id": "source_25",
@@ -383,7 +389,7 @@
       "pass_1": {
         "reviewer": "checkpoint 5480 native analytical source review",
         "date": "2026-12-06",
-        "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
+        "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405\u2013433 and 459\u2013471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
         "finding": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff."
       }
     }
@@ -456,7 +462,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped source review of the acquisition boundary in the private route.",
-      "locations": "Published eLife v2 PMC7932693 AHARIBO RIBO-seq and RIBO-seq data analysis lines 465–470",
+      "locations": "Published eLife v2 PMC7932693 AHARIBO RIBO-seq and RIBO-seq data analysis lines 465\u2013470",
       "findings": "Distinguish source 50-base acquisition from computational adaptor removal, short-read filtering and first-base trimming of retained footprints.",
       "deferred": [
         "Original RiboLace RL001_mod2 instructions and native footprint primer and index geometry; RNA-seq sample-level mate layout"
@@ -483,7 +489,7 @@
       "reviewer": "curation",
       "date": "2026-12-06",
       "documents": 3,
-      "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
+      "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405\u2013433 and 459\u2013471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
       "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
       "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
       "findings": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff.",
@@ -519,6 +525,20 @@
       ],
       "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "5980",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published eLife v2 transparent reporting form; PMC duplicate manifest identity \u2014 Reporting form data availability and sample-design section",
+      "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
+      "findings": "The author form distinguishes the RNA-seq, ribosome profiling and proteomic datasets. It does not assign the SMART-Seq Stranded stock ends or a cycle mask. The duplicate PMC locator is a manifest alias for the already cached publisher PDF; it does not supply an independent procedure.",
+      "deferred": [
+        "Study-specific SMART-Seq RNA assay index and acquisition versus separate footprint layout; no raw-read work."
+      ],
+      "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
+      "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
     }
   ],
   "unlinked_page_adjudication": {

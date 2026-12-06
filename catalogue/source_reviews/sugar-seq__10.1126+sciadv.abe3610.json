@@ -29,6 +29,17 @@
       "inspection_scope": "Defining published PMC7895430 5′ multiomics Methods; CG000186 Rev A product list, Step 7 and appendix. Identify a historical original that names both the 5′ Feature Barcode Library Kit and the Set A Kit N. The guide distinctly indexes the feature branch from GEX and V(D)J. The paper’s combined ADT/HTO branch remains one feature library, with individual study assignments out of scope.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "cite_seq_staining",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nmeth.4380",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary Protocol MOESM3, dated 2017-07-11",
+      "inspection_scope": "Defining published PMC7895430 SUGAR-seq section line 162 and ref. 1. Stoeckius MOESM3 cell staining for Drop-seq or 10X, extracted lines 196–209. The delegated portion supports the antibody-tag staining and subsequent wash. SUGAR-seq defines its own lectin prelabeling, Chromium loading and 5′ library route.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [

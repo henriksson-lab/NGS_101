@@ -435,6 +435,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "9 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-5980",
+      "reviewer": "checkpoint_5980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "November 2010 author protocol 3PSeqProtocol §5d RT and PCR transitions; final article and selected run provenance retained",
+      "findings": "Specify the no-RT withdrawal as an independent control in the outstanding finishing review, separate from the selected PCR template.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact historical adapter inventory and occupied PCR/read contacts. Keep disabled."
+      ],
+      "verification": "Private suite/build and pairing lint, current gate and source-review schema"
     }
   ],
   "implementation_review": {

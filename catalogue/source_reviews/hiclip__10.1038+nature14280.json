@@ -165,11 +165,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_supp_NIHMS62067-supplement-Supp_Tab_1.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4376666.1/NIHMS62067-supplement-Supp_Tab_1.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded-source-check-5980",
+        "date": "2026-12-06",
+        "locations": "Sheet1, sections 1a–1c and headings; Nature article DOI route",
+        "finding": "Sheet1 headings and sections 1a–1c show processed mapping cohorts; no preparative attribution inferred."
+      },
+      "pass_2": null,
+      "inspection_scope": "Sheet1 headings and sections 1a–1c show processed mapping cohorts; no preparative attribution inferred."
     },
     {
       "id": "deferred_13",
@@ -405,6 +411,20 @@
       ],
       "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "5980",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published-source-associated Supplemental Table 1, NIHMS62067-supplement-Supp_Tab_1.xlsx, and Nature version-of-record access check — Sheet1, sections 1a–1c and headings; Nature article DOI route",
+      "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
+      "findings": "Table 1a reports processed hiCLIP mapping for high RNase, low RNase and ligation-minus cohorts. Tables 1b–c separately report ribosome profiling and mRNA-seq. Counts and cohorts do not establish the opposing chemical PCR contact or run mask.",
+      "deferred": [
+        "Readable final published library-preparation Methods, study PCR/amplicon and run mask; graphical PPT originals not inferred from captions."
+      ],
+      "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
+      "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
     }
   ],
   "integration_verification": {

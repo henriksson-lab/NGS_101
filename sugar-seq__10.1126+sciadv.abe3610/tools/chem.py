@@ -58,6 +58,8 @@ class ReporterComplex:
 STAINING_SCOPE=('cells','biotin_lpha','native_lpha','lectin_bind','lectin_wash_selection','lectin_wash','antibodies','conjugate_inventory','antibody_stain','antibody_wash_selection','antibody_wash','adjust_cell_loading')
 
 FEATURE_GUIDE = '10x CG000186 Rev A, §7.1 and Appendix p. 87; same-named kit comparator'
+STAINING_SOURCE = ('Kearney et al., SUGAR-seq Methods and ref. 1; Stoeckius et al., '
+                   '10.1038/nmeth.4380, Supplementary Protocol, Cell staining for Drop-seq or 10X')
 
 
 def feature_index_pcr(graph, feature_input):
@@ -106,7 +108,9 @@ def protocol_graph():
     dna_component=g.product('reporter_dna_component','Copresent DNA tag classes ofsameactualconjugate supplies, includingADT andhash tags; unknownwholepolymers, notoneassertedsingleoligo',K.OLIGO)
     g.react('conjugate_inventory','Component inventory ofactualsourceconjugates, notphysicaldissociation orfreshfreeDNAaddition',S.GENERIC,((adt,R.TEMPLATE),),(ab_component,dna_component),changes_molecule=False)
     tagged=g.product('tagged','Cells bearingglycan/epitope/hashreporters;unboundantibodiesstillpresent',K.MOLECULAR,state=ReporterComplex(True,True))
-    g.react('antibody_stain','Source cellhashing/CITE-seq antibodystaining afterlectinwashes',S.BINDING,((x,R.TEMPLATE),(ab_component,R.STRUCTURAL),(dna_component,R.STRUCTURAL)),(tagged,),changes_molecule=False)
+    g.react('antibody_stain', 'Apply antibody tags after the study’s lectin washes', S.BINDING,
+            ((x,R.TEMPLATE),(ab_component,R.STRUCTURAL),(dna_component,R.STRUCTURAL)),
+            (tagged,), changes_molecule=False, source=STAINING_SOURCE)
     washed = clean('antibody_wash', tagged, 'Wash cells after antibody staining')
     x = g.product('loading_suspension', 'Counted stained cells adjusted for Chromium loading',
                   K.MOLECULAR, state=washed.state)
@@ -168,6 +172,8 @@ def render_page():
     )
     return ''.join((
         head(TITLE), '<main class="wrap"><h1>', TITLE, '</h1>', info(LIMIT), discrepancy,
+        info('Reference 1 supplies antibody-staining and wash context. The SUGAR-seq Methods '
+             'separately specify the 5′ Chromium kit and the combined feature library.'),
         '<p><a href="01_sugar.html">Research notes</a></p>',
         *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
           for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_post_index_kept')),

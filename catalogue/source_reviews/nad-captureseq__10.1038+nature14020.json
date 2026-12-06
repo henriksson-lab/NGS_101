@@ -179,12 +179,13 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM27_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM27_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
+      "reason": "The workbook summarizes strand-specific sequence counts for the wider A3/B3 preparation. It does not recover the selected B1 library or its acquisition geometry.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Cahová published MOESM27, content sheet and sequence-count table headings; native JM109 dataset 3."
     },
     {
       "id": "source_13",
@@ -388,5 +389,11 @@
     "scope": "Published2017SI/MOESM470 Fig1and3 text1–39 andoriginalPDFp1/p3rendered;sourcecomponentonly,notNADcore/full2015or2017recipe orabsenceaudit.",
     "finding": "ActualFastAP/RNL1/RNL2trP-adapter+App-adapter/C3benchmark andTdT/riboCTP/GTP/cDNAanchor2or3baseoverhang experiments verified. No dCTP substitution, syntheticNADcoreprocedure orfullNGSgraph. Supportslimitedsource-readcomponentnote entry,notcompleteprotocolchemistry."
   },
-  "checkpoint_5560_scope": "Isolated benign laboratory RNA readout only. The publisher detailed-method landing page exposes abstract and figure previews but remains subscription-gated for the full methods; no second pass claimed on the full procedure from the preview."
+  "checkpoint_5560_scope": "Isolated benign laboratory RNA readout only. The publisher detailed-method landing page exposes abstract and figure previews but remains subscription-gated for the full methods; no second pass claimed on the full procedure from the preview.",
+  "checkpoint_5980_publication_check": {
+    "scope": "Cahová published MOESM27, content sheet and sequence-count table headings; native JM109 dataset 3.",
+    "finding": "The workbook summarizes strand-specific sequence counts for the wider A3/B3 preparation. It does not recover the selected B1 library or its acquisition geometry.",
+    "disposition": "Keep disabled. The defining 2015 library and sequencing Methods, acquisition terminal and evidenced B1 amplification geometry remain open.",
+    "verification": "Private suite, build and pairing lint pass. Publication still fails."
+  }
 }

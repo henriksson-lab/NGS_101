@@ -353,7 +353,10 @@ def protocol_graph_for(mode='nextseq'):
         read_uses={'Read 1': 'include'} if mode == 'nextseq' else {},
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
                    'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
-    g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Selectedpublishedsourceonly;notabsence.'));return g
+    g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Published Methods lines 95–101 name the later laboratory handoff. '
+        'Supplementary Table S4A and Figure S4 describe spike-in recovery and '
+        'run or tail outcomes; they leave the native junction and exact ordered '
+        'historical kit components unassigned.'));return g
 
 def protocol_graph():return protocol_graph_for()
 

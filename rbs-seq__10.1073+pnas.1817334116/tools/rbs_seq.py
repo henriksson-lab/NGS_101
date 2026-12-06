@@ -506,10 +506,10 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.declare_reviewed_scope(scope, SOURCE)
     g.add_source_item(SourceItem(
         'superscript_ii_validation_reference', 'Invitrogen SuperScript II MAN0001342 (20 May 2010)',
-        'Pages 1–2 document first-strand cDNA synthesis with random or specific primers. SI Appendix '
-        'page 7 invokes the supplier procedure for random-hexamer targeted validation. The separate '
-        'adapter-ligated RNA library uses a study barcoded primer. The insert does not identify that '
-        'primer or establish the revision used by the study.'))
+        'The supplied insert is a reagent-family reference for both source RT branches. SI Appendix p. 6 '
+        'uses the manufacturer procedure with a barcoded primer on adapter-ligated RNA. Page 7 uses it '
+        'with random hexamers for targeted validation. The insert establishes neither the historical '
+        'revision nor the barcode, pairing site or exact recipe of the selected library. '))
     g.add_source_item(SourceItem(
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',
         'Published main and SI; directly cited historical library procedures and kit components.'))

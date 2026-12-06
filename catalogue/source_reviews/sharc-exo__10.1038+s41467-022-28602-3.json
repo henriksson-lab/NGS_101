@@ -12,7 +12,8 @@
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion.",
+      "inspection_scope": "Verified applicable publisher Supplementary Fig. 3f–k captions for native analytical context only; remaining document is outside this capped section check."
     },
     {
       "id": "source_2",
@@ -439,7 +440,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "Published Byeon et al. 2021, identified by defining JATS CR3",
-      "inspection_scope": "The defining library-PCR paragraph links this exact source. The relevant full method could not be inspected through the DOI landing page or the associated PMC8825242 route.",
+      "inspection_scope": "Direct PMC page still gated. DOI-matched search-indexed native cDNA finishing passage is visible, but does not establish exact applicability to the original SHARC circle-PCR substrate.",
       "pass_1": null,
       "pass_2": null,
       "reason": "Publisher Methods limited and PMC served an access challenge on opening the ordinary full-text page."
@@ -542,6 +543,20 @@
       ],
       "verification": "all 19 checks passed; visible sequence gate passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "5980",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published SHARC-exo supplement MOESM1 and defining JATS, DOI-matched Byeon PMC8825242 indexed full-text excerpts — SHARC Supplementary Fig. 3f–k captions, defining JATS §cDNA circularization and library generation line 217; Byeon native targeted-cDNA library finishing passage",
+      "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
+      "findings": "Published supplemental caption supports a separate analytical trimming comparison, not library PCR reassignment. The DOI-matched Byeon passage concerns amplification and finishing of targeted cDNA; SHARC supplies an already circular single-stranded cDNA precursor. The search-indexed excerpt does not establish inherited SHARC primer or cycle identity. Direct original page remains gated.",
+      "deferred": [
+        "Exact SHARC circle-PCR primer stock, direct read of applicable Byeon original, delegated extraction/ligation sources and independent applicability check."
+      ],
+      "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
+      "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
     }
   ],
   "unlinked_page_adjudication": {

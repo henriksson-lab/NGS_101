@@ -226,7 +226,8 @@
       "relevance": "relevant",
       "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Verified Springer-published archive contains one ChemDraw member. Container inventory is not a full component inspection or an independent absence review."
     },
     {
       "id": "deferred_18",
@@ -470,6 +471,20 @@
       ],
       "verification": "all 7 checks passed; visible sequence gate passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "5980",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Publisher 41586_2020_2418_MOESM3_ESM.zip and associated Supplementary Data locators — Original Springer archive central directory, one ChemDraw member",
+      "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
+      "findings": "The archive contains one ChemDraw drawing, not the native human RNA library methods or an oligo table. This is an archive identity and scope check. The drawing chemistry was not imported.",
+      "deferred": [
+        "Exact native human study adapter and RT-primer orders, historical kit identity and required chemistry original comparisons."
+      ],
+      "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
+      "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
     }
   ],
   "unlinked_page_adjudication": {

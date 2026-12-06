@@ -539,6 +539,20 @@
       ],
       "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5980",
+      "reviewer": "checkpoint_5980_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published gel source-data MOESM1 Fig. 2a and Extended Data Fig. 1, published PMC10307641 Methods line 248 and linked MOESM9 Oligonucleotides worksheet (caption Table 5, article link Table 7)",
+      "findings": "Represent the separate marker spike-ins as a physical pool before ITP. Supplementary mobility controls do not establish historical D-Plex component identities.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Historical kit revision, primer orders and native read/assignment geometry. Keep disabled."
+      ],
+      "verification": "Private suite and direct graph verification, no local renderer, current gate and source-review schema"
     }
   ],
   "unlinked_page_adjudication": {

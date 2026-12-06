@@ -11,8 +11,8 @@
       "pass_1": {
         "reviewer": "expansion_dna_round12",
         "date": "2026-10-29",
-        "locations": "Associated author manuscript EMS61634 Methods105\u2013119/Fig1d\u2013e",
-        "finding": "Original alkali\u2192dUTP-complement\u2192NEBNextUltra\u2192delayedUSER\u2192PCR library differs from registeredribosemethods; finalVORapplicability unreviewed."
+        "locations": "Associated author manuscript EMS61634 Methods105–119/Fig1d–e",
+        "finding": "Original alkali→dUTP-complement→NEBNextUltra→delayedUSER→PCR library differs from registeredribosemethods; finalVORapplicability unreviewed."
       }
     },
     {
@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round12",
         "date": "2026-10-29",
-        "locations": "AssociatedSI identity/selectedFig1\u20134captions only",
+        "locations": "AssociatedSI identity/selectedFig1–4captions only",
         "finding": "Related replicationresults and mutantclasses; no full sourceversion equivalence or librarydetail inferred."
       }
     },
@@ -37,7 +37,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round12",
         "date": "2026-10-29",
-        "locations": "PublishedSI DOIidentity and Fig1\u20134captions, Tables2\u20133scope",
+        "locations": "PublishedSI DOIidentity and Fig1–4captions, Tables2–3scope",
         "finding": "Publishedoriginal identified; data/results captions not treated as absentchemistryproof."
       }
     },
@@ -63,7 +63,7 @@
       "pass_1": {
         "reviewer": "bounded_puseq_checkpoint",
         "date": "2026-12-03",
-        "locations": "Methods, Library preparation steps 3 and 7\u20139",
+        "locations": "Methods, Library preparation steps 3 and 7–9",
         "finding": "dUTP-directed selection after adapter attachment and before amplification. Zhang cDNA preparation, UDG variant and study oligos are outside the Pu-seq adaptation."
       }
     },
@@ -71,12 +71,13 @@
       "id": "keszthelyi_2015_readout",
       "role": "detailed_protocol",
       "locator": "https://www.nature.com/articles/nprot.2015.116",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "Keszthelyi et al., Nature Protocols 10:1786–1801 (2015), doi:10.1038/nprot.2015.116, publisher abstract",
-      "inspection_scope": "Defining associated manuscript Analysis of polymerase usage, lines 117–119; follow-on Nature Protocols publisher abstract. Scope the related detailed protocol to evidence for sequencing-based readout. The defining analysis uses the mapped R1 start for the downstream DNA end. The follow-on abstract describes localization of ribonucleotides by sequencing and does not resolve study-specific instrument branch assignments or occupied contacts.",
+      "inspection_scope": "Keszthelyi 2015 PubMed PMID26492137 and publisher DOI nprot.2015.116; Daigaku associated PMC4789492, Library production and sequencing and Analysis of Polymerase usage.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "reason": "The follow-on abstract confirms purpose only. Detailed source at the publisher was inaccessible. The associated Methods give paired reads and assign downstream DNA 5′ localization to R1. The displayed route now preserves those roles without assigning a particular run mask."
     }
   ],
   "linked_information": {
@@ -97,7 +98,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Published-first boundedpass; associatedmainidentities explicit; no morethan3originals/protocol.",
-      "locations": "Associated author manuscript EMS61634 Methods105\u2013119/Fig1d\u2013e; AssociatedSI identity/selectedFig1\u20134captions only; PublishedSI DOIidentity and Fig1\u20134captions, Tables2\u20133scope",
+      "locations": "Associated author manuscript EMS61634 Methods105–119/Fig1d–e; AssociatedSI identity/selectedFig1–4captions only; PublishedSI DOIidentity and Fig1–4captions, Tables2–3scope",
       "findings": "Knownsourceoperationorder, chemicalmarkers versusreportedbases and physicalfractionfates retained; no familyrecipe import.",
       "deferred": [
         "Direct actual originals/kit versions and accessbarriers in researchnote; no recursivechase."
@@ -111,7 +112,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Deposited original author manuscript, matching Invitrogen BioPrime instructions and cited Zhang 2012 original.",
-      "locations": "Associated manuscript line 115; BioPrime p. 1; Zhang Methods Library preparation steps 3 and 7\u20139.",
+      "locations": "Associated manuscript line 115; BioPrime p. 1; Zhang Methods Library preparation steps 3 and 7–9.",
       "findings": "Typed BioPrime Klenow random-octamer extension and USER digestion. Retained Pu-seq-specific dUTP and cleanup. Octamer pool gives length and class with no exact fixed member. Zhang adapter and index recipes are not inherited.",
       "deferred": [
         "Version-of-record Methods (publisher access error).",
@@ -157,17 +158,17 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/pu-seq__10.1038+nsmb.2962/nsmb.2962_PMC4789492.xml.txt",
         "version": "Associated author manuscript EMS61634, final-VOR applicabilityunverified",
-        "sections": "Identity1\u20135; Methods105\u2013119, entire115libraryproduction and119analysis",
-        "scope": "Actual20ug\u219210uggel\u2192100ngdUTPcopy\u2192all20\u201360ngpostQA\u2192NEBNext/delayedUSER/13PCR/PEreadout. Separategenotypes remain independentinputs, no biochemicalpoolbyanalysisnormalization."
+        "sections": "Identity1–5; Methods105–119, entire115libraryproduction and119analysis",
+        "scope": "Actual20ug→10uggel→100ngdUTPcopy→all20–60ngpostQA→NEBNext/delayedUSER/13PCR/PEreadout. Separategenotypes remain independentinputs, no biochemicalpoolbyanalysisnormalization."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/pu-seq__10.1038+nsmb.2962/nsmb.2962_41594_2015_BFnsmb2962_MOESM16_ESM.pdf.txt",
         "version": "Published SI DOIheader original",
-        "sections": "OpeningFig1caption1\u201310/Fig2heading13\u201314; Table2/3headinglocators46/208",
+        "sections": "OpeningFig1caption1–10/Fig2heading13–14; Table2/3headinglocators46/208",
         "scope": "Publishedsourceidentity/resultstablecontext only, nothistoricalkit/libraryrecipe; associatedSI not reopened or assumed equivalent."
       }
     ],
-    "scope": "Actual20ug\u219210ug\u2192100ng\u2192separateQA\u2192ALL20\u201360ng NEBNextinput; NaOH/copy/USER/PCRsupplies explicit, no postQAinputremainder or dUTPPCRrecipe invented; historical_assembly item retained.",
+    "scope": "Actual20ug→10ug→100ng→separateQA→ALL20–60ng NEBNextinput; NaOH/copy/USER/PCRsupplies explicit, no postQAinputremainder or dUTPPCRrecipe invented; historical_assembly item retained.",
     "missing_claims": [],
     "normal_gate": [
       "authoritative source item 'historical_assembly' is not accounted for",
@@ -207,5 +208,11 @@
       "graph input/step 'user_stock' has no source-inventory item"
     ],
     "verification": "NEAT17PASS/Pu14PASS; both privatebuilds, actualHTML incomplete/no completionmarker; guard0checked0failed4externalunknown0exceptions (produced knownstates outsideexternalguard, sourcefixturechecks separate); chemistry47+18unresolved0contradictory; pairing0."
+  },
+  "checkpoint_5980_publication_check": {
+    "scope": "Keszthelyi 2015 PubMed PMID26492137 and publisher DOI nprot.2015.116; Daigaku associated PMC4789492, Library production and sequencing and Analysis of Polymerase usage.",
+    "finding": "The follow-on abstract confirms purpose only. Detailed source at the publisher was inaccessible. The associated Methods give paired reads and assign downstream DNA 5′ localization to R1. The displayed route now preserves those roles without assigning a particular run mask.",
+    "disposition": "Keep disabled. The historical adapter and primer assembly and final applicability remain open. The private page also fails visible-sequence and source-inventory checks.",
+    "verification": "Private suite, build and pairing lint pass. Publication still fails."
   }
 }
