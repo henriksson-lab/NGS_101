@@ -138,6 +138,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "scope": "Selected human HEK293T NextSeq sequencing metadata, no read sampling",
+      "locations": "GEO GSE119094 samples GSM3357736–GSM3357738; official NCBI RunInfo for SRX4615059–SRX4615061",
+      "findings": "Sample and experiment relations establish SRR7759388–SRR7759390 as single-end NextSeq runs in replicate order. RunInfo avgLength is 73, 73 and 74 bases; this is observed archive metadata, not an instrument cycle mask. No reads were fetched or sampled.",
+      "deferred": [
+        "Exact instrument cycles, historical TruSeq PCR order, native primer occupancy and index acquisition."
+      ],
+      "documents": 3,
+      "round": "checkpoint-9120",
+      "reviewer": "checkpoint-9120-root",
+      "date": "2026-12-06"
     }
   ]
 }

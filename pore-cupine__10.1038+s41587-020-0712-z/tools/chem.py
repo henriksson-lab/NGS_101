@@ -144,7 +144,8 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Loading amount and subsequent fate of any retained material are open.'))
     g.declare_reviewed_scope(('loading',), acquisition_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports one native-RNA read per sequenced molecule on MinION; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
+                                 read_uses={'Read 1': 'Variable-length native RNA read'}, limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports one native-RNA read per sequenced molecule on MinION; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '

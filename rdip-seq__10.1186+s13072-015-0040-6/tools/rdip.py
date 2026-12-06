@@ -190,8 +190,8 @@ def protocol_graph():
                "pre-UNG mixture; Phusion is added after heating."))
     x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup;Qubit/BioanalyzerQC')
     # Exact source12ul final eluate allocations; assay fractions never return.
-    q=g.product('qubit_aliquot','Source1ul final eluate for Qubit',K.QC)
-    b=g.product('bioanalyzer_aliquot','Source1ul final eluate for Bioanalyzer',K.QC)
+    q=g.product('qubit_aliquot','Source1ul final eluate for Qubit',K.QC,state=x.state)
+    b=g.product('bioanalyzer_aliquot','Source1ul final eluate for Bioanalyzer',K.QC,state=x.state)
     seqstock=g.product('sequencing_stock','Source10ul final eluate reserved for sequencing contribution',K.MOLECULAR,state=x.state)
     g.react('final_allocations','Allocate source12ul eluate:1ulQubit/1ulBioanalyzer/10ulsequencing',S.SPLIT,((x,R.TEMPLATE),),(q,b,seqstock),changes_molecule=False)
     for sample, instrument_name, result_label in (

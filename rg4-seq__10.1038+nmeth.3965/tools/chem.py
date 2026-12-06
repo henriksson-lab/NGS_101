@@ -313,7 +313,8 @@ def graph_for_condition(condition='K+'):
     assay=g.product("qpcr_aliquot","Separate library DNA aliquot for KAPA Universal Quant",
                     K.MOLECULAR,state=library.state)
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
-    quant_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 31.'
+    quant_source = ('Published rG4-seq Online Methods, native library preparation; '
+                    'linked Kwok et al. Protocol Exchange, DOI 10.1038/protex.2016.060, step 31.')
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
             ((library,R.TEMPLATE),),(assay,stock),changes_molecule=False,source=quant_source)
     kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit KK4824', K.MOLECULAR,

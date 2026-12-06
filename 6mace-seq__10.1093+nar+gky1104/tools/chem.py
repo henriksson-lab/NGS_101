@@ -264,8 +264,10 @@ def protocol_graph():
         limitation='The published Methods specify single-end reads. The first mapped base '
                    'provides the candidate site coordinate in this analysis. GEO lists the HEK293T '
                    'replicates on NextSeq 500 (GSM3357736–GSM3357738) and the Ab151230 '
-                   'replicates on MiSeq (GSM3432533–GSM3432535). Read length, primer sites '
-                   'and index geometry remain open.',
+                   'replicates on MiSeq (GSM3432533–GSM3432535). NCBI RunInfo for the three '
+                   'NextSeq replicates (SRR7759388–SRR7759390) records single-end runs with '
+                   'average spot lengths of 73, 73 and 74 bases. Instrument cycles, '
+                   'occupied read-primer sites and index geometry remain open.',
     ))
     # Independently reviewed published preparation inventory; literal inputs and
     # operations, never derived by enumerating graph construction or graph nodes.

@@ -468,8 +468,8 @@ def protocol_graph():
                 dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
                                  'stubby and truncated primer sequences and landing footprints remain open.'))
     qc_source = 'Fu et al. published main Methods, library preparation and quality determination'
-    qpcr_aliquot = g.product('dna_qpcr_aliquot','DNA library qPCR aliquot',K.QC)
-    analyzer_aliquot = g.product('dna_bioanalyzer_aliquot','DNA library BioAnalyzer aliquot',K.QC)
+    qpcr_aliquot = g.product('dna_qpcr_aliquot','DNA library qPCR aliquot',K.QC,state=amplified.state)
+    analyzer_aliquot = g.product('dna_bioanalyzer_aliquot','DNA library BioAnalyzer aliquot',K.QC,state=amplified.state)
     dna = g.product('dna_qc_retained','DNA library retained for downstream pooling',K.LIBRARY,state=amplified.state)
     g.react('dna_qc','Reserve library material for the two quality measurements',S.SPLIT,
             ((amplified,R.TEMPLATE),),(qpcr_aliquot,analyzer_aliquot,dna),

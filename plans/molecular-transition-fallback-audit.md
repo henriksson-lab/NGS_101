@@ -5200,3 +5200,12 @@ against the original methods. Place a supported interval in the reaction
 where its material participates, then rebuild and check the visible
 sequence gate. Track separate blockers for publication and preserve
 the disabled status until they are resolved.
+
+### Checkpoint 9120 inspect protocols with few live publication blockers
+
+Rank disabled sequence-bearing previews by the remaining issues returned
+by the current graph. Read each issue and its underlying source
+obligations. One graph item can cover several missing requirements.
+Work first where a specific original can resolve the model or readout,
+then rebuild and check the full publication conditions before changing
+catalogue status.

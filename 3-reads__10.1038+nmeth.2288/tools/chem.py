@@ -395,11 +395,14 @@ def graph_for_direction(direction='reverse'):
                     K.LIBRARY, state=y.state)
     g.react('identity', 'Retain the reported amplified DNA library', S.GENERIC,
             ((y, R.TEMPLATE),), (lib,), changes_molecule=False)
-    machine = g.input('gaiix', 'Illumina Genome Analyzer GAIIx', K.CONDITION)
+    sequencing_source = 'Published 3′READS Methods, PMC3560312 JATS line 131'
+    machine = g.input('gaiix', 'Illumina Genome Analyzer GAIIx', K.CONDITION,
+                      source=sequencing_source)
     loaded = g.product('sequencing_input', '3′READS library submitted for single-end acquisition',
                        K.LIBRARY, state=lib.state)
-    g.react('submit_library', 'Send the selected 3′READS library to GAIIx',
-            S.GENERIC, ((lib,R.TEMPLATE),(machine,R.CONDITION)), (loaded,), changes_molecule=False)
+    g.react('submit_library', 'Submit the direction-specific 3′READS preparation to GAIIx',
+            S.GENERIC, ((lib,R.TEMPLATE),(machine,R.CONDITION)), (loaded,),
+            changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((machine.id,'submit_library',loaded.id), SOURCE)
     processing = (
         'Alignment scores determine the last aligned position before non-genomic A detection.'

@@ -237,7 +237,15 @@ def protocol_graph():
         g.react('qa_'+branch, 'Separate the Bioanalyzer aliquot from retained library stock',
                 S.SPLIT, ((lib, R.TEMPLATE),), (qa, retained),
                 changes_molecule=False, source=finish_source)
-        g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Analytical material outside sequencing.'))
+        analyzer = g.input('bioanalyzer_instrument_'+branch, 'Agilent 2100 Bioanalyzer',
+                           K.CONDITION, source=finish_source)
+        analyzed = g.product('bioanalyzer_measured_'+branch, 'Assayed library QC aliquot',
+                             K.QC, state=qa.state)
+        assay = 'measure_library_'+branch
+        g.react(assay, 'Assess the library aliquot on the Bioanalyzer', S.GENERIC,
+                ((qa,R.TEMPLATE),(analyzer,R.CONDITION)), (analyzed,),
+                changes_molecule=False, source=finish_source)
+        g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Analytical material outside sequencing.'))
         loaded = g.product('library_'+branch, 'Selected library contribution for acquisition',
                            K.LIBRARY, state=retained.state, source=finish_source)
         remaining = g.product('loading_remainder_'+branch, 'Untransferred library stock',
@@ -246,7 +254,7 @@ def protocol_graph():
                 S.SPLIT, ((retained, R.TEMPLATE),), (loaded, remaining),
                 changes_molecule=False, source=finish_source)
         g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred source DNA stock.'))
-        g.declare_reviewed_scope(('qa_'+branch, 'load_'+branch, loaded.id), finish_source)
+        g.declare_reviewed_scope(('qa_'+branch, analyzer.id, assay, 'load_'+branch, loaded.id), finish_source)
         g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
             limitation='GSE66144 contains single-end HiSeq 2500 runs for the genome-wide '
                        'mESC libraries, with 151 mean deposited bases per spot. '
@@ -270,7 +278,7 @@ def selftest():
     c('NaOHdoesnotitselfdiscardorcleavebiotin',g.steps['alkali'].outputs,('alkali_tagged', 'alkali_opposite'))
     c('SourceAI is physicalmolecularcontributor',g.materials['ai_stock'].kind,K.MOLECULAR)
     c('PCR consumes sameactualmixnucleotides',g.steps['pcr_output'].inputs[4].material,'nt_output')
-    c('ActualBioanalyzer analyticalfractionretained',g.terminals['bioanalyzer_output'].disposition,Disposition.QC)
+    c('ActualBioanalyzer analyticalfractionretained',g.terminals['bioanalyzer_measured_output'].disposition,Disposition.QC)
     c('FinalDNAstockremainder notdiscarded',g.terminals['loading_remainder_output'].disposition,Disposition.UNRESOLVED)
     c('Geometrylimitsremainexplicit',bool(g.publication_problems()))
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())

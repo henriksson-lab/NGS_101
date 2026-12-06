@@ -365,6 +365,10 @@ def graph_for_group(group):
          reason='E7300 offers gel, Pippin Prep or bead selection; the HAC-seq choice and retained interval remain open.')
  g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                           'Outside the selected fraction; study handling remains open.'))
+ g.annotate(DetailView('reference_selected_size', 'INFERRED — conditional size-selected library',
+     'The depicted amplicon is the vendor example if it enters the selected size interval. '
+     'The study product and its occupied sequencing sites remain unassigned.',
+     state=reference_duplex))
  g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
                            'reference_allocate_sizing', 'reference_size_selection',
                            'reference_selected_size'), reference_source)

@@ -114,7 +114,25 @@ def protocol_graph():
                        'Both occupied sites and the complete library remain unassigned.'))
     x = amplified
     x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)
-    x=opaque(g,'tagmentation','Source tagmentation/NGS library preparation; kit-specific products unassembled',x,(add(g,'tagment_preparation','Source Nextera preparation and subsequent library amplification stocks; complete composition unassembled'),))
+    finish_source = 'Published Constellation-Seq Methods, DropSeq and no-TSO DropSeq sections'
+    loaded = g.input('tagment_preparation', 'Nextera tagmentation reagent; exact kit edition unassigned',
+                     K.MOLECULAR, source=finish_source)
+    transposase = g.product('tagmentase_component', 'Transposase in the loaded reagent', K.CATALYST)
+    adapter = g.product('loaded_adapter_component', 'Adapter contribution of the loaded reagent',
+                        K.ADAPTER)
+    g.react('tagment_inventory', 'Represent the two molecular roles of the tagmentation reagent',
+            S.GENERIC, ((loaded,R.TEMPLATE),), (transposase,adapter), changes_molecule=False,
+            source=finish_source)
+    tagged = g.product('tagmented_cdna', 'Tagmented cDNA preparation; exact ends unassigned',
+                       K.MOLECULAR)
+    g.react('tagmentation', 'Tagment the recovered cDNA', S.TAGMENTATION,
+            ((x,R.TEMPLATE),(transposase,R.CATALYST),(adapter,R.STRUCTURAL)), (tagged,),
+            source=finish_source)
+    x = opaque(g, 'library_finishing', 'Amplify the tagmented cDNA for sequencing', tagged,
+               (add(g, 'library_amplification_stock',
+                    'Nextera library amplification supplies; exact primer and index stocks open'),))
+    g.declare_reviewed_scope((loaded.id, 'tagment_inventory', 'tagmentation',
+                              'library_amplification_stock', 'library_finishing'), finish_source)
     lib=g.product('library','Source selected Constellation Drop-seq sequencing library',K.LIBRARY);g.react('loading','Source NextSeq loading preparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 50}, limitation='Selected published Drop-seq branch NextSeq500 paired20x50bp. Whole bead/cell barcode/UMI/cDNA/PCR/tagmentation geometry unassembled; no whole-library or read-landing claim.'))
     g.add_source_item(SourceItem('unassembled','The reference SMART primer is identified. Its selected occupancy, full precursor, kit version and whole library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g

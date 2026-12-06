@@ -341,7 +341,8 @@ def protocol_graph():
         ('bioanalyzer', 'Agilent Bioanalyzer High Sensitivity DNA chip', 'protein-library size profile'),
         ('qubit', 'Qubit dsDNA HS assay', 'protein-library concentration'),
     )
-    aliquots = tuple(g.product(key + '_aliquot', instrument + ' analytical sample', K.QC)
+    aliquots = tuple(g.product(key + '_aliquot', instrument + ' analytical sample', K.QC,
+                               state=amplified.state)
                      for key, instrument, _ in assays)
     g.react('allocate_protein_qc', 'Separate protein-library sizing and quantitation aliquots',
             S.SPLIT, ((amplified, R.TEMPLATE),), (lib, *aliquots), source=qc_source)

@@ -345,7 +345,8 @@ def endogenous_library(graph, cdna):
     reverse = graph.input('endogenous_index_primer', 'Chromium v2 selected i7 index mix', K.OLIGO)
     enzyme = graph.input('endogenous_pcr_mix', 'Chromium v2 Amplification Master Mix', K.CATALYST)
     amplified = graph.product('endogenous_amplified',
-                              'Indexed endogenous cDNA products', K.MOLECULAR)
+                              'Indexed endogenous cDNA products', K.MOLECULAR,
+                              state=unknown('Indexed endogenous cDNA; full amplicon and index member unassigned'))
     graph.react('endogenous_si_pcr', 'Index and amplify the endogenous cDNA library',
                 S.PCR, ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)), (amplified,),
@@ -353,7 +354,8 @@ def endogenous_library(graph, cdna):
                     adapted.state, reason='The study kit revision, primer members, actual insert '
                     'and occupied sites are unresolved.'))
     library = cleanup(graph, 'endogenous_ready', amplified, 'Recovered indexed endogenous library',
-                      'Chromium v2 post-PCR double-sided SPRI size selection', kind=K.LIBRARY)
+                      'Chromium v2 post-PCR double-sided SPRI size selection',
+                      state=amplified.state, kind=K.LIBRARY)
     graph.declare_reviewed_scope((
         'endogenous_fragmentation_mix', 'endogenous_endprep', 'endogenous_size_selection',
         'endogenous_size', 'endogenous_adapter', 'endogenous_ligase', 'endogenous_ligation',

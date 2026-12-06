@@ -117,16 +117,11 @@ def ap_facing_copy_end():
               mod5="phosphate", label="AP-cleaved original genomic strand")
     sc.overhang("copy", terminal_a.name, polarity="3-prime", owner="substrate",
                 text="3′ dA depicted in Figure 2c")
-    terminal_t = Segment("P5 terminal dT", P5_TOP[-1])
-    sc.anneal("P5 contact", (terminal_t,), to="copy", pair=(terminal_t.name, terminal_a.name),
-              label="Only the P5 terminal nucleotide is shown at this contact")
     return sc
 
 
-def ap_facing_p5_seal():
+def ap_facing_p5_seal(precursor, adapter):
     """Trace the one seal supported by the AP-derived 5′ phosphate."""
-    precursor = ap_facing_copy_end()
-    adapter = p5_adapter()
     original = precursor.strands['original'].segs[0]
     copy = precursor.strands['copy'].segs
     top = adapter.strands['top'].segs
@@ -320,11 +315,11 @@ def protocol_graph():
     lig=g.product('p5_mix_enzyme','Actual ligase component of the same prepared master stock',K.CATALYST)
     lig_buffer=g.product('p5_mix_buffer','Copresent master-stock reaction-buffer components; exact formulation unassembled',K.CONDITION)
     g.react('p5_mix_inventory','Same prepared Blunt/TA stock components; no extra independent dose',S.GENERIC,((lig_stock,R.TEMPLATE),),(lig,lig_buffer),changes_molecule=False)
-    ligated=g.product('p5_ligated','source customP5-bearing DNA; full sealed geometry unassembled',K.MOLECULAR,state=ap_facing_p5_seal())
+    ligated=g.product('p5_ligated','source customP5-bearing DNA; full sealed geometry unassembled',K.MOLECULAR,state=ap_facing_p5_seal(clean.state, p5.state))
     g.react('ligate_p5', 'INFERRED — ligate P5 at the depicted AP-facing dA/dT contact', S.LIGATION,
             ((clean, R.TEMPLATE), (p5, R.STRUCTURAL), (lig, R.CATALYST), (lig_buffer, R.CONDITION)),
             (ligated,), geometry=AdapterLigationGeometry.known(
-                'cohesive', ap_facing_copy_end(), p5.state,
+                'cohesive', clean.state, p5.state,
                 statement='Figure 2c depicts a terminal A opposite the original AP-derived 5′ phosphate '
                           'after primer extension. Publisher Supplementary Table 1 establishes the '
                           'complementary 3′ dT on P5. A selected seal is shown. Exact installation of the A, opposite-backbone completion '
@@ -465,6 +460,10 @@ def selftest():
         for name,seq in [('P7top',P7_TOP),('P5top-leadingG',P5_TOP),('P5bottom',P5_BOTTOM),('ForwardPCR',PCR_FORWARD),('ReversePCR',PCR_REVERSE)]:c(name+' source transcription',seq in text)
         c('P7bottom6-base index and terminalC3 preserved',P7_CORE+'-NNNNNN-'+revcomp(il.P7)+'spacerC3' in text)
     g=protocol_graph();c('Negative selection keeps source supernatant',g.steps['ss_clean_step'].inputs[0].material,'supernatant')
+    recovered_copy = g.materials['ds_clean'].state
+    c('P5 is supplied at ligation, after the recovered copy',
+      (tuple(recovered_copy.strands), g.steps['ligate_p5'].geometry.scenes[0] is recovered_copy),
+      (('copy', 'original'), True))
     c('Cold and hot alkali fractions are separate',g.steps['hot_release'].inputs[0].material,'cold_washes')
     c('Source incomplete geometry blocks finished publication',bool(g.publication_problems()))
     c('Private page lacks finished marker','data-protocol-complete=' not in render_page())

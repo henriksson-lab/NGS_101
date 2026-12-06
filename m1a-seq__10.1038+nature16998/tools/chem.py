@@ -302,7 +302,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         cluster_source = loading_source
     cluster_stock = g.input('cluster_loading', cluster_label, K.CONDITION, source=cluster_source)
     loaded = g.product('loaded_library', 'DNA library prepared for single-read cluster generation',
-                       K.LIBRARY, state=library.state, inferred=True)
+                       K.LIBRARY, state=library.state, inferred=True, source=cluster_source)
     g.react('allocate_for_clustering', 'Prepare the library stock for single-read cluster generation',
             S.GENERIC, ((library, R.TEMPLATE), (cluster_stock, R.CONDITION)),
             (loaded,), changes_molecule=False, source=cluster_source)

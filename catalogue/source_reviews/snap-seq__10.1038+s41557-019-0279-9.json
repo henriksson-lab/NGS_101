@@ -182,6 +182,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "scope": "Selected HeLa library after Klenow copying, through AMPure recovery into P5 ligation",
+      "locations": "Associated PMC6589398 Methods, Primer extension and P5 adapter ligation; published Supplementary Table 1 and publisher landing page version information",
+      "findings": "The recovered copy shows only the copied and parental strands. The P5 adapter appears at its actual ligation input; contact and selected seal are derived from those retained states.",
+      "deferred": [
+        "Full publisher Methods comparison and exact historical kit, native product junctions and run configuration."
+      ],
+      "documents": 3,
+      "round": "checkpoint-9120",
+      "reviewer": "checkpoint-9120-root",
+      "date": "2026-12-06"
     }
   ],
   "pending_linked_targets": [

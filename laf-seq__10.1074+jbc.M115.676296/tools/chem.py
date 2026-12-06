@@ -162,9 +162,18 @@ def protocol_graph():
                        MaterialKind.QC, state=amplified.state, chemical_state=amplified.chemical_state)
     production = graph.product("retained_library", "Library retained for pooling", MaterialKind.LIBRARY,
                                state=amplified.state, chemical_state=amplified.chemical_state)
-    graph.react("allocate_qc", "Analyze library size and quantity on a separate aliquot",
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (qc, production))
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library QC."))
+    qc_source = "Published LAF-Seq Methods, PMC4645595, Library Construction"
+    graph.react("allocate_qc", "Separate a library sample for analytical assessment",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (qc, production),
+                changes_molecule=False, source=qc_source)
+    analyzer = graph.input("bioanalyzer", "Agilent Bioanalyzer", MaterialKind.CONDITION,
+                           source=qc_source)
+    measured = graph.product("bioanalyzer_measured", "Assayed library sample",
+                             MaterialKind.QC, state=qc.state)
+    graph.react("assess_library", "Assess library size and quantity",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
     other_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded libraries",
                                   MaterialKind.LIBRARY, primary=True)
     pool = graph.product("pool", "Pooled barcoded libraries (selected duplex shown)", MaterialKind.LIBRARY,

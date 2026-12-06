@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,complement_segments,revcomp,workflow_from_protocol_graph,workflow_panel
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -455,7 +455,8 @@ def graph_for_sample(fraction='polyA',bs=True):
     first = Scene()
     first.strand('first', [library_interval], label='Single strand of indexed library')
     second = Scene()
-    second.strand('second', [library_interval], label='Complementary single strand of indexed library')
+    second.strand('second', complement_segments([library_interval]),
+                  label='Complementary single strand of indexed library')
     strand_a = g.product('denatured_library_a', 'One strand class in the same loading preparation',
                          K.MOLECULAR, state=first)
     strand_b = g.product('denatured_library_b', 'Complementary strands in the same loading preparation',
