@@ -171,7 +171,12 @@ def protocol_graph():
                 (submitted,),changes_molecule=False)
     library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     graph.react('library_preparation','INFERRED — GATC Biotech library preparation from the amplicon pool (service; adapters unassigned)',StepKind.MAGIC,
-        ((submitted,InputRole.TEMPLATE),),(library,),reason='SI: "Library preparation from the amplicon pool and sequencing using the Illumina HighSeq platform was performed by GATC Biotech"; no adapter, index, end-processing or cycle information is printed.')
+        ((submitted,InputRole.TEMPLATE),),(library,),
+        source='Published TUC-seq Supporting Information, Amplicon sequencing of metabolically labeled transcripts from HEK293 cells',
+        reason='The submitted input is an equimolar pool of gel-purified amplicons. The study '
+               'names GATC Biotech as the library preparation and HiSeq service. It describes '
+               'computational demultiplexing by the amplicon barcodes separately. The '
+               'provider’s physical adapter, end-processing and acquisition recipe remain unresolved.')
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_isolation','rna_isolation_step',
         'total_rna_dnase','digest_residual_dna','phenol_chloroform','extract_after_dnase','rna_acetate','precipitate_rna',

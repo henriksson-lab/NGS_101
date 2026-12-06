@@ -11,13 +11,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Methods lines 211\u2013229; Supplementary Materials lines 279\u2013293",
+        "locations": "Methods lines 211–229; Supplementary Materials lines 279–293",
         "finding": "The original names One-Tn5/P5-Tn5 and Mosaic annealing; Tn5 tags DNA while reverse transcription and preamplification retain RNA. It points to Supplementary Text and Table S2."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Original JATS 211\u2013229, supplementary links 279\u2013293",
+        "locations": "Original JATS 211–229, supplementary links 279–293",
         "finding": "Original methods establish DNA barcoded One-Tn5 tagmentation, RT, terminal dC tailing, second-strand synthesis, simultaneous preamplification, later P5-Tn5 and custom index-primer library preparation; direct Table S2 citation. Links a Bio-protocol procedure."
       }
     },
@@ -30,13 +30,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Supplementary Text lines 25\u201355; Table S2 lines 382\u2013543",
+        "locations": "Supplementary Text lines 25–55; Table S2 lines 382–543",
         "finding": "Table S2 prints modified biotin RT and adapter oligos and multiple indexing/custom sequencing primers; assay branch details appear in Supplementary Text."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Supplementary Text lines 25\u201338 and Table S2 lines 382\u2013457; oligo scraper hits checked",
+        "locations": "Supplementary Text lines 25–38 and Table S2 lines 382–457; oligo scraper hits checked",
         "finding": "Supplement explicitly describes MATQ-derived RT priming, added Read 2 barcode and second Tn5 Read 1; Table S2 prints biotin One-Tn5, P5-Tn5, phosphorylated Mosaic, three biotin RT variants and adapter/amplification oligos."
       }
     },
@@ -64,13 +64,13 @@
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "Original Methods lines 211\u2013229 and Supplementary Text lines 25\u201355; Table S2 lines 382\u2013543",
+      "locations": "Original Methods lines 211–229 and Supplementary Text lines 25–55; Table S2 lines 382–543",
       "finding": "The paper links MATQ-seq and a Bio-protocol page; exact inherited RT-primer geometry must be compared, although local Table S2 is source-positive."
     },
     "pass_2": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
-      "locations": "Original JATS 211\u2013229, 279\u2013293; Supplementary Text 25\u201338 and Table S2 382\u2013457",
+      "locations": "Original JATS 211–229, 279–293; Supplementary Text 25–38 and Table S2 382–457",
       "finding": "Followed explicit Table S2 and identified MATQ chemistry predecessor and Bio-protocol link; the latter two remain unavailable here. Article also links analysis code, which is not a wetlab oligo source."
     }
   },
@@ -108,7 +108,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Mixed DNA/cDNA Amp-primer preamplification of published scONE-seq.",
-      "locations": "PMC9812385 Methods lines 215\u2013221; published supplement The molecular design of scONE-seq and Table S2 lines 430\u2013454.",
+      "locations": "PMC9812385 Methods lines 215–221; published supplement The molecular design of scONE-seq and Table S2 lines 430–454.",
       "findings": "Source handle sites computed on independent DNA and cDNA duplex representatives in one reaction. One primer stock, tails shown on each product class. cDNA example supplies displayed geometry.",
       "deferred": [
         "Exact DNA strand-gap cohort, transcript priming and copied junction, full final indexing-PCR landings. No public sequencing reads sampled."
@@ -129,6 +129,18 @@
       ],
       "scope": "Bounded native analytical route and physical custody review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "7760",
+      "reviewer": "audit_7760_typed_physical_operations",
+      "date": "2026-12-06",
+      "scope": "Native analytical MAGIC transitions and source-established physical operations",
+      "documents": 1,
+      "locations": "Published PMC9812385 scONE-seq sequencing library construction, JATS line 229, with method identity from previously scoped scDASH",
+      "findings": "Typed the isolated already-indexed library depletion as digestion and retained the mixed intact and possible fragment classes until the existing physical recovery. The study-selected target panels, cleavage positions, post-treatment amplification and fragment recovery remain open.",
+      "deferred": [
+        "The study-selected target panels, cleavage positions, post-treatment amplification and fragment recovery remain open."
+      ]
     }
   ]
 }

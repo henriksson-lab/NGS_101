@@ -642,6 +642,18 @@
       ],
       "scope": "Bounded native analytical route and physical custody review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "7760",
+      "reviewer": "audit_7760_typed_physical_operations",
+      "date": "2026-12-06",
+      "scope": "Native analytical MAGIC transitions and source-established physical operations",
+      "documents": 2,
+      "locations": "Published NAR gkag652 Methods line 120 and Supplementary Methods PDF p. 20, SNU-Seq library preparation",
+      "findings": "Refined the fallback to state the documented alternatives and shared maximum input volume. Neither branch is represented as a confirmed physical split of the same selected sample. Sample-to-run assignment and actual common-stock allocation remain open.",
+      "deferred": [
+        "Sample-to-run assignment and actual common-stock allocation remain open."
+      ]
     }
   ],
   "checkpoint_5020_scope": "Scoped the exact author repository landing page to processing evidence. Existing vendor evidence and study-specific primer ordering/member identity limits remain."

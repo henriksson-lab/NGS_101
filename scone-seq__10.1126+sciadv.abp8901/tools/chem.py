@@ -380,8 +380,8 @@ def protocol_graph():
             source=METHODS + " line 229")
     g.discard(sup2, "removed with the bead supernatant")
 
-    scdash = g.input("scdash", "Cited scDASH depletion reagents; study panel unassigned",
-                     MaterialKind.CONDITION)
+    scdash = g.input("scdash", "Library-depletion catalyst from the cited scDASH method",
+                     MaterialKind.CATALYST, source=METHODS + " line 229")
     treated_pool = Scene.duplex(
         FINAL_LIBRARY.segments, label="Representative intact indexed library",
         unpaired=tuple(segment.name + "'" for segment in FINAL_LIBRARY if segment.is_role_token()),
@@ -392,7 +392,7 @@ def protocol_graph():
     digest = g.product("scdash_digest", "Treated pooled library with cut and intact classes",
                        MaterialKind.MOLECULAR, state=treated_pool, inferred=True)
     g.react("scdash_deplete", "scDASH depletion treatment of the indexed library pool",
-            StepKind.MAGIC, ((pooled, InputRole.TEMPLATE), (scdash, InputRole.CONDITION)), (digest,),
+            StepKind.DIGESTION, ((pooled, InputRole.TEMPLATE), (scdash, InputRole.CATALYST)), (digest,),
             source=METHODS + " line 229",
             reason="The original scDASH workflow describes cut and intact library classes. "
                    "The scONE-seq guide panel, cuts and selected post-treatment amplification remain unassigned.")

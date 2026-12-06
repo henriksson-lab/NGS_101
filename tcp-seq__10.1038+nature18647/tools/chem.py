@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import SourceCoverage
 from protocol_model import closed_circle, role
 from circular import CircularizationGeometry
+from pcr import PCRGeometry
 from chemdraw import Scene, Segment, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
@@ -248,10 +249,23 @@ def protocol_graph():
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Composition and later fate are unassigned.'))
     b.x = recovered
-    b.op('finish', 'Amplify the recovered cDNA with the published indexed PCR design',
-         inputs=(b.stock('finish_supplies',
-                         'Printed PCR primer designs; selected index and occupied primer sites unassembled',
-                         K.OLIGO),))
+    pcr_source = "Published TCP-seq Supplementary Discussion §2a and cited Archer et al. 2014 PDD library PCR"
+    forward = g.input('finish_forward_primer', 'Forward library-PCR primer role',
+                      K.OLIGO, source=pcr_source, inferred=True)
+    reverse = g.input('finish_reverse_primer', 'Opposing library-PCR primer role',
+                      K.OLIGO, source=pcr_source, inferred=True)
+    polymerase = g.input('finish_polymerase', 'Library PCR polymerase; study stock unassigned',
+                         K.CATALYST, source=pcr_source)
+    b.op('finish', 'Amplify the recovered cDNA for the sequencing library', S.PCR,
+         inputs=((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (polymerase, R.CATALYST)),
+         product='Amplified library DNA and unassigned companion molecules',
+         geometry=PCRGeometry.unavailable(
+             recovered.state,
+             reason='The defining discussion reports PCR duplication. The cited PDD method '
+                    'supports the two primer roles as a reference. Their study-specific '
+                    'orders, selected index, initial contacts and cycling remain unresolved.'),
+         source=pcr_source)
     b.aliquot('loading', 'Selected sequencing allocation; amount unassigned')
     b.finish('Actual selected SSU TCP-seq library; complete molecular construct unassembled',
              NATIVE_ACQUISITION)
@@ -303,7 +317,8 @@ SOURCE_TARGETS=(
  ('Published2016SupplementaryDiscussion2a286–340: appliedformaldehydefixation/firstsediment, actualSSU/ribosomefractions andcDNAPDD/PCRpresence. Supplies are explicitunassembledoperationinterfaces, not inherited2017recipes.',
   ('source','formaldehyde','fix_conditions','fix','sediment_conditions','first_sediment','footprint_rnase','footprint_digest_reaction','footprint_fractionation','footprint_fractions','cdna_supplies','cdna_boundary')),
  ("Archer et al. 2016 Methods, amplification, sequencing and read processing.",
-  ('finish_supplies', 'finish', 'loading', 'load_library', 'library')),
+  ('finish_forward_primer', 'finish_reverse_primer', 'finish_polymerase',
+   'finish', 'loading', 'load_library', 'library')),
  (NATIVE_PDD_SOURCE, ('exonuclease_i', 'digest_excess_primer', 'exonuclease_stop', 'stop_exonuclease',
                       'remove_residual_primer_condition', 'remove_residual_primer', 'rnase_at',
                       'digest_residual_rna', 'circle_conditions', 'circle_stop', 'stop_circularization',

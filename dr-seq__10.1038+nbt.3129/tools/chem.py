@@ -454,7 +454,11 @@ def protocol_graph():
     g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
         ((ligated,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
          (indexes,InputRole.STRUCTURAL)),(dna_library,),
-        reason="The original names the historical kit; the comparator end-preparation and ligation reactions are conditional; native adapter processing and index-PCR contacts remain unresolved, and no later kit revision or canonical duplex is substituted.")
+        reason="The study prepared indexed DNA libraries with the named historical kit and "
+               "used a distinct index-primer assignment for each cell. The guide-reference "
+               "ligation remains conditional. Which adapter processing preceded index PCR, "
+               "actual primer identities and occupied contacts remain unresolved.",
+        source=dna_methods)
     g.sequence(dna_library,SequencingPlan(library=DNA,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,

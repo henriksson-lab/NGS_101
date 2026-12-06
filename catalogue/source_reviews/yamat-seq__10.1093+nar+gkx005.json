@@ -98,6 +98,20 @@
   "conclusion": "The original cited Pang article and current vendor TruSeq Small RNA oligo register are now read for separate comparison and kit-family scopes. The independent checks, historical material identity and exact sample acquisition remain open.",
   "bounded_checks": [
     {
+      "round": "post-7760",
+      "reviewer": "checkpoint_7760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical purified cDNA, separate confirmation versus sequencing",
+      "locations": "Published YAMAT-seq Methods “cDNA amplification”, extracted 60",
+      "findings": "Original identifies an independent commercial clone confirmation on purified cDNA; retained its boundary and the distinct native sequencing path",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact confirmation-kit product structures are outside the selected sequencing route"
+      ],
+      "verification": "Cached and empty tests"
+    },
+    {
       "round": "post-7380",
       "reviewer": "checkpoint_7380_source_reader",
       "date": "2026-12-06",

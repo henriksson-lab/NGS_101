@@ -138,6 +138,18 @@
       "deferred": [
         "The study names E7335S as an example, leaving exact native primer identities and occupancy unresolved."
       ]
+    },
+    {
+      "round": "7760",
+      "reviewer": "audit_7760_typed_physical_operations",
+      "date": "2026-12-06",
+      "scope": "Native analytical MAGIC transitions and source-established physical operations",
+      "documents": 1,
+      "locations": "Published PMC10864177, standard endogenous RNP Methods around line 210",
+      "findings": "Typed paraformaldehyde fixation as cross-linking and blocking and antibody incubation as binding. Washing remains the physical separation. Exact cellular populations and occupied complexes remain open. No engineered reagent was reviewed or changed.",
+      "deferred": [
+        "Exact cellular populations and occupied complexes remain open. No engineered reagent was reviewed or changed."
+      ]
     }
   ],
   "linked_information": {

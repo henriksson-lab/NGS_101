@@ -150,7 +150,10 @@ def protocol_graph():
  ont_state.strand("ont_adapter_context",(role("source ligation-kit adapter and motor context; native junction and occupancy unassigned"),),
                   label="unplaced library components")
  ontlib=g.product('ont_library','Prepared SQK-LSK110 sequencing library',M.LIBRARY,state=ont_state,inferred=True)
- g.react('ont_boundary','NativeLSK110ampliconsbyligation preparation',K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ontlib,),reason='Article givesexactLSK110guideidentity but the exact revision has not been inspected. The available later exports do not establish its motor adapter or preparation intermediates.')
+ g.react('ont_boundary','NativeLSK110ampliconsbyligation preparation',K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ontlib,),reason='Published Methods identify ACDE_9110_v110_revC_10Nov2020 and the retained '
+          'LAP-CAP cDNA precursor. The exact revision could not be verified and later '
+          'exports leave study end preparation, ligation and recovery unassigned.',
+          source='Published PMC11156538, Methods line 228')
  flow_cell=g.input('ont_flow_cell','Source PromethION flow cell FLO-PRO002',M.CONDITION)
  loaded=g.product('ont_loaded_library','Prepared ONT library loaded for sequencing',
                   M.LIBRARY,state=ontlib.state,inferred=True)

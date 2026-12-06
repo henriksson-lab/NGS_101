@@ -187,8 +187,10 @@ def protocol_graph() -> ProtocolGraph:
     g.react("library_prep", "Prepare the submitted library with the reported 300–1300 bp size selection",
             StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE),(window,InputRole.SELECTION)), (library,),
             source=core_source,
-            reason="The original specifies the service and interval. The size-selection timing, "
-                   "historical adapter, primer assignment and conversion sequence remain unverified.")
+            reason="The selected oocyte/zygote Supplementary Methods describe the VBCF submission "
+                   "and 300–1300 bp selection but leave its timing relative to end conversion open. "
+                   "The separate bulk Hi-C route reports indexed adapter ligation, PCR and 300–800 bp "
+                   "gel recovery. Those instructions do not identify the VBCF workflow or its ordered stocks.")
     g.declare_reviewed_scope(("submit_library_input", window.id, "read_nanodrop"),core_source)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
                     MaterialKind.MOLECULAR, source=CITATION)

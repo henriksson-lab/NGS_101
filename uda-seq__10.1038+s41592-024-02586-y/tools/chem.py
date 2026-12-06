@@ -11,6 +11,7 @@ import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
 from pcr import PCRGeometry
@@ -262,14 +263,45 @@ def protocol_graph():
     g.react("partition","Overload nuclei into 10x Multiome GEMs",StepKind.PARTITION,
             ((tagged,InputRole.TEMPLATE),(tag_waste,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(droplets,empty))
     g.discard(empty,"partitioning oil is removed at droplet release")
-    enzymes=g.input("gem_enzymes","10x in-GEM reverse transcriptase and ligase",MaterialKind.CATALYST)
+    gem_source = "Wang et al. PMC12165859 JATS line 371, UDA Multiome preparation"
+    enzymes = g.input("gem_enzymes", "Source in-GEM reverse transcriptase and ligase inventory",
+                      MaterialKind.MOLECULAR, source=gem_source)
+    rna = g.product("gem_rna", "RNA contribution within the same GEMs", MaterialKind.MOLECULAR)
+    atac = g.product("gem_atac", "Tagmented DNA contribution within the same GEMs", MaterialKind.MOLECULAR)
+    rt_primer = g.product("gem_rt_primer", "GEX priming oligo contribution from the gel bead",
+                          MaterialKind.OLIGO)
+    atac_bead = g.product("gem_atac_oligo", "ATAC barcode oligo contribution from the gel bead",
+                          MaterialKind.ADAPTER, state=atac_bead_scene(), inferred=True, source=ATAC_KIT)
+    rt = g.product("gem_reverse_transcriptase", "In-GEM reverse transcriptase contribution",
+                   MaterialKind.CATALYST)
+    ligase = g.product("gem_barcode_ligase", "In-GEM ATAC barcode ligase contribution",
+                       MaterialKind.CATALYST)
+    g.react("describe_gem_constituents", "Identify the two substrate and reagent groups inside each GEM",
+            StepKind.GENERIC, ((droplets, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+                               (enzymes, InputRole.STRUCTURAL)),
+            (rna, atac, rt_primer, atac_bead, rt, ligase), source=gem_source,
+            changes_molecule=False,
+            reason="These views describe co-present contributions. The droplets remain intact.")
+    cdna = g.product("gem_cdna", "Barcoded cDNA within the reacted GEMs", MaterialKind.MOLECULAR)
+    g.react("gem_reverse_transcription", "Reverse-transcribe the RNA in the GEMs",
+            StepKind.REVERSE_TRANSCRIPTION, ((rna, InputRole.TEMPLATE),
+            (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,), source=gem_source)
+    tagged_atac = g.product("gem_barcoded_atac", "ATAC barcode-bearing fragments within the same reacted GEMs",
+                            MaterialKind.MOLECULAR, inferred=True)
+    g.react("gem_rt_ligation", "Ligate the ATAC barcode in the GEMs",
+            StepKind.LIGATION, ((atac, InputRole.TEMPLATE), (atac_bead, InputRole.STRUCTURAL),
+            (ligase, InputRole.CATALYST)), (tagged_atac,), source=gem_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                "The source names ATAC barcode ligation. The native splint, substrate ends and "
+                "occupied junction remain open.", atac_bead.state))
     precursor = barcoded_precursors()
-    barcoded=g.product("droplet_barcoded","nuclei with droplet-barcoded cDNA and ATAC fragments",
-                       MaterialKind.MOLECULAR,state=precursor,inferred=True,source=ATAC_KIT)
-    g.react("gem_rt_ligation","INFERRED ATAC precursor — In-GEM RT and ATAC barcode ligation (37 °C 45 min, 25 °C 30 min)",
-            StepKind.MAGIC,((droplets,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
-                            (enzymes,InputRole.CATALYST)),(barcoded,),
-            reason="The published route names ATAC ligation. The guide supports the bead oligo and its inferred spacer-to-S5 product boundary. Native splint, termini and RNA/TSO structures remain unassigned.")
+    barcoded = g.product("droplet_barcoded", "Nuclei with barcoded cDNA and ATAC fragments",
+                         MaterialKind.MOLECULAR, state=precursor, inferred=True, source=ATAC_KIT)
+    g.react("account_reacted_gem_contents", "Account for both products in the same reacted GEMs",
+            StepKind.GENERIC, ((tagged_atac, InputRole.TEMPLATE), (cdna, InputRole.TEMPLATE)),
+            (barcoded,), source=gem_source, changes_molecule=False,
+            reason="The 37 °C and 25 °C holds apply to the GEM incubation program. "
+                   "The source does not assign a separate hold to either transformation.")
     g.annotate(DetailView("gem_rt_ligation", "10x guide ATAC bead oligo",
                           "CG000338 Rev B prints the P5, N16 barcode window and eight-base spacer for PN-2000261. The occupied ligation geometry remains unassigned.",
                           state=atac_bead_scene()))

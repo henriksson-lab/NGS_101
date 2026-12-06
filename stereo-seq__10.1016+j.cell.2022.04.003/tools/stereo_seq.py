@@ -457,12 +457,17 @@ def protocol_graph():
                   MaterialKind.OLIGO, state=Construct([Segment("MDA primer", MDA_PRIMER)]))
     dnbs = g.product("sequencing_dnbs", "Reported sequencing DNB endpoint", MaterialKind.MOLECULAR,
                         state=roles("sequencing DNB; native copy geometry unresolved"))
-    g.react("form_dnbs", "Reported amplification to the sequencing DNB endpoint", StepKind.MAGIC,
+    dnb_source = "Chen et al. 2022 STAR Methods lines 1719–1725 and Key Resources Table, MDA primer"
+    dnb_polymerase = g.input("dnb_polymerase", "Polymerase activity for transcript-library DNB generation",
+                             MaterialKind.CATALYST, source=dnb_source)
+    g.react("form_dnbs", "Amplify transcript-library DNA into sequencing DNBs", StepKind.EXTENSION,
             ((circle, InputRole.TEMPLATE), (other_library, InputRole.TEMPLATE),
-             (mda, InputRole.STRUCTURAL)), (dnbs,),
-            reason="The published MDA primer is same-sense with the R-derived end on the "
-                   "inferred F-strand circle. Its pairing partner, order of strand selection "
-                   "and initiation of native DNB amplification remain unresolved.")
+             (mda, InputRole.STRUCTURAL), (dnb_polymerase, InputRole.CATALYST)), (dnbs,),
+            source=dnb_source,
+            reason="The source establishes DNB generation from the cleaned transcript library. "
+                   "The MDA primer is same-sense with the R-derived end on the inferred F-strand circle. "
+                   "Polymerase identity, native priming and strand selection remain unresolved.")
+    g.declare_reviewed_scope((dnb_polymerase.id,), dnb_source)
     opposite = Segment("complementary R-derived window", LIBRARY_R[2:], inferred=True)
     contact = Scene()
     contact.strand("opposite window", [opposite], label="Hypothetical opposite-strand window")

@@ -122,15 +122,18 @@ def _local_graph():
     graph.react("load_hdmi_seed", "Load 100 pM HDMI-DraI seed onto the MiSeq",
                 StepKind.GENERIC, ((seed, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False)
-    cluster_reagents = graph.input("cluster_reagents", "On-instrument MiSeq cluster reagents",
-                                 MaterialKind.CONDITION)
+    cluster_source = "Chen et al. published PMC8238917, Results on 1st-Seq and STAR Methods cluster generation"
+    cluster_reagents = graph.input("cluster_reagents", "MiSeq solid-phase amplification catalyst",
+                                 MaterialKind.CATALYST, source=cluster_source)
     clusters = graph.product("clusters", "HDMI clusters on the MiSeq flow cell",
                              MaterialKind.MOLECULAR,
                              state=native("clusters"))
     graph.react("cluster", "Generate clusters by solid-phase amplification on the MiSeq",
-                StepKind.MAGIC, ((loaded, InputRole.TEMPLATE), (cluster_reagents, InputRole.CONDITION)),
-                (clusters,),
-                reason="Native bridge amplification and strand linearisation remain unassigned within the inspected source scope; no platform recipe is supplied.")
+                StepKind.EXTENSION, ((loaded, InputRole.TEMPLATE),
+                                     (cluster_reagents, InputRole.CATALYST)), (clusters,),
+                source=cluster_source,
+                reason="The loaded seed is copied on the flow-cell surface. The actual "
+                       "bridge, strand-selection intermediates and reagent formulation remain unassigned.")
     read1_drai = graph.input("read1_drai", "Read1-DraI custom Read 1 primer", MaterialKind.OLIGO,
                              state=exact["read1_drai"])
     sbs = graph.input("first_seq_sbs", "MiSeq v3 SBS polymerase and reagents (manual mode, 25 cycles single end, no re-synthesis)",

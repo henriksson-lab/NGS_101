@@ -111,12 +111,13 @@ def protocol_graph():
  g.react('take_qc','Take source 10% conventional-library QC aliquot',StepKind.SAMPLING,
          ((strained,InputRole.TEMPLATE),(qc_amount,InputRole.CONDITION)),(remainder,qc),
          changes_molecule=False, source=qc_source)
- qc_library=g.product('conventional_qc_library','Separate conventional library for shallow QC',
-                      MaterialKind.MOLECULAR)
+ qc_library=g.product('conventional_qc_library','Conventional library from the separate 10% QC fraction',
+                      MaterialKind.LIBRARY, source=qc_source)
  g.react('prepare_conventional_qc','Prepare the separate conventional library',StepKind.MAGIC,
-         ((qc,InputRole.TEMPLATE),),(qc_library,),
-         reason='The defining Methods identify conventional preparation. The exact operations '
-                'and oligo geometry for this aliquot remain open.')
+         ((qc,InputRole.TEMPLATE),),(qc_library,), source=qc_source,
+         reason='The in situ 3C Methods name conventional library preparation for the shallow MiSeq QC '
+                'aliquot before single-nucleus sorting. The conventional operation order and oligos '
+                'remain open. The snmC-seq2 preparation described separately does not specify this QC aliquot.')
  miseq=g.input('miseq_qc','MiSeq for the separate shallow QC run',MaterialKind.CONDITION)
  acquired_qc=g.product('shallow_miseq_qc','Shallow MiSeq QC result',MaterialKind.QC)
  g.react('acquire_shallow_qc','Sequence the conventional library for quality control',StepKind.GENERIC,

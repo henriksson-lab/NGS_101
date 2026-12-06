@@ -58,6 +58,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7760",
+      "reviewer": "checkpoint_7760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native yeast 2016 post-PDD recovered cDNA amplification",
+      "locations": "Published Nature Supplementary Discussion §2a, extracted 326–340; directly cited Archer 2014 PMC4045971 final indexed library PCR",
+      "findings": "Replaced generic fallback with PCR on the actual selected recovered cDNA, using the two cited primer roles as inferred reference roles without supplying orders or conditions",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "2016-specific primer and index identities, occupied sites and actual cycling"
+      ],
+      "verification": "Cached and empty tests, scoped page build"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-42",
       "reviewer": "targeted_owner_round42",
       "date": "2026-10-30",

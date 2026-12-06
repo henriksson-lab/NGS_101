@@ -181,7 +181,23 @@ def protocol_graph():
             (eluate, beads))
     g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED, 'Residual bead fate unassigned'))
     b.x = eluate
-    b.op('gel_transfer','Source4to12percentBisTris/MOPS→nitrocellulosetransfer/filmexposure',inputs=(b.cond('gel_transfer_conditions','Actualgel/membrane/autoradiographyprogramme'),));selected=g.product('membrane_slice','ActualexcisedradioactiveTRMT2A-RNPnitrocellulosepiece',K.MOLECULAR);excluded=g.product('membrane_rest','Unselectedmembrane/othermaterial',K.MOLECULAR);g.react('membrane_select','Sourceradioactivity-guidedRNPmembraneexcision',S.SPLIT,((b.x,R.TEMPLATE),),(selected,excluded));g.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,'Unselectedmembranefateunassigned'));b.x=selected
+    gel_source = 'Published FICC-Seq Supplementary Methods, RNP electrophoresis and membrane transfer'
+    b.op('rnp_electrophoresis', 'Resolve labelled RNPs in the Bis-Tris gel', S.GENERIC,
+         inputs=(b.cond('gel_transfer_conditions', 'Source 4–12% Bis-Tris gel and MOPS running buffer'),),
+         product='Resolved RNP bands with molecular composition unassigned', source=gel_source)
+    membrane = b.stock('rnp_nitrocellulose', 'Nitrocellulose membrane used for wet transfer',
+                       K.SELECTION, R.SELECTION, source=gel_source)
+    b.op('gel_transfer', 'Transfer RNP bands to the nitrocellulose membrane', S.BINDING,
+         inputs=(membrane,), product='Transferred RNPs on the membrane', source=gel_source)
+    selected = g.product('membrane_slice', 'Excised endogenous TRMT2A RNP membrane region',
+                         K.MOLECULAR)
+    excluded = g.product('membrane_rest', 'Remaining membrane regions', K.MOLECULAR)
+    g.react('membrane_select', 'Excise the source region located by film exposure', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (selected, excluded), source=gel_source)
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             'The remaining membrane does not feed the selected library.'))
+    g.declare_reviewed_scope(('rnp_electrophoresis', membrane[0].id), gel_source)
+    b.x = selected
     b.op('pk_urea','Source200ugPK200ul37C20minthen200ul7Mureamix/further20min',S.DEPROTEINIZATION,(b.cat('pk','Actual200ugPK'),b.cond('pk_urea_conditions','SourceTris/NaCl/EDTA; secondadditiongives3.5Murea')),product='ReleasedRNA/adapter/peptideremnantclasses; completeadductproteolysis/yieldunassembled')
     b.clean('phenol','Source400ulsolution+400ulphenol/chloroform30C5min/spin; retainaqueousphase')
     b.clean('rna_precip','Source40ul3MNaOAc5.5/1mlEtOH/overnightminus20/pellet/wash/resuspend5ul',inputs=(b.stock('rna_glycoblue','Actual1ulGlycoBluecarrier'),))
@@ -194,7 +210,9 @@ def protocol_graph():
     template=g.product('rt_template','Templatecomponentofsameannealedmixture',K.MOLECULAR);retained=g.product('rt_retained_primer','SameactualexternalRTprimercomponentalreadyannealed',K.OLIGO,state=oligo_scene('rt'),chemical_state={'source_ordering':SOURCE_ORDERS['rt'],'provenance':'sameexternalprimeralreadyadded, notnewstock'});retained_nt=g.product('rt_retained_nt','SameactualdNTPcomponentalreadyadded',K.MOLECULAR);g.react('rt_components','Same-tubecomponentbookkeeping,nophysicalsplitorfreshprimer/NTaddition',S.GENERIC,((mix,R.TEMPLATE),),(template,retained,retained_nt),changes_molecule=False);b.x=template
     b.op('rt','SourceSSII25C5min/42C20min/50C40min/80C5min',S.REVERSE_TRANSCRIPTION,inputs=((retained,R.STRUCTURAL),(retained_nt,R.STRUCTURAL),b.cat('ssii','Actual.5ulSuperscriptII'),b.cond('rt_conditions','Actual7ulwater/.5ulinhibitor/1ul.1MDTT/4ul5xbuffer')),product='SourceRT-truncatedcDNA/RNA/peptideremnantclasses; fulloccupiedprimingandproductjunctionunassembled')
     b.clean('cdna_precip','Source380ulwater/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend6ul',inputs=(b.stock('cdna_glycoblue','Actual1ulGlycoBluecarrier'),))
-    b.op('cdna_gel','Source2ul2xTBEureabuffer/70C3min/6percentTBEurea40min180V/select70to150nt',inputs=(b.cond('cdna_gel_conditions','Actualsourceprogramme; fullRTproductendsunassembled'),))
+    b.op('cdna_gel', 'Separate the recovered cDNA by denaturing gel electrophoresis',
+         S.GENERIC, inputs=(b.cond('cdna_gel_conditions', 'Source denaturation at 70 °C, then 6% TBE-urea electrophoresis at 180 V for 40 minutes'),),
+         product='Electrophoresed cDNA in the gel before physical band excision')
     b.aliquot('cdna_band','Actual70to150ntcDNAgelbandexcision','Actualselected70to150ntcDNAgelpiece','UnselectedcDNAgelbands/material; fateunassigned')
     b.clean('cdna_extract','Sourcegelcrush2h37C1100rpm/SpinXglasswoolflowthrough; literal400mlTE/executedvolumeunassigned')
     b.clean('size_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend6.5ul',inputs=(b.stock('size_glycogen','Actual1ulglycogencarrier'),))
@@ -223,7 +241,14 @@ def protocol_graph():
     b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',S.PCR,geometry=PCRGeometry.unavailable(
         b.x.state, reason='The recovered BamHI product is linear cDNA. The separately displayed P5 '
                           'register is conditional on a complementary copy forming in the PCR.'),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
-    b.op('library_gel','Source6percentTBEgel/SYBRGreenIstain/select150to200nt',inputs=(b.stock('sybr','ActualSYBRGreenIstainmolecularcontribution'),b.cond('library_gel_conditions','Actualsourcebandselection')),product='SourceSYBRstainedselectedlibraryband; dye-carryoverunassigned')
+    b.op('library_electrophoresis', 'Resolve amplified library products on the source gel', S.GENERIC,
+         inputs=(b.cond('library_gel_conditions', 'Source 6% TBE polyacrylamide gel'),),
+         product='Library and companion bands in the gel before staining')
+    b.op('library_gel', 'Stain the resolved library products for band selection', S.BINDING,
+         inputs=(b.stock('sybr', 'Source SYBR Green I stain'),),
+         product='Stained gel before excision; dye carryover unassigned')
+    g.declare_reviewed_scope(('library_electrophoresis',),
+                             'Published FICC-Seq Supplementary Methods, library gel and recovery')
     b.aliquot('library_band','Actual150to200ntlibrarybandexcision','Actualselected150to200ntlibrarygelpiece','Unselectedlibrarygelbands/material; fateunassigned')
     b.clean('library_extract','Sourcegelcrush/SpinXglasswoolflowthrough; literal400mlTE2h37C/executedvolumeunassigned')
     b.clean('library_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('library_glycogen','Actual1ulglycogencarrier'),))

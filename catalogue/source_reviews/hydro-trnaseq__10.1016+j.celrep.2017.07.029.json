@@ -143,6 +143,20 @@
   "conclusion": "Source-qualified common-core DNA-library schematic ready under normal gate; individual-study ancestral reagent/reference applicability inferred and source/version/control/readout limits visible. No whole chemical completeness or missing-information acceptance.",
   "bounded_checks": [
     {
+      "round": "post-7760",
+      "reviewer": "checkpoint_7760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human CIP-to-PNK RNA transfer interface",
+      "locations": "Published PMC5564215 Methods extracted 124",
+      "findings": "Verified that the source assigns separately sized enzyme reactions and explicitly passes resulting RNA; kept the physical transfer method unresolved",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Intervening yield, purification, concentration, or aliquot details remain unknown"
+      ],
+      "verification": "Cached and empty tests"
+    },
+    {
       "round": "post-7680",
       "reviewer": "checkpoint_7680_source_reader",
       "date": "2026-12-06",

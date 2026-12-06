@@ -167,11 +167,20 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((sized,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
                 (cdna,))
-    handling=graph.input("post_rt_handling","inheritedFlynn43–50 variant-specificcapture/RNAelution;PARISbranchunassigned",MaterialKind.CONDITION)
-    recovered=graph.product("recovered_cdna","cDNA target entering source denaturingPAGE",MaterialKind.MOLECULAR,state=cdna_scene())
-    rna_fate=graph.product("unresolved_post_rt_rna","RNA templates/products after variant-dependent handling",MaterialKind.MOLECULAR)
-    graph.react("post_rt_recovery","PostRT recovery boundary before source cDNA gel",StepKind.MAGIC,((cdna,InputRole.TEMPLATE),(handling,InputRole.CONDITION)),(recovered,rna_fate),reason="FlynnSteps43–50 capture/biotin/RNase elution depends on linker variant; PARIS inherits this range but does not assign3′linker variant. No universal capture, RNA digestion or physical discard is invented.")
-    graph.mark_terminal(Terminal(rna_fate.id,Disposition.UNRESOLVED,"RNA templates or hydrolysis products remain molecular; exact variant-specific treatment/recovery not reconstructed."))
+    recovery_source = "PARIS Cell 2016 mmc1 step 3 and cited Flynn et al. 2016 steps 43–50"
+    handling = graph.input("post_rt_handling", "Variant-dependent post-RT handling",
+                           MaterialKind.CONDITION, source=recovery_source)
+    remaining_rna = Scene()
+    remaining_rna.strand("possible companions", [role("possible RNA templates or RNA products")],
+                         label="Presence after variant-dependent handling is unresolved")
+    post_rt_view = Drawing((*cdna_scene().rows(), Row(), *remaining_rna.rows()))
+    recovered = graph.product("recovered_cdna", "cDNA-containing preparation before column recovery",
+                               MaterialKind.MOLECULAR, state=post_rt_view)
+    graph.react("post_rt_recovery", "Post-RT recovery boundary before the cDNA column",
+                StepKind.MAGIC, ((cdna, InputRole.TEMPLATE), (handling, InputRole.CONDITION)),
+                (recovered,), source=recovery_source,
+                reason="The published procedure delegates this step without assigning which linker "
+                       "variant was used. The fate and partition of RNA remain unresolved.")
     column_source = "Flynn et al. 2016, cited library preparation, step 51"
     cdna_column = graph.input("pre_page_cdna_column", "Zymo DNA Clean & Concentrator-5",
                               MaterialKind.SELECTION, source=column_source)
@@ -185,7 +194,7 @@ def protocol_graph():
     graph.discard(column_waste, "Excluded during column recovery. Exact species remain unassigned.")
     graph.declare_reviewed_scope((cdna_column.id, "clean_cdna_before_page"), column_source)
     gel=graph.input("cdna_gel","FlynnSteps52–57 denaturingPAGE;above unextendedprimer;PARIS>40ntinserts",MaterialKind.SELECTION)
-    selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=recovered.state)
+    selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=cdna_scene())
     primer_waste=graph.product("free_rt_primer","unextended RT primer/excluded gel products",MaterialKind.WASTE)
     page_source = 'Flynn et al. 2016, cited library preparation, steps 52–53'
     loading_buffer = graph.input("cdna_page_buffer", "Gel loading buffer II",

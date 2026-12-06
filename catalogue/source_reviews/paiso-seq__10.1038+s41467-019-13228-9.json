@@ -450,6 +450,20 @@
       "deferred": [
         "Exact recovery of co-carried guide fragments and downstream commercial hairpin junctions remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7740",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Liu et al. published PMC6876564, selected cDNA and SMRTbell preparation, JATS line 144",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical generic transition and physical recovery",
+      "findings": "Verified that the original names the SMRTbell Template Prep Kit and the source-specific handoff to sequencing-primer annealing, polymerase binding and Magbeads. The actual unversioned kit preparation still warrants the unresolved transition.",
+      "deferred": [
+        "Exact kit revision, component ends, reaction order, and partition of unsealed material remain open."
+      ],
+      "verification": "Four cached source checks passed. The empty-source build and pairing lint passed with one expected source group skipped."
     }
   ]
 }

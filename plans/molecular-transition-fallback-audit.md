@@ -4519,3 +4519,18 @@ on native analytical routes where the original establishes the
 operation and the material it receives or yields. The aim is to
 recover the physical handoff and represent the supported operation,
 with any end, contact or stock uncertainty still explicit.
+
+### Checkpoint 7780 source priorities
+
+Prioritize still-open procedural originals for published protocols.
+The source-review inventory has 31 available or unread vendor,
+predecessor, detailed protocol, and linked-material records across 21
+documented protocols. Some already have a bounded inspection note.
+Verify the actual document, version, and applicable section before
+changing the record or the model.
+
+Follow the directly cited material for the selected route. Use an
+original to settle component identity or a handoff where it can.
+Keep a comparator's scope explicit. Record retrieval failures, and
+leave public read analysis pending where a cited library method
+remains uninspected.

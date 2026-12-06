@@ -209,6 +209,18 @@
         "Exact 2020 Rev C document body and experiment-specific motor/adapter assembly; independent relevant PacBio scope."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7760",
+      "reviewer": "audit_7760_typed_physical_operations",
+      "date": "2026-12-06",
+      "scope": "Native analytical MAGIC transitions and source-established physical operations",
+      "documents": 1,
+      "locations": "Published PMC11156538 Methods line 228, ONT LAP-CAP library branch",
+      "findings": "Preserved the exact native cDNA precursor and named ONT ACDE_9110_v110_revC_10Nov2020. Updated the unresolved transition to identify the actual missing study-version handoff stages. The exact cited original has no verified retrievable copy in the capped search. Later guide exports cannot assign its actual end preparation, ligation or recovery.",
+      "deferred": [
+        "The exact cited original has no verified retrievable copy in the capped search. Later guide exports cannot assign its actual end preparation, ligation or recovery."
+      ]
     }
   ],
   "checkpoint_5180_scope": "Trace branch identity and check the manufacturer component inventory only. Keep the publication-era native cDNA procedure and the exact ONT guide open.",

@@ -348,6 +348,18 @@
         "Independent review of the recovered sources, pending published supplement bodies and distinct PMC11014489 revision."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7760",
+      "reviewer": "audit_7760_typed_physical_operations",
+      "date": "2026-12-06",
+      "scope": "Native analytical MAGIC transitions and source-established physical operations",
+      "documents": 1,
+      "locations": "Published PMC8238917, 1st-Seq Results line 75 and STAR Methods HDMI cluster generation and sequencing",
+      "findings": "Typed solid-phase seed amplification as extension and retained the loaded seed-to-immobilized clusters handoff. The downstream 25-cycle first read remains separate. Vendor-specific bridge intermediates, strand selection and exact amplification stock remain open.",
+      "deferred": [
+        "Vendor-specific bridge intermediates, strand selection and exact amplification stock remain open."
+      ]
     }
   ],
   "checkpoint_5080_scope": "Added physical indexed expression-library pooling and distinguished raw first- and second-run barcode evidence from downstream record transforms. Exact per-provider cycles and peer library composition remain open."

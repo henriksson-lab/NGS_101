@@ -334,6 +334,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7760",
+      "reviewer": "checkpoint_7760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native downstream purified amplicon pool and sequencing-service interface",
+      "locations": "Published Supporting Information “Amplicon sequencing of metabolically labeled transcripts from HEK293 cells”, extracted 715–728",
+      "findings": "Attached exact source to the existing service boundary and separated upstream amplicon barcodes used for demultiplexing from unreviewed provider-added library chemistry",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Original provider’s historical adapter, reaction and instrument mask remain open"
+      ],
+      "verification": "Cached and empty tests, scoped page build"
+    },
+    {
       "round": "2026-10-17-breadth-first-21",
       "reviewer": "root",
       "date": "2026-10-17",

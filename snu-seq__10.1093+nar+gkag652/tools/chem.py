@@ -184,7 +184,10 @@ def protocol_graph():
                  state=library_rna.state)
     react('platform_variants','Represent separate source-reported platform variants',StepKind.MAGIC,
           ((library_rna,InputRole.TEMPLATE),),(ion_rna,fwd_rna),changes_molecule=False,
-          reason='This comparison boundary represents alternative source-reported platform implementations. Actual sample assignment and aliquot relationships are unassigned; it is not a verified physical split or biochemical transformation.')
+          reason='The published Supplementary Methods, PDF p. 20 name alternatives: a maximum 5 µL '
+                 'library input in either the Ion Torrent or the Illumina FWD route. '
+                 'The comparison does not assign both aliquots to the same recovered sample.',
+          source='Published SNU-Seq Supplementary Methods, 3′ library preparation')
 
     def library_branch(prefix,substrate,final,first_label,second_label,removal_label):
         # These dated guide operations are conditional assignments to the study.

@@ -111,11 +111,13 @@ def protocol_graph():
                    MaterialKind.CONDITION,source=preparation_source)
  prepared=g.product("prepared","WGA4 profile fragments flanked by universal priming sites",
                     MaterialKind.MOLECULAR,state=nuclear_profile_scene("prepared",amplified=True))
- g.react("prepare","Install the WGA4 common priming arms",StepKind.MAGIC,
+ g.react("prepare","Generate the OmniPlex PCR template from the treated profile DNA",StepKind.MAGIC,
          ((denatured,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(programme,InputRole.CONDITION)),(prepared,),
          source=preparation_source,
-         reason="The commercial procedure establishes template generation and common ends. "
-                "The native attachment chemistry, ordered oligos and contacts remain open.")
+         reason="Beagrie et al. report the WGA4 template-generation stage before PCR. "
+                "Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1 describes an OmniPlex product "
+                "with universal priming sites and proprietary preparation chemistry. "
+                "The historical attachment mechanism, oligos and contacts remain open.")
  g.declare_reviewed_scope(("denature_wga_template",enzyme.id,programme.id),preparation_source)
  spin = g.input("wga_pre_pcr_spin", "Post-preparation centrifugation of the PCR plate",
                 MaterialKind.CONDITION, source=preparation_source)

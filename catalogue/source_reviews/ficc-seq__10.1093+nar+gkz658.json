@@ -168,6 +168,18 @@
         "Native FICC kit and actual library-to-run assignments. Independent scope reading of the cited comparator and remaining listed supplements."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7760",
+      "reviewer": "audit_7760_typed_physical_operations",
+      "date": "2026-12-06",
+      "scope": "Native analytical MAGIC transitions and source-established physical operations",
+      "documents": 1,
+      "locations": "Published PMC6821191 Supplementary Methods original docx, native RNP membrane transfer and cDNA and final library gels",
+      "findings": "Separated electrophoresis, membrane transfer or stain binding, and physical excision. The selected membrane and the two DNA gel fractions continue into their respective recoveries. Exact endogenous RNP and cDNA ends remain open. The source gel-workup unit discrepancy is retained.",
+      "deferred": [
+        "Exact endogenous RNP and cDNA ends remain open. The source gel-workup unit discrepancy is retained."
+      ]
     }
   ],
   "linked_information": {

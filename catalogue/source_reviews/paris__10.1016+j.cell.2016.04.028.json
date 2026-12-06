@@ -498,6 +498,20 @@
       ],
       "scope": "Independent implementation review, not a second original-source/absence audit. No accepted missing-information claim.",
       "verification": "Read-only critical review; author focused suites/pages/chemistry/sourceguard/pairing reported separately."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7740",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Lu et al. original Cell mmc1 Step 3 lines 101–110 and directly cited Flynn et al. PMC4896316 steps 43–57",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical generic transition and physical recovery",
+      "findings": "Preserved possible RNA companions in the post-RT preparation through the independently modeled column step. Removed an unsupported separate RNA output at the variant-dependent boundary. The documented gel selection still yields a selected cDNA population.",
+      "deferred": [
+        "The study-used linker blocking group and variant-specific RNA partition remain open."
+      ],
+      "verification": "Five cached checks, one empty-source check with two source groups skipped, production page build, pairing lint and chemistry passed."
     }
   ],
   "checkpoint_5460_scope": "Native RNA-derived library only. Kept later optional pooling and acquisition instructions scoped to the author method edition."

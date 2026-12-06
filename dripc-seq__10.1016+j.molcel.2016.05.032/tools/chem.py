@@ -188,10 +188,16 @@ def protocol_graph():
              (enrichment, InputRole.CONDITION)), (sheared,), source=measurement_source,
             reason="The source verifies enrichment before proceeding. Its acceptance threshold is open.")
     construction = g.input("construction_reagents", "2016 library-construction reagents; identities and ordering unassigned", MaterialKind.CONDITION)
-    tagged = g.product("udg_input", "library-processed cDNA before UDG", MaterialKind.MOLECULAR, inferred=True)
+    tagged = g.product("udg_input", "Library-processed cDNA with a retained uracil-marked strand",
+                       MaterialKind.MOLECULAR, state=sheared.state, inferred=True)
+    construction_source = "Sanz et al. 2016, Experimental Procedures, PMC4955522 line 137"
     g.react("library_construction", "INFERRED — unresolved 2016 library-end construction", StepKind.MAGIC,
             ((sheared, InputRole.TEMPLATE), (construction, InputRole.CONDITION)), (tagged,),
-            reason="The 2016 method specifies sonication, library construction and size selection but the applicable detailed 2016 supplement was not available in the local bundle for this bounded pass. The 2019 end-repair, dA-tailing, ligation, selected adapter and size-window choices are not assignments for this 2016 graph.")
+            source=construction_source,
+            reason="The original places library construction after sonication and UDG before PCR. "
+                   "The duplex view retains only the supported uracil-marked core into that step. "
+                   "The associated NIHMS800865 supplementary procedures remain access-gated. "
+                   "Attachment chemistry, size-selection stage and occupied ends therefore remain open.")
     udg = g.input("udg", "UDG DNA glycosylase before PCR", MaterialKind.CATALYST)
     retained = g.product("retained_cdna", "retained first-strand library precursor", MaterialKind.MOLECULAR,
                          state=retained_precursor(), inferred=True)
