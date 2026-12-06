@@ -19,7 +19,9 @@ CAVEAT="Native adaptor strands, protection positions, index member/width, librar
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_ENDING="Source paired-end HiSeq2000 sequencing; native primer sites, read lengths and index acquisition remain unassigned."
-READ_SPECS=(sp.read_spec("Read 1",None,"Bisulfite-derived mouse or lambda genomic DNA; methylation readout C/T versus G/A depends on strand","include"),sp.read_spec("Read 2",None,"Opposite end of same source paired-end library","include"),sp.read_spec("Sequencing output",None,"Native ligated index; width, read role and acquisition unassigned","undetermined"))
+READ_SPECS=(sp.read_spec("Read 1",None,"Bisulfite-derived mouse or lambda genomic DNA; methylation readout C/T versus G/A depends on strand","include"),sp.read_spec("Read 2",None,"Opposite end of same source paired-end library","include"))
+READ_SPECS_NOTE = ("The libraries carry a ligated sample index. Its acquisition, read role and cycle count "
+                   "remain unassigned.")
 INDEX=feature("library_sample_index","sample_index","unknown",group="single_cell_library",note="Source indexed adaptor; native coordinate, member, width and acquired read role unassigned")
 LAMBDA_MSPI_WINDOW = "CCGGGCTTCGCTCACTGTTCAGGCCGG"  # NC_001416.1, 760–786 inclusive
 
@@ -234,6 +236,7 @@ def protocol_graph():
             changes_molecule=False)
     g.mark_terminal(Terminal(size_qc.id, Disposition.QC, "Used for Fragment Analyzer sizing."))
     g.mark_terminal(Terminal(quant_qc.id, Disposition.QC, "Used for standard-curve qPCR."))
-    g.sequence(retained,SequencingPlan(acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned."))
+    g.sequence(retained,SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+                                      read_uses={"Read 1": "include", "Read 2": "include"}, limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned."))
     g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","a_tail","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","library"),AUTHORITY)
     return g.require_publishable()

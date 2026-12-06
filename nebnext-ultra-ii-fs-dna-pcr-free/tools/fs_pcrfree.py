@@ -5,7 +5,6 @@ from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, Ste
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
-import seqprimers as sp
 from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
@@ -48,10 +47,15 @@ SUMMARY='Selected100–500ng/350bp route: coupled FS fragmentation/endprep, nati
 CAVEAT+=' The 2025 source reports retained single-stranded adapter regions. INFERRED — the named adapter family’s single-base TA ligation defines a local contact, and the 2025 trimming motifs constrain product sequences. The full stems, placement of the trimming intervals, and lot-specific arrangement remain open.'
 FINAL_LIBRARY=None
 FINAL_CAPTION='Source PCR-free forked library with local paired junction bases. Distal platform arms, full stems and identifier positions remain unassigned.'
-SOURCE_LIMITATION='Native forked library is the graph endpoint. Sequencing-primer landing and executed read/index acquisition are not assigned; later2026 UDI-UMI settings are explicitly reference scope.'
+SOURCE_LIMITATION = (
+    "The E7430/E7435 manual defines a PCR-free library compatible with Illumina sequencing. "
+    "It does not specify a run. The later UDI-UMI adapter guide gives reference settings "
+    "of 8 i7 cycles without UMI or 20 with UMI, and 8 i5 cycles in either mode. "
+    "Template read lengths are user-defined. The kit schematic cannot assign "
+    "those cycles or exact primer sites to a particular library."
+)
 SEQUENCING_UNAVAILABLE=''
 SEQUENCING_ENDING=SOURCE_LIMITATION
-READ_SPECS=(sp.read_spec('Sequencing output',None,'Native PCR-free library; executed run unassigned. Later2026 reference:12baseUMI,8baseUDI,Index120withUMI/8without andIndex28; those values do not establish earlier lot identity or native2025 positions.','include'),)
 UMI=feature('fs_pcrfree_umi','umi','random',note='Source kit contains UMI; native2025 width/position/multiplicity unassigned; later2026reference12bp')
 FS_PROGRAMS={350:(10,37,30,65),450:(8,37,30,65)}
 SIZE_SELECT_BEADS_UL={350:65,450:58}
@@ -132,7 +136,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(quant.id, Disposition.QC, 'E7630 qPCR is an analytical assay.'))
  g.mark_terminal(Terminal(sizing.id, Disposition.QC,
                          'High Sensitivity Bioanalyzer or TapeStation sizing.'))
- g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
+ g.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('dna','fs','fragment','repair','tail','adapter','ligase','ligate','cleanup_selection','cleanup','size_select_selection','size_select','retain_library','library')

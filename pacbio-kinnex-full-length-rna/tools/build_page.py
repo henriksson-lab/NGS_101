@@ -12,6 +12,14 @@ OUT=H.parent/"kinnex-full-length-rna.html"
 def render():
     cycle=K.polymerase_cycle()
     graph=K.protocol_graph()
+    plan = graph.sequencing["sequencing_library"]
+    role, = plan.acquired_roles
+    handling = plan.read_uses[role]
+    acquired_read = sp.ReadContent(
+        role, str(plan.read_lengths.get(role, "not fixed")),
+        "Repeated passes around the SMRTbell array",
+        sp.READ_USES.get(handling, handling),
+    )
     parts=[head(K.TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{K.TITLE}</h1>',
            '<p class="research-notes"><a href="01_kinnex-full-length-rna.html">Research notes</a></p>',
            info(K.SOURCE),info(K.SUMMARY),f'<div class="caveat">{K.CAVEAT}</div>']
@@ -30,9 +38,8 @@ def render():
         panel(dumbbell_rows(K.SMRTBELL),cls="long",caption="INFERRED — the Kinnex sequencing primer (103-238-700 Rev09 section 7) anneals in a terminal adapter whose bases have not been verified from the checked guide. Its exact binding site and extension direction remain unresolved."),
         '<h2>HiFi passes and segmentation</h2>',
         panel([strand_row(cycle),*annotation_rows(cycle)],cls="long",caption="INFERRED — one schematic polymerase circuit traverses the eight-insert array in both orientations. Consensus is formed first; the seven ordered segmentation junctions then delimit the eight original cDNAs."),
-        sp.read_spec_table([sp.read_spec('Sequencing output',None,
-            'HiFi consensus of an eight-cDNA segmented SMRTbell array','include')],
-            'PacBio records repeated polymerase passes; cycle count is molecule- and movie-dependent.'),'</div>'])
+        sp.read_spec_table([acquired_read],
+            'The number of polymerase passes depends on the molecule and recording time.'),'</div>'])
     return '\n'.join(parts)
 
 if __name__=='__main__': OUT.write_text(render(),encoding='utf-8'); print(f'wrote {OUT}')

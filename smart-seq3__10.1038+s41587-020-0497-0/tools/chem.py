@@ -18,7 +18,15 @@ SEQUENCING_UNAVAILABLE = (
 )
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = "Illumina-compatible native cDNA library. Exact native sequencing geometry remains unassigned."
-READ_SPECS = (sp.read_spec('Sequencing output',None,'Author V.3 permits single-end or paired-end Illumina acquisition; read lengths and native run index assignment are unassigned here. The retained 5-prime class carries the TSO tag and eight-base UMI; internal fragments do not.','include'),)
+READ_SPECS = (
+    sp.read_spec("Read 1", None, "Transcript sequence; the 5′ class also carries the TSO tag and 8-base UMI",
+                 "include"),
+    sp.read_spec("Read 2", None, "Opposite-end transcript sequence in paired-end runs", "include"),
+)
+READ_SPECS_NOTE = ("The internal and TSO-retaining classes share one physical library stock and run. "
+                   "Author protocol V.3 §16 allows single-end or paired-end acquisition. Its demultiplexing "
+                   "section gives a dual-index 2 × 150 bp example with two 8-cycle index reads. "
+                   "Exact cycles, index settings and primer sites for a selected study run remain unassigned.")
 FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
 DT_HANDLE='ACGAGCATCAGCAGCATACGA'
 DT_SEQUENCE=DT_HANDLE+'T'*30+'VN'

@@ -328,6 +328,20 @@
         "locations": "All 13 sheet headings and adjacent headers; first Fig1_S2_a line 1, Fig1_S2_b line 8947; last Fig1_S2_n line 175945",
         "finding": "Independent heading/header and terminology review finds figure data columns (cell IDs, read/UMI counts, variants or expression), including observed cell identifiers rather than reagent oligo specifications. No molecular assembly recipe or reagent primer list appears in this workbook."
       }
+    },
+    {
+      "id": "detailed_v1_sequencing",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.17504/protocols.io.6qpvr9q43vmk/v1",
+      "relevance": "relevant",
+      "availability": "read",
+      "source_version": "Published protocols.io v1, August 11, 2025, protocol 119358",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5740",
+        "date": "2026-12-06",
+        "locations": "Cited protocols.io printed 2025-08-11 v1, Step 11, pp. 19–20",
+        "finding": "Separate DNA and RNA schedules are explicitly printed. The DNA Read 1 contains cell barcode and amplicon. The RNA Read 1 contains cell barcode, RT sample barcode and UMI. Both Read 2 outputs are amplicons and the two library indexes are used for sample demultiplexing."
+      }
     }
   ],
   "linked_information": {
@@ -401,5 +415,6 @@
       "scope": "Independent criticalimplementation-onlyreview; authorimplemented requestedcorrections, reviewer made no chemistrycode edits. No sourceexpansion orhistoricalstatusupgrade.",
       "verification": "4originaltranscriptionchecks;17steps;0established20unresolved0contradictory. Fourpagesbuild;combined62steps2established81unresolved0contradictory; sourceguard17checked0failed0skip9inputswithout exactstates;pairing0; schema/whitespace checkedafterrecordwrite."
     }
-  ]
+  ],
+  "checkpoint_5740_scope": "Recorded separate handling on each plan and kept the comparative custom table, which names both independent schedules."
 }

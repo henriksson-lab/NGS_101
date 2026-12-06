@@ -326,7 +326,8 @@ check.raises("an explicit path layout cannot hide a contributing branch reaction
 check.raises("an explicit path layout cannot omit the primary output",
              lambda: protocol_graph_panels(branch_graph, paths=(("a", ()), ("b", ()))))
 from types import SimpleNamespace
-from batch_page import _render_page_sequencing, _render_terminal_sequencing
+from batch_page import (_render_page_sequencing, _render_separate_readouts,
+                        _render_terminal_sequencing)
 mixed_graph = ProtocolGraph("mixed read plans", authority="test source")
 mixed_graph.input("known", "represented branch", MaterialKind.LIBRARY, state=known_insert_lib)
 mixed_graph.input("unknown", "unresolved branch", MaterialKind.LIBRARY)
@@ -362,6 +363,30 @@ check("single-endpoint fallback retains a platform role from the graph",
       ("<td>Polymerase read</td><td>unassigned</td>" in single_html,
        "Yes — include in sequence analysis" in single_html,
        "not acquired" in single_html, "127" in single_html), (True, True, False, False))
+partial_plans = [
+    (["known"], SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 36},
+                                limitation="First primer site is unresolved.")),
+    (["unknown"], SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 75},
+                                  limitation="Second primer site is unresolved.")),
+]
+check("distinct partial acquisitions get separate readouts without a curated common table",
+      _render_separate_readouts(SimpleNamespace(), partial_plans), True)
+check("a curated read table retains page-level rendering for partial endpoints",
+      _render_separate_readouts(SimpleNamespace(READ_SPECS=(
+          sp.read_spec("Read 1", "36 or 75", "Two source runs", "include"),)), partial_plans),
+      False)
+common_parts = []
+common_plans = [partial_plans[0], (
+    ["unknown"], SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 36},
+                                limitation="Second primer site is unresolved."))]
+_render_page_sequencing(
+    SimpleNamespace(TITLE="shared read plan", SEQUENCING_ENDING="Source describes acquisition."),
+    mixed_graph, common_plans, common_parts, lambda slot: None)
+common_html = "\n".join(common_parts)
+check("common partial acquisition preserves the read and separate source limitations",
+      (common_html.count("<td>Read 1</td><td>36</td>"),
+       "First primer site is unresolved." in common_html,
+       "Second primer site is unresolved." in common_html), (1, True, True))
 
 from restriction import ECORI, MSPI  # noqa: E402
 check("cohesive ends are derived from cut coordinates",

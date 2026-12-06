@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Defining JATS 245–252 Tn5 oligos; 262–284 ATAC branch; 286–292 CUT&Tag branch; 294–298 read parsing",
         "finding": "ATAC uses transposome, RT and orthogonal A/B in situ ligations before separate DNA and cDNA libraries. JATS prints Tn5ME A/B/rev and read-parsing orientation."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5740",
+          "date": "2026-12-06",
+          "locations": "Published PMC10076218 library sequencing and preprocessing lines 284, 292, 296, and 298",
+          "finding": "The two native libraries share NovaSeq 6000 paired 150-base settings. DNA processing filters Read 2 by its linkers and extracts spatial barcodes. RNA processing extracts spatial barcodes and UMI from Read 2 and aligns processed Read 1."
+        }
+      ]
     },
     {
       "id": "original_supp_tables",
@@ -284,5 +292,6 @@
       "scope": "One bounded early RNA-PCR precursor in Spatial ATAC–RNA only, preserving original 2023 preparation. No later protocol inheritance, public reads or accepted absence finding.",
       "verification": "Eight local source tests, five direct graph and chemistry assertions, notes/page build, pairing lint and source schema check."
     }
-  ]
+  ],
+  "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit."
 }

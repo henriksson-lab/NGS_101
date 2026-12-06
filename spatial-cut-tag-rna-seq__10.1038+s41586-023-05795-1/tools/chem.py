@@ -215,7 +215,7 @@ def protocol_graph():
              K.SPLIT, ((dna, I.TEMPLATE),), (library, dna_qc), changes_molecule=False)
  g.mark_terminal(Terminal(dna_qc.id, Disposition.QC,
                           'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
- g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'include'},
+ g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
                       limitation='Illumina NovaSeq 6000 PE150. The DNA pipeline filters acquired Read 2 by linkers 1 and 2 before creating the Cell Ranger ATAC barcode read. INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
@@ -285,7 +285,7 @@ def protocol_graph():
              K.SPLIT, ((tagged, I.TEMPLATE),), (lib, rna_qc), changes_molecule=False)
  g.mark_terminal(Terminal(rna_qc.id, Disposition.QC,
                           'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
- g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'include'},
+ g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract'},
                       limitation='Illumina NovaSeq 6000 PE150. RNA preprocessing aligns processed Read 1 and extracts A/B coordinates and the UMI from acquired Read 2. Native ordered P5/P7 ends, physical run-primer contacts and index acquisition remain unassigned.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)

@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC8604773 STAR Methods lines 175–181, single-cell Multi-CUT&Tag",
           "finding": "The source names Chip E, single GEM barcoding cycle, delegated SILANE/AMPure recovery and Single Index Kit PCR. Chip H is a separate generation."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5740",
+          "date": "2026-12-06",
+          "locations": "Published PMC8604773 STAR Methods paragraphs 171 and 183, bulk and single-cell acquisition and preprocessing",
+          "finding": "Both endpoints acquire 72-base genomic mates and eight Index 1 cycles. Bulk Index 2 is eight cycles and single-cell Index 2 is 16. Single-cell analysis extracts cell and antibody barcodes and aligns the retained genomic reads."
         }
       ]
     },
@@ -220,5 +226,6 @@
     "finding": "Bulk mouse ESC/TSC Qubit quantification is a dedicated analytical branch from the cleaned indexed library, and the retained library continues to the existing NextSeq acquisition. Allocation volume and optional supplemental workflows remain distinct.",
     "scope": "Downstream bulk handoff only. No public sequencing reads sampled."
   },
-  "checkpoint_5140_scope": "Corrected vendor generation and SI-PCR Primer B width in the staged native single-cell molecular graph. Preserve the single-cycle study modification."
+  "checkpoint_5140_scope": "Corrected vendor generation and SI-PCR Primer B width in the staged native single-cell molecular graph. Preserve the single-cycle study modification.",
+  "checkpoint_5740_scope": "Retained distinct endpoint read tables and filled the confirmed single-cell read uses without assigning exact landing geometry."
 }

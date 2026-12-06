@@ -40,7 +40,15 @@
         "locations": "BMC JATS lines 175–205",
         "finding": "Published two-level capture shows locked T bases unlike preprint/protocols.io plain T; published three-level route uses PNK, indexed N7 and N5 splint ligations. Public source-version discrepancy is correctly shown."
       },
-      "note": "Published version of record; defining source since the 2026-10-17 re-anchor."
+      "note": "Published version of record; defining source since the 2026-10-17 re-anchor.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5740",
+          "date": "2026-12-06",
+          "locations": "Published PMC10696879 Sequencing Methods lines 249–261, selected two-level route",
+          "finding": "Chromatin and hash libraries require separate acquisitions. The ATAC index reads each acquire 18 bases with distinct dark intervals. The hash Read 2 reports a minimum of 16 cycles and the other three lengths are explicit."
+        }
+      ]
     },
     {
       "id": "published_supp",
@@ -370,5 +378,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5740_scope": "Read tables preserve ATAC and hash endpoints. The study statement and the ordered hash identifier interpretation retain their existing discrepancy."
 }

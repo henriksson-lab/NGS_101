@@ -5,7 +5,6 @@ from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, Ste
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
-import seqprimers as sp
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
 SEQUENCING_INTRO=''
@@ -47,8 +46,12 @@ SUMMARY='Native partially tagged DNA enters neutralization and the source initia
 CAVEAT+=' Native2023 ATM oligos, gap size, initial-extension geometry and primer strands remain unassigned. Later2025 sequence reference is not proof of native2023 loaded strands. The PCR product illustrates the N701 physical index from the vendor reference. The selected member and normalized polarity remain open. Source XT/v2physical8base indexes are distinguished from acquired cycles and the separate IDT10base option.'
 FINAL_LIBRARY=None
 SEQUENCING_UNAVAILABLE=''
-SOURCE_LIMITATION='Native complete adapter/primer geometry and selected acquisition are unassigned. Source physical XT/v2 indexes have8bases; this does not assign8 acquired cycles. Bead-normalized molecules are single-stranded.'
-READ_SPECS=(sp.read_spec('Sequencing output',None,SOURCE_LIMITATION,'include'),)
+SOURCE_LIMITATION = (
+    "Nextera XT and XT v2 use eight-base index codes. The guide distinguishes them from "
+    "ten-base IDT for Illumina index codes and describes optional paired-end read lengths. "
+    "No run mask or acquired index length is specified for the kit schematic. "
+    "The exact primer geometry remains unresolved. Bead-normalized molecules are single-stranded."
+)
 INDEX_WIDTH=8
 N701_BASES = "TCGCCTTA"
 N701 = feature("nextera_xt.n701_example", "sample_index", "fixed",
@@ -122,7 +125,7 @@ def protocol_graph():
  lns=g.input('lns','fresh plate containing30µlLNS1 per well',M.CONDITION)
  lib=g.product('library','physical single-stranded normalized library',M.LIBRARY,state=single.state)
  g.react('transfer_lns','Transfer30µl alkaline supernatant into LNS1',K.GENERIC,((single,I.TEMPLATE),(lns,I.CONDITION)),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(limitation=SOURCE_LIMITATION))
+ g.sequence(lib, SequencingPlan(acquisition="unspecified", limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  g.declare_reviewed_scope(('allocate_qc','bioanalyzer_chip','assay_qc','normalization_volume'),
                           'Illumina 15031942 v07 pp. 16 and 20, Check Library Quality and Normalize Libraries')

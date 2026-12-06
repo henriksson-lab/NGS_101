@@ -443,6 +443,8 @@ def protocol_graph():
     graph.sequence(sc_library, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1": 72, "Index 1 (i7)": 8, "Index 2 (i5)": 16, "Read 2": 72},
+        read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
+                   "Index 2 (i5)": "extract", "Read 2": "extract_then_include"},
         limitation="The study uses the 16-cycle Index 2 read for the cell barcode. Exact study "
                    "sample indexes and other single-cell molecular classes remain open."))
     graph.declare_reviewed_scope((

@@ -1,5 +1,6 @@
 """PacBio Kinnex full-length RNA ordered-array workflow."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -405,9 +406,13 @@ def protocol_graph():
                             MaterialKind.LIBRARY, state=library.state, inferred=True)
     _bead_cleanup(graph, "post_binding_cleanup", "Remove excess polymerase and elute in Loading Buffer",
                   bound, binding_beads, cleaned, "103-238-700 Rev09 section 7.13–7.22.")
-    graph.sequence(cleaned, smrtbell_sequencing_plan(
+    plan = smrtbell_sequencing_plan(
         SMRTBELL, smrtbell_circuit(SMRTBELL),
-        limitation="Section 7 anneals the Kinnex sequencing primer, but no inspected source prints its bases or its terminal-adapter binding site."))
+        limitation="Rev09 section 7 names the Kinnex sequencing primer. Its bases and binding "
+                   "site remain unresolved. The application note describes HiFi consensus reads "
+                   "from the array and computational segmentation into individual cDNA reads.")
+    graph.sequence(cleaned, replace(
+        plan, read_uses={"Polymerase read": "Yes — derive HiFi consensus, then segment cDNA reads"}))
     reviewed.extend((
         "assembly_components", "assembly_enzyme", "array_ligase", "assemble_array",
         "repair", "repair_array", "array_beads", "array_cleanup", "repaired_clean",

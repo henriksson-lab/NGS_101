@@ -402,7 +402,10 @@ def protocol_graph():
                 "The duplex is the LA-PCR output entering the delegated kit workflow. "
                 "Historical kit end preparation, physical adapter ends and sealed positions remain open."),
             source=ont_source)
-    g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
+        limitation="The native cDNA was run on MinION R9.4. The basecalled strand reports transcript cDNA; "
+                   "exact adapter entry and a fixed read length are unassigned."))
     pacbio_source = (source + "; PacBio Express Template Prep 2.0 amplicon checklist "
                      "101-791-800 v02, Fig. 2, same-kit comparator")
     pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",
@@ -428,7 +431,9 @@ def protocol_graph():
                 "The comparator supports hairpin ligation in the named kit family. "
                 "The actual CAPTRAP adapter strands, end state and sealed nicks remain open."))
     g.sequence(smrtbell, SequencingPlan(acquired_roles=("Polymerase read",),
-        limitation="Sequel I or II. The study's exact primer, polymerase and loading geometry remain open."))
+        read_uses={"Polymerase read": "include"},
+        limitation="Sequel I or II polymerase observations support cDNA read analysis. "
+                   "Exact loaded primer, polymerase, loading geometry and read lengths remain open."))
     g.declare_reviewed_scope(("allocate_platforms",), source)
     g.declare_reviewed_scope(("pacbio_end_prep", "prepare_pacbio_ends", "pacbio_hairpins",
                               "pacbio_ligase", "ligate_pacbio", "pacbio_library"), pacbio_source)

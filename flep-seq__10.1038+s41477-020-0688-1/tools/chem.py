@@ -14,6 +14,7 @@ from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, M
 from protocol_model import role
 from protocol_views import render_annotations
 from rt import SMART_HANDLE
+from seqprimers import unresolved_read_content_table
 
 PAGE_FILE = "flep-seq.html"
 SOURCE = "Jia et al., Nature Plants (2020), doi:10.1038/s41477-020-0688-1, Methods, Adapter ligation and cDNA synthesis"
@@ -393,8 +394,8 @@ def protocol_graph():
                 StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=ONT_REFERENCE)
     graph.sequence(loaded, SequencingPlan(
-        acquired_roles=("Read 1",),
-        read_uses={"Read 1": "Map full-length cDNA and use the RNA 3′ adapter and poly(A) signal "
+        acquired_roles=("Nanopore strand",),
+        read_uses={"Nanopore strand": "Map full-length cDNA and use the RNA 3′ adapter and poly(A) signal "
                             "to distinguish elongating from polyadenylated transcripts"},
         limitation="Study MinION sequencing of cDNA. Native read lengths vary. Full motor-adapter geometry, "
                    "study-specific loading conditions and flow-cell model remain open."))
@@ -432,6 +433,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["minion_loaded"]
     return "\n".join([
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
@@ -448,6 +450,9 @@ def render_page():
         "<h2>Pilot PCR and quality control</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation, cleanup and buffer priming before loading through the separate SpotON sample port. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
+        "<h2>MinION readout</h2>",
+        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
+                                      declared_only=True, read_uses=plan.read_uses),
         "</main>",
     ])
 

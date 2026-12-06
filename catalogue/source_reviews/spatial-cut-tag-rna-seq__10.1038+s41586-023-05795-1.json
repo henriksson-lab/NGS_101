@@ -11,15 +11,23 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Defining JATS Methods lines 245\u2013255, 262\u2013310; Extended Data Fig. 1 caption",
-        "finding": "Original 2023 paper separates ATAC versus antibody-tethered CUT&Tag DNA branches from the shared RNA RT/barcode ligation sequence; prints Tn5ME-A/rev/B and directs full PCR/library oligos to Supplementary Table 4, spatial barcodes to Tables 5\u20136."
+        "locations": "Defining JATS Methods lines 245–255, 262–310; Extended Data Fig. 1 caption",
+        "finding": "Original 2023 paper separates ATAC versus antibody-tethered CUT&Tag DNA branches from the shared RNA RT/barcode ligation sequence; prints Tn5ME-A/rev/B and directs full PCR/library oligos to Supplementary Table 4, spatial barcodes to Tables 5–6."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Defining JATS 245\u2013252 Tn5 oligos; 262\u2013284 ATAC branch; 286\u2013292 CUT&Tag branch; 294\u2013298 read parsing",
+        "locations": "Defining JATS 245–252 Tn5 oligos; 262–284 ATAC branch; 286–292 CUT&Tag branch; 294–298 read parsing",
         "finding": "CUT&Tag uses antibody-bound pA-Tn5, then shares RT/two spatial ligations and cDNA library steps with ATAC branch; separate CUT&Tag PCR from supernatant."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5740",
+          "date": "2026-12-06",
+          "locations": "Published PMC10076218 library sequencing and preprocessing lines 284, 292, 296, and 298",
+          "finding": "The two native libraries share NovaSeq 6000 paired 150-base settings. DNA processing filters Read 2 by its linkers and extracts spatial barcodes. RNA processing extracts spatial barcodes and UMI from Read 2 and aligns processed Read 1."
+        }
+      ]
     },
     {
       "id": "original_supp_tables",
@@ -30,13 +38,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Original Supplementary Table 4 lines 594\u2013657; Table 5 lines 658\u20131066; Table 6 lines 1067\u20131475",
-        "finding": "Table 4 prints /5Phos/ RT primer with /iBiodT/ and N10 UMI, two ligation linkers and N501/N701\u2013707 library primers. Tables 5 and 6 print the ordered A and B spatial barcode families; A-1 and B-1 agree with existing page examples."
+        "locations": "Original Supplementary Table 4 lines 594–657; Table 5 lines 658–1066; Table 6 lines 1067–1475",
+        "finding": "Table 4 prints /5Phos/ RT primer with /iBiodT/ and N10 UMI, two ligation linkers and N501/N701–707 library primers. Tables 5 and 6 print the ordered A and B spatial barcode families; A-1 and B-1 agree with existing page examples."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Original supplement Table 4 lines 594\u2013657; Table 5 lines 658\u20131066; Table 6 lines 1067\u20131475; scraper hits checked",
+        "locations": "Original supplement Table 4 lines 594–657; Table 5 lines 658–1066; Table 6 lines 1067–1475; scraper hits checked",
         "finding": "Tables print RT primer with 5-prime phosphate and internal biotin, linker 1/2, sequencing/PCR oligos and two full spatial barcode families. These apply to shared spatial encoding in both original assay branches."
       }
     },
@@ -57,13 +65,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "sheet 1 lines 1\u201332",
+        "locations": "sheet 1 lines 1–32",
         "finding": "Later detailed protocol publishes modified RT primer, TSO, linker, Tn5 mosaic/adapters and example spatial barcode A family; source version differs from 2023 original."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "Later Nature Protocols MOESM2 workbook sheet 1 lines 1\u201325",
+        "locations": "Later Nature Protocols MOESM2 workbook sheet 1 lines 1–25",
         "finding": "Later detailed-protocol oligo sheet prints same named RT primer, linker 1/2, TSO, PCR/index and Tn5 oligos, plus barcode A rows; relevant comparator, but not proof every later step matches defining 2023 implementation."
       }
     },
@@ -106,14 +114,14 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2025 Nature Protocols MOESM1 PDF pp. 1\u20133, visually inspected",
+        "locations": "2025 Nature Protocols MOESM1 PDF pp. 1–3, visually inspected",
         "finding": "Three-page reporting summary: statistics, data/source details, study design, antibodies and animals; no library oligo sequences or molecular assembly steps."
       },
       "reason": "Three-page reporting summary: statistics, data/source details, study design, antibodies and animals; no library oligo sequences or molecular assembly steps.",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "2025 Nature Protocols Reporting Summary original PDF, visually inspected pp. 1\u20133",
+        "locations": "2025 Nature Protocols Reporting Summary original PDF, visually inspected pp. 1–3",
         "finding": "The file is a three-page reporting form covering statistics, analysis software, antibodies and animal sample metadata; it provides no reagent primer or spatial-barcode member table."
       }
     },
@@ -133,7 +141,7 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "2025 Nature Protocols MOESM9 extracted workbook lines 1\u201312 and 429\u2013434; all four sheet headings and adjacent headers",
+        "locations": "2025 Nature Protocols MOESM9 extracted workbook lines 1–12 and 429–434; all four sheet headings and adjacent headers",
         "finding": "Sheets Fig6a/b/c and Fig7a list unique fragments, TSS fraction, UMI and other figure QC measurements; no reagent oligo or molecular construction fields."
       }
     },
@@ -146,14 +154,14 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2023 original MOESM2 PDF pp. 1\u20133, visually inspected",
+        "locations": "2023 original MOESM2 PDF pp. 1–3, visually inspected",
         "finding": "Three-page Nature reporting summary: statistics, study design, antibodies, organisms and participants; no base-level library chemistry."
       },
       "reason": "Three-page Nature reporting summary: statistics, study design, antibodies, organisms and participants; no base-level library chemistry.",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "2023 defining original MOESM2 PDF, visually inspected pp. 1\u20133",
+        "locations": "2023 defining original MOESM2 PDF, visually inspected pp. 1–3",
         "finding": "Nature Research Reporting Summary covers software, data, study design, antibodies and tissues, not adapter or barcode sequences."
       }
     },
@@ -166,14 +174,14 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2023 original MOESM3 peer-review PDF text lines 1\u20131343; chemistry term search and reviewer responses lines 1209\u20131220",
+        "locations": "2023 original MOESM3 peer-review PDF text lines 1–1343; chemistry term search and reviewer responses lines 1209–1220",
         "finding": "Peer-review correspondence and barcode yield discussions; no sequence or construct details beyond already described work."
       },
       "reason": "Peer-review correspondence and barcode yield discussions; no sequence or construct details beyond already described work.",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "2023 original MOESM3 peer-review text lines 1\u201350, reviewer/rebuttal sections and 1200\u20131228; full-text search for primer, adapter and oligo as whole words",
+        "locations": "2023 original MOESM3 peer-review text lines 1–50, reviewer/rebuttal sections and 1200–1228; full-text search for primer, adapter and oligo as whole words",
         "finding": "The peer-review discussion concerns performance and biological interpretation. Apparent oligo substring hits are oligodendrocyte terminology. No reagent oligo table or changed molecular construction step was found in the inspected text."
       }
     },
@@ -186,14 +194,14 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "2023 original MOESM4 XLSX text sheet mousebrain_scRNA_cell_type, header and rows 1\u2013100",
+        "locations": "2023 original MOESM4 XLSX text sheet mousebrain_scRNA_cell_type, header and rows 1–100",
         "finding": "Cell-cluster labels/descriptions, not a molecular reagent or oligo table."
       },
       "reason": "Cell-cluster labels/descriptions, not a molecular reagent or oligo table.",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "2023 original MOESM4 extracted workbook sheets mousebrain_scRNA_cell_type lines 1\u201393 and mousebrain_scATAC_cell_type from line 94; headers and representative rows",
+        "locations": "2023 original MOESM4 extracted workbook sheets mousebrain_scRNA_cell_type lines 1–93 and mousebrain_scATAC_cell_type from line 94; headers and representative rows",
         "finding": "Two sheets map brain cell-cluster codes to descriptions, not barcodes or reagent sequences."
       }
     },
@@ -223,13 +231,13 @@
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "Nature Methods lines 241\u2013252, 256 onward; supplementary information links lines 695\u2013706",
-      "finding": "The 2023 source-positive Supplementary Tables 4\u20136 have now been read; later 2025 method, DBiT ancestry and remaining original supplements still need review."
+      "locations": "Nature Methods lines 241–252, 256 onward; supplementary information links lines 695–706",
+      "finding": "The 2023 source-positive Supplementary Tables 4–6 have now been read; later 2025 method, DBiT ancestry and remaining original supplements still need review."
     },
     "pass_2": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
-      "locations": "Defining JATS 245\u2013298 and original Supplementary Tables 4\u20136; later MOESM2 sheet 1\u201325",
+      "locations": "Defining JATS 245–298 and original Supplementary Tables 4–6; later MOESM2 sheet 1–25",
       "finding": "Independently checked primary molecular oligos and shared A/B barcode source. Later protocol main text, other original supplements and DBiT predecessor are unavailable; CUT&Tag branch also has a distinct predecessor. Missing claims stay blocked."
     }
   },
@@ -247,9 +255,9 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published PMC10076218 JATS xml.txt Results line136; Methods 'Preparation of transposome' 245\u2013252, oligo/barcode table pointer 254\u2013256, 'Spatial ATAC\u2013RNA-seq' 262\u2013284, 'Spatial CUT&Tag\u2013RNA-seq' 286\u2013292, 'Data preprocessing' 294\u2013298; 2023 Supplementary Information MOESM1 pdf.txt Table4 594\u2013657, Table5 658\u20131066 (A-1/A-100 checked), Table6 1067\u20131475 (B-1 checked); 2025 Nature Protocols MOESM2 Supplementary Table 1 workbook rows 4\u201320 compared (letter-identical comparator only)",
-      "oligo_scraper": "Bundle scraper run; hits for Tn5ME-A/B/rev, RT primer, linkers 1/2, TSO, PCR Primers 1/2, N501/N701, barcode A-1/B-1 all verified in 2023 Methods/Supplementary Table4\u20136; 2025 workbook hits letter-identical.",
-      "findings": "Same shared 2023 oligo/RNA-branch corrections as spatial-ATAC-RNA-seq (TSO, PCR Primer 1/2 pre-amplification, Nextera XT, reverse crosslinking, streptavidin capture, /5Phos/ and /iBiodT/ display, unresolved off-product fates, 150PE). CUT&Tag-specific: added guinea-pig anti-rabbit secondary antibody to the binding step, Diagenode pA-Tn5 C01070002 in 300 mM NaCl with 10 mM MgCl2 activation, CUT&Tag NEBNext 58\u00b0C 5min/72\u00b0C 5min then 12 cycles and 1.3x AMPure. No published discrepancy found.",
+      "locations": "Published PMC10076218 JATS xml.txt Results line136; Methods 'Preparation of transposome' 245–252, oligo/barcode table pointer 254–256, 'Spatial ATAC–RNA-seq' 262–284, 'Spatial CUT&Tag–RNA-seq' 286–292, 'Data preprocessing' 294–298; 2023 Supplementary Information MOESM1 pdf.txt Table4 594–657, Table5 658–1066 (A-1/A-100 checked), Table6 1067–1475 (B-1 checked); 2025 Nature Protocols MOESM2 Supplementary Table 1 workbook rows 4–20 compared (letter-identical comparator only)",
+      "oligo_scraper": "Bundle scraper run; hits for Tn5ME-A/B/rev, RT primer, linkers 1/2, TSO, PCR Primers 1/2, N501/N701, barcode A-1/B-1 all verified in 2023 Methods/Supplementary Table4–6; 2025 workbook hits letter-identical.",
+      "findings": "Same shared 2023 oligo/RNA-branch corrections as spatial-ATAC-RNA-seq (TSO, PCR Primer 1/2 pre-amplification, Nextera XT, reverse crosslinking, streptavidin capture, /5Phos/ and /iBiodT/ display, unresolved off-product fates, 150PE). CUT&Tag-specific: added guinea-pig anti-rabbit secondary antibody to the binding step, Diagenode pA-Tn5 C01070002 in 300 mM NaCl with 10 mM MgCl2 activation, CUT&Tag NEBNext 58°C 5min/72°C 5min then 12 cycles and 1.3x AMPure. No published discrepancy found.",
       "deferred": [
         "2025 Nature Protocols main text (doi:10.1038/s41596-025-01145-9; not available)",
         "DBiT-seq predecessor (doi:10.1016/j.cell.2020.10.026)",
@@ -266,7 +274,7 @@
       "reviewer": "root",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "Published PMC10076218 Methods244\u2013256 transposomes,262\u2013284 ATAC/sharedRNA,286\u2013292 CUT explicitsharedRT/ligation/cDNA inheritance,294\u2013298 preprocessing; original2023 MOESM1 SupplementaryInformation Table4 594\u2013657, Table5 A1 658\u2013681 andTable6 B1 1067\u20131088 withscraperfamilycontext. No later2025 original or renderedfigures read this pass.",
+      "locations": "Published PMC10076218 Methods244–256 transposomes,262–284 ATAC/sharedRNA,286–292 CUT explicitsharedRT/ligation/cDNA inheritance,294–298 preprocessing; original2023 MOESM1 SupplementaryInformation Table4 594–657, Table5 A1 658–681 andTable6 B1 1067–1088 withscraperfamilycontext. No later2025 original or renderedfigures read this pass.",
       "oligo_scraper": "Mandatory source-bundle scraper run before decisions; published original hits verified in the listed source sections. Superseded preprint and later-version source hits do not establish this branch.",
       "findings": "Native source-owned graph keeps independentDNA/RNA, physicalRTbiotin-dT, unmodifieddaughtercopies, modifiedTSO lineage, bothspatialnicks and actualnativePCRinputs. FullsourceDNA assayprogramme andRNA bead/solutionPCR/XT/recovery operations retained. Freeco-carriedclasses remain afterbeadremoval. N501/N701 readout explicitlyinferred; nativeRNAorderedends unassigned. Sharedsource processing justifiedby2023Methods290, without laterprotocol substitution.",
       "deferred": [
@@ -284,7 +292,7 @@
       "date": "2026-10-18",
       "documents": 0,
       "locations": "Released protocol-owned tools/chem.py native declarations/graphs, source-bounded owner notes/records and focused source-transcription suites; code-only review, no original-source reread.",
-      "findings": "Paired spatial graph actual firstDNA PCR receives native gapped material, and firstRNA PCR receives bead-bound ssDNA/RNA-hybrid originals. Source originalRT primer physical internalbiotin-dT plus15T/VN and modifiedTSO are distinct from ordinaryDNA copies; biotin/RNA/LNA chemistry is not copied. The first5RNA-PCR mixture retains original beads until the actual source bead-removal step. Review found possible freeRNA/fragments/primers/non-targetDNA missing after bead removal; owner fixed rna_copies/rna_tagged to retain those possible independent classes through freePCR/XT/recovery. Correction independently rechecked. Conditional N501/N701 and compatibleNextera readout remains separate from native firstcycle geometry. Source RNA12cycle programme starts95C without an imposed generic72C hold; ATAC5cycle/qPCR5\u00b5l-vs45\u00b5l and CUT12cycle variants stay source-specific. No remaining concrete critical defect found in the reviewed implementation scope; molecular hydrolysis/nonamplification/computational filters are not asserted as physical discard. No new originals were inspected.",
+      "findings": "Paired spatial graph actual firstDNA PCR receives native gapped material, and firstRNA PCR receives bead-bound ssDNA/RNA-hybrid originals. Source originalRT primer physical internalbiotin-dT plus15T/VN and modifiedTSO are distinct from ordinaryDNA copies; biotin/RNA/LNA chemistry is not copied. The first5RNA-PCR mixture retains original beads until the actual source bead-removal step. Review found possible freeRNA/fragments/primers/non-targetDNA missing after bead removal; owner fixed rna_copies/rna_tagged to retain those possible independent classes through freePCR/XT/recovery. Correction independently rechecked. Conditional N501/N701 and compatibleNextera readout remains separate from native firstcycle geometry. Source RNA12cycle programme starts95C without an imposed generic72C hold; ATAC5cycle/qPCR5µl-vs45µl and CUT12cycle variants stay source-specific. No remaining concrete critical defect found in the reviewed implementation scope; molecular hydrolysis/nonamplification/computational filters are not asserted as physical discard. No new originals were inspected.",
       "deferred": [
         "Unassigned native complete primer/early-cycle/strand geometry and actual sample-specific members remain owner-qualified",
         "Independent source-absence gate and original status unchanged"
@@ -297,8 +305,8 @@
       "reviewer": "protocol_owner",
       "date": "2026-12-03",
       "documents": 2,
-      "scope": "Spatial-CUT&Tag\u2013RNA-seq free cDNA PCR after bead removal.",
-      "locations": "Published PMC10076218 Methods RNA amplification after five bead-bound cycles; publisher MOESM1 Supplementary Table 4 lines 594\u2013657.",
+      "scope": "Spatial-CUT&Tag–RNA-seq free cDNA PCR after bead removal.",
+      "locations": "Published PMC10076218 Methods RNA amplification after five bead-bound cycles; publisher MOESM1 Supplementary Table 4 lines 594–657.",
       "findings": "Calculated opposing B-arm and TSO-directed sites on the representative paired soluble cDNA daughter. The drawing preserves spatial identifiers and the physical bead-removal step.",
       "deferred": [
         "Exact first on-bead copy and subsequent Nextera XT junction/index geometry. No public sequencing reads sampled."
@@ -325,5 +333,6 @@
     "source": "Published PMC10076218 Methods text lines 284 and 288–298, Spatial CUT&Tag–RNA-seq and Data preprocessing.",
     "finding": "Preserved both analytical QC allocations as molecule-preserving. Both plans identify NovaSeq 6000 PE150 and carry source-specific raw read use, separating linker filtering and Cell Ranger reformatting from acquisition. No new primer sites, study index cycles or aliquot volumes inferred.",
     "scope": "Downstream DNA/RNA read-use and QC handoff; no sequencing reads sampled."
-  }
+  },
+  "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit."
 }

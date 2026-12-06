@@ -7,8 +7,6 @@ from adapter_ligation import reported_adapter_end
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
-SHOW_READ_CONTENT=False
-import seqprimers as sp
 def population(*rows):
  sc=Scene()
  for key,parts,label in rows:sc.strand(key,tuple(parts),label=label)
@@ -45,7 +43,6 @@ CELL=feature('scisor_cell_barcode','cell_barcode','whitelist',whitelist='source1
 UMI=feature('scisor_umi','umi','random',note='native width unassigned in inspected originals')
 LIMIT='The Kit 2.0 reference identifies the adapter dT contact. Native hairpin bodies and the polymerase circuit remain unresolved. ONTuses nativeSQK-LSK110/ACDE_9110_v110_revC_10Nov2020, not laterLSK114. Longread molecule length is not a fixed acquisitionwidth.'
 SEQUENCING_ENDING=LIMIT
-READ_SPECS=(sp.read_spec('Sequencing output',None,'PacBioHiFi repeated-template observations or independent ONTPromethION72h experiment; native cell/UMI featurewidths unassigned','include'),)
 def cdna(stage='native input',captured=False,probe_present=True):
  sc=population(('sourceA',(role('original native10xDNA strandA; '+stage),role('cellbarcode lineage; width/location unassigned',molecular_feature=CELL),role('UMIlineage; width/location unassigned',molecular_feature=UMI)),'native originalDNA/copy classA'),('sourceB',(role('opposite nativeDNA or carried original templates; '+stage),),'independent original/copy populationB'))
  if 'linear' in stage:sc.strand('asymmetricCopy',(Segment('new PartialRead1-derived5prime',PARTIAL_READ1),role('new preferential ssDNAcopy; native partner/otherend unassigned'),role('copied cellbarcode',molecular_feature=CELL),role('copied UMI',molecular_feature=UMI)),label='new normalDNA one-primer daughter; no symmetric two-primer PCRclaim')
@@ -139,7 +136,11 @@ def protocol_graph():
  library=retained
  pblib=g.product('pacbio_library','nativeKit2.0closedSMRTbelllibrary',M.LIBRARY,state=library.state)
  g.react('retain_pacbio','RetainnativePacBiolibrary',K.GENERIC,((library,I.TEMPLATE),),(pblib,),changes_molecule=False)
- g.sequence(pblib,SequencingPlan(limitation=LIMIT+' NativeSMRTbell closure known; exactcircuit/primergeometry unassigned.'))
+ g.sequence(pblib, SequencingPlan(
+     acquired_roles=("Polymerase read",), read_uses={"Polymerase read": "include"},
+     limitation="PacBio polymerase subreads provide observations for downstream circular consensus "
+                "and transcript analysis. The native SMRTbell closure is known; exact primer "
+                "and polymerase circuit remain unassigned."))
  rule2=g.input('ont_allocation','source~75fmolLAPCAPcDNA forONT',M.CONDITION)
  ont_aliquot=g.product('ont_aliquot','~75fmol independentONTexperimentLAPCAPDNA',M.MOLECULAR,state=ont.state)
  ont_remaining=g.product('ont_remaining','ONTexperimentCAPDNA notallocated',M.MOLECULAR,state=ont.state)
@@ -155,7 +156,10 @@ def protocol_graph():
                   M.LIBRARY,state=ontlib.state,inferred=True)
  g.react('load_ont_flow_cell','Load the prepared library into the PromethION flow cell',K.GENERIC,
          ((ontlib,I.TEMPLATE),(flow_cell,I.CONDITION)),(loaded,),changes_molecule=False)
- g.sequence(loaded,SequencingPlan(acquired_roles=('Nanopore strand',),limitation=LIMIT+' SourcePromethIONFLO-PRO002,72h; Q>7filter is computational, notphysicaldiscard.'))
+ g.sequence(loaded, SequencingPlan(
+     acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
+     limitation="The PromethION FLO-PRO002 run lasted 72 h. Basecalled strand reads are used for "
+                "transcript analysis. Q > 7 is a computational filter; native adapter geometry is open."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 # Reviewed operations are explicitly listed for both independent preparations.

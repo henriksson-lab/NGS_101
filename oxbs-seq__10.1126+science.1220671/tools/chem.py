@@ -293,7 +293,9 @@ def protocol_graph():
         g.mark_terminal(Terminal(concentration.id, Disposition.QC, 'Step 35 specifies qPCR or Qubit.'))
         g.mark_terminal(Terminal(size.id, Disposition.QC, 'Step 35 specifies TapeStation or Bioanalyzer.'))
         g.declare_reviewed_scope((branch + '_allocate_library_qc', stock.id), qc_source)
-        g.sequence(stock, SequencingPlan(final, (), limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
+        g.sequence(stock, SequencingPlan(
+            library=final, acquisition='unspecified',
+            limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
     g.declare_reviewed_scope(('epitect_column', 'epitect_desulfonation', 'epitect_elution'), epitect)
     g.annotate(Highlight('native_library_prep', 'Implementation boundary',
         'The detailed graph is the separately labelled 2013 sonicated TruSeq reference, not the 2012 oxRRBS recipe. '
@@ -330,6 +332,7 @@ SPEC = SimpleNamespace(
     EXTRA_MOLECULAR_STATES=(('Matched ordinary BS reference endpoint', BS_LIBRARY,
         'INFERRED native end roles — original 5mC and 5hmC both report C after PCR.'),),
     SEQUENCING_ENDING='2013 Step 35 names MiSeq or HiSeq. Native library primer sites, read/index acquisition and cycles remain unassigned within the inspected scope; the original 2012 read layout is separately unresolved.',
-    READ_SPECS=tuple(sp.read_spec(read, 'unassigned', 'Acquisition and cycles unassigned for this reference scope', 'undetermined')
-                     for read in ('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)')),
+    READ_SPECS=(sp.read_spec('Sequencing output', 'unassigned',
+                            'Reference use on MiSeq or HiSeq; acquired read roles and cycles unassigned',
+                            'undetermined'),),
     protocol_graph=protocol_graph)

@@ -40,7 +40,15 @@
         "locations": "Published Science supplement pp. 4–5, library finishing and Sequencing, text lines 222–232",
         "finding": "Pooled recovered library goes to separate Qubit and TapeStation QC, followed by denatured dilute NextSeq loading and a native transcript/hash split after acquisition."
       },
-      "original": "https://authors.library.caltech.edu/records/zd6v5-5nb93/files/abb9536-Srivatsan-SM.pdf?download=1"
+      "original": "https://authors.library.caltech.edu/records/zd6v5-5nb93/files/abb9536-Srivatsan-SM.pdf?download=1",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5740",
+          "date": "2026-12-06",
+          "locations": "Exact published Supplementary Methods mirrored by Caltech, sequencing paragraph lines 226–232",
+          "finding": "The 18-cycle Read 1 captures the UMI and RT barcode. The two ten-cycle indexes report PCR well barcodes. The 52-cycle Read 2 may read the cDNA transcript or independent spatial hash. This common acquisition has class-specific processing."
+        }
+      ]
     },
     {
       "id": "grid_preparation_protocol",
@@ -293,5 +301,6 @@
       "verification": "Source review schema validated. Targeted sci-Space self-test and schematic build passed."
     }
   ],
-  "checkpoint_5440_scope": "Native RNA library path. No inference about pool fractions or physical separation of read classes."
+  "checkpoint_5440_scope": "Native RNA library path. No inference about pool fractions or physical separation of read classes.",
+  "checkpoint_5740_scope": "Verified source and existing common table match the selected shared acquisition."
 }

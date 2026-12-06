@@ -187,7 +187,13 @@ SEQUENCING_INTRO = ("NextSeq 550, High Output v2.5 kit: Read 1, 50 cycles; Read 
                     "are not stated.")
 READ_LENGTHS = {"Read 1": 50, "Read 2": 25}
 SHOW_READ_CONTENT = False
-READ_SPECS=(sp.read_spec("Read 1",50,"aRNA-derived transcriptDNA; sourceFigS8compatible endpointreference","include"),sp.read_spec("Read 2",25,"sourcehairpin UMI8 + cellbarcode6 + closingarm11","extract"),sp.read_spec("Index 1 (i7)","unassigned","native6ntNEBNextindexfamily; acquiredcyclesunassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","nativei5presence/acquisitionunassigned","undetermined"))
+READ_SPECS = (
+    sp.read_spec("Read 1", 50, "aRNA-derived transcript DNA; source Fig. S8 endpoint reference", "include"),
+    sp.read_spec("Read 2", 25, "Hairpin UMI (8 bases), cell barcode (6 bases) and closing arm (11 bases)",
+                 "extract"),
+)
+READ_SPECS_NOTE = ("Table S3 prints a 6-base NEBNext sample-index family. The study's index-read "
+                   "acquisition and cycle counts remain unassigned.")
 
 
 def oligos():

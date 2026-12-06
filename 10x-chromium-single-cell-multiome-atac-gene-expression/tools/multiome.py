@@ -442,7 +442,9 @@ def protocol_graph():
     g.sequence(allocate_library_qc("gex", gex_selected, "7.7",
         "1 µL of 1:3 diluted gene-expression library for Bioanalyzer sizing"),SequencingPlan(library=GEX,primers=GEX_PRIMERS,
         acquired_roles=tuple(p.role for p in GEX_PRIMERS),read_lengths=GEX_READ_LENGTHS,
-        limitation="Rev G permits compatible gene-expression pools based on cell numbers and "
+        read_uses={"Read 1": "extract", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="Rev G recommends 28/10/10/90 cycles and permits compatible gene-expression pools based on cell numbers and "
                    "per-cell depth. Reused sample indexes require separate lanes."))
     atac_f=g.input("atac_forward","SI-PCR Primer B PN-2000128 (catalog-linked)",MaterialKind.OLIGO,
         state=Construct([seg("SI-PCR PrimerB",SI_PCR_PRIMER_B)]),
@@ -458,7 +460,10 @@ def protocol_graph():
     g.sequence(allocate_library_qc("atac", atac_selected, "5.3",
         "1 µL ATAC library for Bioanalyzer sizing"),SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,
         acquired_roles=tuple(p.role for p in ATAC_PRIMERS),read_lengths=ATAC_READ_LENGTHS,
-        limitation="ATAC24cycle i5 recipe includes spacer8+barcode16; on NextSeq500/550 the guide requires8dark+16sequenced cycles, rather than24reported bases. Rev G permits pooling with other ATAC libraries "
+        read_uses={"Read 1": "include", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "extract"},
+        limitation="Rev G recommends 50/8/24/49 cycles. For NextSeq 500/550, the i5 recipe uses "
+                   "8 dark cycles and 16 reported barcode bases. Rev G permits pooling with other ATAC libraries "
                    "only under the forward-strand Illumina workflow."))
     reviewed.extend(("gex_forward","gex_reverse","gex_polymerase","gex_pcr","gex_library",
                      "atac_forward","atac_reverse","atac_polymerase","atac_pcr","atac_library"))

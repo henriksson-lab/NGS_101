@@ -3446,3 +3446,20 @@ preserve the separate roles and uses. Keep source-supported common tables
 where the plans share the same run declaration. Review exact and partial
 plans together so that an endpoint never inherits a neighbouring run's
 readout.
+
+The renderer now gives differing partial acquisition declarations
+separate endpoint tables when the page has no curated table. It retains
+the curated view for endpoints that intentionally share a table. The
+RiboMethSeq preview verifies separate paired MiSeq and single HiSeq
+sections using the source's instrument assignments.
+
+### Checkpoint 5760 source priorities
+
+Start with the exact-geometry endpoints in Spatial ATAC–RNA-seq and
+Spatial CUT&Tag–RNA-seq. Their models have confirmed biological read
+roles and compatible primer geometry while the study-specific index
+acquisition is unresolved. The exact table currently labels omitted
+roles as not acquired. Review the sources and distinguish a source-known
+absence from an unassigned role before changing the shared behavior.
+Keep confirmed reads visible and audit other callers that rely on the
+current explicit exclusion of roles.

@@ -72,7 +72,7 @@ def render(m) -> str:
     for title, markup in getattr(m, "TOPOLOGY_PANELS", ()):
         parts.extend([f'<h2>{title}</h2>', markup])
     plans = _distinct_plans(graph)
-    if len(plans) > 1 and any(_exact(plan) for _, plan in plans):
+    if _render_separate_readouts(m, plans):
         _render_terminal_sequencing(m, graph, plans, parts, annotations)
     else:
         _render_page_sequencing(m, graph, plans, parts, annotations)
@@ -101,6 +101,21 @@ def _plain(text: str) -> str:
 
 def _exact(plan) -> bool:
     return plan.library is not None and bool(plan.primers)
+
+
+def _acquisition_fields(plan):
+    return plan.acquisition, plan.acquired_roles, plan.read_lengths, plan.read_uses
+
+
+def _render_separate_readouts(m, plans) -> bool:
+    if len(plans) < 2:
+        return False
+    if any(_exact(plan) for _, plan in plans):
+        return True
+    if getattr(m, "READ_SPECS", ()) or not getattr(m, "SHOW_READ_CONTENT", True):
+        return False
+    first = _acquisition_fields(plans[0][1])
+    return any(_acquisition_fields(plan) != first for _, plan in plans[1:])
 
 
 def _unknown_columns(state):
@@ -256,20 +271,27 @@ def _render_page_sequencing(m, graph, plans, parts, annotations):
         if unavailable:
             parts.append(sp.unavailable_diagram(lib, unavailable))
         specs = getattr(m, "READ_SPECS", ())
+        readout = plan
+        if readout is None and plans:
+            first = plans[0][1]
+            if all(_acquisition_fields(p) == _acquisition_fields(first) for _, p in plans[1:]):
+                readout = first
         if specs:
             parts.append(sp.read_spec_table(specs, _read_specs_note(m, False)))
         elif getattr(m, "SEQUENCING_MECHANISM", "") == "nanopore_motor":
-            role = (plan.acquired_roles[0] if plan is not None and len(plan.acquired_roles) == 1
+            role = (readout.acquired_roles[0] if readout and len(readout.acquired_roles) == 1
                     else "Sequencing output")
             parts.append(sp.nanopore_read_content_table(
                 lib, getattr(m, "MOTOR_ADAPTER_NAME", "motor adapter"), role=role,
-                handling=plan.read_uses.get(role, "undetermined") if plan else "include"))
-        elif plan is not None and (plan.acquired_roles or plan.read_lengths
-                                   or plan.acquisition_unspecified):
+                handling=readout.read_uses.get(role, "undetermined") if readout else "include"))
+        elif readout and (readout.acquired_roles or readout.read_lengths
+                          or readout.acquisition_unspecified):
+            reason = (unavailable or (plan.limitation if plan else
+                                      "The endpoint-specific limitations are listed above."))
             parts.append(sp.unresolved_read_content_table(
-                lib, plan.limitation, read_lengths=plan.read_lengths,
-                acquired_roles=plan.acquired_roles, declared_only=True,
-                read_uses=plan.read_uses))
+                lib, reason, read_lengths=readout.read_lengths,
+                acquired_roles=readout.acquired_roles, declared_only=True,
+                read_uses=readout.read_uses))
         else:
             parts.append(sp.unresolved_read_content_table(
                 lib, unavailable or "the exact sequencing-primer site is not represented",
