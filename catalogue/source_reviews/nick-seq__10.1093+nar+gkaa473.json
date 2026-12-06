@@ -58,7 +58,8 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "OriginalZIP contains separately namedTable2–6 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted."
+      "reason": "OriginalZIP contains separately namedTable2–6 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted.",
+      "inspection_scope": "Original ZIP member names checked against Supporting Information DOCX Table 2–6 captions. These are identified as genomic or plasmid site result tables; full sheets remain unread."
     },
     {
       "id": "preprint_v2",
@@ -153,6 +154,20 @@
         "Further linked-source/independent review; no accepted absence claim"
       ],
       "verification": "Page builds; pairing0; source review schema valid; molecular graph unchanged."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Verify separate NT/TdT acquisition interfaces and scope accompanying result tables.",
+      "locations": "Cao et al. 2020, published PMC7337925 JATS Methods lines 145 and 149; Supporting Information DOCX table captions and matching original ZIP inventory.",
+      "findings": "Both purified libraries are submitted to a NextSeq 500 for paired 75-base sequencing. Supplementary Tables 2–6 are identified as genomic or plasmid site result tables. Cell-derived selected libraries remain separate in the graph.",
+      "deferred": [
+        "Complete result tables and analysis-code revision remain unread; exact sample/run pooling and native primer contacts remain unresolved."
+      ],
+      "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "validation_branch_read_roles_review": {

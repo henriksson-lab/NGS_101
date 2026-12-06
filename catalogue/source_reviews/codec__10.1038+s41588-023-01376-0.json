@@ -129,24 +129,27 @@
       "role": "linked_material",
       "locator": "/husky/henriksson/NGS101_papers/sources/codec__10.1038+s41588-023-01376-0/2021.06.11.448110_v1.full.pdf",
       "availability": "available",
-      "relevance": "relevant",
-      "discovered_from": "bae2023"
+      "relevance": "not_relevant",
+      "discovered_from": "bae2023",
+      "reason": "Superseded v1 source. Identity verified from preprint header and manifest URLs; published Methods govern selected protocol. No preprint-derived reaction details used."
     },
     {
       "id": "preprint_supplement1",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/codec__10.1038+s41588-023-01376-0/2021.06.11.448110_media-1.pdf",
       "availability": "available",
-      "relevance": "relevant",
-      "discovered_from": "bae2023"
+      "relevance": "not_relevant",
+      "discovered_from": "bae2023",
+      "reason": "Superseded v1 source. Identity verified from preprint header and manifest URLs; published Methods govern selected protocol. No preprint-derived reaction details used."
     },
     {
       "id": "preprint_supplement2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/codec__10.1038+s41588-023-01376-0/2021.06.11.448110_media-2.pdf",
       "availability": "available",
-      "relevance": "relevant",
-      "discovered_from": "bae2023"
+      "relevance": "not_relevant",
+      "discovered_from": "bae2023",
+      "reason": "Superseded v1 source. Identity verified from preprint header and manifest URLs; published Methods govern selected protocol. No preprint-derived reaction details used."
     }
   ],
   "linked_information": {
@@ -278,6 +281,20 @@
       ],
       "verification": "5 local checks, source guard, public build/duplex lint, direct stocks/assembly/ligation/publication assertions, source review validator and diff check",
       "oligo_scraper": "Scanned cached bundle and verified set 1 oligo order and modifications with Supplementary Table 5."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Verify the final-sample QC and instrument from the published version and check the supersession identity.",
+      "locations": "Published CODEC Methods PMC10181940 JATS lines 212 and 220; bioRxiv DOI 10.1101/2021.06.11.448110 v1 title page and MANIFEST source links for the two v1 supplements.",
+      "findings": "Published methods pair Qubit with Bioanalyzer for library QC and identify two NovaSeq 6000 run regimes. The model retains the selected 2 × 166 branch. The v1 preprint materials are excluded as reaction evidence because the publication covers these steps.",
+      "deferred": [
+        "Other documented read regimes, exact load/pool and final library QC values."
+      ],
+      "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

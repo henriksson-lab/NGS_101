@@ -32,7 +32,8 @@ def ligated_footprint_scene():
     scene.strand('Doubly ligated footprint', [
         Segment('Table 1 RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U')),
         Segment('RNA footprint', '[footprint RNA]', placeholder=True),
-        Segment('Adenylated adapter contribution', '[3′ adapter variant]', placeholder=True),
+        Segment('Unassigned 3′ adapter variant prefix', 'XXXXXXXX', placeholder=True),
+        Segment('Shared Table 1 3′ adapter body', TRUSEQ_SMALL_RNA_RA3),
     ])
     return scene
 
@@ -128,7 +129,7 @@ def render_page():
         '<p><a href="01_proximity_clip.html">Research notes</a></p>',
         info('Private footprint-library preview of the human preparation in '
              '<a href="https://doi.org/10.1038/s41592-018-0220-y">Benhalevy et al.</a> '
-             'The 5′ ligation step shows the RNA adapter from Supplementary Table 1. '
+             'The ligated footprint shows the 5′ RNA adapter and the body shared by both 3′ adapter variants in Supplementary Table 1. '
              'The forward-primer detail is conditional on a complete 5′ adapter copy. '
              'The exact 3′ adapter variant, historical kit and acquired read layout remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),

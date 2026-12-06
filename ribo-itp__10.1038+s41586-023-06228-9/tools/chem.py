@@ -291,7 +291,15 @@ def graph_for_mode(mode='single_cell_mnase'):
             changes_molecule=False,source=cassette_source)
     g.discard(excluded, 'Outside the collected size-selected library; exact compositions remain open.')
     g.declare_reviewed_scope(('size_select','size_select_condition'),cassette_source)
-    x = selected
+    sequencing_source = 'Published Ribo-ITP Methods, library preparation, PMC10307641'
+    device = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
+                     source=sequencing_source)
+    x = g.product('sequencing_submission', 'Size-selected Ribo-ITP library submitted for sequencing',
+                  K.LIBRARY, state=selected.state)
+    g.react('submit_library', 'Submit the recovered library to the NovaSeq 6000', S.GENERIC,
+            ((selected, R.TEMPLATE), (device, R.CONDITION)), (x,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((device.id, 'submit_library'), sequencing_source)
     limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases and drops four '
                   'RT-derived positions. Physical index, priming and junction geometry remain open.')
     if mode == '100_cell_mnase':

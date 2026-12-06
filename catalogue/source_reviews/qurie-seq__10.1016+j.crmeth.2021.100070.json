@@ -22,9 +22,9 @@
       "id": "mmc2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/qurie-seq__10.1016+j.crmeth.2021.100070/j.crmeth.2021.100070_supp_mmc2.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Header/extracted counterparts identified as combined published article/supplement; not used as independent corroboration. Full identity/equivalence audit deferred."
+      "inspection_scope": "STAR Methods library preparation and FASTQ processing, extracted lines 817\u2013875. Table S3, extracted lines 1990\u20132034. Combined publisher file repeats article and table evidence."
     },
     {
       "id": "indrop_original",
@@ -121,6 +121,19 @@
       ],
       "oligo_scraper": "Defining source bundle and cached cited Zilionis protocol text scraped.",
       "verification": "16 protocol checks, public page build, zero duplex lint findings and source-review validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4560",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded library handoff and acquisition check",
+      "locations": "STAR Methods library preparation and FASTQ processing, extracted lines 817\u2013875. Table S3, extracted lines 1990\u20132034. Combined publisher file repeats article and table evidence.",
+      "findings": "Joint NextSeq 500 submission yields separate demultiplexed RNA and protein FASTQ outputs. Table S3 lists three custom sequencing primers.",
+      "documents": 1,
+      "oligo_scraper": "Ran the local source primer scanner and checked the cited sections.",
+      "deferred": [
+        "Cycle lengths, occupied primer contacts and exact library structures"
+      ]
     }
   ],
   "linked_information": {

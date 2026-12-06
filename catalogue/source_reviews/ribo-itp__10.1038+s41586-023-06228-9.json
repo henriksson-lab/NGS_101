@@ -429,6 +429,20 @@
       ],
       "oligo_scraper": "Defining source bundle scraped. Default size limit skips the 21 MB MOESM7 workbook, which remains open.",
       "verification": "18 checks, five private route renders and duplex lint, source-review validator and diff check."
+    },
+    {
+      "round": "post-4580",
+      "reviewer": "checkpoint_4580_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PMC10307641 Methods line 248 and Diagenode D-Plex manual V2 March 2024 revision history",
+      "findings": "Attach the source NovaSeq 6000 to the physical size-selected production library. The manual is a distinct 2024 revision; it does not establish a study-era order or mask.",
+      "deferred": [
+        "Historical D-Plex revision actually used, native primer ends and contacts, and run and index masks"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "18 focused checks pass; graph has open publication blockers; no local schematic renderer"
     }
   ],
   "unlinked_page_adjudication": {

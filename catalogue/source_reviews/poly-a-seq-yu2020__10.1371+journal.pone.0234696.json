@@ -358,6 +358,20 @@
         "SMARTer route and actual selection window"
       ],
       "verification": "Eight local checks, private build and pairing"
+    },
+    {
+      "round": "post-4580",
+      "reviewer": "checkpoint_4580_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PMC7297374 Methods and platform comparison, and Epicentre EPILIT329 Rev. C ScriptSeq v2 sections 3.C–E",
+      "findings": "Attach NextSeq 500, HiSeq X Ten or NovaSeq 6000 to its own submission, preserving the prepared library state and source read-length distinctions. The ScriptSeq manual is a kit reference, with study-specific upstream adaptation.",
+      "deferred": [
+        "Exact historical GnomeGen and adapted SMARTer oligos, documented occupied sites, sample window assignments and index acquisition"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "8 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "implementation_review": {

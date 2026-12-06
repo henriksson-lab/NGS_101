@@ -231,16 +231,32 @@ def protocol_graph():
                 ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(library_program,R.CONDITION)),(product,),
                 geometry=PCRGeometry.unavailable(template.state,reason=geometry_limit))
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
-            size_qc = g.product(key + '_size_qc', 'Bioanalyzer High Sensitivity DNA aliquot',
-                                K.QC)
-            quantity_qc = g.product(key + '_quantity_qc', 'Qubit quantification aliquot', K.QC)
+            qc_source = 'Demaree et al. 2021, published library QC and sequencing, PMC7952600 JATS line 168'
+            size_aliquot = g.product(key + '_size_aliquot', 'Bioanalyzer High Sensitivity DNA aliquot',
+                                     K.QC, state=lib.state)
+            quantity_aliquot = g.product(key + '_quantity_aliquot', 'Qubit quantification aliquot',
+                                         K.QC, state=lib.state)
             retained = g.product(key + '_retained', 'Library stock retained after QC allocation',
-                                 K.LIBRARY)
+                                 K.LIBRARY, state=lib.state)
             g.react(key + '_select_qc', 'Reserve separate sizing and quantification aliquots',
-                    S.SPLIT, ((lib, R.TEMPLATE),), (size_qc, quantity_qc, retained),
+                    S.SPLIT, ((lib, R.TEMPLATE),), (size_aliquot, quantity_aliquot, retained),
                     changes_molecule=False)
-            g.mark_terminal(Terminal(size_qc.id, Disposition.QC, 'Check for primer dimers.'))
-            g.mark_terminal(Terminal(quantity_qc.id, Disposition.QC, 'Measure library quantity.'))
+            for name, aliquot, assay_supply, action, result in (
+                ('size', size_aliquot, 'Agilent High Sensitivity DNA chip',
+                 'Check the library size profile for primer dimers', 'Analytical size profile'),
+                ('quantity', quantity_aliquot, 'Qubit 3.0 fluorometer',
+                 'Quantify the library DNA', 'Analytical library quantity'),
+            ):
+                instrument = g.input(key + '_' + name + '_assay', assay_supply,
+                                     K.CONDITION, source=qc_source)
+                measured = g.product(key + '_' + name + '_qc', result, K.QC,
+                                     state=aliquot.state)
+                measure_step = key + '_measure_' + name
+                g.react(measure_step, action, S.GENERIC,
+                        ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+                        changes_molecule=False, source=qc_source)
+                g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+                g.declare_reviewed_scope((instrument.id, measure_step), qc_source)
             contribution=g.product(key+'_contribution','Selected library-to-run contribution; volume/run-groupingunassigned',K.LIBRARY)
             stock_rest=g.product(key+'_library_remainder','Untransferred library stock; amountunassigned',K.LIBRARY)
             g.react(key+'_select_contribution','Select library contribution for source assay run',S.SPLIT,((retained,R.TEMPLATE),),(contribution,stock_rest),changes_molecule=False)

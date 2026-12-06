@@ -39,11 +39,11 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/point__10.1016+j.molcel.2021.02.034/j.molcel.2021.02.034_supp_mmc2.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8122139.1/mmc2.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Sousa-Lu\u00eds et al. 2021, combined article/SI mmc2 PDF, STAR Methods text lines 1655\u20131666."
     }
   ],
   "linked_information": {
@@ -125,6 +125,20 @@
         "Study adapter and index assignments, PCR occupancy, and run cycles"
       ],
       "verification": "10 checks; public build; zero duplex issues; direct workup dependency and visible-sequence gate assertions; source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Check the instrument handoff for the selected POINT-seq branch in the publisher PDF.",
+      "locations": "Sousa-Luís et al. 2021, combined article/SI mmc2 PDF, STAR Methods text lines 1655–1666.",
+      "findings": "The POINT-seq PCR library is explicitly applied to a NovaSeq 6000. The POINT-5 and POINT-nano branches use separately described preparation; this repair carries only the selected POINT-seq library.",
+      "deferred": [
+        "Historical kit identity, exact acquisition cycles, index members and native primer contacts."
+      ],
+      "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "superseded_sources": [

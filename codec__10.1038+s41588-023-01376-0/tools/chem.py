@@ -314,7 +314,36 @@ def _local_graph(d, final, primers):
     graph.annotate(Highlight("post_pcr_cleanup_2", "Cell-free DNA uses a different second cleanup",
         "Methods exception (6) specifies a 0.5×/0.65× double-sided size selection in the second "
         "pass for cfDNA. The depicted input is sheared genomic DNA."))
-    graph.sequence(library, SequencingPlan(library=final, primers=tuple(primers),
+    qc_source = "Published CODEC Methods, PMC10181940 JATS line 212"
+    qc_aliquot = graph.product("library_qc", "Analytical material from the final CODEC library",
+                               MaterialKind.QC, state=library.state)
+    stock = graph.product("library_stock", "Retained production CODEC library",
+                          MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_library_qc", "Reserve analytical material from the final library", StepKind.SPLIT,
+                ((library, InputRole.TEMPLATE),), (qc_aliquot, stock),
+                changes_molecule=False, source=qc_source)
+    qubit = graph.input("qubit", "Qubit dsDNA HS assay", MaterialKind.CONDITION, source=qc_source)
+    bioanalyzer = graph.input("bioanalyzer", "Bioanalyzer DNA High Sensitivity chip",
+                               MaterialKind.CONDITION, source=qc_source)
+    measured = graph.product("measured_library_qc", "Analytical library quantity and size assessment",
+                             MaterialKind.QC, state=qc_aliquot.state)
+    graph.react("measure_library_qc", "Quantify and assess the analytical library material",
+                StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (qubit, InputRole.CONDITION),
+                                   (bioanalyzer, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical material."))
+    acquisition_source = "Published CODEC Methods, Sequencing, PMC10181940 JATS line 220"
+    novaseq = graph.input("novaseq_6000", "Illumina NovaSeq 6000, selected 2 × 166 branch",
+                          MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_library", "Retained CODEC library presented for paired-end acquisition",
+                           MaterialKind.LIBRARY, state=stock.state)
+    graph.react("load_library", "Present the retained library for sequencing", StepKind.GENERIC,
+                ((stock, InputRole.TEMPLATE), (novaseq, InputRole.CONDITION)), (loaded,),
+                changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("allocate_library_qc", qubit.id, bioanalyzer.id, "measure_library_qc"),
+                                 qc_source)
+    graph.declare_reviewed_scope((novaseq.id, "load_library", loaded.id), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(library=final, primers=tuple(primers),
                     acquired_roles=("Read 1", "Read 2"),
                     read_lengths={"Read 1":166,"Read 2":166},
                     read_uses={"Read 1":"extract_then_include", "Read 2":"extract_then_include"}))

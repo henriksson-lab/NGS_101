@@ -380,10 +380,21 @@ def seq_graph():
             S.CLEANUP, ((library,R.TEMPLATE),(recovery_beads,R.SELECTION)),
             (purified,rejects), source=cleanup_source)
     g.discard(rejects, "Physical cleanup fractions in the dated vendor reference.")
-    load = g.product("loaded_library", "Selected NovaSeq 6000 DNA-library contribution",
-                     K.LIBRARY, state=library.state)
-    remainder = g.product("library_stock", "Untransferred prepared-library stock class", K.LIBRARY)
-    g.react('load_allocate','Select source NovaSeq6000 sequencing contribution',S.SPLIT,((purified,R.TEMPLATE),),(load,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outside selected loading contribution'))
+    aliquot = g.product("loading_aliquot", "Selected POINT-seq DNA-library contribution",
+                        K.LIBRARY, state=purified.state)
+    remainder = g.product("library_stock", "Untransferred prepared-library stock", K.LIBRARY,
+                          state=purified.state)
+    g.react('load_allocate','Select source NovaSeq 6000 sequencing contribution',S.SPLIT,
+            ((purified,R.TEMPLATE),),(aliquot,remainder),changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outside selected loading contribution.'))
+    acquisition_source = "Sousa-Luís et al. 2021, published POINT-seq STAR Methods, mmc2 text line 1662"
+    platform = g.input("novaseq_6000","Illumina NovaSeq 6000",K.CONDITION,source=acquisition_source)
+    load = g.product("loaded_library","Selected POINT-seq library presented for acquisition",
+                     K.LIBRARY,state=aliquot.state)
+    g.react("load_library","Present the selected POINT-seq library for paired-end acquisition",
+            S.GENERIC,((aliquot,R.TEMPLATE),(platform,R.CONDITION)),(load,),
+            changes_molecule=False,source=acquisition_source)
+    g.declare_reviewed_scope((platform.id,"load_library"),acquisition_source)
     g.sequence(load,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='POINT-seq NovaSeq 6000 paired-end reads. Run cycles, index members and exact primer landing remain open.'))
     g.declare_reviewed_scope(("kit_end_buffer", "kit_adapter_diluent", "kit_adapter_dilution"), VENDOR)
     g.declare_reviewed_scope(SEQ_SCOPE,SOURCE)

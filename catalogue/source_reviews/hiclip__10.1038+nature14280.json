@@ -290,6 +290,20 @@
       ],
       "oligo_scraper": "Ran on external bundle; raw source checks verify selected RT and all three downstream oligos.",
       "verification": "12 protocol checks, private page build, visible sequence, pairing lint and source-review checker. No finished marker."
+    },
+    {
+      "round": "post-4580",
+      "reviewer": "checkpoint_4580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated NIHMS62067/PMC4376666 Methods, High-throughput DNA sequencing line 206",
+      "findings": "Record the named MiSeq reagent-kit reference MS-102-2002 and 196 cycles for the hiCLIP route. The separate 50-cycle HiSeq statement is for ribosome profiling and mRNA-seq. Exact accession-specific instrument assignment remains unresolved.",
+      "deferred": [
+        "Publisher Methods identity and applicability, matched hiCLIP instrument assignment and exact cycle/index mask"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "integration_verification": {

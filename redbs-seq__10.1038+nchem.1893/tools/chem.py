@@ -18,7 +18,7 @@ TRUSEQ_GUIDE = (
     "LS pp. 63–70 and HS pp. 99–106; historical kit-family reference."
 )
 SUMMARY='MspI/TruSeq libraries undergo NaBH4 reduction or remain untreated, then bisulfite and KAPA Uracil+ PCR. 5fC becomes 5hmC then CMS in redBS, and U in ordinary BS; the difference in C readout estimates 5fC.'
-CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The displayed TruSeq ends are inferred from Illumina guide 15026486 Rev. C. The study kit edition and exact adapter and primer assignments remain open.'
+CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The displayed TruSeq ends are inferred from Illumina guide 15026486 Rev. C. The study kit edition and exact adapter and primer assignments remain open.'" The cited Meissner RRBS original also uses MspI, but its fragment bins and methylated-adapter preparation belong to the earlier assay. The Booth addendum identifies GSE56572 as the source for deposited method summaries and reads."
 INITIAL=('C','5mC','5hmC','5fC')
 @dataclass(frozen=True)
 class RedState:

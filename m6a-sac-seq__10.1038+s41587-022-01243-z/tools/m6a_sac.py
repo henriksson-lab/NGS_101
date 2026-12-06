@@ -252,7 +252,13 @@ def graph_for_control(control):
     loading=g.product('loading','Actual selected HiSeq X Ten library loading contribution; amount unassigned',MaterialKind.LIBRARY)
     library_stock=g.product('library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
     g.react('loading_allocate','Actual library sequencing allocation; no inferred final DNA QC aliquot',StepKind.SPLIT,((b.x,InputRole.TEMPLATE),),(loading,library_stock));g.mark_terminal(Terminal(library_stock.id,Disposition.UNRESOLVED,'Untransferred source library stock'))
-    g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. Whole library, acquired index cycles, study index choices and read-primer landing unassembled. Modified RNA is not directly sequenced.'))
+    transfer_source = "PMC9378555 Methods, cDNA 3′-adapter ligation, library construction, purification and sequencing; publisher Reporting Summary, Data collection"
+    received = g.product("sequencing_facility_library", "Purified library sent for HiSeq X Ten sequencing",
+                         MaterialKind.LIBRARY, state=loading.state)
+    g.react("send_for_sequencing", "Transfer the prepared library for sequencing", StepKind.GENERIC,
+            ((loading, InputRole.TEMPLATE),), (received,), changes_molecule=False, source=transfer_source)
+    g.declare_reviewed_scope(("send_for_sequencing", received.id), transfer_source)
+    g.sequence(received,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. Whole library, acquired index cycles, study index choices and read-primer landing unassembled. Modified RNA is not directly sequenced.'))
     g.declare_reviewed_scope(REVIEWED_COMMON,SOURCE)
     g.declare_reviewed_scope(
         ('qpcr_supplies', 'qpcr_supplies_inventory', 'qpcr_supplies_enzyme',

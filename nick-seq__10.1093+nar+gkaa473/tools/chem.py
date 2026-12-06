@@ -243,7 +243,15 @@ def protocol_graph():
   }
   selected_read = 'Read 1' if prefix == 'nt' else 'Read 2'
   read_uses[selected_read] += '; select this mate for branch-specific strand and 5′ coverage analysis'
-  g.sequence(selected, SequencingPlan(library=library_state, limitation=SEQUENCING_UNAVAILABLE,
+  acquisition_source='Cao et al. 2020, cellular library Methods, PMC7337925 JATS lines 145 and 149'
+  platform=g.input(prefix+'_nextseq','Illumina NextSeq 500',K.CONDITION,source=acquisition_source)
+  loaded=g.product(prefix+'_loaded','Selected branch library presented for paired-end acquisition',
+                   K.LIBRARY,state=selected.state)
+  g.react(prefix+'_present_library','Present the selected branch library for paired-end sequencing',
+          S.GENERIC,((selected,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+          changes_molecule=False,source=acquisition_source)
+  g.declare_reviewed_scope((platform.id,prefix+'_present_library',loaded.id),acquisition_source)
+  g.sequence(loaded, SequencingPlan(library=library_state, limitation=SEQUENCING_UNAVAILABLE,
                                      read_lengths={'Read 1': 75, 'Read 2': 75},
                                      acquired_roles=('Read 1', 'Read 2'), read_uses=read_uses))
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','tdt_polyda_primer','tdt_anneal','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)

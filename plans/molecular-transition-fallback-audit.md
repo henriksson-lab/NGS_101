@@ -2853,3 +2853,13 @@ blocked, and two pending. Use the open-source report to prioritize available
 originals tied to a specific PCR, ligation, or acquisition gap. Update the
 source-review record when an original is inspected so it leaves the queue.
 Treat prior ledger coverage and source-review closure as separate checks.
+
+### Checkpoint 4600 source priorities
+
+Prioritize available originals that can constrain a visible molecular step or
+a missing physical handoff. When the open file is a publisher duplicate, read
+the specific section and update its disposition without counting it as
+independent corroboration. When an original confirms the modeled branch,
+record the checked scope and keep the existing graph. Check the actual kit,
+revision, or cited predecessor before attempting to infer missing sequence
+from public reads.

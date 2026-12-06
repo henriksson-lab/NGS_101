@@ -323,8 +323,13 @@ def protocol_graph_for(mode='nextseq'):
         reagent='Source −80 °C storage condition',product='Stored NextSeq library preparation',state=x.state)
     lib=g.product('library','Source Poly(A)-seq library with unassigned ends and sequencing primers',
                   K.LIBRARY,state=x.state)
-    g.react('identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     instrument, lengths = ACQUISITIONS[mode]
+    sequencing_source = 'Yu et al. 2020, Methods and platform comparison, PMC7297374'
+    device = g.input('sequencing_device', instrument, K.CONDITION, source=sequencing_source)
+    g.react('identity', 'Submit this preparation to ' + instrument, S.GENERIC,
+            ((x, R.TEMPLATE), (device, R.CONDITION)), (lib,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((device.id, 'identity'), sequencing_source)
     archive = (
         ' GEO GSM2522818 identifies the matching HeLa NextSeq library as SRX2614223. '
         'RunInfo lists SRR5314571 as single-end with a mean of 301 bases per spot. The Methods report '

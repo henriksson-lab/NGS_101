@@ -158,8 +158,14 @@
       "id": "final_tables",
       "role": "supplement",
       "locator": "gr.245126.118_Supplemental_Tables_S1-5.xlsx",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4580_source_review",
+        "date": "2026-12-06",
+        "locations": "Original publisher Supplemental Tables S1–5, sheet Supp Table S2, Library/LaneID/CycleNumber and field description.",
+        "finding": "Twelve reported lanes for stLFR-1 to stLFR-4 list 254 total cycles; comparator columns list 200. Together with the published Results PE100 and original Cheng demultiplexing scope, this supports genomic read lengths but leaves extra instrument cycles and circle primer contacts unresolved."
+      }
     }
   ],
   "linked_information": {

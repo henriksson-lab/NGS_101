@@ -57,7 +57,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM4_ESM.zip",
       "availability": "available",
       "relevance": "relevant",
-      "inspection_scope": "Archive member names identify source_data/*.h5ad derived genotype/expression results; contents not read or used as molecular authority. No absence-audit exclusion accepted."
+      "inspection_scope": "Verified six named figure-level H5AD source data files in the original ZIP. Contents remain unread and are not used to assign chemistry."
     }
   ],
   "bounded_checks": [
@@ -120,6 +120,20 @@
         "Full linked-source/independent audit"
       ],
       "verification": "17focusedPASS;114steps4localestablished130unresolved0contradictory; gate[]; pagebuild/pairing0."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Separate analytical sizing and quantification from production library, and identify the Source Data archive scope.",
+      "locations": "Demaree et al. 2021, published PMC7952600 JATS line 168; Source Data MOESM4 ZIP member inventory.",
+      "findings": "Library size/primer-dimer check uses an Agilent High Sensitivity DNA chip; library DNA quantity uses Qubit 3.0. The six archive members are figure-level H5AD count/genotype results. Their identities were checked, and the datasets were not sampled.",
+      "deferred": [
+        "Exact historical Tapestri AML V1 method, full amplicon geometry, source data contents and run grouping."
+      ],
+      "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "linked_information": {

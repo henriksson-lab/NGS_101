@@ -504,6 +504,20 @@
       ],
       "oligo_scraper": "Ran cached bundle and verified both source orders and the distinct vendor example in the original.",
       "verification": "12 focused checks, zero pairing lint errors, source review schema and diff check passed."
+    },
+    {
+      "round": "post-4580",
+      "reviewer": "checkpoint_4580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC8148648 RNA-seq analysis and SAILOR calls, lines 142–150",
+      "findings": "Document the native bulk read interpretation from trimming through repeat filtering and reference alignment to candidate C-to-U calls. The post-acquisition process leaves the original platform and primer contacts open.",
+      "deferred": [
+        "Full publisher revision and bulk-library occupied primer and index geometry, and exact platform assignment"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "12 focused checks pass; graph has open publication blockers; no local schematic renderer"
     }
   ],
   "unlinked_page_adjudication": {

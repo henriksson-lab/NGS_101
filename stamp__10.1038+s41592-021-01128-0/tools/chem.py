@@ -240,8 +240,9 @@ def graph_for_branch(branch='bulk_kapa'):
             g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
                 read_lengths={'Read 1': 100},
                 limitation='Version of record, RNA-seq analysis: bulk RNA sequencing used single-end '
-                           '100-nt reads. The platform, occupied read primer and index acquisition '
-                           'for this specific bulk library remain open.'))
+                           '100-nt reads. Trimming and repeat filtering precede human-reference '
+                           'alignment and candidate C-to-U calls. The platform, occupied read '
+                           'primer and index acquisition for this specific library remain open.'))
         elif branch=='nanopore_cdna':
             x=handoff(g,'polya',x,'Source20µgRNA NEBE7490L polyA magnetic-resin selection')
             qc=g.product('polya_tapestation_sample','Poly(A)-selected RNA for high-sensitivity TapeStation',K.QC)

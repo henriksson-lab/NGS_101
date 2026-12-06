@@ -473,8 +473,11 @@ def protocol_graph():
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
-                   'The manuscript reports MiSeq Reagent Kit v2 and 196 cycles. The later authors explicitly identify ERR605257 as the LUs27 196-base library; study-level '
-                   'metadata lists HiSeq 2500. Exact instrument assignment, read mask, and '
+                   'In High-throughput DNA sequencing, the manuscript reports 196 cycles on '
+                   'MiSeq with reagent kit v2 MS-102-2002. Its separate 50-cycle HiSeq statement '
+                   'covers ribosome profiling and mRNA-seq. The later authors identify ERR605257 '
+                   'as the LUs27 196-base library, while the study-level archive metadata lists '
+                   'HiSeq 2500. Exact instrument assignment for that accession, read mask and '
                    'index layout remain open.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((

@@ -175,10 +175,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM2_ESM.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_4580_source_review",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM2 Reporting Summary, Study design and Data availability.",
+        "finding": "Study design identifies biologically independent replicates. It does not assign extra 4 µL PCR reactions from the stored cDNA or supply indexing geometry. Published Methods separately gives −80 °C stock storage."
+      },
       "pass_2": null
     },
     {

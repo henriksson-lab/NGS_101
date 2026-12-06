@@ -271,6 +271,20 @@
       ],
       "oligo_scraper": "Cached bundle scan, exact 5′ RNA adapter verified in publisher Table 1.",
       "verification": "Protocol test, private build, sequence and pairing checks, notes build, source audit and diff check."
+    },
+    {
+      "round": "post-4580",
+      "reviewer": "checkpoint_4580_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source review of the geometry boundary in the private route.",
+      "locations": "Published Supplementary Table 1 items 28–31 (MOESM1), Supplementary Protocol steps 86–98 (MOESM3), and Benhalevy et al. 2017 PMC11145949 Fig. 1 and §2.1 scope",
+      "findings": "Show the verified 21-base body shared by both Table 1 adenylated adapters on the ligated footprint. The two printed variants each have eight preceding bases; the selected prefix and terminal block remain unresolved. The direct predecessor supports the immobilized RNP branch context; the study table supplies the bases.",
+      "deferred": [
+        "Defining version-of-record Methods beyond the checked supplements, actual adapter variant assignment and terminal block, historical intact-library E7530 revision and occupied sequencing primers"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ]
 }

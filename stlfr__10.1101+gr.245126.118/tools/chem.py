@@ -19,7 +19,12 @@ FINAL_CAPTION='Source42position barcode architecture and genomic readout; this i
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_INTRO='Original2018 detailed protocol describes PE100 genomic reads and42position barcode/common-adapter string appended toRead1. Currentauthor code42/54positionRead2 conventions are distinct historical/source scopes.'
-SOURCE_LIMITATION='Workbook lists sequencing oligos, but source-matched physical circle/native primer landing is not constructed; study circle and read/index geometry remain bounded.'
+SOURCE_LIMITATION = (
+    "Published Results assign two 100-base genomic reads to stLFR-1–4 on BGISEQ-500. "
+    "Supplemental Table S2 lists 254 total cycles for those samples and 200 for the comparator "
+    "lanes. The Cheng protocol identifies a 42-base co-barcode suffix associated with Read 1. "
+    "The remaining cycle allocation and occupied primer sites on the native circles remain unresolved."
+)
 SEQUENCING_ENDING=SOURCE_LIMITATION
 SEQUENCING_UNAVAILABLE=''  # Graph draws native circle/DNB scope; do not invent a duplex endpoint.
 _readout_view=Scene();_readout_view.strand('reported string',READOUT_REFERENCE.segments,label='source barcode/readout reference; not native DNB topology')
@@ -161,7 +166,9 @@ def protocol_graph():
             ((dnbs, InputRole.TEMPLATE), (array, InputRole.STRUCTURAL)),
             (library,), source=dnb_source)
     g.declare_reviewed_scope((array.id, 'load_array'), dnb_source)
-    g.sequence(library,SequencingPlan(acquisition='unspecified',limitation=SOURCE_LIMITATION))
+    g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+                                       read_lengths={"Read 1": 100, "Read 2": 100},
+                                       limitation=SOURCE_LIMITATION))
     g.declare_reviewed_scope(REVIEWED, SOURCE)
     g.declare_reviewed_scope((
         'udg_magnetic_recovery', 'udg_magnetic_recovery_condition', 'udg_high_salt',

@@ -203,10 +203,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM2_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_4580_source_review",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM2 Reporting Summary p. 1, Data collection and Data availability.",
+        "finding": "Confirms HiSeq X Ten acquisition of prepared libraries and deposition GSE162357. Methods still supply PE150 and transfer; the summary gives no native primer or mask assignment. No reads were sampled."
+      },
       "pass_2": null
     },
     {

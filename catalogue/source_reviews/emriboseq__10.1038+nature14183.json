@@ -62,9 +62,15 @@
       "id": "later_detailed_protocol",
       "role": "other",
       "locator": "https://doi.org/10.1038/nprot.2015.099",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "LateremRiboSeq/EndoSeqdetailedprotocolidentifiedduringdiscovery,butnotinspected/substitutedfororiginalIonmethod."
+      "pass_1": {
+        "reviewer": "checkpoint_4580_source_review",
+        "date": "2026-12-06",
+        "locations": "Ding et al. Nature Protocols 2015, PMC4876909, Table 1 and steps 79–84.",
+        "finding": "Later procedure confirms the role of the Bioanalyzer and describes distinct aliquot verification PCR before OneTouch. This later QC reference is not assigned to the original Ion library route beyond what the accepted Reijns Methods support."
+      },
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4876909/"
     },
     {
       "id": "rnaseh2_preparation",

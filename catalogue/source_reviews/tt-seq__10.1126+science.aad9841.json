@@ -89,15 +89,17 @@
       "id": "upload_20261022_science_aad9841_pdf",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/tt-seq__10.1126+science.aad9841/science.aad9841.pdf",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Title and selected TT-seq overview, printed page 1 of the TT-seq article."
     },
     {
       "id": "upload_20261022_aad9841-Schwalb-SM_pdf",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tt-seq__10.1126+science.aad9841/aad9841-Schwalb-SM.pdf",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Supplementary Methods pp. 2\u20133, text lines 29\u201349, RNA-seq, spike-in preparation and sequencing data processing."
     },
     {
       "id": "gse75792_runinfo_checkpoint3920",
@@ -223,6 +225,20 @@
         "Historical NuGEN kit guide, exact PCR and ligation geometry, exact read and index primer assignments. No public reads sampled."
       ],
       "verification": "Normal wrapper self-test and page build, zero duplex lint issues, and source review validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Verify the production library instrument handoff and source acquisition recipe.",
+      "locations": "Schwalb et al. 2016, defining PDF title and TT-seq overview, plus supplied supplementary Methods pp. 2–3, text lines 29–49.",
+      "findings": "The supplied originals confirm a HiSeq 1500 and paired 50-base reads with a six-base barcode read. The separate Qubit and agarose measurements in the original supplement describe spike-ins. The library-QC aliquot already shown is a kit-family inference.",
+      "deferred": [
+        "Historical 0337-32/0338-32 NuGEN guide, exact physically loaded primers and actual stock allocation."
+      ],
+      "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "pending_sources": [],

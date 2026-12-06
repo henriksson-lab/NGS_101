@@ -313,7 +313,10 @@ def graph_for_branch(branch='vivo',trim=True):
     else:
         g.sequence(x, SequencingPlan(acquisition='unspecified',
             limitation='GSE167812 identifies the deposited HeLa runs as single-end NovaSeq 6000. '
-                       'The graph covers additional in vivo material with unassigned run geometry.'))
+                       'The graph covers additional in vivo material with unassigned run geometry. '
+                       'The published analysis trims the 3′ adapter, collapses duplicate reads, '
+                       'and removes the 5′ header before reference alignment. These processing '
+                       'steps leave the physical read and primer geometry unresolved.'))
     g.declare_reviewed_scope((
         'barcoded_rt', 'ssiv', 'rt_nt', 'prime_condition', 'primer_anneal', 'rt_buffer', 'rt_dtt',
         'rt_inhibitor', 'rt', 'rt_heat_stop', 'stop_rt', 'rna_digest_reagent', 'rna_digest_rnase_at1', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',

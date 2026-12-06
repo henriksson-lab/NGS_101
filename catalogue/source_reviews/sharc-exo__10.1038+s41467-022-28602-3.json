@@ -479,6 +479,20 @@
       ],
       "scope": "Private topology of the native direct PCR substrate",
       "verification": "18 checks, 1 source oligo, scene rows and source schema passed"
+    },
+    {
+      "round": "post-4580",
+      "reviewer": "checkpoint_4580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PMC8854666 Methods, SHARC-Seq analysis: Mapping, lines 223–227",
+      "findings": "Separate published post-run trimming of the 3′ adapter, removal of duplicates, and removal of the 5′ header from the in vivo acquisition boundary. The mapping section does not provide occupied physical primer geometry.",
+      "deferred": [
+        "Exact native sequencer primer and cycle/index geometry for the in vivo preparations and additional relevant cited library originals"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "19 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "unlinked_page_adjudication": {

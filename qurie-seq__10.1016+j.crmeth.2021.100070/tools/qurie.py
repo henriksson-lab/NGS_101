@@ -368,7 +368,12 @@ def protocol_graph():
     remainder=g.product('pool_remainder','Untransferred sequencing pool stock; amount unassigned',K.LIBRARY)
     g.react('select_loading','Select joint sequencing loading aliquot',S.SPLIT,((pooled,R.TEMPLATE),),(loading,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Sequencing does not imply consumption of the entire library pool.'))
-    g.sequence(loading,SequencingPlan(acquisition='unspecified',limitation='NextSeq500 and custom sequencing primers in TableS3. Separate RNA/protein libraries remain distinct in this pool; exact lengths, library strands, run-primer landing and acquired masks unassembled.'))
+    g.sequence(loading, SequencingPlan(
+        acquisition='unspecified',
+        limitation='Qualified RNA and protein libraries were sequenced together on a NextSeq 500. '
+                   'Table S3 lists custom Read 1, index and Read 2 primers. Demultiplexing produced '
+                   'separate RNA and protein FASTQ files. Exact cycle counts, library strands and '
+                   'run-primer landing remain unassigned.'))
     g.declare_reviewed_scope((
         'reduce_conditions','fix_conditions','fix_reagent_components','blocking_supply','cell_suspension_supply','resuspend_cells','singlet_gate','sort_singlets','optiprep','prepare_cells','droplet_oil','partition','superscript_components','rna_ivt_reagent_components','protein_ivt_reagent_components','primescript_enzyme','primescript_nt','primescript_buffer','primescript_rnaseout','rna_sss_buffer','blocking_supply_components','cell_suspension_supply_components',
         'rna_kapa_components','protein_kapa_components','rna_qc_split','rna_final_qc','rna_select_pool','rna_library_remainder',

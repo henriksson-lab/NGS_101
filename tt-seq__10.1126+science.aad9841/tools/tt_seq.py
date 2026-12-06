@@ -337,15 +337,24 @@ def protocol_graph():
                     selected.state,reason="Original kit revision and primer sites remain unresolved."))
     assay = graph.product('library_quantification_aliquot', 'Library material for comparative quantification',
                           MaterialKind.QC, state=amplified.state, inferred=True)
-    library = graph.product('library', 'Library retained for HiSeq 1500',
+    stock = graph.product('retained_library_stock', 'Library retained for HiSeq 1500',
                             MaterialKind.LIBRARY, state=amplified.state, inferred=True)
     graph.react('allocate_library_quantification',
                 'INFERRED — allocate library for the kit-family quantification check',
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, stock),
                 changes_molecule=False, source=KIT_SOURCE)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC,
         'NuGEN Example 4 quantifies the library before flow-cell application. The TT-seq study '
         'does not establish the assay method or aliquot volume.'))
+    acquisition_source = "Schwalb et al. 2016, supplementary Methods, aad9841-Schwalb-SM.pdf pp. 2–3"
+    hiseq = graph.input('hiseq_1500', 'Illumina HiSeq 1500', MaterialKind.CONDITION,
+                        source=acquisition_source)
+    library = graph.product('library', 'Retained library presented for sequencing',
+                            MaterialKind.LIBRARY, state=stock.state)
+    graph.react('load_library', 'Present the retained library for paired-end and index acquisition',
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((hiseq.id, 'load_library'), acquisition_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50},

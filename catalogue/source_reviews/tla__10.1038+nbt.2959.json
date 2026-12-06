@@ -6,15 +6,17 @@
       "id": "paper",
       "role": "defining",
       "locator": "https://doi.org/10.1038/nbt.2959; /husky/henriksson/NGS101_papers/sources/tla__10.1038+nbt.2959/DeLaat_Key_2014_DeVree_Targeted-sequencing-by-proximity-ligation-for-comprehensive-variant-deletion-and-local-haplotyping.pdf",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Online Methods, TLA sample preparation and Bioinformatics, extracted lines 1097–1123."
     },
     {
       "id": "supplement",
       "role": "supplement",
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2959/MediaObjects/41587_2014_BFnbt2959_MOESM1_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Supplementary Figure 1a caption, Inverse PCR and NGS Library preparation, extracted lines 95–104."
     },
     {
       "id": "neb_cleavage_reference",
@@ -74,6 +76,19 @@
       ],
       "verification": "Four visible sequence steps; seven selftest checks passed; page build and pairing lint passed.",
       "reviewer": "protocol-curation"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4560",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded library handoff and acquisition check",
+      "locations": "Published Online Methods, TLA sample preparation and Bioinformatics, extracted lines 1097–1123. Supplementary Figure 1a caption, Inverse PCR and NGS Library preparation, extracted lines 95–104.",
+      "findings": "Verified the existing separate physical stages: pooled inverse-PCR amplicons, random fragmentation, manufacturer library preparation and paired acquisition. The figure distinguishes non-tailed TLA PCR oligos from 4C NGS-tailed oligos.",
+      "documents": 2,
+      "oligo_scraper": "Ran the local source primer scanner and checked the cited sections.",
+      "deferred": [
+        "Simonis et al. 2006 and Splinter et al. 2012 initial-method references; exact Illumina library kit"
+      ]
     }
   ],
   "missing_claims": [],

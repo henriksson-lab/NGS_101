@@ -110,10 +110,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM1_ESM.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM1_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_4580_source_review",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM1 Supplementary Figures 1j–k and 2a–d, pp. 3–5.",
+        "finding": "Ligation qPCR and the synthetic read-start bias check are validation contexts. Figure 2 reports independent Input and m6ACE positions. The main Methods specifies initial Read 1 N7B extraction and conditional complementary Read 2 trimming."
+      },
       "pass_2": null
     },
     {

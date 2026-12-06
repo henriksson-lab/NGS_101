@@ -214,11 +214,19 @@ def protocol_graph():
  g.react('normalize_pool','Normalize the sequencing pool',S.GENERIC,
          ((pooled,R.TEMPLATE),(normalization,R.CONDITION)),(normalized,),changes_molecule=False)
  g.declare_reviewed_scope(('pool_normalization','normalize_pool'),g.authority)
- loading=g.product('loading_aliquot','Selected sequencing loading aliquot; volume unassigned',K.LIBRARY,state=pooled.state)
- pool_remainder=g.product('pool_remainder','Untransferred sequencing-pool stock; amount unassigned',K.LIBRARY,state=pooled.state)
+ loading=g.product('loading_aliquot','Selected sequencing loading aliquot; volume unassigned',K.LIBRARY,state=normalized.state)
+ pool_remainder=g.product('pool_remainder','Untransferred sequencing-pool stock; amount unassigned',K.LIBRARY,state=normalized.state)
  g.react('select_loading','Select aliquot from sequencing pool',S.SPLIT,((normalized,R.TEMPLATE),),(loading,pool_remainder),changes_molecule=False)
  g.mark_terminal(Terminal(pool_remainder.id,Disposition.UNRESOLVED,'The source reports pooled sequencing, not consumption of the entire physical stock. Loading and residual volumes unassigned.'))
- g.sequence(loading,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
+ acquisition_source='Koh et al. 2015, associated manuscript PMC4686381, Library construction Methods line 113'
+ platform=g.input('miseq','Illumina MiSeq, single-end 50 cycles',K.CONDITION,source=acquisition_source)
+ loaded=g.product('loaded_library','Selected normalized library pool presented for sequencing',
+                  K.LIBRARY,state=loading.state)
+ g.react('load_library','Present the selected pooled library for acquisition',S.GENERIC,
+         ((loading,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+         changes_molecule=False,source=acquisition_source)
+ g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
  g.declare_reviewed_scope(('datp','atp','nad','split_page','page_aliquot','select_pool_contribution','library_remainder','other_libraries','pool','select_loading','pool_remainder','loading_aliquot','dna','restriction_enzymes','fragments','restrict','klenow','a_tailed','a_tail','a_tail_cleanup_condition','a_tail_cleanup_retained','a_tail_cleanup_waste','a_tail_cleanup','long_adapter','short_adapter','adapters','anneal_adapters','t4_ligase','adapter_ligated','adapter_ligation','adapter_cleanup_condition','adapter_cleanup_retained','adapter_cleanup_waste','adapter_cleanup','alkali','cleaved','alkaline_cleave','alkali_cleanup_condition','alkali_cleanup_retained','alkali_cleanup_waste','alkali_cleanup','atrnl','circles','unclosed','close','post_atrnl_condition','post_atrnl_circles','post_atrnl_linear','post_atrnl_waste','post_atrnl_cleanup','t5','exonuclease_resistant','digest_linear','tpt1','dephosphorylated','remove_2prime_phosphate','circle_cleanup_condition','circle_cleanup_retained','circle_cleanup_waste','circle_cleanup','pcr1','pcr2','polymerase','amplified','pcr','final_cleanup_condition','final_cleanup_retained','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
@@ -255,7 +263,8 @@ def selftest():
  c('source molecular cofactors remain explicit inputs',[(k,g.materials[k].kind) for k in ('datp','atp','nad')],[(k,K.MOLECULAR) for k in ('datp','atp','nad')])
  c('Tpt1 retains molecular NAD contribution',any(p.material=='nad' and p.role is R.STRUCTURAL for p in g.steps['remove_2prime_phosphate'].inputs),True)
  c('PAGE material terminates analytically',g.terminals['page_imaged'].disposition,Disposition.QC)
- c('sequencing consumes a selected loading aliquot',tuple(g.sequencing),('loading_aliquot',))
+ c('sequencing consumes the library after instrument handoff',tuple(g.sequencing),('loaded_library',))
+ c('instrument handoff receives the selected aliquot',g.steps['load_library'].inputs[0].material,'loading_aliquot')
  c('untransferred pool survives as an explicit terminal',g.terminals['pool_remainder'].disposition,Disposition.UNRESOLVED)
  c('selected pool is a physical combination, not a concatenated molecule',g.steps['pool'].kind,S.POOL)
  c.report()

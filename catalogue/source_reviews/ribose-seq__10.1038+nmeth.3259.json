@@ -67,9 +67,9 @@
       "id": "published_vor",
       "role": "other",
       "locator": "https://doi.org/10.1038/nmeth.3259",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Published identity established; full corrected VOR Methods not inspected. Associated PMC accepted manuscript identity retained explicitly."
+      "reason": "Publisher page available as a subscription preview with title, DOI and addendum link. Full VOR Methods were not accessible in that preview."
     }
   ],
   "linked_information": {
@@ -114,6 +114,20 @@
         "Exact circular-PCR strand assembly and study-specific index/run mask"
       ],
       "verification": "13 focused PASS; typed graph gate[];19steps2localestablished20unresolved0contradictory; HTML build/pairing0."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Confirm the normalized library-to-instrument transition while preserving version boundaries.",
+      "locations": "Koh et al. 2015, accepted manuscript PMC4686381 Library construction line 113; version-of-record DOI landing preview; original 2015 supplement Fig. 1 heading.",
+      "findings": "The accepted manuscript identifies normalized pooled library, MiSeq and 50 cycles in single-end mode. The VOR DOI serves a subscription preview with the 2019 addendum link. The historical supplement is not substituted for the corrected version.",
+      "deferred": [
+        "Full publisher VOR Methods and current correction read correspondence, exact pool assignment and primer chemistry."
+      ],
+      "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "pass_1": null,
