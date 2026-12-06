@@ -205,7 +205,7 @@ def add_library(graph, prefix, preparation):
                               'The E7335 Set 1 Index 1 primer pairs with the reference NEB opened '
                               'adapter arm. The study index, adapter and binding site remain open. '
                               + reference_source, state=contact))
-    library = recover_input('_library', amplified, 'Reported directional human library', K.LIBRARY)
+    library = recover_input('_library', amplified, 'Human library, directional reference conditional', K.LIBRARY)
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Published Table 1, human HiSeq X Ten runs. Physical read-primer sites '
@@ -223,6 +223,11 @@ def render_page():
         info('Private partial reconstruction. RNA labeling is a selected molecular path. '
              'The cDNA steps are inferred at kit-family scope. The historical adapter and '
              'primer assignments remain open.'),
+        info('Kit designation differs across sources. The published Methods, m6A-SEAL-seq and '
+             'library construction, name NEBNext Ultra II RNA Library Prep without “Directional.” '
+             'The matched human GEO records name the Directional kit. The schematic shows the '
+             'depositor-specific directional workflow as a conditional reference. The actual kit '
+             'catalog number, historical revision, and second-strand labeling remain open.'),
         '<h2>Matched input</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
         '<h2>Affinity-enriched RNA</h2>',

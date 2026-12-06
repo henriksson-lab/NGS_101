@@ -24,10 +24,26 @@
       "pass_1": {
         "reviewer": "cap_repair",
         "date": "2026-12-04",
-        "locations": "Workflow p. 7, Protocol steps 1\u20135, oligo tables pp. 16\u201320 and revision history p. 31.",
+        "locations": "Workflow p. 7, Protocol steps 1–5, oligo tables pp. 16–20 and revision history p. 31.",
         "finding": "The current compatible kit family gives 3-prime preadenylated amine-blocked adaptor, 21-base RT pairing and sequential 5-prime ligation before RT. Historical lot equivalence remains open."
       },
       "discovered_from": "article"
+    },
+    {
+      "id": "geo_hela_small_treated_rep2",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3450081",
+      "source_version": "Enroth et al. GEO sample GSM3450081, HeLa treated small-RNA replicate 2",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5320",
+        "date": "2026-12-06",
+        "locations": "Published m7G Materials and Methods, data availability, and exact native small-RNA GEO records GSM3450077 and GSM3450081",
+        "finding": "The accession titles independently identify the native human small-RNA branch and treatment replicate. The seven-base trimming barcode described for regular RNA sequencing does not establish a human small-RNA barcode assignment."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -48,7 +64,7 @@
       "date": "2026-12-04",
       "documents": 2,
       "scope": "Non-pathogen human small-RNA library route starting after RNA recovery. No reads sampled.",
-      "locations": "Published PMC6847341 p. 3; original NEB manual rev. 9 pp. 7\u201320, 31.",
+      "locations": "Published PMC6847341 p. 3; original NEB manual rev. 9 pp. 7–20, 31.",
       "findings": "Linked conditional vendor adaptor geometry through 21-base RT pairing, source pooling, gel selection and ethanol recovery. Upstream reduction chemistry bypassed as a declared input origin.",
       "oligo_scraper": "Standard fetcher could not create missing bundle on the read-only external filesystem. Manufacturer tables were read directly in the original browser PDF. No zero-hit inference.",
       "deferred": [
@@ -70,6 +86,20 @@
       ],
       "oligo_scraper": "Ran the bundle scraper; no local bundle directory was available. Opened published and manufacturer source text separately.",
       "verification": "1 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5320",
+      "reviewer": "bounded-source-review-5320",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published m7G Materials and Methods, data availability, and exact native small-RNA GEO records GSM3450077 and GSM3450081",
+      "findings": "The accession titles independently identify the native human small-RNA branch and treatment replicate. The seven-base trimming barcode described for regular RNA sequencing does not establish a human small-RNA barcode assignment.",
+      "deferred": [
+        "Obtain the study kit revision, actual index set and per-run instrument mask for a selected paired comparison."
+      ],
+      "verification": "Graph constructs and publication verifier reports blockers; no private renderer; publication graph blocked",
+      "oligo_scraper": "The defined local bundle was unavailable. The scraper was run on the cached NEB kit-family original from the Pandora-seq bundle. No new oligo assignments."
     }
   ]
 }

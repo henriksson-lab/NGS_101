@@ -28,7 +28,7 @@
       "pass_1": {
         "reviewer": "coordinator_round27",
         "date": "2026-10-30",
-        "locations": "Table1/selectedTable2/figures1\u201319captions/Note3",
+        "locations": "Table1/selectedTable2/figures1–19captions/Note3",
         "finding": "Positive chemical-labeling/spike-in preparation; not a complete library recipe."
       },
       "pass_2": null
@@ -58,6 +58,38 @@
       "inspection_scope": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections. Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "publisher_formatted_methods_access_copy",
+      "role": "defining",
+      "locator": "https://www.scribd.com/document/901009473/Antibody-free-Enzyme-Assisted-Chemical-Approach-for-Detection-of-N6-Methyladenosine",
+      "source_version": "Wang et al. publisher-formatted text, DOI 10.1038/s41589-020-0525-x",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5320",
+        "date": "2026-12-06",
+        "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
+        "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7770_may2020",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7770.pdf",
+      "source_version": "NEB E7770/E7775 original v3.1_5/20; edition comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "publisher_formatted_methods_access_copy",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5320",
+        "date": "2026-12-06",
+        "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
+        "finding": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -66,8 +98,8 @@
       "reviewer": "coordinator_round27",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Main subscription-preview identity/abstract only; actual published SI Table1,Table2 selected roles,Figures1\u201319 captions andNote3. No full main/graph claim. Original selection recorded before content reading.",
-      "locations": "SI43\u201344/120/156\u2013193/388\u2013486/583\u2013617",
+      "scope": "Main subscription-preview identity/abstract only; actual published SI Table1,Table2 selected roles,Figures1–19 captions andNote3. No full main/graph claim. Original selection recorded before content reading.",
+      "locations": "SI43–44/120/156–193/388–486/583–617",
       "findings": "Positive source chemical-labeling and spike/control preparation; actual main Methods access barrier prevents full preparation model. No operational adapter absence inferred.",
       "oligo_scraper": "Run twice after fetching; 41hits in2sourcefiles. Analytical qPCR/SELECT roles distinguished from sequencing oligos.",
       "deferred": [
@@ -104,6 +136,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "3 focused checks and private build pass; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-5320",
+      "reviewer": "bounded-source-review-5320",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Wang et al. publisher-formatted Methods, m6A-SEAL-seq and library construction; NEB E7770/E7775 manual v3.1 May 2020 title and scope",
+      "findings": "The published Methods name Ultra II RNA Library Prep without Directional and specify human HiSeq X Ten PE150. NEB v3.1 prints the same kit family name, while matched GEO records specify Directional. Added the source discrepancy to the private page and kept the directional reconstruction conditional.",
+      "deferred": [
+        "Resolve the study catalog designation and manufacturer revision before assigning dUTP marking, USER treatment or physical read contacts."
+      ],
+      "verification": "all 3 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -80,6 +80,15 @@
       "pass_2": null,
       "reason": "Paper cites detailed original Structure-seq protocol; not retrieved in this pass.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "kwok_2013_hairpin_ligation",
+      "role": "predecessor",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1016/j.ab.2013.01.008",
+      "discovered_from": "paper",
+      "reason": "Reference 10 identifies the hairpin-ligation design antecedent. The exact full original methods could not be inspected; only the publisher and indexed PubMed abstract were accessible."
     }
   ],
   "linked_information": {
@@ -168,6 +177,20 @@
       ],
       "scope": "Narrow independent implementation-only endpoint recheck; historical source status preserved.",
       "verification": "Scoped chemistry0contradictory; parent reruns final affected focused checks. Schema checked."
+    },
+    {
+      "round": "2026-12-06-source-curation-5320",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC5737731 lines 55, 95–97, 147 and 282–285. Kwok et al., DOI 10.1016/j.ab.2013.01.008, publisher and PubMed abstract.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA structure and terminal chemistry.",
+      "findings": "Registered reference 10, the stated design antecedent for hairpin-to-single-stranded-DNA joining. Its abstract identifies a hybridized hairpin and T4 DNA ligase. The defining Structure-seq2 article separately specifies its alternative cleanups and hairpin steps; the earlier Structure-seq CircLigase route is a comparison.",
+      "deferred": [
+        "Kwok full Methods and two named earlier Structure-seq originals remain pending for exact scoped review. Abstract evidence does not establish order sequences or inherited conditions."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

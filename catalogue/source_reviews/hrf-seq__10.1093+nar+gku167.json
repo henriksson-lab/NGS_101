@@ -85,7 +85,7 @@
       "locator": "https://doi.org/10.1007/978-1-62703-514-9_13; PMID 23872978",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Direct Springer DOI route did not expose chapter contents; PubMed 23872978 abstract read, with identity independently corroborated by the publisher volume and Vinther lab publication list.",
+      "reason": "The indexed author abstract identifies cDNA 3′ attachment. Publisher and PubMed routes did not expose the full cited chapter needed to confirm delegated implementation and cleanup.",
       "inspection_scope": "Published abstract identifies the adapter as ligated to the cDNA 3′ end with CircLigase. Supplementary HRF methods remain the direct authority for modeled selected reactions."
     },
     {
@@ -230,6 +230,20 @@
       "deferred": [
         "Exact original cDNA ligation chapter and Fenton predecessor; index-read acquisition"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5320",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC4005689 lines 38–40 and 85–86. Kielpinski et al. DOI 10.1007/978-1-62703-514-9_13, indexed author abstract PMID 23872978.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA structure and terminal chemistry.",
+      "findings": "The directly cited chapter abstract confirms attachment to the 3′ end of cDNA by a single-strand ligase. The HRF-Seq paper reports a modified implementation and its own Supplementary Table S1. The abstract does not assign HRF-Seq-specific stocks or verify the delegated cleanup parameters.",
+      "deferred": [
+        "Full original cited chapter remains inaccessible through checked publisher and PubMed routes. Other previously listed analytical source obligations persist."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

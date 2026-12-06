@@ -66,6 +66,24 @@ SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
 SR_OLIGO_REFERENCE = 'NEB E7300 v5.0 (May 2018), oligo table p. 19; kit-family reference only'
 
 
+def three_prime_ligation_reference():
+    """Represent the period kit donor with the repaired upstream RNA end."""
+    scene = Scene()
+    adapter = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
+    scene.strand('upstream RNA', [role('earlier RNA omitted'), UPSTREAM], mod3='OH')
+    scene.strand('kit adapter', [adapter], mod5='rApp', mod3='NH₂')
+    scene.ligation_end('upstream RNA', UPSTREAM.name, kind='single-strand',
+                       polarity='3-prime', owner='substrate')
+    scene.ligation_end('kit adapter', adapter.name, kind='single-strand',
+                       polarity='5-prime', owner='adapter')
+    return AdapterLigationGeometry.known(
+        'single-strand', scene,
+        statement='The selected upstream cleavage fragment has a repaired 3′ hydroxyl. '
+                  'The named kit-family reference supplies a 5′ adenylated donor with a '
+                  'blocked 3′ end. Exact study adapter and ligation occupancy remain open.',
+    )
+
+
 def three_prime_ligation_product(*, primed=False, five_prime=False):
     sc = Scene()
     adapter = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
@@ -184,10 +202,8 @@ def protocol_graph():
                        MaterialKind.MOLECULAR,state=three_prime_ligation_product(),inferred=True)
     g.react('kit_3prime_ligation','INFERRED — ligate the 3′ adapter to the repaired RNA',
             StepKind.LIGATION,((extract,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                              (ligase,InputRole.CATALYST)),(joined,),source=guide,
-            geometry=AdapterLigationGeometry.unavailable(
-                'The period reference specifies a single-stranded 3′ ligation. Exact study adapter ends remain open.',
-                extract.state))
+                              (ligase,InputRole.CATALYST)),(joined,),source=guide + "; " + SR_OLIGO_REFERENCE,
+            geometry=three_prime_ligation_reference())
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',
                        MaterialKind.MOLECULAR,state=three_prime_ligation_product(primed=True),inferred=True)
     carried_primer = g.product('kit_carried_rt_primer', 'RT primer retained from the annealing addition',

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC4224642 browser Methods lines 166–175; local source bundle scraper (no downloadable original)",
         "finding": "Methods explicitly print 3′ preadenylated adapter /5Phos/TGGAATTCTCGGGTGCCAAGG/3ddC/, the iSp18-bearing RT primer and forward/barcoded reverse PCR primers, after CMC, CIP/PNK and size selection. These source-positive oligos should not be called missing."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5320",
+          "date": "2026-12-06",
+          "locations": "Published PMC4224642, Pseudo-seq Library Preparation lines 54–62",
+          "finding": "Three RNA precipitations occur after zinc fragmentation, after CMC derivatization and after alkaline reversal. The retained RNA fragments supply each subsequent preparation independently of the adduct identity."
+        }
+      ]
     },
     {
       "id": "original_supplements",
@@ -29,7 +37,31 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original linked supplementary files not present locally and not yet inspected individually."
+      "reason": "Some PMC variants remain unverified. The published MOESM55 PDF is available and independently tracked as publisher_moesm55; other supplements require file-specific scope."
+    },
+    {
+      "id": "publisher_moesm55",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature13802/MediaObjects/41586_2014_BFnature13802_MOESM55_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Published original supporting detection outcomes.",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published supplementary MOESM55, printed DOI and Supplementary Table 1 heading",
+        "finding": "Publisher supplement reports detected rRNA sites with coverage data. This attachment is positive inventory evidence and does not specify the CMC reaction or adapter activation."
+      }
+    },
+    {
+      "id": "bakin_ofengand_1993",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1021/bi00088a030",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Ref. 20 is explicitly invoked for CMC treatment. Full publisher original was not accessible in this pass; abstract alone is insufficient.",
+      "discovered_from": "paper"
     }
   ],
   "linked_information": {
@@ -83,5 +115,6 @@
       "scope": "Source-specific graph/ownership migration; bounded original-reading scope only, no full reaction validation or accepted missing-information claim. Historical independent passes retained.",
       "verification": "Native suite passes (4 explicit original-source checks), page builds, source guard3 checked0 failed, pairing0; chemistry0 established/0 conditional/13 unresolved/0 contradictory. Source-review schema and note build checked."
     }
-  ]
+  ],
+  "checkpoint_5320_scope": "Expose the three RNA precipitations and keep the delegated historical CMC original open. Publisher MOESM55 is present, so the prior bundle-level missing entry cannot represent all supplements."
 }

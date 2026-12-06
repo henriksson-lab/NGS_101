@@ -15,7 +15,12 @@
         "locations": "Methods 'RNA protection, deamination and deprotection' and 'Library preparation and sequencing' lines 2612-2681; data filtering 2688-2696",
         "finding": "Prints eCLIP-branch linker/RT primer/UMI adapter with rApp/5Phos and 3SpC3 modifications, enzymes and conditions, 165-250 bp gel, HiSeq X Ten 2x150 PE with R2 analysed; PCR primers named 'P5 and Illumina-indexed P7' without bases."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Original Nature Biotechnology PDF Methods, glyoxal protection, adenosine deamination and RNA deprotection",
+        "finding": "Native RNA chemistry passes through protected guanosines, adenosine-to-inosine conversion, and guanosine deprotection before end repair. An inosine read is an analytical observation rather than physical G synthesis."
+      }
     },
     {
       "id": "glori_figures",
@@ -108,7 +113,12 @@
         "locations": "Overview lines 360-391; Reagents 1834-1898; Step 23 line 2448; Steps 92-93 lines 3070-3200; Step 121 lines 3409-3410",
         "finding": "Adaptor modifications described; PCR with NEBNext Index/Universal primers (E7335S, bases not printed), Ultra II Q5, 10-12 cycles; alkaline RNA hydrolysis after RT (2024 only); HiSeq X Ten PE150."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published Nature Protocols 19, pp. 1272–1274, end of deprotection and Steps 36–38",
+        "finding": "Exact follow-up specifies a cleanup boundary between the recovered deprotected RNA and PNK. Its optional chemical confirmation at Step 37 is an independent analytical measurement and not part of the selected 2023 preparation."
+      },
       "discovered_from": "glori_article"
     }
   ],
@@ -207,5 +217,6 @@
       "scope": "Source-specific graph/ownership migration; bounded original-reading scope only, no full reaction validation or accepted missing-information claim. Historical independent passes retained.",
       "verification": "Native suite passes (6 explicit original-source checks), page builds, source guard3 checked0 failed, pairing0; chemistry0 established/0 conditional/18 unresolved/0 contradictory. Source-review schema and note build checked."
     }
-  ]
+  ],
+  "checkpoint_5320_scope": "Verify original native chemical states and independently scope the later protocol purification and optional assay boundary."
 }

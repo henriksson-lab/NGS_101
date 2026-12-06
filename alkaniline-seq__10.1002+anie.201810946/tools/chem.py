@@ -2,8 +2,8 @@
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
-from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -28,7 +28,7 @@ CAVEAT = (
 RNA = role("RNA starting at N+1")
 BACKGROUND = role("RNA without a newly exposed 5′ phosphate")
 ADAPTER_5 = role("Historical 5′ RNA adapter; body open")
-ADAPTER_3 = Segment("NEBNext 3′ SR adapter", il.TRIM_SEEN_IN_READ1[:21], inferred=True)
+ADAPTER_3 = Segment("NEBNext 3′ SR adapter", "AGATCGGAAGAGCACACGTCT", inferred=True)
 RT_PRIMER = Segment("NEBNext SR RT primer", revcomp(ADAPTER_3.top), inferred=True)
 FINAL_LIBRARY = Construct([
     role("Historical Illumina left library end"),
@@ -160,6 +160,22 @@ def protocol_graph():
             StepKind.REVERSE_TRANSCRIPTION,
             ((ligated, InputRole.TEMPLATE), (ligated, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)),
             (cdna,), source=KIT_AUTHORITY)
+    template = Construct((
+        RT_PRIMER,
+        role("Cleavage-selected cDNA"),
+        Segment("Copy of reference NEBNext 5′ SR adapter",
+                revcomp(il.TRUSEQ_SMALL_RNA_RA5), inferred=True),
+    ), name="cDNA from the NEB E7300 v5.0 reference 5′ adapter")
+    anneal = il.TRUSEQ_SMALL_RNA_RA5[:21]
+    sr_primer = Construct((Segment("NEBNext SR primer P5 arm", il.P5, inferred=True),
+                           Segment("NEBNext SR primer 3′ end", anneal, inferred=True,
+                                   note="Terminal phosphorothioate bond in vendor order")))
+    copy = PrimerExtension(template, sr_primer, len(anneal),
+                           "The SR primer printed in the NEB v5.0 reference can copy through the RNA-derived interval "
+                           "if the study used the reference 5′ adapter and reverse transcription "
+                           "copied that adapter interval.")
+    g.annotate(DetailView(cdna.id, "INFERRED — SR primer contact for the kit reference",
+                          copy.statement, state=copy))
     forward = g.input('library_forward', 'historical library forward primer; identity unassigned', MaterialKind.OLIGO)
     reverse = g.input('library_reverse', 'historical library opposite-end primer; identity unassigned', MaterialKind.OLIGO)
     pol = g.input('library_polymerase', 'historical library PCR preparation; identity unassigned', MaterialKind.CATALYST)

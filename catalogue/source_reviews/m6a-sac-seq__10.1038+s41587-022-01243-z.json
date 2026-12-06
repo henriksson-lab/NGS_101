@@ -16,7 +16,12 @@
         "locations": "JATS119\u2013125,191,209\u2013227; referenceR53",
         "finding": "Three control branches preserve selected A/m6A/FTO-erased reaction origins through allylation/cyclization, with incomplete fractions unassigned. Publisher oligo inventory remains separate from manuscript graph applicability."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published PMC9378555, cDNA 3\u2032-adapter ligation, library construction, purification and sequencing lines 221\u2013223",
+        "finding": "The 21 \u00b5L eluate is the source boundary. Distinct 1 \u00b5L analytical and 15 \u00b5L production allocations are specified; these do not assign all recovered volume. The library product enters PE150 acquisition after cleanup."
+      }
     },
     {
       "id": "chemistry_supplement",
@@ -32,7 +37,12 @@
         "locations": "Publisher FigS1caption opening; original Table1PDFp29/printed28 visually inspected; extracted table446\u2013551",
         "finding": "Inspected only stated sections; no complete panel/table or absence review."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published MOESM1 Supplementary figure captions for three native experimental comparison branches",
+        "finding": "The input reference, experimental route and demethylated comparator are assigned distinct starting states. The supplemental analytical comparison does not imply a recovery fraction for every molecule."
+      }
     },
     {
       "id": "blocked_original_0",
@@ -437,5 +447,6 @@
     "verification": "Read-only Python-B import confirms 4defaultgraphsteps/noPAGE_FILE/no sequencingterminal. Existing wrappers onlyselftest. No modelcode changes, build or repeatedtests; documentedhold preserves fullsourcepreparation.",
     "oligo_scraper": "/tmp/unlinked-multi8-sac-scraper.log:24 sequence-likehits in3files; sourcepointers only, output doesnot establish otheroriginals inspected.",
     "missing_information_claims": []
-  }
+  },
+  "checkpoint_5320_scope": "Confirm source control provenance and distinct analytical versus production allocation. Preserve unassigned supernatant and exact historical indexing stock."
 }

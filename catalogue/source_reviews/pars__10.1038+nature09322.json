@@ -63,12 +63,27 @@
     {
       "id": "springer_ppt_supps",
       "role": "supplement",
-      "locator": "MOESM290–293 ESM PPT files in local PARS bundle",
-      "availability": "unavailable",
+      "locator": "MOESM291–293 ESM PPT files in local PARS bundle",
+      "availability": "unread",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Raw slides downloaded, but extracted text twins are short placeholders; images and any embedded chemistry remain unchecked."
+      "reason": "The cached supplements require independent visual inspection. Figure 1 MOESM290 now has a separate source entry."
+    },
+    {
+      "id": "pars_published_fig1_moesm290",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "nature09322_41586_2010_BFnature09322_MOESM290_ESM.ppt, Figure 1",
+      "discovered_from": "paper",
+      "reason": "Actual visually inspected published figure. Separate RNase V1/S1 branches and distinct fragmentation end chemistry.",
+      "pass_1": {
+        "reviewer": "checkpoint 5320 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Figure 1 original ESM MOESM290 slide, visually inspected embedded panel a–c; MOESM294 Supplementary Methods lines 90–110.",
+        "finding": "Verified Fig. 1 depicts separately processed V1 and S1 samples. Nuclease cuts supply 5′ phosphates and subsequent fragmentation creates new 5′ hydroxyl termini. The ratio is a downstream readout. The supplemental Methods describe the selected Adaptor Mix A steps; the figure adds no exact kit oligo orders."
+      }
     }
   ],
   "linked_information": {
@@ -129,6 +144,20 @@
       ],
       "scope": "Independent critical implementation/current-note review only; no new source reading, source scraping or accepted publication-absence claim. Existing review status preserved.",
       "verification": "Read-only inspection of actual graph states, input/output references, molecular modifications, fates and read declarations. No code edits or independent test reruns; parent reports focused checks passing."
+    },
+    {
+      "round": "2026-12-06-source-curation-5320",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Figure 1 original ESM MOESM290 slide, visually inspected embedded panel a–c; MOESM294 Supplementary Methods lines 90–110.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA structure and terminal chemistry.",
+      "findings": "Verified Fig. 1 depicts separately processed V1 and S1 samples. Nuclease cuts supply 5′ phosphates and subsequent fragmentation creates new 5′ hydroxyl termini. The ratio is a downstream readout. The supplemental Methods describe the selected Adaptor Mix A steps; the figure adds no exact kit oligo orders.",
+      "deferred": [
+        "Inspect the other three published image-based supplementary figures and independently verify the recovered Figure 1. Retain the kit-order uncertainty."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

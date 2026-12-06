@@ -37,6 +37,22 @@
       "inspection_scope": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family. Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_native_series_accession",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174518",
+      "source_version": "Author GEO series GSE174518; native wild-type dataset 1 sample design",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source2",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5320",
+        "date": "2026-12-06",
+        "locations": "Authors’ GEO GSE174518 series metadata; PRJNA730412 native sample definitions",
+        "finding": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -97,6 +113,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5320",
+      "reviewer": "bounded-source-review-5320",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Authors’ GEO GSE174518 series metadata; PRJNA730412 native sample definitions",
+      "findings": "The public metadata separates wild-type total and poly(A) RNA datasets from other preparations. The selected native poly(A) handoff needs a run-level match before the method’s instrument setting can be assigned to any archive library.",
+      "deferred": [
+        "Match exact wild-type poly(A) loading samples and resolve read/index settings and occupied primer sites on the post-RT sequencing route."
+      ],
+      "verification": "Sequencing provenance only; no procedures changed",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

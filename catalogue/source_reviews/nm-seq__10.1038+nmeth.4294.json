@@ -16,7 +16,12 @@
         "locations": "Provenance61; chemistry71–77; Methods117–133; Fig1 caption341",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published-associated PMC5712428, OED overview lines 71–75 and Methods Nm-seq line 125",
+        "finding": "Iterative elimination uses dephosphorylation to permit repeated terminal exposure. The final gate retains state differences that govern 3′ adapter ligation."
+      }
     },
     {
       "id": "original_2",
@@ -32,7 +37,12 @@
         "locations": "Full Supplementary Protocol1 steps1–19; publisher original DOI and E7330S kit identity",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published supplementary protocol MOESM3, Steps 7–19, final-cycle and 5′ phosphorylation sections",
+        "finding": "The final oxidation/elimination omits dephosphorylation. The heading and ATP-dependent 3′-phosphatase-minus PNK specify a 5′ phosphorylation even though Step 16 uses the opposing verb."
+      }
     },
     {
       "id": "deferred_original_1",
@@ -42,8 +52,18 @@
       "availability": "read",
       "relevance": "relevant",
       "reason": "Scoped chemistry review of the model reactions.",
-      "pass_1": {"reviewer": "checkpoint_3060_source_reader", "date": "2026-12-05", "locations": "Supplementary Note 1 and Fig. 1c–d cross-references, text lines 119–126; associated manuscript validation Methods line 121", "finding": "Supports difference in ligation eligibility after a final oxidation/elimination without dephosphorylation. The fluorescent oligo belongs to the validated model assay."},
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "checkpoint_3060_source_reader",
+        "date": "2026-12-05",
+        "locations": "Supplementary Note 1 and Fig. 1c–d cross-references, text lines 119–126; associated manuscript validation Methods line 121",
+        "finding": "Supports difference in ligation eligibility after a final oxidation/elimination without dephosphorylation. The fluorescent oligo belongs to the validated model assay."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published MOESM1, control oligonucleotide assay and terminal ligation figure caption",
+        "finding": "The fluorescent ligation model demonstrates the direction of terminal selectivity, separate from the historical library adapter stock used after Step 18."
+      }
     },
     {
       "id": "deferred_original_2",
@@ -175,5 +195,6 @@
     }
   ],
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_5320_scope": "Independently verify the final gate and documented phosphorylation wording discrepancy. No synthetic control transferred to actual library stocks."
 }

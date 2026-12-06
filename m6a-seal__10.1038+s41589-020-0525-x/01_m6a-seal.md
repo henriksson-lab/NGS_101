@@ -32,7 +32,7 @@ The exact kit revision, any additional fragmentation during library preparation,
 
 ## Deferred work
 
-The published full article/Methods is an actual outstanding original, requested in geturl.txt. After obtaining it, resolve the operational biological-sample FTO/DTT/MTSEA recipe, physical capture/elution, the sample record’s kit identification against the published Methods, kit version, oligo roles, stages, side products and full read geometry. Note3 directly identifies HiScribe and EpiMark N6-Methyladenosine Enrichment Kit originals for the control reagents; these are ordinary unreviewed linked sources, not established access failures. Remaining supplement originals have not been read. No missing-information claim is accepted, and related method comparisons do not establish ancestry.
+The publisher-hosted full article remains an outstanding access route, requested in geturl.txt. A publisher-formatted copy now supplies the Methods kit wording below. Resolve the operational biological-sample FTO/DTT/MTSEA recipe, physical capture/elution, the sample record’s kit identification against the published Methods, kit version, oligo roles, stages, side products and full read geometry. Note3 directly identifies HiScribe and EpiMark N6-Methyladenosine Enrichment Kit originals for the control reagents; these are ordinary unreviewed linked sources, not established access failures. Remaining supplement originals have not been read. No missing-information claim is accepted, and related method comparisons do not establish ancestry.
 
 ## Private human input and enrichment workflows
 
@@ -72,3 +72,7 @@ The current E7760/E7765 purified-mRNA guide treats ligated reference adapters wi
 
 The NEB E7335 Set 1 primer table prints the order for Index 1 with a terminal phosphorothioate bond. Its 30-base contiguous match to the reference opened RNA-library adapter is shown in a conditional PCR detail for both branches. The terminal bond and index are properties of the vendor reference oligo. The historical adapter, index member and full Methods remain unverified.
 [NEB adaptor and oligo manual, Set 1 table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=5)
+
+### Published kit designation
+
+The published Methods subsection “m6A-SEAL-seq and library construction” names NEBNext Ultra II RNA Library Prep Kit for Illumina. The HEK293T GEO metadata adds “Directional.” The period-relevant NEB E7770/E7775 manual v3.1 (May 2020) prints the paper’s nonspecific catalog-family name, and NEB distinguishes that family from E7760/E7765. The diagram retains the depositor-specific directional route as a conditional reference while the actual kit, second-strand marking and study adapter remain unassigned. The published human acquisition is HiSeq X Ten paired-end 150 bp. [Publisher-formatted article copy](https://www.scribd.com/document/901009473/Antibody-free-Enzyme-Assisted-Chemical-Approach-for-Detection-of-N6-Methyladenosine), [NEB E7770/E7775 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7770.pdf), [HEK293T GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615).

@@ -144,6 +144,20 @@
       ],
       "scope": "Bounded follow-up of circle closure and its downstream physical substrate. Historical two-reader records and existing blocked missing-claim disposition retained.",
       "verification": "Two slug checks, page build, pairing lint, one source-oligo check, 59 common assembly checks and source-review schema passed."
+    },
+    {
+      "round": "2026-12-06-source-curation-5320",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC3966492 Methods lines 53–58 and ref. 32. Ingolia detailed protocol PMC3535016, cDNA circularization step 46 and downstream rRNA depletion around lines 634–655.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA structure and terminal chemistry.",
+      "findings": "The modified ribosome-profiling library citation covers a shared first-strand cDNA circularization stage. The child paper selects poly(A) RNA fragmentation, terminal phosphate removal, its named single-stranded RNA linker and gel-selected RT-stop products. The predecessor's downstream rRNA depletion does not follow from the child citation.",
+      "deferred": [
+        "Exact DMS-specific use of precursor oligos and the HiSeq 2000 acquisition reagent revision remain unresolved. The failed supplemental bundle is not an absence finding."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

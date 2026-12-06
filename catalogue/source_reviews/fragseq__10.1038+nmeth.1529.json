@@ -116,7 +116,7 @@
       "evidence": "Filter FASTA recovers adapter/barcode recognition strings; kit guide explicitly linked by original Methods is inaccessible."
     }
   ],
-  "conclusion": "First pass found source barcode filters and an unavailable exact kit-guide link; second pass pending.",
+  "conclusion": "The original article, online methods, and historical ABI guide PN 4399434 Rev C have independent source reviews. The exact complete historical adaptor strands and mixture identity remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -199,6 +199,20 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle and kit guide scrapers.",
       "verification": "Three checks, page build and pairing lint passed. Six source matches passed with the declared vendor original supplied from the verified external cache."
+    },
+    {
+      "round": "2026-12-06-source-curation-5320",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC3247016 lines 69–73, Online Methods lines 73–83, and registered ABI PN 4399434 Rev C original cached in PARS, parsed lines 429–443 and 499–506.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA structure and terminal chemistry.",
+      "findings": "The already reviewed historical guide explicitly distinguishes adaptor mix orientation and requires 5′ monophosphate/3′ hydroxyl. FragSeq applies this ligation selection to separately prepared nuclease, untreated and PNK samples. Computational filter FASTA entries do not give complete physical stock assignments.",
+      "deferred": [
+        "Complete historical adapter strands and stock composition remain unresolved; the versioned guide has been located and read."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

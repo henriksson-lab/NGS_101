@@ -16,7 +16,12 @@
         "locations": "Results39–44, discussion130, Methods168–170; original non-manuscript provenance",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published PMC6904561, m6ACE library preparation line 170 and analysis line 174",
+        "finding": "Crosslinked antibody/RNA aliquots are recombined before the 1% input reserve. Bead-captured material goes through XRN1 treatment and both paths use the later elution, adapter, RT and PCR route. The reported first eight Read 1 bases are analytical UMI data, not a physical removal of RNA."
+      }
     },
     {
       "id": "original_2",
@@ -32,7 +37,12 @@
         "locations": "Sheet1 methylated spike and library adapter/RT-primer rows; all source modifications checked",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published MOESM4 workbook, Supplementary Data 1 oligo inventory",
+        "finding": "Adapter, first-strand primer and measurement oligo rows are separate; an assay oligo supplies no selected library index member or full historical pairing."
+      }
     },
     {
       "id": "original_3",
@@ -283,5 +293,6 @@
     "normal_gate": [],
     "verification": "17focusedPASS; normalgate/build/fullworkflow/completewrapper pass; guard4exact0fail1narrowphysicalddCexception4unknownhistoricalPCRprimerinputs; chemistry44steps46unresolved0contradictory; pairing0.",
     "missing_information_claims": []
-  }
+  },
+  "checkpoint_5320_scope": "Independent read of relevant originals for the native selected libraries. Keep assay comparisons distinct and preserve source controls."
 }

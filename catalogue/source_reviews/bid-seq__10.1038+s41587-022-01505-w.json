@@ -16,7 +16,12 @@
         "locations": "Results81–113, limitations209, Methods231–237, processing281; non-manuscript provenance",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published PMC10017504, Results and optimized bisulfite model, lines 93–101, and selected library workup, lines 233–237",
+        "finding": "The treated RNA retains a bisulfite-derived Ψ adduct. RT can encode a deletion in cDNA; neither the chemical reaction nor the control allocation deletes the RNA site. Production uses 4 µL from stored cDNA and not an assigned total cDNA mass."
+      }
     },
     {
       "id": "original_2",
@@ -183,7 +188,12 @@
         "locations": "Publisher MOESM2 Reporting Summary, Study design and Data availability.",
         "finding": "Study design identifies biologically independent replicates. It does not assign extra 4 µL PCR reactions from the stored cDNA or supply indexing geometry. Published Methods separately gives −80 °C stock storage."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5320",
+        "date": "2026-12-06",
+        "locations": "Published MOESM2 Reporting Summary, sample design and replications",
+        "finding": "Biological replicates are study-level observations and do not assign the storage remainder or how many PCR reactions drew from an aliquot."
+      }
     },
     {
       "id": "deferred_original_14",
@@ -343,5 +353,6 @@
     "normal_gate": [],
     "verification": "15focusedPASS; normalgate/build/fullworkflow/completewrapper pass; guard4exact0fail0exceptions4unknownhistoricalPCRprimerinputs; chemistry35steps37unresolved0contradictory; pairing0.",
     "missing_information_claims": []
-  }
+  },
+  "checkpoint_5320_scope": "Independently verify the RNA-adduct/cDNA observation distinction and retained cDNA boundary. Keep optional perturbation assays outside this native scope."
 }

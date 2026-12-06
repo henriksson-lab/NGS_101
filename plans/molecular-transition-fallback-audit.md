@@ -3216,3 +3216,12 @@ library transition is still summarized as a readout or manufacturer
 handoff. Check the original for the retained strand, end chemistry and
 separate analytical branches. Use computed local contacts to narrow
 unresolved PCR geometry where the precursor and primers support them.
+
+### Checkpoint 5340 source priorities
+
+Prioritize source-stated adapter ends and primer orders that may have
+been derived from a trimming motif or a related kit. Compare the whole
+order, including blocked termini, with the exact source table. Keep the
+reference conditional when a study reagent is unresolved. Use the
+disabled lane to resolve explicit source-access or reaction-level
+publication blockers.

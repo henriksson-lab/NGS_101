@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-04",
-        "locations": "Fig. 1B and Methods ICE-seq, converted lines 54 and 160\u2013162.",
+        "locations": "Fig. 1B and Methods ICE-seq, converted lines 54 and 160–162.",
         "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
       }
     },
@@ -28,7 +28,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-04",
-        "locations": "ICE-seq library preparation and run, converted lines 16\u201319.",
+        "locations": "ICE-seq library preparation and run, converted lines 16–19.",
         "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
       }
     },
@@ -43,9 +43,21 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-04",
-        "locations": "Steps 8\u201310 (gel purification, PCR and final gel purification).",
+        "locations": "Steps 8–10 (gel purification, PCR and final gel purification).",
         "finding": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles."
       }
+    },
+    {
+      "id": "dra000478_ice_submission",
+      "role": "linked_material",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/DRA000478",
+      "source_version": "Published DDBJ submission DRA000478, linked mirror browser; exact run unassigned",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The archive mirror did not return a usable study or run metadata page in this pass."
     }
   ],
   "linked_information": {
@@ -68,8 +80,8 @@
       "reviewer": "bounded-source-model-review",
       "date": "2026-12-04",
       "documents": 3,
-      "scope": "Conventional human-brain CE\u2212 reference library downstream of adapter ligation.",
-      "locations": "Published Methods and Fig. 1B; paper Supplementary Methods; vendor v3.6 steps 8\u201310.",
+      "scope": "Conventional human-brain CE− reference library downstream of adapter ligation.",
+      "locations": "Published Methods and Fig. 1B; paper Supplementary Methods; vendor v3.6 steps 8–10.",
       "findings": "Two distinct 300-bp gel selections straddle PCR in the selected human-brain reference library. PCR uses primers 1.0/2.0 and 20 cycles locally. The Illumina v3.6 procedure independently confirms the two recovery stages and specifies 15 cycles.",
       "deferred": [
         "Exact oligo identities and placements, whole-library geometry and remaining upstream chemistry."
@@ -90,6 +102,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped. Legacy PE orders checked in the vendor table.",
       "verification": "4 protocol checks, explicit acquisition and two full read-primer contacts, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
+    },
+    {
+      "round": "post-5320",
+      "reviewer": "bounded-source-review-5320",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Sakurai et al. Data access, original issue PDF p. 12; linked archive lookup",
+      "findings": "The paper identifies DRA000478 as the overall sequencing submission. The attempted archive browser did not return selected sample/run metadata that could verify the cycle or treatment-to-run correspondence.",
+      "deferred": [
+        "Identify individual native brain control and treated runs within DRA000478 without assigning cycle fields from a different sample."
+      ],
+      "verification": "all 4 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

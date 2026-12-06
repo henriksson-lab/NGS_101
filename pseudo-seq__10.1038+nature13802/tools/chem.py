@@ -102,6 +102,20 @@ def _select(graph, identifier, template, label, excluded_label):
 
 def protocol_graph() -> ProtocolGraph:
     graph = ProtocolGraph(TITLE, authority=SOURCE)
+
+    def precipitate(identifier, template, title, *, solvent="Precipitation conditions unassigned"):
+        condition = graph.input(identifier + "_condition", solvent, MaterialKind.SELECTION)
+        recovered = graph.product(identifier + "_recovered", title,
+                                  MaterialKind.MOLECULAR, state=template.state)
+        outside = graph.product(identifier + "_outside", "Material outside the retained RNA pellet",
+                                MaterialKind.WASTE)
+        graph.react(identifier, title, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (condition, InputRole.SELECTION)),
+                    (recovered, outside), changes_molecule=False, source=PSEUDO_SOURCE)
+        graph.discard(outside, "Physically excluded by RNA precipitation. Exact composition remains open.")
+        graph.declare_reviewed_scope((condition.id, identifier, recovered.id), PSEUDO_SOURCE)
+        return recovered
+
     rna = graph.input("input", "yeast total/poly(A)+ or HeLa poly(A)+ RNA (source alternatives)",
                       MaterialKind.BIOLOGICAL, primary=True,
                       state=molecule("source RNA", (role("RNA with U and Ψ"),)))
@@ -111,18 +125,22 @@ def protocol_graph() -> ProtocolGraph:
                               state=molecule("RNA fragments", (role("fragmented RNA with U and Ψ"),)))
     graph.react("fragment", "Fragment RNA using the sample-matched zinc condition", StepKind.FRAGMENTATION,
                 ((rna, InputRole.TEMPLATE), (zinc, InputRole.CONDITION)), (fragments,))
+    fragments = precipitate("precipitate_fragmented_rna", fragments, "Recover fragmented RNA")
     cmc = graph.input("cmc_condition", "0.2/0.4 M CMC in BEU, 40 °C 30 min; parallel BEU mock without CMC",
                       MaterialKind.CONDITION)
     modified = graph.product("cmc_product", "CMC-modified RNA (with parallel mock control)", MaterialKind.MOLECULAR,
                              state=molecule("CMC-treated RNA", (role("RNA with CMC adducts on U/G/Ψ"),)))
     graph.react("cmc", "Derivatize RNA with CMC, retaining a matching mock comparison", StepKind.CHEMICAL_CONVERSION,
                 ((fragments, InputRole.TEMPLATE), (cmc, InputRole.CONDITION)), (modified,))
-    alkali = graph.input("reverse_cmc_condition", "50 mM Na₂CO₃ pH10.4, 2 mM EDTA, 50 °C 2 h; precipitation",
+    modified = precipitate("precipitate_after_cmc", modified, "Recover RNA after CMC derivatization",
+                            solvent="RNA ethanol precipitation")
+    alkali = graph.input("reverse_cmc_condition", "50 mM Na₂CO₃ pH10.4, 2 mM EDTA, 50 °C 2 h",
                          MaterialKind.CONDITION)
     persistent = graph.product("reverse_cmc_product", "RNA retaining persistent Ψ–CMC", MaterialKind.MOLECULAR,
                                state=molecule("reversed CMC RNA", (role("persistent Ψ–CMC with U/G adducts reversed"),)))
     graph.react("reverse_cmc", "Reverse U/G adducts after CMC treatment", StepKind.CHEMICAL_CONVERSION,
                 ((modified, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (persistent,))
+    persistent = precipitate("precipitate_after_alkali", persistent, "Recover RNA after alkaline reversal")
     cip = graph.input("repair_enzyme", "CIP M0290 and T4 PNK M0201", MaterialKind.CATALYST)
     repaired = graph.product("repair_product", "dephosphorylated RNA fragments", MaterialKind.MOLECULAR,
                              state=molecule("RNA acceptor", (role("CMC-treated RNA fragment"), role("3′ OH acceptor end"))))

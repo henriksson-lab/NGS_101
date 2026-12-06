@@ -46,6 +46,22 @@
         "finding": "Selectedsupplementidentity/scopeonly;notabsenceevidence."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_2019_protocol_v1_metadata",
+      "role": "vendor",
+      "locator": "https://www.protocols.io/view/protocol-for-use-with-nebnext-small-rna-library-pr-yxmvm7n9bv3p/v1",
+      "source_version": "NEB-authored Protocols.io v1 landing page; protocol-body version not examined",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5320",
+        "date": "2026-12-06",
+        "locations": "Cui et al. article published Methods and NEB-authored Protocols.io v1 family landing page",
+        "finding": "The original identifies the commercial small RNA kit family and its local RT exception. The NEB dated v1 protocol groups E7300/E7580/E7560/E7330, establishing that the family identifiers predate the study while leaving the actual lot and study index family unresolved."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -63,6 +79,20 @@
         "Sourceenzymeproductionanddirectlycitedoriginalsnotreviewed"
       ],
       "verification": "8focusedpass;0exactsourceinputs/0failed/5unassembledinputs;15unresolved/0contradictory. Independentcriticalreviewpending."
+    },
+    {
+      "round": "post-5320",
+      "reviewer": "bounded-source-review-5320",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Cui et al. article published Methods and NEB-authored Protocols.io v1 family landing page",
+      "findings": "The original identifies the commercial small RNA kit family and its local RT exception. The NEB dated v1 protocol groups E7300/E7580/E7560/E7330, establishing that the family identifiers predate the study while leaving the actual lot and study index family unresolved.",
+      "deferred": [
+        "Acquire the versioned NEB original body and identify the exact used kit and index stock for the native MCF7 samples."
+      ],
+      "verification": "all 14 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

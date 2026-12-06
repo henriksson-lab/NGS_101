@@ -83,6 +83,20 @@
   "conclusion": "Independent source review found unresolved relevant source access or identity; no missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5300",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Marchand et al. 2018 PDF, Figure 1 and readout section; NEB E7300 v5.0 (May 2018) oligo table; NEB v9.0 (July 2025) E7300/E7330 adapter and SR-primer table.",
+      "oligo_scraper": "Ran cached study bundle scraper. Vendor comparator checked separately from native stock identity.",
+      "scope": "Bounded review of ligation geometry and supplier oligo transcription. No public reads sampled.",
+      "findings": "Correct the vendor-reference 3′ adapter and RT-primer bodies to 20 rather than 21 bases. Compute a conditional SR PCR primer contact using the v5.0 5′ adapter and SR primer, independently corroborated by the v9.0 table.",
+      "deferred": [
+        "The actual historical kit variant, primers, index and read mask remain open."
+      ],
+      "verification": "2 original-source checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",
@@ -90,7 +104,9 @@
       "scope": "Bounded repair of visible small-RNA library reactions.",
       "locations": "Defining Figure 1; authors' 2021 detailed protocol section 5.4 Steps 4.1–4.14; NEB E7300 guide v5.0 pp. 18–20.",
       "findings": "Shows the inferred 3′ adapter and RT-primer landing on the ligated and free stocks, selective N+1 ligation, and retained-primer copy.",
-      "deferred": ["Defining 2018 supplement, exact study 5′ adapter, and PCR, index, and run assignments."],
+      "deferred": [
+        "Defining 2018 supplement, exact study 5′ adapter, and PCR, index, and run assignments."
+      ],
       "verification": "The page builds and the graph check, visible-sequence gate, and pairing lint pass."
     },
     {

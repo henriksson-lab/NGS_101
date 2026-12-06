@@ -63,17 +63,25 @@
       "id": "mortimer2009_rt",
       "role": "predecessor",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4950915/ ; author PDF linked from https://weekslab.org/publications/ (https://webshare.oasis.unc.edu/weeksgroup/pdf-files/2009_sm_nprot.pdf)",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": {
-        "reviewer": "shape_cirseq",
-        "date": "2026-10-16",
-        "locations": "SHAPE-Seq SI p. 1, ref. 3; PMC4950915 browser is challenge page",
-        "finding": "Cited for RT primer-extension procedure, not instrument primer; original full text has not been inspected in this pass."
+      "reason": "PMC original author manuscript, identity checked against the exact published DOI. Read within the directly delegated primer-extension scope.",
+      "discovered_from": "original",
+      "previous_access_attempts": {
+        "pass_1": {
+          "reviewer": "shape_cirseq",
+          "date": "2026-10-16",
+          "locations": "SHAPE-Seq SI p. 1, ref. 3; PMC4950915 browser is challenge page",
+          "finding": "Cited for RT primer-extension procedure, not instrument primer; original full text has not been inspected in this pass."
+        },
+        "pass_2": null
       },
-      "pass_2": null,
-      "reason": "Cited original PMC full text returned a browser challenge; author-hosted PDF link was identified but browser fetch returned cache miss and command-line retrieval had DNS failure. Publisher page exposed preview/abstract and search index exposed excerpts, but no complete original-source read is recorded.",
-      "discovered_from": "original"
+      "pass_1": {
+        "reviewer": "checkpoint 5320 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PNAS supplementary Methods lines 34–48 and reference 3. Mortimer and Weeks DOI 10.1038/nprot.2009.126, PMC4950915, primer extension and interpretation around lines 82–102.",
+        "finding": "Recovered the delegated original primer-extension procedure. The original describes stop-product interpretation with an electrophoretic readout. The child SI selects its own unlabeled primer tails and supplies a separate downstream cDNA adapter attachment step for sequencing."
+      }
     },
     {
       "id": "kozarewa2009_manuscript",
@@ -160,7 +168,7 @@
       "evidence": "Illumina 11 January 2011 original letter, p. 6, prints PE Read 1 and PE Read 2; the latter reverse-complements to the first 37 bases of the SHAPE-Seq A_adapter_b in defining SI p. 1. The page and model now show this source-supported primer. Run-specific reagent lot remains unspecified and is not asserted missing."
     }
   ],
-  "conclusion": "Historical sequencing-primer sequence claim resolved by two independent reads of the original 2011 Illumina letter and defining SI pairing. Kozarewa 2009 original manuscript and author-uploaded supplement now have independent original-source reads; their adapter difference is recorded in the SHAPE-Seq note. Mortimer 2009 original RT protocol is still inaccessible for a full read, and Bentley/Quail originals linked by the Kozarewa supplement remain to be inspected, so linked-source review remains blocked. No residual absence claim accepted.",
+  "conclusion": "Historical sequencing-primer claim resolved by independent source readings. The original Mortimer 2009 primer-extension procedure has been recovered in the exact DOI-matched author manuscript; an independent scoped reread and the historical Bentley original remain open. No residual absence claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-18",
@@ -223,6 +231,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-source-curation-5320",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PNAS supplementary Methods lines 34–48 and reference 3. Mortimer and Weeks DOI 10.1038/nprot.2009.126, PMC4950915, primer extension and interpretation around lines 82–102.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA structure and terminal chemistry.",
+      "findings": "Recovered the delegated original primer-extension procedure. The original describes stop-product interpretation with an electrophoretic readout. The child SI selects its own unlabeled primer tails and supplies a separate downstream cDNA adapter attachment step for sequencing.",
+      "deferred": [
+        "Independent original-scope reread of the recovered RT procedure and historical Bentley acquisition reference remain open."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

@@ -49,6 +49,22 @@
       "inspection_scope": "Squires published Materials and Methods, Bisulfite conversion and SOLiD handoff; Schaefer et al. RNA bisulfite conversion and Table 1",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "anu_published_methods",
+      "role": "defining",
+      "locator": "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/682bbd46-c252-45b2-8d03-144b938b953c/content",
+      "source_version": "Squires et al. NAR published journal PDF, DOI 10.1093/nar/gks144",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5320",
+        "date": "2026-12-06",
+        "locations": "Institutional copy of published NAR pp. 5024–5026, NGS library preparation and study result",
+        "finding": "The original distinguishes targeted RT/PCR validation (including Table S2 primers) from the SOLiD transcriptome library. It explicitly omits kit fragmentation because the converted RNA is already fragmented and reports 50 nt in the resulting readout. The targeted primers cannot supply the kit contact gap."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -111,6 +127,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5320",
+      "reviewer": "bounded-source-review-5320",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Institutional copy of published NAR pp. 5024–5026, NGS library preparation and study result",
+      "findings": "The original distinguishes targeted RT/PCR validation (including Table S2 primers) from the SOLiD transcriptome library. It explicitly omits kit fragmentation because the converted RNA is already fragmented and reports 50 nt in the resulting readout. The targeted primers cannot supply the kit contact gap.",
+      "deferred": [
+        "Verify the actual historical kit revision, adapter/end geometry and color-space sequencing-primer series."
+      ],
+      "verification": "all 3 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }
