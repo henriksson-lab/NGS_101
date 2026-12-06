@@ -108,3 +108,7 @@ Published Supplemental Figure 5A shows the 250 bp-sonication Methyl-SNP-seq libr
 ## Source follow-up
 
 The published code archive’s Read_Processing/TrimRead.py, Trim() paired Cutadapt invocation, confirms that the two trimming motifs already represented in the private PCR view are processing settings. This confirms the role of the conditional hairpin-copy interval. The study oligo contacts and exact read-primer landing remain open. The code was inspected as text.
+
+## Source follow-up
+
+NEB’s Library Quant Kit documentation assigns one primer class to P5 and the other to P7. The Methyl-SNP-seq Methods name the E7603 primer stock for post-capture amplification with a separate Q5 mix. These two functional primer classes share a stock and are distinct from the initial conversion-library PCR. The actual primer polymers and occupied sites remain unresolved. [NEB Experimental Considerations](https://www.neb.com/en-us/protocols/experimental-considerations-e7630).

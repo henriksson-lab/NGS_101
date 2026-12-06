@@ -144,6 +144,22 @@
         "finding": "The conditional reference applies to the reported end prep followed by adaptor ligation and USER. The study volumes, dilution and experimental index assignment do not follow from the comparator."
       },
       "pass_2": null
+    },
+    {
+      "id": "ncbi_prjna492821_hcc_mrna",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA492821",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_3",
+      "source_version": "NCBI SRA RunInfo snapshot checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "PRJNA492821 RunInfo, HCC_dual_mRNA_1 through HCC_dual_mRNA_32; published Additional file 4, dual mRNA and small-RNA library construction",
+        "finding": "The published bead-retained mRNA follows the same mRNA library construction. All 32 deposit rows specify single-end HiSeq 2500, with 50 mean deposited bases per spot. The archive fields do not establish cycle allocation, index acquisition, or a primer footprint."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

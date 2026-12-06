@@ -110,11 +110,25 @@ def smarter_rna_library(g, rna):
 def dpnii_contact_scene():
     """Local reference for a selected fully filled and sealed contact."""
     filled = Digest(DPNII, 'X', 'X').fill_in(biotin_base='A')
-    return Scene.duplex([
-        Segment('First chromatin fragment', 'N' * 8, placeholder=True),
-        Segment('Filled DpnII ligation junction', filled.junction, inferred=True),
-        Segment('Second chromatin fragment', 'N' * 8, placeholder=True),
-    ], label='Selected sealed contact; fill-derived biotin-dA on each strand')
+    junction = filled.junction
+    top_a, = filled.junction_biotin_top
+    bottom_a, = filled.junction_biotin_bottom
+    lo, hi = sorted((top_a, bottom_a))
+    parts = [Segment('First chromatin fragment', 'N' * 8, placeholder=True)]
+    names = {top_a: 'Top strand fill-derived dA', bottom_a: 'Opposite strand fill-derived dA'}
+    if lo:
+        parts.append(Segment('Junction prefix', junction[:lo], inferred=True))
+    parts.append(Segment(names[lo], junction[lo], inferred=True))
+    if hi > lo + 1:
+        parts.append(Segment('Internal junction bases', junction[lo + 1:hi], inferred=True))
+    parts.append(Segment(names[hi], junction[hi], inferred=True))
+    if hi + 1 < len(junction):
+        parts.append(Segment('Junction suffix', junction[hi + 1:], inferred=True))
+    parts.append(Segment('Second chromatin fragment', 'N' * 8, placeholder=True))
+    view = Scene.duplex(parts, label='Selected sealed contact with biotin from fill-in')
+    view.mark('top', names[top_a], 'Fill-derived biotin-dA')
+    view.mark('bottom', names[bottom_a] + "'", 'Fill-derived biotin-dA')
+    return view
 
 @dataclass(frozen=True)
 class FootprintedDNA:

@@ -134,33 +134,48 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM121_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM121_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM121, Sheet1 header",
+        "finding": "Reports gene- and strain-level m1A outputs for the separate yeast experiment."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Scope of this source in the selected schematic: Reports gene- and strain-level m1A outputs for the separate yeast experiment."
     },
     {
       "id": "source_12",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM122_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM122_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM122, Summary of m1A peaks",
+        "finding": "Reports human HeLa and HepG2 sample and IP/Input read-count summaries downstream of library preparation."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Scope of this source in the selected schematic: Reports human HeLa and HepG2 sample and IP/Input read-count summaries downstream of library preparation."
     },
     {
       "id": "source_13",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM123_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM123_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM123, HepG2 mutations",
+        "finding": "Reports mutation loci downstream of the human data analysis."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Scope of this source in the selected schematic: Reports mutation loci downstream of the human data analysis."
     },
     {
       "id": "source_14",

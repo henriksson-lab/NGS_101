@@ -185,9 +185,15 @@ def protocol_graph():
             reason='Propagated copies retain the displayed local junction; clone recovery is unassigned.')
     g.declare_reviewed_scope(('cloning_vector', 'cloning', 'clone_boundary',
                               'clone_growth', 'propagate_clones'), CLONING_SOURCE)
-    pooled=g.product('pooled','source pooled DNA from cloned origin libraries; separateB1/B2preparations retained as biological distinction',K.MOLECULAR,state=BubblePopulation('pooled'))
-    pool=g.input('pool_condition','source pooled cloned libraryDNA, exact proportions unassigned',K.CONDITION)
-    g.react('pool','Pool source cloned origin-library DNA for sequencing; no uniform clone recovery assumed',S.GENERIC,((clones,R.TEMPLATE),(pool,R.CONDITION)),(pooled,),changes_molecule=False,reason='Reported physical pooling, no new covalent product claimed.')
+    pooling_source = 'Published Bubble-seq Results, preparation of the B1 and B2 genomic origin libraries'
+    peer_clones = g.input('peer_cloned_dna', 'Other cloned DNA contributions from the same origin library',
+                         K.MOLECULAR, source=pooling_source)
+    pooled = g.product('pooled', 'Pooled DNA from the selected origin-library preparation',
+                       K.MOLECULAR, state=BubblePopulation('pooled'))
+    g.react('pool', 'Pool cloned DNA within the selected genomic origin library', S.POOL,
+            ((clones, R.TEMPLATE), (peer_clones, R.TEMPLATE)), (pooled,),
+            changes_molecule=False, source=pooling_source)
+    g.declare_reviewed_scope((peer_clones.id, 'pool'), pooling_source)
     kit=g.input('ngs_reagents','actual origin-library NGS construction pending SupplementalMethods; do not substitute adjacent cDNA GenomeAnalyzerIIx paragraph',K.CONDITION)
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')

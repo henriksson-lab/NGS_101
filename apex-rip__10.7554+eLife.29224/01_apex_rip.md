@@ -117,3 +117,7 @@ and the washed complexes supply RNA release by proteolysis.
 ## Source follow-up
 
 Published Part III separates measuring RNA concentration and integrity on the Agilent 2100 Bioanalyzer before Ribo-Zero from final DNA High Sensitivity library QC. The graph shows the RNA measurement on the allocated analytical material while the production RNA continues independently. Supplementary File 1 contains expression and enrichment analysis, with its column definitions.
+
+## Source follow-up
+
+Published Part III reports measuring the concentration and checking the quality of indexed DNA libraries with Agilent 2100 Bioanalyzer DNA High Sensitivity kits. The graph shows the measurement after aliquot allocation. The production library remains separate for equimolar pooling. The transparent reporting form and Supplementary File 4 provide experimental reporting and enrichment results rather than the library reagent specification.

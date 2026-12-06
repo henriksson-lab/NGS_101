@@ -42,3 +42,5 @@ the adapter’s paired stem and shows its single 3′ dT overhang against
 the dA-tailed DNA. Study-lot identity, occupied PCR sites and the sealed
 product remain unresolved.
 [Illumina legacy oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+
+The adapter-ligation panel now pairs the kit-reference stem and the T overhang with a representative dA-tailed duplex and marks the two sealed bonds at that end. The illustrated junction is conditional on the published kit assignment. The historical lot and full indexed PCR geometry remain open.

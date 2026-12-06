@@ -127,3 +127,7 @@ The vendor legacy table gives the preadenylated and ddC-blocked v1.5 3′ adapte
 ### Membrane recovery before 3′ adapter ligation
 
 The published SI Appendix names RNeasy MinElute cleanup and a 14 µL water eluate after RNA end repair. The QIAGEN handbook supports the conditional membrane-bound intermediate and separated flowthrough. The recovered RNA enters the joint heating step with the 3′ adapter. The handbook revision remains a comparator and does not settle the native adapter identity. [RNeasy MinElute handbook, January 2020](https://www.qiagen.com/en-US/resources/download/KitHandbook/hb-0486-004-hb-rny-minelutecleanup-0120-ww).
+
+### Checkpoint 3720 source follow-up
+
+Dataset S1 documents candidate calling and filtering, S2 documents GO enrichment, and S8 documents candidate-site validation. The selected transcriptome-wide route still needs the historical reverse-transcription and PCR input contacts. [Published supplemental datasets](https://pmc.ncbi.nlm.nih.gov/articles/PMC6452723/#supplementary-materials)

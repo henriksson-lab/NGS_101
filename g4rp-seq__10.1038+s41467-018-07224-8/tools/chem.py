@@ -406,11 +406,69 @@ def protocol_graph():
     g.discard(input_removed, 'Outside the input-control duplex preparation.')
     g.declare_reviewed_scope(('input_second_mix', 'input_second_strand', 'input_duplex_beads',
                               'input_duplex_cleanup'), duplex_reference)
-    input_library = g.product('input_library', 'Untreated input-control sequencing library', K.LIBRARY)
-    g.react('input_library_prep', 'Complete the independent TruSeq input-control library',
-            S.MAGIC, ((input_recovered, R.TEMPLATE),), (input_library,), source=input_source,
-            reason='Both guide references support the depicted first- and second-strand preparation. '
-                   'The exact edition and remaining input-specific reactions and oligo contacts remain open.')
+    input_end_mix = g.input('input_end_mix', 'RNA v2 reference end repair mixture',
+                            K.CATALYST, inferred=True, source=duplex_reference)
+    input_blunt = g.product('input_blunt', 'Reference end-repaired input cDNA',
+                            K.MOLECULAR, state=blunt_view, inferred=True)
+    g.react('input_end_repair', 'INFERRED RNA v2 example — prepare the input cDNA ends',
+            S.END_REPAIR, ((input_recovered, R.TEMPLATE), (input_end_mix, R.CATALYST)),
+            (input_blunt,), source=duplex_reference)
+    def clean_input(key, material, name, reference, *, kind=K.MOLECULAR, output_id=None):
+        beads = g.input(key + '_beads', 'Guide-reference bead cleanup', K.SELECTION,
+                        inferred=True, source=reference)
+        kept = g.product(output_id or key + '_kept', name, kind, state=material.state, inferred=True)
+        lost = g.product(key + '_removed', 'Excluded input-control workup fractions', K.WASTE)
+        g.react(key, 'INFERRED — recover the retained input-control preparation', S.CLEANUP,
+                ((material, R.TEMPLATE), (beads, R.SELECTION)), (kept, lost), source=reference)
+        g.discard(lost, 'Outside the recovered preparation.')
+        g.declare_reviewed_scope((beads.id, key), reference)
+        return kept
+    input_blunt = clean_input('input_blunt_cleanup', input_blunt, 'Recovered blunt-ended input cDNA',
+                              duplex_reference)
+    input_tail_mix = g.input('input_tail_mix', 'TruSeq reference A-tailing mix',
+                             K.CATALYST, inferred=True, source=end_reference)
+    input_tailed = g.product('input_tailed', 'Reference dA-tailed input cDNA',
+                             K.MOLECULAR, state=prepared.state, inferred=True)
+    g.react('input_tail', 'INFERRED — add 3′ dA to the input cDNA ends',
+            S.TAILING, ((input_blunt, R.TEMPLATE), (input_tail_mix, R.CATALYST)),
+            (input_tailed,), source=end_reference)
+    input_adapter = g.input('input_adapter', 'Guide-reference input adapter with terminal dT',
+                            K.ADAPTER, state=adapter_view, inferred=True, source=end_reference)
+    input_ligase = g.input('input_ligase', 'Guide-reference input DNA ligase',
+                           K.CATALYST, inferred=True, source=end_reference)
+    input_ligated = g.product('input_ligated', 'Selected reference input adapter junction',
+                               K.MOLECULAR, state=joined_view, inferred=True)
+    g.react('input_ligate', 'INFERRED — attach the candidate adapters to input cDNA',
+            S.LIGATION, ((input_tailed, R.TEMPLATE), (input_adapter, R.STRUCTURAL),
+                         (input_ligase, R.CATALYST)), (input_ligated,), source=end_reference,
+            geometry=AdapterLigationGeometry.known('cohesive', adapter_view, input_tailed.state,
+                statement='Both vendor references support the dA/dT contact. Input study stock is unassigned.'))
+    input_template = clean_input('input_ligation_cleanup', input_ligated, 'Recovered input PCR precursor',
+                                 finishing_source)
+    input_pcr_mix = g.input('input_pcr_mix', 'Guide-reference input PCR catalyst',
+                            K.CATALYST, inferred=True, source=finishing_source)
+    input_primers = g.input('input_primer_cocktail', 'One guide-reference input PCR Primer Cocktail',
+                            K.MOLECULAR, inferred=True, source=finishing_source)
+    input_forward = g.product('input_forward', 'Forward contribution in that cocktail', K.OLIGO)
+    input_reverse = g.product('input_reverse', 'Reverse contribution in that cocktail', K.OLIGO)
+    g.react('input_primer_inventory', 'Identify the two copresent input PCR primer roles',
+            S.GENERIC, ((input_primers, R.TEMPLATE),), (input_forward, input_reverse),
+            changes_molecule=False, source=finishing_source)
+    input_amplified = g.product('input_amplified', 'Reference amplified input-control molecules',
+                                K.MOLECULAR, inferred=True)
+    g.react('input_library_prep', 'INFERRED — enrich the independent input-control library by PCR',
+            S.PCR, ((input_template, R.TEMPLATE), (input_forward, R.STRUCTURAL),
+                    (input_reverse, R.STRUCTURAL), (input_pcr_mix, R.CATALYST)), (input_amplified,),
+            geometry=PCRGeometry.unavailable(input_template.state,
+                reason='The guide supports enrichment role; native input-specific primer contacts remain unassigned.'),
+            source=finishing_source)
+    input_library = clean_input('input_final_cleanup', input_amplified, 'Untreated input-control sequencing library',
+                                finishing_source, kind=K.LIBRARY, output_id='input_library')
+    g.declare_reviewed_scope(('input_end_mix', 'input_end_repair'), duplex_reference)
+    g.declare_reviewed_scope(('input_tail_mix', 'input_tail', 'input_adapter', 'input_ligase', 'input_ligate'),
+                             end_reference)
+    g.declare_reviewed_scope(('input_pcr_mix', 'input_primer_cocktail', 'input_primer_inventory', 'input_library_prep',
+                              input_library.id), finishing_source)
     g.declare_reviewed_scope(('input_truseq_hexamers', 'input_truseq_prime', 'input_truseq_rt',
                               'input_truseq_first_strand'), first_reference)
     g.declare_reviewed_scope(('input_trizol', 'input_depletion', 'deplete_input_rna'), input_source)
@@ -430,7 +488,7 @@ def protocol_graph():
         'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
         'ribodeplete', 'truseq',
-        'library_prep', 'library', 'input_library_prep', 'input_library',
+        'library_prep', 'library',
     ), SOURCE)
     g.declare_reviewed_scope((
         'trizol_isopropanol', 'trizol_precipitate', 'trizol_ethanol', 'trizol_wash',

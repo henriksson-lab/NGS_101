@@ -40,6 +40,21 @@ def legacy_adapter_view():
     return scene
 
 
+def legacy_sealed_end(insert, adapter):
+    phosphorylated, fork = adapter.strands['phosphorylated strand'].segs
+    opposite_fork, opposite_stem, overhang = adapter.strands['dT strand'].segs
+    terminal_a = Segment('Insert terminal dA', 'A', inferred=True)
+    view = Scene()
+    view.strand('insert-to-adapter', (*insert, terminal_a, phosphorylated, fork),
+                label='INFERRED — one sealed legacy-adapter junction')
+    view.anneal('adapter-to-insert', (opposite_fork, opposite_stem, overhang, *insert),
+                to='insert-to-adapter', pair=(insert.segments[0].name, insert.segments[0].name),
+                unpaired=(opposite_fork.name,), label='Selected opposite strand')
+    view.junction('insert-to-adapter', terminal_a.name, phosphorylated.name, 'ligation')
+    view.junction('adapter-to-insert', overhang.name, insert.segments[0].name, 'ligation')
+    return view
+
+
 FRACTIONS = (("low", 500), ("medium", 600), ("high", 800))
 
 
@@ -145,12 +160,7 @@ def protocol_graph():
                               inferred=True, source=OLIGO_REFERENCE)
         ligase = graph.input(name + '_ligase', 'Kit DNA ligase', MaterialKind.CATALYST,
                              source=KIT_GUIDE)
-        precursor = Scene()
-        precursor.strand('Selected adapter-bearing fragment', [
-            Segment('first adapter region', '[adapter]', placeholder=True),
-            Segment('MethylCap genomic DNA', '[genomic DNA]', placeholder=True),
-            Segment('second adapter region', '[adapter]', placeholder=True),
-        ])
+        precursor = legacy_sealed_end(insert, adapter.state)
         adapted = graph.product(name + '_adapted', f'Adapter-bearing {label} preparation',
                                 MaterialKind.MOLECULAR, state=precursor, inferred=True)
         graph.react(name + '_ligation', 'INFERRED — attach the historical kit adapter',
@@ -160,7 +170,7 @@ def protocol_graph():
                     geometry=AdapterLigationGeometry.known(
                         "cohesive", ligation_input.state, adapter.state,
                         statement="Illustrative legacy Genomic DNA fork and source dA/dT contact. "
-                                  "Historical study lot and complete sealed product remain unresolved."),
+                                  "Historical study lot, opposite end and complete product remain unresolved."),
                     source=KIT_GUIDE)
         gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band')
         primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1', MaterialKind.OLIGO,

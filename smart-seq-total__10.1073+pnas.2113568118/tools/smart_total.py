@@ -320,14 +320,16 @@ def full_v2_graph():
                 "oligo(dT)-derived handle of the representative cDNA.",
             )
             umi, = sp.feature_spans(x.state, (main_read1,), {"Read 1": 30})
-            table_result = ("also has a local 3′ contact" if sp.locate(x.state, table_read1)
-                            else "has no matching 3′ contact on this reference")
+            table_sites = sp.locate_all(x.state, table_read1, min_anneal=1)
+            table_footprint = max(
+                (len(table_read1.seq) - hit.free5 for hit in table_sites), default=0,
+            )
             g.annotate(DetailView(
                 x.id, 'INFERRED — Compare the two printed Read 1 primers',
                 f"The main Methods candidate would read the UMI in cycles {umi.cycles}. "
-                f"The Table S2 candidate {table_result}. This comparison uses the "
-                "representative pre-indexing cDNA; the loaded primer and final library "
-                "remain unresolved.",
+                f"The longest exact Table S2 3′ suffix anywhere on this reference has "
+                f"{table_footprint} paired bases. This comparison uses the representative "
+                "pre-indexing cDNA; the loaded primer and final library remain unresolved.",
                 state=main_contact.rows(),
             ))
             index2 = sp.custom("Index 2 (i5)", "Published custom Index 2 primer", V2_INDEX2, SOURCE)

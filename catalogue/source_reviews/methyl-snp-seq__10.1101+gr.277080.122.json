@@ -175,6 +175,14 @@
         "finding": "The E7535 kit supplies E7536A and describes the methylated hairpin adapter with USER cleavage. This distinct reference is not applied to the E7165 supplementary route."
       },
       "pass_2": null
+    },
+    {
+      "id": "e7603_family_primer_roles",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/experimental-considerations-e7630",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "NEB Library Quant Kit Experimental Considerations, primers complementary to P5 and P7. Compared with E7630/E7642 manual §1.1.3, which treats the primer mix as a separate stock. Reference supports arm roles only in the optional captured-library PCR; exact historic E7603 polymers and occupied sites remain open."
     }
   ],
   "linked_information": {

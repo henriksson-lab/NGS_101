@@ -194,6 +194,8 @@ def protocol_graph():
     x=save(g,'preamp_split',x,'24µL preamplification preparation for indexing')
     f=g.input('index_forward','Published TableS8 Index1 example',K.OLIGO,state=index_primer());r=g.input('index_reverse','Published TableS8 reverse primer',K.OLIGO,state=Construct([Segment('source P7 prefix',P7),Segment('source reverse body','CGATTCGAGAACGTGACTGC')]))
     index_mix = g.input("index_pcr_mix", "Platinum Taq indexing mix", K.CATALYST)
+    index_nt = g.input('index_dntps', 'Separate dNTP mix in the source index preparation', K.MOLECULAR)
+    index_buffer = g.input('index_buffer', 'Special PCR buffer for the index preparation', K.CONDITION)
     y = g.product("indexed", "Indexed DNA extensions and carried-through material",
                   K.MOLECULAR, state=first_index_extension(x.state), inferred=True, source=SOURCE)
     reference = PCRGeometry.exact(
@@ -206,7 +208,8 @@ def protocol_graph():
                           reference.statement, state=reference.rows()))
     g.react("indexing", "INFERRED — install sample index and flow-cell tails by primer extension",
             S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (index_mix, R.CATALYST)), (y,),
+                    (index_mix, R.CATALYST), (index_nt, R.STRUCTURAL),
+                    (index_buffer, R.CONDITION)), (y,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason="Actual preamplified template ends and occupied sites remain unresolved."))
     x=save(g,'indexed_split',y,'10µL indexed preparation for enrichment')
@@ -231,10 +234,13 @@ def protocol_graph():
         enrichment_reference.statement, state=enrichment_reference.rows(),
     ))
     enrich_mix = g.input('enrich_mix', 'Platinum Taq in enrichment mix', K.CATALYST)
+    enrich_nt = g.input('enrich_dntps', 'Separate dNTP mix in the source enrich preparation', K.MOLECULAR)
+    enrich_buffer = g.input('enrich_buffer', 'Special PCR buffer for the enrich preparation', K.CONDITION)
     y = g.product('enrich_product', 'Enrichment PCR products and residual material', K.MOLECULAR)
     g.react('enrich', 'Amplify the indexed aliquot for three cycles', S.PCR,
             ((x, R.TEMPLATE), (ef, R.STRUCTURAL), (er, R.STRUCTURAL),
-             (enrich_mix, R.CATALYST)), (y,),
+             (enrich_mix, R.CATALYST), (enrich_nt, R.STRUCTURAL),
+                    (enrich_buffer, R.CONDITION)), (y,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The incoming preparation includes newly extended indexing strands. '
                 'Its occupied enrichment primer sites and complete complementary copies are unverified.'))

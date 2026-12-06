@@ -91,3 +91,7 @@ and sequencing-primer placement remain open.
 ## Recovery from the final acrylamide gel
 
 The authors' HEK293T replicate 1 extraction record describes purification of amplified cDNA from 6% acrylamide. The diagram distinguishes the selected band from the recovered sequencing stock, while leaving its exact size window and extraction conditions open. The record's PEAR minimum joined length is a processing threshold. The experiment-linked run-information routes did not establish actual read cycles in this pass. [GEO GSM2459873](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873).
+
+## Candidate Small RNA sequencing-primer contact
+
+The historical Illumina Small RNA sequencing primer has a 3′ tract matching the published Table S5 5′ adapter. On the computed selected indexed descendant, that tract pairs to the copied adapter and points toward the adapter's random prefix and the insert. The vendor primer's 5′ segment lies outside this local contact. The study's loaded primer, read cycles and native sequence register remain open. [Illumina Adapter Sequences v16, p. 74](https://www.aphl.org/programs/global_health/Documents/illumina-adapter-sequences.pdf#page=75).

@@ -67,9 +67,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         )
         kwargs['geometry']=PCRGeometry.unavailable(x.state,reason=reason)
         primers=[]
-        for arm in ('f','r'):
+        for arm, site in (('f', 'P5'), ('r', 'P7')):
             make=g.product if key=='target_pcr' else g.input
-            primer=make(key+'_primer_'+arm,'ActualsourcePCRprimerclass; wholeoligo/indexgeometryunassembled fromhistoricaloriginal',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL));primers.append(primer)
+            primer_label = (f'E7603 primer class complementary to the {site} arm; exact sequence open'
+                            if key == 'target_pcr' else 'Actual source PCR primer class; exact sequence open')
+            primer=make(key+'_primer_'+arm,primer_label,K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL));primers.append(primer)
         if key=='target_pcr':
             primerstock=g.input('target_quant_primers','ActualsourceE7603QuantPrimerMix',K.MOLECULAR)
             g.react('target_primer_components','SameactualE7603primerfunctionalclasses, nottwofreshstockadditions',S.GENERIC,((primerstock,R.TEMPLATE),),primers,changes_molecule=False)

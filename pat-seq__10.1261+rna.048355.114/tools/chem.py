@@ -424,6 +424,15 @@ def render_page():
                   'The actual loaded sequencing primer remains unverified.',
             required_roles=('Read 1',), show_read_content=False,
         ),
+        sp.section(
+            Construct(conditional_indexed_product().strands['top'].segs), (sp.TRUSEQ['I1'],),
+            heading='INFERRED — ScriptSeq index-primer footprint',
+            intro='Epicentre Lit. 312 §3.C identifies the Illumina Multiplexing Index Sequencing '
+                  'Primer as compatible with ScriptSeq indexed libraries. On the conditional PAT-seq '
+                  'amplicon the full primer lands next to the six-base index. The actual index '
+                  'member, primer loaded for this study, and acquired index cycles remain open.',
+            required_roles=('Index 1 (i7)',), show_read_content=False,
+        ),
         '</main>',
     ))
 

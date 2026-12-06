@@ -94,3 +94,7 @@ No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151594)
 
 🟢 The source sequences two technical samples from B1 and one sample from the independent B2 trap in separate lanes. The private model follows the matched B1 technical genomic library. The source combines their reads computationally after sequencing.
+
+## Source follow-up
+
+Published Methods identify pooled origin clone DNA for a selected biological preparation. The graph shows the selected clone contribution and peer clone-library DNA entering a physical pool before the library preparation boundary. B1 and B2 remain independent. The publisher supplemental index did not open on this review. A cached archive inventory contained image members and did not provide a second methods document. The study’s exact Illumina library stock and read-primer geometry remain open.

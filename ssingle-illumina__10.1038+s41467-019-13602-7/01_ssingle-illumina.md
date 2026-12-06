@@ -143,3 +143,5 @@ cleanup. The study-specific PCR assembly and acquisition remain open.
 🟢 Published Methods report sequencing outsourced to Novogene after VAHTS cleanup and Qubit concentration measurement. The schematic follows the retained library into that provider handoff. The source does not establish a separate loading aliquot, loading volume or retained remainder.
 
 The final Illumina library Methods (PMC6925131, “Library construction”) specify Qubit 3.0 with dsDNA HS before transfer to Novogene. The graph distinguishes the Qubit tube’s assayed DNA and dye from the recorded concentration, with both separate from the retained sequencing stock.
+
+The model depicts the known terminal base of each representative TdT-generated tract next to its eventual cap. The rest of each tail stays symbolic. The actual length, retained subpopulations and full primer landing remain open.

@@ -63,11 +63,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_elife-29224-supp4-v1.xlsx.txt",
       "original": "https://cdn.elifesciences.org/articles/29224/elife-29224-supp4-v1.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Published eLife Supplementary File 4, A-mito mRNAs at the ER, B-Potential laminar RNAs and C-Column definitions; read sheet headings and definitions. These are analysis outputs outside library assembly.",
+      "inspection_scope": "Published eLife Supplementary File 4, A-mito mRNAs at the ER, B-Potential laminar RNAs and C-Column definitions; read sheet headings and definitions. These are analysis outputs outside library assembly."
     },
     {
       "id": "source_7",
@@ -90,11 +91,12 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_elife-29224-transrepform-v1.pdf.txt",
       "original": "https://cdn.elifesciences.org/articles/29224/elife-29224-transrepform-v1.pdf",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "eLife transparent reporting form, first-page statistics and pp. 1–2 replicates/figure-location section. The inspected form classifies study validation and replication, and does not provide the selected route’s molecular library recipe.",
+      "inspection_scope": "eLife transparent reporting form, first-page statistics and pp. 1–2 replicates/figure-location section. The inspected form classifies study validation and replication, and does not provide the selected route’s molecular library recipe."
     },
     {
       "id": "source_9",

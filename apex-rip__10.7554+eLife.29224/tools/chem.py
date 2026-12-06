@@ -295,10 +295,20 @@ def protocol_graph():
                S.EXTENSION,reagent='TruSeq v2 second-strand enzyme mixture',catalyst=True,
                product='Representative double-stranded cDNA before library finishing')
     lib = finish_library(g, current)
-    qa=g.product('dna_qa','SourceDNA-HSBioanalyzer libraryQA aliquot; amountunassigned',K.QC)
-    stock=g.product('post_qa_library','Sourcepreparedindexedlibrary stockafterQAallocation',K.LIBRARY,
-                    state=lib.state, inferred=True)
-    g.react('dna_qa_allocate','Allocate actualsourceDNA-HS libraryQA',S.SPLIT,((lib,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actualanalyticalmaterial, notreturnedtopool'))
+    dna_qc_source = 'Published eLife v1, Methods Part III, JATS line 536'
+    qa = g.product('dna_qa', 'Indexed DNA library aliquot for quality control', K.QC)
+    stock = g.product('post_qa_library', 'Indexed library stock after analytical allocation',
+                      K.LIBRARY, state=lib.state, inferred=True)
+    g.react('dna_qa_allocate', 'Allocate indexed DNA for library quality control',
+            S.SPLIT, ((lib, R.TEMPLATE),), (qa, stock), source=dna_qc_source)
+    dna_qc = g.input('dna_qa_instrument', 'Agilent 2100 Bioanalyzer DNA High Sensitivity kit',
+                     K.CONDITION, source=dna_qc_source)
+    result = g.product('dna_qa_result', 'Measured indexed-library concentration and quality', K.QC)
+    g.react('dna_qa_measure', 'Measure library concentration and check quality',
+            S.GENERIC, ((qa, R.TEMPLATE), (dna_qc, R.CONDITION)), (result,),
+            source=dna_qc_source, changes_molecule=False)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
+    g.declare_reviewed_scope((dna_qc.id, 'dna_qa_measure'), dna_qc_source)
     selected=g.product('pool_aliquot','Sourcechosenlibrarycontribution forequimolarpool; volume/massunassigned',K.LIBRARY, state=stock.state, inferred=True)
     remainder=g.product('library_remainder','Untransferredindexedlibrarystock; amount/presence/fateunassigned',K.LIBRARY, state=stock.state, inferred=True)
     g.react('pool_allocate','Select actualequimolarlibrarycontribution',S.SPLIT,((stock,R.TEMPLATE),),(selected,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stockoutsidepool'))

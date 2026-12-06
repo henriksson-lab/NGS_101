@@ -364,7 +364,8 @@ def full_mrna_graph():
             S.CLEANUP, ((ds, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),
             changes_molecule=False, source=finishing_source)
     g.discard(excluded, 'Physical cleanup rejects; the recovered size distribution is unassigned.')
-    g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Illumina-compatible indexed mRNA DNA library; selected read cycles and occupied primer geometry are unassigned in this source-scoped model. Library QC and loading allocations are unresolved. The separate captured-library experiment uses degenerate primers.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
+        limitation='The published dual-branch mRNA aliquot follows the same mRNA library construction. NCBI PRJNA492821 HCC_dual_mRNA_1–32 report single-end HiSeq 2500 data averaging 50 deposited bases per spot. Instrument cycles, index acquisition and the occupied primer site remain unassigned. Library QC and loading allocations are unresolved.'))
     g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_full_library',

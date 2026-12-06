@@ -165,6 +165,15 @@ def protocol_graph():
         tuple(indexed_copy), label="INFERRED — representative indexed library duplex",
         unpaired=tuple(part.name + "'" for part in indexed_copy if part.is_role_token()),
     )
+    legacy_read_primer = Construct([
+        Segment("Illumina legacy Small RNA sequencing primer", "CGACAG" + TRUSEQ_SMALL_RNA_RA5,
+                inferred=True),
+    ])
+    footprint = PrimerExtension(
+        indexed_copy, legacy_read_primer, len(TRUSEQ_SMALL_RNA_RA5),
+        "The 3′ portion of the vendor primer pairs with the copied 5′ RNA adapter if it is retained "
+        "in the indexed descendant. The legacy primer's upstream segment and the study read remain unassigned.",
+    )
     amplified = graph.product("amplified_cdna", "Amplified cDNA library", MaterialKind.MOLECULAR,
                               state=duplex, inferred=True)
     graph.react("amplify_library", "Amplify the first-strand preparation with Phusion HF", StepKind.PCR,
@@ -172,6 +181,8 @@ def protocol_graph():
                  (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(cdna.state,
                     reason="Table S5 defines both stocks. The conditional contacts track consecutive copying. Actual occupied sites remain open."))
+    graph.annotate(DetailView("amplify_library", "INFERRED — legacy Small RNA sequencing contact",
+                              footprint.statement, state=footprint.rows()))
     for target, title, geometry in (
         ("reverse_transcribe","RT contact on the 3′ adapter",rt_copy),
         ("amplify_library","5′ PCR primer contact on first-strand DNA",first_pcr),

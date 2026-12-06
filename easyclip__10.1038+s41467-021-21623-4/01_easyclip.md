@@ -47,3 +47,5 @@ operational L3 reagent. The exact final fluorescent reagent, template
 occupancy and extent of copying remain open.
 
 🟢 Supplementary Data 1 directs purification using a NucleoSpin column with freshly prepared 85% ethanol replacing the kit wash. The private schematic follows conditional Rev. 04 membrane capture and elution and retains that exact local wash exception. Tube pooling, revision, and exact eluate volume remain unresolved.
+
+The workbook separates one eight-reaction master mix from the seven distributed PCR tubes. The schematic now follows the paired primer stock, PrimeSTAR Max, dye and water into that mix, then connects each distributed portion to its independent RT aliquot. The undistributed mix remains outside amplification.

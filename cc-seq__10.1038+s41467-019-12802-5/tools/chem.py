@@ -153,10 +153,19 @@ def protocol_graph():
         Segment('sample DNA', '[sample DNA]', placeholder=True),
         Segment('P7 adapter region', '[P7 adapter]', placeholder=True),
     ])
+    pcr_source = 'NEB E7645/E7103 Ultra II manual version 6.1_5/20, p. 7; historical study formulation unresolved'
+    master_mix = g.input('pcr_master_mix', 'Ultra II PCR master mix; exact historical stock open',
+                         K.MOLECULAR, source=pcr_source)
+    enzyme = g.product('pcr_enzyme', 'Polymerase contribution in the master mix', K.CATALYST)
+    nucleotide = g.product('pcr_nucleotides', 'Nucleotide contribution in the same mix', K.MOLECULAR)
+    g.react('pcr_mix_components', 'Identify the amplification functions in the PCR master mix',
+            S.GENERIC, ((master_mix, R.TEMPLATE),), (enzyme, nucleotide),
+            changes_molecule=False, source=pcr_source)
+    g.declare_reviewed_scope((master_mix.id, 'pcr_mix_components'), pcr_source)
     b.op('pcr', 'Amplify the retained aliquot with the Ultra II PCR reagents', S.PCR, (
         b.stock('p5_pcr_primer', 'Universal primer at the P5 end', K.OLIGO, R.STRUCTURAL),
         b.stock('p7_pcr_primers', 'Indexed primer pool at the P7 end', K.OLIGO, R.STRUCTURAL),
-        b.stock('pcr_enzyme', 'Polymerase from the historical Ultra II PCR preparation'),
+        (enzyme, R.CATALYST), (nucleotide, R.STRUCTURAL),
     ), geometry=PCRGeometry.unavailable(
         precursor, reason='The Methods identify the primer roles and the 15 μL template aliquot. '
         'The exact primer sequences, paired positions and complete library remain unassembled.'))

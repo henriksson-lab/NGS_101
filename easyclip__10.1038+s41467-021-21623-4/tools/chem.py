@@ -120,12 +120,55 @@ def protocol_graph():
     g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',
             S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
     branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR,state=x.state)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
-    spare=g.input('unused_mastermix','Source8-reaction PCRmastermix prepared/7tubes distributed; remaining stock volume/composition not assembled',K.MOLECULAR)
-    g.mark_terminal(Terminal(spare.id,Disposition.UNRESOLVED,'Unconsumed source reagent stock kept distinct; individual PCRinputs are source stock aliquots, not extra prepared reactions.'))
-    products=[]
-    for i,t in enumerate(branches):
-        f=g.input('p6_'+str(i),'SourceP6solexa aliquot',K.OLIGO,state=Construct([Segment('source P6',P6)]));r=g.input('p3_'+str(i),'SourceP3solexa aliquot',K.OLIGO,state=Construct([Segment('source P3',P3)]));e=g.input('pcr_enzyme_'+str(i),'SourcePrimeSTARMax/SYBR mix;Phusionalternative unselected;8reactionstockremainder unassembled',K.CATALYST);y=g.product('pcr_'+str(i),'PCRcopies plusoriginalDNA/primers/reagents',K.MOLECULAR)
-        g.react('amplify_'+str(i),'Workbook12–18cycles/exponentialstop;optional9+5–8 programme unselected',S.PCR,((t,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(pcr_contacts(), reason='The terminal P6 footprint is compatible with the L5 precursor complement. The full P6 register at the handle discrepancy and the amplicon remain open.'));products.append(y)
+    pcr_source = 'Published Supplementary Data 1, RT to libraries, PCR and clean-up.'
+    primer_stock = g.input('pcr_primer_stock', 'Workbook P3solexa/P6solexa paired primer stock',
+                           K.MOLECULAR, source=pcr_source)
+    primers = (
+        g.product('p6_stock', 'P6solexa contribution', K.OLIGO,
+                  state=Construct([Segment('source P6', P6)])),
+        g.product('p3_stock', 'P3solexa contribution', K.OLIGO,
+                  state=Construct([Segment('source P3', P3)])),
+    )
+    g.react('pcr_primer_stock_inventory', 'Identify the two primers from the paired stock',
+            S.GENERIC, ((primer_stock, R.TEMPLATE),), primers,
+            changes_molecule=False, source=pcr_source)
+    polymerase_stock = g.input('pcr_2x_stock', 'PrimeSTAR Max DNA polymerase 2× preparation',
+                       K.CATALYST, source=pcr_source)
+    sybr_stock = g.input('sybr_stock', 'Separate SYBR Green I contribution', K.MOLECULAR,
+                        source=pcr_source)
+    water = g.input('pcr_water', 'Water added to the master mix', K.CONDITION, source=pcr_source)
+    master = g.product('pcr_mastermix', 'Workbook eight-reaction master mix before RT product',
+                       K.MOLECULAR)
+    g.react('assemble_mastermix', 'Combine PCR reagents before distributing the master mix',
+            S.GENERIC, ((polymerase_stock, R.CATALYST), (sybr_stock, R.STRUCTURAL),
+                        (water, R.CONDITION), *((primer, R.STRUCTURAL) for primer in primers)),
+            (master,), changes_molecule=False, source=pcr_source)
+    aliquots = [
+        g.product(f'pcr_mix_{i}', 'One 47 µL aliquot of the same PCR mix', K.MOLECULAR)
+        for i in range(len(branches))
+    ]
+    spare = g.product('unused_mastermix', 'Undistributed master mix', K.MOLECULAR)
+    g.react('distribute_mastermix', 'Distribute master mix among seven PCR tubes',
+            S.SPLIT, ((master, R.TEMPLATE),), (*aliquots, spare),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(spare.id, Disposition.UNRESOLVED, 'The untransferred stock remains separate.'))
+    products = []
+    for i, (template, aliquot) in enumerate(zip(branches, aliquots)):
+        f, r = (g.product(f'{name}_{i}', stock.label, K.OLIGO, state=stock.state)
+                for name, stock in zip(('p6', 'p3'), primers))
+        enzyme = g.product(f'pcr_enzyme_{i}', 'PrimeSTAR Max activity in this aliquot', K.CATALYST)
+        dye = g.product(f'pcr_dye_{i}', 'SYBR contribution in this aliquot', K.MOLECULAR)
+        g.react(f'pcr_inventory_{i}', 'Identify co-present primer, enzyme and dye roles',
+                S.GENERIC, ((aliquot, R.TEMPLATE),), (f, r, enzyme, dye),
+                changes_molecule=False, source=pcr_source)
+        product = g.product(f'pcr_{i}', 'PCR copies and reaction companions', K.MOLECULAR)
+        g.react(f'amplify_{i}', 'Amplify for 12–18 cycles and stop in the exponential phase', S.PCR,
+                ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                 (enzyme, R.CATALYST), (dye, R.STRUCTURAL)), (product,),
+                geometry=PCRGeometry.unavailable(pcr_contacts(),
+                    reason='The terminal P6 footprint is compatible with the L5 precursor complement. '
+                           'The full P6 register and amplicon remain open.'), source=pcr_source)
+        products.append(product)
     cleanup_source = ('Published Supplementary Data 1, PCR subsection; '
                       'NucleoSpin Gel and PCR Clean-up Rev. 04, pp. 17–18')
     column = g.input('pcr_cleanup_column', 'Reference NucleoSpin silica column and NTI binding buffer',

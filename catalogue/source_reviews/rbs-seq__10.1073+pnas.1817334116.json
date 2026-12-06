@@ -55,22 +55,32 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd01.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd01.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Dataset S1, Table Legends & Header Info and sheet headers",
+        "finding": "Reports transcriptome-wide candidate m5C calls and filtering results downstream of preparation."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Scope of this source in the selected schematic: Reports transcriptome-wide candidate m5C calls and filtering results downstream of preparation."
     },
     {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd02.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd02.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Dataset S2, Updated GO Terms Info and sheet headers",
+        "finding": "Reports functional enrichment of gene sets derived from the measurements."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Scope of this source in the selected schematic: Reports functional enrichment of gene sets derived from the measurements."
     },
     {
       "id": "source_6",
@@ -138,11 +148,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd08.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd08.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Dataset S8, legends and validation-sheet headers",
+        "finding": "Reports candidate-site validation from a different preparation scope."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Scope of this source in the selected schematic: Reports candidate-site validation from a different preparation scope."
     },
     {
       "id": "source_12",

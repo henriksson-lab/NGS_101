@@ -145,7 +145,9 @@ def _ligated_tag_scene():
 
 def protocol_graph():
     g=ProtocolGraph('PARE — sourceSupplementaryFig1end-taglibrary',authority=SOURCE,representation='published_instance')
-    x=g.input('rna','SourceRNApreparation, polyadenylateddecayproducts included; exactinputworkupunreviewed',K.MOLECULAR,primary=True)
+    x=g.input('rna','TRIzol-extracted Arabidopsis inflorescence RNA from the xrn4 preparation',
+              K.MOLECULAR, primary=True)
+    g.declare_reviewed_scope(('rna',), 'Author-deposited preparation GSM280227, Extraction protocol')
     kept = g.product('poly_a_rna', 'Retained polyadenylated RNA containing native decay products',
                      K.MOLECULAR)
     other = g.product('poly_a_other', 'Nonretained isolation material; composition unassigned',
@@ -184,11 +186,27 @@ def protocol_graph():
                           'The printed RNA adapter contributes a 3′ hydroxyl.'))
     x = clean(g, 'rna_adapter_recovery', y, 'Recover ligated poly(A) RNA on oligo(dT) cellulose', state=y.state)
     rt_primer = g.input('rt_primer', 'Published anchored oligo(dT) RT primer', K.OLIGO)
+    priming = Scene()
+    tail = Segment('Selected poly(A) contact', 'A' * 18, inferred=True)
+    rt_d_t = Segment('Anchored RT primer dT region', 'T' * 18, inferred=True)
+    priming.strand('mRNA', [role('Upstream terminal transcript base', inferred=True), tail,
+                            role('Remaining poly(A) if present', inferred=True)])
+    priming.anneal('oligo(dT)', [role('Unassigned 5′ RT-primer arm', inferred=True), rt_d_t,
+                               Segment('Unassigned V anchor', 'V', placeholder=True, inferred=True)],
+                   to='mRNA', pair=(rt_d_t.name, tail.name),
+                   unpaired=('Unassigned 5′ RT-primer arm', 'Unassigned V anchor'))
+    primed = g.product('primed_rna', 'Representative oligo(dT)-primed RNA',
+                        K.MOLECULAR, state=priming, inferred=True)
+    retained_primer = g.product('rt_primer_carried', 'Same anchored RT primer in the RNA preparation',
+                                 K.OLIGO, inferred=True)
+    g.react('prime_poly_a', 'INFERRED — position the anchored dT18 primer on the poly(A) tract',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
+            (primed, retained_primer), source=SOURCE)
     rt_enzyme = g.input('rt_enzyme', 'SuperScript II', K.CATALYST)
     cdna = g.product('rt_product', 'Selected full first-strand DNA and reaction companions',
                      K.MOLECULAR, state=native_first_cdna(), inferred=True)
     g.react('rt', 'INFERRED — copy polyadenylated RNA with the anchored dT primer',
-            S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (rt_primer, R.STRUCTURAL),
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (retained_primer, R.STRUCTURAL),
                                       (rt_enzyme, R.CATALYST)), (cdna,), source=SOURCE)
     primers = tuple(g.input('short_pcr_'+key, 'Source '+key+' short PCR primer', K.OLIGO)
                     for key in ('forward', 'reverse'))
@@ -213,13 +231,13 @@ def protocol_graph():
          state=_ligated_tag_scene())
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='PublishedSupplementaryFig1SBSsequencing; exactinstrument/run/index/primergeometryunreviewed. Mappedend-tagsreportRNAcleavagepositions, notphysicalmiRNA-targetpairedmolecules.'))
+    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Published Supplementary Figure 1 describes SBS sequencing. The matched xrn4 record GSM280227 names the Illumina Genome Analyzer and provides only processed tag counts. Exact run cycles, index scope and primer geometry remain open. Mapped RNA tag endpoints support cleavage-site inference.'))
     g.declare_reviewed_scope((
         'poly_a_selection', 'poly_a_isolate', 'five_rna_adapter', 'rna_ligase', 'ligate_five',
-        'rna_adapter_recovery_condition', 'rna_adapter_recovery', 'rt_primer', 'rt_enzyme', 'rt',
+        'rna_adapter_recovery_condition', 'rna_adapter_recovery', 'rt_primer', 'prime_poly_a', 'rt_enzyme', 'rt',
         'short_pcr_forward', 'short_pcr_reverse', 'short_pcr_phusion', 'short_pcr',
         'pre_mme_i_gel_condition', 'pre_mme_i_gel', 'post_mme_i_gel_condition', 'post_mme_i_gel',
-        'adapter_gel_condition', 'adapter_gel', 'page_condition', 'page',
+        'adapter_gel_condition', 'adapter_gel', 'page_condition', 'page', 'qc', 'qc_retained',
     ), SOURCE)
     g.add_source_item(SourceItem('pending','Definingpublishedmainandactualdetailedlibrary/oligoreagentsources','Main Methods orders and published Supplementary Figure 1 checked. Actual final PCR and read primer geometry, and final-version comparison remain open.'))
     return g

@@ -128,3 +128,7 @@ the methylated stubby adapter and indexing-primer contacts.
 ### Pre-library quality assessment
 
 The authors' published peer-review response states that converted DNA was assessed by Bioanalyzer before library construction, in addition to assessment of the amplified libraries. The diagram separates an analytical aliquot before the 100 ng preparative allocation. The response also reports shallow MiSeq QC of RNA and DNA libraries, separate from the deep library route shown. Exact allocation volumes and the shallow read layout remain open. Additional file 2 catalogs comparison datasets and analytical tables. [Published Additional files 2 and 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/).
+
+### Biotin positions within the filled contact
+
+The published Additional file 1 specifies biotin-dATP during DpnII fill-in. The selected closed-junction display now marks the computed fill-derived adenine separately on each strand. The model still leaves the surrounding contact sequence, exact biotin attachment chemistry and complete library adapter geometry open. [Defining supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/).

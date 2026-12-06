@@ -51,10 +51,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_41587_2013_BFnbt2566_MOESM20_ESM.xls",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2566/MediaObjects/41587_2013_BFnbt2566_MOESM20_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Scope of this source in the selected schematic: Reports the DNMT2 versus DsRed comparison outside the human NSUN2 preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM20, Aza-IP-All Genes header",
+        "finding": "Reports the DNMT2 versus DsRed comparison outside the human NSUN2 preparation."
+      },
       "pass_2": null
     },
     {
@@ -62,10 +67,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_41587_2013_BFnbt2566_MOESM21_ESM.xls",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2566/MediaObjects/41587_2013_BFnbt2566_MOESM21_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Scope of this source in the selected schematic: Reports the mouse wild-type versus Dnmt2-null comparison.",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM21, legend and table header",
+        "finding": "Reports the mouse wild-type versus Dnmt2-null comparison."
+      },
       "pass_2": null
     },
     {
@@ -73,10 +83,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_41587_2013_BFnbt2566_MOESM22_ESM.xls",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2566/MediaObjects/41587_2013_BFnbt2566_MOESM22_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Scope of this source in the selected schematic: Reports the downstream human NSUN2 combined-replicate versus IgG enrichment results.",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM22, Table Legends & Header Info and sheet header",
+        "finding": "Reports the downstream human NSUN2 combined-replicate versus IgG enrichment results."
+      },
       "pass_2": null
     },
     {

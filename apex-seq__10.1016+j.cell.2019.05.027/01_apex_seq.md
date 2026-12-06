@@ -42,3 +42,7 @@ The historical TruSeq Stranded mRNA guide 15031047 Rev. E, pp. 28–40, describe
 ## RNA QC source scope
 
 STAR Methods (PMC6786773 JATS lines 245–249) distinguish typical handling of recovered RNA (advanced as-is) from the Bioanalyzer RNA integrity demonstration in Figure S2G (caption line 533). The published library method names TruSeq Stranded mRNA, while the Key Resources Table lists TruSeq RNA Sample Preparation v2. The conditional finishing schematic preserves this unresolved kit identity. The integrity control does not define a routine library RNA QC step.
+
+## Source follow-up
+
+An official GSE116008 record, GSM3207009, identifies the nuclear-fractionation comparator and names TruSeq generically. This is a separate preparation with RNeasy. Its library metadata cannot adjudicate the exact TruSeq lot or revision of the APEX-enriched sample. The current Cell/PMC supplemental retrieval routes did not expose a procedural original that resolves the discrepancy. [GEO GSM3207009](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207009).

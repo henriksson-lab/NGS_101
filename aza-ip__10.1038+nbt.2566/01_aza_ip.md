@@ -164,3 +164,7 @@ Published MOESM19 is a downstream human DNMT2/DsRed signature and enrichment wor
 ### Directional library amplification mixture
 
 Illumina's directional mRNA-Seq Rev. A guide p. 23 prepares one amplification mixture containing GX1, GX2, Phusion, buffer and dNTPs. The schematic now follows those co-present contributions into PCR. This is a comparator for the kit family named by the authors. The exact study revision and occupied primer geometry remain open. [Illumina Directional mRNA-Seq Rev. A](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=23).
+
+### Checkpoint 3720 source follow-up
+
+Publisher workbooks MOESM20 and MOESM21 supply downstream DNMT2 and mouse comparison results. MOESM22 documents the selected human NSUN2 and IgG data comparison downstream of the library preparation. Native adapter assignment and primer contacts remain open. [Published supplementary workbooks](https://www.nature.com/articles/nbt.2566#Sec17)

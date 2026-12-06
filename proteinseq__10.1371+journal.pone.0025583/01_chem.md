@@ -103,3 +103,5 @@ arrays or read geometry. [Darmanis et al. 2010](https://pmc.ncbi.nlm.nih.gov/art
 The published ProteinSeq Methods describe bead capture of sample proteins and subsequent binding of antibody–oligo probes. The graph treats both as physical associations and keeps unbound material in each preparation until its separate magnetic wash. Conjugation details delegated by the source remain open.
 
 The library quantification qPCR uses a separate analytical aliquot after the final gel selection. The indexed combinations are retained as sequencing library pools. Exact quantification primer orders remain open.
+
+The published Sequencing Methods specify a distinct nucleotide contribution and special PCR buffer for both the indexing and enrichment mixes. Those source components now enter each reaction alongside its existing primer and polymerase inputs. Native contact and composition details remain open.

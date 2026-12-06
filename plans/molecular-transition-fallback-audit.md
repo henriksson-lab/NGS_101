@@ -2433,3 +2433,13 @@ Use directly named historical kit documentation to check that the study's
 substrate, selected reagents and product are compatible. Record any checked
 contact at its reaction and rerun the standard graph and visible-sequence
 gates together. Preserve uncertainty when only a comparator is available.
+
+### Checkpoint 3740 source priorities
+
+Prioritize publication blockers that can be resolved from a new procedural
+source route. For multiple reactions drawn from a single master mix,
+follow the physical allocation and keep the reagent contributions tied to
+their source stock. For an inferred adapter join, keep the checked
+junction at the reaction and trace it through recovery where supported.
+Use the publication gates to decide release after verifying each
+remaining source obligation.

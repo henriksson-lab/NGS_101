@@ -153,7 +153,11 @@ class EndHistory:
         sc=Scene()
         if self.stage in {'nuclei','fragmented','denatured','polya','blocked_A'}:
             parts=[role('native break-bearing genomic DNA')]
-            if self.stage in {'polya','blocked_A'}:parts.append(role('TdT polya tail; length distribution unassigned'))
+            if self.stage in {'polya','blocked_A'}:
+                parts.extend((
+                    role('Remainder of the variable TdT poly(A) tail'),
+                    Segment('Representative terminal dA of the poly(A) tract', 'A', inferred=True),
+                ))
             sc.strand('native',parts,label='native eligible3OH class',mod3='source ddN cap; identity/efficiency unassigned' if self.stage=='blocked_A' else '3-primeOH')
             if self.stage!='nuclei':sc.strand('mnase',[role('MNase fragment end; exact sequence unassigned')],label='artificial fragmentation-end class',mod3='phosphate; not a TdT3OH substrate in selected source route')
         else:
@@ -167,7 +171,11 @@ class EndHistory:
                             note='Thymine bases on ribose, internal after DNA extension'),
                     role('newly copied genomic DNA'),
                 ]
-                if self.stage in {'polyc','blocked_C'}:parts.append(role('source TdT polyc tail; length distribution unassigned'))
+                if self.stage in {'polyc','blocked_C'}:
+                    parts.extend((
+                        role('Remainder of the variable TdT poly(C) tail'),
+                        Segment('Representative terminal dC of the poly(C) tract', 'C', inferred=True),
+                    ))
                 sc.strand('copy',parts,label='extended DNA/RNA-chimeric product',mod3='ddC' if self.stage=='blocked_C' else 'DNA3-primeOH')
             sc.strand('originals',[role('original genomic strands retain polya/ddN caps or MNase3P; no new polyc assigned')],label='original DNA remains a distinct physical class')
             sc.strand('free_primer',[role('possible residual free dT50-rT3 primer; terminal RNA, no polyc assigned')],label='RNA-ended free-primer class; recovery unquantified')

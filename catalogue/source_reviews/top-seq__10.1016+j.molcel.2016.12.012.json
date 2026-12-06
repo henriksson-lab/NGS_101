@@ -72,6 +72,22 @@
         "finding": "The cited catalyst is Q142A/N370A engineered M.SssI. Method inheritance covers azide labeling. Preserve local TOP-seq reaction conditions and distinct oligo tethering. Predecessor capture, adaptors and readout do not apply."
       },
       "pass_2": null
+    },
+    {
+      "id": "claseek_k1351_guide",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012949_ClaSeek_Library_Preparation_Ion_Torrent_Comp_K1351_UG.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Thermo Scientific MAN0012949, kit K1351",
+      "reason": "The defining manuscript Methods uses this kit for the separately produced Ion PGM genomic comparator.",
+      "pass_1": {
+        "reviewer": "checkpoint_3720_source_reader",
+        "date": "2026-12-06",
+        "locations": "Product Information p. 5 and defining manuscript Methods line 199",
+        "finding": "The manual covers the ClaSeek fragment library named for the comparator. The human TOP library follows a different adapter and sequencing route."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

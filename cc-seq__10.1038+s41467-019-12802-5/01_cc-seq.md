@@ -58,3 +58,7 @@ P5 junction remain open.
 ## Post-PCR dilution before bead recovery
 
 The published CC-seq Methods (PMC6813358 JATS line 221) describe adding 50 μL of 10 mM Tris-HCl to completed PCR reactions before AMPure XP isolation. The graph separates this dilution from bead cleanup and elution. The historical primer geometry remains open.
+
+## Source follow-up
+
+The NEB E7645/E7103 Ultra II manual version 6.1_5/20, PCR Enrichment p. 7, describes the Q5 master mix as one addition with separate universal and indexed oligos. The graph exposes the catalytic and nucleotide functions of the PCR mix. The vendor revision postdates the study, so the exact historical formulation and chosen oligo stock remain open. [NEB manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7645.pdf?hash=E17CC0CF4BFB58B13509FFEE3883C024&la=en-us&rev=8b4c7f67ccca4b4a805ceed982ef49b6#page=7).

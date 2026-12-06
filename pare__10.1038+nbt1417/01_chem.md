@@ -41,3 +41,7 @@ retains unligated RNA, adapter and reaction material in the preparation.
 The publisher-formatted advance-online copy, Methods “Construction of libraries,” gives the 21-base RNA adapter, anchored dT18 reverse-transcription primer, both short-PCR primers and both MmeI-ligation DNA adapter strands. The graph incorporates the named reagents and source gel purifications. It uses the main Methods’ dT18 tract in the inferred copy view. The earlier supplement-based view recorded a dT21 interpretation. The browser could display the Methods, but direct retrieval returned HTTP 403, so the exact new adapter and primer orders await a cached original for guard verification. Final PCR orders, exact read-primer assignment and confirmation against final pagination remain open.
 
 [Publisher-formatted advance-online copy](https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends)
+
+### Anchored poly(A) contact and matched preparation
+
+The advance-online Methods' anchored dT18 primer now has an explicit local contact on a selected poly(A) tract before first-strand synthesis. The partner base of the V anchor is unassigned. The authors' xrn4 inflorescence sample record establishes TRIzol extraction, oligo(dT) selection and the Illumina Genome Analyzer platform. Its deposited counts are processed tag abundances and do not assign the cycle mask, index or primer. No sequencing reads were examined. [Author-deposited GSM280227 preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM280227).

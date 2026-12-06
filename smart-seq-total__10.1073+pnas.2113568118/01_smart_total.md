@@ -145,3 +145,7 @@ and contact on the acquired library remain unassigned.
 The main Methods section “Library Pooling, Ribosomal Sequence Digestion, and Sequencing” specifies a PhiX spike-in at a nominal 10%. The graph draws the PhiX contribution from its independent stock and places mixed-pool loading after the spike-in. The nominal value does not establish a fraction of acquired reads.
 
 Published Dataset S1 records gene-cluster labels, Dataset S2 tabulates miRNA–target associations, Dataset S3 reports embryo-cluster differential expression, and Dataset S4 contains transcript-pair expression correlations. The Supplemental Methods and Table S2 still govern library construction. Native Read 1 priming remains open.
+
+### Checkpoint 3720 Read 1 comparison
+
+The main Methods Read 1 order matches the representative pre-indexing cDNA across its full length. The displayed comparison computes the longest exactly paired 3′ suffix for the different order printed in Table S2 across either strand of this same reference. The result is four bases, so the model keeps the loaded primer identity and its final library footprint open. [Published Methods and Supplemental Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)

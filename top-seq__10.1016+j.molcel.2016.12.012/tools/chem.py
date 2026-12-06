@@ -155,7 +155,10 @@ def protocol_graph():
                 'The inferred adapter placement leaves an A2 3′ T compatible with the '
                 'insert dA tail. The sealed junction and residual strand fates remain open.',
                 x.state, paired.state))
-    x=cleanup(g,'lig_clean',y,'Source ZymoDNAcleanConcentrator5')
+    stopped = op(g, 'inactivate_ligase', y, 'Heat-inactivate ligase before column recovery',
+                 S.THERMAL_TREATMENT, reagent='Source 65 °C for 10 min', state=y.state,
+                 product='Adapter-bearing DNA and inactivated ligation mixture')
+    x=cleanup(g,'lig_clean',stopped,'Source ZymoDNAcleanConcentrator5')
     to=g.input('to','Source alkyneU-bearingTO; Methods165 leadingT versus KeyResources333 unresolved; neither body silently selected',K.OLIGO)
     catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST);y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',K.MOLECULAR)
     g.react('tether','Source CuAAC45°C2.5or6h',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(to,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,))

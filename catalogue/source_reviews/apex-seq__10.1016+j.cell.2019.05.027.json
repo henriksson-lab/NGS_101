@@ -206,6 +206,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev A, RS-122-2001 Set A and Purify and Fragment mRNA. Source family corresponding to the resource table. No kit-specific downstream chemistry inherited."
+    },
+    {
+      "id": "fractionation_geo_scope",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3207009",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Nuclear fractionation comparator, separate from the selected APEX-enriched sample.",
+      "inspection_scope": "Official GSE116008 sample GSM3207009, Characteristics and Extraction Protocol. The protocol is a nuclear fractionation comparator with RNeasy, poly(A) library and generic TruSeq name. It cannot settle the conflicting TruSeq names for the actual APEX pulldown, so excluded from assignment of the selected library."
     }
   ],
   "linked_information": {
