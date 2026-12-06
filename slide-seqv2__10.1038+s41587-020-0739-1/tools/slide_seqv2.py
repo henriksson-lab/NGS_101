@@ -358,8 +358,9 @@ def protocol_graph():
                     ),),
                     "The published Truseq P5 primer has a checked contact on the "
                     "representative copied bead-end strand in the unsorted tagmented mixture. "
-                    "The native tagmentation junctions, the N700 contact and full PCR products remain open.",
-                ))
+                    "The native tagmentation junctions and selected N700 member remain open, "
+                    "so the initial hold does not establish a paired founder for the full PCR.",
+                ), source=index_source)
     ampure2=graph.input("ampure_library","AMPure XP 0.6× (30 µl to 50 µl); 10 µl water",
                         MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)

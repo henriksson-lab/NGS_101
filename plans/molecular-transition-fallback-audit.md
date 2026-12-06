@@ -5275,3 +5275,11 @@ Review remaining candidates where cleanup or first-copy drawings may
 replace the retained substrate. Carry the actual local junction where
 supported. Keep protocol-specific evidence limits attached to the unknown
 end, primer boundary or downstream physical association.
+
+### Checkpoint 9300 resolve PCR contacts where the retained template permits
+
+Return to source-known PCR operations with unresolved geometry. Check
+the actual retained strand and ordered or study-qualified primer
+contributions. Use a single-contact declaration only when a base-checked
+site is on the retained duplex. Keep a comparator conditional and
+record which native stock, site or product relation remains open.

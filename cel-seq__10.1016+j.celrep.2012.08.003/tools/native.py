@@ -302,7 +302,11 @@ def protocol_graph():
          StepKind.PCR, ((copied, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
                         (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
          geometry=PCRGeometry.unavailable(
-             copied.state, reason="Native RP1/RPIX/RTP footprints and early-cycle products remain open."))
+             copied.state, reason="The native single-stranded RTP-derived cDNA retains the copied "
+                                  "RNA fragment. The historical RPIX member and exact order and "
+                                  "placement of RP1 and RTP on starting templates or daughters "
+                                  "remain unresolved."),
+         source=SOURCE + " Supplementary Protocol, PCR Amplification")
  cleanup_source = SOURCE + " Supplementary Protocol, Bead Cleanup of PCR Products"
  ethanol_wash = inp("final_ethanol_wash", "Freshly prepared 80% ethanol", MaterialKind.CONDITION)
  elution = inp("final_resuspension_buffer", "Illumina Resuspension Buffer", MaterialKind.CONDITION)

@@ -355,10 +355,16 @@ def protocol_graph() -> ProtocolGraph:
     ], label="Other source fragment classes in the same reaction")
     filled = graph.product("extension_products", "Tagmented mixture after the initial PCR extension hold",
                            MaterialKind.MOLECULAR, state=filled_view, inferred=True)
+    mixture = ((p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+               (library_mix, InputRole.CATALYST))
+    carried = tuple(
+        (graph.product("after_extension_" + reagent.id, reagent.label, reagent.kind,
+                       state=reagent.state, chemical_state=reagent.chemical_state), role_)
+        for reagent, role_ in mixture
+    )
     graph.react("initial_library_extension", "Initial 72 °C extension hold in the selected library PCR program",
-                StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                                     (p7, InputRole.STRUCTURAL), (library_mix, InputRole.CATALYST)),
-                (filled,), source=star)
+                StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), *mixture),
+                (filled, *(reagent for reagent, _ in carried)), source=star)
     final = final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
@@ -366,12 +372,11 @@ def protocol_graph() -> ProtocolGraph:
                               "Indexed PCR products with co-carried internal fragments and other products",
                               MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
     graph.react("library_pcr", "INFERRED — Select the bead end with P5 + N7xx and PCR-complete the library", StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (library_mix, InputRole.CATALYST)), (amplified,),
+                ((filled, InputRole.TEMPLATE), *carried), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    filled.state, reason="The same prepared reaction and its initial extension products "
-                                         "enter the amplification cycles. The bead-end candidate gives a "
-                                         "local contact. Native gap-filled ends and the N7xx footprint remain open."),
+                    filled.state, reason="The published P5 bead-end contact can be registered locally. "
+                                         "The retained candidate shows only that contact interval. "
+                                         "The extension tract and the opposite N7xx contact remain unresolved."),
                 source=inferred_source)
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — P5 contact on the retained bead-end copy",

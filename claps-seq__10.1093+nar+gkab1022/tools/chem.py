@@ -88,13 +88,14 @@ def extension_reference():
     return duplex, released
 
 
-def universal_primer_reference():
-    """Conditional E7335L contact with the printed AD2T region."""
-    template = Segment('AD2T retained in ligated strand', AD2T, inferred=True)
+def universal_primer_reference(ligated):
+    """Shared local contact projected from the retained ligation reference."""
+    original = ligated.strands['Ad2-tagged extension strand']
+    template = original.segs[-1]
     landing = Segment('universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(AD2T):])
     tail = Segment('universal primer 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(AD2T)])
     reference = Scene()
-    reference.strand('AD2T region', [template], mod3='SpC3')
+    reference.strand('AD2T region', [template], mod3=original.mod3)
     reference.anneal('E7335 universal primer', [tail, landing], to='AD2T region',
                      pair=(landing.name, template.name), mod3='terminal PS bond')
     return reference
@@ -286,7 +287,7 @@ def protocol_graph():
         'NEB E7335 manual v8.0_6/24 p. 5 and published Table S1 support this local '
         'match if E7335L was used and AD2T is retained in the ligated strand. '
         'The study kit choice, selected index and occupied PCR sites remain open.',
-        universal_primer_reference(),
+        universal_primer_reference(prod.state),
     ))
     first_copy = first_pcr_copy_reference(prod.state)
     g.annotate(DetailView(

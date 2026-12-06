@@ -394,7 +394,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.UNRESOLVED,
                                  "The detailed protocol does not track the unallocated fraction further."))
     graph.declare_reviewed_scope(("allocate_tagmentation", tagmentation_input.id), detailed)
-    transposome=graph.input("transposome","Nextera XT Amplicon Tagment Mix;0.75–1ng,55°C5min; NT buffer5minRT",MaterialKind.ADAPTER,source=detailed)
+    transposome=graph.input("transposome","Nextera XT Amplicon Tagment Mix",MaterialKind.ADAPTER,source=detailed)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagged","tagmented cDNA population; native ends unassigned",MaterialKind.MOLECULAR,
         state=molecule("actual pre-index tagmented population",(role("tagmented cDNA with possible B-handle retention; native end geometry unassigned"),)))
@@ -402,6 +402,14 @@ def protocol_graph():
     graph.react("tagment","Tagment the amplified cDNA",StepKind.TAGMENTATION,
         ((tagmentation_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off),source=detailed)
     graph.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,"Lack of exponential amplification is not physical removal; recovery through later cleanup unassigned."))
+    neutralizer = graph.input("tagmentation_neutralizer", "2021 step 63 NT Buffer",
+                              MaterialKind.CONDITION, source=detailed)
+    neutralized = graph.product("neutralized_tagged_cdna", "Neutralized tagmented cDNA for indexing",
+                                MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("neutralize_tagmentation", "Neutralize the tagmentation reaction before indexing",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
+                (neutralized,), changes_molecule=False, source=detailed)
+    graph.declare_reviewed_scope((neutralizer.id, "neutralize_tagmentation", neutralized.id), detailed)
     ip5=graph.input("i5_primer","2021 P5 fixed i5 TAGATCGC",MaterialKind.OLIGO,
                     state=Construct([Segment("P5", il.P5, "p5"),
                                      Segment("fixed i5", I5_FIXED, "cbc", feature=I5_FEATURE),
@@ -415,8 +423,8 @@ def protocol_graph():
     ipol=graph.input("index_polymerase","PCR master mix,12cycles per2021step65",MaterialKind.CATALYST)
     raw=graph.product("index_pcr_product","2021 primer-derived indexed mRNA library",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     graph.react("index_pcr","2021 reference — amplify with P5/P7-701",StepKind.PCR,
-        ((tagged,InputRole.TEMPLATE),(ip5,InputRole.STRUCTURAL),(ip7,InputRole.STRUCTURAL),(ipol,InputRole.CATALYST)),(raw,),
-        geometry=PCRGeometry.unavailable(tagged.state,reason="Actual tagmented incoming population and first-cycle ends are unassigned. The source-primer-derived final reference is not a pre-PCR duplex."),source=detailed)
+        ((neutralized,InputRole.TEMPLATE),(ip5,InputRole.STRUCTURAL),(ip7,InputRole.STRUCTURAL),(ipol,InputRole.CATALYST)),(raw,),
+        geometry=PCRGeometry.unavailable(neutralized.state, reason="Steps 63–65 transfer the neutralized tagmented cDNA into PCR. The published primer orders do not map the first-cycle ends of its retained fragments."),source=detailed)
     final_beads=graph.input("final_beads","2021 step66:0.7×KAPA Pure cleanup",MaterialKind.SELECTION)
     final=graph.product("library","purified2021 reference mRNA sequencing library",MaterialKind.LIBRARY,state=raw.state)
     final_waste=graph.product("final_waste","0.7×supernatant and ethanol wash material",MaterialKind.WASTE)

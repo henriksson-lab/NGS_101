@@ -239,7 +239,7 @@ def protocol_graph():
     reverse = g.input("pcr_reverse", "Source six-index PCR reverse primer", MaterialKind.OLIGO,
         state=Construct([Segment("P7", il.P7), Segment("six-position multiplexing index", "N" * 6,
                          placeholder=True, feature=SAMPLE_INDEX), Segment("source 23-base read2 arm", il.TRUSEQ_READ2[:23])]))
-    g.annotate(DetailView(pcr_template.id, "Conditional copied duplex core",
+    g.annotate(DetailView(pcr_template.id, "Conditional daughter duplex after copying the Y arms",
                           PCR_GEOMETRY.statement, state=PCR_GEOMETRY.rows()))
     kapa = g.input("kapa", "KAPA HiFi PCR polymerase", MaterialKind.CATALYST)
     library = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
@@ -250,8 +250,8 @@ def protocol_graph():
                 pcr_template.state,
                 (PCRStrandContact("top", reverse.id, reverse.state, 23),),
                 "The published reverse primer matches one original Y-tag arm. The forward "
-                "site appears on a daughter. This local contact does not assign the other "
-                "strand’s products or the complete native founding geometry.",
+                "site in the companion view is on a conditional first copy. The initial local "
+                "contact leaves the opposite founding strand and its products unresolved.",
             ))
     g.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,

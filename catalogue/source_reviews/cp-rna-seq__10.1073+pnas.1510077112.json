@@ -300,6 +300,18 @@
       "deferred": [
         "The defining study’s original appendix, indexed primer, and physical run layout remain open."
       ]
+    },
+    {
+      "round": "checkpoint-9300",
+      "reviewer": "checkpoint-9300-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "PCR precursor, stocks and local strand evidence",
+      "locations": "2016 procedural original PMC4852555 steps 54–59 and Illumina adapter sequences #1000000002694 v22 TruSeq Small RNA entries",
+      "findings": "Replaced the unconditional unavailable fallback with a source-qualified RP1 strand contact checked against the actual retained cDNA. Kept RPIX pairing conditional on a subsequent selected copy.",
+      "deferred": [
+        "Exact 2015 kit orders, actual occupancy and sample index member remain open; the protocol remains disabled."
+      ]
     }
   ],
   "implementation_review": {

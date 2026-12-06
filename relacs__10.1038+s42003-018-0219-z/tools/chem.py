@@ -348,7 +348,9 @@ def protocol_graph():
        ports=tuple(carryports), kind=S.PCR, state=copied_duplex,
        geometry=PCRGeometry.unavailable(
            opened.state, reason='Supplementary Figure 1C supports the opened two-adapter precursor. '
-                                'The exact study primer stocks and occupied contacts remain unresolved.'))
+                                'The Methods identify universal and indexed additions without resolving their '
+                                'ordered sequences. The E7335 indexed contact projects onto the opened '
+                                'Bar1 arm, while its universal contact belongs to the modeled daughter.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — E7335 indexed primer on the opened Bar1 arm',
         'The vendor index 1 example checks the 32-base contact on a denatured strand from '

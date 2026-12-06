@@ -186,8 +186,14 @@ def finish_kit_cdna(graph, prefix, template):
                       adapted, "MinElute column")
     selected = recover("gel_selection", "Select the adapter-ligated cDNA band",
                        cleaned, "Agarose gel excision and QIAquick gel recovery", size_select=True)
-    forward = inp("pe1_primer", "Reference PE PCR primer 1.0", MaterialKind.OLIGO)
-    reverse = inp("pe2_primer", "Reference PE PCR primer 2.0", MaterialKind.OLIGO)
+    def pe_primer_stock(number):
+        label = f"Reference PE PCR primer {number}.0"
+        stock = Scene()
+        stock.strand("primer", [role("Ordered sequence and 3′ footprint unassigned")], label=label)
+        return inp(f"pe{number}_primer", label, MaterialKind.OLIGO, stock)
+
+    forward = pe_primer_stock(1)
+    reverse = pe_primer_stock(2)
     enzyme = inp("pcr_polymerase", "Reference Phusion DNA polymerase", MaterialKind.CATALYST)
     amplified = graph.product(prefix + "_amplified_cdna", "Reference PCR-amplified cDNA",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
@@ -197,8 +203,10 @@ def finish_kit_cdna(graph, prefix, template):
                 ((selected, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),(enzyme, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    selected.state, reason="The guide names its two primer stocks. The actual "
-                                           "study primer orders and occupied sites remain open."),
+                    selected.state, reason="The conditionally retained junction shows one local adapter bond. "
+                                           "Neither end carries a base-resolved primer footprint. "
+                                           "The period guide identifies two reference stocks by name; "
+                                           "the native kit revision, primer orders and occupied sites remain open."),
                 source=KIT_FINISH_SOURCE)
     graph.declare_reviewed_scope((prefix + "_amplify_library",), KIT_FINISH_SOURCE)
     return recover("library_cleanup", "Purify PCR-amplified cDNA",

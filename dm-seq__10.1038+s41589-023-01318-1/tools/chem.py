@@ -60,9 +60,13 @@ def index_pcr(g, key, x, cycles, *, commercial):
     ], label='New DNA classes distinct from possibly co-carried input templates')
     y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',
                 K.MOLECULAR,state=indexed_state,inferred=True)
+    primer_limit = ('The selected members of the combined commercial indexing allocation remain open.'
+                    if commercial else 'The selected orders of the separately named IDT primer families remain open.')
     g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(cycles,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         x.state, reason='The retained original strand has adapter-derived ends. Exact 5pyC '
-                        'orders, index primer footprints and strand associations at PCR entry remain open.'));return y
+                        'orders, index primer footprints and strand associations at PCR entry remain open. '
+                        + primer_limit), source='Published Supplementary Note, Indexing PCR' if commercial
+        else 'Published Methods, optimized DM-seq library preparation');return y
 
 SOURCE='AssociatedPMC10763687 optimizedMethods199/GBMacquisition227; publishedMOESM1 Table1renderedp2 anddetailedprocedure572–800; DOI10.1038/s41589-023-01318-1. Main50µlA3A andSIcommercial100µlformamidebranchesdistinct.'
 COPY_WRITTEN='GA/5mC/TGGAGTT/5mC/AGA/5mC/GTGTG/5mC/T/5mC/TT/5mC/GAT/5mC/'

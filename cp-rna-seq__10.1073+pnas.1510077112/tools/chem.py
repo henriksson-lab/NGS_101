@@ -7,7 +7,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from protocol_views import render_annotations
@@ -15,7 +15,7 @@ from protocol_views import render_annotations
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_limit=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_geometry=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -24,10 +24,9 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason=pcr_limit or 'Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
-        if len(structural) < 2:
-            for arm in ('f', 'r'):
-                inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
+        if pcr_geometry is None or len(structural) != 2:
+            raise ValueError(f"{key} requires explicit PCR geometry and both primer stocks")
+        kwargs['geometry'] = pcr_geometry
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.LIGATION:
@@ -265,18 +264,17 @@ def protocol_graph():
     duplex.note('top', 'One representative amplicon class.')
     duplex.strand('co-present RNA lineages', [role('Possible original adapter-bearing RNA and fragments')],
                   label='RNA fate remains open during amplification')
+    pcr_contact = StrandPCRGeometry(
+        cdna.state, (PCRStrandContact('cDNA', forward.id, rp1, len(rp1_contact)),),
+        'Conditional RP1 contact on the retained first strand in the 2016 procedural model. '
+        'RPIX contact requires a selected RP1-initiated copy. The 2015 kit orders, actual '
+        'occupancy and selected index member remain open.')
     x=op(g,'pcr',x,'INFERRED product — amplify the selected cDNA for 11–15 cycles',S.PCR,
          reagent='37.5 µL of PCR mixture containing TruSeq PML',
-         structural=(forward,reverse),state=duplex,
-         pcr_limit='The 2016 procedural original, steps 58–59, names RP1 and RPIX; its '
-                   'reference sequences only establish conditional contacts on a complete RTP-derived '
-                   'copy and its daughter. The exact 2015 library kit orders, occupied sites '
-                   'and selected index member remain open.')
-    for title, extension in (('RP1 contact on first-strand DNA', first),
-                             ('RPIX contact after a selected first copy', next_contact)):
-        g.annotate(DetailView('pcr','INFERRED — '+title,extension.statement+
-                              ' Study-specific primer occupancy and index member remain open.',
-                              state=extension.rows()))
+         structural=(forward,reverse),state=duplex,pcr_geometry=pcr_contact)
+    g.annotate(DetailView('pcr', 'INFERRED — RPIX contact after a selected first copy',
+                          next_contact.statement + ' Study-specific occupancy and index member remain open.',
+                          state=next_contact.rows()))
     page = g.input('native_page_condition', 'Native 8% PAGE, target band guided by negative-control lane',
                    K.SELECTION)
     marker = g.input('native_page_markers', 'High-resolution ladder and phiX174 HaeIII digest in marker lanes',

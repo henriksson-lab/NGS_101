@@ -24,7 +24,7 @@ def oligo(g, key, name, bases, **mods):
     sc = Scene(); sc.strand(key, parts, **mods)
     return g.input(key, name, K.OLIGO, state=sc)
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_limit=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -33,7 +33,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason=pcr_limit)
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -244,7 +244,9 @@ def branch(g, key, x):
         first.product('Representative 5BioNotI extension'),
         Construct(list(amp.state.strands[amp.id].segs)), 18,
         'The 3′ end of 3AmpNotI pairs to the copied fixed portion of the matching RT primer.')
-    x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents',state=matched_amplicon(key))
+    x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents',state=matched_amplicon(key),
+           pcr_limit='The 5BioNotI contact requires first-strand cDNA that reached and copied the cap oligo. '
+                     'The shown 3AmpNotI contact is on the daughter of that complete-copy reference.')
     for label, extension in (('5BioNotI on capping-oligo copy', first),
                              ('3AmpNotI on subsequent copy', second)):
         g.annotate(DetailView('pcr_' + key, f'INFERRED — Tube {key.upper()} {label}',
@@ -487,7 +489,9 @@ def protocol_graph():
         label='Selected library enrichment product',
     )
     x = op(g, 'final_pcr', x, 'Source 20-cycle Phusion library enrichment', S.PCR,
-           reagent='Historical Phusion and Illumina library primers', state=pcr_duplex)
+           reagent='Historical Phusion and Illumina library primers', state=pcr_duplex,
+           pcr_limit='The retained bead-selected adaptor-ligated DNA is the PCR template. '
+                     'The exact kit primer orders and paired sites on that recovered stock remain open.')
     gel = g.input('library_egel', '2% E-Gel SizeSelect cassette', K.SELECTION)
     selected = g.product('selected_library_band', 'Source approximately 300 bp library fraction',
                          K.MOLECULAR, state=x.state)

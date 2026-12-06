@@ -243,7 +243,7 @@ def protocol_graph():
     g.react("final_pcr","Second PCR with P5/P7:22 cycles",StepKind.PCR,
         ((selected,InputRole.TEMPLATE),(final_p5,InputRole.STRUCTURAL),(final_p7,InputRole.STRUCTURAL),
          (polymerase,InputRole.CATALYST)),(final_product,),geometry=PCRGeometry.unavailable(selected.state,
-            reason="Methods name P5 and P7 primers without assigning their exact physical sequences in this model. These are distinct from the first index-PCR kit-primer declarations."))
+            reason="The second PCR consumes the 160–300 bp first-PCR E-gel fraction. Methods call its two primers P5 and P7 without resolving their order sequences or binding footprints on that fraction."))
     references = final_round_reference(selected.state)
     g.annotate(DetailView(selected.id, 'INFERRED — P5/P7 reference on a first-round duplex',
                           references.statement, state=references.rows()))

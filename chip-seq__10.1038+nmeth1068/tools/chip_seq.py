@@ -326,8 +326,9 @@ def protocol_graph():
                     ((template, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                      (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                     (amplified,), source=ARTICLE, geometry=PCRGeometry.unavailable(
-                        template.state, reason="The guide lists the stocks; assignment of the legacy "
-                        "sequence listing to these aliquots remains inferred."))
+                        template.state, reason="The study names primers 1.1 and 2.1 for this recovered "
+                        "aliquot. Exact correspondence to the legacy orders and their placement "
+                        "on the founding strands remain inferred."))
         retained = graph.product("sequencing_library" + suffix, FINAL_LIBRARY.name,
                                  MaterialKind.LIBRARY, state=amplified.state)
         excluded = graph.product("pcr_cleanup_excluded" + suffix, "Fractions excluded by MinElute",

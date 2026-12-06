@@ -366,9 +366,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((ready, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (xt_pcr_mix, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    ready.state, reason="The selected bead-end interval is shown. The native s7 junction, "
-                                         "opposing strand and occupied primer sites remain unresolved. The "
-                                         "conditional companion view checks both local contacts."),
+                    ready.state, reason="The study assigns P5 selection of the bead-derived end. "
+                                         "The retained interval lacks a verified opposing strand and native s7 junction. "
+                                         "The two companion contacts concern a conditional copied fragment."),
                 source=unresolved)
     reference = tagged_pcr_reference()
     graph.annotate(DetailView(ready.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",

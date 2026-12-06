@@ -112,12 +112,17 @@ def protocol_graph():
                           M.MOLECULAR, state=released.state, inferred=True, source=epicentre_reference)
     pcr_reagents = ((ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL),
                     (ipol, I.CATALYST), (buffer, I.CONDITION))
+    carried_reagents = tuple(
+        (g.product('carried_' + reagent.id, reagent.label, reagent.kind,
+                   state=reagent.state, chemical_state=reagent.chemical_state), role_)
+        for reagent, role_ in pcr_reagents
+    )
     g.react('index_initial_extension', 'INFERRED — initial extension in the standard Epicentre PCR',
-            K.EXTENSION, ((released, I.TEMPLATE), *pcr_reagents), (pcr_input,),
-            source=epicentre_reference)
+            K.EXTENSION, ((released, I.TEMPLATE), *pcr_reagents),
+            (pcr_input, *(reagent for reagent, _ in carried_reagents)), source=epicentre_reference)
     lib = g.product('indexed', 'indexed cDNA library', M.LIBRARY, state=FINAL_LIBRARY)
     g.react('index_pcr', 'Nine cycles of original standard Nextera PCR', K.PCR,
-            ((pcr_input, I.TEMPLATE), *pcr_reagents), (lib,),
+            ((pcr_input, I.TEMPLATE), *carried_reagents), (lib,),
             geometry=PCRGeometry.unavailable(
                 pcr_input.state, reason='The historical guide identifies the reference primer stock. '
                 'Study-specific adapter choice and primer contacts remain unvalidated.'))

@@ -278,7 +278,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((clean1, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)),
                 (amplified,), source=METHODS, geometry=PCRGeometry.unavailable(
-                    clean1.state, reason="The delegated Guide names one ATAC Primer Mix. Its individual oligos and contacts on the recovered amplicons remain unassigned."))
+                    clean1.state, reason="The Guide names a single ATAC Primer Mix for this PCR on AMPure-recovered droplet amplicons. The individual primer sequences and their founding contacts on that recovered population remain unassigned."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, inferred=True,
                             source=SOURCE + " (bead/P5 arm unresolved from checked sources)")
     purified = graph.product("purified_library", "Indexed library after AMPure recovery",

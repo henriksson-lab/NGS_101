@@ -175,14 +175,21 @@ def index_pcr(graph, released, polymerase):
     ], label="Independent internal fragment class in the same reaction")
     filled = graph.product("gap_filled", "Extension intermediate before index PCR",
                            MaterialKind.MOLECULAR, state=precursor)
+    carried = tuple(
+        (graph.product("after_extension_" + reagent.id, reagent.label, reagent.kind,
+                       state=reagent.state, chemical_state=reagent.chemical_state), role_)
+        for reagent, role_ in mixture
+    )
+    extension_source = "Published PMC9546772, Methods Sequence library preparation, lines 1501–1519"
     graph.react("gap_fill", "Initial extension hold in the assembled indexing PCR mixture",
-                StepKind.EXTENSION, ((released, InputRole.TEMPLATE), *mixture), (filled,))
+                StepKind.EXTENSION, ((released, InputRole.TEMPLATE), *mixture),
+                (filled, *(reagent for reagent, _ in carried)), source=extension_source)
     five, internal = final_library(), final_library(five_prime=False)
     library = graph.product("indexed_library", "5-prime library, illustrative A1/A1", MaterialKind.LIBRARY, state=five)
     other = graph.product("indexed_internal", "Internal library, illustrative A1/A1", MaterialKind.LIBRARY, state=internal)
     graph.react("index_pcr", "Index PCR, 10-base dual indexes (illustrative A1/A1): 95 C 30 s, "
                 "12-14x(95 C 10 s, 55 C 30 s, 72 C 30-60 s), 72 C 5 min", StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), *mixture),
+                ((filled, InputRole.TEMPLATE), *carried),
                 (library, other), geometry=PCRGeometry.unavailable(
                     filled.state, reason="The native gap-filled tagmentation products are the PCR input. "
                                          "The indexed A1/A1 endpoint establishes primer-derived ends; "
