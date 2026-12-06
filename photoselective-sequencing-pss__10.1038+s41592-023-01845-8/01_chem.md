@@ -79,3 +79,9 @@ The published “Library amplification and quantification” section assigns PSS
 ### Analytical aliquots after final cleanup
 
 Published Methods, Library quantification, specifies KAPA Library Quantification Kit 0796020400 and a separate Bioanalyzer sizing measurement after final AMPure cleanup. The qPCR and sizing samples are separate from the stock supplied to the NextSeq 500. The early amplification-cycle assay is a different step. [Published Methods](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)
+
+Published Supplementary Table 2 names the indexed P7 ligation-adapter
+variants PSS5-ind1 onward and records the full oligo order and barcode in
+separate columns. The ligation Methods use ISS5 in the indexed addition.
+The worksheet supports the conditional PSS5 family assignment. The
+specimen-to-variant assignment remains open. [Published oligo workbook](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01845-8/MediaObjects/41592_2023_1845_MOESM4_ESM.xlsx)

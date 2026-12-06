@@ -51,7 +51,15 @@
         "finding": "FullRT N8/index10/T30VN, SSIV, NEB secondstrand,TDE1+carrier,Zymostop/AMPurebeforePCR, completeP5/P7templates, initial75/98PCR,NEBNext and18/10/10/52 explicitlyconfirmed. Earlier no-complete-template suggestion superseded; doesnotestablish finalSOMequivalence."
       },
       "reason": "Complete primer templates and source-specific chemistry now positively read; original final Science supplement and individual index assignment comparison remain pending.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4800",
+          "date": "2026-12-06",
+          "locations": "Original 10.1101/104844 v1 PDF, selected native two-level Methods, text lines 899–913; compared with final Science native outline and separate cited supplement.",
+          "finding": "The selected Methods explicitly stop each RT well with EDTA and spermidine after extension and before pooling, staining and sorting. The later published supplement remains unavailable; the graph keeps the early Methods attribution."
+        }
+      ]
     },
     {
       "id": "author_final",

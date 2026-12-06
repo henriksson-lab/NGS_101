@@ -21,6 +21,17 @@
       "inspection_scope": "PublishedSI6notesmethodologyactualPDFp1 andFigS1/captionp2: P1/P2physicalfractions/resealedGcontamination/limitedshearing/485ng each. OtherSIanalyses/modelcomparisons/controlrecipes unreviewed.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "invitrogen_ssiii_1st_strand",
+      "role": "predecessor",
+      "locator": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0004103",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Sano et al. PLOS ONE 3:e4103 (2008), doi:10.1371/journal.pone.0004103",
+      "inspection_scope": "Published eTIP-seq Methods lines 162–170 and ref. 11; Sano original Figure 3A, eTIP procedure and Tiling array Methods. Inspect the delegated predecessor for the native P1/P2 separation. The original supports distinct fractions after immunoprecipitation and gives an array readout after ligation-mediated PCR. Its array substrate preparation is outside the 2020 sequencing libraries and does not resolve adapter or primer assignments.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -54,6 +65,20 @@
       ],
       "scope": "Private eTIPb PCR-input topology only",
       "verification": "26 local checks, source guard and source schema passed"
+    },
+    {
+      "round": "post-4800",
+      "reviewer": "checkpoint_4800_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published eTIP-seq Methods lines 162–170 and ref. 11; Sano original Figure 3A, eTIP procedure and Tiling array Methods",
+      "findings": "Inspect the delegated predecessor for the native P1/P2 separation. The original supports distinct fractions after immunoprecipitation and gives an array readout after ligation-mediated PCR. Its array substrate preparation is outside the 2020 sequencing libraries and does not resolve adapter or primer assignments.",
+      "deferred": [
+        "Exact study TruSeq, NEBNext and acquired primer/index configuration including later library ends."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "26 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {

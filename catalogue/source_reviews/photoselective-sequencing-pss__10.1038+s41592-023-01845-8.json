@@ -33,6 +33,17 @@
         "locations": "Methods Adapter ligation and Library amplification and quantification, converted PDF lines 1708\u20131752; Extended Data Fig. 1A.",
         "finding": "Analytical qPCR aliquots leave the original partial library. That original library receives further cycles with PSS8/PSS9 and is recovered by final AMPure cleanup. The preceding ligation paragraph mixes PSS and ISS labels."
       }
+    },
+    {
+      "id": "gu_2005_bisulfite_predecessor",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01845-8/MediaObjects/41592_2023_1845_MOESM4_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published PSS Supplementary Table 2, original MOESM4 XLSX sheet Sheet1",
+      "inspection_scope": "Published author-mirrored adapter-ligation Methods and Extended Data Table 1; publisher MOESM4 workbook, Name, Full sequence and Barcode columns. Correct provenance for the indexed P7 ligation-adapter family. The original names variants PSS5-ind1 onward and enumerates actual barcode orders, while the defining Methods refers to uniquely indexed ISS5 in the same ligation paragraph. The authored stock table supports the conditional identity, leaving per-specimen assignments and full primer geometry open.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -63,6 +74,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle. PSS8/PSS9 were checked against Methods and published SI p. 2.",
       "verification": "19 focused checks, private build, pairing lint, docs and scope review. Source guard two exact inputs checked with zero failures."
+    },
+    {
+      "round": "post-4800",
+      "reviewer": "checkpoint_4800_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published author-mirrored adapter-ligation Methods and Extended Data Table 1; publisher MOESM4 workbook, Name, Full sequence and Barcode columns",
+      "findings": "Correct provenance for the indexed P7 ligation-adapter family. The original names variants PSS5-ind1 onward and enumerates actual barcode orders, while the defining Methods refers to uniquely indexed ISS5 in the same ligation paragraph. The authored stock table supports the conditional identity, leaving per-specimen assignments and full primer geometry open.",
+      "deferred": [
+        "Study specimen-to-index assignments, full upstream assembly and occupied read geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "20 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

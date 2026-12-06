@@ -67,6 +67,19 @@
         "Historical RNA002 RMX motor precursor strands and ligand attachment chemistry",
         "Actual tRNA sequence and protective RT termination/occupancy"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4780",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "DOI-matched published PMC10791586 Methods, Nanopore tRNA sequencing library preparation line 206. Existing downstream_loading_review lists the historical ONT source and checked section.",
+      "findings": "The paper identifies the MinION flow cell and delegates the preparation and loading operation to SQK-RNA002. Its method does not identify a revision or a measured loading volume. The graph now states those evidence boundaries in the sequencing plan.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact study ONT manual revision, measured loading volume, and full RMX geometry"
+      ]
     }
   ],
   "linked_information": {

@@ -112,6 +112,19 @@
         "Table S4 and detailed supplement not inspected. Study-era protocols.io bdthi6j6 remains inaccessible in existing record."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4800",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "study indexed-primer source identity",
+      "locations": "Published version-of-record STAR Methods e2–e3 and local source manifest",
+      "findings": "VOR remains the controlling study scope for the RNA/genome allocation and indexed-primer dependency. Later protocols.io material has no verified applicability to the original study ordering.",
+      "deferred": [
+        "Study-era protocols.io bdthi6j6 remains access-blocked in the record. Published Table S4 remains unread."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "linked_information": {

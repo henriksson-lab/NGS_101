@@ -150,16 +150,21 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.CONDITION)
     first=graph.product("first_strand",first_strand().name,MaterialKind.MOLECULAR,
                         state=first_strand())
-    graph.react("reverse_transcribe","Install the RT-well barcode and UMI in fixed cells (55 °C 10 min, then stop solution)",
+    graph.react("reverse_transcribe","Install the RT-well barcode and UMI in fixed cells",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((cells,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST),(rt_stop,InputRole.CONDITION)),(first,))
+                 (rt,InputRole.CATALYST)),(first,))
+    stopped_rt = graph.product("stopped_rt_well", "RT-indexed well after EDTA/spermidine addition",
+                                MaterialKind.MOLECULAR, state=first.state)
+    graph.react("stop_reverse_transcription", "Stop reverse transcription in the well before pooling",
+                StepKind.QUENCHING, ((first, InputRole.TEMPLATE), (rt_stop, InputRole.CONDITION)),
+                (stopped_rt,), changes_molecule=False)
     other_rt_wells = graph.input("other_rt_wells", "Indexed cells from the other RT wells",
                                   MaterialKind.MOLECULAR)
     pooled_cells = graph.product("pooled_rt_cells", "Pool of RT-indexed cells",
                                  MaterialKind.MOLECULAR, state=first.state)
     graph.react("pool_rt_wells", "Pool the cells from the RT wells", StepKind.POOL,
-                ((first, InputRole.TEMPLATE), (other_rt_wells, InputRole.TEMPLATE)),
+                ((stopped_rt, InputRole.TEMPLATE), (other_rt_wells, InputRole.TEMPLATE)),
                 (pooled_cells,), changes_molecule=False)
     dapi = graph.input("dapi", "DAPI stain (3 µM) for singlet gating", MaterialKind.CONDITION)
     stained = graph.product("stained_cells", "DAPI-stained RT-indexed cells",
@@ -295,7 +300,7 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((
-        "fixed_cells","rt_primer","reverse_transcriptase","rt_stop_solution","reverse_transcribe",
+        "fixed_cells","rt_primer","reverse_transcriptase","rt_stop_solution","reverse_transcribe","stop_reverse_transcription",
         "other_rt_wells","pool_rt_wells","dapi","stain_cells","facs","sort","second_strand_polymerase","second_strand",
         "carrier_dna","nextera_transposome","tn5","tagment","p5_primer","p7_primer",
         "dna_binding_buffer","stop_tagmentation","cleanup_beads","tagmentation_cleanup", "transfer_tagmented",

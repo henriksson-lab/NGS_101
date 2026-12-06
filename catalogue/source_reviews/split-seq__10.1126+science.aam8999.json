@@ -49,7 +49,15 @@
         "date": "2026-10-16",
         "locations": "Author bioRxiv supplement 105163_105163-1.pdf.txt lines 11–15, 40–79, 80–105, 123–150 and later tagmentation section; source-bundle scraper run",
         "finding": "Earlier author version details 5′-phosphorylated RT primer BC_0055, three rounds of split-pool splinted ligation/blocking, biotin capture, TSO BC_0127 and subsequent PCR. It explicitly points to its own Table S1 for oligo bases. These details cannot certify the later published Table S12 version."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4800",
+          "date": "2026-12-06",
+          "locations": "Original author bioRxiv v1 supplemental Methods 105163_105163-1.pdf, sublibrary preparation and sequencing lines 116–175; compared with published Science main text SPLiT-seq design and validation lines 70–76.",
+          "finding": "Earlier Methods describe a post-PCR bead selection and a read orientation assigned to that preprint implementation. The published version does not establish that the same cleanup, index width or cycle assignment applies to the selected native cells. Exact published Supplementary Methods were retried at NIHMS/Science and remain inaccessible."
+        }
+      ]
     },
     {
       "id": "biorxiv_oligos",

@@ -378,7 +378,34 @@ def protocol_graph() -> ProtocolGraph:
                                  "Reference BioAnalyzer HS chip or D1000 High Sensitivity ScreenTape."))
     graph.declare_reviewed_scope(("allocate_final_qc", retained_library.id), qc_source)
     lengths = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
-    graph.sequence(retained_library, SequencingPlan(
+    loading_source = "Original Seq-Well Master Protocol v1.0, pp. 26–27, NextSeq 500 lead-in."
+    alkali = graph.input("library_denaturant", "Sodium hydroxide for library denaturation",
+                         MaterialKind.CONDITION, source=loading_source)
+    strand_pair = Scene()
+    strand_pair.strand("library strand", final.segments, label="Denatured library strand")
+    strand_pair.strand("complement", complement_segments(final.segments), label="Reciprocal strand in same stock")
+    top_scene = Scene()
+    top_scene.strand("library strand", final.segments, label="Denatured library strand")
+    bottom_scene = Scene()
+    bottom_scene.strand("complement", complement_segments(final.segments), label="Reciprocal strand")
+    strand = graph.product("denatured_library_strand", "Library strand in denatured preparation",
+                           MaterialKind.MOLECULAR, state=top_scene)
+    complement = graph.product("denatured_library_complement", "Reciprocal strand in same preparation",
+                               MaterialKind.MOLECULAR, state=bottom_scene)
+    graph.react("denature_library_for_loading", "Denature the paired library strands",
+                StepKind.STRAND_SEPARATION, ((retained_library, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)),
+                (strand, complement), source=loading_source)
+    loading_buffer = graph.input("nextseq_buffer", "Master Protocol Tris neutralization and HT1 dilution",
+                                  MaterialKind.CONDITION, source=loading_source)
+    loaded = graph.product("nextseq_library", "Neutralized and diluted NextSeq library preparation",
+                           MaterialKind.LIBRARY, state=strand_pair)
+    graph.react("prepare_denatured_library", "Neutralize and dilute the denatured library for NextSeq",
+                StepKind.GENERIC, ((strand, InputRole.TEMPLATE), (complement, InputRole.TEMPLATE),
+                                   (loading_buffer, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=loading_source)
+    graph.declare_reviewed_scope(("library_denaturant", "denature_library_for_loading", "nextseq_buffer",
+                                  "prepare_denatured_library", "nextseq_library"), loading_source)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
         limitation="The original HEK293 population experiment names a NextSeq 500. The Master "

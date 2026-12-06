@@ -9,7 +9,11 @@ from checks import Check,Source,have
 from storage import sources_root
 import quartz_seq2 as Q
 check=Check()
-source=Source(sources_root()/'quartz-seq__10.1186+gb-2013-14-4-r31'/'s13059-018-1407-3_supp_13059_2018_1407_MOESM5_ESM.xlsx.txt',"Defining published original; recorded manifest URL and source-review record")
+table_name = "s13059-018-1407-3_supp_13059_2018_1407_MOESM5_ESM.xlsx.txt"
+table = sources_root() / HERE.parent.name / table_name
+if not table.is_file():
+    table = sources_root() / "quartz-seq__10.1186+gb-2013-14-4-r31" / table_name
+source = Source(table, "Defining published original; recorded manifest URL and source-review record")
 if have(check,source,label="original published oligo transcription"):
     text=source.path.read_text()
     rows={line.split("\t",1)[0]:line.split("\t")[1] for line in text.splitlines() if "\t" in line}

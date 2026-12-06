@@ -295,6 +295,19 @@
         "Unexplained ss2b label, exact selected NEBNext dual-index stock and occupied primer sites."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4800",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "delegated low-volume column recovery",
+      "locations": "Published PMC8986790 Methods 131 and cited snmC-seq2 PMC6147798 Methods 147–149",
+      "findings": "Both sources recover desulfonated DNA in primer-containing eluate. scSPLAT supplies its own split binding-buffer addition and SSO_H_X identity, whereas the source predecessor names RP-N or RP-H.",
+      "deferred": [
+        "Native study NEBNext dual-index members remain open. Predecessor specifies a different elution primer."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

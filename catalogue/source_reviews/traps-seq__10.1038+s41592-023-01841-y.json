@@ -18,6 +18,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published SupplementaryMethods selected validation sections (CD45 stability/proliferation,cytokine supernatant,qPCR,FAM-polyT and on-array buffer-exchange/saturation controls), Table2 customoligos;rendered originalPDFp28 verifies fullwrapped reporter/5biotinTEG/twoPS notation. Validation assays not used as coreNGS recipe. Fig3 caption202–203 independently checked: antibody covalently coupled to streptavidin before oligo association;exact coupling recipe unreviewed."
+    },
+    {
+      "id": "visium_vdj_cg000186_reva",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01841-y/MediaObjects/41592_2023_1841_MOESM1_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published supplementary information MOESM1 PDF, Supplementary Table 2, printed p. 27 and final p. 28",
+      "inspection_scope": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph. Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -78,6 +89,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4800",
+      "reviewer": "checkpoint_4800_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph",
+      "findings": "Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
+      "deferred": [
+        "Published full Methods and explicit assay-specific custom MiSeq primer roles, occupied contacts and masks."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

@@ -25,6 +25,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published TableS15 printed primer header, i5/i7 families and cell barcode description. Exported worksheet name TableS11 does not override printed TableS15/file identity."
+    },
+    {
+      "id": "bowman_2013_library_original",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Hayashi et al. Nature Communications 9:619 (2018), doi:10.1038/s41467-018-02866-0",
+      "inspection_scope": "Defining iScience Methods line 350; Hayashi original Methods, full-length single-cell RNA library preparation. Close inspection of the named RamDA-seq antecedent for native RNA. The original describes creation of a double-stranded cDNA intermediate before Nextera XT library preparation. This supports the reference handoff class currently shown; the original sequencing settings and precise first-strand primer mix cannot be assigned to scGR-seq.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -58,6 +69,20 @@
       "scope": "Bounded molecular and rendering review of the representative reporter amplification.",
       "verification": "13 local checks, 3 guarded oligos, private build and pairing passed",
       "oligo_scraper": "Bundle scraper run and rPVL and published index-primer records checked against original tables."
+    },
+    {
+      "round": "post-4800",
+      "reviewer": "checkpoint_4800_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining iScience Methods line 350; Hayashi original Methods, full-length single-cell RNA library preparation",
+      "findings": "Close inspection of the named RamDA-seq antecedent for native RNA. The original describes creation of a double-stranded cDNA intermediate before Nextera XT library preparation. This supports the reference handoff class currently shown; the original sequencing settings and precise first-strand primer mix cannot be assigned to scGR-seq.",
+      "deferred": [
+        "Exact study RMD-101 handling and endogenous RNA primer contacts, resolved run masks and independent lectin-library mapping."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "14 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

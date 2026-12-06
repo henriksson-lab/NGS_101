@@ -12,11 +12,11 @@
       "pass_1": {
         "reviewer": "checkpoint_3820_source_reader",
         "date": "2026-12-06",
-        "locations": "Recovered VOR PAL-seq Methods and Figure 1a, converted text lines 1495\u20131532",
+        "locations": "Recovered VOR PAL-seq Methods and Figure 1a, converted text lines 1495–1532",
         "finding": "Confirms cBot, Klenow tail extension and 36 cycles of sequencing. Defines three subsequent fluorophore-cleavage cycles and separate fluorescent streptavidin imaging of the same flow cell."
       },
       "pass_2": null,
-      "source_version": "Nature 508, 66\u201371 (2014), publisher typeset PDF mirrored by the authors",
+      "source_version": "Nature 508, 66–71 (2014), publisher typeset PDF mirrored by the authors",
       "reason": "The standard fetcher recovered and validated the complete author-mirrored VOR using the verified public TLS certificate intermediate."
     },
     {
@@ -36,12 +36,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_41586_2014_BFnature13007_MOESM6_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature13007/MediaObjects/41586_2014_BFnature13007_MOESM6_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4800",
+        "date": "2026-12-06",
+        "locations": "Registered original Springer MOESM6 PPT, panel a and panel b viewed from the embedded figure image; printed title Global measurement of poly(A)-tail lengths, DOI 10.1038/nature13007.",
+        "finding": "Panel a independently displays pre-library RNA plus standards, splint-assisted capture, reverse transcription, cleavage/release, and flow-cell tail extension followed by insert acquisition and fluorescence imaging. Panel b provides calibration context. Figure geometry does not specify enough for a complete PAL-seq library."
+      },
       "pass_2": null,
       "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "reason": "Manifest-registered publisher PPT; the embedded figure was rendered and read rather than relying on its extracted title."
     },
     {
       "id": "source_5",

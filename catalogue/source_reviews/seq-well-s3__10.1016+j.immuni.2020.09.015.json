@@ -38,7 +38,15 @@
         "date": "2026-10-15",
         "locations": "j.immuni.2020.09.015_supp_mmc1.pdf.txt lines 4700–4735",
         "finding": "Original Document S1 prints SeqB bead primer architecture, modified TSO, randomer, SMART PCR, P5 hybrid and custom Read1. Thus these are source-published sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4800",
+          "date": "2026-12-06",
+          "locations": "Original published Document S1 pp. 23–24 and native PBMC optimization STAR Methods sequencing paragraph in defining JATS around text line 513.",
+          "finding": "The defining PBMC workflow separately supplies the custom Read 1 primer when presenting the measured library to the NextSeq. The original source reports a NextSeq 500 instrument and separately identifies the 550 v2 sequencer kit."
+        }
+      ]
     },
     {
       "id": "seqwell_predecessor",

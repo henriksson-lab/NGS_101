@@ -384,7 +384,17 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Untransferred amount and fate are unspecified."))
     graph.declare_reviewed_scope((target.id, "allocate_loading", loaded.id), load_source)
     lengths={"Read 1":20,"Index 1 (i7)":8,"Read 2":50}
-    graph.sequence(loaded,SequencingPlan(
+    custom_read1 = graph.input("custom_read1_stock", "Separately supplied Seq-Well S3 Read 1 primer",
+                               MaterialKind.OLIGO, state=Construct([seg("Custom Read 1", CUSTOM_R1)]),
+                               source=load_source)
+    configured = graph.product("configured_nextseq_library", "Loaded PBMC library with instrument priming configured",
+                               MaterialKind.LIBRARY, state=loaded.state)
+    graph.react("configure_custom_read1", "Supply the custom Read 1 primer for the NextSeq run",
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (custom_read1, InputRole.STRUCTURAL)),
+                (configured,), changes_molecule=False, source=load_source)
+    graph.declare_reviewed_scope(("custom_read1_stock", "configure_custom_read1", "configured_nextseq_library"),
+                                  load_source)
+    graph.sequence(configured,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
         limitation="The PBMC optimization Methods report a NextSeq 500 instrument and separately "

@@ -57,7 +57,15 @@
         "date": "2026-10-16",
         "locations": "Original Springer MOESM238 Seq-Well Master Protocol v1.0 (2/13/2017) PDF text lines 630–855 and reagent list 1154–1175; source scraper",
         "finding": "Independently verified RT, ExoI, WTA PCR, Nextera XT tagmentation, selective P5-SMART plus N70X PCR, 20-cycle Read 1/50-cycle Read 2/optional 8-cycle index, and custom Read 1. The protocol links the Shalek Lab successor, Illumina custom-primer guides and Nextera XT kit."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4800",
+          "date": "2026-12-06",
+          "locations": "Original publisher MOESM238 Master Protocol v1.0 February 2017, sequencing section pp. 26–27 and contents list, compared with defining HEK293 population experiment; attempted exact vendor links.",
+          "finding": "Source follows analytical assessment with library alkali denaturation, Tris neutralization and HT1 dilution for NextSeq 500. The separately cited 2015 custom-primer and Rev E kit manuals remain inaccessible through their original locators."
+        }
+      ]
     },
     {
       "id": "large_archive",
@@ -170,7 +178,7 @@
       "locator": "2017 Seq-Well Master Protocol p. 25 links Illumina NextSeq custom-primer guide 15057456-01, October 2015; https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Exact historical PDF URL is inaccessible in the web reader and local network DNS is unavailable. The official 2020 v03 guide confirms a v01 revision dated October 2015 but is not the original-era content.",
+      "reason": "Exact historical PDF URL is inaccessible in the web reader and local network DNS is unavailable. The official 2020 v03 guide confirms a v01 revision dated October 2015 but is not the original-era content. Original v01 URL remained inaccessible on retry. The separately listed March 2020 revision preserves historical revision notes but is not the cited original.",
       "pass_1": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
@@ -244,6 +252,22 @@
         "date": "2026-10-17",
         "locations": "protocols.io import protocolsio_seq-well-portable-low-cost-rna-sequencing-of-singl-261gerbjdl47_v1.pdf.txt: header lines 1-40; reagent list lines 225-275; Procedure steps 80-131 lines 803-1145 (RT, Exo I, WTA, SPRI, Nextera XT tagmentation, library PCR, sequencing). Protocol Exchange export ..._attachment_31_syjpcicn7.pdf(.txt): lines 5-30 (authors, 'Posted Date: March 14th, 2017', DOI protex.2017.006a), reagent list lines 80-100, rendered page 3. scrape_primers on both text twins (8 hits, all the four oligos below).",
         "finding": "Oligos: TSO AAGCAGTGGTATCAACGCAGAGTGAATrGrGrG; 'IS PCR Primer' AAGCAGTGGTATCAACGCAGAGT; P5-SMART hybrid AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC; custom Read 1 GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC. Bases equal Supplementary Table 1 (MOESM237). Bead oligo not printed; beads are Chemgenes MACOSKO-2011-10 (import line 274). Modification difference: Supplementary Table 1 prints P5-SMART '...CAGAGT*A*C'; the import prints no '*', and the export prints '...CAGAGT**A**C' inside a reagent list with raw Markdown marks throughout (rendered page 3), so the marks were probably lost in formatting; model keeps Table 1's modifications, and the page shows the difference. Reaction order agrees with the Master Protocol (MOESM238) already modelled: RT (Maxima H-, TSO 5 ul 100 uM per array; RT 30 min then 52 C 90 min) -> TE-TW/TE-SDS washes -> Exo I 37 C 5 + 45 min -> WTA KAPA HiFi with SMART primer, 95 C 3 min, 4 cycles 98/65/72, 9 cycles 98/67/72, 72 C 5 min (13 total for cell lines, 16 for primary cells) -> 0.6x SPRI -> Nextera XT 750 pg 55 C 5 min, NT -> Nextera PCR mix + P5-SMART + N70X, 95 C 30 s, 12 cycles 95/55/72, 72 C 5 min -> 0.6x SPRI -> Read 1 20 (custom primer), Read 2 50, Index 8 when multiplexing; links NextSeq 15057456-01 and MiSeq 15041638-01 custom-primer guides. First reader only; an independent second pass is open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "nextseq_custom_primer_2020",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-500-550-custom-primers-guide-15057456-03.pdf",
+      "discovered_from": "nextseq_custom_primer_2015",
+      "reason": "Later related vendor original checked for revision relationship, without substituting for Rev 01.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4800",
+        "date": "2026-12-06",
+        "locations": "Official guide 15057456 v03 March 2020, pp. 3–6 including revision history.",
+        "finding": "The revision history expressly distinguishes October 2015 v01, June 2019 v02 and March 2020 v03 and documents settings changed between versions."
       },
       "pass_2": null
     }

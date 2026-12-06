@@ -69,3 +69,10 @@ bonds. The private preview checks its 20-base contact on a representative
 copy of the printed reporter handle. This contact requires copying to
 reach the handle. The preparation's full precursor and other primer
 contacts remain open.
+
+The rendered Supplementary Table 2 uses a broad caption that includes
+sequencing primers. Its populated page names the assay reporters, qPCR
+primers, additive primers and amplification primers. The final page has no
+additional table rows. The Reporting Summary describes custom primers for
+protein-library acquisition on MiSeq, so their identities and occupancy
+remain open pending the defining Methods. [Published Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01841-y/MediaObjects/41592_2023_1841_MOESM1_ESM.pdf)

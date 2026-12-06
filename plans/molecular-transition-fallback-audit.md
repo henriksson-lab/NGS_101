@@ -2953,3 +2953,12 @@ dependency. Distinguish exact evidence from a vendor family reference and
 record both where relevant. Close obsolete checklist rows when the matching
 original is verified. For each disabled protocol, retain the specific
 unresolved graph or source requirement after verification.
+
+### Checkpoint 4820 source priorities
+
+Prioritize existing library models with identified historical kit or
+predecessor dependencies. Verify the selected study branch against the
+matching edition. If exact originals are cached only under a related
+protocol, recover the DOI-matched originals into the owning source bundle
+so its transcription checks run. Record any intentionally conditional
+stock or binding view alongside the evidence that supports it.

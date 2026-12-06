@@ -5,7 +5,7 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/quartz-seq__10.1186+gb-2013-14-4-r31/s13059-018-1407-3_PMC5845169.xml.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/quartz-seq2__10.1186+s13059-018-1407-3/s13059-018-1407-3_PMC5845169.xml.txt",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -24,7 +24,7 @@
     {
       "id": "primer_table",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/quartz-seq__10.1186+gb-2013-14-4-r31/s13059-018-1407-3_supp_13059_2018_1407_MOESM5_ESM.xlsx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/quartz-seq2__10.1186+s13059-018-1407-3/s13059-018-1407-3_supp_13059_2018_1407_MOESM5_ESM.xlsx.txt",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -43,7 +43,7 @@
     {
       "id": "supp_methods",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/quartz-seq__10.1186+gb-2013-14-4-r31/s13059-018-1407-3_supp_13059_2018_1407_MOESM1_ESM.pdf.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/quartz-seq2__10.1186+s13059-018-1407-3/s13059-018-1407-3_supp_13059_2018_1407_MOESM1_ESM.pdf.txt",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
@@ -172,6 +172,20 @@
         "Specific study index member and full kit-dependent end details remain open."
       ],
       "verification": "Original comparison and family-bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4780",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "DOI-matched published PMC5845169 JATS Methods lines 254–258 and original Table S4, in the pre-existing Quartz-Seq source bundle. Standard retrieval to the Quartz-Seq2 bundle started; manifest identity checked for Supplemental Methods.",
+      "findings": "Defining Methods state the two instrument families and custom read primer, and give the distinct v3.2 mask. The graph preserves the exact mask and does not infer a sample-specific instrument assignment. Source guard was skipped before the dedicated DOI bundle existed. DOI-matched PMC Cloud retrieval completed. The Table S4 workbook checksum matches the previously inspected copy. The regenerated source guard checked the dedicated bundle successfully.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact sample-specific instrument selection and independent linked-source scope"
+      ],
+      "verification": "Protocol self-test, preview, source review schema and source guard pass."
     }
   ]
 }

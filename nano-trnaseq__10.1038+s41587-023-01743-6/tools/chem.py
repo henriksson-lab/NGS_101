@@ -309,7 +309,7 @@ def protocol_graph():
                     K.LIBRARY, state=x.state)
     g.react('load', 'Load the prepared native RNA library through the SpotON sample port', S.GENERIC,
             ((x, R.TEMPLATE), (primed, R.CONDITION)), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(acquired_roles=('Nanopore strand',), limitation='NativeRNA readout; protective cDNA is not read substrate. Whole tRNA/RMX/occupied primer landing/modified-base readout remains unassembled. No PCR or RNA004 inheritance.'))
+    g.sequence(lib, SequencingPlan(acquired_roles=('Nanopore strand',), limitation="The native yeast RNA enters an ONT MinION FLO-MIN106 flow cell with SQK-RNA002 chemistry. Protective cDNA accompanies the RNA. The study does not assign an exact kit revision or measured loading volume; full RMX geometry remains open."))
     g.add_source_item(SourceItem('selected_branch', 'Methods202/206 commercialtotalyeasttRNA/nativeRNA002 route; Fig1b and TableS25.',
                                'Yeast culture/extraction, synthetic-tRNA factory, alternative A/B/RNA-only strategies and LCMS gel/nucleoside digestion are separate branches, not missing source information.'))
     g.add_source_item(SourceItem('computational_settings', 'Main250:1sadapter/2sstrand; ExtendedData4caption300:2sadapter/1sstrand.',

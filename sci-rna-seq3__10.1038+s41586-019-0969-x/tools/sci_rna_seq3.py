@@ -197,14 +197,21 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((nuclei,InputRole.TEMPLATE),(rt_oligo,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(first,))
+    dilution_buffer = graph.input("rt_well_dilution_buffer", "Nuclei dilution buffer added after RT",
+                                  MaterialKind.CONDITION)
+    diluted_rt_well = graph.product("diluted_rt_well", "RT-indexed nuclei after in-well dilution",
+                                    MaterialKind.MOLECULAR, state=first.state)
+    graph.react("dilute_rt_well", "Dilute the indexed RT well before combining nuclei",
+                StepKind.GENERIC, ((first, InputRole.TEMPLATE), (dilution_buffer, InputRole.CONDITION)),
+                (diluted_rt_well,), changes_molecule=False)
     other_rt_wells = graph.input("other_rt_wells", "Nuclei with independently RT-indexed cDNA from other wells",
                                   MaterialKind.MOLECULAR, primary=True)
     rt_pool = graph.product("rt_nuclei_pool", "Pool of RT-indexed nuclei",
                             MaterialKind.MOLECULAR, state=first.state)
     graph.react("pool_rt_wells", "Pool nuclei from the first indexing plates",
-                StepKind.POOL, ((first,InputRole.TEMPLATE),(other_rt_wells,InputRole.TEMPLATE)),
+                StepKind.POOL, ((diluted_rt_well,InputRole.TEMPLATE),(other_rt_wells,InputRole.TEMPLATE)),
                 (rt_pool,), changes_molecule=False)
-    recovery_buffer = graph.input("rt_recovery_buffer", "Nuclei dilution and wash buffers",
+    recovery_buffer = graph.input("rt_recovery_buffer", "Nuclei wash buffer for resuspension after pelleting",
                                   MaterialKind.CONDITION)
     recovered = graph.product("recovered_rt_nuclei", "Recovered RT-indexed nuclei resuspended for ligation",
                               MaterialKind.MOLECULAR, state=first.state)
@@ -439,7 +446,7 @@ def protocol_graph() -> ProtocolGraph:
         uncertainty="The printed openings read as transposed labels; the source does not state this itself."))
     graph.declare_reviewed_scope((
         "fixed_nuclei","rt_primer","reverse_transcriptase","reverse_transcribe",
-        "other_rt_wells","pool_rt_wells","rt_recovery_buffer","recover_rt_nuclei","redistribute_for_ligation",
+        "rt_well_dilution_buffer","dilute_rt_well","other_rt_wells","pool_rt_wells","rt_recovery_buffer","recover_rt_nuclei","redistribute_for_ligation",
         "hairpin_adapter","dna_ligase","hairpin_ligation",
         "second_strand_enzyme","second_strand","n7_transposome","tn5","tagment",
         "ampure_tagment","tagment_cleanup",

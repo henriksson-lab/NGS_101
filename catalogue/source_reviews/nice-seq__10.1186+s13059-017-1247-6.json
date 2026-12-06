@@ -308,6 +308,19 @@
         "Historical E7370S adapter and PCR stock identity and native primer pairing."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4800",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "USER treatment applicability",
+      "locations": "Published PMC5488340 library Methods 168 and cached E7370 Version 9.1_1/23 sections 2.4–2.5",
+      "findings": "The vendor manual scopes USER to NEBNext adapter use. Defining Methods describe the ligated material going directly to streptavidin capture, leaving historical loop opening unassigned.",
+      "deferred": [
+        "Exact study adapter stock, USER timing and distal adapter state remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

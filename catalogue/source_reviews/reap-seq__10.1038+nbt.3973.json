@@ -36,6 +36,17 @@
       "relevance": "relevant",
       "inspection_scope": "Published Zheng et al. PMC5241818, Fig. 1 caption and Methods “Sequencing library construction using the GemCode platform”, JATS lines 30 and 250–252. Verifies the predecessor GemCode stock, RT/cleanup, shearing and indexed library order. REAP-specific handling and actual study index/read lengths still require its study method.",
       "reason": "Cited predecessor read at the relevant library construction section. Its settings and sequencing recipe are scoped to that study and are not assigned to REAP."
+    },
+    {
+      "id": "thermo_k0771_rev2",
+      "role": "vendor",
+      "locator": "https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10x Genomics CG00026 Rev B printed v1 user guide, mirrored vendor original verified against external manifest",
+      "inspection_scope": "Defining published Supplementary Note and Tables 6–7; CG00026 Rev B workflow and Step 5 Sequencing Libraries. Distinguish the cited baseline transcriptome library from the custom antibody library. The v1 vendor run places its cell barcode in i7 and UMI in Read 2. The defining antibody layout instead specifies its own barcode read, so the baseline guide cannot assign protein primer polarity or index acquisition.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -74,6 +85,20 @@
       ],
       "scope": "Protein branch, pre-index template only",
       "verification": "11 selftests, private page build, pairing lint and source schema passed"
+    },
+    {
+      "round": "post-4800",
+      "reviewer": "checkpoint_4800_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining published Supplementary Note and Tables 6–7; CG00026 Rev B workflow and Step 5 Sequencing Libraries",
+      "findings": "Distinguish the cited baseline transcriptome library from the custom antibody library. The v1 vendor run places its cell barcode in i7 and UMI in Read 2. The defining antibody layout instead specifies its own barcode read, so the baseline guide cannot assign protein primer polarity or index acquisition.",
+      "deferred": [
+        "Published full Methods, exact study v1 revision, reporter PCR polarity and complete RNA graph."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

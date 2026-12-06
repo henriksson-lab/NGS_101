@@ -119,6 +119,19 @@
       "deferred": [
         "Final publisher full text, study index acquisition, and complete primer contacts"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4800",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "ordered donor and index family",
+      "locations": "Accepted PMC10448999 STAR Methods 230 and publisher Table S5 workbook 1-s2.0-S1097276522010668-mmc6",
+      "findings": "The Table S5 ordered donor has a 5′ phosphate and 3′ ddC, while the accepted Methods specify a preadenylated donor at ligation. Preserve the two material states and the reverse-primer index assignment boundary.",
+      "deferred": [
+        "Exact selected reverse-primer member and VOR procedural equivalence remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "linked_information": {

@@ -868,6 +868,19 @@
         "Exact study per-well oligos and acquired index mask remain open."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4800",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "author protocol and per-well oligo scope",
+      "locations": "Published PMC6214962 Methods 200–204; original protocols.io q6gdzbw PDF Oct. 23, 2018 Reagents, p. 6",
+      "findings": "The authored original explicitly references Buenrostro 2015 Nextera adapters. That statement supports using the existing reagent comparison, while the article and protocol settings remain documented separately.",
+      "deferred": [
+        "Selected well-specific oligo assignments and actual acquired index mask remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

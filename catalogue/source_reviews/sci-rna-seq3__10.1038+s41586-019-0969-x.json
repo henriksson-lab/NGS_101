@@ -217,7 +217,15 @@
         "date": "2026-10-16",
         "locations": "Author PDF title/version lines 1–38, source attachment 52–56, reagent oligo architecture 143–159, RT steps 401–429, ligation 443–460, PCR 580–620; compared 2019 paper JATS lines 174–190",
         "finding": "Later author protocol prints generic RT/ligation/P5/P7 architectures and uses the author primer workbook attachment. It describes 4x96 RT and ligation plates, then PCR and run layout R1 34/R2 100/I1 10/I2 10; defining 2019 article says R1 34/R2 52/I1 10/I2 10. The later protocol uses 55°C RT 15 min and ligation 25°C 10 min; defining 2019 Methods use 55°C RT 10 min and ligation 16°C 3 h. This is a later version, not proof the 2019 values are wrong. It does not give the 2019 experiment's ligation/PCR assignment."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4800",
+          "date": "2026-12-06",
+          "locations": "Original author Protocols.io export 36wgq578ogk5, steps 30–36, compared with defining 2019 Methods around JATS lines 178–182.",
+          "finding": "The detailed later workflow independently confirms that RT is followed by per-well dilution, pooling, pelleting, resuspension and ligation. It helps interpret the transposed labels at openings of the published Methods paragraphs. Its differing reagent and timing values are not imported."
+        }
+      ]
     },
     {
       "id": "geo_cell_annotation",
