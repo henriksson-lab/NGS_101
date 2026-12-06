@@ -160,6 +160,17 @@
         "finding": "The eight matched parental and DKO methyl-ATAC runs are single-end NextSeq 500 with 76 mean deposited bases per spot. The nominal 75-base assay acquisition remains as published. Native primer placement, what produced the different aggregate length and index acquisition remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_nextseq_manual_run_parameters",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/IN/NextSeq_550-500/Content/IN/NextSeq/RunSetup-Standalone_fNS.htm",
+      "source_version": "Illumina NextSeq 500/550 product documentation, current online manual",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Spektor et al. High-throughput sequencing, JATS line 116; Illumina Manual Run Mode steps 4–6",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -237,6 +248,20 @@
       ],
       "verification": "14 local checks, 3 source oligo checks, focused state and pairing checks, temporary rendered workflow duplex lint, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle and checked Table S3 hits against the printed source and existing source transcription test."
+    },
+    {
+      "round": "post-4900",
+      "reviewer": "checkpoint_4900_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Spektor et al. High-throughput sequencing, JATS line 116; Illumina Manual Run Mode steps 4–6",
+      "findings": "NextSeq separately configures single/paired template reads, index cycles and custom primers. This supports retaining the paper’s single-end 75-base read without assigning index cycles or treating the deposit’s 76-base mean as the programmed length.",
+      "deferred": [
+        "Identify the source sample sheet and exact converted-template sequencing/index primer contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "14 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "unlinked_page_adjudication": {

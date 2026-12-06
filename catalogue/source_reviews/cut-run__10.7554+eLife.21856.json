@@ -378,6 +378,19 @@
       ],
       "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
       "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "yeast time aliquots and pellet controls",
+      "locations": "Published eLife v3 Figure 2A caption 93 and Appendix 2 832–835",
+      "findings": "Composition of pellet QC samples is separate from soluble-fraction library preparation. Half-split total-DNA comparisons in Figure 4 remain separate experiments.",
+      "deferred": [
+        "Actual pellet recovery and exact study adapter order remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "checkpoint_3440": {

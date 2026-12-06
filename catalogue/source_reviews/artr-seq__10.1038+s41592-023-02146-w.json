@@ -8,8 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10864177.1/PMC10864177.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedPMC10864177mainstrategy/Methods186\u2013246 plusExtendedData1selectedfusion/biotincontext; actualPDFp2. StandardPTBP1branch, not lowinput/tissue/controlrecipe merger.",
-      "pass_1": null,
+      "inspection_scope": "PublishedPMC10864177mainstrategy/Methods186–246 plusExtendedData1selectedfusion/biotincontext; actualPDFp2. StandardPTBP1branch, not lowinput/tissue/controlrecipe merger.",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Published PMC10864177 JATS standard ARTR-seq Methods lines 208–220, particularly imaging and recovery immediately before cDNA enrichment.",
+        "finding": "Leica SP8 generates confocal images and ImageJ is used for line intensity measurements. The same imaged cells proceed to proteinase K treatment. This measurement is independent of the retained cells, and a threshold for proceeding is unassigned."
+      },
       "pass_2": null
     },
     {
@@ -18,8 +23,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10864177.1/41592_2023_2146_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "SupplementaryFig1/Tables1\u20133; actualoriginalPDFp3 Table1qPCR/Table2siRNA roles/wholevisibleorders andTable3samplecontext; not NGSprimerbodies.",
-      "pass_1": null,
+      "inspection_scope": "SupplementaryFig1/Tables1–3; actualoriginalPDFp3 Table1qPCR/Table2siRNA roles/wholevisibleorders andTable3samplecontext; not NGSprimerbodies.",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM1 PDF, Supplementary Figure 1 and Table 1, corresponding text lines 12–20 and 69 onward.",
+        "finding": "The mouse-embryo library quality figure and quantitative-PCR primer inventory are separate contexts. Neither gives a standard-cell imaging threshold or identifies the exact standard-library sequencing stock."
+      },
       "pass_2": null
     }
   ],
@@ -30,7 +40,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "SelectedpublishedstandardPTBP1preparation; sourceinvestigationclosed2originals, implementationseparate. No completechemistry/source/absenceaudit.",
-      "locations": "MainMethods186\u2013246/Strategydevelopment/ExtendedData1selectedRTaseandbiotindNTPscope; actualmainPDFp2 andSI1originalPDFp3 Tables1\u20133.",
+      "locations": "MainMethods186–246/Strategydevelopment/ExtendedData1selectedRTaseandbiotindNTPscope; actualmainPDFp2 andSI1originalPDFp3 Tables1–3.",
       "findings": "Antibody-boundpAGRTase/biotinNTinventory and source2whole modifiedlibraryoligos verified; N10priming versus adapterN8UMI; physicalblockingDNA/tRNA/BSA/imagingmolecules andsame-stockenzyme provenance retained.",
       "deferred": [
         "ReportingSummary/source-dataoriginals ordinaryunread; no source-absence conclusions.",
@@ -46,7 +56,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Same published defining original standard ARTR Methods reread for public-page inventory; prior SI scope retained, no new original or absence audit.",
-      "locations": "PMC10864177.xml.txt Methods186\u2013246, selected standard ARTR paragraphs from fixation through gel selection and Illumina readout; primary processing N8 UMI. Current module full source inventory and public rendering inspected.",
+      "locations": "PMC10864177.xml.txt Methods186–246, selected standard ARTR paragraphs from fixation through gel selection and Illumina readout; primary processing N8 UMI. Current module full source inventory and public rendering inspected.",
       "findings": "Literal independently reviewed input/step inventory now mapped to actual published preparation; existing proximity and identifier findings retained/modelled locally, no source waiver. Full known RT/adaptor, standard-only readout caveats and collapsed complete workflow rendered. Unknown historical PCR sequences/occupied products/read spans remain explicit. No reaction or source ingredient changed.",
       "deferred": [
         "Whole RNA/cDNA/amplicon/primer landing and standard run-cycle spans remain unassembled; no missing-information claim.",
@@ -84,11 +94,11 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 2,
-    "scope": "SameclosedpublishedPMC10864177mainStrategy/Methods186\u2013246 andactualmainPDFp2, selectedExtendedData1fusion/biotincontext; publishedSI1MOESM1Fig1/Tables1\u20133actualPDFp3. No new originals, reporting-summary/sourceData/vendor/predecessor/tissue/controlrecipe investigation.",
+    "scope": "SameclosedpublishedPMC10864177mainStrategy/Methods186–246 andactualmainPDFp2, selectedExtendedData1fusion/biotincontext; publishedSI1MOESM1Fig1/Tables1–3actualPDFp3. No new originals, reporting-summary/sourceData/vendor/predecessor/tissue/controlrecipe investigation.",
     "findings": [
-      "Sourceantibody-targetedpAG-engineeredMMLV25\u2013497/30aa linker alreadylocalizedandwashed beforeRT; producedretainedcatalystcomponentconsumedbyRT, notfreshfusionaddition. Direct/indirectproximityscope retained; preparedproteinconstruction/purificationoutsidegraph. Standard40kHepG2/PTBP1 branch distinctfrom4percentPFA/barcodedlowinput/tissue/cellpooling variants.",
+      "Sourceantibody-targetedpAG-engineeredMMLV25–497/30aa linker alreadylocalizedandwashed beforeRT; producedretainedcatalystcomponentconsumedbyRT, notfreshfusionaddition. Direct/indirectproximityscope retained; preparedproteinconstruction/purificationoutsidegraph. Standard40kHepG2/PTBP1 branch distinctfrom4percentPFA/barcodedlowinput/tissue/cellpooling variants.",
       "ActualRTprimerwholeordering/N10randompriming versuscDNAadapter5P/N8UMI/3SpC3 rolesverified. Biotin-16-dUTP/dCTP are deoxynucleotideclasseswithregularNTs, notRNAUTP orassumedmodifiedPCRcopies. ActualsourceRTmixturepreparedin50ulbuffer; requestedwordingfixleavesfinal-volumeconvention/individualstockvolumesunassigned withoutcallingpublicationdiscrepancy.",
-      "KnownBSA/RNaseOUTantibodydiluents, imagingantibody/Hoechstcontributions, PK\u2192phenol/ethanol\u2192RNAseH/AT1, actualBSA/salmonDNA/yeasttRNA-preblockedC1/10ulallocation, sourceadapterligation andformamideheatedrelease/residualbeadfraction matchselectedmain. No unstatedpreblockwash/perfectpurification/fullmolecule claim.",
+      "KnownBSA/RNaseOUTantibodydiluents, imagingantibody/Hoechstcontributions, PK→phenol/ethanol→RNAseH/AT1, actualBSA/salmonDNA/yeasttRNA-preblockedC1/10ulallocation, sourceadapterligation andformamideheatedrelease/residualbeadfraction matchselectedmain. No unstatedpreblockwash/perfectpurification/fullmolecule claim.",
       "RequestedPCRinventoryfixapplied: actualaggregateprimerinventorywithunknownpackaging/stockcount producesforward/reversefunctionalOLIGOclasses, consumedbytypedPCRwithunavailablewholegeometry. ActualQ5masterco-componentscopresent, all10ulcDNAusedin40ul/13cycles. E7335Sremainsexample, SIqPCR/siRNAordersnotNGSprimers. Gelband/stock/loadingphysicalfates andunknownrunlengths/wholeprimerlanding retained. No blocking defect remains in selected scope."
     ],
     "verification": "Reran21focusedchecksPASS includingwholeoriginalRT/modifiedadapter andsamephysicalRT/primercomponentprovenance; sourceguard2exactchecked/0failed/0exceptions/0unknownexternalinputs. Two producedunknownPCRprimerfunctionalclasses outsideexternalinputguard. Chemistry36steps/37unresolved/0contradictory. Narrow implementation recheck, notabsencepass2/fullchemicalaudit."
@@ -99,7 +109,7 @@
       "reviewer": "coordinator_independent",
       "originals": 1,
       "original": "PublishedPMC10864177 JATS s41592-023-02146-w_PMC10864177.xml",
-      "sections": "Identity lines1\u20134; Results92 standard40k/PTBP1; Methods180\u2013248 including standardARTR, lowinput/tissue boundaries andN8 primaryprocessing. Keyword excerpts do not imply full source/absence audit.",
+      "sections": "Identity lines1–4; Results92 standard40k/PTBP1; Methods180–248 including standardARTR, lowinput/tissue boundaries andN8 primaryprocessing. Keyword excerpts do not imply full source/absence audit.",
       "findings": "Literal inventory matches selected standard physical operation sequence. Same washed pAGRT and actual preparedRTmix components, six NT classes; actual imaging/protease/RNase/capture and library order. N10priming vsN8UMI, physicalSpC3 and5P preserved. Scopefinding sourceitems represented without deleting a broadunreaditem. Declared wholePCR/run limitations not filled byE7335S or optionalbarcodedbranch.",
       "verification": "Focused suite and public build pass; pairing0; normal source gate checked by builder.",
       "scraper": "/tmp/unlinked-final-artr-scraper.log16candidates/3files",
@@ -114,5 +124,6 @@
   "selected_cdna_ligation_end_review": {
     "locator": "Published PMC10864177 JATS Methods lines 216–220, biotinylated cDNA enrichment and 3′ cDNA-adapter ligation",
     "finding": "The selected captured cDNA 3′ hydroxyl and exact 5′-phosphorylated, 3′-C3-blocked N8 adapter are shown together before ligation, with the joined region marked on the source-qualified product."
-  }
+  },
+  "checkpoint_4900_scope": "The public graph preserves physical transfer of the imaged standard-cell material and records the image and measurement as an analytical endpoint. Second source passes and exact library gel extraction details remain open."
 }

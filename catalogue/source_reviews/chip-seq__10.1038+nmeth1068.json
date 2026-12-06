@@ -186,6 +186,20 @@
       ],
       "scope": "Capped deferred follow-up, single reader; defining article Methods now read. No full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 0 established/3 conditional/10 unresolved/0 contradictory (9 steps); source guard 0 exact checked, 0 failed, 2 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4880",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Robertson et al. 2007, Methods, Illumina library construction and sequencing, lines 773–788",
+      "scope": "Analytical aliquot of the purified final library before acquisition.",
+      "findings": "Represent DNA 1000 and NanoDrop characterization on the reported analytical aliquot, separate from the retained material for cluster generation.",
+      "deferred": [
+        "Which of the 10- and 15-cycle reactions supplied the sequenced material."
+      ],
+      "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This pass makes no sequence edits."
     }
   ]
 }

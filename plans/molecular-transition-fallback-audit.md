@@ -3005,3 +3005,13 @@ sample each have a visible fate. Where a single source uses conflicting
 step markers and QC descriptions, identify both locations and keep the
 precise handoff open until the route can be verified. Continue independent
 source passes for a lane with short checklists and available originals.
+
+### Checkpoint 4920 source priorities
+
+Prioritize analytical PCRs whose primer stock is identified by product or
+catalogue number. Look up the period manufacturer original. If it prints
+both primers and the input library defines both binding sites, verify those
+contacts and show the analytical PCR on its own aliquot. Keep calibrators
+and production stock physically separate. Track unresolved manufacturer
+revisions and distinguish a vendor's compatibility statement from a
+study's report of the assay it performed.

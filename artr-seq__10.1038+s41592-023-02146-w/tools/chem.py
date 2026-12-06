@@ -108,7 +108,19 @@ def protocol_graph():
     rt=g.product('rt_product','Sourcebiotin-bearingcDNA/RNAhybridclassesinsidefixedcells',K.MOLECULAR,chemical_state={'polymer_class':'SourceDNAcontainsbiotin-16-deoxyuridineandbiotin-16-dCsubsetalongwithregulardeoxynucleotides','chemical_vs_readout':'DeoxyuridineisnotRNAuridine; exactpositionsandpostPCRbase/strandcopiesunassembled','primer':'ActualexternalN10randompriming, sourceN10notUMI'})
     g.react('rt','Sourcein-situRT37C30min',S.REVERSE_TRANSCRIPTION,((b.x,R.TEMPLATE),(retained,R.CATALYST),(rp,R.STRUCTURAL),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(rt,));b.x=rt
     b.op('rt_stop','Source20mMEDTA/10mMEGTA3minRT',S.QUENCHING,(b.cond('rt_stop_conditions','Actualsourcechelationstop'),))
-    b.op('imaging','Sourceanti-biotinAlexa4881to2001h/Hoechst1ugml15min/imaging',inputs=(b.stock('imaging_antibody','Actualanti-biotinBK1/39Alexa488conjugateprotein'),b.stock('hoechst','ActualHoechst33342moleculardyecontribution'),b.cond('imaging_conditions','Sourcewhole-sampleconfocalimaging, notadestructiveQCaliquot')),product='Actualimagedcells/cDNA/RNA/fluorescentantibody/dyepreparation; carryoverunassigned')
+    imaged = g.product('imaging_product', 'Imaged cells retained for nucleic acid recovery',
+                       K.MOLECULAR)
+    fluorescence = g.product('fluorescence_profile', 'Confocal images and ImageJ line profiles', K.QC)
+    g.react('imaging', 'Stain and image the same cells before nucleic acid recovery', S.GENERIC,
+            ((b.x, R.TEMPLATE),
+             b.stock('imaging_antibody', 'Anti-biotin BK-1/39–Alexa Fluor 488, 1:200'),
+             b.stock('hoechst', 'Hoechst 33342 nuclear stain, 1 µg/mL'),
+             b.cond('imaging_conditions', 'Antibody for 1 h at room temperature, then Hoechst for 15 min. '
+                    'Leica SP8 confocal microscopy and ImageJ line analysis.')),
+            (imaged, fluorescence), changes_molecule=False)
+    g.mark_terminal(Terminal(fluorescence.id, Disposition.QC,
+                             'Published fluorescence observation and quantification.'))
+    b.x = imaged
     b.op('pk','Source1mgmlPK37C2h',S.DEPROTEINIZATION,(b.cat('proteinase_k','ActualsourcePK1mgml'),b.cond('pk_conditions','Actualsource37C2h')))
     b.clean('phenol','Sourcephenol-chloroformpH8nucleicacidrecovery');b.clean('nucleic_precip','Sourceethanolconcentration; formulation/volumesunassigned')
     b.op('rna_digest','SourceRNaseH/RNaseAT1in 50ul37C1h',S.DIGESTION,(b.cat('rnase_h','ActualRNaseHsource.2Uulwording'),b.cat('rnase_at1','Actual1to20RNaseA/T1'),b.cond('rna_digest_buffer','Source50mMTris7.5/75mMKCl/10mMMg/10mMDTT')),product='SourcecDNApreparationafterRNAdigestion; completeRNAremoval/biotinoccupancyunassembled')

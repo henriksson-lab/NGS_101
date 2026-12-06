@@ -29,10 +29,6 @@ def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailab
 
 
 
-def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
-
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
@@ -290,7 +286,17 @@ def protocol_graph():
                             state=xout.state)
     x = cleanup(g, 'minelute_elute', washed_column, 'Recover the DNA eluate in Buffer EB',
                 state=xout.state)
-    x=qc(g,'bioanalyzer',x,'SourceBioanalyzeranalyticalallocationandretainedproductionlibrary')
+    retained = g.product('bioanalyzer_retained', 'Gel-selected library retained for sequencing',
+                         K.MOLECULAR, state=x.state)
+    sample = g.product('bioanalyzer_assay', 'Library aliquot for Bioanalyzer analysis', K.QC)
+    g.react('bioanalyzer', 'Reserve a separate library aliquot for analysis', S.SPLIT,
+            ((x, R.TEMPLATE),), (retained, sample), changes_molecule=False)
+    analyzer = g.input('bioanalyzer_instrument', 'Bioanalyzer library assay', K.CONDITION)
+    result = g.product('bioanalyzer_result', 'Analytical observation of the gel-selected library', K.QC)
+    g.react('assess_library', 'Analyze the reserved aliquot on the Bioanalyzer', S.GENERIC,
+            ((sample, R.TEMPLATE), (analyzer, R.CONDITION)), (result,), changes_molecule=False)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Published analysis before HiSeq acquisition.'))
+    x = retained
     lib = g.product('library', 'Gel-selected ChIP-nexus library', K.LIBRARY, state=x.state)
     g.react('library_identity', 'Retain the production library for sequencing', S.GENERIC,
             ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
@@ -318,7 +324,7 @@ def protocol_graph():
         'postcut_wash', 'postcut_resuspend_stock', 'postcut_resuspend', 'forward', 'reverse', 'phusion',
         'pcr', 'gel_condition', 'gel', 'dissolve_gel_stock', 'dissolve_gel',
         'minelute_bind_condition', 'minelute_bind', 'minelute_wash_condition', 'minelute_wash',
-        'minelute_elute_condition', 'minelute_elute', 'bioanalyzer', 'library_identity', 'library',
+        'minelute_elute_condition', 'minelute_elute', 'bioanalyzer', 'bioanalyzer_instrument', 'assess_library', 'library_identity', 'library',
     ), SOURCE)
     return g.require_publishable()
 

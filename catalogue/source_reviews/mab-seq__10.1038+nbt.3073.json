@@ -21,7 +21,13 @@
           "locations": "Original PMC4269366 AAM, genome-scale library generation and read-processing headings, text lines 108–114.",
           "finding": "Defining genome-scale MAB/BS libraries used Illumina HiSeq 2500 single-end 60 or 76 bp after the qPCR-selected amplification. The source does not assign a per-library acquisition mask in this passage or print Index 1 read cycles. Later detailed protocols and current kit manuals cannot assign those historical run settings."
         }
-      ]
+      ],
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "PMC4269366 JATS, Library generation for genome-scale MAB-seq/BS-seq, text line 110.",
+        "finding": "Five-cycle pre-amplification and a separate qPCR assessment inform productive PCR. The accepted manuscript reports single-end HiSeq 2500 operation with 60 or 76 bases and gives no per-library association in this passage."
+      }
     },
     {
       "id": "publisher_si",
@@ -34,6 +40,12 @@
         "date": "2026-10-28",
         "locations": "Figure1/2/3 chemistry and conversion controls; Table2 locus-primer inventory at lines2931onward.",
         "finding": "Control conversion fractions and source-specific locus primer sequences inspected; they are not genome-scale PCR primers. No zero-hit or source-absence conclusion."
+      },
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM33 supplementary PDF, Supplementary Table 2, lines 2931 onward.",
+        "finding": "The table is explicitly a locus-specific primer inventory. It cannot provide the set member for genome-scale MAB-seq indexing."
       }
     },
     {
@@ -42,7 +54,13 @@
       "locator": "https://doi.org/10.1038/nbt.3073",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Author-hosted publisher-format article (https://www.wulabupenn.org/_files/ugd/2c83d0_82782553a27247399b8cc514d240feff.pdf), title and Online Methods genome-scale library preparation. Read final qPCR, production amplification, cleanup and mapping; the companion accepted manuscript reports the study acquisition explicitly."
+      "inspection_scope": "Author-hosted publisher-format article (https://www.wulabupenn.org/_files/ugd/2c83d0_82782553a27247399b8cc514d240feff.pdf), title and Online Methods genome-scale library preparation. Read final qPCR, production amplification, cleanup and mapping; the companion accepted manuscript reports the study acquisition explicitly.",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Author-hosted publisher-format article DOI 10.1038/nbt.3073, PDF Online Methods, Library generation for genome-scale MAB-seq/BS-seq and adjacent read processing.",
+        "finding": "Publisher-formatted Methods verify the separate qPCR decision and final amplification/workup. The disclosed custom adapters and named multiplex set do not identify the historical selected index stocks in that scope."
+      }
     },
     {
       "id": "later_protocol",
@@ -139,5 +157,6 @@
     }
   ],
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_4900_scope": "The modern kit reference remains conditional. Definitive study-era stock/index identity, per-library run mask and an independent 2016 comparator pass remain open."
 }

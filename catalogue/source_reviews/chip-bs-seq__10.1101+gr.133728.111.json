@@ -39,6 +39,18 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual main pointer for supplemental material;attachment identity unresolved. Retrieved EuropePMC ZIP inventories only JPG/GIF main-figure aliases, not inspected SI. Candidate publisher supplement-index route HTTP403; no original filename guessed."
+    },
+    {
+      "id": "publisher_dc1_gr_133728_111",
+      "role": "supplement",
+      "locator": "https://genome.cshlp.org/content/suppl/2012/03/30/gr.133728.111.DC1",
+      "source_version": "Genome Research 22:1128–1138 publisher DC1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "inspection_scope": "Brinkman et al. published PDF p. 12 supplement locator; associated PMC manifest and ZIP file listing",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The exact DC1 endpoint and article-relative supplement endpoint did not expose a retrievable original."
     }
   ],
   "linked_information": {
@@ -99,6 +111,20 @@
         "The LPX orders, methylated adapter contacts, and remaining cited originals"
       ],
       "verification": "12 checks, build and pairing; visible-sequence gate still fails"
+    },
+    {
+      "round": "post-4900",
+      "reviewer": "checkpoint_4900_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Brinkman et al. published PDF p. 12 supplement locator; associated PMC manifest and ZIP file listing",
+      "findings": "The exact published supplement is DC1 for Brinkman et al. The cached PMC bundle contains figure files from the paper; it cannot establish the contents of the separate publisher supplement. The nearby Statham BisChIP-seq paper is a separate protocol.",
+      "deferred": [
+        "Recover the original publisher DC1 and check library-related attachments before assigning any complete LPX or methylated-adapter order."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
   ],
   "implementation_review": {

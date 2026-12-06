@@ -16,7 +16,12 @@
         "locations": "PublishedDecember2014SupplementaryProtocol1PartsC–E/oligostableoriginalp17rendered;actualsource-modifiedoligos andbranchQC/libraryoperations",
         "finding": "Scopedpositiveidentity/chemistryread;notfullsourceorabsenceaudit."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM434 Supplementary Protocol, opening description and Part E library preparation, including cut oligo and PCR inventory.",
+        "finding": "Part E adopts the iCLIP circularization and reopening approach and assigns ChIP-nexus-specific DNA stocks, including its cleavage helper and indexing primers."
+      },
       "additional_passes": [
         {
           "reviewer": "bounded-source-review-4700",
@@ -40,7 +45,12 @@
         "locations": "AssociatedAMNIHMS647911Methods100–170qualifiedcomparison;publishedSIactive,someconditiondifferencesnotmerged",
         "finding": "Scopedpositiveidentity/chemistryread;notfullsourceorabsenceaudit."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "PMC4390430 associated manuscript Methods lines 130–157, digestion and ChIP-nexus library preparation.",
+        "finding": "The source describes gel selection, MinElute recovery, analytical Bioanalyzer assessment and then HiSeq single-end acquisition. It does not give a Bioanalyzer acceptance threshold in this section."
+      }
     },
     {
       "id": "read_2",
@@ -88,6 +98,20 @@
         "finding": "Supports physical column loading, washing and elution; the ChIP-nexus protocol provides study modifications."
       },
       "pass_2": null
+    },
+    {
+      "id": "iclip_publisher_supp",
+      "role": "linked_material",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art:10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_0",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Original König et al. 2010 publisher Supplementary Methods, version-of-record supplement MOESM21, text lines 2136–2180.",
+        "finding": "The cited procedure establishes the circle-to-hybrid-to-BamHI strategy. ChIP-nexus specifies a different substrate and dedicated oligos. The iCLIP RNA or repeat-specific acquisition rules do not transfer."
+      }
     }
   ],
   "linked_information": {
@@ -164,5 +188,6 @@
     "date": "2026-10-29",
     "scope": "Already-selectedcachedoriginalspotchecks/physicalorder,fates,strand/mark/copy/source-versionboundaries",
     "finding": "No remainingconsequentialdefectfoundinselectedscopeafterpublishedSINexus70%captionfix;27localchecks pass. Notfullsource/missing-informationaudit."
-  }
+  },
+  "checkpoint_4900_scope": "Bioanalyzer analysis is modeled as an observation of a separate sample. The delegated ChIP-exo original and additional independent source passes remain open."
 }

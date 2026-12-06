@@ -47,6 +47,17 @@
       "inspection_scope": "Defining Cell associated full text, Experimental Procedures line 132; Venters and Pugh published Methods, Chromatin immunoprecipitation. Inspect the direct original for the standard yeast immunoprecipitation leading into the resin-bound sample. The predecessor performed Affymetrix ChIP-chip and in turn refers to Zanton and Pugh 2004 for ChIP. Its downstream array preparation does not establish the ChIP-exo SOLiD adapter or read geometry.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "zanton_pugh_pnas_2004",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC534727/",
+      "source_version": "PNAS 101:16843–16848, 2004",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Venters and Pugh 2009 yeast ChIP delegation; Zanton and Pugh 2004 Materials and Methods, ChIP-Chip and Microarray Expression Assays",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -101,6 +112,20 @@
         "Zanton and Pugh 2004 for delegated ChIP, exact Cell supplemental methods DOC and contemporaneous SOLiD library/read orders."
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "8 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-4900",
+      "reviewer": "checkpoint_4900_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Venters and Pugh 2009 yeast ChIP delegation; Zanton and Pugh 2004 Materials and Methods, ChIP-Chip and Microarray Expression Assays",
+      "findings": "The linked yeast ChIP predecessor documents sonication of washed chromatin and an input control before antibody enrichment. Its microarray endpoint and its earlier cited methods do not define ChIP-exo’s SOLiD adapter identities.",
+      "deferred": [
+        "Exact Cell supplemental procedure and historical SOLiD orders; the PNAS reference 9 is a further ChIP-method dependency."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "8 focused checks pass; publication graph blocked; no local renderer"
     }
   ],

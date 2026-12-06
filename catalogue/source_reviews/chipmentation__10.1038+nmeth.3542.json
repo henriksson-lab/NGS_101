@@ -252,6 +252,19 @@
         "Exact loaded Nextera strands and study primers still open; separately linked detailed protocol not newly inspected."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "analytical amplification decision",
+      "locations": "Published PMC4589892 Methods 76",
+      "findings": "The separate 1 µL qPCR sample supplies the cycle decision, while the retained DNA goes through final enrichment and bead selection. Existing graph maintains the two material routes.",
+      "deferred": [
+        "Actual Cq and selected native primer member remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

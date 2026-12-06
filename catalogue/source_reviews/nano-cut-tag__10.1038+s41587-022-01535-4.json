@@ -943,6 +943,19 @@
       ],
       "oligo_scraper": "Ran complete source bundle and checked the named PCR sections in the original documents.",
       "verification": "20 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "pre-MeB concentration aliquot",
+      "locations": "Published PMC10264246 Methods 205",
+      "findings": "Independent 2 µL Qubit assay is taken from the recovered stock while the remainder supplies the selected MeB branch. Existing graph distinguishes these materials.",
+      "deferred": [
+        "Actual individual assay result and final loading amount remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Printedpublishedmainidentity/Methods1602–1653/1670–1682 source3C/Cas9/96inversePCR/1mlselection/Pippin/ONTvariants.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Institute-mirrored published PDF, MC-4C template preparation and MinION library preparation and sequencing, lines 1606–1620 and 1670–1680.",
+        "finding": "The paper explicitly modifies the regular 4C template procedure and lists multiple historical MinION kit and flow-cell possibilities. The Pippin fraction precedes kit loading. The quoted Methods do not attribute an exact kit to the selected native fetal-liver example."
+      },
       "pass_2": null
     },
     {
@@ -19,7 +24,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSI1S1captioncomputationalreadfilter;S5actualPDFp12/captionp13 primary/secondaryligationreadclasses, no newwetcleanup.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Published MOESM1 Supplementary Figure 1 caption around lines 62–66.",
+        "finding": "PCR duplicate filtering applies after acquisition and does not establish a physical library purification or a per-class product ratio."
+      },
       "pass_2": null
     },
     {
@@ -31,6 +41,29 @@
       "inspection_scope": "PublishedSupplementaryTable2originalZIP/XMLHS2rowC4:G4, actual5DNAprimerorders; notwholefunctionalguideRNAs.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "van_de_werken_2012",
+      "role": "linked_material",
+      "locator": "https://www.hubrecht.eu/app/uploads/2017/11/DeLaat_Key_2012_VanDeWerken_Robust-4C-seq-data-analysis-to-screen-for-regulatory-DNA-interactions.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Exact reference 27, Van de Werken et al. 2012 publisher-format institute mirror, Online Methods first two sections, PDF pp. 5–6.",
+        "finding": "Regular 4C establishes primary digestion and proximity ligation, decrosslinking, and secondary digestion plus ligation. Its own Illumina PCR and read design are not inherited into the MC-4C MinION route."
+      }
+    },
+    {
+      "id": "splinter_2012",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1016/j.ymeth.2012.04.009",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "inspection_scope": "Exact defining Methods reference 17, full preparation deferred to a follow-up source pass."
     }
   ],
   "bounded_checks": [
@@ -131,5 +164,6 @@
         "repository_edits": false
       }
     }
-  }
+  },
+  "checkpoint_4900_scope": "The second regular 4C reference and the historical MinION kit-to-library assignment remain open. No assumption of equal PCR or acquisition configurations between regular 4C and MC-4C was introduced."
 }

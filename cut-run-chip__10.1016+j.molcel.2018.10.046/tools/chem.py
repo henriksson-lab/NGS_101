@@ -211,7 +211,10 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_cut-run-chip.html">Research notes</a></p>',
         info('Private schematic based on the associated author manuscript. Inferred adapter-end '
-             'geometry is a kit-family reference. Exact study adapters and primer contacts remain open.'),
+             'geometry is a kit-family reference. The cited Skene et al. 2018 protocol '
+             'describes rapid library PCR and recommends paired 25-base reads. The variant '
+             'reports its own PE25 run and AMPure XP adapter cleanup. The exact study '
+             'PCR cycle count, TruSeq orders and primer contacts remain open.'),
         '<h2>Selected histone ChIP preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'histone_library')),
         '<h2>Saved input preparation</h2>',

@@ -307,6 +307,19 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "individual TapeStation assay",
+      "locations": "Published eLife v2 Methods 313",
+      "findings": "The documented 2 µL analytical aliquot is assessed on TapeStation separately from the retained indexed material used for production pooling.",
+      "deferred": [
+        "Exact study normalization inputs and acquisition configuration remain open."
+      ],
+      "verification": "5 native checks, page build, pairing lint and diff check; no reads sampled."
     }
   ],
   "checkpoint_3440": {

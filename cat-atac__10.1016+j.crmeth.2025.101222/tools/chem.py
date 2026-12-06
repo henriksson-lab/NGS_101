@@ -134,7 +134,9 @@ def protocol_graph():
     g.sequence(glib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
         read_lengths={'Read 1': 28, 'Index 1': 10, 'Index 2': 10, 'Read 2': 90},
-        limitation='Study NovaSeq X GEX run. Native primer contacts and sample indexes remain open.'))
+        limitation='The study’s separate NovaSeq X GEX run matches the ordinary GEX cycles '
+                   'recommended by 10x CG000338 Rev. D, p. 70. The study guide revision, '
+                   'native primer contacts and sample indexes remain open.'))
     b.x = atac
     atac_reference = '10x CG000338 Rev. B, ATAC library construction, steps 5.1–5.2'
     atac_primer_b = b.stock('atac_primer_b', 'Multiome ATAC SI-PCR Primer B',

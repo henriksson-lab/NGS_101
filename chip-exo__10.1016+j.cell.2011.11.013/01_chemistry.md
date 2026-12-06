@@ -69,3 +69,5 @@ the already represented extension. It does not import the later
 SOLiD 5500-specific end tailing or assign those stocks to every
 original sample. The 2011 Extended Experimental Procedures and
 native oligo contacts remain open.
+
+Zanton and Pugh’s 2004 [ChIP-Chip and Microarray Expression Assays](https://pmc.ncbi.nlm.nih.gov/articles/PMC534727/) documents sonication before antibody enrichment and a separate array input control. This records the upstream ChIP lineage. The ChIP-exo source defines its own retained material for end polishing, and the historical SOLiD adapter orders remain unresolved.

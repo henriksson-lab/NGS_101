@@ -353,9 +353,16 @@ def protocol_graph():
     graph.react("allocate_library_qc", "Allocate analytical material before cluster generation",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (quality_sample, retained_for_cluster),
                 changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(quality_sample.id, Disposition.QC,
-                                 "Published Agilent DNA 1000 and NanoDrop quality measurements."))
-    graph.declare_reviewed_scope(("allocate_library_qc", retained_for_cluster.id), qc_source)
+    quality_assay = graph.input("library_quality_assay", "Agilent DNA 1000 series II and NanoDrop 7500",
+                                MaterialKind.CONDITION, source=qc_source)
+    assayed = graph.product("assayed_library_sample", "Library aliquot after the analytical measurements",
+                            MaterialKind.QC)
+    graph.react("measure_library_qc", "Measure DNA quality on the diluted analytical aliquot",
+                StepKind.GENERIC, ((quality_sample, InputRole.TEMPLATE), (quality_assay, InputRole.CONDITION)),
+                (assayed,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical material."))
+    graph.declare_reviewed_scope(("allocate_library_qc", retained_for_cluster.id,
+                                  quality_assay.id, "measure_library_qc"), qc_source)
     graph.sequence(retained_for_cluster, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1",), read_lengths={"Read 1": FINAL_READ_LENGTH},

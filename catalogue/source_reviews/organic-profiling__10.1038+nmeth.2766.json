@@ -1036,6 +1036,19 @@
         "Henikoff original supplement inaccessible per source record; selected TruSeq orders and study indexes remain open."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "matched input and later gel comparison",
+      "locations": "Published PMC3929178 original Supplementary Fig. 1 and existing later Orsi Basic Protocol 3 step 39 review",
+      "findings": "The matched total-digest input is a native branch. The later Orsi optional gel QC is a comparator and does not establish a native 2014 gel aliquot assignment.",
+      "deferred": [
+        "Historical native assay allocation and sourced library kit remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "reb1_sample_run_review": {

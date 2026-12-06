@@ -214,6 +214,21 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Buenrostro et al. 2015, original Current Protocols sections 15–17 and Fig. 21.29.2A. Supplementary Protocol 1 delegates interpretation of the qPCR profile, and gives its own analytical reagent formulation."
+    },
+    {
+      "id": "kapa_kk4854_kr0405_v817",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "supp_protocol_1",
+      "source_version": "KR0405 v8.17, January 2017, lists KK4854 / 07960298001",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit Codes and Components p. 1; Product Description p. 2; Detailed Protocol pp. 6–7",
+        "finding": "Whole primer orders match the terminal P5/P7 prefixes of the Omni-ATAC reference library. Premix uses both oligos, and calibration standards are run separately."
+      }
     }
   ],
   "linked_information": {
@@ -287,6 +302,20 @@
       ],
       "oligo_scraper": "Ran complete Omni-ATAC bundle and used the original supplement to establish analytical topology.",
       "verification": "Focused suite, source guard, page build, pairing lint, schema and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4880",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Corces et al. Online Methods JATS 265–272; Supplementary Protocol 1, final quantification lines 169–186; KAPA KR0405 v8.17 pp. 1–2 and 6–7",
+      "scope": "Analytical aliquot of the purified final library before acquisition.",
+      "findings": "Model final-library quantification on its separate diluted aliquot. The period KK4854 kit manual prints both oligos in one premix. Compute the terminal P5 and P7 contacts and analytical PCR product on the indexed library.",
+      "deferred": [
+        "Actual concentration, the composition of standardized templates beyond the stated kit reference, and the study-specific pool volume calculation."
+      ],
+      "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions. Whole primer orders checked directly against the cached January 2017 data sheet.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The KAPA primer orders were also checked directly in the manufacturer data sheet."
     }
   ]
 }

@@ -1,7 +1,7 @@
 """icSHAPE2016 native markedRNA, interruptedssDNA primer and circularPCR input."""
 from chemdraw import Construct,Scene,Segment,MolecularState,feature,circle_rows,panel
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
@@ -136,7 +136,16 @@ def protocol_graph():
  lib=prod('pcr_library','PCRdaughters plusnativecircle/linear/offtargetclasses','library',M.LIBRARY)
  g.react('library_pcr','Amplify actualnativecircularcDNA withsourceP5/P3',K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(p5_circle_footprint(),reason='The 19-base P5 site is shown on a local circle arc. First-cycle order, P3 placement and complete amplification remain unresolved.'))
  x=clean('pcr_column','ZymoDNA C&C5 sourcePCRconditions5×buffer;freeze-dry',lib);x=clean('library_page','6%nativePAGE cutabove~150bp;exclude120–130bpdimers;SpinX/Amicon',x);x=clean('final_column','ZymoDNA C&C5;~24µlfinal',x)
- g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},read_uses={'Read 1':'extract_then_include'},limitation=SEQUENCING_ENDING))
+ sample=g.product('final_qc_sample','1 µL of the cleaned library',M.QC,state=x.state)
+ stock=g.product('retained_library_stock','Cleaned library retained for sequencing',M.LIBRARY,state=x.state)
+ g.react('allocate_final_qc','Withdraw a separate aliquot for library quantification',K.SPLIT,
+         ((x,I.TEMPLATE),),(sample,stock),changes_molecule=False)
+ assay=inp('final_bioanalyzer','High-sensitivity Bioanalyzer chip')
+ measurement=g.product('final_library_quantity','Analytical library quantity',M.QC)
+ g.react('measure_final_library','Quantify the reserved library aliquot',K.GENERIC,
+         ((sample,I.TEMPLATE),(assay,I.CONDITION)),(measurement,),changes_molecule=False)
+ g.mark_terminal(Terminal(measurement.id,Disposition.QC,'Step 68 library quantification.'))
+ g.sequence(stock,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},read_uses={'Read 1':'extract_then_include'},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cellular_rna','nai_n3','acylate','harvest_selection','harvest_cells','rna_phase_reagents','extract_aqueous_rna','isolate_rna_selection','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out')
+REVIEWED=('cellular_rna','nai_n3','acylate','harvest_selection','harvest_cells','rna_phase_reagents','extract_aqueous_rna','isolate_rna_selection','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out','allocate_final_qc','final_bioanalyzer','measure_final_library','retained_library_stock')

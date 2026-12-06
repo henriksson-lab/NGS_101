@@ -202,14 +202,42 @@ def protocol_graph():
                 (final, final_waste))
     graph.discard(final_waste, "is removed in the column flow-through and washes")
     quant_source = "Published Omni-ATAC Supplementary Protocol 1, Quantify library concentration."
-    quant_aliquot = graph.product("final_qpcr_sample", "Aliquot for KAPA library quantification", MaterialKind.QC)
+    quant_aliquot = graph.product("final_qpcr_sample", "Aliquot for KAPA library quantification",
+                                  MaterialKind.MOLECULAR, state=final.state)
     retained = graph.product("quantified_library", "Indexed library retained for pooling", MaterialKind.LIBRARY,
                              state=final.state)
     graph.react("allocate_final_qpcr", "Reserve a dilution aliquot for final library quantification",
                 StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (quant_aliquot, retained),
                 changes_molecule=False, source=quant_source)
-    graph.mark_terminal(Terminal(quant_aliquot.id, Disposition.QC, "Final KAPA Library Quantification assay."))
-    graph.declare_reviewed_scope(("allocate_final_qpcr",), quant_source)
+    kapa_source = "KAPA Library Quantification Kit KR0405 v8.17 (January 2017), pp. 1–2, KK4854."
+    kapa_p5 = il.P5[:20]
+    kapa_p7 = il.P7[:21]
+    premix = graph.input("kapa_primer_premix", "KK4854 Library Quantification Primer Premix",
+                         MaterialKind.MOLECULAR, source=kapa_source)
+    kapa_forward = graph.product("kapa_p5", "Primer 1 in the shared KAPA premix", MaterialKind.OLIGO,
+                                 state=Construct([Segment("KAPA Primer 1", kapa_p5)]), source=kapa_source)
+    kapa_reverse = graph.product("kapa_p7", "Primer 2 in the shared KAPA premix", MaterialKind.OLIGO,
+                                 state=Construct([Segment("KAPA Primer 2", kapa_p7)]), source=kapa_source)
+    graph.react("inventory_kapa_primers", "Identify the two primer components of the KAPA premix",
+                StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (kapa_forward, kapa_reverse),
+                changes_molecule=False, source=kapa_source)
+    quantification = graph.input("final_quantification_assay", "KK4854 SYBR FAST qPCR Master Mix",
+                                 MaterialKind.CATALYST, source=kapa_source)
+    measured = graph.product("assayed_final_qpcr_sample", "Amplified analytical aliquot",
+                             MaterialKind.QC, state=final.state)
+    graph.react("measure_final_qpcr", "Amplify the separate library aliquot for KAPA quantification",
+                StepKind.PCR, ((quant_aliquot, InputRole.TEMPLATE), (kapa_forward, InputRole.STRUCTURAL),
+                               (kapa_reverse, InputRole.STRUCTURAL), (quantification, InputRole.CATALYST)),
+                (measured,), source=quant_source,
+                geometry=PCRGeometry.exact(
+                    quant_aliquot.state, PCRPrimer("KAPA Primer 1", kapa_p5), PCRPrimer("KAPA Primer 2", kapa_p7),
+                    statement="The January 2017 KK4854 primer pair binds the terminal P5 and P7 ends. "
+                              "The calibration standards are run separately."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical reactions."))
+    graph.declare_reviewed_scope(("allocate_final_qpcr", "measure_final_qpcr"), quant_source)
+    graph.declare_reviewed_scope((premix.id, "inventory_kapa_primers", kapa_forward.id,
+                                  kapa_reverse.id, quantification.id), kapa_source)
     sequencing_source = 'Published Omni-ATAC Online Methods, Sequencing, JATS lines 265–272.'
     other_libraries = graph.input("other_indexed_libraries",
                                   "Other separately prepared libraries in the deep sequencing pool",

@@ -244,7 +244,25 @@ def protocol_graph():
                 StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
                 (profile,), changes_molecule=False)
     graph.mark_terminal(Terminal(profile.id, Disposition.QC, 'Recorded DNA size distribution; aliquot volume unassigned.'))
-    graph.sequence(retained, SequencingPlan(library=FINAL_LIBRARY,
+    contribution = graph.product("pool_contribution", "Selected contribution from the retained indexed library",
+                                 MaterialKind.LIBRARY, state=retained.state, inferred=retained.inferred)
+    remainder = graph.product("pooling_remainder", "Remaining indexed library, if any",
+                              MaterialKind.LIBRARY, state=retained.state, inferred=retained.inferred)
+    graph.react("allocate_pool_contribution", "Allocate retained indexed library to the sequencing pool",
+                StepKind.SPLIT, ((retained, InputRole.TEMPLATE),), (contribution, remainder),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred amount and fate remain open."))
+    peers = graph.input("other_indexed_libraries", "Other independently indexed libraries",
+                        MaterialKind.LIBRARY)
+    pooled = graph.product("sequencing_pool", "Pooled indexed libraries for sequencing",
+                           MaterialKind.LIBRARY, state=retained.state, inferred=retained.inferred)
+    graph.react("pool_libraries", "Mix the indexed library contributions for sequencing",
+                StepKind.POOL, ((contribution, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
+    graph.declare_reviewed_scope(("allocate_pool_contribution", peers.id, "pool_libraries", pooled.id),
+                                 "Published PMC6488672 Methods, DNA sequencing and data processing")
+    graph.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY,
         acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_allocation', 'size_profile_library', analyzer.id, 'measure_tapestation', retained.id), graph.authority)
     graph.declare_reviewed_scope(

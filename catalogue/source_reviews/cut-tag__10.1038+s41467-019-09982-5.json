@@ -24,13 +24,13 @@
         {
           "reviewer": "audit_tenx_closeout",
           "date": "2026-10-16",
-          "locations": "Original PMC6488672 JATS125\u2013145",
+          "locations": "Original PMC6488672 JATS125–145",
           "finding": "Bulk universal i5 plus uniquely barcoded i7, NEBNextHiFi/gap filling and AMPure extraction. Separate single-cell72x72 indexing; associated E.coli DNA calibration outside current graph."
         },
         {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original JATS125\u2013145",
+          "locations": "Original JATS125–145",
           "finding": "Independent bulk universal-i5/unique-i7 and actual wnufdew detailed-method link confirmed."
         }
       ]
@@ -105,7 +105,7 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-019-09982-5/s41467-019-09982-5_supp_41467_2019_9982_MOESM4_ESM.xlsx.txt lines 1\u20135, Fig 2c sheet header and first chromosome rows",
+        "locations": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-019-09982-5/s41467-019-09982-5_supp_41467_2019_9982_MOESM4_ESM.xlsx.txt lines 1–5, Fig 2c sheet header and first chromosome rows",
         "finding": "Original Supplementary Data 4 is CUT&Tag/CUT&RUN/ChIP-seq summit chromosome start/stop result table, not a protocol or oligo table; genomic sequences from scraper are irrelevant."
       },
       "pass_2": {
@@ -124,13 +124,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "PMC4248319_PMC4248319.xml.txt Methods104\u2013118, especially110",
+        "locations": "PMC4248319_PMC4248319.xml.txt Methods104–118, especially110",
         "finding": "Complete source MErev19 with 5-prime phosphate, ME-A33 and ME-B34; preannealed equimolar pool. Picelli conditions do not establish CUT&Tag selections."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Same original JATS104\u2013118, fresh332-hit bundle scraper",
+        "locations": "Same original JATS104–118, fresh332-hit bundle scraper",
         "finding": "Independently confirms phosphorylated MErev19, ME-A33 and ME-B34. Source assembly does not establish each dimer pairing."
       },
       "reason": "Actual PMC Cloud main XML/PDF recovered; former access failure is superseded."
@@ -145,13 +145,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Original v1 PDF title1\u201354; materials90\u2013116; DNA extraction323\u2013389; PCR387\u2013411",
+        "locations": "Original v1 PDF title1–54; materials90–116; DNA extraction323–389; PCR387–411",
         "finding": "Universal i5/unique i7 and source-allowed Nextera OR Buenrostro indexed primers. v1 phenol/chloroform/ethanol extraction differs from article AMPure; model follows article. Exact universal i5 not assigned by this model."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original v1 title1\u201354, materials90\u2013116 andPCR387\u2013411",
+        "locations": "Original v1 title1–54, materials90–116 andPCR387–411",
         "finding": "Version1 wnufdew/18868 verified. Universal i5/unique i7 and explicit Nextera OR Buenrostro footnote; not universal dual variable indexing."
       },
       "historical_passes": [
@@ -172,7 +172,7 @@
         {
           "reviewer": "root",
           "date": "2026-10-16",
-          "locations": "Original v1 PDF323\u2013389; defining s41467-019-09982-5_PMC6488672.xml.txt129\u2013137",
+          "locations": "Original v1 PDF323–389; defining s41467-019-09982-5_PMC6488672.xml.txt129–137",
           "finding": "Independent comparison confirms v1 PCI/phase-lock/chloroform and ethanol precipitation route versus article bulk135 AMPure extraction; post-PCR137 separate AMPure cleanup. Version difference, not a demonstrated publication error."
         }
       ]
@@ -200,7 +200,7 @@
         {
           "reviewer": "audit_tenx_closeout",
           "date": "2026-10-16",
-          "locations": "Actual MOESM36 XLSX rows1\u2013194 and extracted text",
+          "locations": "Actual MOESM36 XLSX rows1–194 and extracted text",
           "finding": "Two NoMX C1 primers are33/34nt entry arms without P5/P7. Indexed families contain92 i5(61nt) and96 i7(54nt). Source allows family but does not assign model universal i5."
         },
         {
@@ -227,13 +227,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Original text inventory1\u201327; vector title41; captions358\u2013366,425\u2013432,1299\u20131310,1444\u20131450; condition table1450\u20131584",
+        "locations": "Original text inventory1–27; vector title41; captions358–366,425–432,1299–1310,1444–1450; condition table1450–1584",
         "finding": "Inventory and conditions distinguish vector/map, performance plots and Picelli reaction variants. No transfer of KAPA/Nextera conditions to CUT&Tag; no whole-vector/performance-plot absence claim."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original inventory1\u201327; legends358\u2013366,425\u2013432,1299\u20131310,1444\u20131450; entire table1469\u20131584",
+        "locations": "Original inventory1–27; legends358–366,425–432,1299–1310,1444–1450; entire table1469–1584",
         "finding": "Picelli reaction table distinguishes NT/SDS/columns and KAPA/Nextera PCR variants, not CUT&Tag selections. Positive main triplet resolves adapter question; no whole-SI absence claim."
       }
     },
@@ -283,13 +283,13 @@
     "pass_1": {
       "reviewer": "audit_tenx_closeout",
       "date": "2026-10-16",
-      "locations": "Defining original Methods125\u2013145; Picelli main104\u2013118/SI inventory; authorv1PCRfootnote; Buenrostro original workbook",
+      "locations": "Defining original Methods125–145; Picelli main104–118/SI inventory; authorv1PCRfootnote; Buenrostro original workbook",
       "finding": "Recovered actual linked Picelli and historical protocol revisions. Source choice is not selected solely from matching endpoints. Further API attachment/link inventory and predecessor scope remain pending; no complete linked-source gate claimed."
     },
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Defining125\u2013145; Picelli104\u2013118 and boundedSI inventory/table; historicalv1/v2/v3 fronts and v1PCR; originalBuenrostro workbook",
+      "locations": "Defining125–145; Picelli104–118 and boundedSI inventory/table; historicalv1/v2/v3 fronts and v1PCR; originalBuenrostro workbook",
       "finding": "Independent positive adapter/primer-family/source-version checks completed. These bounded checks do not establish all linked originals read or absence."
     },
     "historical_passes": [
@@ -347,9 +347,9 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Nat Commun PMC6488672 JATS Methods transposome preparation lines128\u2013130, bench-top CUT&Tag134\u2013140, sequencing148, single-cell156, ref33 lines381\u2013385; cited Picelli2014 PMC4248319 JATS 'Transposome assembly in solution' lines107\u2013111; protocols.io wnufdew v1 (ID18868) public JSON PCR footnote, cycling and Post-PCR Clean-up step43",
+      "locations": "Published Nat Commun PMC6488672 JATS Methods transposome preparation lines128–130, bench-top CUT&Tag134–140, sequencing148, single-cell156, ref33 lines381–385; cited Picelli2014 PMC4248319 JATS 'Transposome assembly in solution' lines107–111; protocols.io wnufdew v1 (ID18868) public JSON PCR footnote, cycling and Post-PCR Clean-up step43",
       "oligo_scraper": "Bundle scraper run; Tn5MErev/Tn5ME-A/Tn5ME-B hits in Picelli JATS111 and bench-top protocol PDFs verified; MOESM4 hits are genomic result rows; XBATN5/SMARTer hits are Picelli cloning/other-method oligos.",
-      "findings": "Loaded ME-A/ME-B/[phos]MErev, equimolar preannealed pool, 1:200 pA-Tn5, 10 mM MgCl2 activation, EDTA/SDS/ProteinaseK then 122 \u00b5L AMPure extraction, universal i5 + barcoded i7 (ref33 Buenrostro2015) and NEBNext HiFi 72\u00b0C gap fill confirmed. Added the article's post-PCR 1.1x AMPure XP clean-up (step, condition, discarded supernatant) so the library is no longer the raw PCR product; PCR caption now carries the article cycling (98\u00b0C30s; 14x 98\u00b0C10s/63\u00b0C30s; 72\u00b0C1min). Note updated. No published discrepancy beyond the existing article-AMPure vs v1 phenol extraction notice.",
+      "findings": "Loaded ME-A/ME-B/[phos]MErev, equimolar preannealed pool, 1:200 pA-Tn5, 10 mM MgCl2 activation, EDTA/SDS/ProteinaseK then 122 µL AMPure extraction, universal i5 + barcoded i7 (ref33 Buenrostro2015) and NEBNext HiFi 72°C gap fill confirmed. Added the article's post-PCR 1.1x AMPure XP clean-up (step, condition, discarded supernatant) so the library is no longer the raw PCR product; PCR caption now carries the article cycling (98°C30s; 14x 98°C10s/63°C30s; 72°C1min). Note updated. No published discrepancy beyond the existing article-AMPure vs v1 phenol extraction notice.",
       "deferred": [
         "Exact universal i5 oligo and Nextera vs Buenrostro family choice",
         "Selected i7 members/sample mapping and acquired bulk index cycles",
@@ -360,6 +360,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/7 unresolved/0 contradictory; source guard 3 exact checked, 0 failed, 2 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "retained library versus production pool",
+      "locations": "Published PMC6488672 Methods 143–148",
+      "findings": "After independent TapeStation QC, the selected indexed production contribution mixes with other indexed preparations. The graph preserves any stock outside the pool.",
+      "deferred": [
+        "Actual allocation and acquisition configuration remain open."
+      ],
+      "verification": "6 native checks, page build, pairing lint and diff check; no reads sampled."
     }
   ],
   "checkpoint_3440": {

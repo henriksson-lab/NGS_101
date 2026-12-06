@@ -208,7 +208,10 @@ def protocol_graph():
         'separately. Their occurrence on the same HiCuT fragment remains open.',
         inferred_pcr_contacts()))
     g.declare_reviewed_scope(('pcr_fill',), PCR_HOLD_SOURCE)
-    clean('size_select', 'Bind and size-select the amplified library with AMPure XP; bead ratio unassigned')
+    clean('size_select',
+          'Size-select the amplified library with source-reported AMPure XP; ratio and cutoff unresolved',
+          source='Published HiCuT Library amplification, JATS line 157; Beckman Coulter AMPure XP '
+                 'size-selection FAQ distinguishes cleanup from its separate SPRIselect method.')
     elution = g.input('selected_library_elution_buffer', '15 µL Qiagen elution buffer', K.CONDITION)
     eluate = g.product('selected_library_eluate', 'Recovered production DNA in the elution buffer',
                        K.MOLECULAR, state=x.state)

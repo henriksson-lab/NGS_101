@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedPMC6821191 identity/introduction/Fig1mechanism; MethodsFICCSeq/computation and selectedFigure2overview. No whole predecessorrecipe imported.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Published PMC6821191 JATS, Figure 1 and native target-described Methods around lines 54–80.",
+        "finding": "The defining article distinguishes native RNA target analysis and ancillary assessments. Only the selected library preparation is covered here."
+      },
       "pass_2": null
     },
     {
@@ -19,7 +24,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSupplementaryMethods whole selectedFICCrecipe plus allfivewholemodifiedoligos checked in originalDOCXXML; literal400mlTE and listedligationcomponents retained.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "independent-native-source-check-4900",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Methods DOCX, text line 4, completed cDNA library PCR, final gel recovery and acquisition.",
+        "finding": "The final native RNA-derived DNA library is recovered from the gel and enters HiSeq 4000 single-end 50-cycle acquisition. UMI-based and sample demultiplexing rules do not supply physical sequencing-primer landing."
+      },
       "pass_2": null
     }
   ],
@@ -131,5 +141,6 @@
       "verification": "23focusedchecks/publicbuild/pairing0; buildernormalgatepasses. Independentdiffcheck no chemistryrecipechanges or sourcewaiver.",
       "limits": "Not complete reaction validation or full linked-source/absence audit."
     }
-  ]
+  ],
+  "checkpoint_4900_scope": "The existing recovered library and acquisition agree with the inspected source. Other supplement dependencies and a separately recorded independent pass remain open."
 }

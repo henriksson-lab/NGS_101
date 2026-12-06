@@ -218,9 +218,16 @@ def protocol_graph():
     graph.react('sample_library_qc', 'Take 2 µL for Agilent 4200 TapeStation QC', StepKind.SAMPLING,
                 ((ready, InputRole.TEMPLATE), (qc_sample, InputRole.CONDITION)), (retained, qc),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
-        'The aliquot is analyzed by capillary electrophoresis for size distribution and concentration.'))
     finishing_source = "Henikoff et al. 2020, eLife 63274 v2, Results and Library preparation and sequencing"
+    analyzer = graph.input("tapestation_analyzer", "Agilent 4200 TapeStation",
+                           MaterialKind.CONDITION, source=finishing_source)
+    profile = graph.product("tapestation_profile", "Library fragment-size and concentration assessment",
+                            MaterialKind.QC)
+    graph.react("measure_tapestation", "Assess the withdrawn library sample by TapeStation",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (profile,), changes_molecule=False, source=finishing_source)
+    graph.mark_terminal(Terminal(profile.id, Disposition.QC, "Independent analytical material."))
+    graph.declare_reviewed_scope((analyzer.id, "measure_tapestation"), finishing_source)
     other = graph.input("other_indexed_libraries", "Other independently indexed CUTAC libraries",
                         MaterialKind.LIBRARY, source=finishing_source)
     pooled = graph.product("sequencing_pool", "Pool of selected indexed CUTAC libraries",

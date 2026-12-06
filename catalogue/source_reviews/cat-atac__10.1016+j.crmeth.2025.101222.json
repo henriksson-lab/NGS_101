@@ -21,6 +21,17 @@
       "inspection_scope": "PublishedDocumentS1MethodS1originalp16–20, actualrenderedp16/19 forGEMstock/thermocycling/wholemodifiedorderings; partialRTsplint and3librarybranches.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "10x_cg000338_rev_d_native_atac_gex",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/5d93duD1B1QCC8rBqrOtPB/7d380ba28ca5d7ccbcb66eea775c524b/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevD.pdf",
+      "source_version": "10x CG000338 Rev. D, vendor original",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "CAT-ATAC published JATS Method details, supplement Method S1 sequencing; 10x CG000338 Rev. D pp. 47–50 and 68–70",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -38,6 +49,20 @@
         "Actualindexchoice/ratio basis andcompletewhole-libraryprimerlanding"
       ],
       "oligo_scraper": "Mandatorywholebundle run; selectedoriginalsourcepointers verified; DSBPDFp9 andCATSIp16/p19 visuallyinspected."
+    },
+    {
+      "round": "post-4900",
+      "reviewer": "checkpoint_4900_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "CAT-ATAC published JATS Method details, supplement Method S1 sequencing; 10x CG000338 Rev. D pp. 47–50 and 68–70",
+      "findings": "The guide independently corroborates the distinct ordinary Multiome ATAC and GEX index structures and the native GEX run recommendation. Its platform-specific interpretation of standard ATAC i5 cycles does not determine the study kit revision or pooled study read map.",
+      "deferred": [
+        "Identify the study’s exact Multiome guide revision, ordinary host-mode stock assignments and index/read contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "28 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {

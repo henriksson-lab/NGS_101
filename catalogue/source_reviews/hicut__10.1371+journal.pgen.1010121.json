@@ -66,6 +66,17 @@
         "finding": "Both selected GM12878 CTCF replicates are paired NextSeq 500. Their mean deposited bases per spot are respectively 149 and 150. The paper establishes the nominal paired 75-base reads, not occupied primer contacts or index cycle layout."
       },
       "pass_2": null
+    },
+    {
+      "id": "beckman_ampure_xp_size_selection_faq",
+      "role": "vendor",
+      "locator": "https://www.beckman.com/support/faq/product/size-selection-with-ampure-xp-beads",
+      "source_version": "Beckman Coulter AMPure XP product FAQ, current online guidance",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Original HiCuT JATS Library amplification line 157; Beckman Coulter size-selection FAQ",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -100,6 +111,20 @@
       ],
       "scope": "Private local inferred PCR intervals only",
       "verification": "32 local checks, source guard and source schema passed"
+    },
+    {
+      "round": "post-4900",
+      "reviewer": "checkpoint_4900_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Original HiCuT JATS Library amplification line 157; Beckman Coulter size-selection FAQ",
+      "findings": "The original reports size selection using AMPure XP but gives no implementation ratio or cutoff. The vendor describes AMPure XP as a cleanup reagent and gives separate size-selection guidance for SPRIselect. The model preserves the stated HiCuT stock and does not import SPRIselect settings.",
+      "deferred": [
+        "Locate the study-specific AMPure XP instructions, exact bead ratio and cutoff, and exact loaded CUTANA oligos."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "33 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {
