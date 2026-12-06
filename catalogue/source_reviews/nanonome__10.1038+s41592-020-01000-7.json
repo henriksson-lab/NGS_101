@@ -113,6 +113,20 @@
   "conclusion": "Bounded publication hold retained after contained physical/source-inventory corrections. Original historical_kit is untouched and uncovered: Original LSK-SQK108 and NEBNextUltraII documents; finalVOR applicability. Literal associated-main scope and same-stock motor/DNA decomposition do not fulfill historical whole adaptor/end/library documents or final-main equivalence. Actual sequencing eluate remains incorrectly typed and normal publication gate remains false.",
   "bounded_checks": [
     {
+      "round": "post-7100",
+      "reviewer": "checkpoint_7100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human genomic DNA after dA-tail cleanup and adapter contact",
+      "locations": "Lee et al. PMC7704922 Nanopore sequencing Methods line 145; Oxford Nanopore US11085078B2 SQK-LSK108 AMX 1D historical comparator",
+      "findings": "Keep actual dA-tailed recovered DNA in the ligation, while labeling AMX dT as compatible reference geometry. The technical example establishes a local stock candidate only.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study kit revision, adapter occupied state and sealed contact still require original study-specific evidence."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-11",
       "reviewer": "expansion_dna_round11",
       "date": "2026-10-29",

@@ -158,11 +158,12 @@ def protocol_graph():
                                         Segment('complementary dT', 'T', inferred=True)],
                  to='top', pair=('complementary dT', 'source3A'),
                  label='INFERRED complementary ligating end')
-    ready.ligation_end('indexed adapter end','complementary dT',kind='cohesive',polarity='3-prime')
-    geom = AdapterLigationGeometry.known(
-        'cohesive', tailed, ready, statement='Representative dA:dT end of the source A-tailing '
-        'and indexed-adapter ligation route. Exact Pentabase adapter geometry remains open.')
-    b.op('indexed_ligate','Ligate the indexed Pentabase adapter',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','KAPA HyperPrep ligation enzyme component',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','1.25 µM indexed adapters, 20 °C for 60 min')),geometry=geom,state=indexed_fragment(index))
+    ready.note('indexed adapter end', 'Candidate complementary overhang; actual adapter end unresolved.')
+    geom = AdapterLigationGeometry.unavailable(
+        'The source establishes the dA-tailed ChIP substrate. The companion dA:dT panel '
+        'shows a conditional complementary end; the exact Pentabase donor is unresolved.',
+        b.x.state, ready)
+    b.op('indexed_ligate','INFERRED contact — ligate the indexed Pentabase adapter',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','KAPA HyperPrep ligation enzyme component',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','1.25 µM indexed adapters, 20 °C for 60 min')),geometry=geom,state=indexed_fragment(index))
     b.clean('postligation', 'Recover ligated indexed DNA with AMPure XP beads',
             (b.stock('postligation_beads', 'Agencourt AMPure XP beads', K.SELECTION, R.SELECTION),),
             state=b.x.state)

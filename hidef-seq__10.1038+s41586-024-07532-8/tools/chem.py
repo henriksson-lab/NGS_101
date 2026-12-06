@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_model import molecule, role
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 
@@ -90,13 +91,12 @@ RESTRICTION_INSERT = Construct([
 ], name="Representative nuclear DNA cut at two Hpy166II sites")
 
 
-def blunt_library_candidate():
+def blunt_library_candidate(insert, hairpin):
     """Representative closed product, with the printed blunt hairpin at each end."""
     from dumbbell import Dumbbell
 
-    hairpin = source_hairpin()
     return Dumbbell(
-        RESTRICTION_INSERT, hairpin.sequence, hairpin.sequence,
+        insert, hairpin.sequence, hairpin.sequence,
         name="INFERRED — bcAd1001 blunt library",
         insert_overhang="", adapter_overhang="",
         left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len,
@@ -199,7 +199,8 @@ def graph_for_mode(mode, *, residual_dimers=False):
   geometry = reported_adapter_end(
       'HiDEF blunt hairpin', kind='blunt', substrate_scenes=(x.state,),
       statement='Source blunt hairpin and 5′ phosphate. The reference shows a selected blunt insert.')
-  closed = blunt_library_candidate()
+  insert = Construct(x.state.strands['top'].segs, name=x.state.strands['top'].label)
+  closed = blunt_library_candidate(insert, adapter.chemical_state)
  else:
   geometry = reported_adapter_end(
       'Barcoded Overhang Adapter reference', kind='cohesive', polarity='3-prime',
@@ -208,7 +209,8 @@ def graph_for_mode(mode, *, residual_dimers=False):
   adapter = g.input('hairpin_adapter', 'Source PacBio Barcoded Overhang Adapter',
                     K.ADAPTER, state=geometry.scenes[0],
                     source=PACBIO_OVERHANG_REFERENCE, inferred=True)
-  closed = None
+  closed = molecule('Selected circular library class',
+                     [role('Hairpin-closed DNA; adapter bodies and sealed junctions unassigned')])
  ligase = g.input('ligation_stock',
                   'Source SMRTbell Express Template Prep 2.0 ligation mix, additive and enhancer',
                   K.CATALYST)
@@ -216,8 +218,17 @@ def graph_for_mode(mode, *, residual_dimers=False):
                K.MOLECULAR, state=closed, inferred=mode == 'blunt')
  g.react('adapter_ligation', 'Source hairpin adapter ligation', S.LIGATION,
          ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (y,), geometry=geometry)
- x=op(g,'nuclease_cleanup',y,'Immediatelyadd4ulSMRTbellEnzymeCleanUp1.0A/B/C/Dmix,37C60min;physicaldigestionofunsealed/nickedclasses',S.DIGESTION,'SourcePacBioEnzymesA2ul/B0.5ul/C0.5ul/D1ul;actualenzymeidentities/endproductsunreviewed',state=closed)
- x=cleanup(g,'selection4',x,'Source1.2xdilutedAMPurePB,24ulTrispH8elution')
+ nuclease_source = 'Published HiDEF-seq library preparation Methods, post-ligation nuclease treatment.'
+ nucleases = g.input('nuclease_cleanup_stock', 'SMRTbell Enzyme Clean Up Kit 1.0', K.CATALYST,
+                     source=nuclease_source)
+ selected = g.product('nuclease_cleanup_product', 'Preserved circular library class', K.MOLECULAR, state=closed)
+ remnants = g.product('ligation_digestion_remnants', 'DNA targeted by post-ligation nuclease treatment',
+                      K.MOLECULAR, state=molecule('Separate DNA population',
+                          [role('Digestion fragments and possible residual non-circular DNA')]))
+ g.react('nuclease_cleanup', 'Digest non-circularized or nicked DNA after adapter ligation', S.DIGESTION,
+         ((y, R.TEMPLATE), (nucleases, R.CATALYST)), (selected, remnants), source=nuclease_source)
+ x=cleanup(g,'selection4',selected,'Source1.2xdilutedAMPurePB,24ulTrispH8elution',
+           conditions=((remnants, R.TEMPLATE),))
  if mode=='blunt':x=cleanup(g,'blunt_dimer_cleanup',x,'Additionalsource1.1xdilutedAMPurePBremovesresidualadapterdimers')
  qc_source = 'Published HiDEF-seq library preparation and library sequencing Methods.'
  retained = g.product('final_qc_retained', 'Library retained for sequencing', K.MOLECULAR, state=x.state)

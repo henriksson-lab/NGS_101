@@ -46,6 +46,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7100",
+      "reviewer": "checkpoint_7100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native complementary extension DNA recovered for Ad2 ligation",
+      "locations": "Published CLAPS-seq PMC8643665 first-copy and second adapter Methods lines 117–121",
+      "findings": "Use the recovered complementary strand after neutralization and precipitation as the actual second-ligation input view. The separately drawn Adapter 2 splint remains a conditional match to the selected native end.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected degenerate member and native terminal sequence remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-30",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

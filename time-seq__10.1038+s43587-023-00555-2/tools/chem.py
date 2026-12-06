@@ -168,27 +168,24 @@ def protocol_graph():
                          whitelist="TIME-seq Supplementary Table 5 TS301–TS364")),
                 role("B adapter"))))
         same_adaptor = graph.product(prefix + "_same_adaptor", barcode_label
-                               + " A/A and B/B tagmentation fragments", MaterialKind.MOLECULAR)
+                               + " possible A/A and B/B tagmentation fragments",
+                               MaterialKind.MOLECULAR, inferred=True)
         graph.react(
             prefix + "_tagment", "Tagment " + barcode_label + " with its indexed B transposome",
             StepKind.TAGMENTATION,
             ((sample, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (tn5, InputRole.CATALYST)), (tagged, same_adaptor))
-        graph.mark_terminal(Terminal(
-            same_adaptor.id, Disposition.UNRESOLVED,
-            "Inferred: equal A and indexed B adaptor loading (1:1:2 A:B:glycerol, Supplementary Note II) "
-            "also yields fragments with the same adaptor at both ends. No inspected source removes them "
-            "before PCR: they remain in the pool through column cleanup, end repair and hybridization, "
-            "and whether they are captured, amplified by the N50x/N70x primers or sequenced is not reported."))
-        reviewed.extend((prefix + "_adapters", prefix + "_tn5", prefix + "_tagment"))
-        return tagged
 
-    tagged_a = tagment("a", sample_a, "sample A", TIME_B_TS301, "TS301")
-    tagged_b = tagment("b", sample_b, "sample B", TIME_B_TS302, "TS302")
+        reviewed.extend((prefix + "_adapters", prefix + "_tn5", prefix + "_tagment"))
+        return tagged, same_adaptor
+
+    tagged_a, other_a = tagment("a", sample_a, "sample A", TIME_B_TS301, "TS301")
+    tagged_b, other_b = tagment("b", sample_b, "sample B", TIME_B_TS302, "TS302")
     pooled = graph.product(
         "pooled_samples", "pooled pre-indexed TIME-seq DNA",
         MaterialKind.MOLECULAR,
-        state=molecule("pooled indexed DNA", (role("many Tn5-barcoded samples"),)))
+        state=molecule("pooled indexed DNA", (
+            role("many Tn5-barcoded samples; possible same-adapter fragments"),)))
     lambda_dna = graph.input(
         "lambda_spike", "100 ng unmethylated lambda DNA tagmented with each pool (conversion-efficiency control)",
         MaterialKind.MOLECULAR,
@@ -196,7 +193,8 @@ def protocol_graph():
         source=source + " (Methods, TIME-seq library preparation)")
     graph.react("pool_samples", "Pool samples after Tn5 barcode installation",
                 StepKind.POOL,
-                ((tagged_a, InputRole.TEMPLATE), (tagged_b, InputRole.TEMPLATE),
+                ((tagged_a, InputRole.TEMPLATE), (other_a, InputRole.TEMPLATE),
+                 (tagged_b, InputRole.TEMPLATE), (other_b, InputRole.TEMPLATE),
                  (lambda_dna, InputRole.SPIKE_IN)),
                 (pooled,), changes_molecule=False)
     pool_column = graph.input(
@@ -219,7 +217,11 @@ def protocol_graph():
                                   "5 mM dNTP mix with 5-methyl-dCTP replacing dCTP",
                                   MaterialKind.MOLECULAR)
     repaired = graph.product("repaired_pool", "methylated-end-repaired indexed DNA pool",
-                             MaterialKind.MOLECULAR, state=pooled.state)
+                             MaterialKind.MOLECULAR,
+                             state=molecule("Klenow-treated pooled DNA", (
+                                 role("end-repaired, preindexed sample fragments"),
+                                 role("Possible same-adapter fragments and independent control DNA"),
+                             )))
     graph.react("methylated_end_repair", "Perform methylated end repair",
                 StepKind.END_REPAIR,
                 ((pooled_clean, InputRole.TEMPLATE), (methylated_dctp, InputRole.STRUCTURAL),
@@ -228,7 +230,7 @@ def protocol_graph():
         "repair_column", "Clean & Concentrator-25 column, double elution, SpeedVac to 5 µL",
         MaterialKind.SELECTION)
     repaired_clean = graph.product("repaired_clean", "purified, concentrated end-repaired pool",
-                                   MaterialKind.MOLECULAR, state=pooled.state)
+                                   MaterialKind.MOLECULAR, state=repaired.state)
     repair_flow = graph.product("repair_flowthrough", "Klenow reaction components and column washes",
                                 MaterialKind.WASTE)
     graph.react("repair_cleanup", "Purify and concentrate the end-repaired pool", StepKind.CLEANUP,

@@ -124,6 +124,20 @@
   "conclusion": "Defining article (incl. library Methods), its Supplementary Methods, the 2007 Illumina guide and Schmidt 2009 read in capped single-reader passes; the graph follows the article order. Adapter/primer bases are inferred; no missing-information claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-7100",
+      "reviewer": "checkpoint_7100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native original ChIP DNA post-repair and post-tail recovery",
+      "locations": "Johnson et al. published Nature Methods PDF p. 656 text 756–776; Illumina 11257047 ChIP Sample Prep text 245–249",
+      "findings": "Confirmed the model already uses the actual recovered A-tailed DNA after the source workup and a named vendor-supported complementary dT end. The article's adapter dilution exception is preserved.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full historical adapter orders and individual native insert ends remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

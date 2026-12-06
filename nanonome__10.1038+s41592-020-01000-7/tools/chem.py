@@ -130,8 +130,7 @@ def amx_ligation_end():
     tip = Segment("AMX 3′ dT", "T", inferred=True)
     view.strand("leader", (role("Leader adapter body; order unassigned"), tip),
                 label="INFERRED — regional AMX 1D leader end")
-    view.ligation_end("leader", tip.name, kind="cohesive", polarity="3-prime", owner="adapter",
-                      text="Inferred dT complementary to genomic dA")
+    view.note("leader", "AMX 1D reference is compatible with genomic dA; study stock occupancy is unresolved.")
     return view
 
 @dataclass(frozen=True)
@@ -264,12 +263,11 @@ def protocol_graph():
     ligase=g.input('ligase','source NEBBlunt/TALigaseMasterMix',K.CATALYST)
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
                       K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=AMX_CONTACT_SOURCE)
-    geometry=AdapterLigationGeometry.known(
-        'cohesive', current.state.scene(), donor.state,
-        statement='The selected genomic DNA has 3′ dA ends. The Oxford Nanopore AMX 1D example '
-                  'identifies a complementary dT overhang in SQK-LSK108. Only the local inferred '
-                  'contact is assigned. Full adapter orders and study kit revision remain open.',
-    )
+    geometry = AdapterLigationGeometry.unavailable(
+        'The recovered genomic DNA has 3′ dA ends. The SQK-LSK108 AMX 1D example supplies '
+        'a compatible dT comparator. Exact study stock geometry and the sealed junction remain open.',
+        current.state.scene(), donor.state)
+
     g.react('ligate','INFERRED — ligate the leader at a genomic dA–adapter dT contact',
             S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),
                         (ligase,R.CATALYST)),(library,),geometry=geometry,source=AMX_CONTACT_SOURCE)

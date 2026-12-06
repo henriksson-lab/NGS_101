@@ -160,12 +160,24 @@ def graph_for_branch(branch='optimized_gbm'):
          reagent='Source E7546S End Prep mix and buffer, 20 °C for 30 min then 65 °C for 30 min',catalyst=True,
          state=end_prep,
          product='End-prep mixture; representative host duplex shown with 5′ phosphates and 3′ dA overhangs')
-    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'));cat=g.input('ligase','SourceUltraIILigationMasterMix/enhancer',K.CATALYST);y=g.product('ligated','Source5pyCadapterligatedDNAplusunligatedDNA/adapter/reagents; sourcePCRscaffoldnotmCTruSeqdefault',K.MOLECULAR)
+    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'));cat=g.input('ligase','SourceUltraIILigationMasterMix/enhancer',K.CATALYST)
+    ligation_view = Scene()
+    ligation_view.strand('adapter-bearing class',
+                         [Segment('Source adapter-bearing duplex', '[native duplex; junction unassigned]',
+                                  placeholder=True)],
+                         label='Representative ligation product class')
+    unligated = x.state.strands['top']
+    ligation_view.strand('possible unligated DNA', unligated.segs,
+                          mod5=unligated.mod5, label='Possible remaining end-prepared DNA strand')
+    y=g.product('ligated','Source adapter-bearing DNA with possible unreacted companions',
+                K.MOLECULAR,state=ligation_view)
     g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state,adapter.state),
             'Supplementary Protocol specifies E7546S, which supplies the 3′ dA-tailed, 5′ phosphorylated DNA end class. The custom adapter contact and exact ligated junction remain unresolved.'))
     x=cleanup(g,'adapter_clean',y,'Source1.2xSPRI')
     x=qc(g,'ligated_qubit',x,'SourceanalyticalQubitofligatedDNA')
-    used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',K.MOLECULAR);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',K.MOLECULAR);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))
+    used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',
+                   K.MOLECULAR,state=x.state);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',
+                                                            K.MOLECULAR,state=x.state);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))
     copynts=tuple(g.input('copy_'+name.lower(),'Actual source '+name+' contribution,1mM individual final concentration; no stock-packaging inference',K.MOLECULAR) for name in ('dATP','dGTP','dTTP','dmCTP'))
     primer=g.input('copy_primer','Publishedfullymethylatedcopyprimer(v2)',K.OLIGO,state=copy_primer(),chemical_state=ModifiedDNA(COPY_BODY,tuple((i,'5mC') for i,b in enumerate(COPY_BODY) if b=='C')));cat=g.input('bst','Actual source Bst largefragment8U contribution; not unoptimized Klenow',K.CATALYST);y=g.product('copied','OriginalDNAplusselectedmethylatedBstcopy-strands retainingactualv2primer andpossibleuncopied/displacedDNA/enzymes; sequencecopydoesnotpreservenativemethylation',K.MOLECULAR,state=copied_strand_preview(),inferred=True)
     g.react('copy','INFERRED — retain the v2 primer in the Bst copy after annealing and Bst extension at 65 °C for 30 min',S.EXTENSION,((used,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST))+tuple((n,R.STRUCTURAL) for n in copynts),(y,))

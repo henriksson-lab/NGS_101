@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 import seqprimers as sp
@@ -75,8 +75,8 @@ def prepare_kit_cdna(graph, prefix, template):
     hybrid.anneal("first cDNA strand", [copied], to="rna",
                   pair=(copied.name, fragment.name), label="First-strand cDNA")
     duplex = Scene.duplex(list(cds), label="Double-stranded cDNA, regional view")
-    tailed = dA_tailed_scene(EndPreparedDuplex(cds, True, "A"),
-                            label="Blunted and dA-tailed cDNA in the reference kit")
+    repaired = blunt_duplex_scene(cds, label="Blunt phosphorylated cDNA in the reference kit",
+                                  five_prime_phosphates=(True, True))
 
     primer = graph.input(prefix + "_random_primers", "Kit-family random DNA primers",
                          MaterialKind.OLIGO, inferred=True, source=KIT_CDNA_SOURCE)
@@ -100,11 +100,15 @@ def prepare_kit_cdna(graph, prefix, template):
          StepKind.EXTENSION, ((second_mix, InputRole.CATALYST),), duplex),
         ("end_repair", "Repair the cDNA to blunt, phosphorylated ends",
          StepKind.END_REPAIR, ((repair, InputRole.CATALYST),),
-         Scene.duplex(list(cds), label="Blunt phosphorylated cDNA in the reference kit")),
+         repaired),
         ("da_tail", "Add one 3′ dA to each end of the cDNA duplex",
-         StepKind.TAILING, ((tail, InputRole.CATALYST), (datp, InputRole.STRUCTURAL)), tailed),
+         StepKind.TAILING, ((tail, InputRole.CATALYST), (datp, InputRole.STRUCTURAL)), None),
     ):
         step_id = prefix + "_" + step
+        if kind is StepKind.TAILING:
+            retained_insert = Construct(template.state.strands["top"].segs)
+            state = dA_tailed_scene(EndPreparedDuplex(retained_insert, True, "A", overhang_inferred=True),
+                                    label="Blunted and dA-tailed cDNA in the reference kit")
         product = graph.product(step_id + "_product", caption, MaterialKind.MOLECULAR,
                                 state=state, inferred=True, source=KIT_CDNA_SOURCE)
         graph.react(step_id, "INFERRED — " + caption, kind,

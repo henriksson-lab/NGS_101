@@ -72,8 +72,9 @@ LIBRARY_REVERSE_A1 = "CAAGCAGAAGACGGCATACGAGATCAAGGTCACGGTCTCGGCATTCCTGCTGAACCG"
 CONTACT_INSERT = Segment("Sheared contact DNA", "XXX...XXX", placeholder=True)
 
 
-def library_tailed_scene():
-    insert = Construct([CONTACT_INSERT])
+def library_tailed_scene(insert=None):
+    if insert is None:
+        insert = Construct([CONTACT_INSERT])
     return dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None), label="Library dA-tailed contact")
 
 
@@ -94,15 +95,16 @@ def library_adapter_scene():
     return scene
 
 
-def adapted_contact_scene(adapter):
-    tail = Segment("insert dA", "A")
-    strand = [*adapter.strands["hi"].segs, CONTACT_INSERT, tail, *adapter.strands["lo"].segs]
+def adapted_contact_scene(adapter, tailed=None):
+    tailed = library_tailed_scene() if tailed is None else tailed
+    insert, tail = tailed.strands["top"].segs
+    strand = [*adapter.strands["hi"].segs, insert, tail, *adapter.strands["lo"].segs]
     scene = Scene()
     scene.strand("top", strand, label="Representative adapter-ligated contact")
-    scene.anneal("bottom", strand, to="top", pair=(CONTACT_INSERT.name, CONTACT_INSERT.name),
+    scene.anneal("bottom", strand, to="top", pair=(insert.name, insert.name),
                  label="", unpaired=("Hi fork arm", "Lo fork arm"))
     for name in ("top", "bottom"):
-        scene.junction(name, "Hi terminal T", CONTACT_INSERT.name, "ligation")
+        scene.junction(name, "Hi terminal T", insert.name, "ligation")
         scene.junction(name, tail.name, "Lo paired stem", "ligation")
     return scene
 
@@ -348,8 +350,9 @@ def protocol_graph():
     klenow = g.input('library_a_tail_reagent', 'Klenow fragment (exo−)', K.CATALYST)
     datp = g.input('library_a_tail_datp', 'dATP for the sequencing-library dA ends', K.MOLECULAR)
     tail_buffer = g.input('library_a_tail_buffer', 'NEBuffer 2', K.CONDITION)
+    retained_contact = Construct(recovered.state.strands["top"].segs)
     tailed = g.product('library_a_tail_product', 'dA-tailed sequencing-library precursor',
-                       K.MOLECULAR, state=library_tailed_scene())
+                       K.MOLECULAR, state=library_tailed_scene(retained_contact))
     g.react('library_a_tail', 'Install the sequencing-library dA ends',
             S.TAILING, ((recovered, R.TEMPLATE), (klenow, R.CATALYST),
                         (datp, R.STRUCTURAL), (tail_buffer, R.CONDITION)),
@@ -358,7 +361,7 @@ def protocol_graph():
     adapter=g.input('library_adapter','3µM Table 23 T-tailed sequencing adapter',K.ADAPTER,state=library_adapter_scene())
     condition=g.input('library_ligation_condition','source Rapid ligation buffer,room temperature30min; historical formulation unreviewed',K.CONDITION)
     adapted=g.product('library_adapted','sequencing-adapter-bearing source DNA classes',K.MOLECULAR,
-        state=adapted_contact_scene(adapter.state),inferred=True)
+        state=adapted_contact_scene(adapter.state, recovered.state),inferred=True)
     g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known('cohesive', adapter.state, recovered.state, statement='The Table 23 adapter pairing exposes one 3′ dT, compatible with the source A-tailed DNA.'))
     library_scope = 'Published version of record, Online Methods pp. 9–10'
     stopped_adapter = treatment(g, 'stop_library_ligation', 'Stop the completed adapter ligation with SDS',

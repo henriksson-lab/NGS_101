@@ -13,7 +13,7 @@ The bioRxiv preprint (10.1101/2024.05.03.592322) is superseded and not used.
 import illumina as il
 import nextera as nx
 from chemdraw import Construct, Scene, Segment, complement, feature, revcomp
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -383,11 +383,11 @@ def protocol_graph():
     dilution = g.input("gex_prep_elution_buffer", "Buffer EB in the Rev G end-preparation recipe",
                        MaterialKind.CONDITION, inferred=True, source=gex_source)
     cdna_insert = Construct([Segment("Fragmented cDNA insert", "X" * 24, placeholder=True)])
+    end_prepared = EndPreparedDuplex(cdna_insert, five_prime_phosphate=False, overhang_inferred=True)
     ready = g.product("gex_end_prepared", "Representative fragmented and end-prepared cDNA", M,
-                      state=dA_tailed_scene(EndPreparedDuplex(
-                          cdna_insert, five_prime_phosphate=False, overhang_inferred=True),
+                      state=dA_tailed_scene(end_prepared,
                           label="Representative GEX cDNA ends; 5′ modifications unassigned"),
-                      inferred=True)
+                      chemical_state=end_prepared, inferred=True)
     g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
             StepKind.END_REPAIR, ((gex_input, R), (prep, C), (dilution, InputRole.CONDITION)),
             (ready,), source=gex_source)
@@ -395,7 +395,8 @@ def protocol_graph():
     def gex_cleanup(key, label, material, *, sequence_ready=False,
                     waste_label="Physically separated SPRI fractions"):
         retained = g.product(key + "_retained", label,
-                             MaterialKind.LIBRARY if sequence_ready else M, state=material.state)
+                             MaterialKind.LIBRARY if sequence_ready else M, state=material.state,
+                             chemical_state=material.chemical_state)
         waste = g.product(key + "_waste", waste_label, MaterialKind.WASTE)
         g.react(key, label, StepKind.CLEANUP,
                 ((material, R), (spri, InputRole.SELECTION)), (retained, waste),
@@ -414,7 +415,7 @@ def protocol_graph():
                       state=adapter_stock, source=gex_source)
     ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST, source=gex_source)
     adapted_view = Scene.duplex(
-        [*cdna_insert, Segment("unresolved junction", "XXXX", placeholder=True),
+        [*selected.chemical_state.insert, Segment("unresolved junction", "XXXX", placeholder=True),
          Segment("Read 2-side tract", il.INDEX1_PRIMER, "r2", inferred=True)],
         label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference",
     )
@@ -426,6 +427,15 @@ def protocol_graph():
                 "The Rev G p. 19 diagram places the Read 2-side tract before sample-index PCR. "
                 "Exact study adapter strands, receiving ends and sealed junctions remain open.",
                 selected.state, adapter_stock), source=gex_source)
+    comparison = dA_tailed_scene(selected.chemical_state)
+    comparison.anneal("reference dT tip", [Segment("Adapter 3′ dT", "T", inferred=True)],
+                      to="top", pair=("Adapter 3′ dT", "top 3-prime dA"), label="Conditional adapter tip")
+    comparison.ligation_end("reference dT tip", "Adapter 3′ dT", polarity="3-prime",
+                            kind="cohesive", owner="adapter")
+    g.annotate(DetailView(selected.id, "INFERRED — conditional PN-2000094 contact",
+                          "CG000317 Rev B p. 70 prints a terminal dT for the same guide "
+                          "part number. It can face the retained 3′ dA. The actual "
+                          "ChAIR oligo and sealed junction remain open.", comparison))
     recovered = gex_cleanup("gex_ligation_cleanup", "Recover ligated cDNA by 0.8× SPRI", adapted)
     indexed = g.product("gex_indexed", "ChAIR-RNA indexed PCR product", M, state=RNA_LIBRARY)
     gex_polymerase = g.input("gex_index_polymerase", "GEX index-PCR mix", MaterialKind.CATALYST)

@@ -161,7 +161,18 @@ def protocol_graph():
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('shear','Covarismean150bp',S.FRAGMENTATION,'Source ultrasonication','DNAfragments with unfragmentedDNA/endsunassigned')
     clean('shear_clean','SourceAMPurecleanup/elutelowTE')
-    op('endprep','50ulDNA+7ulbuffer+3ulenzyme20C30min65C30min',S.END_REPAIR,'NEBNextUltraIIE7645 EndPrep','Source end-repaired/dA-tailed mixture',state=tailed_insert())
+    end_source = 'Published Methyl-CODEC Supplementary Methods, End-repair/dA-tailing and ligation, lines 2–6'
+    end_buffer = g.input('endprep_buffer', 'E7645 End Prep Reaction Buffer', K.CONDITION,
+                         source=end_source)
+    end_enzyme = g.input('endprep_reagent', 'E7645 End Prep Enzyme Mix', K.CATALYST,
+                         source=end_source)
+    ended = g.product('endprep_product', 'Source end-repaired and dA-tailed DNA mixture',
+                      K.MOLECULAR, state=tailed_insert(), source=end_source)
+    g.react('endprep', 'Repair and dA-tail recovered genomic DNA in the same kit reaction',
+            S.END_REPAIR, ((x, R.TEMPLATE), (end_buffer, R.CONDITION), (end_enzyme, R.CATALYST)),
+            (ended,), source=end_source)
+    g.declare_reviewed_scope((end_buffer.id, end_enzyme.id, 'endprep'), end_source)
+    x = ended
     clean('end_clean','Source1.8xAMPure/elute60ul')
     # Figure S1A retains the native duplex within the loop-shaped adapter product.
     # Expose that duplex while keeping the four adapter arms and exact seals open.

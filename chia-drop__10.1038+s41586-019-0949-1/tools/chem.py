@@ -299,9 +299,15 @@ def _chia_graph(spec):
                 ((repaired, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
                 (tailed,), source=end_source)
     ligation_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2"
+    adapter_tip = Segment("candidate adapter 3′ dT", "T", inferred=True)
+    adapter_reference = Scene()
+    adapter_reference.strand("adapter", [role("commercial adapter body"), adapter_tip],
+                             label="INFERRED local complementary adapter end")
+    adapter_reference.ligation_end("adapter", adapter_tip.name, kind="cohesive",
+                                   polarity="3-prime", owner="adapter")
     adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide references "
                           "PN-220026 and PN-220099 for different kit sizes", MaterialKind.ADAPTER,
-                          source=ligation_guide, inferred=True)
+                          state=adapter_reference, source=ligation_guide, inferred=True)
     ligase = graph.input("multiplex_ligase", "DNA Ligase from the applicable kit configuration",
                          MaterialKind.CATALYST, source=ligation_guide, inferred=True)
     ligation_buffer = graph.input("multiplex_ligation_buffer", "Ligation Buffer from the applicable "
@@ -328,11 +334,11 @@ def _chia_graph(spec):
     ligated = graph.product("ligated", "Adapter-ligated barcoded DNA",
                             MaterialKind.MOLECULAR, state=sealed, inferred=True)
     ready = deepcopy(tailed.state)
-    ready.anneal("v2 library adapter", [role("commercial adapter body"),
-                                      Segment("inferred dT", "T", inferred=True)],
-                 to="top", pair=("inferred dT", "top 3-prime dA"),
+    ready.anneal("v2 library adapter", adapter.state.strands["adapter"].segs,
+                 to="top", pair=(adapter_tip.name, tail.name),
                  label="INFERRED complementary ligating end")
-    ready.ligation_end("v2 library adapter", "inferred dT", kind="cohesive", polarity="3-prime")
+    ready.ligation_end("v2 library adapter", adapter_tip.name, kind="cohesive",
+                       polarity="3-prime", owner="adapter")
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST),

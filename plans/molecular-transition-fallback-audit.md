@@ -4185,3 +4185,24 @@ next reaction. Show source-established strand geometry and terminal
 bases with a symbolic interior where needed. Keep vendor reference
 geometry conditional when the study kit revision or selected variant
 is unresolved. Verify that the ligation consumes the depicted end.
+
+### Checkpoint 7120 source priorities
+
+Review branches that combine physical aliquots, distinct molecular
+populations, or alternative published routes. Verify which stored or
+recovered aliquot enters each reaction and which alternatives apply to
+the selected sample. Where the source describes a quality-control
+withdrawal, keep the production material on its own path through
+cleanup, pooling, or loading. Record recovery limits without assigning
+relative quantities that the source does not establish.
+
+### Checkpoint 7140 source priorities
+
+Use the open-originals report to prioritize unresolved molecular
+steps with relevant originals already available in the source cache.
+Start with disabled protocols where an original could resolve the
+publication hold. Check source identity and scope before reusing a
+download. Record the inspected section and how it changes the
+specific held claim. Check duplicates and supplementary data for
+relevance to that claim. Preserve holds that still need source access
+or independent confirmation.

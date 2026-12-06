@@ -64,6 +64,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7100",
+      "reviewer": "checkpoint_7100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native ChIP DNA end prep and study-selected indexed ligation",
+      "locations": "Reverón-Gómez et al. published PMC6202308 ChOR-seq Methods line 393 and Key Resources for KK8504 and PentAdapter SKU 310",
+      "findings": "Trace the actual dA-tailed ChIP substrate into the named adapter ligation. Show complementary dT as a conditional contact because the source names the stock but does not print its complete end geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The selected PentAdapter polymer/end and sealed junction remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

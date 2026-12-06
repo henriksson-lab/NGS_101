@@ -106,14 +106,14 @@ def hairpin_scene(barcode=None, *, folded=True):
         sc.ligation_end('hairpin','terminal3T',kind='cohesive',polarity='3-prime',text='Source3Tprotrusion/5Psinglehairpin compatiblewithsource3AdA-tailedchromatin; occupiedwholejunctionunassembled')
     return sc
 
-def barcoded_chromatin(fragment, folded_adapter):
+def barcoded_chromatin(prepared, folded_adapter):
     """Fully ligated representative from Supplementary Fig. 1C step 1."""
     hairpin = tuple(folded_adapter.strands['hairpin'].segs)
-    adenylate = Segment('insert 3′ dA', 'A', inferred=True)
+    *top, top_tail = prepared.strands['top'].segs
+    *reciprocal, bottom_tail = prepared.strands['bottom'].segs
+    adenylate = replace(top_tail, name='insert 3′ dA')
+    other_adenylate = replace(bottom_tail, name='reciprocal insert 3′ dA')
     second_hairpin = tuple(replace(part, name=part.name + " on second hairpin") for part in hairpin)
-    other_adenylate = replace(adenylate, name="reciprocal insert 3′ dA")
-    top = tuple(fragment)
-    reciprocal = tuple(complement_segments(top))
     return closed_circle(
         'Bar1 chromatin with two sealed hairpins',
         (*top, adenylate, *hairpin, *reciprocal, other_adenylate, *second_hairpin),
@@ -259,8 +259,9 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Unused adapter stock.'))
     lig=components('ligation_master','Actual15ulNEBNextUltraIIligationmastermix',[
         ('ligase',K.CATALYST,R.CATALYST,'Actualligasecomponentclassofsame15ulstock'),('other',K.MOLECULAR,R.STRUCTURAL,'Othercopresentligationmasterco-componentsunassembled')])
-    closed = barcoded_chromatin(restriction_fragment, used.state)
-    op('barcode_ligate','INFERRED — representative doubly sealed hairpin product; source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,state=closed,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; population occupancy and alternate ligation products remain open.'))
+    retained = x
+    closed = barcoded_chromatin(retained.state, used.state)
+    op('barcode_ligate','INFERRED — representative doubly sealed hairpin product; source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,state=closed,geometry=AdapterLigationGeometry.known('cohesive',retained.state,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; population occupancy and alternate ligation products remain open.'))
     op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.QUENCHING,state=closed)
     other=g.input('other_barcoded_nuclei','Otheractualindependentlybarcoded/inhibitednucleicontributions; samplecount/barcodes/quantitiesunassigned; upstreampreparationoutside singledetailedbranch',K.MOLECULAR)
     pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool

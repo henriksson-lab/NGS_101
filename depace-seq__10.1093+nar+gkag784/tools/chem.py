@@ -1,5 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -176,7 +176,7 @@ def source_ligation(g,ident,label,template,adapter):
     donor=g.input(ident+'_adapter','Source adapter strands, fullassemblyunreviewed',K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if ident.endswith('p7') else {'scope':'SourceP5 modifiedstrandinventory; wholejunctionunassembled'})
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
     if ident == "p5":
-        state = p5_joined_view()
+        state = p5_joined_view(template.state, donor.state)
         geometry = AdapterLigationGeometry.known(
             "cohesive", template.state, adapter,
             statement="The prepared DNA has 5′ phosphates and 3′ dA overhangs. The printed "
@@ -276,22 +276,24 @@ def p5_scene():
     return sc
 
 
-def p5_joined_view():
-    insert, = PAB_FRAGMENT.segments
-    opposite, = complement_segments([insert])
-    tail = Segment("genomic terminal dA", PAB_ENDS.three_prime_overhang, inferred=True)
-    unused_tail = Segment("opposite-end terminal dA", PAB_ENDS.three_prime_overhang, inferred=True)
-    top_adapter = Segment("P5 bottom continuation", P5_BOTTOM, inferred=True)
-    bottom_adapter = Segment("P5 top stem", RHP5_SEQUENCE[:-1], inferred=True)
-    adapter_tail = Segment("P5 terminal dT", RHP5_SEQUENCE[-1], inferred=True)
+def p5_joined_view(prepared, adapter):
+    coding = prepared.strands["top"]
+    complement = prepared.strands["bottom"]
+    *insert, tail = coding.segs
+    *opposite, unused_tail = complement.segs
+    adapter_coding = adapter.strands["top"]
+    adapter_complement = adapter.strands["bottom"]
+    bottom_adapter, adapter_tail = (replace(part, inferred=True) for part in adapter_coding.segs)
+    top_adapter, = (replace(part, inferred=True) for part in adapter_complement.segs)
     sc = Scene()
-    sc.strand("joined genomic strand", [insert, tail, top_adapter], mod5="phosphate", mod3="C3 spacer",
+    sc.strand("joined genomic strand", [*insert, tail, top_adapter],
+              mod5=coding.mod5, mod3=adapter_complement.mod3,
               label="Selected genomic-to-P5 product at one end")
-    sc.anneal("joined complementary strand", [bottom_adapter, adapter_tail, opposite, unused_tail],
-              to="joined genomic strand", pair=(adapter_tail.name, tail.name), mod5="C6 amino",
+    sc.anneal("joined complementary strand", [bottom_adapter, adapter_tail, *opposite, unused_tail],
+              to="joined genomic strand", pair=(adapter_tail.name, tail.name), mod5=adapter_coding.mod5,
               label="Complementary genomic strand and P5 continuation")
     sc.junction("joined genomic strand", tail.name, top_adapter.name, "Inferred seal")
-    sc.junction("joined complementary strand", adapter_tail.name, opposite.name, "Inferred seal")
+    sc.junction("joined complementary strand", adapter_tail.name, opposite[0].name, "Inferred seal")
     sc.note("joined genomic strand", "The view tracks one compatible end; other-end occupancy, "
             "partial ligation and PAB-adduct location are unassigned.")
     return sc

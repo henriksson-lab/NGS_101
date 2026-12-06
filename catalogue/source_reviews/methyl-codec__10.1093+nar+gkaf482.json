@@ -72,6 +72,20 @@
   "conclusion": "Positive selected preparation/private incomplete graph; no full linked-source or absence review/public promotion.",
   "bounded_checks": [
     {
+      "round": "post-7100",
+      "reviewer": "checkpoint_7100_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human genomic DNA ligation precursor and distinct named kit additions",
+      "locations": "Published PMC12135180 Methods lines 81–87; Supplementary Methods lines 2–12 and Supplementary Figure S1A",
+      "findings": "Identify the source-specified End Prep Reaction Buffer and End Prep Enzyme Mix as separate inputs to the same reaction. The ligation geometry still uses its actual dA-tailed cleanup output and the selected local Table S1 adapter end.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The complete quadruplex topology and individual sealed adapter junctions remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-24",
       "reviewer": "dna_round24",
       "date": "2026-10-30",

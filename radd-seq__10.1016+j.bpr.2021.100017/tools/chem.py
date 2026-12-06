@@ -12,7 +12,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 import illumina as il
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 
@@ -191,14 +191,17 @@ def protocol_graph():
     ec=g.input('elution_magnet','Source postelutionmagneticpulldown',K.CONDITION);eluate=g.product('eluate','Source recoveredDNA-containing eluate',K.MOLECULAR,state=recovered_insert);eb=g.product('elution_beads','Source co-separatedspentbeads/residualDNA; laterfateunassigned',K.MOLECULAR)
     g.react('elution_separate','Source separateDNAeluatefrombeads',S.CLEANUP,((x,R.TEMPLATE),(ec,R.CONDITION)),(eluate,eb));g.mark_terminal(Terminal(eb.id,Disposition.UNRESOLVED,'No assumed completeDNArelease or beadrecycling.'));x=eluate
     qiaquick('ip_clean', 'Recover immunoenriched DNA by silica binding, wash and elution')
-    blunt = Scene.duplex(list(RADD_INSERT), label="Representative blunt end-repaired DNA")
+    interior = Construct(x.state.strands['top'].segs, name='Selected recovered RADD duplex interval')
+    blunt = blunt_duplex_scene(interior, label="Representative blunt end-repaired DNA")
+    blunt.note('top', 'The study omits the kit size selection; no sized fraction is asserted here.')
     end_mix=g.input('nano_end_mix','TruSeq Nano end repair mix',K.CATALYST,source=KIT_GUIDE)
     repaired=g.product('nano_end_repaired','End-repaired DNA represented by a blunt duplex',
                        K.MOLECULAR,state=blunt,inferred=True,source=KIT_GUIDE)
     g.react('library_kit','INFERRED — TruSeq Nano blunt end repair',
             S.END_REPAIR,((x,R.TEMPLATE),(end_mix,R.CATALYST)),(repaired,))
     tail_mix=g.input('nano_tail_mix','TruSeq Nano A-tailing mix',K.CATALYST,source=KIT_GUIDE)
-    tail_state=dA_tailed_scene(EndPreparedDuplex(RADD_INSERT, None, "A", overhang_inferred=True),
+    tail_state=dA_tailed_scene(EndPreparedDuplex(repaired.state.strands['top'].segs, None, "A",
+                                                overhang_inferred=True),
                                label="Representative duplex with opposed 3′ dA overhangs")
     tailed=g.product('nano_tailed','End-repaired DNA with opposite 3′ dA overhangs',
                      K.MOLECULAR,state=tail_state,inferred=True,source=KIT_GUIDE)
@@ -207,7 +210,6 @@ def protocol_graph():
     adapter=Scene()
     adapter.strand('kit adapter',[role('TruSeq Nano adapter body; exact ordering unassigned'),
                                   Segment('adapter 3′ dT','T',inferred=True)])
-    adapter.ligation_end('kit adapter','adapter 3′ dT',kind='cohesive',polarity='3-prime',owner='adapter')
     adapter_input=g.input('nano_adapter','Indexed TruSeq Nano adapter family',K.ADAPTER,
                           state=adapter,inferred=True,source=KIT_GUIDE)
     ligase=g.input('nano_ligase','TruSeq Nano ligation mix',K.CATALYST,source=KIT_GUIDE)
@@ -216,10 +218,10 @@ def protocol_graph():
                       K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
     g.react('nano_ligate','INFERRED — ligate the kit adapter to complementary dA ends',
             S.LIGATION,((tailed,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(ligase,R.CATALYST)),
-            (ligated,),geometry=AdapterLigationGeometry.known(
-                'cohesive',tail_state,adapter,
-                statement='The named kit guide gives opposed 3′ dA tails and adapter 3′ dT. '
-                          'The actual indexed oligo members and whole product occupancy remain unassigned.'))
+            (ligated,),geometry=AdapterLigationGeometry.unavailable(
+                'The Rev. D guide supports complementary 3′ dA/dT geometry in its named kit. '
+                'Study revision, indexed oligo member and native sealed occupancy remain unassigned.',
+                tailed.state, adapter_input.state))
     junction = lt_adapter_junction()
     g.annotate(DetailView('nano_ligate', 'INFERRED — local ligated end for a TruSeq Nano LT example',
                           'Illumina 15041110 Rev. D lists an LT set containing adapter 1. Its printed '

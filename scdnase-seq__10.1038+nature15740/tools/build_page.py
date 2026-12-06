@@ -46,7 +46,7 @@ def render() -> str:
         panel(S.digested_fragment_scene().rows(), cls="small",
               caption="DNase I releases short fragments from accessible genomic DNA; circular carrier DNA is added before purification."),
         '<h3>(2) INFERRED &mdash; end-repair and add one 3-prime A at each end</h3>',
-        panel(S.a_tailed_fragment_scene().rows(), cls="small",
+        panel(graph.materials["a_tailed_fragments"].state.rows(), cls="small",
               caption="INFERRED — the dA tail provides the substrate for the kit's 3'-T adapter."),
         '<h3>(3) Ligate the forked Multiplexing adapter</h3>',
         panel(S.adapter_scene().rows(), cls="small",

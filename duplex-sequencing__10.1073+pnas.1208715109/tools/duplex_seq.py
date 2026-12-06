@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
+from endprep import blunt_duplex_scene
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -66,16 +67,23 @@ def adapter_scene(*, copied=False, a_tailed=False):
     return scene
 
 
-def ligation_geometry():
-    substrate = Scene()
-    substrate.strand("top", [Segment("fragment top", "X" * 24, placeholder=True),
-                              Segment("fragment 3-prime dT", "T")], label="end-repaired fragment")
-    substrate.anneal("bottom", [Segment("fragment bottom", "X" * 24, placeholder=True)],
-                     to="top", pair=("fragment bottom", "fragment top"), label="fragment complement")
-    substrate.overhang("top", "fragment 3-prime dT", polarity="3-prime", owner="substrate",
-                       text="unpaired fragment 3′ dT")
-    return AdapterLigationGeometry.known("cohesive", adapter_scene(copied=True, a_tailed=True), substrate,
-        statement="Corrected original SI ligates copied, separately dA-tailed Y adapters to end-repaired, dT-tailed DNA with T4 DNA ligase. Both one-base tails are unpaired in the ligation-ready substrates.")
+def dT_tailed_fragment(body):
+    view = Scene()
+    top_tail = Segment("top 3′ dT", "T")
+    bottom_tail = Segment("bottom 3′ dT", "T")
+    complement = complement_segments(body)
+    view.strand("top", [*body, top_tail], label="Selected dT-tailed genomic duplex")
+    view.anneal("bottom", [*complement, bottom_tail], to="top",
+                pair=(complement[-1].name, body[0].name))
+    for name, tail in (("top", top_tail), ("bottom", bottom_tail)):
+        view.overhang(name, tail.name, polarity="3-prime", owner="substrate", text="unpaired 3′ dT")
+    return view
+
+
+def ligation_geometry(substrate, adapter):
+    return AdapterLigationGeometry.known("cohesive", adapter, substrate,
+        statement="Corrected original SI ligates separately dA-tailed Y adapters to dT-tailed DNA. "
+                  "Both one-base tails are unpaired in the recovered ligation-ready substrates.")
 
 
 def central_segments():
@@ -165,11 +173,14 @@ def protocol_graph():
     sheared = bead_cleanup(g, "shear_cleanup", "Purify sheared DNA with 2 volumes AMPure XP", dna,
                            "Sheared DNA retained on beads")
     end_repair = g.input("end_repair_kit", "NEB DNA End Repair kit", MaterialKind.CATALYST)
-    repaired = g.product("repaired", "End-repaired DNA", MaterialKind.MOLECULAR)
+    insert = Construct([Segment("Genomic insert", "XXX...XXX", placeholder=True)])
+    repaired = g.product("repaired", "End-repaired DNA", MaterialKind.MOLECULAR,
+                         state=blunt_duplex_scene(insert))
     g.react("end_repair", "Repair sheared DNA ends", StepKind.END_REPAIR,
             ((sheared, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
     size_beads = g.input("size_beads", "AMPure XP beads, 0.7 then an additional 0.65 volumes", MaterialKind.SELECTION)
-    selected = g.product("selected", "Size-selected fragments (~200–500 bp)", MaterialKind.MOLECULAR)
+    selected = g.product("selected", "Size-selected fragments (~200–500 bp)", MaterialKind.MOLECULAR,
+                         state=repaired.state)
     large_waste = g.product("size_waste", "Fragments >500 bp bound at 0.7 volumes", MaterialKind.WASTE)
     small_waste = g.product("size_waste_small", "Supernatant after the additional 0.65 volumes (fragments below ~200 bp)",
                             MaterialKind.WASTE)
@@ -179,11 +190,12 @@ def protocol_graph():
     g.discard(small_waste, "Source: the additional 0.65 volumes binds fragments of ~200 bp or greater, which are washed and eluted; the unbound remainder is not retained.")
     klenow = g.input("klenow", "Klenow exo− DNA polymerase", MaterialKind.CATALYST)
     dttp = g.input("dttp", "dTTP-only tailing condition", MaterialKind.CONDITION)
-    t_tailed = g.product("t_tailed", "dT-tailed genomic duplexes", MaterialKind.MOLECULAR)
+    t_tailed = g.product("t_tailed", "dT-tailed genomic duplexes", MaterialKind.MOLECULAR,
+                         state=dT_tailed_fragment(selected.state.strands["top"].segs))
     g.react("tail_insert", "Add fragment 3′ dT tails", StepKind.TAILING,
             ((selected, InputRole.TEMPLATE), (klenow, InputRole.CATALYST), (dttp, InputRole.CONDITION)), (t_tailed,))
     t_clean = bead_cleanup(g, "tail_cleanup", "Purify dT-tailed DNA with 1.2 volumes AMPure XP", t_tailed,
-                           "Purified dT-tailed genomic duplexes")
+                           "Purified dT-tailed genomic duplexes", state=t_tailed.state)
     adapter_primer = g.input("adapter_primer", "Source adapter primer strand", MaterialKind.OLIGO,
                             state=Construct([Segment("adapter primer strand", PRIMER_STRAND)]))
     adapter_template = g.input("adapter_template", "Source 5′-phosphorylated adapter template", MaterialKind.OLIGO,
@@ -202,7 +214,7 @@ def protocol_graph():
                                          "Purified adapter mixture with blunt and dA-tailed ends")
     datp = g.input("datp", "dATP-only adapter-tail condition", MaterialKind.CONDITION)
     ready_adapter = g.product("tag_adapter", "dA-tailed Y adapter", MaterialKind.ADAPTER,
-                              state=adapter_scene(copied=True, a_tailed=True).rows())
+                              state=adapter_scene(copied=True, a_tailed=True))
     g.react("tail_adapter", "A-tail residual blunt adapter molecules", StepKind.TAILING,
             ((copied_clean, InputRole.TEMPLATE), (klenow, InputRole.CATALYST), (datp, InputRole.CONDITION)), (ready_adapter,))
     adapter_stock = adapter_precipitation(g, "adapter_tail_cleanup", ready_adapter,
@@ -212,7 +224,7 @@ def protocol_graph():
                        state=ligated_y_scene())
     g.react("ligate_tags", "Ligate dA adapters to dT-tailed fragment ends", StepKind.LIGATION,
             ((t_clean, InputRole.TEMPLATE), (adapter_stock, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-            (tagged,), geometry=ligation_geometry())
+            (tagged,), geometry=ligation_geometry(t_clean.state, adapter_stock.state))
     tagged_clean = bead_cleanup(g, "ligation_cleanup", "Purify ligation with 0.8 volumes AMPure XP", tagged,
                                 "Purified adapter-ligated DNA", state=tagged.state)
     pcr_template = g.product("pcr_template", "40 amol purified adapter-ligated DNA for PCR",

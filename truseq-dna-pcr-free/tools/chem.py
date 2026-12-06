@@ -101,14 +101,14 @@ def protocol_graph():
         bead = g.input(identifier+'_beads', beadlabel, M.SELECTION)
         kept = g.product(identifier+'_kept', label, M.MOLECULAR, state=state)
         waste = g.product(identifier+'_waste', waste_label, M.WASTE)
-        g.react(identifier, label, K.SELECTION, ((before,R.TEMPLATE),(bead,R.SELECTION)), (kept,waste))
+        g.react(identifier, label, K.SELECTION, ((before,R.TEMPLATE),(bead,R.SELECTION)), (kept,waste), changes_molecule=False)
         g.discard(waste, waste_label)
         return kept
     smaller = recover('upper_cutoff', 'Transfer diluted-SPB supernatant', blunt, blunt.state,
                        'diluted SPB', 'oversized fragments remain on discarded beads')
-    selected = recover('lower_cutoff', 'Retain DNA bound to undiluted SPB; wash and elute', smaller, blunt.state,
+    selected = recover('lower_cutoff', 'Retain DNA bound to undiluted SPB; wash and elute', smaller, smaller.state,
                         'undiluted SPB', 'small fragments in discarded supernatant and wash fractions')
-    prep = EndPreparedDuplex(Construct(blunt.state.strands['top'].segs),
+    prep = EndPreparedDuplex(Construct(selected.state.strands['top'].segs),
                              five_prime_phosphate=None, three_prime_overhang='A')
     tailed = change('tail', 'Add complementary 3′ dA ends', K.TAILING, selected, dA_tailed_scene(prep, label='v00 opposed 3′ dA; exact insert length unassigned'),
                     [('atl', 'ATL/ATL2 with CTA', M.CATALYST, R.CATALYST)])
@@ -127,9 +127,9 @@ def protocol_graph():
     g.react('stop_ligation', 'Stop ligation in the same reaction mixture', K.QUENCHING,
             ((sealed, R.TEMPLATE), (other_products, R.TEMPLATE), (stl, R.CONDITION)),
             (stopped,), changes_molecule=False)
-    one = recover('postligation_round1', 'First SPB cleanup, ethanol wash and RSB elution', stopped, sealed.state,
+    one = recover('postligation_round1', 'First SPB cleanup, ethanol wash and RSB elution', stopped, stopped.state,
                    '42.5 µl SPB, then 52.5 µl RSB', 'first cleanup discarded supernatant and wash fractions')
-    two = recover('postligation_round2', 'Second SPB cleanup, ethanol wash and RSB elution', one, sealed.state,
+    two = recover('postligation_round2', 'Second SPB cleanup, ethanol wash and RSB elution', one, one.state,
                    '50 µl SPB, then 22.5 µl RSB', 'second cleanup discarded supernatant and wash fractions')
     check = g.product('quantification_sample', 'At least 2 µl original stock for analytical library quantification',
                       M.QC, state=two.state)

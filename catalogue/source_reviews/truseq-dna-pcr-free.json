@@ -67,6 +67,20 @@
   "conclusion": "Two independent checks of the vendor workflow and its linked adapter document support the PCR-free reaction order and the representative TruSeq DNA CD adapter family. The guide also offers UD and single-index components; no run-specific index well is asserted or treated as missing chemistry.",
   "bounded_checks": [
     {
+      "round": "post-7100",
+      "reviewer": "checkpoint_7100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native PCR-free size-selected stock into adenylation and ligation",
+      "locations": "Illumina TruSeq DNA PCR-Free workflow reference v00, DNA selection and Adenylate 3′ Ends, text 1127–1131 and Ligate Adapters 1235 onward",
+      "findings": "Derive the labeled dA-tail state from the physically retained second size-selection fraction, and carry the stopped ligation state through each cleanup. Initial workups are explicitly molecule-preserving.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "CD arm reference remains conditional relative to the dated workflow; exact well/lot and stock compositions remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "round20_worker",
       "date": "2026-10-17",

@@ -222,8 +222,11 @@ def protocol_graph():
     comp=g.product('complement_release','Sourcecollectedreleasedcomplementaryextensionstrands; carryoverunassigned',K.MOLECULAR,state=released_view);bound=g.product('bound_biotin_dna','Biotinylatedtemplate/beadresidualfraction; laterfateunassigned',K.MOLECULAR);g.react('release_split','Sourcefresh.1MNaOH/.1percentCA630RT2min,collect complementary strands ratherthanbiotinylatedOGtemplate',S.STRAND_SEPARATION,((x,R.TEMPLATE),cond('naoh_buffer','SourceNaOHelutionbuffer')),(comp,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Unreleased template/resin not sequenced by assertion.'));x=comp
     op('neutralize','Source.5Maceticacidneutralization',S.QUENCHING,
        (cond('acetate','Sourceaceticacid'),),state=released_view)
-    clean('release_ethanol','Sourceethanolprecipitationandrecovery',state=released_view)
-    op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known('splinted',ad2_end(),statement='SourceAD2fullfixedduplex/N5splintfamily; selected complementary member/targetbases conditional andwhole sealedproductunassembled.'), state=ad2_product())
+    clean('release_ethanol', 'Recover neutralized complementary DNA by ethanol precipitation', state=x.state)
+    op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known(
+        'splinted', x.state, ad2_end(),
+        statement='The recovered complementary DNA is the ligation substrate. The Ad2 N5 family '
+                  'shows a conditional splinted contact, with selected member and target bases unassigned.'), state=ad2_product())
     clean('ad2_clean','Source0.8xFragSelectbeadpurification',state=x.state)
     qc_source = 'Published CLAPS-seq Methods, second adaptor ligation, PMC8643665 line 121'
     qc = g.product('ligation_qc', 'Ligation product allocated for library quality assessment',

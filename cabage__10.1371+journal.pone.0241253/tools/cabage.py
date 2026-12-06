@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, panel
+from chemdraw import Construct, Scene, Segment, complement_segments, panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import repair_and_dA_tail, dA_tailed_scene
@@ -45,16 +45,19 @@ PROTECTED = ProtectedTarget(TARGET)
 DA_TARGET = repair_and_dA_tail(TARGET)
 
 
-def library_scene():
+def library_scene(tailed=None):
+    if tailed is None:
+        tailed = dA_tailed_scene(DA_TARGET)
+    *retained_insert, _ = tailed.strands['top'].segs
     sc = Scene()
     sc.strand('library', [
         role('LSK109 adapter region', inferred=True),
-        Segment('Selected native target interval', 'N' * 24, placeholder=True),
+        *retained_insert,
         role('Opposite adapted end', inferred=True),
     ], label='INFERRED — representative native adapted fragment')
     sc.anneal('insert complement', [
-        Segment('Paired target interval', 'N' * 24, placeholder=True),
-    ], to='library', pair=('Paired target interval', 'Selected native target interval'),
+        *complement_segments(retained_insert),
+    ], to='library', pair=(retained_insert[0].name + "'", retained_insert[0].name),
        label='Paired native insert interval')
     sc.note('library', 'Figure 1E shows motor-associated adapters. Exact terminal pairing, '
             'strand occupancy and genomic interval length remain unresolved.')
@@ -100,16 +103,21 @@ def protocol_graph():
     tailed = g.product('a_tailed', 'dA-tailed target duplex', K.MOLECULAR, state=dA_tailed_scene(DA_TARGET))
     g.react('a_tail', 'INFERRED target geometry — A-tail at 72°C for 5 min', S.TAILING,
             ((released,R.TEMPLATE),(taq,R.CATALYST),(datp,R.STRUCTURAL)), (tailed,))
+    kit_adapter = Scene()
+    kit_adapter.strand('kit adapter', [role('Historical SQK-LSK109 kit adapter; occupied end unassigned')])
     adapter_stock = g.input(
         'lsk109', 'SQK-LSK109 Adapter Mix, 5 µL. Figure 1 depicts motor-associated adapters.',
-        K.ADAPTER,
+        K.ADAPTER, state=kit_adapter,
     )
     ligase = g.input('ligase', 'Quick T4 ligase E6057', K.CATALYST)
     ligation_buffer = g.input('ligation_buffer', 'LSK109 Ligation Buffer and water', K.CONDITION)
-    adapted_view = library_scene()
+    adapted_view = library_scene(tailed.state)
     ligated = g.product('ligated', 'LSK109-adapted target plus remaining reaction material', K.MOLECULAR, state=adapted_view, inferred=True)
-    geometry = AdapterLigationGeometry('unavailable', 'unavailable', (dA_tailed_scene(DA_TARGET),),
-        'INFERRED genomic context — source-known dA-tailed substrate reference only; whole LSK109 adapter and occupied junction remain unassembled. Historical kit guide is deferred, not confirmed to omit geometry.')
+    geometry = AdapterLigationGeometry.unavailable(
+        'The study carries its dA-tailed substrate into ligation and specifies its own SFB workup. '
+        'The ONT CDE_9062_v109_revA control guide supplies only kit context here; the study adapter '
+        'stock revision, occupied end and native junction remain unassembled.',
+        tailed.state, adapter_stock.state)
     g.react('ligation', 'Ligate adapters for 10 min at room temperature', S.LIGATION,
             ((tailed, R.TEMPLATE), (adapter_stock, R.STRUCTURAL),
              (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
@@ -121,7 +129,8 @@ def protocol_graph():
             ((ligated,R.TEMPLATE),(debris,R.TEMPLATE),(protein_remnant,R.TEMPLATE),(beads,R.SELECTION)), (library,waste))
     g.discard(waste, 'Removed only at the bead cleanup; no pre-cleanup physical separation is declared')
     retained = g.product('retained_library', 'Source15.8uL library retained for loading', K.LIBRARY, state=adapted_view, inferred=True)
-    remainder = g.product('eluate_remainder', 'Untransferred0.8uL eluate; subtraction-derived amount', K.LIBRARY)
+    remainder = g.product('eluate_remainder', 'Untransferred0.8uL eluate; subtraction-derived amount',
+                          K.LIBRARY,state=library.state)
     g.react('select_library', 'Retain15.8uL of16.6uL eluate', S.SPLIT, ((library,R.TEMPLATE),),(retained,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Source16.6uL elution/15.8uL retained; remainder fate not specified by selected scope.'))
     load_supply = g.input('load_supply', 'Actual source loading mixture:26uLSequencingBuffer,9.5uLLoadingBeads,0.5uLSequencingTether; packaging/whole molecular composition unassembled', K.MOLECULAR)

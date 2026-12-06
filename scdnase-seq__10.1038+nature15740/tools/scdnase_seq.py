@@ -12,7 +12,7 @@ from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 
 INDEX_NT = 6
 
@@ -30,9 +30,10 @@ def digested_fragment_scene() -> Scene:
 FRAGMENT = seg("end-repaired fragment", "X" * 36, placeholder=True)
 
 
-def a_tailed_fragment_scene() -> Scene:
+def a_tailed_fragment_scene(core=None) -> Scene:
     """End-repaired fragment with one unpaired 3'-A at each end."""
-    core = Construct([FRAGMENT])
+    if core is None:
+        core = Construct([FRAGMENT])
     return dA_tailed_scene(EndPreparedDuplex(core,five_prime_phosphate=True,three_prime_overhang="A",overhang_inferred=True), label="fragment")
 
 
@@ -62,17 +63,18 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def ligated_fragment_scene() -> Scene:
+def ligated_fragment_scene(tailed=None) -> Scene:
     """Track a representative two-adapter target through the ligation boundary."""
-    tail = seg("insert 3′ dA", "A", inferred=True)
+    tailed = a_tailed_fragment_scene() if tailed is None else tailed
+    fragment, tail = tailed.strands["top"].segs
     donor_long, donor_short = adapter_bottom(), adapter_top()
-    strand = [*donor_long, FRAGMENT, tail, *donor_short]
+    strand = [*donor_long, fragment, tail, *donor_short]
     scene = Scene()
     scene.strand("top", strand, label="Adapter-ligated genomic target")
-    scene.anneal("bottom", strand, to="top", pair=(FRAGMENT.name, FRAGMENT.name),
+    scene.anneal("bottom", strand, to="top", pair=(fragment.name, fragment.name),
                  label="", unpaired=("Read 1 arm", "unpaired Read 2 arm"))
     for name in ("top", "bottom"):
-        scene.junction(name, "3' T", FRAGMENT.name, "ligation")
+        scene.junction(name, "3' T", fragment.name, "ligation")
         scene.junction(name, tail.name, "stem", "ligation")
     return scene
 
@@ -191,15 +193,26 @@ def protocol_graph():
             (recovered, unretained), changes_molecule=False)
     g.discard(unretained, "Excluded from precipitated DNA; constituent-specific recovery is unspecified.")
     repair=g.input("end_repair_mix","cited Illumina library end-preparation enzymes",MaterialKind.CATALYST)
-    tailed=g.product("a_tailed_fragments","end-repaired dA-tailed genomic fragments (representative target subset)",
-        MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(),inferred=True,
-        source=source+"; dA-tail inferred from the cited adapter compatibility")
-    g.react("end_prepare","INFERRED — end-prepare genomic fragments for the cited Illumina adapter",StepKind.END_REPAIR,
-        ((recovered,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(tailed,))
+    reference = source + "; historical Illumina adapter-bound end-preparation reference"
+    core = Construct(digested.state.strands["top"].segs, name="Selected recovered genomic fragment")
+    repaired = g.product("end_repaired_fragments", "Representative blunt-ended genomic DNA",
+                         MaterialKind.MOLECULAR, state=blunt_duplex_scene(core), inferred=True)
+    g.react("end_prepare", "INFERRED — repair the selected duplex ends", StepKind.END_REPAIR,
+            ((recovered, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,), source=reference)
+    tailing = g.input("reference_tailing", "Conditional dA-tailing reaction from adapter end compatibility",
+                      MaterialKind.CATALYST, inferred=True, source=reference)
+    retained_core = Construct(repaired.state.strands["top"].segs)
+    tailed = g.product("a_tailed_fragments", "Representative dA-tailed genomic fragments",
+                       MaterialKind.MOLECULAR, state=a_tailed_fragment_scene(retained_core),
+                       inferred=True, source=reference)
+    g.react("tail_repaired_dna", "INFERRED — give the repaired fragment complementary dA ends",
+            StepKind.TAILING, ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
+            (tailed,), source=reference)
+    g.declare_reviewed_scope((tailing.id, "tail_repaired_dna"), reference)
     adapters=g.input("adapters","obsolete Multiplexing kit adapter strands",MaterialKind.ADAPTER,state=adapter_scene())
     ligase=g.input("ligase","cited Illumina library DNA ligase",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","adapter-ligated target fragments; carrier background unresolved",MaterialKind.MOLECULAR,
-        state=ligated_fragment_scene(), inferred=True,
+        state=ligated_fragment_scene(tailed.state), inferred=True,
         source=source+"; inferred representative target only; carrier products unresolved")
     g.react("adapter_ligation","Ligate the Multiplexing adapter",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),

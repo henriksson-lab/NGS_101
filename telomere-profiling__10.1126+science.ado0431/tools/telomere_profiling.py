@@ -164,7 +164,7 @@ PVUI_SOURCE = "NEB PvuI-HF R3150, source cut CG↑AT↓CG with a two-base 3′ A
 ONT_SOURCE = "ONT SQK-LSK110 genomic DNA guide GDE_9108_v110_revY_11Mar2026, DNA repair/end-prep and adapter ligation"
 
 
-def _released_telotag_end(*, end_prepared=False):
+def _released_telotag_end(*, end_prepared=False, retained=None):
     """Derive the chromosome-side NB50 boundary from its designated release site."""
     tagged = _tagged_chromosome_scene()
     chromosome = tagged.strands["tagged"].segs[:3]
@@ -177,10 +177,14 @@ def _released_telotag_end(*, end_prepared=False):
     terminus = (Segment("Added 3′ dA", "A", inferred=True) if end_prepared
                 else Segment("PvuI 3′ overhang", site[2:4], inferred=True))
     view = Scene()
-    view.strand("telomere", [*chromosome, *paired, terminus],
-                label="Representative chromosome-side NB50 product", mod3="OH")
     splint = [*complement_segments(paired),
               Segment("telomere-complement arm", TELOMERE_ARMS[0], "r2")]
+    if retained is not None:
+        *body, _ = retained.strands["telomere"].segs
+        chromosome, paired = body[:len(chromosome)], body[len(chromosome):]
+        splint = retained.strands["retained splint"].segs
+    view.strand("telomere", [*chromosome, *paired, terminus],
+                label="Representative chromosome-side NB50 product", mod3="OH")
     view.anneal("retained splint", splint, to="telomere",
                 pair=("telomere-complement arm", "G-rich overhang"),
                 label="Retained NB50.C1 splint", mod5="P")
@@ -196,9 +200,10 @@ def _released_telotag_end(*, end_prepared=False):
     return view
 
 
-def _ont_ligation_reference():
+def _ont_ligation_reference(substrate):
     """Local compatible end projection for the delegated A-tailed workflow."""
-    ready = _released_telotag_end(end_prepared=True)
+    from copy import deepcopy
+    ready = deepcopy(substrate)
     tagged = ready.strands["telomere"].segs
     splint = ready.strands["retained splint"].segs
     tail = tagged[-1]
@@ -309,7 +314,7 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.CATALYST, source=ONT_SOURCE)
     end_prepared = g.product(
         "ont_end_prepared", "End-prepared PvuI eluate, representative TeloTag end",
-        MaterialKind.MOLECULAR, state=_released_telotag_end(end_prepared=True),
+        MaterialKind.MOLECULAR, state=_released_telotag_end(end_prepared=True, retained=released.state),
         source=ONT_SOURCE, inferred=True)
     g.react("prepare_ont_ends", "INFERRED — repair and dA-tail the released DNA before ONT ligation",
             StepKind.END_REPAIR, ((released, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
@@ -329,7 +334,7 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
             ((end_prepared, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (kit, InputRole.CATALYST)),
             (library,), source=PUBLISHED, geometry=geometry)
-    ready_ref, joined_ref = _ont_ligation_reference()
+    ready_ref, joined_ref = _ont_ligation_reference(end_prepared.state)
     g.annotate(DetailView("ligate_motor", "INFERRED — compatible ONT adapter contact",
         "The SQK-LSK110 guide names AMX-F and uses dA-tailed DNA. The 3′ dT is inferred "
         "as a compatible partner for the released tag's terminal A. The historical motor tip "
