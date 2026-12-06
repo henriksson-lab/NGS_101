@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from endprep import EndPreparedDuplex,dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -304,13 +305,18 @@ def endogenous_library(graph, cdna):
               '10x Chromium v2 CG00052 Rev. E, Step 3, historical reference')
     fragmentation = graph.input('endogenous_fragmentation_mix',
                                 'Chromium v2 fragmentation and end-preparation mix', K.CATALYST)
+    native_view = dA_tailed_scene(EndPreparedDuplex(
+        Construct((Segment('unknown endogenous cDNA interval','X'*24,placeholder=True),)),
+        five_prime_phosphate=None,overhang_inferred=True),
+        label='INFERRED Chromium v2 end-preparation class; exact insert length unassigned')
     prepared = graph.product('endogenous_prepared',
-                             'Fragmented and end-prepared endogenous cDNA', K.MOLECULAR)
+                             'Fragmented and end-prepared endogenous cDNA', K.MOLECULAR,
+                             state=native_view,inferred=True)
     graph.react('endogenous_endprep', 'Fragment, end repair and dA-tail endogenous cDNA',
                 S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fragmentation, R.CATALYST)),
                 (prepared,), source=source)
     prepared = cleanup(graph, 'endogenous_size', prepared, 'Recovered endogenous cDNA',
-                       'Chromium v2 double-sided SPRI size selection')
+                       'Chromium v2 double-sided SPRI size selection', state=native_view)
     adapter = graph.input('endogenous_adapter', 'Chromium v2 Adaptor Mix', K.ADAPTER)
     ligase = graph.input('endogenous_ligase', 'Chromium v2 DNA Ligase mix', K.CATALYST)
     adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with library adaptors', K.MOLECULAR)
@@ -318,7 +324,8 @@ def endogenous_library(graph, cdna):
                 S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
                              (ligase, R.CATALYST)), (adapted,), source=source,
                 geometry=AdapterLigationGeometry.unavailable(
-                    'The historical stock adapter ends and occupied study junction remain open.'))
+                    'The historical stock adapter ends and occupied study junction remain open.',
+                    prepared.state))
     adapted = cleanup(graph, 'endogenous_ligation_cleanup', adapted, 'Recovered ligation products',
                       'Chromium v2 post-ligation SPRI cleanup')
     forward = graph.input('endogenous_si_primer', 'Chromium v2 SI-PCR Primer', K.OLIGO)

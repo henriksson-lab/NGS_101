@@ -3591,3 +3591,14 @@ gate. Restore catalogue status only after the repaired schematic passes
 the current verifier, visible-sequence check, and pairing lint. Keep
 the exact open source or modelling question in the review for each
 entry that remains disabled.
+
+### Checkpoint 5980 source priorities
+
+Prioritize disabled entries with accessible, unread procedural
+originals. The current open-source inventory lists 165 disabled entries
+with open checklist rows, including 12 for which every open original
+is marked available. Check each local original's identity before counting
+it as available for review. Start with the applicable chemistry methods
+or supplements and recover only the step that each source supports.
+Rebuild the affected graph and apply the same publication checks as
+checkpoint 5960.

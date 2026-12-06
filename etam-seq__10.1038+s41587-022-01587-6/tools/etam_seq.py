@@ -326,7 +326,9 @@ def graph_for_control(control):
     )
     submitted = g.product('submitted_library', 'Purified eTAM-seq library submitted for sequencing',
                           MaterialKind.LIBRARY, state=library.state)
-    instrument_source = 'Published eTAM-seq Reporting Summary and matched SRX17085463 metadata'
+    instrument_source = 'Published eTAM-seq Reporting Summary'
+    if matched_sample:
+        instrument_source += ' and matched SRX17085463 metadata'
     instrument = g.input('novaseq_acquisition', 'Illumina NovaSeq 6000',
                          MaterialKind.CONDITION, source=instrument_source)
     g.react('submit_library', 'Submit the purified library for NovaSeq sequencing', StepKind.GENERIC,

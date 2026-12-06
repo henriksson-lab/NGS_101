@@ -424,5 +424,12 @@
     "verification": "Unchanged6stepmodel/sourceitem gate verified in closedpreflight. Documentation-onlyfinalization; no model/build/repeatedtest changes or sourceaccessretry.",
     "source_items_retained": true,
     "missing_information_claims": []
+  },
+  "checkpoint_5960_publication_check": {
+    "scope": "Sugimoto et al. associated PMC4376666 Methods, High-throughput DNA sequencing and preprocessing of the existing isolated-RNA library, lines 204–206 and 234–244.",
+    "finding": "The associated Methods report a 196-cycle MiSeq run and supply inline barcode coordinates, while the metadata instrument discrepancy and the publication-vs-manuscript procedure remain open. No upstream cell engineering was reviewed.",
+    "gate": "unreviewed_final_vor",
+    "disposition": "Keep disabled.",
+    "verification": "Private suite and build pass. 28 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
   }
 }

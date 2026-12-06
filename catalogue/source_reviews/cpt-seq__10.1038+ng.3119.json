@@ -182,5 +182,10 @@
     "source": "Associated accepted manuscript PMC4409979, Cluster generation and sequencing, JATS line 130; publication Supplementary Figure 4.",
     "finding": "Added physical eight-well strip distribution between HT1 dilution and cBot, with source named load-preparation conditions. Historical custom physical-cycle and PCR gate remains.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "checkpoint_5960": {
+    "source": "Adey et al., doi:10.1101/gr.178319.114, published supplement, CPT-seq HiSeq 6-read-run section, local extracted lines 409–417.",
+    "finding": "The preview now names the six logical reads in the companion order and places the two dark intervals between their named index components.",
+    "remaining": "Original HiSeq 2000 dark-cycle durations, Index 2 primer and original instrument operations remain open. No reads were sampled."
   }
 }

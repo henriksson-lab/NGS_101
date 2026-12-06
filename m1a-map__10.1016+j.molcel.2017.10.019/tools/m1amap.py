@@ -307,9 +307,11 @@ def render_page():
             panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
             sp.diagram(reference_library, read_reference(reference_library),
                        caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
-            info('The Read 2 primer crosses the copied adapter base next to the PCR-derived '
+            info('The reference Read 2 primer crosses the copied adapter base next to the PCR-derived '
                  'sequence. The study uses only Read 2 for m1A-MAP analysis and removes its first ten '
-                 'bases as the molecular barcode.') +
+                 'bases as the molecular barcode. The archive describes the submitted reads as '
+                 'Read 2 only, although the study acquired paired-end reads. '
+                 '<a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456">BioProject PRJNA396456</a>.') +
             ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_library'))
                     for name in ('input', 'minus', 'plus')) + '</main></html>')
 

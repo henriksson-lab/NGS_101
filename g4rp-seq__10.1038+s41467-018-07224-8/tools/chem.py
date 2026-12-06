@@ -522,7 +522,12 @@ def protocol_graph():
         'trizol_isopropanol', 'trizol_precipitate', 'trizol_ethanol', 'trizol_wash',
         'trizol_dry_conditions', 'trizol_dry', 'trizol_solvent', 'trizol_recovery',
     ), TRIZOL)
-    g.add_source_item(SourceItem('unreviewed_kit','Historical RiboZero/TruSeq, remaining TRIzol workup and full read geometry','Published mainMethods138/148'))
+    g.add_source_item(SourceItem(
+        'unreviewed_kit', 'Historical Ribo-Zero and TruSeq editions',
+        'Published PMC6226477 Methods line 148 identifies thermal fragmentation followed '
+        'by Ribo-Zero depletion and then TruSeq RNA Library Prep. It names neither the '
+        'Ribo-Zero variant nor the TruSeq edition; their selected workups and read geometry '
+        'remain open.'))
     return g
 
 def qpcr_control_panel():

@@ -176,5 +176,12 @@
     "source": "Final Cell p. 320 Experimental Procedures, Boyle lab typeset PDF text 446–457; cross-checked associated PMC2669738.",
     "finding": "Promoted the existing conditional primer contact from display-only to the private acquisition graph, without assigning raw cycle counts or waveform. Unread original supplement still blocks publication.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "checkpoint_5960_publication_check": {
+    "scope": "Boyle et al. associated PMC2669738, DNase strand-cut analysis and Figure S11 citation; linked NIHMS106456 supplemental PDF reference.",
+    "finding": "The main paper distinguishes an average offset statistic from individual DNase-generated ends. The linked supplemental analysis/procedure PDF remains unavailable. Existing conditional oligomer and readout views cannot account for it.",
+    "gate": "unreviewed_original",
+    "disposition": "Keep disabled.",
+    "verification": "Private suite and build pass. 16 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
   }
 }

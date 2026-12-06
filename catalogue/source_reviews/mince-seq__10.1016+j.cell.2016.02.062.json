@@ -127,6 +127,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "10 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-5960",
+      "reviewer": "checkpoint_5960_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Named publication gate for the selected native analytical library.",
+      "locations": "Ramachandran and Henikoff VOR Methods and Supplemental Experimental Procedures sequencing section; Henikoff 2011 PNAS p. 18323",
+      "findings": "Use the final concentrated dA-tailed material directly when defining the conditional ligation-view substrate in each branch.",
+      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+      "deferred": [
+        "Exact Henikoff 2011 SI Experimental Procedures and MINCE-specific adapter, primer and index geometry. Verifier library_geometry."
+      ],
+      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
     }
   ]
 }

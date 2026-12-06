@@ -173,6 +173,20 @@
         "Actual original indexed PCR member and complete occupied library/primer contacts."
       ],
       "verification": "25 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-5960",
+      "reviewer": "checkpoint_5960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Named publication gate for the selected native analytical library.",
+      "locations": "Published Chemical Science PMC9600483 Data Preprocessing and ESI §10f reagent table",
+      "findings": "Source-tag M0544L as production qPCR-selected PCR master mix. Preserve separate primers whose catalogue identities remain unassigned and conditional contacts only.",
+      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+      "deferred": [
+        "Actual preparative NEB universal/index orders and sample index. Verifier preparative_primers."
+      ],
+      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
     }
   ],
   "linked_information": {

@@ -371,7 +371,9 @@ def render_page():
         'the primer’s 3′ end.</p>'
         f'<p>The reconstructed molecule places {i7_gap} bases between T7 and PCR i7 '
         f'and {i5_gap} bases between PCR i5 and T5. These are connector lengths. '
-        'The companion six-read description identifies a dark interval at each gap. '
+        'The companion six-read description lists genomic Read 1, T7, PCR i7, PCR i5, T5, '
+        'and genomic Read 2 in that order. It identifies dark intervals between T7 and PCR i7 '
+        'and between PCR i5 and T5. '
         'Exact programmed durations and primer operations remain open. '
         f'<a href="{COMPANION_SUPPLEMENT}">Adey et al., CPT-seq six-read supplement</a>.</p></main>'))
 

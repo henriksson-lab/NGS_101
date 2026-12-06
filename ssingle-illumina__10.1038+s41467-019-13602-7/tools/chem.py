@@ -299,13 +299,14 @@ def protocol_graph():
                           'product assembly unresolved.'))
     library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)
     aliquot = g.product('library_qa_aliquot', 'Analytical fraction of the final library eluate',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=library.state)
     stock = g.product('library_stock', 'Library stock retained after analytical allocation',
                       K.LIBRARY, state=library.state)
     g.react('library_qa_allocate', 'Allocate an analytical fraction from the final eluate',
             S.SPLIT, ((library, R.TEMPLATE),), (aliquot, stock))
     dye = g.input('library_qa_dye', 'Qubit dsDNA HS assay reagent', K.MOLECULAR)
-    assay_material = g.product('library_qa_assayed', 'Final library DNA and bound dye in the Qubit tube', K.QC)
+    assay_material = g.product('library_qa_assayed', 'Final library DNA and bound dye in the Qubit tube', K.QC,
+                               state=aliquot.state)
     g.react('library_assay_binding', 'Add the dsDNA HS dye to the analytical aliquot',
             S.BINDING, ((aliquot, R.TEMPLATE), (dye, R.STRUCTURAL)), (assay_material,),
             changes_molecule=False, source=SOURCE)
@@ -339,7 +340,8 @@ def protocol_graph():
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',
     ), g.authority)
-    g.add_source_item(SourceItem('remaining_source_and_assembly','Remaining source SI and complete RNA/DNA/primer/run assembly','Published source SI and main Figure1/Methods; full original coverage and template/run reconstruction not completed.'))
+    g.add_source_item(SourceItem('remaining_source_and_assembly','Native RNA/DNA copying topology and full occupied PCR and run-primer sites',
+                                 'Published Figure 1 and Methods line 223 provide anchored primer orders and PE150 acquisition. The observed read filters alone do not place both native junctions or resolve the archive/paper length difference.'))
     return g
 
 def selftest():

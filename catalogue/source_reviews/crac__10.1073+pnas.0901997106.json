@@ -108,6 +108,20 @@
       ],
       "oligo_scraper": "Ran on available external bundle; no candidates found. This is not a missing-information conclusion.",
       "verification": "Nine graph and source tests, private page build, pairing lint and source-review checker. No visible molecular sequence in the current preview."
+    },
+    {
+      "round": "post-5960",
+      "reviewer": "checkpoint_5960_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Named publication gate for the selected native analytical library.",
+      "locations": "Granneman VOR PMC2688437 Materials and Methods lines 186–193 and article attachment link",
+      "findings": "Resolve the exact SI Text and Table S5 obligation and record the retrievable locator rather than assigning 2010 reference orders to 2009. Native analytical library scope only.",
+      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+      "deferred": [
+        "PMC returns an inaccessible response for 0901997106_0901997106SI.pdf. Original Solexa ordered oligos, PCR and library geometry remain open. Verifier unreviewed_original_si."
+      ],
+      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
     }
   ],
   "unlinked_page_adjudication": {

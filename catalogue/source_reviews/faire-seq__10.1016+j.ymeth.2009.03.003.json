@@ -171,5 +171,12 @@
     "finding": "Added physical 300 µL lysate allocation before chromatin sonication. Original cultured-cell supplement remains unresolved.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   },
-  "checkpoint_5560_scope": "Native GAII readout only. Registered exact historic manufacturer comparator without replacing the study conditions. Publisher workflow attachment remains unavailable."
+  "checkpoint_5560_scope": "Native GAII readout only. Registered exact historic manufacturer comparator without replacing the study conditions. Publisher workflow attachment remains unavailable.",
+  "checkpoint_5960_publication_check": {
+    "scope": "Associated PMC2710428 Methods, general framework and high-throughput sequencing, lines 45 and 99–103; final publisher article landing/section snippets.",
+    "finding": "The associated Methods explicitly name one-page source protocols for cultured cells and tissue. They specify the GAII adapter and PCR component codes for the library route. The relevant cultured-cell attachment and final publisher comparison remain open.",
+    "gate": "unreviewed_original",
+    "disposition": "Keep disabled.",
+    "verification": "Private suite and build pass. 14 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  }
 }

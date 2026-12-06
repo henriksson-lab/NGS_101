@@ -234,5 +234,12 @@
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
-  ]
+  ],
+  "checkpoint_5960_publication_check": {
+    "scope": "Meissner et al. final published Online Methods, MspI RRBS library preparation (journal page 771); associated PMC2896277 Methods line 116.",
+    "finding": "The final article confirms methylated Illumina adapters and generic kit-family use. The private page renders paired dA/dT compatibility while leaving the exact study kit revision, occupied junction and native sequencing-primer sites unresolved.",
+    "gate": "unreviewed_original",
+    "disposition": "Keep disabled.",
+    "verification": "Private suite and build pass. 15 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  }
 }

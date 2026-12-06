@@ -151,5 +151,12 @@
     "findings": "Added omitted source thermal operation: RNA+3iLL heat/snap-cool before MAZTER ligation; first pre-FTO heating distinct from second pre-MazF heating in m6A-REF. Explicit unreviewed adapter-end state replaces an unsupported not-reported placeholder.",
     "verification": "Local suites6/7pass; both private pages rebuilt without finished marker."
   },
-  "blocking_condition": "Required table_s7 remains: source explicitly refers exact3iLL/rTd/5iLL-22/PCR-F/R library polymers to actualTableS7. Published supplementindex has recorded403; exact workbookattachment identity remains unresolved, no guessedfailedURL or universalinaccessibility/absenceclaim. Source-positive main library stages do not supply that exact-polymer scope; pool/stock/QC/loading and rungeometry remain unassembled."
+  "blocking_condition": "The publisher workbook is verified and the five library orders are modeled. The active sequencing_geometry source gate remains because the study-native sequencing primer contacts, mate cycle allocation and separate index acquisition are unresolved.",
+  "checkpoint_5960_publication_check": {
+    "scope": "Garcia-Campos et al. institutional version of record STAR Methods e3\u2013e4 and validated Elsevier mmc7 workbook, TableS6 rows 2\u20136.",
+    "finding": "The recovered TableS6 workbook supplies all five library oligo orders cited as Table S7 in the Methods. Exact native sequencer primer contacts, physical read-cycle allocation and separate index acquisition remain open.",
+    "gate": "sequencing_geometry",
+    "disposition": "Keep disabled.",
+    "verification": "Private suite and build pass. 28 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  }
 }

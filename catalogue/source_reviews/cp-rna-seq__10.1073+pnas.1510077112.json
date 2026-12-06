@@ -199,6 +199,20 @@
         "Original PNAS supporting methods PDF and historical adapter/index member on the actual native preparation."
       ],
       "verification": "10 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-5960",
+      "reviewer": "checkpoint_5960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Named publication gate for the selected native analytical library.",
+      "locations": "Honda VOR PMC4517238 Methods lines 323–327; 2016 associated protocol PMC4852555 local original",
+      "findings": "Record directly verified 2015 post-PNK recovery into TruSeq, HiSeq 2000, and reported trimming interval. Keep 2016 preview a separate reference.",
+      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+      "deferred": [
+        "2015 pnas.1510077112.sapp.pdf returned inaccessible and exact historical kit primer assignments, first copies and acquisition remain open. Verifier pending."
+      ],
+      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
     }
   ],
   "implementation_review": {

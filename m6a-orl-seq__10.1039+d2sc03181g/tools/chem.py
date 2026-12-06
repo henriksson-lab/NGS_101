@@ -338,7 +338,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material from the qPCR aliquot.'))
     x = retained
     transfer('pcr_transfer','Actual23ulfromremaining27ul; nominal4ul untransferred')
-    master=g.input('q5_master','Actual25ulNEBNextUltraIIQ5MasterMixM0544L preparedstock',K.MOLECULAR)
+    master = g.input('q5_master', '25 µL NEBNext Ultra II Q5 Master Mix, M0544L',
+                     K.MOLECULAR, source='Published ESI §10f, PCR amplification reagent table. '
+                     'M0544L identifies the master mix. Universal and index primers are '
+                     'separate entries with no catalogue numbers.')
     enz=g.product('q5_enzyme','Catalystcomponentofsame25ulmasterstock',K.CATALYST)
     nts=g.product('q5_nts','Nucleotidecomponentofsame25ulmasterstock; doseunassigned',K.MOLECULAR)
     buf=g.product('q5_buffer','Buffercomponentofsame25ulmasterstock',K.CONDITION)

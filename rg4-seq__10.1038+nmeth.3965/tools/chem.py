@@ -293,7 +293,8 @@ def graph_for_condition(condition='K+'):
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
             ((library,R.TEMPLATE),),(assay,stock))
-    kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit', K.MOLECULAR)
+    kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit KK4824', K.MOLECULAR,
+                  source='Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 31.')
     kit_reference = ('KAPA KR0405 v6.14, July 2014, pp. 1–2 and 5–7, '
                      'Illumina Universal configuration KK4824')
     primer_stock = g.product('qpcr_primer_stock', 'Primer premix in the reference kit', K.MOLECULAR,

@@ -215,7 +215,10 @@ def protocol_graph():
         'The source adds nuclease-free water only to preparations below the target volume. '
         'The per-sample adjustment is unassigned for both branches.',
         state=tcon.state))
-    single=g.input('pcr_primer','Source PCRPrimerIIA12µM, one declared species; full polymer unassembled',K.OLIGO)
+    single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A; one supplied primer species',
+                   K.OLIGO, source='Gel-seq Experimental section and period SMART-Seq v4 manual §V.C',
+                   chemical_state={'study_input':'PCR primer stock added after gel recovery',
+                                   'scope':'Shared-site architecture is source-positive; complete ordering and actual occupancy are unassigned.'})
     stock = g.input('pcr_mix', 'Prepared 2× KAPA SYBR Fast qPCR master mix', K.MOLECULAR)
     poly = g.product('pcr_polymerase', 'Polymerase supplied by the KAPA master mix', K.CATALYST)
     dntps = g.product('pcr_nucleotides', 'Nucleotides from the same master mix', K.MOLECULAR)
@@ -258,7 +261,9 @@ def protocol_graph():
         'native_smart_amplification',
         'Primer II A and first-copy geometry on the actual gel-recovered hybrid',
         'Gel-seq Experimental section and the cited SMART-Seq v4 procedure. '
-        'The copied SMART reference does not establish geometry on the native hybrid.'))
+        'The period manual, Figure 2 and §V.C, gives shared primer-site architecture. '
+        'It does not identify which copied termini are occupied in the gel-recovered hybrid '
+        'when the study uses both CDS and SMART-tagged random priming.'))
     return g
 
 

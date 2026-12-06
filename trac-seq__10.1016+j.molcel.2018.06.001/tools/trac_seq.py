@@ -133,8 +133,10 @@ def inferred_library(g, rna):
                      state=molecule('Inferred SR RT primer', (RT_PRIMER,)))
     hybrid = g.product('rt_primed_rna', 'SR RT primer annealed to 3′ adaptor-bearing molecules',
                        K.MOLECULAR, state=ligated_rna_scene(primed=True))
+    bound_primer = g.product('bound_sr_rt_primer', 'SR RT primer carried by the same preparation',
+                             K.OLIGO, state=primer.state, inferred=True)
     g.react('anneal_rt_primer', 'INFERRED — anneal SR RT primer before 5′ adaptor ligation',
-            S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
+            S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,bound_primer))
     ligated = ligand('ligate_5', hybrid, '5′')
     rt = g.input('rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST)
     cDNA_view = Construct([
@@ -146,7 +148,7 @@ def inferred_library(g, rna):
                      K.MOLECULAR, state=cDNA_view)
     # The primer port refers to the same annealed reagent, with no second addition.
     g.react('reverse_transcribe', 'INFERRED — reverse transcribe adaptor-bearing RNA at 60 °C',
-            S.REVERSE_TRANSCRIPTION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)),
+            S.REVERSE_TRANSCRIPTION, ((ligated, R.TEMPLATE), (bound_primer, R.STRUCTURAL), (rt, R.CATALYST)),
             (cdna,))
     sr_contact = ADAPTER_5.top.replace('U', 'T')[:-5]
     sr_primer = Construct([
@@ -232,7 +234,7 @@ def inferred_library(g, rna):
                    'read starts downstream of candidate m7G sites. The study index and '
                    'sequencing primer contact remain open.'))
     g.declare_reviewed_scope((
-        'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
+        'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'bound_sr_rt_primer', 'anneal_rt_primer',
         'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',
         'sr_pcr_primer', 'index_primer', 'pcr_enzyme', 'pcr',
         'library_cleanup_reagent', 'library_cleanup', 'library_qc', 'library_sizing_method',

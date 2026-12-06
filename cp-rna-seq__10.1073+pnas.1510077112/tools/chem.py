@@ -334,8 +334,10 @@ def protocol_graph():
                               'library_identity','library'), procedure + ' steps 60–72, referring to 21–26.')
     g.add_source_item(SourceItem(
         'pending', '2015 SI Appendix and run geometry; historical TruSeq primer-to-product geometry',
-        'The 2015 article names pnas.1510077112.sapp.pdf. The original attachment remains unread. '
-        'The 2016 associated procedure establishes the workflow and component roles used in this '
+        'Published 2015 Materials and Methods (PMC4517238 lines 323–327) establish the '
+        'TruSeq Small RNA kit handoff after phenol–chloroform recovery, HiSeq 2000, and a '
+        'reported 3′ adapter trimming interval. The linked pnas.1510077112.sapp.pdf '
+        'attachment remains unread. The 2016 procedure informs the separate reference '
         'preview. Study-specific indexed primer, complete product and run mask remain open.'))
     return g
 

@@ -279,5 +279,12 @@
     "source": "Associated accepted manuscript PMC10625715 Methods \u201ceTAM-seq library preparation\u201d and \u201ceTAM-seq data pre-processing,\u201d XML text lines 211\u2013225; existing matched HeLa archive.",
     "finding": "Added explicit source library PCR program and distinguished confirmed paired layout of matched HeLa run from unmatched branch acquisition. Final version of record and physical sequencing geometry still block publication.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "checkpoint_5960_publication_check": {
+    "scope": "Associated PMC10625715, eTAM-seq library preparation, lines 203\u2013211, downstream RT and library finish; published Reporting Summary and recorded official SRX17085463 metadata scope.",
+    "finding": "The representative HeLa FTO-minus sample alone matches the stated paired archive record. Its 60/160 deposited spans do not resolve the run-cycle mask or E6440S primer geometry. Other control graphs no longer cite the FTO-minus accession as their instrument source.",
+    "gate": "final_route",
+    "disposition": "Keep disabled.",
+    "verification": "Private suite and build pass. 12 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
   }
 }

@@ -263,7 +263,11 @@ def protocol_graph():
         'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','nickel_wash_solution','nickel_wash','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','rnp_electrophoresis_conditions','rnp_electrophoresis','nitrocellulose','rnp_transfer','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
     g.declare_reviewed_scope(('anneal_rt_primer', 'rt'), SOURCE + ' ' + HISTORICAL_REFERENCE)
-    g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry',SUPPLEMENT))
+    g.add_source_item(SourceItem(
+        'unreviewed_original_si', 'Original SI Text and Table S5 Solexa orders',
+        'The published Methods delegates the detailed library procedure and orders to '
+        'SI Text and Table S5. The linked PMC supplement could not be inspected: ' + SUPPLEMENT
+        + '. The later linker-reference attribution remains conditional.'))
     return g
 
 def render_page():

@@ -199,7 +199,7 @@ def protocol_graph():
                           'corroborates placement in the modified Solexa reference.')
         geometry = reported_adapter_end(
             'Legacy Illumina PE adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
-            substrate_scenes=(tail_clean.state,), inferred=True,
+            substrate_scenes=(tail_concentrated.state,), inferred=True,
             statement='The cited PE-930-1001 workflow uses complementary one-base 3′ dA/dT overhangs. '
                       'This is a guide-scoped reference. The full study-specific adapter remains open.')
         g.declare_reviewed_scope(

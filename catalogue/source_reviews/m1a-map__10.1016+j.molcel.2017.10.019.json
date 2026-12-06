@@ -151,5 +151,10 @@
     "dependency_locator": "10.1038/nchembio.2040 published Supplementary Information BFnchembio2040_MOESM157_ESM, Supplementary Figures 2 and 5, and the linked Online Methods",
     "finding": "The defining m1A-MAP manuscript directly supports a selected PNK-generated RNA 3′ hydroxyl joining the preadenylated RiL19 linker. The resulting single-stranded junction survives excess-linker digestion and ethanol recovery. The prior m1A-ID-seq supplement confirms antibody enrichment and delegates detailed procedures to Online Methods. Neither that Online Methods text nor the defining Methods S1 was accessible in this pass.",
     "remaining": "The unreviewed IP procedure and Methods S1, final-version applicability and exact acquisition still block publication under detailed_source_and_geometry."
+  },
+  "checkpoint_5960": {
+    "source": "PMC5722686 STAR Methods and Supplementary Material item 2; PRJNA396456 Overall design metadata.",
+    "finding": "The archive states that only Read 2 was submitted from paired-end acquisition. The private preview distinguishes archive layout from physical acquisition and the inferred reference contact.",
+    "remaining": "The exact Methods S1 link and tested publisher route did not yield an inspectable original. The prior IP Online Methods, final applicability and actual run stocks remain open. No reads were sampled."
   }
 }

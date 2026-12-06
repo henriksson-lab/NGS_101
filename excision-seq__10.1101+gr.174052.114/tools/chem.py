@@ -156,12 +156,21 @@ def protocol_graph():
                           K.ADAPTER, state=molecule("Predigestion adapter stock", (
                               role("Adapter strands and ligation-facing end unassigned"),)))
     pre_ligase = g.input("pre_ligase", "Predigestion ligase, identity unresolved", K.CATALYST)
-    pre_ligated = g.product("pre_ligated", "Predigestion adapter-bearing fragments", K.MOLECULAR,
-                            state=Scene.duplex([
-                                Segment("Unassigned adapter interval", "XXX...XXX", placeholder=True),
-                                repaired_region,
-                                Segment("Opposite unassigned adapter interval", "XXX...XXX", placeholder=True),
-                            ], label="Paired region of the illustrated adapted fragment"))
+    adapted_figure = Scene()
+    adapted_figure.strand("selected strand", [
+        role("Left attached adapter interval; pairing unassigned"), repaired_region,
+        role("Right attached adapter interval; pairing unassigned"),
+    ], label="Representative adapter-bearing Figure 1A fragment")
+    adapted_figure.anneal("opposite strand", [
+        role("Opposite right adapter interval; pairing unassigned"),
+        Segment("Complementary Figure 1A base", "T"),
+        role("Opposite left adapter interval; pairing unassigned"),
+    ], to="selected strand",
+        pair=("Complementary Figure 1A base", repaired_region.name),
+        unpaired=("Opposite right adapter interval; pairing unassigned",
+                  "Opposite left adapter interval; pairing unassigned"))
+    pre_ligated = g.product("pre_ligated", "Predigestion adapter-bearing fragments",
+                            K.MOLECULAR, state=adapted_figure, inferred=True)
     g.react("pre_ligate", "Ligate adapters to the end-prepared fragments", S.LIGATION,
             ((tailed, R.TEMPLATE), (pre_adapter, R.STRUCTURAL), (pre_ligase, R.CATALYST)),
             (pre_ligated,), source=PREPARATION_SOURCE,

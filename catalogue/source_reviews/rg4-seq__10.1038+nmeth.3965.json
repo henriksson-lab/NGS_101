@@ -469,6 +469,20 @@
         "Exact historical kit editions and applicable 2016 downstream stock details."
       ],
       "verification": "10 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-5960",
+      "reviewer": "checkpoint_5960_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Named publication gate for the selected native analytical library.",
+      "locations": "Kwok published Supplementary Table 1 and Fig. 1; directly cited Protocol Exchange 10.1038/protex.2016.060 steps 28–32",
+      "findings": "Identify KK4824 directly from step 31 on the quantitative control branch, separate from the preparative KAPA HiFi PCR.",
+      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+      "deferred": [
+        "Original Online Methods, complete run-specific sample/index inventory and kit coverage. Verifier blocked_main."
+      ],
+      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
     }
   ],
   "unlinked_page_adjudication": {

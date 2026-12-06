@@ -224,6 +224,20 @@
       ],
       "verification": "11 module checks, source guard, private build/duplex lint, direct priming/copy state checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle. The reference contact represents a degenerate hexamer; no exact member added."
+    },
+    {
+      "round": "post-5960",
+      "reviewer": "checkpoint_5960_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Named publication gate for the selected native analytical library.",
+      "locations": "Yang VOR PMC6226477 Methods lines 138,148; published PDF p. 10",
+      "findings": "Specify the source-qualified stock order and the actual historical kit identity gap. Untreated native analytical readout only.",
+      "oligo_scraper": "Ran bounded bundle scraper and checked the original source for each claim.",
+      "deferred": [
+        "Study Ribo-Zero variant, TruSeq edition, selected workups and full read geometry. Verifier unreviewed_kit."
+      ],
+      "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
     }
   ],
   "unlinked_page_adjudication": {

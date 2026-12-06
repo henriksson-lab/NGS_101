@@ -355,7 +355,10 @@ def protocol_graph():
                              'pcr_f', 'pcr_r', 'kapa', 'pcr_f_copy', 'pcr_r_copy', 'pcr_reciprocal_copy', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)
     g.add_source_item(SourceItem('sequencing_geometry', 'Native sequencing contacts and run assignments',
-                                'Published paired-end NextSeq route and study-specific run evidence.'))
+                                'The published STAR Methods and recovered workbook establish the selected library '
+                                'oligos and the NextSeq 500 endpoint. The matched paired-end deposit gives '
+                                'aggregate spot length only. Physical mate cycles, native sequencing-primer '
+                                'contacts and separate index acquisition remain unverified.'))
     return g
 
 
