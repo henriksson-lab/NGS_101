@@ -65,9 +65,9 @@ reference primers. The study's selected kit revision, index, exact
 extension endpoint and final amplicon remain unresolved.
 
 ```
-{{scene: chem.candidate_indexed_contact()}}
+{{scene: chem.candidate_indexed_contact(chem.protocol_graph().materials["dna_ligate_product"].state)}}
 ```
 
 ```
-{{scene: chem.candidate_universal_contact()}}
+{{scene: chem.candidate_universal_contact(chem.protocol_graph().materials["dna_ligate_product"].state)}}
 ```
