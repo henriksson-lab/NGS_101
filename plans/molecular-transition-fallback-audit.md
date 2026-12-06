@@ -2526,3 +2526,12 @@ methods and inspect the original table or figure when its text extraction
 drops sequence content. Record the unresolved source or graph obligation
 for each remaining gate. Use repeat visits where new evidence can change
 a publication decision or resolve a molecular claim.
+
+### Checkpoint 3960 source priorities
+
+Prioritize reopening identifiable missing originals and distinguishing a
+source-proven strand from a conditional historical kit reference. Where
+the first relevant source is known but inaccessible, record attempted
+routes and concentrate the same batch on other entries with available
+evidence. Retain the disabled status until the graph and rendered page
+both pass publication.

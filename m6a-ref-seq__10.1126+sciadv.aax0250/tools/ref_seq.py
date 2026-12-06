@@ -158,14 +158,21 @@ def protocol_graph():
 def add_library_boundary(graph, arm, recovered):
     qc = replace(recovered, id=arm + '_qubit', label='RNA aliquot for Qubit RNA HS measurement', kind=K.QC)
     measured = replace(recovered, id=arm + '_measured_stock', label='Quantified recovered RNA stock')
-    graph.react(arm + '_qubit_allocation', 'Measure fragmented RNA by Qubit',
+    graph.react(arm + '_qubit_allocation', 'Allocate RNA for Qubit measurement',
                 S.SPLIT, ((recovered, R.TEMPLATE),), (qc, measured), changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical RNA quantification'))
+    qubit = graph.input(arm + '_qubit_assay', 'Qubit RNA HS Assay Kit', K.CONDITION,
+                        source=SOURCE)
+    concentration = graph.product(arm + '_rna_concentration', 'Measured RNA concentration', K.CONDITION)
+    graph.react(arm + '_qubit_measure', 'Measure the concentration of the analytical RNA aliquot',
+                S.GENERIC, ((qc, R.TEMPLATE), (qubit, R.CONDITION)), (concentration,),
+                changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope((qubit.id, arm + '_qubit_measure'), SOURCE)
 
     kit_rna = replace(measured, id=arm + '_kit_rna', label='10 ng fragmented RNA for NR801')
     remainder = replace(measured, id=arm + '_rna_remainder', label='Untransferred quantified RNA')
     graph.react(arm + '_kit_allocation', 'Select 10 ng for NR801',
-                S.SPLIT, ((measured, R.TEMPLATE),), (kit_rna, remainder), changes_molecule=False)
+                S.SPLIT, ((measured, R.TEMPLATE), (concentration, R.CONDITION)),
+                (kit_rna, remainder), changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
 
     guide = 'Vazyme NR801 Version 7.1 §§8-1–8-5; historical comparator'

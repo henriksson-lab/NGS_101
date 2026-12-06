@@ -122,14 +122,55 @@ def protocol_graph():
     graph.react('quench_tn5', 'Inactivate Tn5 with SDS before same-well barcoding',
                 StepKind.QUENCHING, ((product, InputRole.TEMPLATE), (quench, InputRole.CONDITION)),
                 (quenched,), source=SOURCE, changes_molecule=False)
-    graph.mark_terminal(Terminal(cytosol.id, Disposition.UNRESOLVED,
-                                 'Cytosolic input to the mRNA preparation.'))
+    rna_source = SOURCE + ', DNTR-seq mRNA libraries, baseline SmartScribe route'
+    annealing = graph.input('mrna_primer_heat', '72 °C for 3 minutes', MaterialKind.CONDITION,
+                            source=rna_source)
+    rna_stock = graph.product('mrna_annealing_template', 'Cytosolic RNA in the transferred lysate',
+                              MaterialKind.MOLECULAR)
+    carried_primer = graph.product('mrna_carried_primer', 'Oligo(dT) already in the transferred lysate',
+                                   MaterialKind.OLIGO)
+    graph.react('identify_cytosolic_components', 'Identify RNA and carried oligo(dT) in the same lysate',
+                StepKind.GENERIC, ((cytosol,InputRole.TEMPLATE),), (rna_stock,carried_primer),
+                source=rna_source, changes_molecule=False)
+    primed = graph.product('mrna_primed', 'Cytosolic RNA mixed with its preloaded oligo(dT)',
+                           MaterialKind.MOLECULAR)
+    graph.react('anneal_mrna_primer', 'Anneal the oligo(dT) already present in the cytosolic transfer',
+                StepKind.HYBRIDIZATION, ((rna_stock,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),
+                                         (annealing,InputRole.CONDITION)),
+                (primed,), source=rna_source)
+    tso_view = Scene()
+    tso_view.strand('TSO', [
+        Segment('TSO DNA body','AAGCAGTGGTATCAACGCAGAGTACAT'),
+        Segment('Two riboguanosines','GG',note='Source rGrG'),
+        Segment('Terminal LNA guanosine','G',note='Source +G'),
+    ])
+    tso = graph.input('mrna_tso', 'Published rGrG+G template-switch oligo',
+                      MaterialKind.OLIGO, state=tso_view,
+                      chemical_state={'source_ordering':'AAGCAGTGGTATCAACGCAGAGTACATrGrG+G'},
+                      source=SOURCE + ', Key Resources Table p. e2')
+    ss = graph.input('mrna_rt', 'SmartScribe reverse transcriptase',
+                     MaterialKind.CATALYST, source=rna_source)
+    cdna = graph.product('mrna_rt_product', 'Cytosolic cDNA mixture before preamplification',
+                         MaterialKind.MOLECULAR)
+    graph.react('synthesize_mrna_cdna', 'Reverse-transcribe at 42 °C for 90 minutes with the source template-switch oligo',
+                StepKind.REVERSE_TRANSCRIPTION, ((primed,InputRole.TEMPLATE),(ss,InputRole.CATALYST),
+                                                (tso,InputRole.STRUCTURAL)),
+                (cdna,), source=rna_source)
+    heat_stop = graph.input('mrna_heat_stop', '70 °C for 5 minutes', MaterialKind.CONDITION,
+                            source=rna_source)
+    stopped = graph.product('mrna_stopped_cdna', 'Heat-treated cDNA preparation',
+                            MaterialKind.MOLECULAR)
+    graph.react('heat_stop_mrna_cdna', 'Heat-treat the reverse-transcription mixture',
+                StepKind.THERMAL_TREATMENT, ((cdna,InputRole.TEMPLATE),(heat_stop,InputRole.CONDITION)),
+                (stopped,), source=rna_source)
+    graph.mark_terminal(Terminal(stopped.id, Disposition.UNRESOLVED,
+                                 'The occupied cDNA ends and downstream separate library assembly remain open.'))
     graph.mark_terminal(Terminal(quenched.id, Disposition.UNRESOLVED,
                                  'Table S4 orders and indexed nuclear-library assembly remain open.'))
     graph.add_source_item(SourceItem(
         'pending_library_sources', 'Published Table S4, study-era detailed protocol and cited Smart-Seq2 procedure',
         'The nuclear tagmentation is drawn through quenching. The study index orders and '
-        'the complete independent mRNA preparation remain open.',
+        'the mRNA cDNA preamplification and finishing remain open.',
     ))
     return graph
 
@@ -144,8 +185,9 @@ def render_page():
         '<a href="01_dntr_seq.html">Research notes</a></p>',
         info('Private preparation view. INFERRED — the tagmented duplex represents one '
              'selected ME-A/ME-B product. The independently transferred cytosolic fraction '
-             'and the native genomic PCR geometry remain open.'),
+             'is shown through cDNA synthesis. The native genomic PCR geometry remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'quenched_genomic_input')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_stopped_cdna')),
         panel(graph.materials['loaded_adapters'].state.rows(),
               caption='Published ME-A and ME-B paired to the phosphorylated ME-Rev'),
         '</main>',
@@ -162,7 +204,7 @@ def selftest():
     checks('DNA preparation uses the retained nucleus',
            graph.steps['release_dna'].inputs[0].material, 'nuclear_fraction')
     checks('The transferred cytosol stays separate from nuclear proteolysis',
-           graph._consumers['cytosol'], [])
+           graph._consumers['cytosol'], ['identify_cytosolic_components'])
     checks('Partial graph remains private', bool(graph.publication_problems()), True)
     checks.report()
 

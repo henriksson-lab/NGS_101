@@ -15,6 +15,7 @@ from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
 from protocol_graph import (Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from page import head, info
 
 PAGE_FILE = 'reap.html'
@@ -174,8 +175,24 @@ def protocol_graph():
                               'rna_cdna_additive', 'rna_cdna_amplification', 'rna_cdna_cleanup_beads',
                               'rna_cdna_cleanup'), guide)
     g.declare_reviewed_scope(('rna_end_buffer', 'rna_end_enzyme', 'rna_end_repair', 'rna_end_enzyme_carryover', 'rna_a_tail'), end_guide)
-    g.mark_terminal(Terminal(tailed.id, Disposition.UNRESOLVED,
-                             'Adapter ligation and later 10x v1 RNA-library stages remain open.'))
+    ligation_guide = '10x Genomics CG000026 Rev B, §4.4 p. 33; conditional 2016 v1 comparator'
+    adapter_stock = g.input('rna_ligation_adaptor', 'Reference R1 Adaptor Mix', K.ADAPTER,
+                            source=ligation_guide, inferred=True)
+    ligase = g.input('rna_ligation_enzyme', 'Reference DNA ligase', K.CATALYST,
+                     source=ligation_guide, inferred=True)
+    buffer = g.input('rna_ligation_buffer', 'Reference ligation buffer and water', K.CONDITION,
+                     source=ligation_guide, inferred=True)
+    rna_ligated = g.product('rna_adapter_ligated', 'Reference ligation mixture from RNA-derived cDNA',
+                           K.MOLECULAR, inferred=True)
+    g.react('rna_adapter_ligation', 'INFERRED — attach the v1 reference Read 1 adapter',
+            S.LIGATION, ((tailed,R.TEMPLATE),(adapter_stock,R.STRUCTURAL),
+                         (ligase,R.CATALYST),(buffer,R.CONDITION)), (rna_ligated,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The guide specifies the R1 Adaptor Mix. The study-selected stock, exact adapter '
+                'strand and cDNA contacts remain unresolved.'), source=ligation_guide)
+    g.declare_reviewed_scope((adapter_stock.id,ligase.id,buffer.id,'rna_adapter_ligation'), ligation_guide)
+    g.mark_terminal(Terminal(rna_ligated.id, Disposition.UNRESOLVED,
+                             'Reference ligation only; exact geometry and study-library finishing remain open.'))
     exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
     cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
     g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
@@ -227,9 +244,9 @@ def render_page():
     graph = protocol_graph()
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction after size selection remains open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction through adapter ligation is conditional on the cited v1 reference. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_a_tailed')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_adapter_ligated')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])

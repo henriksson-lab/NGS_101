@@ -244,10 +244,16 @@ def graph_for_control(control):
     g.react('pcr_index_components', 'Identify the two primers in the same index pair',
             StepKind.GENERIC, ((index_mix, InputRole.TEMPLATE),), (forward, reverse),
             changes_molecule=False)
-    q5 = g.input('pcr_q5', 'Catalytic component of the NEBNext Ultra II Q5 Master Mix',
-                 MaterialKind.CATALYST)
-    nucleotide = g.input('pcr_nucleotides', 'Nucleotides in the same Q5 master mix',
-                         MaterialKind.MOLECULAR)
+    premix = g.input('pcr_master_mix', 'One NEBNext Ultra II Q5 M0544 master mix',
+                     MaterialKind.MOLECULAR)
+    q5 = g.product('pcr_q5', 'Polymerase in the M0544 mix', MaterialKind.CATALYST)
+    nucleotide = g.product('pcr_nucleotides', 'Nucleotides in the M0544 mix',
+                          MaterialKind.MOLECULAR)
+    buffer = g.product('pcr_master_buffer', 'Magnesium-containing proprietary buffer in the M0544 mix',
+                       MaterialKind.CONDITION)
+    g.react('pcr_master_mix_components', 'Identify the supplied Q5 master mix components',
+            StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (q5, nucleotide, buffer),
+            changes_molecule=False, source='NEB catalog p. 171, M0544 master mix')
     product = Scene.duplex((Segment('amplified library region', 'XXXX', placeholder=True),),
                            label='Representative PCR duplex; index and terminal sequences unassigned')
     amplified = g.product('amplified', 'Indexed PCR preparation', MaterialKind.MOLECULAR,
@@ -257,7 +263,8 @@ def graph_for_control(control):
     g.react('library_pcr', 'Amplify the cleaned adapter-ligated cDNA',
             StepKind.PCR, ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (reverse, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
-                           (nucleotide, InputRole.STRUCTURAL), (cycle_program, InputRole.CONDITION)),
+                           (nucleotide, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+                           (cycle_program, InputRole.CONDITION)),
             (amplified,),
             geometry=PCRGeometry.unavailable(
                 cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))

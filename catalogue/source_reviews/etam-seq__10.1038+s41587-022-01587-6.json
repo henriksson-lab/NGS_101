@@ -131,6 +131,20 @@
       "relevance": "relevant",
       "reason": "Current E6440 page with 2026 packaging notice, inspected for product identity and family. Study-used historical revision and exact primer members unresolved.",
       "discovered_from": "article"
+    },
+    {
+      "id": "m0544_master_mix_composition",
+      "role": "other",
+      "locator": "https://www.neb.com/-/media/nebus/files/catalogs/neb_usacatalog_rgb_150dpi.pdf?hash=90EFB789194DA59620F7283B1EF5C9B4&rev=93878d6ebf5a45e3aab85109dec8452c#page=171",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3940_source_reader",
+        "date": "2026-12-06",
+        "locations": "NEB catalog p. 171, product M0544; target associated Methods PMC10625715 JATS line 211",
+        "finding": "The source-named M0544 master mix supplies the polymerase, dNTPs and magnesium-containing proprietary buffer to PCR as one stock. The exact kit lot, primer contacts, selected E6440 index pair and native run mask remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

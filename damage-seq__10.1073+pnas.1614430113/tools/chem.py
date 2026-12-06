@@ -136,7 +136,7 @@ class DamageState:
 INDEX=feature('damage_sample_index','sample_index','unknown')
 FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedprimer-derivedsequence'),Segment('sourceindex;member,length,sideunassigned','[sampleindex]',placeholder=True,feature=INDEX),role('unassembledoppositelibraryend')),name='Damage-seqlibrary-roleoverview')
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
-SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='The archive describes GSM2186611/SRR3623538 as paired-end HiSeq 2500. Read lengths, index mask and loaded primers remain open.'
+SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='The archive describes GSM2186611/SRR3623538 as paired-end HiSeq 2500 with 96 mean deposited bases per spot. Per-mate lengths, index mask and loaded primers remain open.'
 SEQUENCING_ENDING='The source filters adapter-1-starting undamaged-derived reads after sequencing. Lesions map immediately 5′ upstream of aligned boundary reads; the lesion is not physically inserted in the new strand.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
 

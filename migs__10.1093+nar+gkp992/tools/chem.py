@@ -287,13 +287,17 @@ def protocol_graph():
     pk = g.input('elution', 'SDS/Proteinase K buffer, 60C 2h; printed “20 ml Tris (pH8)” remains unresolved', K.CATALYST)
     released = g.product('released', 'eluted DNA and digestion/reagent products', K.MOLECULAR, state=mixture(('DNA', (role('MBD-enriched genomic DNA'),)), ('possible blocking DNA carryover', (BLOCKER,)), ('reagent debris', (role('Proteinase K digestion products and SDS; present until workup'),))))
     g.react('elute', 'SDS/Proteinase K release without treating digestion as purification', S.DEPROTEINIZATION, ((washed_capture, R.TEMPLATE), (pk, R.CATALYST)), (released,))
-    isolated = cleanup(g, 'elution_cleanup', 'Phenol/chloroform extraction; isopropanol precipitation; resuspend in 45 µl water', released, mixture(('recovered genomic DNA', (role('MBD-enriched genomic DNA'),)), ('possible co-recovered blocking DNA', (BLOCKER,))))
+    aqueous = cleanup(g, 'aqueous_recovery', 'Recover the aqueous phase after phenol/chloroform extraction',
+                      released, mixture(('aqueous DNA', (role('MBD-enriched genomic DNA'),)),
+                                        ('possible co-recovered blocking DNA', (BLOCKER,))))
+    isolated = cleanup(g, 'elution_cleanup', 'Precipitate extracted DNA with isopropanol and resuspend in 45 µL water',
+                       aqueous, aqueous.state)
     isolated=selected_stock(g,'kit_dna_aliquot',isolated,'Source10ng from45µl recovered DNA stock; transfer volume unassigned')
     library = historical_kit(g, isolated)
     library=qc_stock(g,'bioanalyzer_qc',library,'SourceBioAnalyzer library-size QC;~120bp insert distribution is observation, not a fixed synthetic insert')
     library=selected_stock(g,'loading',library,'Selected sourceGAII36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1':36}, acquired_roles=('Read 1',)))
-    g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
+    g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
     g.add_source_item(SourceItem('kit_guide', 'Historical Illumina ChIP-Seq kit operations', KIT_SOURCE))

@@ -174,3 +174,18 @@ export did not yield new source detail. No sequencing reads were sampled.
 [Official GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE8486)
 
 🟢 Cell p. 320 names the linker-I sequencing primer. The acquisition declaration checks its pairing on the same conditional amplicon shown in the schematic; exact native preparation and raw cycles remain unresolved.
+
+## Solexa sample and cited method scope
+
+The original [GEO GSM252783 sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM252783)
+names the selected human CD4+ Solexa material, platform GPL6314, and links
+GSE8486. Its extraction protocol cites Crawford 2006a, 2004 and 2006b.
+[Crawford et al. 2006b, MPSS Methods](https://doi.org/10.1101/gr.4074106)
+uses a different biotinylated MmeI linker and a blunt-end attachment in
+that route. That document provides no basis to assign a filled-in end
+to the later Solexa input. Boyle’s Methods assign the
+[Crawford et al. 2006a](https://doi.org/10.1038/nmeth888) route to the
+separate DNase-chip branch. Crawford 2004 plasmid cloning remains
+deferred. The exact NIHMS106456 supplement and original Solexa
+ligation substrate remain open. No reads were sampled, and the
+sample metadata does not establish a raw read cycle count.

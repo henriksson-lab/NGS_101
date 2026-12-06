@@ -168,15 +168,35 @@ def protocol_graph():
                 (pilot_recovery_input, optimized_cycles), changes_molecule=False,
                 source=AMPLIFICATION_SOURCE)
     pilot_gel = graph.input("pilot_gel", "Pilot amplicon gel purification", MaterialKind.SELECTION)
-    pilot_qc = graph.product("pilot_qc", "Gel-purified pilot product for TA cloning and Sanger QC",
-                             MaterialKind.QC)
+    pilot_recovered = graph.product("pilot_amplicons_recovered", "Gel-purified pilot amplicons",
+                                    MaterialKind.MOLECULAR)
     pilot_waste = graph.product("pilot_gel_waste", "Material outside the recovered pilot gel fraction",
                                 MaterialKind.WASTE)
     graph.react("pilot_gel_recovery", "Recover the pilot PCR products from the gel",
                 StepKind.CLEANUP, ((pilot_recovery_input, InputRole.TEMPLATE), (pilot_gel, InputRole.SELECTION)),
-                (pilot_qc, pilot_waste), source=AMPLIFICATION_SOURCE)
+                (pilot_recovered, pilot_waste), source=AMPLIFICATION_SOURCE)
     graph.discard(pilot_waste, "Outside the selected pilot PCR fraction.")
-    graph.mark_terminal(Terminal(pilot_qc.id, Disposition.QC, "Source TA cloning and Sanger QC route."))
+    cloning_kit = graph.input("pilot_cloning_kit", "Vazyme C601 vector-containing cloning mix",
+                              MaterialKind.MOLECULAR, source=AMPLIFICATION_SOURCE)
+    pilot_insert = Scene.duplex([Segment("Pilot cDNA amplicon with unassigned ends", "X" * 24, placeholder=True)],
+                                label="Pilot cDNA insert")
+    pilot_clones = graph.product("pilot_clones", "Pilot amplicons represented in the TA cloning preparation",
+                                 MaterialKind.MOLECULAR)
+    graph.react("pilot_cloning", "TA clone the recovered pilot amplicons",
+                StepKind.LIGATION, ((pilot_recovered, InputRole.TEMPLATE),
+                                    (cloning_kit, InputRole.STRUCTURAL)), (pilot_clones,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The study names C601 and the QC route. The historical vector reaction "
+                    "formulation and the pilot amplicon end geometry remain open.", pilot_insert),
+                source=AMPLIFICATION_SOURCE)
+    sanger = graph.input("pilot_sanger_assay", "Sanger sequencing of the pilot clones",
+                         MaterialKind.CONDITION, source=AMPLIFICATION_SOURCE)
+    pilot_qc = graph.product("pilot_qc", "Sanger quality-control result from pilot clones",
+                             MaterialKind.QC)
+    graph.react("pilot_sanger", "Check the pilot clones by Sanger sequencing",
+                StepKind.GENERIC, ((pilot_clones, InputRole.TEMPLATE), (sanger, InputRole.CONDITION)),
+                (pilot_qc,), changes_molecule=False, source=AMPLIFICATION_SOURCE)
+    graph.mark_terminal(Terminal(pilot_qc.id, Disposition.QC, "Analytical check of the pilot preparation."))
     polymerase = graph.input("production_polymerase", "Production PCR polymerase",
                              MaterialKind.CATALYST)
     amplified = graph.product("amplified_cdna", "Amplified double-stranded cDNA",
@@ -324,6 +344,7 @@ def protocol_graph():
                                 ONT_REFERENCE)
     graph.declare_reviewed_scope(
         ("allocate_cdna", "pilot_polymerase", "pilot_pcr", "choose_pcr_cycles", "pilot_gel", "pilot_gel_recovery",
+         "pilot_cloning_kit", "pilot_cloning", "pilot_sanger_assay", "pilot_sanger",
          "production_polymerase", "cdna_pcr", "cdna_beads_1", "cdna_cleanup_1",
          "cdna_beads_2", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )

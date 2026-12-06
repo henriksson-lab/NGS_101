@@ -44,3 +44,13 @@ product remain unresolved.
 [Illumina legacy oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
 
 The adapter-ligation panel now pairs the kit-reference stem and the T overhang with a representative dA-tailed duplex and marks the two sealed bonds at that end. The illustrated junction is conditional on the published kit assignment. The historical lot and full indexed PCR geometry remain open.
+
+## Conditional primer 2.1 binding on the sealed end
+
+The historical IP-102-1001 kit guide identifies primer 1000538 and the
+[Illumina Genomic DNA ordering table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+prints its full sequence. Primer 2.1 pairs across the phosphorylated
+adapter arm and the adjacent insert dA in the sealed kit-reference
+product. The private page shows this one checked contact separately
+for each fraction. Study-lot identity, the opposite site and the
+fully occupied PCR product remain unresolved.

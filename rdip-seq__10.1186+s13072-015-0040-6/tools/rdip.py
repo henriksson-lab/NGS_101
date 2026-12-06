@@ -195,16 +195,16 @@ def protocol_graph():
             changes_molecule=False, source=SOURCE)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The Methods and GEO report HiSeq 2500 PE150. The selected GSM1687554 deposit '
-                   'has 202 bases per paired spot on average in SRR2028291. Exact acquired '
-                   'lengths, loaded primer sites and index cycles remain open. Table S4 gives the molecular '
-                   'index and adjacent base, without a corresponding index-cycle setting.'))
+        read_lengths={'Read 1': 101, 'Read 2': 101},
+        limitation='The Methods and GEO report HiSeq 2500 PE150. NCBI run SRR2028291 '
+                   'archives two 101-base reads from the selected GSM1687554 deposit. '
+                   'The original instrument mask, loaded primer sites and index cycles remain open.'))
     g.annotate(SourceDiscrepancy(
         'library_handoff', 'Reported and archived read lengths differ',
         (SourceClaim('Published directional RDIP Methods and GEO GSM1687554', '150 bases per mate'),
-         SourceClaim('NCBI SRA RunInfo SRR2028291', '202 bases per paired spot on average')),
-        'Record both acquired mates with cycle lengths unassigned.',
-        'The reported acquisition and aggregate deposit lengths describe different quantities.',
+         SourceClaim('NCBI SRA run XML SRR2028291, Statistics/Read', '101 archived bases per mate')),
+        'Record the two archived mate lengths and preserve the reported sequencing setup.',
+        'The Methods describe acquisition. The archive reports uniform submitted read lengths.',
         'The source records do not explain where the lengths diverged.'))
     g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.'),SourceClaim('NEB exo-minus Klenow A-tailing protocol','Uses dATP for a DNA 3′ dA tail.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.

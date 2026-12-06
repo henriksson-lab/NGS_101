@@ -181,3 +181,7 @@ publication. No reads were sampled.
 [Detailed GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6463599) · [SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX17085463)
 
 🟢 The associated manuscript reports typically 10–11 library PCR cycles and AMPure XP A63882 cleanup. Computational use of Read 2 does not identify the complete acquisition layout of the unmatched comparison controls.
+
+### Checkpoint 3940 source follow-up
+
+The source-named M0544 master mix supplies the polymerase, dNTPs and magnesium-containing proprietary buffer to PCR as one stock. The exact kit lot, primer contacts, selected E6440 index pair and native run mask remain open. [Source](https://www.neb.com/-/media/nebus/files/catalogs/neb_usacatalog_rgb_150dpi.pdf?hash=90EFB789194DA59620F7283B1EF5C9B4&rev=93878d6ebf5a45e3aab85109dec8452c#page=171)

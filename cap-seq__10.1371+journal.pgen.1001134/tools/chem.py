@@ -236,13 +236,38 @@ def protocol_graph():
              "3′ dA from the ligated insert. Study primer occupancy remains unresolved.",
              state=pe_primer_contact("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2,
                                      "A" + PE_DONOR)))
+ qiaquick = "QIAGEN QIAquick Spin Handbook, July 2002, PCR purification pp. 18–20"
  column = g.input("pcr_cleanup_column", "QIAquick PCR Purification column from the cited Solexa preparation",
-                  M.SELECTION)
- purified = g.product("purified_pcr", "Column-purified PCR library", M.MOLECULAR, state=amplified.state)
- rejected = g.product("pcr_cleanup_rejected", "Separated column-workup fractions", M.WASTE)
- g.react("purify_pcr", "Column-purify the amplified library before gel extraction", K.CLEANUP,
-         ((amplified, I.TEMPLATE), (column, I.SELECTION)), (purified, rejected))
- g.discard(rejected, "Only the column-recovered material is carried into gel extraction.")
+                  M.SELECTION, source=qiaquick)
+ binding = g.input("pcr_binding_buffer", "QIAquick Buffer PB", M.CONDITION,
+                   inferred=True, source=qiaquick)
+ bound = g.product("column_bound_pcr", "Amplified library retained on the column", M.MOLECULAR,
+                   state=amplified.state, inferred=True)
+ flowthrough = g.product("pcr_flowthrough", "Separated binding flow-through", M.WASTE)
+ g.react("bind_pcr", "INFERRED kit reference — bind the amplified DNA to the QIAquick column",
+         K.AFFINITY_CAPTURE, ((amplified, I.TEMPLATE), (column, I.SELECTION),
+                              (binding, I.CONDITION)), (bound, flowthrough), source=qiaquick)
+ g.discard(flowthrough, "Separated from column-retained DNA.")
+ wash_buffer = g.input("pcr_wash_buffer", "QIAquick Buffer PE", M.CONDITION,
+                       inferred=True, source=qiaquick)
+ washed = g.product("washed_pcr", "Washed column-retained library", M.MOLECULAR,
+                    state=bound.state, inferred=True)
+ wash = g.product("pcr_wash", "Separated column wash", M.WASTE)
+ g.react("wash_pcr", "INFERRED kit reference — wash column-retained material", K.CLEANUP,
+         ((bound, I.TEMPLATE), (wash_buffer, I.CONDITION)), (washed, wash), source=qiaquick)
+ g.discard(wash, "Separated from the retained DNA before elution.")
+ elution_buffer = g.input("pcr_elution_buffer", "QIAquick elution buffer or water",
+                          M.CONDITION, inferred=True, source=qiaquick)
+ purified = g.product("purified_pcr", "Eluted amplified library", M.MOLECULAR,
+                      state=washed.state, inferred=True)
+ used = g.product("spent_pcr_column", "Used column outside the gel input", M.WASTE)
+ g.react("purify_pcr", "INFERRED kit reference — elute the amplified library before gel extraction",
+         K.CLEANUP, ((washed, I.TEMPLATE), (elution_buffer, I.CONDITION)),
+         (purified, used), source=qiaquick)
+ g.discard(used, "Only the eluate is carried into gel extraction.")
+ g.declare_reviewed_scope(("pcr_cleanup_column", "pcr_binding_buffer", "bind_pcr",
+                           "pcr_wash_buffer", "wash_pcr", "pcr_elution_buffer", "purify_pcr"),
+                          qiaquick)
  gel_source = "Skene et al. (2010), Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing"
  gel = g.input("gel", "Gel for size selection in the cited Solexa preparation", M.SELECTION,
                source=gel_source)
@@ -279,7 +304,7 @@ def protocol_graph():
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
      "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "pcr_premix", "pcr_premix_components",
      "polymerase", "pcr_nucleotides", "pcr_conditions",
-     "library_pcr", "pcr_cleanup_column", "purify_pcr", "gel", "gel_select", "library"), source)
+     "library_pcr", "gel", "gel_select", "library"), source)
  g.add_source_item(SourceItem(
      "native_library_geometry", "Study-specific CAP library geometry and run configuration",
      "The cited Skene procedure and vendor oligo table support a conditional product. "

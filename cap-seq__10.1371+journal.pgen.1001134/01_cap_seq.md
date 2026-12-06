@@ -139,3 +139,12 @@ settings must still be verified before publication.
 ## Source follow-up
 
 The defining CAP-seq Methods delegate library construction to Skene et al. The latter’s “Library Preparation and Illumina Solexa Sequencing” section puts gel extraction after PCR cleanup and before flow-cell capture. DNA now leaves the selected gel as a recovered fraction. Spent gel and unrecovered material have a separate fate. The native CAP stock, polymer geometry and extraction details remain open.
+
+## QIAquick handoff before Solexa library gel extraction
+
+Skene et al., Supplemental Experimental Procedures, “Library Preparation
+and Illumina Solexa Sequencing,” uses QIAquick PCR purification columns before
+gel extraction. The [QIAGEN July 2002 handbook](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf#page=18)
+covers that kit’s binding, wash and elution routes. The conditional kit
+view follows the selected PCR duplex through the column into the gel
+input. The study lot, exact eluent and recovery remain unassigned.

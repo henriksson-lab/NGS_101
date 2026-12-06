@@ -170,3 +170,12 @@ The defining GAII library paragraph names Stratagene PfuUltra II #600670. Agilen
 ## Source follow-up
 
 The defining GAII paragraph calls for Epicentre KL06041K during dA tailing. The contemporaneous UMass Solexa Pipeline “A Tailing of the Fragments” section specifies the same stock plus separately added dATP and Klenow buffer. This supports the reference molecular contributor and reaction condition. The actual volumes, exact historical formulation and cultured-cell bench attachment remain open. [UMass Solexa protocol](https://cms-tenant2.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf#page=2).
+
+## Reference sequencing primer in the endpoint check
+
+The [Illumina Genomic DNA ordering table, document 1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+identifies the sequencing primer separately from PCR primers 1.1 and 2.1.
+The acquisition declaration now checks its landing on the same legacy
+Genomic DNA duplex depicted after PCR. This identifies a kit-reference
+contact. The associated manuscript does not identify a study-run primer
+order, and its original cultured-cell supplemental protocol remains open.

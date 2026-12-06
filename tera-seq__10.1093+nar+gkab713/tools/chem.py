@@ -296,7 +296,18 @@ def protocol_graph_for(mode='both'):
     x=g.input('total_rna','SourceHeLatotalRNA afterTrizol/DNase; extraction/predecessorinternalsunassembled',K.MOLECULAR,primary=True)
     x=qc(g,'rna_integrity',x,'SeparateBioanalyzerRNAintegrityassay beforelibrarypreparation')
     if mode in {'tera3','both'}:
-        x = deplete_abundant_rnas(g, x)
+        prep_source = 'Published TERA-Seq RNA preparation, PMC8599856 JATS line 61'
+        depletion_input = g.product('depletion_input', 'Approximately 100–130 µg total RNA for subtraction',
+                                    K.MOLECULAR, source=prep_source)
+        remainder = g.product('untransferred_total_rna', 'Unassigned remainder of extracted total RNA',
+                              K.MOLECULAR, source=prep_source)
+        g.react('allocate_depletion_rna', 'Allocate total RNA to abundant-RNA subtraction',
+                S.SPLIT, ((x,R.TEMPLATE),), (depletion_input,remainder),
+                changes_molecule=False, source=prep_source)
+        g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                 'The paper gives the depletion input range and leaves total recovery unassigned.'))
+        g.declare_reviewed_scope(('allocate_depletion_rna',),prep_source)
+        x = deplete_abundant_rnas(g, depletion_input)
     else:
         x = capture_polya(g, x)
     if mode=='cap':

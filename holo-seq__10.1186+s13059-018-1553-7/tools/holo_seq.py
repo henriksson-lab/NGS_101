@@ -259,8 +259,14 @@ def full_mrna_graph():
     random= g.product('random_primers','Random-primer component of same8ul supply; whole species unassembled',K.OLIGO)
     buffer= g.product('fragment_buffer','Buffer/water component of same8ul supply',K.CONDITION)
     g.react('fragment_components','Expose actual selected fragment/primer supply',S.GENERIC,((priming,R.TEMPLATE),),(random,buffer),changes_molecule=False,reason='Two component views of one selected physical stock; no duplicate doses.')
-    frag=op('fragment','Elute and fragment selected mRNA in the random-primer mix',poly,
-            ((random,R.STRUCTURAL),(buffer,R.CONDITION)),S.FRAGMENTATION,
+    elution_mix = g.product('rna_elution_mix', 'Bead-bound mRNA with the elution and random-primer premix',
+                           K.MOLECULAR)
+    g.react('add_rna_elution_mix', 'Add the elution and random-primer premix to bead-bound mRNA',
+            S.GENERIC, ((poly, R.TEMPLATE), (random, R.STRUCTURAL), (buffer, R.CONDITION)),
+            (elution_mix,), changes_molecule=False)
+    heat = inp('fragmentation_hold', '94 °C for 15 minutes, then hold at 4 °C', K.CONDITION)
+    frag=op('fragment','Heat the elution mixture to release and fragment selected mRNA', elution_mix,
+            ((heat, R.CONDITION),),S.FRAGMENTATION,
             state=regions('after source 94 °C fragmentation','selected mRNA fragments','poly(A) carrier RNA fragments','random primer pool'))
     primed=op('random_prime','Anneal the co-present random primers for first-strand synthesis',
               frag,((random,R.STRUCTURAL),),S.HYBRIDIZATION,
@@ -366,7 +372,7 @@ def full_mrna_graph():
     g.discard(excluded, 'Physical cleanup rejects; the recovered size distribution is unassigned.')
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
         limitation='The published dual-branch mRNA aliquot follows the same mRNA library construction. NCBI PRJNA492821 HCC_dual_mRNA_1–32 report single-end HiSeq 2500 data averaging 50 deposited bases per spot. Instrument cycles, index acquisition and the occupied primer site remain unassigned. Library QC and loading allocations are unresolved.'))
-    g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
+    g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','add_rna_elution_mix','fragmentation_hold','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_full_library',
         'Study-era E7490/E7530 procedure, study oligo pack, native PCR and sequencing geometry',

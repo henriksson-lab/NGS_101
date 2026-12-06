@@ -306,7 +306,7 @@ def add_linearization(graph, prepared):
         'occupancy and the composition of the gel-purified material remain open.',
         state=Scene.duplex(duplex_parts, label='Conditional CeU-seq amplicon'),
     ))
-    gel = graph.input('library_gel', 'Final library gel purification', K.SELECTION)
+    gel = graph.input('library_gel', '8% TBE gel for final PCR product purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.LIBRARY)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
     graph.react('purify_pcr', 'Gel-purify the amplified cDNA', S.CLEANUP,
@@ -315,6 +315,8 @@ def add_linearization(graph, prepared):
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     graph.sequence(retained, SequencingPlan(
         acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Demultiplex by barcode, trim, and remove the two post-barcode '
+                              'bases before transcriptome alignment.'},
         limitation='GSM1554813 specifies 50-base single-end sequencing. The linked HiSeq 2500 '
                    'archive run SRR1663494 averages 51 bases per spot. The exact acquisition '
                    'cycles, primer site and index acquisition remain open.',

@@ -203,7 +203,10 @@ def protocol_graph():
             changes_molecule=False)
     water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',K.MOLECULAR)
-    g.react('cdna_pcr','Amplify cDNA for 20–30 cycles before Nextera XT',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION)),(amplified,),
+    monitor = g.input('qpcr_monitoring',
+                      'BioRad thermocycler with SYBR monitoring and cycle choice based on the input and amplification curve',
+                      K.CONDITION, source=SOURCE)
+    g.react('cdna_pcr','Amplify cDNA for 20–30 cycles with SYBR monitoring',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION),(monitor,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='The recovered input is a hybrid preparation. The actual Primer II A '
                         'ordering and first-cycle copying are unresolved. The companion view '
                         'checks both contacts on a conditional copied SMART duplex.'))
@@ -221,7 +224,7 @@ def protocol_graph():
                        'additional read layout and primer/index identities remain open.'))
 
     g.declare_reviewed_scope(REVIEWED + (
-        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water'
+        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', monitor.id
     ), SOURCE)
     g.add_source_item(SourceItem(
         'native_smart_amplification',

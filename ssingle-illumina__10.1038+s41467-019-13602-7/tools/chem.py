@@ -246,10 +246,28 @@ def protocol_graph():
         'recovered unfragmented source DNA', (role('parallel high-molecular-weight DNA'),)), kind=K.QC)
     g.mark_terminal(Terminal(hmw.id, Disposition.QC,
                              'Source parallel HMW check, separate from the selected 100 ng MNase product.'))
-    dna_qa=g.product('dna_qa','Actual source fragmentedDNA agarose/Qubit analytical allocations; amountsunassigned',K.QC)
-    selected=g.product('tailing_input','Actual100ng selected fragmentedDNA for tailing',K.MOLECULAR,state=dna.state)
-    source_stock=g.product('dna_stock','Untransferred source DNA stock; amount/fateunassigned',K.MOLECULAR,state=dna.state)
-    g.react('dna_allocate','ActualDNAQA/100ngtailing/remainingstock allocations',S.SPLIT,((dna,R.TEMPLATE),),(dna_qa,selected,source_stock));g.mark_terminal(Terminal(dna_qa.id,Disposition.QC,'Source actual1%gel/Qubit assessments; no productionreturn'));g.mark_terminal(Terminal(source_stock.id,Disposition.UNRESOLVED,'Untransferred DNA stock'));dna=selected
+    qc_source = 'Published SSiNGLe Methods, MNase fragmentation and DNA purification, PMC6925131 line 211'
+    gel_input = g.product('dna_gel_aliquot', 'Separate purified DNA aliquot for agarose sizing', K.QC)
+    qubit_input = g.product('dna_qubit_aliquot', 'Separate purified DNA aliquot for Qubit', K.QC)
+    selected = g.product('tailing_input', '100 ng selected fragmented DNA for tailing',
+                         K.MOLECULAR, state=dna.state)
+    reserve = g.product('dna_stock', 'Untransferred purified DNA stock',
+                        K.MOLECULAR, state=dna.state)
+    g.react('dna_allocate', 'Allocate purified fragmented DNA to the assays and the tailing reaction',
+            S.SPLIT, ((dna,R.TEMPLATE),), (gel_input,qubit_input,selected,reserve), source=qc_source)
+    for key, aliquot, assay, result in (
+        ('input_gel', gel_input, '1% agarose gel', 'Fragment size distribution checked'),
+        ('input_qubit', qubit_input, 'Qubit 3.0 with dsDNA HS Assay kit', 'DNA concentration measured'),
+    ):
+        instrument = g.input(key + '_assay', assay, K.CONDITION, source=qc_source)
+        measured = g.product(key + '_measured', result, K.QC)
+        g.react(key + '_measure', result, S.GENERIC,
+                ((aliquot,R.TEMPLATE),(instrument,R.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+        g.declare_reviewed_scope((instrument.id,key + '_measure'),qc_source)
+    g.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,'Untransferred DNA stock.'))
+    dna = selected
     denatured=step(g,'denature_a','95C5min then ice before TdT',S.THERMAL_TREATMENT,dna,'source TdTbuffer/CoCl2',K.CONDITION,R.CONDITION,EndHistory('denatured'))
     tailed=step(g,'polya','TdT/dATP37C30min; only eligible native3OH class shown',S.TAILING,denatured,'Actual5U TdT forA-tailing',K.CATALYST,R.CATALYST,EndHistory('polya'),extra=((g.input('datp','Actual2µl10mMdATP forILM',K.MOLECULAR),R.STRUCTURAL),))
     ddnt=g.input('ddntp','Actual2µl10mMddNTP; sourcechoiceamongfourmembersunassigned',K.MOLECULAR)
@@ -311,7 +329,7 @@ def protocol_graph():
                    'which reports 278 bases per spot on average. Its exact acquisition '
                    'cycles, primer contacts, index cycles and native assembly remain open.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr','library_condition','library_step'),g.authority)
-    g.declare_reviewed_scope(('dna_allocate','dna_qa','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_measure','library_qa','library_stock','library_provider_transfer','library_loading'),g.authority)
+    g.declare_reviewed_scope(('dna_allocate','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_measure','library_qa','library_stock','library_provider_transfer','library_loading'),g.authority)
     g.declare_reviewed_scope((
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',

@@ -10,8 +10,9 @@ from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
+from protocol_views import render_annotations
 
 PAGE_FILE = "methylcap-seq.html"
 TITLE = "MethylCap-seq — sequential salt fractions"
@@ -52,6 +53,17 @@ def legacy_sealed_end(insert, adapter):
                 unpaired=(opposite_fork.name,), label='Selected opposite strand')
     view.junction('insert-to-adapter', terminal_a.name, phosphorylated.name, 'ligation')
     view.junction('adapter-to-insert', overhang.name, insert.segments[0].name, 'ligation')
+    return view
+
+
+def legacy_reverse_primer_contact(ligated):
+    template = ligated.strands['insert-to-adapter'].segs
+    interval = Segment('dA and bound adapter interval',
+                       ''.join(seg.top for seg in template[-3:]), inferred=True)
+    view = Scene()
+    view.strand('kit reference', (interval,))
+    view.anneal('Primer 2.1', (Segment('Primer 2.1', LEGACY_REVERSE_PRIMER, inferred=True),),
+                to='kit reference', pair=('Primer 2.1', interval.name))
     return view
 
 
@@ -189,6 +201,11 @@ def protocol_graph():
                     (amplified,), geometry=PCRGeometry.unavailable(
                         precursor, reason='Legacy complete primer references are shown. Study-lot identity and occupied sites remain open.'),
                     source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
+        reference = legacy_reverse_primer_contact(precursor)
+        graph.annotate(DetailView(name + '_pcr', f'INFERRED — {label} legacy primer 2.1 contact',
+                                  'This contact spans the adapter strand and the immediately '
+                                  'adjacent insert dA on the kit-reference ligation product.',
+                                  state=reference))
         library = recover('_library', amplified, 'Guide MinElute recovery after PCR',
                           kind=MaterialKind.LIBRARY)
         graph.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
@@ -211,7 +228,7 @@ def render_page():
                     info(SOURCE),
                     info(KIT_GUIDE),
                     info("Section 3.5 reports 36-base GAII sequencing in a separate lane per fraction."), '<p><a href="01_source_access.html">Research notes</a></p>',
-                    *workflows, "</main>"))
+                    *workflows, render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>"))
 
 
 def selftest():

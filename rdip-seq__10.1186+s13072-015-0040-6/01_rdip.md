@@ -97,3 +97,13 @@ No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1029475)
 
 Additional file 1, “Directional RDIP-seq library preparation,” specifies separate 1 µL samples for Qubit concentration measurement and High Sensitivity DNA-chip visualization. The diagram shows the separate analytical results and the remaining 10 µL sequencing stock.
+
+## Exact archived IMR-90 read lengths
+
+Official run XML for [SRR2028291](https://www.ncbi.nlm.nih.gov/sra/SRR2028291),
+linked through GSM1687554/SRX1029475, reports an average of 101 bases with
+zero standard deviation for each mate. Both archive lengths are now
+recorded in the endpoint. The published Methods and sample description
+report 150-base paired-end sequencing. The original acquisition mask,
+reason for the discrepancy, and actual index cycles remain unresolved.
+No reads were sampled.

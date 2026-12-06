@@ -161,3 +161,7 @@ protocol's external source bundle. All four modeled orders now pass
 the automated local text check against that original.
 [CeU-seq version of record, Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) ·
 [Original iCLIP Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)
+
+### Checkpoint 3940 source follow-up
+
+The published library paragraph specifies 8% TBE gel purification after PCR, distinct from the earlier 6% urea-PAGE cleanup. The preprocessing subsection separately identifies demultiplexing, trimming and removal of the two bases following the barcode. The selected archive mean and nominal 50-base single-end recipe remain separate, and the loaded sequencing primer remains unassigned. [Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome)

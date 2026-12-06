@@ -170,3 +170,7 @@ route did not yield the original during this review.
 [Defining SI Appendix](https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf)
 
 🟢 The selected GM12878 cisplatin replicate GEO record reports 11–13 library PCR cycles, HighPrep cleanup and PicoGreen quantification before sequencing. The fluorescence aliquot is separate from the retained two-class library.
+
+### Checkpoint 3940 source follow-up
+
+Run SRR3623538 for the selected GM12878 cisplatin replicate lists paired HiSeq 2500 sequencing and 96 mean deposited bases per spot. The archive fields leave each mate length, exact cycle mask and loaded primers open. The linked defining SI remained inaccessible through the PMC, publisher and Europe PMC routes checked. [Source](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3623538)

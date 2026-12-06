@@ -185,3 +185,7 @@ the removed liquid before the eluted library is split for Bioanalyzer
 assessment and sequencing.
 
 🟢 The associated Methods specify initial dilution to 800 pM, paired volumes of library and NaOH, dilution with chilled HT1 and transfer into the cBot strip tube. The selected sequencing template follows this physical transfer while the historical cycle recipe remains unresolved.
+
+### Checkpoint 3940 source follow-up
+
+The clustering paragraph gives a final library concentration of 8 pM and a final custom Read 1 primer concentration of 0.5 µM. The graph carries both as source conditions on the transfer from the denatured strip-tube stock to the clustered flow cell. The physical connector/index cycle map still requires the custom HiSeq recipe. [Published Cluster generation and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4409979/)

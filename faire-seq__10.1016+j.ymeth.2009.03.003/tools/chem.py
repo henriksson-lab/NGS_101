@@ -390,7 +390,11 @@ def protocol_graph():
                           'Study lot identity and occupancy across the selected pool remain open.'))
     g.declare_reviewed_scope(('reference_pcr_heat','denature_reference','copy_reverse','copy_forward'),
                              OLIGO_SOURCE)
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1':36}, acquired_roles=('Read 1',)))
+    g.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36},
+        acquired_roles=('Read 1',),
+    ))
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',
                                  'The associated manuscript names this one-page bench protocol. '

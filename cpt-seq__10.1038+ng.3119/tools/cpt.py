@@ -275,14 +275,18 @@ def protocol_graph():
     first_primer = g.input('cluster_read1_primer', 'Custom Read 1 primer from Supplementary Table 4',
                            K.OLIGO,state=Construct([Segment('Extended ME A',EXTENDED_A)]),
                            source=clustering_source)
+    cluster_conditions = g.input(
+        'cluster_conditions', 'Source clustering concentrations: 8 pM library and 0.5 µM custom Read 1 primer',
+        K.CONDITION, source=clustering_source)
     clustered = g.product('library_for_sequencing', 'Library clustered on a HiSeq paired-end v3 flow cell',
                           K.LIBRARY)
     g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
-            S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),(first_primer,R.STRUCTURAL)),
+            S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),
+                         (first_primer,R.STRUCTURAL),(cluster_conditions,R.CONDITION)),
             (clustered,),source=clustering_source)
     g.declare_reviewed_scope(('clustering_rsb','dilute_library','clustering_naoh','denature_library',
                               'hybridization_buffer','resuspend_library','strip_tube_allocation','allocate_clustering_strip','cluster_kit',
-                              'cluster_read1_primer','generate_clusters'),clustering_source)
+                              'cluster_read1_primer','cluster_conditions','generate_clusters'),clustering_source)
     g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))

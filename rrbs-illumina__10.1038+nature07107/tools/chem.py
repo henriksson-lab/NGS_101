@@ -75,7 +75,9 @@ def selftest():
     c('bisulfite is actual molecular reagent','bisulfite_reactive' in ports('conversion'),True)
     c('PCR structural nucleotide supply','pcr_nucleotides' in ports('pcr'),True)
     c('actual source final stain contributes','sybr_green' in ports('stain_final_gel'),True)
-    c('source stained material precedes final band recovery','stained_library' in ports('final'),True)
+    c('source stained gel is excised before recovery',
+      ('stained_library' in ports('excise_final_gel_slice'), 'final_gel_slice' in ports('final')),
+      (True, True))
     c('library loading remainder retained',g.terminals['loading_remaining'].disposition,Disposition.UNRESOLVED)
     c('unreviewed source not excluded','unreviewed_original' in g.source_coverage,False)
     source=Source(sources_root()/HERE.parent.name/'nature07107_PMC2896277.xml.txt','AssociatedAMMethodsSummary116')
@@ -345,7 +347,17 @@ def protocol_graph():
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
     g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((purified,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
-    library = cleanup(g, 'final', '4% NuSieve gel: 130–210 or 210–310 bp; QIAquick gel recovery', stained, FINAL_LIBRARY, library=True)
+    gel_slice = g.product('final_gel_slice', 'Excised slice from one reported size class',
+                          K.MOLECULAR, state=stained.state)
+    rest_of_gel = g.product('other_final_gel', 'Gel outside the selected slice', K.WASTE)
+    bands = g.input('final_bands', 'Separate 130–210 bp and 210–310 bp bands on 4% NuSieve agarose',
+                    K.SELECTION)
+    g.react('excise_final_gel_slice', 'Excise the selected size band', S.SELECTION,
+            ((stained, R.TEMPLATE), (bands, R.SELECTION)), (gel_slice, rest_of_gel),
+            changes_molecule=False, source='Published Online Methods, MspI RRBS library construction')
+    g.discard(rest_of_gel, 'Outside the illustrated size class; the other study class was processed separately.')
+    library = cleanup(g, 'final', 'Recover library DNA from the excised slice with QIAquick',
+                      gel_slice, FINAL_LIBRARY, library=True)
     g.annotate(DetailView(
         'final', 'INFERRED — reference duplex carried into the recovered size class',
         'The two successive primer copies establish the depicted adapter-arm order. '
@@ -372,6 +384,8 @@ def protocol_graph():
         ('digest_extract_condition', 'digest_extract', 'digest_precipitate_condition', 'digest_precipitate',
          'slice_extract_condition', 'slice_extract', 'slice_precipitate_condition', 'slice_precipitate'),
         'Meissner et al., final Online Methods, MspI RRBS library construction')
+    g.declare_reviewed_scope(('final_gel_slice', 'other_final_gel', 'final_bands',
+                              'excise_final_gel_slice'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Exact historical kit applicability remains open',
                                  'The study names the historical kit families. The period guides support '

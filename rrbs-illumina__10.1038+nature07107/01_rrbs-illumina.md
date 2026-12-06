@@ -157,3 +157,7 @@ the conditional duplex, with extension into the adjacent genomic flank.
 The comparator does not establish which primer stock was loaded for the
 five study runs.
 [Illumina Genome Analyzer letter, p. 1](https://www.seqanswers.com/filedata/fetch?id=303216#page=1)
+
+### Checkpoint 3940 source follow-up
+
+Published Online Methods separate excision of two SYBR-green-stained size classes from QIAquick recovery. The graph traces the selected size class within a gel slice through extraction and keeps other gel material outside the loaded branch. The two classes stay separate, and the historical QIAquick stock and native primer occupancy remain open. [Published Online Methods](https://courses.cs.duke.edu/spring13/compsci662/pdf/meissner.2008.pdf#page=6)

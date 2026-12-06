@@ -228,7 +228,22 @@ def recover_end_repaired_rna(graph, repaired):
 def graph_for_group(group):
  if group not in GROUPS:raise ValueError('Explicit source Ctrl/HAC/DM-HAC group required')
  g=ProtocolGraph('HAC-seq — source '+group+' library arm',authority=SOURCE,representation='published_instance')
- x=g.input('ribominus_rna','Source independently prepared MCF7 RiboMinus totalRNA stock for this biological replicate; upstreamTRIzol/RiboMinus kit10ugtotalRNAinput and recovery not molecularlyassembled. Not one stock silently shared by all three group graphs',K.MOLECULAR,primary=True)
+ prep_source = 'HAC-seq published Methods, RNA isolation, PMC7969016 JATS line 65'
+ initial = g.input('mcf7_total_rna', 'Independent MCF7 total RNA extracted using TRIzol',
+                   K.MOLECULAR, primary=True, source=prep_source)
+ selected, rest = split(g,'ribominus_input',initial,('10 µg total RNA for rRNA depletion',
+                                                    'Untransferred total RNA stock'))
+ g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred material from this replicate.'))
+ kit = g.input('ribominus_kit', 'Thermo Fisher RiboMinus Eukaryote Kit for RNA-seq',
+               K.SELECTION, source=prep_source)
+ x = g.product('ribominus_rna', 'RiboMinus total RNA from this biological replicate', K.MOLECULAR)
+ excluded = g.product('ribominus_excluded', 'Material outside the retained RNA fraction',
+                      K.MOLECULAR)
+ g.react('ribominus_deplete','Deplete rRNA before allocating the selected library branch',
+         S.CLEANUP, ((selected,R.TEMPLATE),(kit,R.SELECTION)), (x,excluded), source=prep_source)
+ g.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,
+                          'The study continues with the depleted RNA; exact removed species and kit revision remain open.'))
+ g.declare_reviewed_scope((initial.id,kit.id,'ribominus_input','ribominus_deplete'), prep_source)
  if group in {'Ctrl','DM-HAC'}:
   x=demethylate(g,'pre_hac_alkb',x,'Source pre-HAC AlkBcontrol;Methods77 totalRNA scale5ug, actual recovered stock/transfer relation unassigned')
  used,rest=split(g,'fragment_allocation',x,('Source2ugRiboMinusRNA with/withoutpriorDM enters fragmentation','Untransferred RiboMinus/pre-DM RNA stock; recovered amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No perfect recovery or automatic whole-stock consumption.'))
