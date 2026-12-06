@@ -197,3 +197,8 @@ version-of-record Methods applicability remains open. No reads were sampled.
 The accepted manuscript distinguishes separately added water from the named AccuPrime SuperMix 1. The graph exposes the catalytic and supporting components as views of that single SuperMix. Published Supplementary Tables 1 and 2 contain mapping statistics and target-duplex annotations, respectively. Neither supplies the original reagent formulation or acquired read mask.
 
 The submitted ArrayExpress sample table pairs the HEK293 hiCLIP library LUs27 with ERX562029 and ERR605257 and records a single-read layout. The distinct iCLIP library maps to ERR605258. The selected run’s instrument cycles and the apparent instrument discrepancy with the manuscript remain open. [ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-2937/E-MTAB-2937.sdrf.txt)
+
+## Cut oligo annealing preparation
+
+The accepted manuscript's circularization and linearization section adds the Cut_oligo in water and FastDigest buffer and cools it gradually before adding BamHI. The annealing step now has its own condition input, separate from the restriction enzyme. The accepted-manuscript scope remains conditional pending access to the version of record.
+[Accepted manuscript, p. 13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=13)

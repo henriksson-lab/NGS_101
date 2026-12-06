@@ -97,3 +97,8 @@ The published intact-RNA procedure delegates to E7530 with stated local modifica
 ### Conditional footprint amplicon through DNA recovery
 
 The published Supplementary Table 1 RPI components and forward primer support a conditional product reached by copying the full 5′ adapter and then the reciprocal shared RPI tract. The selected duplex now follows that PCR product class through column recovery and Pippin selection. The drawing leaves the actual RPI index, insert and footprint-specific 3′ adapter variant open. [Published Supplementary Table 1 and protocol](https://www.nature.com/articles/s41592-018-0220-y).
+
+## Footprint size selection and extraction
+
+Published Supplementary Protocol steps 80–83 identify the gel bands by autoradiography, then excise the selected band for salt extraction, filtration, ethanol precipitation and resuspension. The graph distinguishes the gel material from the subsequently recovered RNA used for adapter ligation. The published protocol gives 20–40 and 41–~80 nt, whereas the associated manuscript Methods gives 20–40 and 41–70 nt. The graph leaves the larger numerical cutoff unassigned and shows one selected fraction at a time.
+[Supplementary Protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)

@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,SourceClaim,SourceDiscrepancy,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -131,6 +131,7 @@ def render_page():
              'The 5′ ligation step shows the RNA adapter from Supplementary Table 1. '
              'The forward-primer detail is conditional on a complete 5′ adapter copy. '
              'The exact 3′ adapter variant, historical kit and acquired read layout remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'pippin_kept')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Captured intact RNA library</h2>',
@@ -306,7 +307,26 @@ def protocol_graph():
         limitation='The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
                    'HiSeq 3000 runs, both averaging 50 deposited bases per spot. The archive '
                    'is demultiplexed. Physical cycles, index read and primers remain open.'))
-    x=clean(g,'foot_size',released['foot'],'Source denaturing gel footprint-size selection and salt/filter/ethanol extraction;20–40 or41–~80nt branches')
+    footprint_source = 'Published Supplementary Protocol MOESM3, steps 80–83'
+    gel = g.input('foot_size_gel', 'Denaturing polyacrylamide gel and radiographic size selection', K.SELECTION)
+    excised = g.product('foot_excised_gel', 'Excised footprint gel fraction; two size windows are prepared separately',
+                       K.MOLECULAR)
+    excluded = g.product('foot_excluded_gel', 'Gel material outside the collected footprint interval', K.WASTE)
+    g.react('foot_size_select', 'Excise the radiographically identified footprint size fraction', S.SELECTION,
+            ((released['foot'], R.TEMPLATE), (gel, R.SELECTION)), (excised, excluded),
+            source=footprint_source)
+    g.annotate(SourceDiscrepancy(
+        'foot_size_select', 'Upper footprint size window',
+        (SourceClaim('Published Supplementary Protocol, step 82', '41 to approximately 80 nt'),
+         SourceClaim('Associated manuscript Methods, RNA footprint library preparation', '41–70 nt')),
+        'The graph leaves the upper cutoff unassigned.',
+        'Both sources report gel excision and recovery of a longer RNA footprint fraction.',
+        'The difference does not establish a unique upper cutoff for the selected preparation.',
+    ))
+    g.discard(excluded, 'Gel material outside the footprint window goes no further in this branch.')
+    x = clean(g, 'foot_size', excised,
+              'Recover excised footprints by salt extraction, filtration, ethanol precipitation and resuspension')
+    g.declare_reviewed_scope((gel.id, 'foot_size_select'), footprint_source)
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):
         adapter_state = five_prime_adapter_scene() if key == 'ligate5' else None
         adapter_label = ('Supplementary Table 1 5′ RNA adapter' if adapter_state else

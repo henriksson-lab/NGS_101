@@ -369,12 +369,20 @@ def protocol_graph():
  historical_contact = predecessor_forward_contact()
  graph.annotate(DetailView(purified.id, "INFERRED — Historical SPRITE forward contact on DPM",
                            historical_contact.statement, state=historical_contact.rows()))
+ dilution_source = PUBLISHED + ", Library preparation."
+ gel_dilution = graph.input("gel_dilution_condition", "Fourfold dilution before E-gel loading",
+                             MaterialKind.CONDITION, source=dilution_source)
+ diluted = graph.product("diluted_library", "Amplified six-tag DNA diluted for electrophoresis",
+                         MaterialKind.MOLECULAR, state=amplified.state)
+ graph.react("dilute_for_gel", "Dilute each amplified library before gel loading",
+             StepKind.GENERIC, ((amplified,InputRole.TEMPLATE),(gel_dilution,InputRole.CONDITION)),
+             (diluted,),changes_molecule=False,source=dilution_source)
  gel=graph.input("gel_selection","1% E-gel, excise the 300–1,000 bp interval",MaterialKind.SELECTION)
  selected=graph.product("gel_slice","Excised 300–1,000 bp agarose fraction",
                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  gel_waste=graph.product("gel_waste","Gel material outside the selected interval",MaterialKind.WASTE)
  graph.react("gel_select","Run the E-gel and excise the desired interval",StepKind.SELECTION,
-             ((amplified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,gel_waste),
+             ((diluted,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,gel_waste),
              changes_molecule=False)
  graph.discard(gel_waste,"Left outside the excised interval.")
  kit=graph.input("gel_purification_kit","Zymo Gel Purification Kit D4002",MaterialKind.SELECTION)

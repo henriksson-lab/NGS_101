@@ -397,8 +397,14 @@ def _controlled_pcr(g,key,template,f,r,enzyme,state,qc_volume,qc_dye,geometry,*,
  dye=g.input(key+"_qc_dye",qc_dye+" qPCR cocktail;20cycles to saturation",MaterialKind.CONDITION)
  qc_product=g.product(key+"_qc_product","analytical qPCR product measuring1/3saturation cycle requirement",MaterialKind.QC,state=state)
  g.react(key+"_qpcr","Measure remaining cycle requirement by qPCR",StepKind.PCR,((qc,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),(dye,InputRole.CONDITION)),(qc_product,),geometry=later_geometry or geometry)
- g.mark_terminal(Terminal(qc_product.id,Disposition.QC,"Analytical amplification used to choose1/3saturation cycle count, not the production library."))
- extra=g.input(key+"_extra_cycles","extra cycle count selected from qPCR1/3saturation; sample-specific",MaterialKind.CONDITION)
+ extra = g.product(key + "_extra_cycles", "Cycle count at one-third of the saturated qPCR signal",
+                   MaterialKind.CONDITION)
+ assay = g.product(key + "_assayed_material", "Analytical qPCR material outside production",
+                   MaterialKind.QC, state=state)
+ g.react(key + "_read_qpcr", "Derive the remaining amplification cycles from the qPCR assay",
+         StepKind.GENERIC, ((qc_product, InputRole.TEMPLATE),), (assay, extra),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical material outside the production library."))
  completed=g.product(key+"_amplified","source qPCR-controlled production amplicons",MaterialKind.MOLECULAR,state=state)
  g.react(key+"_extra_pcr","Complete production PCR with qPCR-defined extra cycles",StepKind.PCR,((production,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),(extra,InputRole.CONDITION)),(completed,),geometry=later_geometry or geometry)
  return completed
@@ -494,12 +500,17 @@ def protocol_graph():
  g.react("sample_cdna_qubit", "Allocate amplified cDNA to Qubit quantification",
          StepKind.SPLIT, ((amp, InputRole.TEMPLATE),), (quantified, qubit_sample),
          changes_molecule=False, source=qubit_source)
- g.mark_terminal(Terminal(qubit_sample.id, Disposition.QC,
-     "Qubit measures the cDNA concentration used to take the 50 ng fragmentation input. The assay allocation volume is unassigned."))
+ concentration = g.product("cdna_concentration", "Qubit concentration estimate for input allocation",
+                           MaterialKind.CONDITION)
+ analyzed = g.product("cdna_qubit_assayed", "Analyzed cDNA portion", MaterialKind.QC)
+ g.react("measure_cdna_qubit", "Measure the cDNA concentration with Qubit",
+         StepKind.GENERIC, ((qubit_sample, InputRole.TEMPLATE),), (analyzed, concentration),
+         changes_molecule=False, source=qubit_source)
+ g.mark_terminal(Terminal(analyzed.id, Disposition.QC, "Independent analytical material."))
  amount=g.input("cdna_amount","50ng amplified cDNA for fragmentation",MaterialKind.CONDITION)
  input_cdna=g.product("cdna_input","50ng cDNA aliquot",MaterialKind.MOLECULAR,state=amp.state)
  rest=g.product("cdna_remainder","other recovered cDNA",MaterialKind.MOLECULAR,state=amp.state)
- g.react("sample_cdna","Take50ng cDNA",StepKind.SAMPLING,((quantified,InputRole.TEMPLATE),(amount,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
+ g.react("sample_cdna","Take50ng cDNA",StepKind.SAMPLING,((quantified,InputRole.TEMPLATE),(amount,InputRole.CONDITION),(concentration,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
  g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"cDNA outside selected50ng input; fate not assigned."))
  read1=g.input("rna_transposome","sourceRead1-onlyTn5 with blockedME complement",MaterialKind.ADAPTER,state=_loaded(True))
  rna_tn5=g.input("rna_tn5","Read1-onlyTn5;55°C5min",MaterialKind.CATALYST)
@@ -540,4 +551,4 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cells","transposome","tn5","tagment","wash_tagment_selection","wash_tagment","rt_primer","rt","reverse_transcribe","wash_rt_selection","wash_rt","barcode_1","linker_1","hybridize_1","blocker_1","block_1","barcode_2","linker_2","hybridize_2","blocker_2","block_2","barcode_3","linker_3","hybridize_3","blocker_3","block_3","wash_hybridizations_selection","wash_hybridizations","ligase","seal","wash_ligation_selection","wash_ligation","cell_aliquot","aliquot_cells","release_condition","release","streptavidin","affinity_split","atac_minelute_selection","atac_minelute","rna_bead_wash_selection","rna_bead_wash","tso","template_switch","wash_switch_selection","wash_switch","p7","rna_pcr_primer","kapa","cdna_classes","cdna_copy_tso","cdna_copy_p7","cdna_five_cycles","cdna_qc_split","cdna_qc_dye","cdna_qpcr","cdna_extra_cycles","cdna_extra_pcr","cdna_ampure_selection","cdna_ampure","sample_cdna_qubit","cdna_amount","sample_cdna","rna_transposome","rna_tn5","rna_tagment","rna_zymo_selection","rna_zymo","ad1","library_polymerase","rna_initial_hold","rna_index_pcr","rna_final_cleanup_selection","rna_final_cleanup","rna_qc","rna_library","atac_initial_hold","atac_five_cycles","atac_qc_split","atac_qc_dye","atac_qpcr","atac_extra_cycles","atac_extra_pcr","atac_qc","atac_library")
+REVIEWED=("cells","transposome","tn5","tagment","wash_tagment_selection","wash_tagment","rt_primer","rt","reverse_transcribe","wash_rt_selection","wash_rt","barcode_1","linker_1","hybridize_1","blocker_1","block_1","barcode_2","linker_2","hybridize_2","blocker_2","block_2","barcode_3","linker_3","hybridize_3","blocker_3","block_3","wash_hybridizations_selection","wash_hybridizations","ligase","seal","wash_ligation_selection","wash_ligation","cell_aliquot","aliquot_cells","release_condition","release","streptavidin","affinity_split","atac_minelute_selection","atac_minelute","rna_bead_wash_selection","rna_bead_wash","tso","template_switch","wash_switch_selection","wash_switch","p7","rna_pcr_primer","kapa","cdna_classes","cdna_copy_tso","cdna_copy_p7","cdna_five_cycles","cdna_qc_split","cdna_qc_dye","cdna_qpcr","cdna_read_qpcr","cdna_extra_pcr","cdna_ampure_selection","cdna_ampure","sample_cdna_qubit","measure_cdna_qubit","cdna_amount","sample_cdna","rna_transposome","rna_tn5","rna_tagment","rna_zymo_selection","rna_zymo","ad1","library_polymerase","rna_initial_hold","rna_index_pcr","rna_final_cleanup_selection","rna_final_cleanup","rna_qc","rna_library","atac_initial_hold","atac_five_cycles","atac_qc_split","atac_qc_dye","atac_qpcr","atac_read_qpcr","atac_extra_pcr","atac_qc","atac_library")

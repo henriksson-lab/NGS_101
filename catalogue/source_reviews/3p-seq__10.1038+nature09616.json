@@ -84,36 +84,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM33_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM33_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3760_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM33, embedded Fig. 1a graphical panel",
+        "finding": "The published 3P-seq schematic shows 5\u2032 hydroxyl after partial RNase T1 digestion and on the RNA released after RNase H and supernatant recovery."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "reason": "The published 3P-seq schematic shows 5\u2032 hydroxyl after partial RNase T1 digestion and on the RNA released after RNase H and supernatant recovery."
     },
     {
       "id": "source_8",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM34_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM34_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3760_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM34, embedded Fig. 2 panels a\u2013c",
+        "finding": "Reports C. elegans UTR isoform and motif results."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "reason": "Reports C. elegans UTR isoform and motif results."
     },
     {
       "id": "source_9",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM35_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM35_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3760_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM35, embedded Fig. 3 panels a\u2013e",
+        "finding": "Reports UTR length, nucleotide composition and cleavage-site patterns downstream of library preparation."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "reason": "Reports UTR length, nucleotide composition and cleavage-site patterns downstream of library preparation."
     },
     {
       "id": "source_10",

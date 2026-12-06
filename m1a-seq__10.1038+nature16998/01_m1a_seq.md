@@ -139,3 +139,7 @@ Published workbooks MOESM119 and MOESM120 provide human and mouse methylation-pe
 ### Checkpoint 3720 source follow-up
 
 Publisher workbooks MOESM121–123 distinguish the yeast outputs, the human HeLa and HepG2 sample and read summaries, and the HepG2 mutation calls. The identity and occupied contacts of the historical library oligos remain open. [Published supplementary workbooks](https://www.nature.com/articles/nature16998#Sec20)
+
+### Checkpoint 3760 source follow-up
+
+NCBI RunInfo links the published series GSE70485 to the HeLa mRNA IP and input replicate B runs, SRR2086046 and SRR2086047. Both list single-end HiSeq 2000 and 50 mean deposited bases per spot. The deposited read length leaves the study’s actual cycle settings and occupied primer open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE70485)

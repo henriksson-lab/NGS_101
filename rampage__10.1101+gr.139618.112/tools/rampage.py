@@ -302,17 +302,26 @@ def protocol_graph():
                     released_state,
                     reason="The companion views check the successive rampage_F and rampage_R "
                            "bindings on one selected strand; other native classes remain unresolved."))
-    ampure = graph.input("size_selection", "AMPure XP 0.52× (remove large) then 0.70× (keep medium)",
-                         MaterialKind.SELECTION)
+    size_source = "Batut and Gingeras, RAMPAGE detailed protocol, steps 38–39"
+    upper = graph.input("size_selection", "First AMPure XP addition at 0.52×",
+                        MaterialKind.SELECTION, source=size_source)
+    soluble = graph.product("size_selection_supernatant", "First supernatant enriched for shorter DNA",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    larger = graph.product("rejected_large", "Excluded first bead fraction", MaterialKind.WASTE)
+    graph.react("size_select_upper", "Remove the first bead fraction and transfer its supernatant",
+                StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (upper, InputRole.SELECTION)),
+                (soluble, larger), changes_molecule=False, source=size_source)
+    graph.discard(larger, "First bead pellet leaves the preparation.")
+    lower = graph.input("size_selection_second_beads", "Bead-enriched AMPure preparation for the second cutoff",
+                        MaterialKind.SELECTION, source=size_source)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=FINAL_LIBRARY)
-    rejected = graph.product("rejected_sizes", "large-insert beads and short-fragment supernatant",
-                             MaterialKind.WASTE)
-    graph.react("size_select", "Double-sided AMPure XP size selection (~300–1,000 bp)",
-                StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
-                (library, rejected), changes_molecule=False)
-    graph.discard(rejected, "first-round beads and second-round supernatant are discarded")
+                            state=soluble.state)
+    rejected = graph.product("rejected_sizes", "Second supernatant and wash fractions", MaterialKind.WASTE)
+    graph.react("size_select", "Recover the second bead-bound fraction, wash and elute",
+                StepKind.SELECTION, ((soluble, InputRole.TEMPLATE), (lower, InputRole.SELECTION)),
+                (library, rejected), changes_molecule=False, source=size_source)
+    graph.discard(rejected, "Second supernatant and washes leave the preparation.")
+    graph.declare_reviewed_scope(("size_select_upper", lower.id), size_source)
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            read_lengths=READ_LENGTHS))

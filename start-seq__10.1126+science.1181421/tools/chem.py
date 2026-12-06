@@ -217,6 +217,20 @@ def protocol_graph():
                 'study primer assignment and the opposite contact remain open.',
                 reference,
             ))
+        if prefix == 'five':
+            guide_source = 'Illumina Small RNA Sample Prep Guide 1004239 Rev D, dsDNA Library Size Selection'
+            gel = g.input('five_library_page', 'Reference 6% Novex TBE PAGE gel',
+                          MaterialKind.SELECTION, source=guide_source)
+            recovered = g.product('five_library_recovered', 'Reference gel-recovered 5′-read library',
+                                  MaterialKind.LIBRARY, state=library.state, inferred=True)
+            excluded = g.product('five_library_page_waste', 'Gel and material outside the recovered fraction',
+                                 MaterialKind.WASTE, inferred=True)
+            g.react('five_library_size_selection', 'INFERRED — select and recover library DNA from PAGE',
+                    StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                    (recovered, excluded), source=guide_source, changes_molecule=False)
+            g.discard(excluded, 'Reference cleanup removes nonretained material. Study band assignment is open.')
+            reviewed.extend((gel.id, 'five_library_size_selection'))
+            library = recovered
         reviewed.append(library.id)
         read_use = 'RNA 5′ end' if prefix == 'five' else 'RNA 3′ end'
         g.sequence(library, SequencingPlan(

@@ -86,3 +86,7 @@ from the RNA 5′ end, and the custom library reads from the RNA 3′ end.
 The 26-nt processing length does not establish a run cycle count. No
 reads were sampled.
 [5′ acquisition, SRX015110](https://www.ebi.ac.uk/ena/browser/view/SRX015110) · [3′ acquisition, SRX015113](https://www.ebi.ac.uk/ena/browser/view/SRX015113)
+
+## Source follow-up
+
+The original untreated 5′ sample GSM463298 delegates library amplification to the Illumina Small RNA cloning procedure. Rev D of the historical Illumina guide includes separate post-PCR 6% PAGE recovery of the amplified library. The preview adds this as a reference handoff for that branch. The native band, exact revision and applicability to the other sample’s custom linker route remain open.

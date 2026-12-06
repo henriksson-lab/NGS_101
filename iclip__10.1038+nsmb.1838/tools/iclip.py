@@ -86,6 +86,13 @@ def opening_reference():
     return result
 
 
+def opened_cdna_scene():
+    opened = Scene()
+    opened.strand('opened', list(opening_reference()), mod5='P', mod3='OH',
+                  label='INFERRED — designed-site single-opening reference')
+    return opened
+
+
 def bamhi_binding():
     rc=revcomp(LINEARIZATION_PRIMER[:-4]);r=RT_PRIMERS[0];start=r.find(rc)
     if start<0 or LINEARIZATION_PRIMER[-4:]!='AAAA':raise ValueError('Source linearizer23nt core/AAAA tail mismatch')
@@ -159,7 +166,7 @@ def walkthrough():
     add('6 · Anneal the BamHI-site oligo to the circular RT handle',bamhi_binding().rows(),
         'Known local duplex reference; rest of circle outside this window',
         'Add source linearizer and FastDigest buffer.95°C2min then70steps starting95°C1min with1°C reduction per cycle. The source linearizer has a23nt complementary core and an unpaired3′AAAA tail. That tail is retained; this is a restriction-site helper, not a polymerase primer extension step.')
-    opened=Scene();opened.strand('opened',list(opening_reference()),mod5='P',mod3='OH',label='INFERRED — designed-site single-opening reference')
+    opened = opened_cdna_scene()
     add('7 · BamHI reopens the circle at its designed GGATCC site',opened.rows(),
         'INFERRED — rotated strand reference; additional genomic sites unassembled',
         'FastDigest BamHI3µl,37°C30min, then source ethanol recovery. Standard BamHI G^GATCC cut offsets1/5 come from the repository pinned restriction catalogue. Opening at that site rotates the same cDNA sequence, retaining both identifiers. Additional BamHI sites in the unknown captured RNA could produce other products; this conditional reference does not assume their universal absence. Complete short-opener cut fragments remain unassembled.')
@@ -241,10 +248,11 @@ def protocol_graph():
     circle=g.product('cdna_circle','INFERRED — replicate-1 cDNA circle; complete primer retained',K.MOLECULAR,state=tuple(closed.rows()),chemical_state=closed,inferred=True)
     g.react('circularize','INFERRED — intramolecular source cDNA closure',S.CIRCULARIZATION,((cdna,R.TEMPLATE),(lig2,R.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published5Pprimer/CircLigaseII; unassigned captured RNA and efficiency.'),relations=(MolecularRelation.CIRCLE_CLOSURE,))
     opener=g.input('linearization_primer','Source BamHI-site annealing oligo;1µl10µM',K.OLIGO,state=Construct([Segment('linearization primer',LINEARIZATION_PRIMER)]))
-    exposed=g.product('exposed_circle','Circle with annealed BamHI-site oligo; full occupied duplex geometry unassembled',K.MOLECULAR,state=circle.state)
+    exposed=g.product('exposed_circle','Circle with annealed BamHI-site oligo; native occupancy unassigned',K.MOLECULAR,state=bamhi_binding(),inferred=True)
     g.react('anneal_bamhi','95C then70steps reducing1C per cycle; expose source BamHI site',S.HYBRIDIZATION,((circle,R.TEMPLATE),(opener,R.STRUCTURAL)),(exposed,))
     bamhi=g.input('bamhi','Source3µlFastDigestBamHI37C30min',K.CATALYST)
-    opened=g.product('opened_cdna','Source BamHI-linearized cDNA class; exact whole duplex/cut product unassembled',K.MOLECULAR,state=state('source opened cDNA'))
+    opened=g.product('opened_cdna','BamHI-linearized cDNA class; native products remain open',
+                     K.MOLECULAR,state=opened_cdna_scene(),inferred=True)
     g.react('linearize','Source BamHI reopening; no exact full-product claim',S.DIGESTION,((exposed,R.TEMPLATE),(bamhi,R.CATALYST)),(opened,))
     blue3=g.input('opened_glycoblue','Source0.5µlGlycoBlue molecular carrier',K.MOLECULAR)
     opened=clean('opened_precipitation',opened,'Source acetate/ethanol recovery;9µlresuspension',blue3)

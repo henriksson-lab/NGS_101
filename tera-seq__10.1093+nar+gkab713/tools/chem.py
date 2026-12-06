@@ -320,8 +320,10 @@ def protocol_graph_for(mode='both'):
              geometry=three_ligation_geometry(),state=tagged_three_scene(both=mode=='both'))
         if mode=='both':
             x=clean(g,'three_wash',x,'ThreeBWwashes')
-            x = clean(g, 'release', x, 'Release RNA from streptavidin beads with formamide and EDTA')
-            x = clean(g, 'release_rna_clean', x, 'Recover released RNA with 1.8× RNAClean XP')
+            x = clean(g, 'release', x, 'Elute RNA from streptavidin beads in 50 µL formamide/EDTA')
+            x = affinity(g, 'release_rna_clean', x, 'Capture released RNA on 1.8× RNAClean XP',
+                         retained='Doubly adapted RNA on RNAClean XP beads before water elution')
+            x = clean(g, 'release_rna_elute', x, 'Elute adapted RNA in 9.5 µL nuclease-free water')
         else:x=clean(g,'three_clean',x,'1xRNACleanXP/9.5ulelution')
         rta=assemble_rta(g)
     else:rta=g.input('rta','HistoricalRNA001/002 RTAstock;wholegeometryunreviewed',K.ADAPTER,state=scene('rta','[historical RTA]'))
@@ -434,7 +436,8 @@ def protocol_graph_for(mode='both'):
              'five_capture','five_wash_condition','five_wash','five_reaction_wash_condition',
              'five_reaction_wash','three_adapter',
              'three_ligation_reagent','three_ligation','three_wash_condition','three_wash',
-             'release_condition','release','release_rna_clean_condition','release_rna_clean'),
+             'release_condition','release','release_rna_clean_beads','release_rna_clean',
+             'release_rna_elute_condition','release_rna_elute'),
             'Published 5TERA3 procedure (PMC8599856 JATS line 71) and Supplementary Table S1.')
     if custom_rta:
         g.declare_reviewed_scope(('rta_ligation_reagent','rta_ligation','rt_components',

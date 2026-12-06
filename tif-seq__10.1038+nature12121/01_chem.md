@@ -81,3 +81,8 @@ The published MOESM99 container includes intra-study result attachments. Supplem
 The institutional copy of the publisher PDF exposes the final Methods on p. 6 and corroborates the selected capped yeast route from RNA input to paired-end 105-base acquisition. The published supplement remains the source for the A/B pooling order. Supplementary Data 5 and 6 report yeast ORF coverage and downstream ORF relationships. The historical standard Illumina library protocol, exact kit orders and native read contacts remain open.
 
 [Published Methods, institutional PDF](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/PelechanoTranscriptHeterogeneityNature2013.pdf#page=6)
+
+## Separate NotI digest recovery before pooling
+
+The published supplement establishes that A and B have their cohesive ends produced independently before pooling. The associated manuscript's library-preparation section supplies a reference heat inactivation and separate AMPure XP recovery for the NotI digests. Both private routes now preserve their own cut products across that qualified workup before pooling. The main-source scope does not resolve historical kit orders or native read contacts.
+[Associated manuscript, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3705217/)

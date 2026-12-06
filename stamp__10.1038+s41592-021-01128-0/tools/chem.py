@@ -190,7 +190,11 @@ def graph_for_branch(branch='bulk_kapa'):
         if branch in {'bulk_kapa','bulk_truseq'}:
             x=bulk_rna_allocation(g,x)
             x=handoff(g,'library',x,'Source500ngRNA '+('KAPARNAHyperPrep withRiboErase' if branch=='bulk_kapa' else 'TruSeqStrandedmRNA')+' library; source calls totalRNAseq but kit names kept distinct',product_kind=K.LIBRARY)
-            acquire(g,x,'AssociatedAMMethods144:bulkRNAseq single-end100nt; platform not borrowed from separate eCLIP experiment.')
+            g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
+                read_lengths={'Read 1': 100},
+                limitation='Version of record, RNA-seq analysis: bulk RNA sequencing used single-end '
+                           '100-nt reads. The platform, occupied read primer and index acquisition '
+                           'for this specific bulk library remain open.'))
         elif branch=='nanopore_cdna':
             x=handoff(g,'polya',x,'Source20µgRNA NEBE7490L polyA magnetic-resin selection')
             qc=g.product('polya_tapestation_sample','Poly(A)-selected RNA for high-sensitivity TapeStation',K.QC)
@@ -235,7 +239,7 @@ def graph_for_branch(branch='bulk_kapa'):
             ))
             x=smrtbell_ligation(g,amp)
             sequence_smrtbell_pool(g, x)
-    g.add_source_item(SourceItem('pending','Actual historical library originals and main final-VOR reconciliation','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))
+    g.add_source_item(SourceItem('pending','Historical library kit workflows and occupied sequencing geometry','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))
     return g
 
 def protocol_graph():return graph_for_branch()

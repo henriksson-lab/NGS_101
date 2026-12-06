@@ -224,6 +224,21 @@
         "finding": "The example kit named by the authors’ later protocol supplies ReadyMix separately from the primer mix. The deposited study revision and orders remain unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "h2b_runinfo_match",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA722745",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI RunInfo for PRJNA722745 checkpoint 3760",
+      "pass_1": {
+        "reviewer": "checkpoint_3760_source_reader",
+        "date": "2026-12-06",
+        "locations": "SampleName, Experiment, Run, Model, LibraryLayout and avgLength columns matched to GSE172281",
+        "finding": "The paired H2B input GSM5251730 and H2B pulldown GSM5251734 map to SRR14267817 and SRR14267821, respectively. Their 302 mean bases per deposited spot do not identify cycles."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -164,7 +164,7 @@ def protocol_graph():
  pol=g.product('enrichment_kapa','25 µL activated ReadyMix for production PCR',M.CATALYST)
  g.react('allocate_kapa','Allocate ReadyMix separately to qPCR and enrichment',K.SPLIT,
          ((activated,I.TEMPLATE),),(q_pol,pol))
- sybr=inp('qpcr_sybr','SYBR Green for the analytical qPCR only, 1× final',M.CONDITION)
+ sybr=inp('qpcr_sybr','Separate SYBR Green dye for analytical qPCR only, 1× final',M.MOLECULAR)
  def nick_translation(key, label, template, catalyst, conditions=()):
   extended = g.product(key+'_out', label, M.MOLECULAR,
                        state=chromatin_scene(tagged=True, extended=True, context=False))
@@ -178,7 +178,7 @@ def protocol_graph():
 
  q_conditions=inp('qpcr_assembly','10 µL analytical reaction with 0.15 µM primers')
  q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_pol,
-                          ((sybr,I.CONDITION),(q_conditions,I.CONDITION)))
+                          ((sybr,I.STRUCTURAL),(q_conditions,I.CONDITION)))
  qex=q_ports[0][0]
  qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene())
  choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)

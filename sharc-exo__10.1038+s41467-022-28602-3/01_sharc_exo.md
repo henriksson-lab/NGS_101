@@ -78,3 +78,7 @@ The published cDNA circularization and library generation Methods use native 6% 
 ### Free-adapter digest to column handoff
 
 The defining Adapter ligation Methods add water after free-adapter digestion to bring the sample to 50 µL before RNA Clean & Concentrator-5 recovery. The graph now carries the ligated RNA and digest products into that distinct dilution before separating the retained RNA. Exact RT primer stock and occupancy remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/).
+
+### Checkpoint 3760 source follow-up
+
+The defining Reverse transcription Methods add RNase H and a distinct RNase A/T1 mix to the completed reverse-transcription reaction. The graph distinguishes these two catalyst inputs and carries the digest mixture into the subsequent DNA Clean & Concentrator-5 recovery. The barcoded RT and circular-library PCR orders remain open. [Published Reverse transcription Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)

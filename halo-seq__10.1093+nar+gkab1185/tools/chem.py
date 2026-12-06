@@ -296,10 +296,13 @@ def add_library(g, current, *, prefix, stock_description):
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Any untransferred stock volume and fate remain open.'))
     g.declare_reviewed_scope((prefix + 'loading_allocation', contribution.id), acquisition_source)
+    run_example = ('GSM5251730 / SRR14267817 for H2B input' if prefix
+                   else 'GSM5251734 / SRR14267821 for H2B pulldown')
     g.sequence(contribution, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='Published NovaSeq paired-end acquisition. Exact loading conditions and library, '
-                   'run-primer and index geometry remain open.'))
+        limitation='Published NovaSeq paired-end acquisition. ' + run_example +
+                   ' reports 302 bases per deposited spot on average. Exact acquisition '
+                   'cycles, loading and primer/index geometry remain open.'))
 
 def render_page():
     from page import head, info
@@ -315,8 +318,10 @@ def render_page():
              'reports a 10 µL water elution, and its exact kit revision and DNase use remain open.'),
         '<h2>Pulldown library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        info(graph.sequencing['loaded_library'].limitation),
         '<h2>Pre-enrichment input library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_loaded_library')),
+        info(graph.sequencing['input_loaded_library'].limitation),
         '<h2>RNA dot blot</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_blot')),
         '</main>',

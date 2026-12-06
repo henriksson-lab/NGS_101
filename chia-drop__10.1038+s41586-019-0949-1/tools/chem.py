@@ -124,19 +124,29 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                           MaterialKind.OLIGO, inferred=True, source=guide)
     reverse = graph.input(prefix + "_reverse", "Individually selected Chromium i7 Sample Index stock",
                           MaterialKind.OLIGO, inferred=True, source=guide)
-    polymerase = graph.input(prefix + "_polymerase", "Guide v2 Amplification Master Mix (PN-220125)",
-                            MaterialKind.CATALYST, inferred=True, source=guide)
+    mix = graph.input(prefix + "_master_mix", "Guide v2 Amplification Master Mix (PN-220125)",
+                      MaterialKind.MOLECULAR, inferred=True, source=guide)
+    polymerase = graph.product(prefix + "_polymerase", "Polymerase from that master mix",
+                               MaterialKind.CATALYST, inferred=True)
+    nucleotides = graph.product(prefix + "_nucleotides", "Nucleotides from that master mix",
+                                MaterialKind.MOLECULAR, inferred=True)
+    buffer = graph.product(prefix + "_buffer", "Buffer from that master mix",
+                           MaterialKind.CONDITION, inferred=True)
+    graph.react(prefix + "_mix_inventory", "Identify roles supplied by one amplification stock",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, nucleotides, buffer),
+                changes_molecule=False, source=guide)
     library = graph.product(prefix + "_library", label + " sequencing library",
                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
     graph.react(prefix + "_pcr", label, StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
                 (library,), geometry=PCRGeometry.unavailable(
                     template.state,
                     reason="The guide defines the separate forward and i7 stocks. "
                            "Study-selected primer bases, occupied sites and actual junctions remain open."),
                 source=guide)
-    reviewed.extend((forward.id, reverse.id, polymerase.id, prefix + "_pcr",
+    reviewed.extend((forward.id, reverse.id, mix.id, prefix + "_mix_inventory", prefix + "_pcr",
                      library.id))
     return library
 

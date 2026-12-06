@@ -198,3 +198,7 @@ The schematic records one acquired genomic read and keeps the physical
 cycle and index settings open. The deposit statistics provide no adapter
 assignment. No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4480700%2CSRX4480701)
+
+## Source follow-up
+
+Mahat et al., published PRO-seq procedure steps 144–146, reserve a separate aliquot of the recovered library for Qubit or Bioanalyzer quantification. The ChRO-seq Methods delegate closely related library preparation to this route. The figure now gives the reference allocation with the remaining library proceeding to sequencing. The exact aliquot and instrument used for the selected Jurkat libraries remain open.

@@ -168,7 +168,7 @@ def protocol_graph():
     terminal_a = Segment("Terminal adenylate of selected 3P class", "A")
     rna_regions = [rna_body, terminal_a]
     ready = Scene()
-    ready.strand("released RNA", rna_regions, mod3="OH",
+    ready.strand("released RNA", rna_regions, mod5="OH", mod3="OH",
                  label="Selected released 3P substrate with a terminal adenylate")
     ready.ligation_end("released RNA", terminal_a.name, kind="single-strand", polarity="3-prime")
     released = g.product("released", "Collected RNA including the terminal-A 3P class",
@@ -187,7 +187,8 @@ def protocol_graph():
                 K.ADAPTER, state=adapter_view)
     cat = g.input("t4rnl1", "Source T4 RNA ligase 1", K.CATALYST)
     product_view = Scene()
-    product_view.strand("regional ligated RNA", [*rna_regions, adapter_body], mod3="C3 spacer")
+    product_view.strand("regional ligated RNA", [*rna_regions, adapter_body],
+                        mod5="OH", mod3="C3 spacer")
     product_view.junction("regional ligated RNA", terminal_a.name, adapter_body.name)
     y = g.product("second_ligated", "RNA with second adapter plus free adapter and other remnants",
                   K.MOLECULAR, state=product_view)

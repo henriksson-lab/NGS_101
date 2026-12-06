@@ -254,11 +254,14 @@ def graph_for_sample(fraction='polyA',bs=True):
     lig2 = g.input('ligase2', 'Truncated T4 RNA ligase 2', K.CATALYST)
     mg = g.input('ligase2_mg', 'Added MgCl₂ from the source stock', K.MOLECULAR)
     buf3 = g.input('ligase2_buffer', 'Truncated T4 RNA ligase 2 reaction buffer at 22 °C', K.CONDITION)
+    inhibitor = g.input('ligase2_rnase_inhibitor', 'RNase inhibitor added to the 3′ ligation',
+                        K.CONDITION, source=SOURCE)
+    scope.append(inhibitor.id)
     linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates', K.MOLECULAR)
     # The structural port identifies the same 3′ adapter already in the heated mix.
     g.react('ligate3', 'Add MgCl₂ and ligate the 3′ adapter after preheating', S.LIGATION,
             ((a3_mix, R.TEMPLATE), (a3_carried, R.STRUCTURAL), (lig2, R.CATALYST),
-             (mg, R.STRUCTURAL), (buf3, R.CONDITION)), (linked3,),
+             (mg, R.STRUCTURAL), (buf3, R.CONDITION), (inhibitor, R.CONDITION)), (linked3,),
             geometry=unreviewed_adapter_end('v1.5 small RNA 3′'))
     legacy_3 = Scene()
     legacy_3.strand('Illumina v1.5 reference adapter', [

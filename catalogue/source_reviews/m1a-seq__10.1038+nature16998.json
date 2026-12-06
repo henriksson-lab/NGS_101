@@ -240,6 +240,21 @@
         "finding": "The comparator ligates separately supplied adapter after end prep and applies USER before cleanup. The study first-strand kit identity does not establish downstream occupancy."
       },
       "pass_2": null
+    },
+    {
+      "id": "gse70485_hela_rep_b_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE70485",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI GSE70485 RunInfo checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3760_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE70485, SRX1080146 and SRX1080147; GEO GSM1782890 and GSM1782891",
+        "finding": "Matched HeLa mRNA IP/input replicate B runs SRR2086046 and SRR2086047 are HiSeq 2000, single-end with 50 mean deposited bases per spot. Cycle allocation and molecular primer geometry are not established."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

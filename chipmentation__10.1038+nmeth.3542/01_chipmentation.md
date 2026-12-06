@@ -138,3 +138,7 @@ primer occupancy remain open. No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1080025)
 
 The defining paper cites Buenrostro et al. for the PCR primer design. The schematic extends both primers on the reviewed Table S1 reference and shows the resulting duplex with a symbolic insert and index. The native study precursor and its whole-template PCR remain unresolved.
+
+## Source follow-up
+
+Schmidl et al., Online Methods, “Library amplification” (PMC4589892 JATS line 76) list 1× SYBR Green separately from the KAPA HiFi HotStart ReadyMix for analytical qPCR. The graph records the dye as a physical contributor on that aliquot, with the selected production cycle count as the analytical output carried forward. The native primer indexing and template contacts remain open.

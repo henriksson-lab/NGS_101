@@ -186,3 +186,7 @@ to the spatial barcode ligations. The coupled proteins and site occupancy,
 and the molecular composition of the discarded liquids, remain open.
 
 The sequencing-library Methods place EvaGreen and Q5 master mix in the 14-cycle amplification. Qubit and TapeStation assess separate aliquots and supply the concentration and fragment-size information for molarity characterization. Read 1 supplies the DPM followed by genomic information, and Read 2 supplies five tag reads.
+
+## Source follow-up
+
+The published scSPRITE Library preparation Methods (PMC11588347 JATS line 189) specify fourfold dilution of amplified libraries before running the E-gel. Library DNA now passes through an explicit concentration adjustment before preparative selection and recovery. Dilution volumes are open.

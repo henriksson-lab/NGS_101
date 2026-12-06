@@ -71,3 +71,7 @@ schematic shows the cap and terminal ribose of a representative hybrid
 and follows the recovered oxidized fraction into coupling. The
 biotinylation mixture passes directly to RNase I.
 [Current Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372803/)
+
+## Source follow-up
+
+The detailed RAMPAGE protocol steps 38–39 track two distinct AMPure separations. The first removes its bead pellet and transfers its supernatant. The second uses a separately prepared bead-enriched suspension and recovers DNA from its pellet by washing and elution. The schematic now preserves those fraction fates. The selected insert identities and recovery proportions remain open.

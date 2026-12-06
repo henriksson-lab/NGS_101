@@ -2452,3 +2452,12 @@ the junction from the actual strand orders and account for each required
 reagent or precursor in the reaction. Use acquisition metadata to ground
 run identity and layout. Leave instrument cycles and primer occupancy open
 when the available record only supplies deposited lengths.
+
+### Checkpoint 3780 source priorities
+
+Prioritize native precursor gaps that can be resolved by a directly cited
+procedure or a source-verified local contact. Trace a resolved molecular
+state through the physical recovery and next reaction, and route analytical
+measurements to the production decisions that use them. Keep conditional
+references qualified until the actual study stock or occupied site is
+supported.

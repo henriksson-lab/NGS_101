@@ -131,3 +131,8 @@ The published SI Appendix names RNeasy MinElute cleanup and a 14 µL water eluat
 ### Checkpoint 3720 source follow-up
 
 Dataset S1 documents candidate calling and filtering, S2 documents GO enrichment, and S8 documents candidate-site validation. The selected transcriptome-wide route still needs the historical reverse-transcription and PCR input contacts. [Published supplemental datasets](https://pmc.ncbi.nlm.nih.gov/articles/PMC6452723/#supplementary-materials)
+
+## 3′ ligation reagent contribution
+
+The Supplementary Information Appendix, Sequencing-library preparation, names RNase inhibitor added alongside the magnesium, reaction buffer and truncated T4 RNA ligase 2 after heating RNA with the 3′ adapter. The graph accounts for this condition without changing the historical adapter and RT-primer uncertainty.
+[Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf)

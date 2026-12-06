@@ -119,3 +119,5 @@ The selected junction shows the Table 23 bottom-strand polymer sealed to the gen
 The NanoDrop measurement follows the library size fractionation. The graph records the analytical material and the measured concentration as separate outputs alongside the retained sequencing stock.
 
 The opposed bridge cores and the self-complementary overhang from the published Table 23 orders give the selected in-gel contact shown in the schematic. It marks the two internal biotin-dT residues and the two ligation bonds. The later Fig. 3a illustrates this product class alongside adapter-only alternatives. Native genomic partner identity, product recovery, and study index placement remain open. [Gridina et al., Fig. 3a](https://epigeneticsandchromatin.biomedcentral.com/counter/pdf/10.1186/s13072-021-00389-5#page=6)
+
+The selected closed and biotinylated junction stays visible through agarose digestion, concentration, proteolysis and DNA recovery. The dangling-end treatment model retains that internal junction on the representative selected contact. Actual retention and the fate of other molecules remain open.

@@ -168,3 +168,8 @@ Illumina's directional mRNA-Seq Rev. A guide p. 23 prepares one amplification mi
 ### Checkpoint 3720 source follow-up
 
 Publisher workbooks MOESM20 and MOESM21 supply downstream DNMT2 and mouse comparison results. MOESM22 documents the selected human NSUN2 and IgG data comparison downstream of the library preparation. Native adapter assignment and primer contacts remain open. [Published supplementary workbooks](https://www.nature.com/articles/nbt.2566#Sec17)
+
+## Reference validation measurement
+
+Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 27, traces the reserved aliquot to a DNA-chip measurement on an Agilent 2100 Bioanalyzer. The conditional workflow now separates the submitted aliquot from its measurement and keeps the sequencing stock off that measurement branch. The historical study kit revision and native oligo contacts remain unassigned.
+[Illumina guide, p. 27](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=27)

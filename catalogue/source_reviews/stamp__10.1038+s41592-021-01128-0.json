@@ -397,11 +397,17 @@
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41592-021-01128-0",
       "original": "https://www.nature.com/articles/s41592-021-01128-0",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3760_source_reader",
+        "date": "2026-12-06",
+        "locations": "Version of record PDF p. 14, Bulk RNA-seq and RNA-seq analysis; p. 15, Oxford Nanopore and Direct cDNA PacBio sequencing",
+        "finding": "Bulk libraries use RNA quantified by TapeStation, then TruSeq Stranded mRNA or KAPA RNA HyperPrep with RiboErase as indicated. Published RNA-seq analysis declares single-end 100 nt for bulk. The long-read routes have separate kit and acquisition assignments."
+      },
       "pass_2": null,
-      "reason": "Defining final published full Methods/source-version applicability remains unreviewed"
+      "reason": "Checked the published bulk RNA preparation and acquisition sections and their local scope.",
+      "source_version": "Nature Methods version of record, author laboratory mirror"
     },
     {
       "id": "source_31",

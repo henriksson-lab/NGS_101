@@ -271,7 +271,7 @@ def protocol_graph():
     melted=treatment(g,'melt','Melt agarose70C10min',S.THERMAL_TREATMENT,joined,'70C10min',K.CONDITION,R.CONDITION,joined.state)
     agarase=treatment(g,'agarase','Preincubate42C10min; agarase overnight',S.DIGESTION,melted,'source agarase; polymer digestion does not physically remove DNA',K.CATALYST,R.CATALYST,melted.state)
     concentrated=cleanup(g,'concentrate','AmiconUltra15,30kDa concentration to near1mL',agarase,agarase.state)
-    deproteinized=treatment(g,'proteinase','ProteinaseK/SDS65C overnight; morePK55C2h',S.DEPROTEINIZATION,concentrated,'source ProteinaseK/SDS; de-crosslinking conditions',K.CATALYST,R.CATALYST,ChromatinState('deproteinized'))
+    deproteinized=treatment(g,'proteinase','ProteinaseK/SDS65C overnight; morePK55C2h',S.DEPROTEINIZATION,concentrated,'source ProteinaseK/SDS; de-crosslinking conditions',K.CATALYST,R.CATALYST,concentrated.state)
     carrier = g.input('glycoblue', '3 µL GlycoBlue carrier for DNA precipitation', K.MOLECULAR)
     precipitant = g.input('precipitation_supplies', 'Sodium acetate and an equal volume of isopropanol',
                           K.SELECTION)
@@ -283,14 +283,14 @@ def protocol_graph():
             (precipitate,precipitation_waste))
     g.discard(precipitation_waste, 'Liquid outside the recovered precipitate; exact recovery remains open.')
     recovered=cleanup(g,'dna_recovery','Purify the DNA precipitate with QIAquick Gel Extraction Kit',
-                      precipitate,ChromatinState('recovered'))
+                      precipitate,precipitate.state)
     dangling_source = ('PMC4281301 Online Methods, DNA dangling end removal, DNA '
                        'fragmentation, library end-repair, dA-tailing, and sequencing adaptor ligation')
     polymerase = g.input('dangling_treatment_reagent', 'T4 DNA polymerase', K.CATALYST)
     nucleotides = g.input('dangling_dntps', 'dATP and dGTP', K.MOLECULAR)
     dangling = g.product('dangling_treatment_product',
                          'DNA after dangling-end treatment and retained reaction companions',
-                         K.MOLECULAR, state=ChromatinState('dangling'))
+                         K.MOLECULAR, state=recovered.state)
     g.react('dangling_treatment', 'Treat dangling ends with T4 DNA polymerase, dATP and dGTP',
             S.END_REPAIR, ((recovered, R.TEMPLATE), (polymerase, R.CATALYST),
                            (nucleotides, R.STRUCTURAL)), (dangling,), source=dangling_source)

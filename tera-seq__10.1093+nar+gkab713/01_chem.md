@@ -173,3 +173,7 @@ Supplementary Table 2 and official PRJNA673166 RunInfo match 5TERA3 replicate 1 
 [NCBI RunInfo SRX9413821](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9413821)
 
 The duplicate PMC Cloud PDF and JATS entries resolve to the already cached defining VOR. Its library-preparation section identifies the RNA001 and RNA002 families. The apparent additional sources were duplicate serializations. The exact study kit-to-library assignment and occupied motor junction remain open.
+
+### Checkpoint 3760 source follow-up
+
+The published 5TERA3 procedure recovers double-adapted RNA in formamide/EDTA, captures it on RNAClean XP, then elutes it into a separate water fraction before ligation of the custom RTA. The graph now preserves the adapted species across these separate physical states into the RTA input. Historical motor-adapter assignment remains open. [Published 5TERA3 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)

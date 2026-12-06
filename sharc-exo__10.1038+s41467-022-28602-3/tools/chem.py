@@ -191,7 +191,11 @@ def graph_for_branch(branch='vivo',trim=True):
     dtt=g.input('rt_dtt','Actual2ul0.1MDTT contribution',K.MOLECULAR)
     inhibitor=g.input('rt_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     g.react('rt','SourceSSIVreverse transcription AFTERchemicalreversal',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(rt,R.CATALYST),(buffer,R.CONDITION),(dtt,R.STRUCTURAL),(inhibitor,R.STRUCTURAL)),(y,))
-    x=op(g,'rna_digest',y,'SourceRNaseHplusRNaseA/T1mix37°C30min',S.DIGESTION,catalyst=True,reagent='sourceRNaseH/RNaseA/T1mix',product='cDNAplusRNAdigestionproducts,reagentsandremainingtemplatesuntilcleanup')
+    rnase_mix = g.input('rna_digest_rnase_at1', 'Source RNase A/T1 mix', K.CATALYST)
+    x = op(g, 'rna_digest', y, 'Digest the RNA after reverse transcription at 37 °C for 30 min', S.DIGESTION,
+           catalyst=True, reagent='Source RNase H',
+           additional=((rnase_mix, R.CATALYST),),
+           product='cDNA with RNA digestion products and remaining reaction material before cleanup')
     circle = circular_cdna_reference()
     linear_view = Scene()
     linear_view.strand('cDNA', list(circle.linear), label='Representative linear cDNA before closure')
@@ -242,7 +246,7 @@ def graph_for_branch(branch='vivo',trim=True):
                        'The graph covers additional in vivo material with unassigned run geometry.'))
     g.declare_reviewed_scope((
         'barcoded_rt', 'ssiv', 'rt_nt', 'prime_condition', 'primer_anneal', 'rt_buffer', 'rt_dtt',
-        'rt_inhibitor', 'rt', 'rna_digest_reagent', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',
+        'rt_inhibitor', 'rt', 'rna_digest_reagent', 'rna_digest_rnase_at1', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',
         'circligaseii', 'circle_mn', 'circle_buffer', 'circularize', 'circle_heat_stop', 'stop_circularization',
     ), 'Published SHARC-exo Methods, Reverse transcription and cDNA circularization; exact primer order open')
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '

@@ -256,6 +256,21 @@ def protocol_graph():
     g.annotate(DetailView('noti_b', 'INFERRED — Tube B selected NotI-cut amplicon',
                           'The independently prepared B product carries the opposing GGCC 5′ ends.',
                           state=b.state))
+    noti_workup_source = 'PMC3705217 associated manuscript, Library preparation, NotI digestion and cleanup'
+    recovered = []
+    for key, digest in (('a', a), ('b', b)):
+        heating = g.input('noti_heat_' + key, 'Associated manuscript NotI heat-inactivation condition',
+                          K.CONDITION, source=noti_workup_source)
+        cooled = g.product('noti_stopped_' + key, 'NotI digest after heat inactivation',
+                           K.MOLECULAR, state=digest.state, inferred=True)
+        g.react('stop_noti_' + key, 'INFERRED — heat-inactivate NotI in each tube', S.QUENCHING,
+                ((digest, R.TEMPLATE), (heating, R.CONDITION)), (cooled,), changes_molecule=False,
+                source=noti_workup_source)
+        cleanup_id = 'noti_clean_' + key
+        recovered.append(clean(g, cleanup_id, cooled, 'INFERRED — recover the digest on AMPure XP'))
+        g.declare_reviewed_scope((heating.id, 'stop_noti_' + key, cleanup_id + '_condition', cleanup_id),
+                                 noti_workup_source)
+    a, b = recovered
     pooled = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations',
                        K.MOLECULAR, state=Drawing(tuple(a.state.rows() + b.state.rows())))
     g.react('pool', 'Pool the separately digested sticky-ended preparations', S.POOL,
@@ -382,8 +397,8 @@ def selftest():
     c('Second barcode branch uses independent RNA',g.steps['rt_b_copy'].inputs[0].material,'aliquot_b')
     c('Exonuclease does not directly discard linear fragments',g.steps['exonuclease'].outputs,('exonuclease_product',))
     c('Biotin capture explicitly separates physical unbound fraction',g.terminals['unbound'].disposition,Disposition.DISCARD)
-    c('PublishedSIpoolingusesdigestedApreparation',g.steps['pool'].inputs[0].material,'noti_a_product')
-    c('PublishedSIpoolingusesdigestedBpreparation',g.steps['pool'].inputs[1].material,'noti_b_product')
+    c('PublishedSIpoolingusesdigestedApreparation',g.steps['pool'].inputs[0].material,'noti_clean_a_kept')
+    c('PublishedSIpoolingusesdigestedBpreparation',g.steps['pool'].inputs[1].material,'noti_clean_b_kept')
     c('Partial source graph cannot publish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'tif-seq__10.1038+nature12121'/'nature12121_41586_2013_BFnature12121_MOESM98_ESM.pdf.txt','get_sources --slugs tif-seq__10.1038+nature12121')
     if have(c,src,label='published Table2'):

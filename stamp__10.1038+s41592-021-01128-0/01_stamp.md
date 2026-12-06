@@ -78,3 +78,7 @@ adapter member and complete hairpin geometry open.
 The supplementary software archive and its motif-null table are analysis outputs. The associated Bulk RNA-seq Methods instead specify TapeStation quantification before allocation of 500 ng RNA. The model now sends the measurement into that production allocation and terminates the assay material separately.
 
 The two software environment manifests record package versions. The published MOESM3 workbook contains downstream editing calls and confidence or coverage fields by cohort. These inspected originals leave the bulk and long-read procedural reagent and primer assignments open.
+
+### Checkpoint 3760 source follow-up
+
+The author laboratory’s copy of the version of record confirms the two bulk preparation kit options and states single-end 100-nt bulk reads under RNA-seq analysis. Both bulk graph branches declare that acquisition. The exact kit versions, occupied primer and index acquisition are open. [Published Methods, PDF p. 14](https://yeolab.github.io/papers/2021/brannan_2021.pdf#page=14)

@@ -253,9 +253,16 @@ def protocol_graph():
     g.react('allocate_library_validation', 'INFERRED — allocate the guide Bioanalyzer validation aliquot',
             S.SPLIT, ((library, R.TEMPLATE),), (assay, retained),
             changes_molecule=False, source=validation_source)
-    g.mark_terminal(Terminal(assay.id, Disposition.QC,
-        'Rev. A recommends Agilent 2100 DNA-chip sizing, purity and concentration checks. '
-        'The study does not identify this exact QC allocation.'))
+    instrument = g.input('reference_dna_chip', 'Agilent 2100 Bioanalyzer with a DNA chip',
+                         K.CONDITION, inferred=True, source=validation_source)
+    profile = g.product('reference_library_qc', 'Reference library size, purity and concentration assessment',
+                        K.QC, inferred=True)
+    g.react('measure_library_validation', 'INFERRED — assess the QC aliquot with a DNA chip',
+            S.GENERIC, ((assay, R.TEMPLATE), (instrument, R.CONDITION)), (profile,),
+            changes_molecule=False, source=validation_source)
+    g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Analytical result from the reference guide.'))
+    g.declare_reviewed_scope((instrument.id, 'measure_library_validation'), validation_source)
+
     g.declare_reviewed_scope(('allocate_library_validation', retained.id), validation_source)
     g.sequence(retained, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},

@@ -5,7 +5,7 @@ from chemdraw import revcomp, Construct, Scene, Segment
 from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
-                            ProtocolGraph, SequencingPlan, StepKind)
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition)
 from protocol_model import molecule, role
 
 TITLE = "ChRO-seq — chromatin run-on sequencing"
@@ -304,13 +304,24 @@ def protocol_graph():
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the cited GX option",
         gx_pcr_reference.statement, state=gx_pcr_reference.rows()))
-    graph.sequence(final, SequencingPlan(
+    sizing_source = 'Cited Mahat et al. PRO-seq, published procedure steps 144–146'
+    aliquot = graph.product("library_quant_aliquot", "Reference library quantification aliquot",
+                            MaterialKind.QC, inferred=True)
+    retained = graph.product("library_for_run", "ChRO-seq library carried forward after reference allocation",
+                             MaterialKind.LIBRARY, state=final.state, inferred=True)
+    graph.react("allocate_library_quant", "INFERRED — reserve a library quantification aliquot",
+                StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (aliquot, retained),
+                changes_molecule=False, source=sizing_source)
+    graph.mark_terminal(Terminal(aliquot.id, Disposition.QC,
+                                "Cited protocol uses Qubit or Bioanalyzer. The Jurkat study aliquot and instrument remain open."))
+    graph.declare_reviewed_scope(("allocate_library_quant", retained.id), sizing_source)
+    graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",),
         read_uses={"Read 1": "Map the read 5′ end to locate the nascent RNA 3′ end"},
         limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))
-    graph.annotate(Highlight("library", "Sample-specific six-base molecule identifiers",
+    graph.annotate(Highlight("library_for_run", "Sample-specific six-base molecule identifiers",
                             "The article says first six sequenced bases only for marked libraries. Original Supplementary Table 1 marks UMU94-13_leChr, GBM-88-04_Chr and PDX-88-04_P57 among others. Blank aggregate/subsample cells are not a universal oligo assignment.", slot=AnnotationSlot.SEQUENCING))
     targets = ["sample", "nun", "isolate", "sonication", "suspend", "engaged_polymerase", "run_on_ntps", "run_condition", "run_on", "stop_trizol", "recover_rna", "hydrolysis_base", "hydrolyse", "first_wash_buffers", "first_wash_beads", "adapter3", "ligase3", "ligate3", "rpph", "decap", "pnk", "phosphorylate", "repair_trizol", "purify5", "adapter5", "ligase5", "ligate5", "rt_primer", "rtase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "pcr_enzyme", "library_pcr", "library"]
     for prefix in ("first", "second", "third"):

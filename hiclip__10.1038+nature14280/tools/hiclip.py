@@ -347,9 +347,14 @@ def protocol_graph():
                                    'The copied terminal base and junction sequence remain open.'))
     cut_oligo = g.input('cut_oligo', 'Published Cut_oligo',
                         K.OLIGO, state=Construct([Segment('Cut_oligo', CUT_OLIGO)]))
+    anneal_source = 'PMC4376666 accepted manuscript, p. 13, hiCLIP circularization and linearization'
+    annealing = g.input('cut_oligo_annealing_conditions',
+                        'FastDigest buffer, water and gradual cooling after heating', K.CONDITION,
+                        source=anneal_source)
     annealed = stage('anneal_cut_oligo', 'Anneal the restriction-site oligo to circular cDNA',
-                     S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL),),
+                     S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL), (annealing, R.CONDITION)),
                      state=cut_oligo_contact())
+    g.declare_reviewed_scope((annealing.id,), anneal_source)
     bamhi = g.input('bamhi', 'FastDigest BamHI FD0055', K.CATALYST,
                     source='Accepted manuscript Methods 170 and Thermo MAN0012419, FD0055 cleavage site.')
     linear = stage('linearize_cdna', 'INFERRED — reopen the selected cDNA at the designed BamHI site',
