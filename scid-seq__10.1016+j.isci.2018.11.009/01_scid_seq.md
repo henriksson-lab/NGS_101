@@ -90,3 +90,9 @@ six-base plate index interval. The study's approximate 185 bp QC
 expectation applies to the prepared pool. The schematic is a selected
 primer-family example with unresolved well and plate members.
 [Published ID-seq and Supplementary Data 3](https://doi.org/10.1038/s41467-018-04761-0)
+
+In each illustrative well, the polymerase and remaining nucleotides
+from the first PCR now enter well barcoding from that well’s existing
+reaction mixture. The second PCR adds the source primer/buffer mix.
+Its forward contact stays on the same representative PCR1 product,
+with the individual reverse well primer unassigned.

@@ -9,8 +9,10 @@ c=Check()
 import chem as M
 graph=M.protocol_graph()
 rna_geometry=graph.steps["rna_cdna_pcr"].geometry
-c("RNA aliquot PCR checks both opposing primer sites",
-  (rna_geometry.forward_hit.strand,rna_geometry.reverse_hit.strand),("bottom","top"))
+c("The RNA aliquot PCR uses the native recovered input view",
+  rna_geometry.template is graph.materials[graph.steps["rna_cdna_pcr"].inputs[0].material].state, True)
+c("The paired RNA-only PCR sites remain a conditional annotation",
+  any(a.title == "INFERRED — paired RNA-only aliquot PCR sites" for a in graph.annotations), True)
 c("RNA-only bead architecture is not assigned to the Multiome aliquot",
   graph.steps["multi_rna_cdna_pcr"].geometry.availability,"unavailable")
 c("Both Multiome pre-amplification primer roles derive from one supplied mix",

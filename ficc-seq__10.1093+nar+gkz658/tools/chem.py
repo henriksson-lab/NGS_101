@@ -66,6 +66,12 @@ def linear_reference():
     ]
 
 
+def linear_precursor():
+    scene = Scene()
+    scene.strand("dna", linear_reference(), label="INFERRED linear cDNA")
+    return scene
+
+
 def library_pcr_geometry():
     template = Construct(complement_segments(linear_reference()),
                          name="INFERRED duplex after initial copying")
@@ -194,11 +200,13 @@ def protocol_graph():
     b.op('circle','Source6.5ulcDNA+.8ulbuffer/.4ul50mMMn/.3ulCircLigaseII→8ul60C1h',inputs=(b.cat('circligase','Actual.3ulCircLigaseII'),b.cond('circle_conditions','Actualsource8ulprogramme')),product='SourcecircularcDNA/unreacted/offproductclasses; wholecirclejunctionunassembled')
     bam=oligo_input(b,'bamhi_oligo','bamhi');local_bamhi_interface()
     b.op('bamhi_anneal','Source26ulwater/3ulFastDigestbuffer/1ul10uMBamHIoligo;95C2min/70stepsminus1C',inputs=((bam,R.STRUCTURAL),b.cond('bamhi_anneal_conditions','Actualsourceannealingprogramme; local23bpduplexconstructorverified')),product='Sourceannealedcircle/BamHIoligoclasses; localRT-derivedsiteknown, wholecircleunassembled')
-    b.op('bamhi_digest','Source2ulFastDigestBamHI37C30min',S.DIGESTION,(b.cat('bamhi','Actual2ulFastDigestBamHI'),),product='SourcelinearizedcDNA/unreacted/offproductclasses; fullcirclecut/retainedoligodistributionunassembled',state=tuple(molecular_class('linear')))
+    b.op('bamhi_digest','Source2ulFastDigestBamHI37C30min',S.DIGESTION,(b.cat('bamhi','Actual2ulFastDigestBamHI'),),product='SourcelinearizedcDNA/unreacted/offproductclasses; fullcirclecut/retainedoligodistributionunassembled',state=linear_precursor())
     b.clean('linear_precip','Source350ulTE/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('linear_glycoblue','Actual1ulGlycoBluecarrier'),))
     b.aliquot('pcr_input','Actual10of20ullinearizedcDNAforPCR','Actual10ulPCRtemplate','Actual10uluntransferredlinearizedcDNAstock')
     pf=oligo_input(b,'p5','p5');pr=oligo_input(b,'p3','p3');master=g.input('accuprime_master','Actual20ulAccuprimeSupermix',K.MOLECULAR);enz=g.product('accuprime_enzyme','SameactualSupermixenzymecomponent',K.CATALYST);dn=g.product('accuprime_nt','SameactualSupermixnucleotidecomponent',K.MOLECULAR);buf=g.product('accuprime_buffer','SameactualSupermixbuffercomponent',K.CONDITION);g.react('accuprime_components','Actualmastercomponentbookkeeping, nofreshseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,dn,buf),changes_molecule=False)
-    b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',S.PCR,geometry=library_pcr_geometry(),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
+    b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',S.PCR,geometry=PCRGeometry.unavailable(
+        b.x.state, reason='The recovered BamHI product is linear cDNA. The separately displayed P5 '
+                          'register is conditional on a complementary copy forming in the PCR.'),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
     b.op('library_gel','Source6percentTBEgel/SYBRGreenIstain/select150to200nt',inputs=(b.stock('sybr','ActualSYBRGreenIstainmolecularcontribution'),b.cond('library_gel_conditions','Actualsourcebandselection')),product='SourceSYBRstainedselectedlibraryband; dye-carryoverunassigned')
     b.aliquot('library_band','Actual150to200ntlibrarybandexcision','Actualselected150to200ntlibrarygelpiece','Unselectedlibrarygelbands/material; fateunassigned')
     b.clean('library_extract','Sourcegelcrush/SpinXglasswoolflowthrough; literal400mlTE2h37C/executedvolumeunassigned')
@@ -262,8 +270,7 @@ def molecular_class(kind):
             sc.strand('cdna',[replace(x,inferred=True)for x in rt_parts()]+[role('reverse-complement RNA copy, endpoint near peptide adduct',inferred=True)],mod5='P',
                       label='INFERRED RT cDNA')
     elif kind=='linear':
-        sc.strand('dna',linear_reference(),
-                  label='INFERRED linear cDNA')
+        return linear_precursor().rows()
     else:
         sc.strand('dna',[Segment('P5 primer-derived boundary',SOURCE_ORDERS['p5'],inferred=True),
             role('retained cDNA interval; whole PCR/read geometry unassembled',inferred=True),
@@ -293,8 +300,9 @@ def molecular_walkthrough():
          'Add 26 µl water, 3 µl FastDigest buffer and 1 µl 10 µM BamHI oligo; 95°C 2 min, then 70 steps cooling by 1°C. The separate cropped duplex is a local view of the same primer-derived site; it is not a second molecule added to the circle inventory. Its 23-bp core is computed, while the oligo AAAA tail is not forced to pair with incompatible flanks.')
     step('9 · BamHI linearization; recover and allocate half the stock to PCR','linear',
          'FastDigest BamHI 2 µl, 37°C 30 min, then source precipitation and resuspension in 20 µl. Select 10 µl for PCR and keep the remaining stock explicit. The cleavage product is represented as a class because whole occupied circle/cut products and remnant-oligo fates remain unassembled.')
-    w.pcr('10 · INFERRED — P5/P3 PCR and final library-band selection',
-          library_pcr_geometry(), molecular_class('library'), note=
+    w.pcr('10 · P5/P3 PCR and final library-band selection',
+          PCRGeometry.unavailable(linear_precursor(), reason='The P5 contact shown separately requires a complementary copy.'),
+          molecular_class('library'), note=
          '40 µl Accuprime PCR, 25 cycles after 94°C 2 min: 94°C 15 s / 65°C 30 s / 68°C 30 s, then 68°C 3 min. Use the exact source P5 and custom P3 orders shown below. Select the 150–200-nt final library on 6% TBE gel; source again prints 400 ml TE for extraction, left unresolved. The boundary diagram does not establish a complete primer-landing or read-cycle map.')
     step('11 · Sequence single-end 50 cycles on HiSeq4000','library',
          'Recovered library is physically allocated for sequencing. Source UMI deduplication and four-base sample demultiplexing are computational interpretations, not further wet-lab ligations or physical molecule removal. Exact identifier cycle spans and selected sample code remain unassigned without a complete assembled read geometry.')
@@ -317,6 +325,7 @@ def render_page():
         parts.append(panel(oligo_scene(name).rows(),caption=caption))
     parts += [panel(rt_primer_reference().rows(), caption='INFERRED — contiguous local RT primer pairing on L3.'),
       panel(local_bamhi_interface().rows(),caption='Known local 23-bp BamHI-oligo pairing; whole circle, remote flanks and occupied products remain unassembled.'),
+      panel(library_pcr_geometry().rows(), caption='INFERRED — local P5 contact after a complementary copy forms in PCR.'),
       '<h2>Preparation and reads</h2><p>Trim lysate RNA and capture endogenous TRMT2A complexes on antibody beads. Dephosphorylate RNA 3′ ends, ligate L3 and radiolabel 5′ ends with fresh PNK and gamma-32P-ATP. Resolve the complexes, transfer to nitrocellulose and excise the radioactive region. Proteolyze, recover RNA and reverse transcribe with the source primer. Select 70–150-nt cDNA, circularize, anneal the BamHI oligo and linearize. Use 10 µl of the 20-µl stock for PCR, select the 150–200-nt library band and allocate material for sequencing.</p>',
       info('Intracellular 5FU metabolism, adduct occupancy, peptide remnants, complete RNA/cDNA/circle structures, ligation junctions, yields and primer landing remain unresolved. The local duplex checks complementarity only. The source library is sequenced single-end for 50 cycles on HiSeq 4000; exact identifier cycle spans and read orientation are not computed from a complete construct. Computational duplicate removal does not physically purify the preparation.'),PlanLimitationSection('library'),
       '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published endogenous TRMT2A preparation'),'</details>',

@@ -147,6 +147,19 @@
       ],
       "scope": "Capped source pass; not complete chemistry validation or a new two-reader absence review.",
       "verification": "local suite 4/4 and page build pass; pairing 0 problems; chemistry 0 established/0 conditional/5 unresolved/0 contradictory; source guard 0 exact checked, 3 unrepresented (adapters,pcr_forward,pcr_reverse); Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4300",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "The selected ligated P1/P2 precursor after size selection",
+      "locations": "Peterson Supplementary Protocol S1 lines 83–103 and Sequences S1 EcoRI and MspI adapter rows",
+      "findings": "Preserve both synthesized P2 arms and their paired prefix on the ligated precursor through pooling and size selection. The regional PCR1 contact is now taken from its paired P1 interval; the existing first-copy check supplies the later PCR2 site.",
+      "deferred": [
+        "Population of recovered same-end species and library run assignment"
+      ],
+      "verification": "Six checks including source P2 fork and precursor P1 slice, public build and pairing"
     }
   ]
 }

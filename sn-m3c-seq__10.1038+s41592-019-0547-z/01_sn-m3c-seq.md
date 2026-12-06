@@ -36,3 +36,5 @@ The P7 primer family's 3′ block is known from the table. The precise native
 Adaptase junction and corresponding P7 landing remain open. The regional
 diagram therefore shows the locally paired RP-H interval and a symbolic
 opposite end.
+
+The regional P5 check uses the representative P7-copy state produced in the preceding extension. The native P7 footprint is still unresolved.

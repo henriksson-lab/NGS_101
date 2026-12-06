@@ -19,7 +19,7 @@ class B:
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -250,10 +250,15 @@ def protocol_graph():
         f'handle. The indexed primer has a {len(reverse_contact)}-base 3′ match to a complementary '
         'copy of the other handle. That copy can follow the circular DNA arc in the reference '
         'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
-    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason=pcr_contact_scope),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
+    library_view = Scene.duplex([
+        Segment('unassigned indexed library end', 'X' * 8, placeholder=True, inferred=True),
+        Segment('copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
+        Segment('unassigned copied DNA interval', 'X' * 20, placeholder=True, inferred=True),
+    ], label='INFERRED — indexed PCR duplex carrying the local RT-derived contact')
+    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason=pcr_contact_scope),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
     gel = g.input('agarose_gel', '2% agarose gel with ethidium bromide', K.SELECTION)
     slices = g.product('agarose_product', 'Excised 100–250 bp amplified-library region',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=b.x.state)
     rest = g.product('agarose_remainder', 'Gel regions outside the excised window', K.WASTE)
     g.react('agarose', 'Excise the 100–250 bp amplified DNA region',
             S.SELECTION, ((b.x, R.TEMPLATE), (gel, R.SELECTION)), (slices, rest),
@@ -267,7 +272,7 @@ def protocol_graph():
     qc = g.product('final_qc_selected', 'Separate aliquot for library quantification and QC', K.QC)
     routine_qc = g.product('routine_library_qc', 'Separate library material for Qubit and DNA HS Bioanalyzer',
                            K.QC)
-    retained = g.product('final_qc_remainder', 'Measured library stock retained for pooling', K.MOLECULAR)
+    retained = g.product('final_qc_remainder', 'Measured library stock retained for pooling', K.MOLECULAR, state=b.x.state)
     g.react('final_qc', 'Withdraw analytical material from the recovered library', S.SPLIT,
             ((b.x, R.TEMPLATE),), (qc, routine_qc, retained), changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(routine_qc.id, Disposition.QC,
@@ -284,9 +289,9 @@ def protocol_graph():
     b.x = retained
     b.aliquot('pool_aliquot','ActualqPCR-directedmultiplexingselectedcontribution, amountunassigned')
     other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
-    pool=g.product('library_pool','Actualmultiplexedlibrarypool, proportionsunassigned',K.MOLECULAR);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE),(concentration,R.CONDITION)),(pool,));b.x=pool
+    pool=g.product('library_pool','Actual multiplexed library pool, selected contribution shown',K.MOLECULAR,state=b.x.state);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE),(concentration,R.CONDITION)),(pool,));b.x=pool
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
-    lib=g.product('library','SelectedQuantM sourcepoolNGSlibrary; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 110}, acquired_roles=('Read 1',),limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
+    lib=g.product('library','Selected QuantM contribution to the sequencing pool',K.LIBRARY,state=b.x.state);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 110}, acquired_roles=('Read 1',),limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
     return g
 
 def render_page():

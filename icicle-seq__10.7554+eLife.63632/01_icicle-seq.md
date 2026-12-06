@@ -76,3 +76,6 @@ modelling errors; the libraries are now declared locally from Table 5 and Fig. 3
 ## ATAC index PCR primer placement
 
 Supplementary file 5, Table 5 gives SI-P5-22 and calls the Tn5ME-s7 arm compatible with Nextera i7 primers. The diagram checks the 3′ end of SI-P5-22 against the inferred bead scaffold. It marks the Nextera R2N region for the reverse primer pool. The exact Set A primer and its register remain open. The earlier mixed GEM reaction still needs a joint molecular model.
+
+
+The two inferred barcoded DNA lineages are shown separately in the shared recovery. Each indexing view uses the matching representative in its allocated aliquot. Empty or multiply occupied GEMs have unresolved physical fate in the model.

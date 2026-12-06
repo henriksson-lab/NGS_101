@@ -95,3 +95,6 @@ PAGE excision, extraction of cDNA from crushed slices by freeze and overnight
 elution, then a distinct isopropanol precipitation before circularization.
 The graph follows the recovered cDNA through those two workups.
 [Protocol Exchange v1 mirror](https://www.researchgate.net/publication/351872428_Quantitative_tRNA-sequencing_uncovers_metazoan_tissue-specific_tRNA_regulation)
+
+
+The representative indexed PCR duplex now survives gel selection, recovery, analytical allocation and submission as the selected contribution to the multiplexed pool. Its local interval derives from the source-ordered RT and PCR handles. The remaining strand sequence, exact index and native occupancy stay unassigned.

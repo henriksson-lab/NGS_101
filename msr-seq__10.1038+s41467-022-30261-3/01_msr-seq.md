@@ -64,3 +64,6 @@ Read 2 insert read. The paper’s baseline read-processing section
 establishes paired insert reads. The exact instrument index acquisition
 and Read 1 primer placement remain open.
 [Published Methods and Supplementary Data 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9072684/)
+
+
+Read processing and mapping in the published Methods describe paired acquisition and a barcode-bearing mate that varies with the sample. The sequencing handoff preserves the selected duplex and leaves the sample-specific platform, mate and instrument setup open.

@@ -130,3 +130,6 @@ The associated manuscript’s Supplementary Methods, final CAGEscan PCR paragrap
 ## Source follow-up
 
 The printed Table 8 final forward primer has a compatible 15-base terminal register on the bottom strand of the computed semi-suppressive amplicon at the TSO-side boundary. It also has a 16-base complementary match on the opposite strand of this representative duplex. The public workflow shows the shorter register as a conditional contact. Study occupancy and the final full primer-to-product relation remain open.
+
+
+The semi-suppressive pilot and production reactions start on recovered first-strand cDNA. The separately displayed two-primer register belongs to the modeled first forward copy. The final adapter PCR still checks a single reverse contact on its actual recovered semi-suppressive duplex.

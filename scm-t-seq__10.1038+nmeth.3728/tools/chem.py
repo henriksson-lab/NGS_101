@@ -100,7 +100,7 @@ def methylome_copy_population(template):
 
 def cleanup(g,key,template,reagent,library=False):
     select=g.input(key+'_selection',reagent,MaterialKind.SELECTION)
-    kept=g.product(key+'_retained','source-recovered '+template.label,MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR,state=template.state)
+    kept=g.product(key+'_retained','source-recovered '+template.label,MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR,state=template.state,chemical_state=template.chemical_state)
     waste=g.product(key+'_waste','physically removed bead supernatant and washes',MaterialKind.WASTE)
     g.react(key,'Recover source bead-selected fraction',StepKind.CLEANUP,((template,InputRole.TEMPLATE),(select,InputRole.SELECTION)),(kept,waste),changes_molecule=False)
     g.discard(waste,'Physically removed source fractions; individual RNA/primer/hydrolysate partition is not assumed complete.')
@@ -203,7 +203,8 @@ def protocol_graph():
     two=g.input('dna_oligo2','oligo2 with source N6 substitution',MaterialKind.OLIGO,state=Construct([Segment('oligo2 handle',DNA_H2),Segment('random hexamer','N'*N_RANDOM,placeholder=True)]))
     methylome_template=methylome_pcr_template()
     completed=g.product('dna_second_copies','oligo1/oligo2-derived DNA copy population',
-                        MaterialKind.MOLECULAR,state=methylome_copy_population(methylome_template))
+                        MaterialKind.MOLECULAR,state=methylome_copy_population(methylome_template),
+                        chemical_state=methylome_template, inferred=True)
     g.react('dna_second_synthesis','Copy complementary strands with oligo2',StepKind.EXTENSION,((digested,InputRole.TEMPLATE),(two,InputRole.STRUCTURAL),(kl,InputRole.CATALYST)),(completed,))
     completed=cleanup(g,'dna_extra_cleanup',completed,'defining2016 extra0.8×AMPureXP between second synthesis and PCR')
     pe1=PCRPrimer('Inherited PE1.0',DNA_PE1,anneal_nt=len(DNA_H1))
@@ -214,7 +215,7 @@ def protocol_graph():
     dna_lib=g.product('dna_library','scM&T methylome library',MaterialKind.LIBRARY,state=DNA,inferred=True)
     contam=g.product('primer_derived_library','primer-derived non-genomic DNA represented among source reads; assembly/formation stage unassigned',MaterialKind.LIBRARY,state=populations('primer-derived non-genomic DNA: exact native molecular assembly unassigned'))
     g.react('dna_pcr','Amplify native oligo-derived copies with PE1.0/iPCRTag',StepKind.PCR,((completed,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(dp,InputRole.CATALYST)),(dna_lib,contam),geometry=PCRGeometry.regional(
-        methylome_template,pe1,reverse_pool='Indexed iPCRTag family',
+        completed.chemical_state,pe1,reverse_pool='Indexed iPCRTag family',
         reverse_region='Oligo2-derived reverse region',
         statement='PE1.0 lands at the inherited oligo1-derived end of the paired copy. '
                   'The opposite region derives from oligo2; no selected iPCRTag strand is assigned.'))

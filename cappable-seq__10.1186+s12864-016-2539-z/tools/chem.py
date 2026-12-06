@@ -52,12 +52,12 @@ def aliquot(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
 def finish(g, x):
-    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY)
+    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY,state=x.state)
     g.react('interface','Sequencing interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},
-        read_uses={'Read 1': 'After 3′ adapter clipping, the most 5′ mappable coordinate identifies the transcript 5′ end.'},
+        read_uses={'Read 1': 'include'},
         limitation='Published E. coli MG1655 MiSeq v3 single-end acquisition. '
                    'Published E. coli processing names a Cutadapt 3′ search string whose first 21 bases '
                    'match the conditional NEBNext SR adapter shown here. Historical occupied primer sites '
@@ -311,7 +311,8 @@ def protocol_graph_for(enriched=True):
     g.react('sr_index_extension', 'INFERRED — extend the index primer within the library PCR',
             S.EXTENSION, ((cycle_mix, R.TEMPLATE), *pcr_inputs), (daughter,),
             geometry=indexed_contact, source=reverse_source)
-    x = g.product('pcr_product', 'Amplified Cappable-seq library mixture', K.MOLECULAR)
+    x = g.product('pcr_product', 'Amplified library mixture with the conditional indexed lineage',
+                  K.MOLECULAR, state=daughter_view, inferred=True)
     g.react('pcr', 'Amplify the Cappable-seq library for 15 cycles total', S.PCR,
             ((daughter, R.TEMPLATE), *pcr_inputs), (x,),
             geometry=PCRGeometry.unavailable(daughter.state,

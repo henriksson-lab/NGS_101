@@ -167,12 +167,16 @@ def protocol_graph():
     semi_product = pcr_product(semi_geometry, semi_f.state, semi_r.state,
                                name="INFERRED representative semi-suppressive amplicon",
                                whole_placeholders=True)
+    initial_reason = ("The recovered material is first-strand cDNA. Both later-cycle "
+                      "primer sites belong to the inferred duplex after a first forward copy.")
     _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq",
-         "Pilot qPCR for semi-suppressive cycle selection", geometry=semi_geometry,
+         "Pilot qPCR for semi-suppressive cycle selection",
+         geometry=PCRGeometry.unavailable(pilot1.state, reason=initial_reason),
          program="40 cycles after initial denaturation, with 65 °C annealing", qc=True)
     semi = _pcr(graph, "semi_pcr", production1, semi_f, semi_r, "TaKaRa Ex Taq HS",
                 "Semi-suppressive second-strand synthesis/amplification",
-                geometry=semi_geometry, state=semi_product,
+                geometry=PCRGeometry.unavailable(production1.state, reason=initial_reason),
+                state=semi_product,
                 program="Pilot-selected cycle count with 65 °C annealing, as specified for the production reaction")
     graph.annotate(DetailView("semi_pcr", "First DNA copy",
                               "INFERRED — the forward primer extends on selected single-stranded cDNA "

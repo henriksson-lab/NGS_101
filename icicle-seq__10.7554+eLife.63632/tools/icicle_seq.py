@@ -12,9 +12,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Row, Scene, Segment, feature, oligo, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import molecule, role
 
 SOURCE='<a href="https://doi.org/10.7554/eLife.63632">Swanson et al., <i>eLife</i> (2021)</a>.'
@@ -175,9 +175,12 @@ def protocol_graph():
  perm=g.product("permeabilized","permeabilized stained cells",MaterialKind.BIOLOGICAL,state=stained.state)
  g.react("permeabilize","Permeabilize with 0.01% digitonin",StepKind.PERMEABILIZATION,((stained,InputRole.TEMPLATE),(digitonin,InputRole.CONDITION)),(perm,),changes_molecule=False)
  td1=g.input("td1","TD1 buffer, 20,000 cells, 37°C 120 min",MaterialKind.CONDITION)
- tagged=g.product("tagged","cells with Poly-T/R2N-flanked fragments and antibody tags",MaterialKind.MOLECULAR,
-     state=molecule("tagmented cells",(role("Poly-T/R2N fragments (~half; barcodable and indexable)"),
-                                       role("Poly-T/Poly-T or R2N/R2N fragments (remain; not barcoded and indexed)"),role("antibody tags"))))
+ tagged_scene = Scene()
+ tagged_scene.strand("asymmetric fragments", [role("selected Poly-T/R2N genomic fragment")])
+ tagged_scene.strand("other fragments", [role("Poly-T/Poly-T and R2N/R2N genomic classes")])
+ tagged_scene.strand("antibody tags", [role("independent antibody-derived tags")])
+ tagged = g.product("tagged", "Cells with genomic fragments and antibody tags",
+     MaterialKind.MOLECULAR, state=tagged_scene)
  g.react("tagment","Tagment with 6 µL Poly-T overhang Tn5 complexes",StepKind.TAGMENTATION,((perm,InputRole.TEMPLATE),(duplexes,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST),(td1,InputRole.CONDITION)),(tagged,))
  reviewed+=["cells","antibodies","stain","stained","unbound","digitonin","permeabilize","permeabilized","td1","tagment","tagged"]
  chip=g.input("gems","Chip G, 3′ v3.1 Gel Beads, Partitioning Oil, Chromium Controller",MaterialKind.CONDITION)
@@ -187,21 +190,27 @@ def protocol_graph():
  revamp=g.input("adt_rev_amp","ADT-Rev-AMP (0.2 µM)",MaterialKind.OLIGO,state=Construct([Segment("ADT-Rev-AMP",ADT_REV_AMP)]),source=TABLE5)
  q5=g.input("q5","NEBNext Ultra II Q5 Master Mix + Reducing Agent B",MaterialKind.CATALYST)
  gems=g.product("gem_contents","partitioned cells with bead oligo and barcoding mix",MaterialKind.MOLECULAR,state=tagged.state)
- empty=g.product("unresolved_gems","empty or multiply occupied GEMs",MaterialKind.WASTE)
+ empty=g.product("unresolved_gems","empty or multiply occupied GEMs",MaterialKind.MOLECULAR)
  g.react("partition","Partition cells with barcoding master mix and gel beads",StepKind.PARTITION,((tagged,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),(gems,empty),changes_molecule=False)
- g.discard(empty,"reads lacking a whitelist-correctable cell barcode are excluded computationally")
+ g.mark_terminal(Terminal(empty.id, Disposition.UNRESOLVED,
+     "The source does not identify a physical separation of droplets by occupancy."))
  filled=g.product("gap_filled","gap-filled fragments with poly(A) complement at the Poly-T end",MaterialKind.MOLECULAR,state=gems.state)
  g.react("gap_fill","Gap-fill at 72°C 5 min (Fig. 3—S1b)",StepKind.EXTENSION,((gems,InputRole.TEMPLATE),(q5,InputRole.CATALYST)),(filled,))
- barcoded=g.product("barcoded","bead-barcoded ATAC (linear) and ADT (exponential) products",MaterialKind.MOLECULAR,
-     state=molecule("barcoded mixture",(role("cell-barcoded ATAC copies"),role("cell-barcoded ADT amplicons"))))
+ atac_reference = atac_precursor()
+ adt_reference = adt_precursor()
+ barcoded = g.product("barcoded", "Separate ATAC and ADT molecular lineages in the same GEM preparation",
+     MaterialKind.MOLECULAR,
+     state=tuple(row for ref in (atac_reference, adt_reference)
+                 for row in Scene.duplex(list(ref), label=ref.name).rows()),
+     inferred=True)
  g.react("barcode_pcr","Denature, anneal bead oligo, extend; 12 cycles 98/42/65°C",StepKind.PCR,
      ((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(fbc,InputRole.STRUCTURAL),(revamp,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(barcoded,),
-     geometry=PCRGeometry.unavailable(adt_precursor(),reason="One in-GEM reaction: F BC Primer copies ATAC linearly while F BC Primer + ADT-Rev-AMP amplify ADTs exponentially (Fig. 3—S1c); the vendor bead oligo is inferred."))
+     geometry=PCRGeometry.unavailable(filled.state,reason="One in-GEM reaction: F BC Primer copies ATAC linearly while F BC Primer + ADT-Rev-AMP amplify ADTs exponentially (Fig. 3—S1c); the vendor bead oligo is inferred."))
  reviewed+=["gems","bead_oligo","f_bc","adt_rev_amp","q5","partition","gem_contents","unresolved_gems","gap_fill","gap_filled","barcode_pcr","barcoded"]
  rec,ids=_cleanup(g,"recover","Break GEMs with Recovery Agent; Dynabeads MyOne SILANE cleanup",barcoded,"Recovery Agent and SILANE beads","oil phase and barcoding reagents removed","recovered barcoded products");reviewed+=ids
  sized,ids=_cleanup(g,"size_select","Dual-sided 0.6×/2.0× SPRIselect",rec,"0.6×/2.0× SPRIselect","large DNA fragments and unused primers removed","size-selected barcoded products");reviewed+=ids
- atac_t=g.product("atac_branch","ATAC aliquot (3 parts)",MaterialKind.MOLECULAR,state=atac_precursor())
- adt_t=g.product("adt_branch","ADT aliquot (1 part)",MaterialKind.MOLECULAR,state=adt_precursor())
+ atac_t=g.product("atac_branch","Selected ATAC representative in the larger aliquot",MaterialKind.MOLECULAR,state=atac_reference, inferred=True)
+ adt_t=g.product("adt_branch","Selected ADT representative in the smaller aliquot",MaterialKind.MOLECULAR,state=adt_reference, inferred=True)
  g.react("split","Split 3:1 ATAC:ADT",StepKind.SPLIT,((sized,InputRole.TEMPLATE),),(atac_t,adt_t),changes_molecule=False)
  reviewed+=["split","atac_branch","adt_branch"]
  # ATAC indexing: SI-P5-22 + Chromium i7 Multiplex Kit N Set A, Amp Mix, 7 cycles.

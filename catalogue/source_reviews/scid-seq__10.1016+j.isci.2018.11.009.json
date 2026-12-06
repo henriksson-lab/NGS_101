@@ -115,6 +115,19 @@
         "Actual scID-seq well and plate orders, acquisition lengths, and loaded sequencing primers. No public sequencing reads sampled."
       ],
       "verification": "13 checks, normal wrapper-free public build, zero duplex lint, source-review schema validation, visible-sequence gate and completion marker."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4300",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Reagent lineage and native well-to-well separation in the illustrative PCR1/PCR2 route",
+      "locations": "Published Transparent Methods pp. 6–7, text lines 163–176",
+      "findings": "PCR2 receives the same well’s carried polymerase and nucleotide contributions. Its representative regional contact continues to use that well’s PCR1 product. The protocol describes a fresh buffer and primer addition at PCR2.",
+      "deferred": [
+        "Actual reverse well and plate primer members and acquired mask"
+      ],
+      "verification": "16 checks including both wells’ PCR2 carrier lineage, public build and pairing"
     }
   ],
   "linked_information": {

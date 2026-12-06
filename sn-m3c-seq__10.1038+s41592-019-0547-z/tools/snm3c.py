@@ -158,7 +158,7 @@ def protocol_graph():
          StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
                        (r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),
          geometry=PCRGeometry.regional(
-             reference,PCRPrimer('invariant P5 3′ block',P5_TABLE_SUFFIX,p5_footprint_length()),
+             copied.state,PCRPrimer('invariant P5 3′ block',P5_TABLE_SUFFIX,p5_footprint_length()),
              reverse_pool='Luo 2018 Table 2 P7 family; native member unassigned',
              reverse_region=NATIVE_P7_REGION,
              statement='The P5 footprint pairs with copied RP-H after successful initial copying. '

@@ -60,3 +60,6 @@ publisher Supplemental Material route did not yield a readable
 attachment during this pass. No reads were sampled.
 
 [Published Figure 1](https://rnajournal.cshlp.org/content/19/2/257/F1.expansion.html)
+
+
+The Methods on page 266 submit the two libraries independently to Genome Analyzer IIx. The sequencing steps now retain their separate preparation states and paired 65-nt acquisition. The exact Supplemental Protocol remained inaccessible through the PMC article page and publisher supplement route. The conflicting I-RNA size-selection descriptions stay open.

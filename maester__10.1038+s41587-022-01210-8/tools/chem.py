@@ -148,8 +148,15 @@ def sections():
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     template = cdna_template()
-    cdna = graph.input("cdna", "10x Genomics 3′ v3 cDNA, 20 ng per reaction", MaterialKind.MOLECULAR,
-                       state=template, primary=True)
+    cdna = graph.input("cdna", "Pooled 10x Genomics 3′ v3 cDNA from one sample",
+                       MaterialKind.MOLECULAR, state=template, primary=True)
+    dilution = graph.input("pcr1_dilution", "Source dilution to 20 ng in 16 µl per reaction",
+                           MaterialKind.CONDITION)
+    input_pool = graph.product("pcr1_template", "Diluted 20 ng cDNA aliquot for one PCR1 reaction",
+                               MaterialKind.MOLECULAR, state=cdna.state)
+    graph.react("prepare_pcr1_template", "Dilute and allocate the sample cDNA for PCR1",
+                StepKind.GENERIC, ((cdna, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (input_pool,), changes_molecule=False)
     mt = graph.input("mt_primers", "12 mitochondrial primer mixes (2–11 handle-tailed primers each, 65 total)",
                      MaterialKind.OLIGO, source=SOURCE + " (Supplementary Table 3)")
     p5 = graph.input("got_p5", "GoT-P5-i5-BCXX indexed P5 primer", MaterialKind.OLIGO,
@@ -159,10 +166,10 @@ def protocol_graph():
     pcr1 = graph.product("pcr1", "Representative PCR1 mitochondrial amplicon reaction", MaterialKind.MOLECULAR,
                          state=pcr1_product())
     graph.react("pcr1_multiplex", "PCR1: amplify one of 12 parallel primer-mix reactions", StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (mt, InputRole.STRUCTURAL),
+                ((input_pool, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (mt, InputRole.STRUCTURAL),
                  (kapa1, InputRole.CATALYST)), (pcr1,),
                 geometry=PCRGeometry.regional(
-                    template, PCRPrimer("GoT-P5-i5-BCXX", GOT_P5, anneal_nt=_OVERLAP),
+                    input_pool.state, PCRPrimer("GoT-P5-i5-BCXX", GOT_P5, anneal_nt=_OVERLAP),
                     reverse_pool="12 mitochondrial primer mixes (65 primers)", reverse_region=MT_SITES,
                     statement="GoT-P5-i5 overlaps the 10x Read 1 end by 13 nt; each mitochondrial primer anneals at its own transcript site."))
     other_pcr1 = graph.input("other_pcr1", "Other 11 PCR1 reactions from this sample",
@@ -223,7 +230,7 @@ def protocol_graph():
         "The final product drawn in Supplementary Figure 3 matches the Table 3 GoT-P5-i5 and GoT-P7-i7 sequences.",
         "No separate XV-series sequence is printed; the XV names are treated as aliases, not distinct oligos."))
     graph.declare_reviewed_scope((
-        "cdna", "mt_primers", "got_p5", "pcr1_polymerase", "pcr1_multiplex", "other_pcr1", "pool_pcr1", "ampure_1x", "pool_cleanup",
+        "cdna", "pcr1_dilution", "prepare_pcr1_template", "mt_primers", "got_p5", "pcr1_polymerase", "pcr1_multiplex", "other_pcr1", "pool_pcr1", "ampure_1x", "pool_cleanup",
         "allocate_pcr2",
         "p5_generic", "got_p7", "pcr2_polymerase", "pcr2_index", "ampure_08x", "final_cleanup", "library"),
         SOURCE)

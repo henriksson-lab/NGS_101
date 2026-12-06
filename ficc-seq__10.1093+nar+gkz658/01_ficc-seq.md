@@ -69,3 +69,6 @@ catalytic crosslinking and follows the trapped material into detergent
 lysis and nuclease treatment. The selected adduct class is representative.
 The occupied sites and trapping yield remain open.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6821191/)
+
+
+The library PCR starts with the recovered linear BamHI product. The P5 register is displayed separately as a conditional contact after a complementary copy forms. The founding P3 contact remains unresolved.

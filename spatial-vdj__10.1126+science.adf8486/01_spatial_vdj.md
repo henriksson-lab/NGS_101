@@ -199,3 +199,5 @@ The final published Methods describe a single 14-cycle post-capture PCR
 for the second experiment. The graph tracks both Rev A primer species
 from the same named cDNA primer mix. Occupancy on the captured population
 and the native product geometry remain unresolved.
+
+The indexing pool carries the representative molecular state from a contributing inner-PCR replicate. The selected reference remains one contribution to the pool.

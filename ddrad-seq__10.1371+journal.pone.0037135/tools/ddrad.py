@@ -1,4 +1,5 @@
 """Peterson et al. ddRAD-seq library chemistry."""
+from itertools import takewhile
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -41,14 +42,10 @@ I7_FEATURE = feature("sample_i7", "sample_index", "whitelist",
                      whitelist="published indexed PCR primer set")
 
 
-def pcr_p1_contact():
-    # The published P1 forms this local duplex before denaturation.
-    paired_end = Construct([
-        Segment("P1.1 primer site", il.TRUSEQ_READ1),
-        Segment("P1 sample barcode", INLINE, feature=INLINE_FEATURE),
-        Segment("EcoRI junction remnant", ECORI.overhang),
-        Segment("Unknown adjacent genomic DNA", "X" * 34, placeholder=True),
-    ], name="Selected P1 end of the P1/P2 duplex")
+def pcr_p1_contact(template):
+    # Check only the paired P1 interval of the actual forked input.
+    paired_end = Construct(template.strands["P1-to-P2"].segs[:4],
+                           name="Selected P1 end of the P1/P2 duplex")
     return PCRGeometry.single_contact(
         paired_end, PCRPrimer("PCR1", PCR1, anneal_nt=21), strand="bottom",
         statement="PCR1 pairs to the P1.2 arm of the selected P1/P2 molecule. "
@@ -75,6 +72,33 @@ def pcr_first_copies():
         Segment("PCR2 binding arm", PCR2[index_end:]),
     ]), 23, "PCR2 occupies the copied P2.1 sequence.")
     return first, second
+
+
+def ligated_precursor(native):
+    # The source P2.2 junction-facing portion pairs to P2.1; their distal
+    # arms have different orders and must not be completed by complement.
+    p2_arm, *native_remainder = native
+    p2_body = P2_BOTTOM[len(MSPI.overhang):]
+    paired_width = sum(1 for _ in takewhile(lambda pair: pair[0] == pair[1],
+                                          zip(p2_body, revcomp(p2_arm.top))))
+    p2_pair = Segment("P2.2 paired region", p2_body[:paired_width])
+    p2_tail = Segment("P2.2 unmatched 3′ arm", p2_body[paired_width:])
+    opposite = [Segment("P2.1 unmatched 5′ arm", p2_arm.top[:-paired_width]),
+                Segment("P2.1 paired region", p2_arm.top[-paired_width:]),
+                *native_remainder]
+    top = complement_segments(native_remainder)
+    scene = Scene()
+    scene.strand("P1-to-P2", [*top, p2_pair, p2_tail],
+                 label="Representative pre-PCR P1/P2 ligation product")
+    scene.anneal("P2-to-P1", opposite, to="P1-to-P2",
+                 pair=(opposite[-1].name, top[0].name),
+                 unpaired=(opposite[0].name,),
+                 label="Ligated P2.1-to-P1.2 strand")
+    scene.junction("P1-to-P2", top[1].name, top[2].name, "P1.1 ligation")
+    scene.junction("P1-to-P2", top[3].name, top[4].name, "P2.2 ligation")
+    scene.junction("P2-to-P1", opposite[1].name, opposite[2].name, "P2.1 ligation")
+    scene.junction("P2-to-P1", opposite[3].name, opposite[4].name, "P1.2 ligation")
+    return scene
 
 
 _FIRST_COPY, _SECOND_COPY = pcr_first_copies()
@@ -183,9 +207,7 @@ def protocol_graph():
     adapters=graph.input("adapters","barcoded P1 and P2 cohesive-end adapters",
                          MaterialKind.ADAPTER,state=tuple(adapter_geometry().rows()))
     ligase=graph.input("ligase","T4 DNA ligase",MaterialKind.CATALYST)
-    native_template = Scene()
-    native_template.strand("ligated_strand", list(_FIRST_COPY.template),
-                           label="Representative ligated P2.1 to P1.2 strand")
+    native_template = ligated_precursor(_FIRST_COPY.template)
     ligated=graph.product("ligated","P1/P2-ligated fragments with possible same-end and free adapter classes",
                           MaterialKind.MOLECULAR,state=native_template)
     graph.react("ligate","Ligate end-selective P1 and P2 adapters",StepKind.LIGATION,
@@ -226,7 +248,7 @@ def protocol_graph():
                 StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=pcr_p1_contact())
+                (library,),geometry=pcr_p1_contact(selected.state))
     finish_source = 'Peterson et al., Analysis S1, PCR Amplification, steps 3–4'
     cleanup_beads = graph.input("post_pcr_beads", "AMPure XP, 1.5× beads to sample",
                                MaterialKind.SELECTION, source=finish_source)

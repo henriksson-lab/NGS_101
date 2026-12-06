@@ -100,3 +100,6 @@ extensions. The diagram carries that representative DNA class through
 band recovery to sequencing. The insert and index member remain
 symbolic. The 2015 SI Appendix and native run geometry remain open.
 [Published 2016 procedure](https://www.jefferson.edu/content/dam/academic/research/researcher-labs/kirino-lab/Paper_5.pdf)
+
+
+Step 72 of the detailed procedure calls for a quality check before Illumina sequencing. The graph illustrates a separate analytical allocation and carries the retained library into sequencing. The source leaves the assay and allocation volume unassigned.

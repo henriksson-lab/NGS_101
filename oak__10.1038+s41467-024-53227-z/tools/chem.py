@@ -90,7 +90,7 @@ def aliquot_indexed_cdna(*,multiome=False):
     sc.strand("carried DNA",[role("independent ATAC/chromatin background; amplification/recovery unassigned" if multiome else "independent genomic/background DNA; recovery unassigned")],label="carried independent DNA population")
     return sc
 
-def rna_only_aliquot_priming(g, template, i5):
+def annotate_rna_only_aliquot_priming(g, template, i5):
     representative = Construct([
         Segment("representative v3 partial R1 bead handle", V3_RT_HANDLE),
         *identities(v3=True), Segment("bead poly(dT)", "T"*30),
@@ -115,7 +115,6 @@ def rna_only_aliquot_priming(g, template, i5):
                               copying.statement, state=copying.rows()))
     g.annotate(DetailView(template.id, "INFERRED — paired RNA-only aliquot PCR sites",
                           geometry.statement, state=geometry.rows()))
-    return geometry
 
 
 
@@ -148,9 +147,14 @@ def rna_finish(g,key,template,final):
     tso=g.input(key+"_tso","source TSO recognition primer",MaterialKind.OLIGO,state=RNA_TSO_PCR)
     pol=g.input(key+"_cdna_pol","source standard Chromium cDNA PCR reagents; exact historical formulation/cycles unassigned",MaterialKind.CATALYST)
     amplified=g.product(key+"_cdna","aliquot-indexed cDNA target plus carried mixed background",MaterialKind.MOLECULAR,state=aliquot_indexed_cdna(multiome=key=="multi_rna"))
-    geometry = rna_only_aliquot_priming(g, template, i5) if key == "rna" else PCRGeometry.unavailable(
-        template.state, reason="Mixed preamplified cDNA and ATAC enter this Multiome aliquot. "
-                               "Native primer landings remain unassigned.")
+    if key == "rna":
+        annotate_rna_only_aliquot_priming(g, template, i5)
+        boundary = ("The recovered material precedes the two conditional first-cycle copies. "
+                    "The paired sites on their derived duplex remain a reference view.")
+    else:
+        boundary = ("Mixed preamplified cDNA and ATAC enter this Multiome aliquot. "
+                    "Native primer landings remain unassigned.")
+    geometry = PCRGeometry.unavailable(template.state, reason=boundary)
     g.react(key+"_cdna_pcr","Amplify cDNA with source i5/TSO primers",StepKind.PCR,((template,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=geometry)
     guide = ("OAK Methods, PMC11499997 JATS lines 191 and 200, and 10x Chromium Single Cell "
              "3′ v3 CG000183 Rev A, steps 3.1–3.4 and Appendix p. 54")

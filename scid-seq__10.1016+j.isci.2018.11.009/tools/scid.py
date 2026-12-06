@@ -112,8 +112,13 @@ def well_branch(g,key,forward,reverse,enzyme,nts,buffer,release):
     g.react(key+'_release','Release tags in10mM DTT/15mMTris,pH8.8 under Vapor-lock',S.CHEMICAL_CONVERSION,
         ((cell,R.TEMPLATE),(release,R.STRUCTURAL),(release_conditions,R.CONDITION)),(released,))
     pre=g.product(key+'_preamplified','Un-cell-barcoded preamplified reporters in '+key,K.MOLECULAR,state=ACTIN_PREAMP_VIEW,inferred=True)
+    carried_enzyme = g.product(key + '_carried_polymerase',
+                               'Polymerase contribution carried from this well’s PCR1',
+                               K.CATALYST)
+    carried_nt = g.product(key + '_carried_dntps',
+                           'Remaining PCR1 nucleotides in this well', K.MOLECULAR)
     g.react(key+'_preamp','INFERRED reporter placement — PCR1 preamplifies before well barcoding',S.PCR,
-        ((released,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(pre,),geometry=PCR1)
+        ((released,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(pre, carried_enzyme, carried_nt),geometry=PCR1)
     wellprimer = g.input(
         key + '_well_primer', 'Well-specific member unassigned; common reverse primer pattern',
         K.OLIGO, state=Construct([Segment('Fixed well-primer 5′ arm', WELL_PRIMER_ARM, inferred=True),
@@ -123,7 +128,7 @@ def well_branch(g,key,forward,reverse,enzyme,nts,buffer,release):
                        K.MOLECULAR, state=ACTIN_WELL_VIEW, inferred=True)
     well_mix=g.input(key+'_well_mix','ActualsourcePCR2addition:1uL Herculasebuffer/forward/reversewellprimer mix; enzyme/dNTP carryover fromPCR1',K.CONDITION)
     g.react(key+'_well_pcr','INFERRED reporter placement — PCR2 adds the well barcode',S.PCR,
-        ((pre,R.TEMPLATE),(forward,R.STRUCTURAL),(wellprimer,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(well_mix,R.CONDITION)),(tagged,),geometry=PCR2_FORWARD,reason='Forward/wellprimer ports are componentviews of the actual1uLfreshPCR2buffer/primeraddition; enzyme/dNTPs refer to carriedPCR1inventory, not fresh extra reagent doses.')
+        ((pre,R.TEMPLATE),(forward,R.STRUCTURAL),(wellprimer,R.STRUCTURAL),(carried_enzyme,R.CATALYST),(carried_nt,R.STRUCTURAL),(well_mix,R.CONDITION)),(tagged,),geometry=PCR2_FORWARD,reason='Forward/wellprimer ports are componentviews of the actual1uLfreshPCR2buffer/primeraddition; enzyme/dNTPs refer to carriedPCR1inventory, not fresh extra reagent doses.')
     return tagged
 
 def protocol_graph():
@@ -216,7 +221,14 @@ def selftest():
     else:c.skip('Antibody barcode transcription','External TableS1 unavailable')
     c('symbolic wells are explicitly illustrative',g.representation,'illustrative_example')
     c('source DTT is molecular, not only a condition',any(p.material=='release_buffer' and p.role is R.STRUCTURAL for p in g.steps['a_release'].inputs),True)
-    c('PCR2uses PCR1catalyst view, not fresh enzyme stock',any(p.material=='herculase' for p in g.steps['a_well_pcr'].inputs),True)
+    for key in ('a', 'b'):
+        inherited = {key + '_carried_polymerase', key + '_carried_dntps'}
+        downstream = {p.material for p in g.steps[key + '_well_pcr'].inputs}
+        c(f'PCR2 in well {key} uses its own carried PCR1 supply',
+          inherited <= set(g.steps[key + '_preamp'].outputs) & downstream, True)
+        c(f'PCR2 in well {key} consumes the representative PCR1 product',
+          g.steps[key + '_well_pcr'].geometry.template is
+          g.materials[g.steps[key + '_well_pcr'].inputs[0].material].state, True)
     c('post-purification PCR3 does not presume enzyme carryover',any(p.material=='herculase' for p in g.steps['plate_pcr'].inputs),False)
     c('final assay material terminates analytically',g.terminals['final_qc'].disposition,Disposition.QC)
     c('untransferred stock survives sequencing',g.terminals['library_remainder'].disposition,Disposition.UNRESOLVED)

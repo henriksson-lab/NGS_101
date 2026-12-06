@@ -295,10 +295,21 @@ def protocol_graph():
                   K.MOLECULAR, state=dried.state)
     g.react('final_resuspension', 'Dissolve the washed cDNA pellet', S.GENERIC,
             ((dried, R.TEMPLATE), (water, R.CONDITION)), (x,), changes_molecule=False)
-    lib=g.product('library','Selected cP-RNA-seq library class; native junctions remain open',
-                  K.LIBRARY,state=x.state,inferred=True)
-    g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
+    procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
+    qc_stock = g.product('library_qc_stock', 'Representative analytical library aliquot', K.QC, state=x.state, inferred=True)
+    retained = g.product('library_for_acquisition', 'Library retained for sequencing',
+                         K.MOLECULAR, state=x.state)
+    g.react('allocate_library_qc', 'INFERRED — reserve analytical material for the reported quality check',
+            S.SPLIT, ((x, R.TEMPLATE),), (qc_stock, retained),
+            changes_molecule=False, source=procedure + ' step 72')
+    g.mark_terminal(Terminal(qc_stock.id, Disposition.QC, 'Assay details and aliquot unassigned.'))
+    lib = g.product('library', 'Selected cP-RNA-seq preparation for Illumina sequencing',
+                    K.LIBRARY, state=retained.state, inferred=True)
+    g.react('library_identity', 'Submit the retained library for Illumina sequencing',
+            S.GENERIC, ((retained,R.TEMPLATE),), (lib,), changes_molecule=False,
+            source=procedure + ' step 72')
+    g.sequence(lib, SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
+    g.declare_reviewed_scope(('allocate_library_qc',), procedure + ' step 72')
     procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
     g.declare_reviewed_scope(('total_rna','rna_page_condition','rna_page','elute_initial_rna_condition',
                               'elute_initial_rna','precipitate_initial_rna_condition','precipitate_initial_rna'),

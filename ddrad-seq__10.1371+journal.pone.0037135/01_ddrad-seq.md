@@ -88,3 +88,9 @@ molecules remain open.
 ## Library cleanup and analytical allocation
 
 Peterson et al., Analysis S1, PCR Amplification steps 3–4, specifies 1.5× AMPure XP cleanup of the combined completed PCRs, a 30–40 μL eluate and Bioanalyzer measurement of library molarity and size distribution. The graph keeps the cleaned DNA held for sequencing separate from the analytical sample. Secondary Qubit or qPCR quantification is a recommendation.
+
+The selected pre-PCR product now shows both ligated strands and the
+non-complementary P2 arms. The paired P1 interval used for PCR1 is
+taken from this same recovered P1/P2 representative. PCR2 still
+lands after the first copy creates its contact. The size-selected
+population may also contain same-end and other molecules.

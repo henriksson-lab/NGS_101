@@ -102,3 +102,5 @@ from neutralization before library amplification. The graph shows these
 steps and the subsequent index PCR and cleanup as a conditional reference
 for matched cDNA. The study’s ordered indexes, tag occupancy, and cleanup
 formulation remain unresolved.
+
+In the conditional Nextera XT reference, a symbolic tagged cDNA strand interval now carries into the stopped material used for index PCR. The actual tags, complementary strand architecture and occupied contacts remain unresolved.

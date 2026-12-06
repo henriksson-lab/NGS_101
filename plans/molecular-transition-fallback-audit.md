@@ -2707,3 +2707,13 @@ evidence supports the contact on a representative native product, carry
 that representation from its producing step into PCR. Keep a contact
 that is supported only on a vendor or predecessor example in a
 conditional reference view. Continue the exact-original lane separately.
+
+### Checkpoint 4340 source priorities
+
+Prioritize source-supported contacts at partially paired ends and on
+single-stranded first copies. For a forked or partially paired precursor,
+derive any local duplex check from the paired interval of the represented
+incoming molecule. Leave the unmatched arms visible. For a contact
+created by the first copy, show the later binding on that daughter or a
+qualified reference view. Continue the disabled-source lane and keep
+unresolved examples out of the public catalogue.

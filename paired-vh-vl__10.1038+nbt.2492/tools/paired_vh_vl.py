@@ -98,7 +98,12 @@ def protocol_graph():
     ch=g.product('ch_amplifier','Same-pool CHrev-AHX89 component, not an extra fresh primer addition',K.OLIGO,state=Construct([Segment('CHrev-AHX89',PRIMER_EXAMPLES['CHrev-AHX89'])]))
     cl=g.product('cl_amplifier','Same-pool CLrev-BRH06 component, not an extra fresh primer addition',K.OLIGO,state=Construct([Segment('CLrev-BRH06',PRIMER_EXAMPLES['CLrev-BRH06'])]))
     g.react('one_step_inventory','Copresent components of the actual prepared RT-PCR mixture; no physical separation or duplicate primer doses',S.GENERIC,((mix,R.TEMPLATE),),(rt_enzyme,dna_pol,nts,buffer,bsa,primers,ch,cl),changes_molecule=False)
-    first=g.product('first_strands','Heavy/light first-strand cDNA in bead-containing emulsion compartments',K.MOLECULAR)
+    first_view = Scene()
+    for chain in ('heavy', 'light'):
+        first_view.strand(chain, [Segment(chain + ' first-strand interval', '[copied receptor RNA]',
+                                          placeholder=True)], label=chain + ' first-strand cDNA')
+    first = g.product('first_strands', 'Heavy/light first-strand cDNA in bead-containing emulsion compartments',
+                      K.MOLECULAR, state=first_view)
     g.react('rt','Emulsify source bead-reaction stock; RT at55°C for30min then94°C for2min, actual well-array multiplicity unassigned',S.REVERSE_TRANSCRIPTION,
         ((captured,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),(rt_enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL),(g.input('emulsion_oil','Actual 9 ml mineral-oil phase with4.5% Span80/0.4% Tween80/0.05% TritonX100',K.MOLECULAR),R.STRUCTURAL),(g.input('emulsion_array','Actual 5 min low-speed agitation;100 µl emulsion per PCR well, number of wells unassigned',K.CONDITION),R.CONDITION)),(first,))
     geometry = LINK.geometry()
@@ -109,7 +114,7 @@ def protocol_graph():
     g.react('linkage_pcr', 'INFERRED — copy both chains with their Table 5 tails in the emulsion', S.PCR,
             ((first,R.TEMPLATE),(primers,R.STRUCTURAL),(ch,R.STRUCTURAL),(cl,R.STRUCTURAL),
              (dna_pol,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (heavy, light),
-            geometry=PCRGeometry.unavailable(LINK.annealed(), reason='Individual V(D)J templates and full pool landing coordinates remain unassigned.'))
+            geometry=PCRGeometry.unavailable(first.state, reason='Individual V(D)J templates and full pool landing coordinates remain unassigned.'))
     pair = g.product('chain_pair', 'INFERRED — annealed heavy/light copies', K.MOLECULAR,
                      state=LINK.annealed(), chemical_state=geometry)
     g.react('anneal_chains', 'Pair the source-derived 3′ tails', S.HYBRIDIZATION,
@@ -149,7 +154,7 @@ def protocol_graph():
             inputs += ((supply, R.CONDITION),)
             recovery_targets.append(supply_key)
         recovered = g.product(key + '_retained', retained_label, K.MOLECULAR,
-                              chemical_state=recovery_scope)
+                              state=linked.state, chemical_state=recovery_scope)
         waste = g.product(key + '_excluded', excluded_label, K.WASTE)
         g.react(key, label, S.CLEANUP, inputs, (recovered, waste))
         g.discard(waste, 'Excluded by this physical workup')
@@ -158,8 +163,8 @@ def protocol_graph():
     g.declare_reviewed_scope(tuple(recovery_targets), SOURCE + '; Methods line 107')
     heavy_nested=g.input('heavy_nested','Table 6 nested heavy constant-region primer pool',K.OLIGO)
     light_nested=g.input('light_nested','Table 6 nested light constant-region primer pool',K.OLIGO)
-    chosen=g.product('nested_template','Actual 4 µl selected from 40 µl recovered cDNA for nested PCR',K.MOLECULAR,chemical_state=recovered.chemical_state)
-    rest=g.product('recovered_stock','Nominal 36 µl remaining recovered cDNA stock',K.MOLECULAR,chemical_state=recovered.chemical_state)
+    chosen=g.product('nested_template','Actual 4 µl selected from 40 µl recovered cDNA for nested PCR',K.MOLECULAR,state=recovered.state, chemical_state=recovered.chemical_state)
+    rest=g.product('recovered_stock','Nominal 36 µl remaining recovered cDNA stock',K.MOLECULAR,state=recovered.state, chemical_state=recovered.chemical_state)
     g.react('nested_input','Actual 4-of-40 µl nested-PCR input allocation',S.SPLIT,((recovered,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred recovered source cDNA stock'))
     supply=g.input('nested_supplies','Actual ThermoPol/Taq nested-PCR aggregate supplies; stock count/packaging unassigned',K.MOLECULAR)
     taq=g.product('taq','Actual Taq component from nested-PCR supplies',K.CATALYST)
@@ -169,7 +174,7 @@ def protocol_graph():
     amplified=g.product('amplified','Nested amplified product population; coproduct classes/fates remain unassigned',K.MOLECULAR,chemical_state={'source Fig1c_coproduct':'May persist; no sequence/yield or perfect removal assigned'})
     g.react('nested_pcr','Nested PCR (39 cycles in the memory B-cell branch)',S.PCR,
         ((chosen,R.TEMPLATE),(heavy_nested,R.STRUCTURAL),(light_nested,R.STRUCTURAL),(taq,R.CATALYST),(nested_nt,R.STRUCTURAL),(nested_buffer,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(LINK.product(),reason='Nested primer sequences are published, but exact chain templates and primer-to-template coordinates are not assigned in this representation.'))
+        geometry=PCRGeometry.unavailable(chosen.state,reason='Nested primer sequences are published, but exact chain templates and primer-to-template coordinates are not assigned in this representation.'))
     gel=g.input('gel','Agarose gel electrophoresis and band extraction',K.SELECTION)
     selected=g.product('selected','Gel-selected approximately 850 bp product population; exact coproduct partition unassigned',K.MOLECULAR,chemical_state=amplified.chemical_state)
     rejected=g.product('gel_rejected','Other DNA bands and unrecovered gel material',K.WASTE)
@@ -223,6 +228,10 @@ def selftest():
     c('RT uses same-stock nucleotide class',any(i.material=='linkage_nt'for i in g.steps['rt'].inputs),True)
     c('BSA is a molecular reaction component',g.materials['linkage_bsa'].kind,K.MOLECULAR)
     c('Nested PCR uses actual4ul selected stock',g.steps['nested_pcr'].inputs[0].material,'nested_template')
+    for step_name in ('linkage_pcr', 'nested_pcr'):
+        step = g.steps[step_name]
+        c(step_name + ' depicts the immediate precursor',
+          step.geometry.template is g.materials[step.inputs[0].material].state, True)
     c('Remaining recovered stock not sequenced',g.terminals['recovered_stock'].disposition,Disposition.UNRESOLVED)
     c('Occupied receptor context defaults inferred',all(seg.inferred for seg in LINK.product()),True)
     c('Normal publication gate',g.publication_problems(),[])

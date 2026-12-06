@@ -165,7 +165,7 @@ def protocol_graph() -> ProtocolGraph:
                      state=Construct([seg(p2_primer.name, p2_primer.sequence)]))
     second_polymerase = graph.input("second_pcr_polymerase", "KAPA HiFi ReadyMix for indexed PCR",
                                    MaterialKind.CATALYST)
-    extension = PrimerExtension(eluted, p1.state, len(p1_primer.sequence),
+    extension = PrimerExtension(bound_template.chemical_state, p1.state, len(p1_primer.sequence),
                                 "INFERRED P1 first copy of the heat-eluted TSO-end strand on beads.")
     copied_reference = extension.product("INFERRED first P1 copy retaining the partial-P7 junction")
     first_copy = graph.product("p1_first_copy", "Representative P1 copy in the same on-bead PCR",
@@ -185,8 +185,8 @@ def protocol_graph() -> ProtocolGraph:
                  (p2, InputRole.STRUCTURAL),
                  (second_polymerase, InputRole.CATALYST)), (unselected_library,),
                 geometry=PCRGeometry.regional(
-                    copied_reference, p1_primer,
-                    reverse_pool=p2_primer.name, reverse_region=copied_reference.segments[-1].name,
+                    first_copy.chemical_state, p1_primer,
+                    reverse_pool=p2_primer.name, reverse_region=first_copy.chemical_state.segments[-1].name,
                     statement="Table 1 prints a 21-nt P7 stub followed by the subarray barcode. "
                               "The full P2 primer would extend its contact three bases into the barcode. "
                               "The complete physical P2 contact and its consequence remain unresolved."))

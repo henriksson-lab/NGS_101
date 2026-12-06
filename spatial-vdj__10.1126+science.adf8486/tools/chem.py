@@ -196,7 +196,7 @@ def protocol_graph():
         cleanup(b,k+'_inner_clean','SourceAMPureandEtOHwashasdescribedforouter; exactrecoveryunassigned')
         qc(b,k+'_inner_qc','SourceQubit/Bioanalyzeranalyticalallocation; amountunassigned')
         b.split(k+'_select10ng','Actual10ngfromreplicateforindexingpool','Actual10ngselectedinnerPCRproduct','UntransferredinnerPCRstock');indexed.append(b.x)
-    pool=g.product('index_pool','Actualfour10ngreplicateallocationspooledforonesample/sameindex',K.MOLECULAR,state=receptor_class('inner'));g.react('pool_replicates','Sourcepoolbeforeindexing, notfourindependentlyindexedlibraries',S.POOL,tuple((x,R.TEMPLATE)for x in indexed),(pool,));b.x=pool
+    pool=g.product('index_pool','Actualfour10ngreplicateallocationspooledforonesample/sameindex',K.MOLECULAR,state=indexed[0].state);g.react('pool_replicates','Sourcepoolbeforeindexing, notfourindependentlyindexedlibraries',S.POOL,tuple((x,R.TEMPLATE)for x in indexed),(pool,));b.x=pool
     amp(b,'index','SourceTruSeqindexPCR8cycles',(primer(b,'index_primers','Ståhl ref6 InPE1.0, InPE2.0 and PCR Index patterns'),),'Source98C3min;8x98C20s/60C30s/72C90s;72C5min; source-linked primer patterns known, 2023 supply amounts/formulation unassembled.',kapa=False)
     cleanup(b,'index_clean','SourceAMPureandEtOHwashafterindexPCR')
     qc(b,'final_qc','SourceQubit/Bioanalyzerfinalanalyticalallocation; amountunassigned')

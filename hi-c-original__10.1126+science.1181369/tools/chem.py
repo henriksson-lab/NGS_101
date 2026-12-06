@@ -70,7 +70,7 @@ NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320; <a href="https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf">Original Supporting Online Material</a>, Hi-C methods pp. 2–5'
 CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. A selected sealed end is inferred. Native junction occupancy and PCR contacts remain open. The NcoI replication uses a separate route.'
 READOUT='Illumina Genome Analyzer. The original alignment methods describe two 76-base reads per pair.'
-PREVIEWS=(("Source-qualified partial molecular route","paired_library"),
+PREVIEWS=(("Source-qualified partial molecular route","sequencing_library"),
           ("Analytical production cleanup comparison","production_cleanup_comparison"))
 
 HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
@@ -231,7 +231,7 @@ def finish_library(g, captured, substrate):
                       bead_bound, None)
     g.declare_reviewed_scope(('ampure_bound_library_condition', 'ampure_bound_library_step'),
                              ampure_reference)
-    library = g.product('paired_library', 'Purified Hi-C library for paired-end sequencing', K.LIBRARY)
+    library = g.product('paired_library', 'Purified Hi-C library after the analytical split', K.MOLECULAR)
     qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot', K.QC)
     g.react('post_cleanup_qc', 'Allocate the post-cleanup library gel aliquot', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (library, qc))
@@ -250,7 +250,12 @@ def finish_library(g, captured, substrate):
         'ampure_library_condition', 'ampure_library_step', 'post_cleanup_qc', 'comparison_gel',
         'compare_production_gel', 'paired_library',
     ), SOM_SOURCE)
-    g.sequence(library, SequencingPlan(
+    loaded = g.product('sequencing_library', 'Purified Hi-C library submitted for paired acquisition',
+                       K.LIBRARY, state=library.state)
+    g.react('load_paired_library', 'Carry the retained purified Hi-C library into paired-end sequencing',
+            S.GENERIC, ((library, R.TEMPLATE),), (loaded,), changes_molecule=False, source=SOM_SOURCE)
+    g.declare_reviewed_scope(('load_paired_library', 'sequencing_library'), SOM_SOURCE)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 76, 'Read 2': 76},
         limitation='The original Supporting Online Material analyzes paired 76-base reads. '
                    'Sequencing-primer contacts, complete molecular products and actual '

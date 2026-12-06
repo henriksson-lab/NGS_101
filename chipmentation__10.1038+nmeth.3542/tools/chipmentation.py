@@ -190,14 +190,14 @@ def protocol_graph():
  q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_mix,
                           ((sybr,I.STRUCTURAL),(q_conditions,I.CONDITION)))
  qex=q_ports[0][0]
- qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene())
+ qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene(), inferred=True)
  choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)
  q_program=inp('qpcr_program',
                '98 °C for 30 s; then 98 °C for 10 s, 63 °C for 30 s and 72 °C for 30 s per cycle; final 72 °C for 1 min')
  g.react('qpcr',f'Continue with {QPCR_CYCLES} analytical qPCR cycles in the same tube',
          K.PCR,(*q_ports,(q_program,I.CONDITION)),(qamp,),
          geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
- assay = g.product('qpcr_assessment', 'Analytical qPCR result', M.QC, state=qamp.state)
+ assay = g.product('qpcr_assessment', 'Analytical qPCR result', M.QC, state=qamp.state,inferred=qamp.inferred)
  g.react('read_qpcr', 'Round up the measured Cq to select the production cycle count',
          K.GENERIC, ((qamp, I.TEMPLATE),), (assay, choice), changes_molecule=False)
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical qPCR fraction.'))
@@ -205,7 +205,7 @@ def protocol_graph():
  main_ports=nick_translation('main_nick','Initial library nick translation; exact fill geometry unassigned',
                              main,main_mix,((main_conditions,I.CONDITION),))
  ex=main_ports[0][0]
- amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene())
+ amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene(), inferred=True)
  g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
  g.annotate(DetailView(
      'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',
@@ -220,13 +220,13 @@ def protocol_graph():
      'The schematic retains the source-native tagged DNA as the actual PCR input.',
      state=reference.rows()))
  upper=inp('size_upper_selection','0.7:1 AMPure XP beads to sample',M.SELECTION)
- supernatant=g.product('size_upper_out','DNA remaining in the first supernatant',M.MOLECULAR,state=amp.state)
+ supernatant=g.product('size_upper_out','DNA remaining in the first supernatant',M.MOLECULAR,state=amp.state,inferred=amp.inferred)
  long_fraction=g.product('size_upper_waste','First bead-bound fraction enriched for long DNA',M.WASTE)
  g.react('size_upper','Remove the long-fragment bead fraction and keep the supernatant',K.SELECTION,
          ((amp,I.TEMPLATE),(upper,I.SELECTION)),(supernatant,long_fraction))
  g.discard(long_fraction,'The source uses this cut to remove fragments longer than 600 bp.')
  lower=inp('size_lower_selection','2:1 AMPure XP recovery from the retained reaction DNA',M.SELECTION)
- bound=g.product('size_lower_bound','DNA retained on the second AMPure bead fraction',M.MOLECULAR,state=supernatant.state)
+ bound=g.product('size_lower_bound','DNA retained on the second AMPure bead fraction',M.MOLECULAR,state=supernatant.state,inferred=supernatant.inferred)
  unretained=g.product('size_lower_waste','Nonretained fraction from the recovery step',M.WASTE)
  g.react('size_lower','Bind library DNA from the first supernatant to the second bead fraction',K.SELECTION,
          ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(bound,unretained))

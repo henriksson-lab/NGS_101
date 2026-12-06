@@ -241,8 +241,13 @@ def protocol_graph():
                       b_lib, selection, state=b_lib.state, output_kind=M.LIBRARY,
                       reason='Results report B-RNA library size selection; its placement and range remain unassigned.')
 
-    for output in (i_lib, b_lib):
-        g.sequence(output, SequencingPlan(
+    for prefix, output in (('i', i_lib), ('b', b_lib)):
+        loading = g.product(prefix + '_sequencing', 'Independent Genome Analyzer IIx library',
+                            M.LIBRARY, state=output.state)
+        g.react(prefix + '_load', 'Submit this library independently for paired-end sequencing',
+                K.GENERIC, ((output, R.TEMPLATE),), (loading,),
+                source=AUTHORITY, changes_molecule=False)
+        g.sequence(loading, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LAYOUT,
             limitation='Published Genome Analyzer IIx paired-end 65-nt reads. Index read acquisition and primer landing are unresolved.'))
     g.annotate(SourceDiscrepancy(
@@ -287,10 +292,10 @@ def render_page():
              'with paired 65-nt reads on Genome Analyzer IIx.'),
         render_annotations(g, AnnotationSlot.INTRO),
         '<h2>I-RNA — RNase T1 release</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, 'i_selection_product')),
+        workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing')),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>B-RNA — bead-retained material</h2>',
-        workflow_panel(workflow_from_protocol_graph(g, 'b_selection_product')),
+        workflow_panel(workflow_from_protocol_graph(g, 'b_sequencing')),
         '</div>',
     ))
 

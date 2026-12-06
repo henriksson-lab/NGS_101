@@ -89,3 +89,5 @@ The public page uses actual copresent reaction-stock provenance for Table5 compo
 
 
 The published memory B-cell Methods report paired-end MiSeq sequencing of the gel-extracted linked preparation. The graph separates delivery to that instrument from the unresolved molecular finishing of the selected material.
+
+The first PCR now shows separate first-strand contributors before their tails can pair. The linked reference first appears after extension and persists through recovery and the nested-PCR split, where the primer footprints remain unresolved.

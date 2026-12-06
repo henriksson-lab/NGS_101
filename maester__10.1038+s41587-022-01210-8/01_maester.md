@@ -58,3 +58,6 @@ revision, target occupancy and full first-cycle products remain unresolved.
 ## Molecular transition review, 3 December 2026
 
 The representative targeted PCR1 and the other 11 PCR1 reactions enter one pool and share the first AMPure cleanup. The Methods use 18 µl of the 20 µl eluate for PCR2. The workflow retains the other 2 µl as a separate remainder.
+
+
+PCR1 enters from the diluted cDNA aliquot from the individual sample pool. The regional GoT-P5 contact uses the retained cDNA reference carried into that allocation.

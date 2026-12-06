@@ -80,3 +80,5 @@ Both GEX branches therefore show the conditional CG000183 Rev A
 fragmentation and end preparation, ligation junction, and post-ligation
 cleanup. The representative local junction leaves the complete historical
 Multiome precursor and the adapter’s distal geometry unresolved.
+
+The visible RNA-only aliquot PCR starts with the actual recovered input. Both calculated primer contacts remain together in the conditional detail view on a duplex derived by two modeled first copies.

@@ -184,7 +184,12 @@ def protocol_graph() -> ProtocolGraph:
     tags = graph.input("rna_xt_tags", "Adapter contributions carried by the reference transposome",
                        MaterialKind.ADAPTER, inferred=True, source=xt_source)
     tagged_cdna = graph.product("rna_tagged_cdna", "Reference adapter-tagged cDNA fragments",
-                                MaterialKind.MOLECULAR, inferred=True)
+                                MaterialKind.MOLECULAR, inferred=True,
+                                state=molecule("Reference tagged strand interval; opposite strand unresolved", (
+                                    role("reference tag", inferred=True),
+                                    role("copied transcript interval", inferred=True),
+                                    role("opposite reference tag", inferred=True),
+                                )))
     graph.react("rna_xt_tagment", "INFERRED — fragment and tag matched cDNA",
                 StepKind.TAGMENTATION, ((rna_cdna, InputRole.TEMPLATE),
                                        (transposase, InputRole.CATALYST), (tags, InputRole.STRUCTURAL)),
