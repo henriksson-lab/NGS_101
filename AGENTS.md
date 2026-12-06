@@ -335,6 +335,8 @@ distinction does not waive source checks or establish that information is absent
   `MolecularState` and call `react()` for each operation; it automatically uses the prior
   output as the next input. Render it once with `workflow_panel()`. Reserve `panel()` for
   a molecular state such as a final library or primer-binding view.
+  When a compact walkthrough shows a reaction or material from the full graph, reuse
+  the graph's molecular state. Label a conditional comparison with its own source scope.
 - **Unknown sequence can have known geometry.** Use a paired placeholder region
   for a duplex whose insert bases are unknown. Preserve known ends and strand
   polarity in the drawing. For example, end-repaired DNA can be blunt, and a

@@ -219,7 +219,7 @@ def _publication_coverage(g):
             g.cover_source_item(SourceCoverage(key,'modelled',target))
     return g.require_publishable()
 
-def walkthrough():
+def walkthrough(graph):
     def state(stage):
         sc=Scene()
         if stage=='tail':
@@ -261,9 +261,10 @@ def walkthrough():
     add('7 · RNA cleanup, then post-digestion 5′phosphorylation','phosphorylated',
         'INFERRED — recovered RNA end classes receive 5′phosphate',
         'RNA Clean & Concentrator5 recovery precedes the PNK reaction:39 µl RNA,5 µl10× T4PNK buffer,5 µl10 mM ATP and1 µl T4PNK3′phosphatase-minus. This step supplies5′phosphate; it does not establish or repair the earlier tail-ligation/MgR entry state and does not remove all3′phosphate ends.')
-    w.react('8 · Ligate small-RNA adaptors and reverse-transcribe', sr_cdna_reference().rows(),
+    cdna = graph.materials['tr_sr_cdna'].state
+    w.react('8 · Ligate small-RNA adaptors and reverse-transcribe', cdna.rows(),
             name='INFERRED — local vendor-reference first-strand cDNA',
-            note='The two preparations each use the named E7580 kit. This local reference shows '
+            note='The two preparations each use the named E7580 kit. The treated-branch reference shows '
                  'a copied 5′ adaptor interval after eligible RNA is reverse-transcribed. '
                  'The study lot and native occupied ends remain unassigned.')
     add('9 · Amplify and index the separate small-RNA DNA libraries','library',
@@ -283,7 +284,7 @@ def render_page():
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
-    content=[head('NJU-seq'),'<main class="wrap" data-protocol-complete="true"><h1>'+'NJU-seq'+'</h1><p>'+'MgR digestion profiles RNA endpoint patterns associated with endogenous 2′-O-methylation. A poly(A)-RNA tail is ligated before digestion, and matched treated and no-MgR preparations continue through phosphorylation and small-RNA library preparation.'+'</p><p><a href="'+'https://doi.org/10.1016/j.crmeth.2024.100721'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),caveat('INFERRED — visible RNA population and stop classes do not assign biological sequences, occupied tail/MgR geometry or quantitative conversion. The source tail order is exact; recipient ends remain unresolved.'),'<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),'<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Poly(A)-ssRNA tail', 'Literal pAGCUAAAAAAAAAAAAp ordering, with both terminal phosphate marks preserved. The source fragment recipient ends and whole sealed junction remain unassembled.'), ('MgR', 'RNA digestion enzyme; exact pausing/occupancy is not assumed perfect. The RNA modification itself is not converted into a different base by the model.'), ('T4 PNK', 'Actual post-digestion 5′ phosphorylation with ATP. The 3′-phosphatase-minus enzyme is not used to silently heal all source RNA 3′ ends.'), ('Small-RNA library interface', 'The 2018 E7580 reference procedure supplies adaptor ligation, primer annealing, RT and indexing order. Actual kit members, footprints and occupied products remain open.')))]
+    content=[head('NJU-seq'),'<main class="wrap" data-protocol-complete="true"><h1>'+'NJU-seq'+'</h1><p>'+'MgR digestion profiles RNA endpoint patterns associated with endogenous 2′-O-methylation. A poly(A)-RNA tail is ligated before digestion, and matched treated and no-MgR preparations continue through phosphorylation and small-RNA library preparation.'+'</p><p><a href="'+'https://doi.org/10.1016/j.crmeth.2024.100721'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),caveat('INFERRED — visible RNA population and stop classes do not assign biological sequences, occupied tail/MgR geometry or quantitative conversion. The source tail order is exact; recipient ends remain unresolved.'),'<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),'<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Poly(A)-ssRNA tail', 'Literal pAGCUAAAAAAAAAAAAp ordering, with both terminal phosphate marks preserved. The source fragment recipient ends and whole sealed junction remain unassembled.'), ('MgR', 'RNA digestion enzyme; exact pausing/occupancy is not assumed perfect. The RNA modification itself is not converted into a different base by the model.'), ('T4 PNK', 'Actual post-digestion 5′ phosphorylation with ATP. The 3′-phosphatase-minus enzyme is not used to silently heal all source RNA 3′ ends.'), ('Small-RNA library interface', 'The 2018 E7580 reference procedure supplies adaptor ligation, primer annealing, RT and indexing order. Actual kit members, footprints and occupied products remain open.')))]
     content.append(panel(tail_inventory().rows(),caption='Whole source poly(A)-ssRNA tail; both terminal p marks retained, recipient RNA ends unassembled'))
     contact = sr_primer_contact()
     content.append(panel(contact.rows(),

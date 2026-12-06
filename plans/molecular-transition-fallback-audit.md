@@ -3517,3 +3517,14 @@ outputs. Reuse graph states in the visible view where the paths match.
 Retain an explicit comparison when the walkthrough depicts a different
 source-qualified branch. Check that grouping preserves branch order,
 material continuity, and visible sequence.
+
+### Checkpoint 5860 source priorities
+
+Review end-repair and tailing steps where a source establishes the end
+class but leaves the internal bases or fragment length unresolved.
+Start with the selected endogenous Micro-C and sci-Hi-C preparations
+and compare their representations with the dated NEBNext USER adapter
+reference. Check the actual precursor and following ligation. Preserve
+known polarity and pairing while keeping unknown positions out of
+read-cycle arithmetic. Keep plain end repair separate from any
+additional phosphorylation or tailing that the source assigns.

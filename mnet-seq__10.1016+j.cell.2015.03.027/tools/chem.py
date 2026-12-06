@@ -266,7 +266,7 @@ def role_scene(con,label):
     sc=Scene();sc.strand('molecule',list(con),label=label);return sc
 
 
-def walkthrough():
+def walkthrough(graph):
     w=Workflow(MolecularState('0 · Native chromatin; selected PolII/RNA end reference',tuple(protected_rna_scene(cleaved=False).rows())),track_graph=False)
     def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
     add('1 · MNase solubilizes chromatin while protected RNA remains associated',protected_rna_scene(),
@@ -284,11 +284,12 @@ def walkthrough():
     add('5 · Wash, extract and select35–100nt RNA',protected_rna_scene(phosphorylated=True,isolated=True),
         'INFERRED — recovered source RNA end class',
         'Wash once in1mlNET-2 after kinase, thenTrizol extraction.8%acrylamide/7M urea gel; recover35–100nt interval using1MNaOAc/1mMEDTA and75%ethanol precipitation. Physical selection excludes other gel fractions; mapping/trimming later is a separate computation. Kinase occurs before extraction, not on a newly added isolated-RNA stock.')
-    add('6 · Attach RA3 to the informative RNA 3′ end', role_scene(LINKED3, 'INFERRED — protected RNA joined to RA3'),
+    linked3 = graph.materials['linked3'].state
+    add('6 · Attach RA3 to the informative RNA 3′ end', role_scene(linked3, 'INFERRED — protected RNA joined to RA3'),
         'INFERRED — kit-family RA3 bases immediately follow the RNA end',
         'The defining paper delegates library preparation to the TruSeq Small RNA kit. Illumina documentation dated April 2015 names the same RA3 bases as the current sequence table. The precise terminal modifications of the ordered adapter remain open.')
-    w.ligate_adapter('7 · Attach the 5′ adapter', ra5_ligation_ready(LINKED3, ra5_adapter_scene()),
-        ra5_ligated_scene().rows(), name='INFERRED — retain RA3 as the opposite 5′ adapter is added',
+    w.ligate_adapter('7 · Attach the 5′ adapter', graph.steps['ligate5'].geometry,
+        graph.materials['linked5'].state.rows(), name='INFERRED — retain RA3 as the opposite 5′ adapter is added',
         note='The 2011 kit guide describes ligation of the 5′ adapter after RA3. '
              'The exact ordered 5′ adapter sequence and end modifications remain open.')
     add('8 · Anneal the kit-family RT primer',kit_rt_contact(),
@@ -297,10 +298,18 @@ def walkthrough():
         'sequence table gives an RTP with a 21-base complementary arm against RA3. '
         'Its leading G is shown outside the resolved interval. Actual study primer '
         'revision, complete adapter ends and occupancy remain unassigned.')
-    add('9 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
+    add('9 · Reverse-transcribe the adapter-bearing RNA',
+        role_scene(graph.materials['cdna'].state, 'INFERRED — source-derived first-strand cDNA'),
+        'INFERRED — retained adapter-copy interval and unresolved RNA-derived sequence',
+        'The named kit converts the RNA to first-strand cDNA before amplification. '
+        'The adapter-family copy is a reference for the selected 2015 workflow.')
+    add('10 · Amplify and index the first-strand cDNA',
+        role_scene(graph.materials['amplified_cdna'].state,
+                   'Source DNA-library roles; primer/index geometry unassembled'),
         'Source prepared DNA library; no invented barcode width or primer sequence',
         'Source RNA is converted to cDNA and PCR library through its named kit boundary. Complete historical RT/PCR primer polymers and read entry remain unassembled. The manufacturer family has a six-base RPI reference, which does not assign an index member or acquisition programme to the selected2015 library. No eight-base default or UMI is introduced.')
-    add('10 · Paired sequencing reports the protected RNA3′end',role_scene(FINAL_LIBRARY,'Same source library roles before acquisition'),
+    add('11 · Paired sequencing reports the protected RNA3′end',
+        role_scene(graph.materials['loaded_library'].state, 'Same source library roles before acquisition'),
         'Source Read2 first-base relation; exact cycles/primer footprint unassembled',
         'The defining study reports paired HiSeq2000/2500 data. Read2 first base gives the informative RNA3′end andRead1 gives strand direction. Actual acquired cycle/index masks remain unassigned; the separate ChrRNA-seq51base statement is not borrowed. RNA-processing intermediates can also contribute3′ends, so not every mapped end is equated to an elongating polymerase. Adapter trimming/read filtering do not physically remove library molecules.')
     return w
@@ -315,7 +324,7 @@ def render_page():
         info(f'<a href="{DATED_RA3}">Illumina Small RNA v1.0 release notes, April 2015</a> report the RA3 bases for the named kit family.'),
         info('INFERRED — visible RNA end references describe a selected informative PolII-associated class with unassigned biological sequence; whole occupied2015 library polymers/geometry remain unassembled.'),
         AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),AnnotationSlot.AFTER_WORKFLOW,
+        '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Manufacturer-family references</h2><p>These source-positive family oligos are comparators, not assigned2015 experimental inputs.</p>',
         *['<p>'+x+'</p>' for x in oligos()],
         '<h2>Paired readout and version limits</h2>',AnnotationSlot.SEQUENCING,

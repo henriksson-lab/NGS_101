@@ -290,15 +290,8 @@ def labelled_rna_reference(*,biotin=False,tailed=False):
     return sc
 
 
-def second_strand_reference():
-    parts=[role('FWD Read1-side random-primer arm',inferred=True),
-           role('RNA-derived DNA interval',inferred=True),role('polyA/first-strand opposite-arm junction',inferred=True)]
-    sc=Scene.duplex(parts,unpaired=tuple(x.name+"'" for x in parts),label='INFERRED — conditional second-strand DNA class')
-    sc.note('top','RNA-removal products remain until purification')
-    return sc
-
-
-def walkthrough():
+def walkthrough(graph):
+    materials = graph.materials
     w=Workflow(MolecularState('0 · Recovered total RNA after pulse and source spike addition',tuple(labelled_rna_reference().rows())),track_graph=False)
     def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
     add('1 · Biotinylate pulse-containing RNA without intentional sonication',labelled_rna_reference(biotin=True),
@@ -316,13 +309,16 @@ def walkthrough():
     add('5 · Add an artificial polyA tail with bacterial PAP',labelled_rna_reference(tailed=True),
         'INFERRED — native RNA3′boundary retained before an unassigned-length tail',
         '150ng enriched RNA,E.coli PAP37°C45min withATP. The template does not need to have a native polyA tail already. PAP extends eligible RNA3′ends; it does not relocate the native endpoint or create a fixed known tail length. Recover with equal-volume isopropanol, one-tenth-volume sodium acetate and0.5µl GlycoBlue; resuspend11–22µl water. Optional rRNA depletion/no-bPAP/no4sU/size-fractionated routes are separate variants.')
-    add('6 · Conditional FWD oligo(dT) first-strand synthesis',quantseq_capture_window(extended=True),
+    add('6 · Conditional FWD oligo(dT) first-strand synthesis',materials['fwd_first_strand'].state,
         'INFERRED — dated2021 FWD guide assignment, actual study primer polymer unassigned',
         'Source study uses QuantSeq IonTorrent orFWD-for-Illumina with maximum5µl RNA input. This continuation illustrates the dated2021 FWD guide, not a verified physical split between platforms. Its oligo(dT) primer binds the added polyA region and supplies the opposite/read2-side handle. Actual primer ordering and copied tail length remain unassigned; no arbitraryT-length or complete biological binding site is fabricated.')
-    add('7 · Remove RNA; random-prime the second DNA strand',second_strand_reference(),
+    add('7 · Remove RNA; random-prime the second DNA strand',materials['fwd_double_stranded'].state,
         'INFERRED — cDNA/RNA-removal classes before source purification',
         'TheFWD guide removes RNA withRNA Removal Solution and heat, then random second-strand synthesis supplies theRead1-side linker. This differs fromREV/CSP and from theIon route. Proprietary removal reagents are not relabelled as an identified RNase. RNA-removal products remain material until purification. Random priming is not a UMI barcode or a guarantee that the read reaches the original RNA3′end.')
-    final=Scene.duplex(list(FWD_LIBRARY),unpaired=tuple(x.name+"'" for x in FWD_LIBRARY if x.is_role_token()),label='INFERRED — dated FWD indexed-DNA reference')
+    final_library = materials['fwd_library'].state
+    final = Scene.duplex(list(final_library),
+                         unpaired=tuple(part.name + "'" for part in final_library if part.is_role_token()),
+                         label='INFERRED — dated FWD indexed-DNA reference')
     add('8 · Purify and add library/index ends by13cycle PCR',final,
         'INFERRED —2021 FWD endpoint; actual study index member/revision unassigned',
         'Purify the second-strand library, PCR13cycles per2026 study, then postPCR cleanup. The datedFWD guide introduces a six-base i7 family duringPCR and prints the completed architecture/primer sequences; it does not select the actual study index or establish every historical first-cycle intermediate. OptionalUMI/UDI/REV modules are not added. The separateIon reference below introduces its inline barcode in second-strand synthesis instead.')
@@ -338,7 +334,7 @@ def render_page():
     from chemdraw import panel
     g=protocol_graph();parts=[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>SNU-Seq</h1>',
         '<p>'+SUMMARY+'</p>',info(SOURCE),info(CAVEAT),AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Capture, tailing and a conditional FWD continuation</h2>',workflow_panel(walkthrough()),AnnotationSlot.AFTER_WORKFLOW]
+        '<h2>Capture, tailing and a conditional FWD continuation</h2>',workflow_panel(walkthrough(g)),AnnotationSlot.AFTER_WORKFLOW]
     for title,markup in TOPOLOGY_PANELS:parts.extend(['<h2>'+title+'</h2>',markup])
     for title,con,caption in EXTRA_MOLECULAR_STATES:
         sc=Scene.duplex(list(con),unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),label=con.name)

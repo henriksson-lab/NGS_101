@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina
-from chemdraw import Scene, Segment, Construct, revcomp, feature, complement_segments, MolecularState, Workflow, workflow_panel
+from chemdraw import Scene, Segment, Construct, revcomp, feature, complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
@@ -310,41 +310,6 @@ def fspei_tag_scene():
     return sc
 
 
-def walkthrough():
-    initial=Scene();initial.strand('dna',[role('extracted Col-0 genomic DNA; modification map unassigned')],label='Genomic input')
-    w=Workflow(MolecularState('0 · CTAB-extracted genomic DNA, source input range 1–200 ng',tuple(initial.rows())),track_graph=False)
-    def add(action,scene,name,note):w.react(action,scene.rows(),name=name,note=note)
-    add('1 · FspEI digestion: 4 U, 37°C for 4 h in 15 µl', fspei_tag_scene(),
-        'Selected tag class spanning 32 reference bases',
-        'Bidirectional N12/N16 cleavage around the illustrated fully methylated CCGG site gives '
-        'two 4-base 5′ overhangs and a paired interior. Site occupancy and other digest products '
-        'remain open. The assay does not separately resolve 5mC and 5hmC.')
-    ready=adapter_scene(1)
-    add('2 · Remove a 5 µl digest QC aliquot; supply the standard adapters',ready,
-        'Adap-1 component; Adap-2 has a different outer handle and the same paired core',
-        'The remaining 10 µl digest receives one 10 µl ligation master containing both adapter types, ATP and T4 DNA ligase. The component view shows actual source ordering and computed core pairing. The four N positions supply cohesive-end degeneracy, not a UMI. Each antisense strand has a 3′AminoC6 block; no missing 5′phosphate is invented. Both actual adapter duplexes are shown below.')
-    ligated=Scene();ligated.strand('reference',[role('Adap-1-derived end; occupied junction unresolved',inferred=True),role('captured tag',inferred=True),role('opposite Adap-2-derived end; occupied junction unresolved',inferred=True)],label='INFERRED — possible two-different-adapter product class')
-    add('3 · Cohesive adapter ligation at 4°C for 6–12 h',ligated,
-        'INFERRED — reference orientation only; exact sealed strands unassembled',
-        'The source master names 0.2 µM each adapter, 1 mM ATP and 800 U T4 DNA ligase; master-versus-final concentration wording is not normalized here. Differently adapted fragments support the reference below; same-adapter, unligated and other species are not asserted absent. The publication’s 5′ versus 3′ overhang wording conflict remains explicit below.')
-    w.pcr('4 · P1/P2 PCR: select 7 µl ligation product; 16–22 cycles', reference('pcr1')[1],
-        reference_scene('pcr1').rows(), name='INFERRED — conditional tag class after both ends are copied', note=
-        'Each 20 µl reaction uses 0.2 µM each P1/P2, 0.3 mM dNTPs, 1× Phusion HF buffer and 0.4 U Phusion. Source cycling: 98°C5 s / 60°C20 s / 72°C10 s; 72°C5 min final. P1 and P2 bind the adapter-derived arms rather than the genomic tag. Both footprints are computed for this conditional reference; they do not establish the occupied source ligation products.')
-    add('5 · Excise the approximately 100 bp band from 8% PAGE',reference_scene('pcr1'),
-        'INFERRED — selected first-PCR reference retained through physical size selection',
-        'Diffuse gel-recovered DNA in nuclease-free water for 6–12 h at 4°C. This is a physical size-selection/recovery step; it adds no new sequence, does not identify each genomic tag and does not guarantee complete removal of all off-products.')
-    w.pcr('6 · Select 25 ng; P3/index PCR for 5–7 cycles', reference('indexed')[1],
-        reference_scene('indexed').rows(), name='INFERRED — source primer-derived P5 / index / P7 reference', note=
-        'Use a 20 µl reaction with 0.2 µM each P3/index primer and the same Phusion/dNTP/buffer recipe and cycle profile. P3 extends the Read1 side to P5; the index primer contributes P7 and six selected sample-index bases before its 3′Read2-binding portion. Their copied opposite strand is derived by complementing the actual primer components. The particular sample index is not assigned.')
-    add('7 · QIAquick purify, pool selected indexed contributions and load',reference_scene('indexed'),
-        'INFERRED — same reference class; stock and pool fractions remain distinct',
-        'Column purification and physical pooling occur after indexing. The full reaction graph keeps untransferred sample and pool stocks and the selected loading aliquot explicit; this focused reference does not replace them with a claim that the whole library is consumed.')
-    add('8 · HiSeq2000 single-end 36-base sequencing',reference_scene('indexed'),
-        'INFERRED — molecular arms known conditionally; loaded read/index masks unassigned',
-        'The source reports 1×36 acquisition. It removes adapter sequence and terminal two-base site sequence computationally to reduce ligation artifacts; this is read processing, not physical trimming of the library. Exact loaded sequencing primers, index acquisition/orientation and the observed genomic tag distribution remain unassembled.')
-    return w
-
-
 def selftest():
     from checks import Check, Source, have
     from storage import sources_root
@@ -388,23 +353,25 @@ def render_page():
     intro += info('Source: <a href="https://doi.org/10.1098/rsob.150130">Wang et al., Open Biology (2015)</a>, overview §2.1, Figure1, Methods §§5.1–5.3 and published Supplementary TableS5. This page selects the standard NNNN-adapter preparation from extracted Col-0 genomic DNA. The selective RTR branch is separate.')
     intro += caveat('This is a source-qualified preparation with known adapter components. Occupied genomic substrates, cleavage distributions, terminal phosphorylation, sealed ligation/PCR products, sample-index assignments and complete sequencing-primer landings remain unassembled in the physical graph. Conditional copied-end references below are explicitly labelled. The workflow records these limits; it does not establish complete reaction validation or confirmed missing disclosure.')
     intro += caveat('Published polarity discrepancy: overview §2.1 says four-base 5′ overhangs; Figure 1 caption says four-base 3′ overhangs. The selected digest diagram follows §2.1 and the <a href="' + FSPEI_SOURCE + '">NEB FspEI cut specification</a>. The cited <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/">Cohen-Karni enzyme characterization</a> also supports the staggered family cut offsets. Table S5 places the compatible NNNN at the antisense 5′ end. Actual fragment sequences and ligation occupancy remain open.')
-    intro += caveat('INFERRED — the visible walkthrough includes a conditional 32-nt symmetrically methylated tag with different adapters at its ends. Genomic bases, occupied junctions, complete end chemistry and sample-index values remain unassigned. Known primer footprints validate only this reference; they do not complete the physical reaction graph.')
-    intro += '<h2 id="preparation">Preparation, molecule by molecule</h2>'+workflow_panel(walkthrough())
-    intro += '<h2>Primer design and copied arms</h2>'+table(('Source primer','5′→3′ ordering pattern','Binding / contributed sequence'),(
+    intro += caveat('INFERRED — the workflow and primer views include a conditional 32-nt symmetrically methylated tag with different adapters at its ends. Genomic bases, occupied junctions, complete end chemistry and sample-index values remain unassigned. Known primer footprints validate only this reference; they do not complete the physical reaction graph.')
+    preparation = WorkflowSection('Preparation, molecule by molecule')
+    references = ''
+    references += '<h2>Primer design and copied arms</h2>'+table(('Source primer','5′→3′ ordering pattern','Binding / contributed sequence'),(
         ('P1', '<code>'+P1+'</code>', 'First-PCR forward primer; binds the Read1 adapter arm.'),
         ('P2', '<code>'+P2+'</code>', 'First-PCR reverse primer; binds the opposite Read2 adapter arm.'),
         ('P3', '<code>'+P3+'</code>', 'Second-PCR forward primer; retains the P1 footprint and contributes the P5 extension.'),
         ('Index primer','<code>'+INDEX_ORDER+'</code>','P7 + six selected sample-index bases + the source Read2 binding tail. XXXXXX is a selected member, not an N-mixed oligo or UMI.')))
-    intro += '<h2>Source adapter components</h2>'
-    intro += panel(adapter_scene(1).rows(), caption='Standard Adap-1: source orderings and terminal paired core')
-    intro += panel(adapter_scene(2).rows(), caption='Standard Adap-2: source orderings and terminal paired core')
-    intro += info('AminoC6 is a physical3′ amine block. NNNN is the degenerate cohesive synthesis pattern, not a UMI. No5′ phosphate or sealed genomic junction is added by assumption. The index primer contains six unassigned sample-index positions.')
+    references += panel(reference_scene('pcr1').rows(), caption='INFERRED — conditional first-PCR duplex')
+    references += panel(reference_scene('indexed').rows(), caption='INFERRED — conditional indexed duplex')
+    references += '<h2>Source adapter components</h2>'
+    references += panel(adapter_scene(1).rows(), caption='Standard Adap-1: source orderings and terminal paired core')
+    references += panel(adapter_scene(2).rows(), caption='Standard Adap-2: source orderings and terminal paired core')
+    references += info('AminoC6 is a physical3′ amine block. NNNN is the degenerate cohesive synthesis pattern, not a UMI. No5′ phosphate or sealed genomic junction is added by assumption. The index primer contains six unassigned sample-index positions.')
     claims = check_graph(g)
-    intro += '<h2>Validation scope</h2>' + table(('Molecular claim', 'Count'), tuple((status.value, str(sum(c.status == status for c in claims))) for status in Status))
+    references += '<h2>Validation scope</h2>' + table(('Molecular claim', 'Count'), tuple((status.value, str(sum(c.status == status for c in claims))) for status in Status))
     return assemble_page(g, [head('MethylRAD'), intro, AnnotationSlot.INTRO,
-        '<details><summary>Complete preparation and unresolved transitions</summary>',
-        WorkflowSection('Physical preparation, inputs and fractions'), PlanLimitationSection('library'),
-        '</details><p><a href="01_methylrad.html">Research note and source differences</a></p></div>'])
+        preparation, references, PlanLimitationSection('library'),
+        '<p><a href="01_methylrad.html">Research note and source differences</a></p></div>'])
 
 if __name__ == '__main__':
     selftest()

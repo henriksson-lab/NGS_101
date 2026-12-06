@@ -160,8 +160,13 @@ def protocol_graph():
                           (incision_buffer, R.CONDITION)), (opened,))
     x = opened
     clean('open_clean','1.8xAMPure72ul/elute25ul')
-    op('photorepair','50ul;365nmUVA15cm90minRT',S.CHEMICAL_CONVERSION,'E.coliphrBphotolyase0.75ug/UVA','Source photolyase repair mixture; no quantitative lesion-removal guarantee',
-       state=molecule('Photorepaired incised strand', (role('photorepaired DNA'), role('incision retained'))))
+    photorepaired = molecule('Photorepaired incised strand',
+                             (role('photorepaired DNA'), role('incision retained')))
+    op('photorepair', 'Photorepair the lesion while the incision remains',
+       S.CHEMICAL_CONVERSION,
+       'E. coli phrB photolyase 0.75 µg; 50 µL, UVA 365 nm at 15 cm for 90 min at room temperature',
+       'Source photolyase repair mixture; no quantitative lesion-removal guarantee',
+       state=Drawing(tuple(photorepaired.rows() + opposite.rows())))
     clean('photo_clean','1.8xAMPure90ul/elute32ul')
     op('s1','40ul4minRT',S.DIGESTION,'S1nuclease5U','Source gap-cleaved DNA plus fragments and remaining substrates',
        state=duplex_region('Representative linear lesion-opened fragment', 'genomic DNA'))

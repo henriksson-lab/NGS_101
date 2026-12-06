@@ -117,6 +117,16 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     return library
 
 
+def shortening_classes(*, phosphate=False):
+    scene = Scene()
+    scene.strand('protected', [role('RNA ending in exposed Nm', inferred=True)],
+                 label='INFERRED — protected end class', mod3='OH')
+    scene.strand('susceptible', [role('Susceptible RNA, shortening extent unassigned', inferred=True)],
+                 label='INFERRED — susceptible end class',
+                 mod3='phosphate' if phosphate else 'OH')
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('Nm-seq — selected enriched-RNA preparation',authority=SOURCE,representation='published_instance')
     total=g.input('total_rna','Source10ugDNase-treated totalRNA',K.MOLECULAR,primary=True)
@@ -126,7 +136,7 @@ def protocol_graph():
     fragments=_clean(g,'fragment_cleanup',fragmented,'SourceRNA-Clean-and-Concentrator5; elute15uL')
     antarctic=g.input('antarctic','Source2uLAntarcticPhosphatase,10U',K.CATALYST)
     repair_buffer=g.input('repair_buffer','Source5uL10xreactionbuffer;RNA/water43uL,total50uL,37C30min',K.CONDITION)
-    repaired=g.product('repaired','RNA3OH end class; internal Nm and conversionfractions unassigned',K.MOLECULAR,chemical_state={'RNA_ends3':('OH',),'scope':'sourceexpected endclass, not completeconversion guarantee'})
+    repaired=g.product('repaired','RNA3OH end class; internal Nm and conversionfractions unassigned',K.MOLECULAR,state=shortening_classes(),chemical_state={'RNA_ends3':('OH',),'scope':'sourceexpected endclass, not completeconversion guarantee'})
     g.react('repair3','Source3prime-end repair before OED',S.DEPHOSPHORYLATION,((fragments,R.TEMPLATE),(antarctic,R.CATALYST),(repair_buffer,R.CONDITION)),(repaired,))
     prior=_clean(g,'repair_cleanup',repaired,'PublishedProtocol1step6column; elute15uL')
     for n in (1,2,3,4,5,6,7,8,9):
@@ -134,17 +144,17 @@ def protocol_graph():
         periodate=g.input(f'periodate_{n}','Actual4uL200mMNaIO4,source20mM final in40uL',K.MOLECULAR)
         lysine=g.input(f'lysine_{n}','Actual4uL2MlysineHCl,pH8.5,source200mM final',K.MOLECULAR)
         condition=g.input(f'oe_program_{n}','RNA/water32uL;total40uL;37C30min withshaking/lightprotection',K.CONDITION)
-        oe=g.product(f'oe_{n}','Nm-ended3OH class plus susceptible shortenedRNA3P and released residue products; mixture unquantified',K.MOLECULAR,chemical_state={'RNA_ends3':('OH','phosphate'),'Nm_path':'3OH; selected oxidation-resistant class','susceptible_path':'shortenedRNA3P plus released residue-derived products','yields':'unassigned'})
+        oe=g.product(f'oe_{n}','Nm-ended3OH class plus susceptible shortenedRNA3P and released residue products; mixture unquantified',K.MOLECULAR,state=shortening_classes(phosphate=True),chemical_state={'RNA_ends3':('OH','phosphate'),'Nm_path':'3OH; selected oxidation-resistant class','susceptible_path':'shortenedRNA3P plus released residue-derived products','yields':'unassigned'})
         g.react(f'oxidation_elimination_{n}','Final OE; no dephosphorylation follows' if final else f'Source OEDcycle{n}: oxidation/elimination',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(periodate,R.STRUCTURAL),(lysine,R.STRUCTURAL),(condition,R.CONDITION)),(oe,))
         glycol=g.input(f'ethylene_glycol_{n}','Actual2uLethylene-glycol quench reagent',K.MOLECULAR)
         quench_program=g.input(f'quench_program_{n}','SourceStep9mix/spin after ethylene-glycol addition; kinetics unassigned',K.CONDITION)
-        quenched=g.product(f'quenched_{n}','Quenched source RNA/reagent/debris mixture',K.MOLECULAR,chemical_state=oe.chemical_state)
+        quenched=g.product(f'quenched_{n}','Quenched source RNA/reagent/debris mixture',K.MOLECULAR,state=oe.state,chemical_state=oe.chemical_state)
         g.react(f'quench_{n}','Quench before enzyme or column processing',S.QUENCHING,((oe,R.TEMPLATE),(glycol,R.STRUCTURAL),(quench_program,R.CONDITION)),(quenched,))
         prior=quenched
         if not final:
             sap=g.input(f'rsap_{n}','Source2uLrSAP,2U',K.CATALYST)
             sap_buffer=g.input(f'rsap_buffer_{n}','Source5uL10xCutSmart plus1uLwater;50uLtotal,37C30min',K.CONDITION)
-            deph=g.product(f'deph_{n}','SourceexpectedRNA3OH class with copresent released material; completenessunassigned',K.MOLECULAR,chemical_state={'RNA_ends3':('OH',),'scope':'selected reactionclass, conversion/debrispartitionunassigned'})
+            deph=g.product(f'deph_{n}','SourceexpectedRNA3OH class with copresent released material; completenessunassigned',K.MOLECULAR,state=shortening_classes(),chemical_state={'RNA_ends3':('OH',),'scope':'selected reactionclass, conversion/debrispartitionunassigned'})
             g.react(f'dephosphorylate_{n}','Dephosphorylate directly after quench; no intervening cleanup',S.DEPHOSPHORYLATION,((prior,R.TEMPLATE),(sap,R.CATALYST),(sap_buffer,R.CONDITION)),(deph,));prior=deph
         prior=_clean(g,f'cleanup_{n}',prior,'SourceStep15column,elute32uL; final3OH/3P distinction retained' if final else 'SourceStep12RNAcolumn,elute32uL before nextcycle')
     pnk=g.input('pnk','Source1uLT4PNK3primephosphatase-minus,10U',K.CATALYST)
@@ -253,52 +263,6 @@ def mechanism_workflow():
     return w
 
 
-def molecular_walkthrough():
-    def classes(stage):
-        if stage in ("pnk", "ligated"):
-            return end_classes(ligated=stage == "ligated")
-        sc=Scene()
-        if stage in ('total','fragmented'):
-            sc.strand('rna',[role('total RNA population' if stage=='total' else 'fragmented RNA; internal Nm positions unassigned',inferred=True)],label='RNA input class')
-            return sc
-        if stage=='library':
-            sc.strand('dna',[role('source DNA-library end; exact polymer unassembled',inferred=True),role('RNA-derived DNA insert',inferred=True),role('opposite DNA-library end; exact polymer unassembled',inferred=True)],label='INFERRED — DNA library class, not sequenced RNA')
-            return sc
-        final=stage=='final'
-        for key,name in (('nm','RNA ending in exposed Nm'),('n','susceptible RNA class; shortening extent unassigned')):
-            parts=[role(name,inferred=True)]
-            sc.strand(key,parts,label='INFERRED — '+('protected 3′end' if key=='nm' else 'susceptible 3′end'),
-                      mod3='phosphate' if final and key=='n' else 'OH')
-        return sc
-    w=Workflow(MolecularState('0 · 10 µg DNase-treated total RNA',tuple(classes('total').rows())),track_graph=False)
-    def add(action,stage,name,note):w.react(action,classes(stage).rows(),name=name,note=note)
-    add('1 · Fragment RNA at 95°C for 5 min; stop and column-purify','fragmented',
-        'INFERRED — RNA fragment population with heterogeneous ends',
-        'Published protocol: 10 µg RNA plus 2 µl 10× fragmentation reagent in 20 µl; add 2 µl stop solution and put on ice. RNA Clean & Concentrator cleanup elutes 15 µl. Fragment lengths and modified-site positions are not assigned by this diagram.')
-    add('2 · Repair RNA 3′ends with Antarctic phosphatase','repaired',
-        'INFERRED — terminal 3′OH classes become eligible for OED',
-        'Use 10 U Antarctic phosphatase in 50 µl, 37°C for 30 min, then column-purify and elute 15 µl. Internal Nm is not removed by this end repair. These are selected end classes, not a prediction of complete conversion or purity.')
-    add('3 · Perform eight oxidation–elimination–dephosphorylation cycles','cycles',
-        'INFERRED — exposed Nm stops the selected progressive shortening path',
-        'Each round: 20 mM periodate and 200 mM lysine-HCl pH8.5 in 40 µl, 37°C for 30 min protected from light; quench with 2 µl ethylene glycol. Add 2 U rSAP plus CutSmart buffer directly to the quenched reaction, incubate 37°C for 30 min, then column-purify. Repeat seven more times. A susceptible terminal residue is removed per selected cycle; reaching terminal Nm halts that path. This is not universal degradation or a quantitative enrichment guarantee.')
-    add('4 · Final oxidation/elimination; omit phosphatase','final',
-        'INFERRED — protected 3′OH and susceptible 3′phosphate now differ in ligation compatibility',
-        'Repeat oxidation/elimination and quenching once, but do not perform the rSAP step. Column-purify and elute 32 µl. Terminal Nm retains 3′OH in this selected path; susceptible RNA is shortened and ends in 3′phosphate. The final block is central to enrichment and must not be repaired away before 3′adapter ligation.')
-    add('5 · Add 5′phosphate with 3′-phosphatase-minus T4 PNK + ATP','pnk',
-        'INFERRED — 5′phosphorylation preserves the final 3′block',
-        'Published steps16–18: 10 U PNK and 1 mM ATP in 50 µl, 37°C for 30 min, then column cleanup eluting 8 µl. The source heading says 5′phosphorylation, while step16 says dephosphorylation; the model follows the heading and ATP-supported kinase direction and retains the wording discrepancy below. This enzyme does not restore susceptible 3′phosphate to 3′OH.')
-    add('6 · Ligate the source kit’s 3′adapter overnight at 16°C','ligated',
-        'INFERRED — preferred RNA–adapter product class; nonproductive material remains',
-        'NEBNext E7330S is the source-named kit; the overnight16°C ligation is its explicit protocol override. Protected 3′OH is compatible with this reaction, while the final3′phosphate blocks the selected susceptible class. The exact historical adapter, its ends and occupied junction geometry remain unassembled; the fluorescent synthetic-control adapter is not substituted into the library.')
-    add('7 · Complete the directional small-RNA DNA library','library',
-        'INFERRED — DNA-library class after the conditional amplification route',
-        'The named-kit reference describes RT primer hybridization to excess free 3′ adapter, followed by 5′ adapter ligation. The reference route uses the adapter-bearing RNA for reverse transcription and amplifies first-strand cDNA. Historical primer contacts, workups and complete library geometry remain open.')
-    add('8 · Select a loading aliquot and acquire paired-end reads','library',
-        'INFERRED — same DNA-library class; run-primer geometry unassigned',
-        'The associated manuscript supplies HiSeq2500 paired-end context and 10 pM template. Exact acquired lengths, indexes and loaded primers remain unassigned. Its read analysis interprets the RNA3′end through R2-start pileups; this is not a derived cycle map here. Untreated-input libraries are separate controls with unassembled earlier end handling, not an additional OED branch or an invented physical pool.')
-    return w
-
-
 def render_page():
     from page import head,info
     from chemdraw import panel
@@ -308,7 +272,7 @@ def render_page():
       '<h2>Expose protected RNA ends, then build a DNA library</h2>',
       '<p>The selected preparation fragments10µg totalRNA and repairs3′ends. Eight oxidation–elimination–dephosphorylation cycles progressively remove susceptible terminal residues. A final oxidation/elimination omits dephosphorylation, leaving different3′end classes. PNK adds5′phosphate without removing the final3′block, followed by actual column cleanup, overnight3′adapterligation and the source smallRNA-kit library workflow.</p>',
       info('INFERRED — molecular classes below do not assign biological RNA sequences, Nm sites or complete reaction conversion. The separate 13-mer demonstration uses source synthetic model oligos, not the preparative RNA library. Exact historical kit polymers and run masks remain unassembled.'),
-      workflow_panel(molecular_walkthrough()),
+      WorkflowSection('Preparation, molecule by molecule'),
       '<h2>Why terminal methylation stops shortening</h2>',workflow_panel(mechanism_workflow()),
       panel(end_classes().rows(),caption='Source end classes after finalOE/PNK: selected Nm-ended3′OH versus susceptible shortened3′P. This is not a literal genomic sequence or a prediction of perfect enrichment/ligation.'),
       '<h2>Source wording and version boundaries</h2>',
@@ -316,7 +280,7 @@ def render_page():
       '<h2>Known finishing stages, unassembled kit geometry</h2>',
       '<p>PublishedStep18purifies the PNKreaction and elutes8µL before Step19libraryconstruction with NEBNextE7330S. The3′ligation override is16°Covernight. The sequencing library is a source-positive DNA product; individual historical adapters, later RT/PCR/workups and whole-library geometry remain unassembled. The fluorescent synthetic ligation-control adapter is not substituted for sequencing reagents. Kit inventories are collections, not invented premixes.</p>',
       '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their independent kit workflow shows the reported overnight 3′ ligation and later guide-reference steps. Earlier control end handling, historical reagent identity and run grouping remain open. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
-      '<details><summary>Full repeated reagent workflow and molecular limits</summary>',WorkflowSection('Full selected preparation and molecular limits'),'</details></div>'))
+      '</div>'))
 
 def selftest():
     from checks import Check,Source,have

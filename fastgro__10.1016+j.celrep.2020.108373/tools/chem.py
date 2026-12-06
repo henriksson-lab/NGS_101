@@ -341,8 +341,14 @@ def molecular_walkthrough(graph):
          'Use source 100 mM DTT. Reduction removes the biotin-associated disulfide adduct and releases RNA from the affinity support; it does not cleave a covalent biotin–streptavidin bond or establish conversion to ordinary unmodified uridine. Residual bead material remains a distinct outcome. The cited export’s self-referential second-release instruction is not silently reconstructed.')
     step('8 · Column-bind, digest DNA on column, wash and elute RNA','clean',
          'The standard route uses Zymo RNA Clean and Purification with in-column DNase before final wash/elution. Quantify recovered RNA by Qubit and allocate it to library preparation. This differs from assigning the low-input route’s earlier TURBO DNase step to the standard workflow.')
-    prep, joined = nebnext_join_views()
-    w.react('9 · INFERRED — synthesize directional cDNA and prepare its ends', prep.rows(),
+    first = graph.materials['kit_first_strand_product'].state
+    prepared = graph.materials['kit_end_prep_product'].state
+    joined = graph.materials['kit_ligate_product'].state
+    w.react('INFERRED — copy enriched RNA to first-strand cDNA', first.rows(),
+            name='INFERRED — RNA–cDNA synthesis intermediate',
+            note='The named directional kit supplies the random-priming and first-strand reference. '
+                 'The native transcript sequence and exact historical primer remain open.')
+    w.react('9 · INFERRED — synthesize the second strand and prepare the cDNA ends', prepared.rows(),
             name='INFERRED — end-prepared cDNA duplex',
             note='Published Key Resources names E7760S, E7335S and E7500S. The E7760 manual describes directional cDNA synthesis and end preparation before adapter ligation. The representative cDNA has opposed 3′ dA ends. Exact transcript sequence and historical reaction conditions remain open.')
     w.react('10 · INFERRED — ligate the NEBNext hairpin adapter', joined.rows(),

@@ -130,7 +130,8 @@ def protocol_graph():
     tso=g.input('tso','Source2.5uM '+TSO,K.OLIGO,chemical_state={'source_ordering':TSO,'terminal_modifications':'rG/rG/LNA-G'})
     op('rt','SourceMaximaHMinus10Uul37Covernight withTSO, two distinct RNase inhibitors600Uml each',S.REVERSE_TRANSCRIPTION,
        ((p,R.STRUCTURAL),(tso,R.STRUCTURAL),inp('rt_nts','Source1.875mMdNTPmix(25mMeachstock); convention unassigned',K.MOLECULAR,R.STRUCTURAL),
-        inp('maxima','SourceMaximaHMinus',K.CATALYST,R.CATALYST),inp('rt_conditions','Source1xMaximaRTbuffer'),inp('murine_inhibitor','Actual source murineRNaseinhibitor600Uml contribution',K.MOLECULAR,R.STRUCTURAL),inp('rnasin_plus','Actual source RNasinPlus600Uml contribution, distinct from murine inhibitor',K.MOLECULAR,R.STRUCTURAL)),product='SourcecDNA/RNA/template-switch classes and residual reagents; complete products unassembled')
+        inp('maxima','SourceMaximaHMinus',K.CATALYST,R.CATALYST),inp('rt_conditions','Source1xMaximaRTbuffer'),inp('murine_inhibitor','Actual source murineRNaseinhibitor600Uml contribution',K.MOLECULAR,R.STRUCTURAL),inp('rnasin_plus','Actual source RNasinPlus600Uml contribution, distinct from murine inhibitor',K.MOLECULAR,R.STRUCTURAL)),product='SourcecDNA/RNA/template-switch classes and residual reagents; complete products unassembled',
+       state=chain_scene())
     clean('rt_wash','Source2xSSCtwice/PBStwice afterRT')
     def letter_step(name, chain, key):
         previous = LETTERS[chain[-1]] if chain else HANDLE
@@ -323,22 +324,22 @@ def reference_scene(stage):
     return Scene.duplex(list(con),unpaired=tuple(seg.name+"'" for seg in con if seg.is_role_token()),label='INFERRED — '+stage+' primer-arm reference')
 
 
-def walkthrough():
+def walkthrough(graph):
     initial=Scene();initial.strand('rna',[role('RNA in plated U2OS/MEF cells; sequence unassigned')],label='Fixed adjacent cell populations')
     w=Workflow(MolecularState('0 · Source U2OS/MEF preparation',tuple(initial.rows())),track_graph=False)
     def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
     add('1 · Hybridize the phosphorylated polyT primer and wash',rt_binding(),
         'INFERRED — minimum binding-site reference, not a complete cellular RNA',
         'Fix cells with4%PFA/DPBS. Hybridize the source5′phosphorylated primer at1 µM in2×SSC,37°C overnight; wash twice in30%formamide/2×SSC at47°C30 min, then DPBS/water/SSC. Only the polyT binding portion pairs to poly(A); the capture handle and N20 window are nonbinding5′parts in this reference. N20 is not automatically a UMI.')
-    add('2 · Reverse transcribe with Maxima H Minus and the source TSO',chain_scene(),
+    add('2 · Reverse transcribe with Maxima H Minus and the source TSO',graph.materials['rt_product'].state,
         'INFERRED — root-bearing cDNA prefix; full RNA/switch product unassembled',
         'RT is37°C overnight with10 U/µl MaximaHMinus, source2.5 µM TSO, dNTP mix and two distinct RNase inhibitors at600 U/ml each. The retained primer is not added a second time after washing. TSO ends rGrG+G; the terminal+G is LNA-G. RNA/cDNA occupancy and the complete switched junction remain unassembled; no RNA-removal step is inferred from this focused cDNA view.')
     barcoded=Scene();barcoded.strand('cdna',[role('spatial letter chain; complete schedule unassembled',inferred=True,molecular_feature=feature('molseq.reference.spatial','spatial_barcode','unknown')),Segment('prior capture handle',HANDLE,inferred=True),role('continuing cDNA',inferred=True)],label='INFERRED — spatially written cDNA class')
     add('3 · Write spatial letters with splints, ligase, light and washes',barcoded,
         'INFERRED — reported barcode classes; detailed ROI history remains compound',
         'Per source round:0.4 µM letters and splints,40 U/µl QuickLigase,1×buffer/0.1%Triton,1 h at room temperature in dark. Wash, then selected365 nm DMD exposure3 mW/mm² for30 s and wash again. The source names co-culture codesL1L3/L2L4; the complete chronological ROI/splint history is not inferred from those names. The separate21/42 local trace below explains the chemistry without claiming that full schedule.')
-    add('4 · Ligate the final SmartSeq3 tag and extract',reference_scene('ld'),
-        'INFERRED — conditional source-ended cDNA reference for LD-PCR',
+    add('4 · Ligate the final SmartSeq3 tag and extract',graph.materials['extracted_solution'].state,
+        'INFERRED — recovered barcoded cDNA; final tag junction unresolved',
         'The source adds the SmartSeq3 sequence after barcode writing, then extracts with50 µl water/0.1%Triton at93°C for4 min. Aspirate the DNA-containing solution and cool to room temperature; remaining cell/surface material is not implicitly sequenced. Exact final-tag splint/occupied junctions remain unassembled. The reference uses known primer ends and an unassigned barcode/RNA/switch interval.')
     add('5 · LD-PCR with SmartSeq3 forward and TSO-related reverse primer',reference_scene('ld'),
         'INFERRED — both source primer footprints checked on the reference',
@@ -415,7 +416,7 @@ def render_page():
     return assemble_page(g,[head('MOLseq'),'<main class="wrap" data-protocol-complete="true"><h1>MOLseq</h1><p>Light-controlled DNA-letter ligation records spatial selections on cDNA before transcriptome library preparation.</p><p><a href="https://doi.org/10.1038/s41598-026-41186-y">Defining published article</a> · <a href="01_molseq.html">Research note</a></p>',
       caveat('Selected published U2OS/MEF spatial-transcriptome preparation. Whole occupied cellular RNA/cDNA, chronological letter/splint/ROI schedule, complete photocleavage byproducts, final PCR molecules and sequencing-primer landings remain unassembled. The L2-to-L4 trace follows a representative retained chain through the source-supported local joins and cleavage. The full spatial schedule remains unresolved.'),
       caveat('INFERRED — the walkthrough uses source-derived molecular classes and conditional primer/local-interface references. It does not invent a full co-culture barcode schedule, cellular transcript, historical Tn5 reaction or exact final index recipe.'),
-      '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
+      '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
       '<h2>How one local letter extension works</h2>',workflow_panel(local_ligation_trace()),
       '<h2>Known molecular parts</h2>',panel(primer_scene().rows(),caption='Whole source poly(T) primer; N20 purpose unassigned, not automatically a UMI'),
       table(('Source part','Chemical scope'),tuple((k,letter(k).ordering)for k in ('L1','L2','L3','L4'))),

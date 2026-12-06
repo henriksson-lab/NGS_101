@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, panel, MolecularState, Workflow, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import repair_and_dA_tail, dA_tailed_scene
@@ -45,16 +45,6 @@ PROTECTED = ProtectedTarget(TARGET)
 DA_TARGET = repair_and_dA_tail(TARGET)
 
 
-def target_scene(*,protected=False,background=False,digested=False,released_protein=False):
-    sc=PROTECTED.scene() if protected else Scene.duplex(list(TARGET),label='INFERRED — native target reference')
-    if background:sc.strand('background',[role('other exposed genomic fragments',inferred=True)],label='Copresent background; complete ends unassigned')
-    if digested:
-        sc.strand('products',[role('background DNA digestion products',inferred=True)],label='Copresent before physical cleanup')
-        sc.strand('residual',[role('residual off-target DNA',inferred=True)],label='Not a claim of complete depletion')
-    if released_protein:sc.note('top','Released proteins remain copresent until cleanup')
-    return sc
-
-
 def library_scene():
     sc = Scene()
     sc.strand('library', [
@@ -71,41 +61,6 @@ def library_scene():
     return sc
 
 
-def walkthrough():
-    initial=Scene();initial.strand('genome',[role('native genomic DNA')],label='Source native-DNA branch')
-    w=Workflow(MolecularState('0 · Native genomic DNA; selected C9 guide-pair example',tuple(initial.rows())),track_graph=False)
-    def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
-    add('1 · Repair pre-existing nicks before exonuclease exposure',target_scene(background=True),
-        'INFERRED — genomic target reference, not a mapped45bp interval',
-        'Use source NEB FFPE Repair Mix M6630S and manufacturer protocol for other user-supplied library reagents. Repair reduces susceptible nicks that could let exonucleases degrade intended target DNA. This is not an nCATS5′dephosphorylation reaction; no such selection mechanism is imported. The targetX-width is purely schematic, and no exact genomic pairing or cut coordinate is implied.')
-    guides=Scene()
-    for name,seq in GUIDES.items():guides.strand(name,[Segment(name,seq)],label='Source spacer '+name)
-    add('2 · Design inward-facing PAM flanks and preassemble Cas9 RNPs',guides,
-        'Source C9 spacers; full guide polymers and target footprints unassembled',
-        'Choose one guide on each side of the target inPAM-in orientation. Source C9 forward/reverse20nt spacers are shown; S1Table lists their GRCh38 target positions/strands separately below. They are not complete crRNA/tracrRNA orders. Source RNP preassembly uses150nM Cas9 and150nM of each guide in23.5µl1×CutSmart,25°C10min. Actual bound stoichiometry/occupancy is not inferred from mixing concentrations.')
-    add('3 · Cas9 cuts both flanks and stays target-associated',target_scene(protected=True,background=True),
-        'INFERRED — source-declared two-ended protection class',
-        'Source40µl reaction containingRNP and nativeDNA,37°C15min. PAMs face the retained target; both Cas9 complexes remain associated with its cut flanks. Exposed background fragments are still present in the same reaction. Known spacer strings do not establish a full genomic sequence or enzyme footprint here; cut/occupancy yield is not quantitative.')
-    add('4 · Exonucleases challenge exposed background DNA',target_scene(protected=True,digested=True),
-        'INFERRED — qualitatively surviving protected duplex plus digestion products',
-        'Immediately add10µl mixture of40U ExonucleaseI,200U ExonucleaseIII and20U lambda exonuclease for50µl total,37°C2h. These source enzyme classes attack susceptible exposed substrates while the Cas9-associated target survives qualitatively. The picture is not a quantitative nuclease model or a guarantee of intact target, complete background removal or exact off-target composition. Degradation products remain molecular material until cleanup.')
-    add('5 · Heat-inactivate nucleases and release Cas9',target_scene(digested=True,released_protein=True),
-        'INFERRED — exposed target ends with molecular debris/protein companions',
-        '80°C20min. Heat removes the protected-end association before subsequent library construction; nuclease activity is stopped. Protein material, digested background and possible off-target DNA have not yet been physically separated. Releasing protein is not equivalent to purification or conversion of nativeDNA into PCR copies.')
-    add('6 · Add3′dA tails with Taq and dATP',dA_tailed_scene(DA_TARGET),
-        'INFERRED — source target reference with computed3′dA geometry',
-        'Add1µl source-printed10mm dATP and1µl Taq DNA polymerase,72°C5min. Existing end-preparation helper derives both strands and3′A overhangs from the explicitly illustrative target. This does not establish exact source blunt-end occupancy or reinterpret its printed concentration convention. The native genomic sequence and covalent modifications are not replaced by an amplified molecule.')
-    add('7 · Ligate the historical LSK109 adapter/motor supply',library_scene(),
-        'Source adapted-library class; whole adapter/motor packaging and junction unassembled',
-        'Source mix:25µl Ligation Buffer,5µl QuickT4Ligase,5µl AdapterMix and13µl water; add to preceding preparation for100µl total,10min at room temperature on a hula mixer. Figure1 depicts motor-associated adapters; these are components of the one supplied stock, not extra free motor additions. Whole historical adapter sequence, loading geometry and occupied junction remain unassembled; no current kit or nCATS chemistry is substituted.')
-    add('8 · Bead-clean and retain a native library aliquot',library_scene(),
-        'Source physical separation and retained stock; purity unquantified',
-        '0.3×AMPureXP, two200µl ShortFragmentBuffer washes. Elute16.6µl and retain15.8µl; the derived0.8µl remainder remains an explicit untransferred stock. Digestion/protein/ligation material reaches this actual cleanup before being assigned physical removal; no complete purity or perfect off-target exclusion is assumed. The method has no production PCR step.')
-    add('9 · Prime and load R9.4.1 MinION for48h sequencing',library_scene(),
-        'Source selected native-library loading contribution; no fixed read length invented',
-        'Source flowcells have>800 active pores afterQC. Prime800µl FlushBuffer, then70µl each SequencingBuffer/water/FlushBuffer; load retained library with26µl SequencingBuffer,9.5µl LoadingBeads and0.5µl SequencingTether. Run48h, sourceMinKNOW19.05.0/high-accuracy flip-flop calling. Exact motor/adapter polymers and acquired read-length distribution remain unassigned; this is native long-read sequencing, not an Illumina primer/index layout.')
-    return w
-
 def protocol_graph():
     g = ProtocolGraph('CaBagE — native-DNA branch', authority=SOURCE, representation='published_instance')
     dna = g.input('genomic_dna', 'Native genomic DNA', K.BIOLOGICAL, primary=True)
@@ -113,9 +68,14 @@ def protocol_graph():
     repaired = g.product('repaired_dna', 'Nick-repaired genomic DNA; kit substrate effects not resolved', K.MOLECULAR)
     g.react('repair', 'Repair nicks before exonuclease challenge', S.END_REPAIR,
             ((dna,R.TEMPLATE),(repair,R.CATALYST)), (repaired,))
-    guides = g.input('guides', 'C9 reference guide pair; source spacer sequences known, full crRNA/tracrRNA constructs unassembled', K.OLIGO, chemical_state={'source_spacers':GUIDES,'whole_guide_polymers':'unassembled; no scaffold/end-modification import'})
+    spacer_components = Scene()
+    for name, sequence in GUIDES.items():
+        spacer_components.strand(name, [Segment(name, sequence)],
+                                 label='Printed spacer component; rest of guide unassembled')
+    guides = g.input('guides', 'C9 reference guide pair; source spacer sequences known, full crRNA/tracrRNA constructs unassembled', K.OLIGO, state=spacer_components, chemical_state={'source_spacers':GUIDES,'whole_guide_polymers':'unassembled; no scaffold/end-modification import'})
     cas = g.input('cas9', 'Cas9 protein supply for RNP preassembly', K.MOLECULAR)
-    rnp = g.product('rnp', 'Source Cas9/guide RNP collection; target pairing/occupancy quantitative details unassembled', K.CATALYST)
+    rnp = g.product('rnp', 'Source Cas9/guide RNP collection; target pairing/occupancy quantitative details unassembled', K.CATALYST,
+                    state=spacer_components)
     preassembly = g.input('rnp_conditions', '25°C10min in1xCutSmart; source23.5uL preassembly', K.CONDITION)
     g.react('assemble_rnp', 'Preassemble the source guide/Cas9 RNPs', S.BINDING,
             ((cas,R.TEMPLATE),(guides,R.STRUCTURAL),(preassembly,R.CONDITION)), (rnp,))
@@ -188,14 +148,15 @@ def render_page():
         '<h2>Protect the target while digesting its background</h2>',
         '<p>CaBagE places Cas9 at both flanks of a native genomic region. Exonucleases digest exposed background DNA while target-associated Cas9 provides qualitative protection. Heating releases the target; dA-tailing, native adapter ligation and bead cleanup prepare it for nanopore sequencing without PCR.</p>',
         info('INFERRED — target drawing width is schematic, not a45-base target or a mapped cut footprint. The source demonstrates qualitative protection, not perfect survival, purity, specificity or yield. Exact genomic sequence, guide scaffold/modifications, LSK109 whole adapter and occupied junction remain unassembled.'),
-        '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
+        WorkflowSection('Preparation, molecule by molecule',
+                        paths=(('rnp', ()), ('loaded_library', ()))),
         '<h2>Known guide spacers, incomplete guide constructs</h2>',
         OligoSection('C9 reference spacers as printed in S1 Table',tuple(OligoEntry(k,(Segment(k,v),)) for k,v in GUIDES.items()),note_html='These twenty-base source spacer strings are not full orderable crRNA/tracrRNA or proof of exact genomic pairing. No whole guide scaffold or terminal modification is borrowed.'),
         '<p>S1Table lists C9 forward at GRCh38 chr9:27572027 (+) and reverse at chr9:27576071 (−). These are source target-position annotations, not computed Cas9 cut coordinates or a measured product length. PAM-in places the PAMs toward the retained region.</p>',
         '<h2>Source stocks and readout</h2>',
         '<p>RNPs are preassembled before genomic cleavage. Background digestion products and heat-released protein material remain until cleanup. The source uses Short Fragment Buffer washes: no uninspected S1Figure comparison is used to claim superiority. Native elution yields16.6uL, of which15.8uL is retained; the derived0.8uL remainder stays explicit. Loading supplies and flow-cell priming follow the source Methods.</p>',
         '<p>R9.4.1 MinION sequencing runs48hours. This view does not assign a fixed read length, read-primer site or sequence-exact motor/adapter architecture. Cas9 cleavage and exonuclease protection are local source declarations; no nCATS dephosphorylation step or complete historical kit recipe is inherited.</p>',
-        '<details><summary>Full native-DNA preparation graph and molecular limits</summary>',WorkflowSection('Full native-DNA preparation and molecular limits'),'</details>','</div>'))
+        '</div>'))
 
 def selftest():
     from checks import Check

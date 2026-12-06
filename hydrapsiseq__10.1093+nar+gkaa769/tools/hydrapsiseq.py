@@ -104,39 +104,43 @@ def dna_library_class():
     return sc
 
 
-def walkthrough():
-    w=Workflow(MolecularState('0 · Source50–300ng RNA; selected susceptible U-site reference',tuple(selected_substrate().rows())),track_graph=False)
+def walkthrough(graph):
+    materials = graph.materials
+    w=Workflow(MolecularState('0 · Source50–300ng RNA; selected susceptible U-site reference',tuple(materials['rna'].state.rows())),track_graph=False)
     def add(action,sc,name,note):w.react(action,sc.rows(),name=name,note=note)
-    add('1 · Hydrazine attacks susceptible uridine bases',selected_substrate(abasic=True),
+    add('1 · Hydrazine attacks susceptible uridine bases',materials['abasic_mixture'].state,
         'INFERRED — abasic-site class; backbone not yet depicted as cleaved',
         '50%final hydrazine, on ice30–60min. Base ring opening/abasic-site formation is distinguished from the subsequent aniline-driven backbone scission. The selected U event does not predict every RNA site or quantitative conversion. SourceFigureS1 describes Ψ as no or very low reactivity; structure and other modifications can affect protection, so an uncut site is not automatically Ψ.')
-    add('2 · Precipitate and wash before aniline',selected_substrate(abasic=True),
+    add('2 · Precipitate and wash before aniline',materials['hydrazine_pellet'].state,
         'INFERRED — recovered abasic-RNA class; debris partition unassigned',
         'Stop with0.3M NaOAc pH5.2/Glycoblue/ethanol,−80°C30min; centrifuge and wash twice80%ethanol. This is actual physical recovery, not chemical restoration of the base. The diagram keeps possible residue-derived carryover because partition/yield are not known; it does not claim perfect removal.')
-    add('3 · Aniline causes β/δ-elimination and backbone scission',fragment_scene(),
+    add('3 · Aniline causes β/δ-elimination and backbone scission',materials['cleavage_mixture'].state,
         'Source selected U-scission class: N−1 RNA3′P and N+1 RNA5′P',
         'Resuspend in1M aniline pH4.5,60°C15min in dark. Consecutive elimination removes the selected residue from the RNA chain: upstream ends atN−1 with3′phosphate, downstream begins atN+1 with5′phosphate. Released residue-derived products remain molecular material before separation. This is fragmentation, not a cDNA mutation or a forced pseudouridine cleavage.')
-    add('4 · Recover the RNA fragments by a second precipitation',fragment_scene(debris='partition after actual precipitation unassigned'),
+    add('4 · Recover the RNA fragments by a second precipitation',materials['recovered_fragments'].state,
         'Source fragment-end identities retained through physical recovery',
         'The source repeats ethanol precipitation after aniline. RNA fragments are recovered and supernatant/washes separated; exact recovery of very short fragments and chemical debris is unassigned. Cleavage-generated molecular products are not labelled physical waste before this separation.')
-    add('5 · ATP-free T4PNK removes only the3′phosphate class',fragment_scene(repaired=True,debris='PNK products copresent before extraction'),
+    add('5 · ATP-free T4PNK removes only the3′phosphate class',materials['repaired_fragments'].state,
         'Source N−1 RNA3′OH; downstream N+1 RNA5′phosphate retained',
         '10U T4PNK,100mM Tris-HCl pH6.5, source-printed100mM magnesium acetate and5mM β-mercaptoethanol,37°C6h. SupplementalFigureS1 explicitly identifies ATP-free3′phosphatase activity without removal of5′phosphate. Do not treat this as a kinase reaction that first discards/recreates the useful downstream phosphate. Heat inactivate65°C20min.')
-    add('6 · Extract and recover ligation-compatible RNA ends',fragment_scene(repaired=True,debris='residual recovery/carryover unassigned'),
+    add('6 · Extract and recover ligation-compatible RNA ends',materials['kit_input'].state,
         'Source recovered fragment-end class; whole fragment sequences unassigned',
         'Phenol/chloroform extraction and ethanol precipitation, resuspend inRNase-free water. The3′OH enables RNA3-adapter ligation while the5′P enables RNA5-adapter ligation. These source end requirements do not identify the historical commercial adapter sequences or guarantee every population member has those ends.')
-    add('7 · Attach a small-RNA 3′ adapter',three_prime_ligation_product(),
+    add('7 · Attach a small-RNA 3′ adapter',materials['kit_3prime_ligated'].state,
         'INFERRED — representative first ligation',
         'The dated NEB kit-family workflow puts the 3′ adapter on the recovered RNA hydroxyl. '
         'The RT primer then anneals to free 3′ adapter before 5′ adapter ligation. '
         'The exact study kit oligos remain open.')
-    add('8 · Anneal the RT primer to the 3′ adapter', three_prime_ligation_product(primed=True),
+    add('8 · Anneal the RT primer to the 3′ adapter', materials['kit_rt_primer_annealed'].state,
         'INFERRED — kit-family RT primer contact',
         'NEB E7300 v5.0 prints a complementary adapter and RT-primer pair. This reference shows the bound adapter on one ligated fragment; native kit edition and occupancy remain open.')
-    add('9 · Convert recovered RNA to the source NEBNext DNA library',dna_library_class(),
+    add('9 · Ligate the 5′ adapter and copy the RNA',materials['kit_first_strand'].state,
+        'INFERRED — pre-PCR first strand in the kit-family reference',
+        'The first strand follows 5′ ligation and extension of the retained adapter-bound RT primer.')
+    add('10 · Amplify cDNA to the source NEBNext DNA library',dna_library_class(),
         'Conditional historical-kit route; exact adapter and PCR products remain open',
         'The publication uses NEBNext Small RNA Library kit and manufacturer instructions. The reference route continues through 5′ adapter ligation, reverse transcription and PCR. The study revision, whole oligos, index members, binding sites and workups remain open.')
-    add('10 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
+    add('11 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
         'Source physical aliquots/pool; full acquired primer geometry unassembled',
         'BioAnalyzer High Sensitivity DNA andQubit consume analytical material distinct from retained library stock. Select source library contributions into a multiplex pool with other source libraries; select loading material at10–12pM forHiSeq1000 single-read50bp. Pool members/index mask and exact loaded primers remain unassembled. Read starts atN+1 report adjacentU cleavage; calibrated protection scoring and background normalization are computational, not further physical RNA removal or a proof of Ψ identity.')
     return w
@@ -312,10 +316,11 @@ def render_page():
     from page import head,info
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection
-    return assemble_page(protocol_graph(),(head('HydraPsiSeq — pseudouridine protection from cleavage'),'<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
+    g = protocol_graph()
+    return assemble_page(g,(head('HydraPsiSeq — pseudouridine protection from cleavage'),'<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
       '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and SupplementaryFigureS1</a>'),
       info('INFERRED — molecular events are illustrated around yeast 18S U98 using the sequence printed in Figure 1C/D. The example represents a selected cleavage event at an unmodified site.'),
-      '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
+      '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
       '<h2>Read chemical cleavage protection</h2>',
       '<p>Hydrazine acts on susceptible U residues; subsequent aniline treatment breaks the RNA chain at abasic sites. Pseudouridine is relatively protected. The selected cleavage event removes the central U and produces an upstream3′phosphate and downstream5′phosphate. ATP-freePNK removes the3′phosphate while retaining the downstream5′phosphate.</p>',
       panel(CleavageEvent().scene().rows(),caption='One source-described U-cleavage event, not a deterministic RNA population or a Ψ cleavage prediction. The illustrated local U98 context comes from Figure 1C/D. Distal fragment ends and conversion fractions remain unassigned.'),
