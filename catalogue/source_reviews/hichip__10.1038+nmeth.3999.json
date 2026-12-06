@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original Mumbach JATS nmeth.3999_PMC5501173.xml.txt lines 49,85-111",
         "finding": "HiChIP inherits in situ contact generation, followed by factor ChIP, on-bead Tn5 and PCR with Nextera Ad1_noMX/Ad2.X listed in Supplementary Table 4."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Published PMC5501173 JATS lines 97–103, Tn5 tagmentation of Post-ChIP DNA",
+          "finding": "Qubit measurement of enriched post-ChIP DNA estimates the amount supplied to tagmentation. The measured aliquot and production DNA have separate physical paths."
+        }
+      ]
     },
     {
       "id": "supp_info",
@@ -203,5 +211,6 @@
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local import/construction suite passes (0 explicit checks); page builds; pairing0 problems; chemistry0 established/0 conditional/12 unresolved/0 contradictory with release_dna MAGIC warning; source guard2 exact checked,loaded_nextera_adapter unrepresented; Markdown built/checked; review schema pass"
     }
-  ]
+  ],
+  "checkpoint_5400_scope": "Native contact-library scope. Attached the measured input estimate to the actual tagmentation step."
 }

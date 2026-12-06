@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/PMC5696378.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published2017 article mainMethods90\u2013106/Fig1; standardHaeIII/S2 branch",
+      "source_version": "Published2017 article mainMethods90–106/Fig1; standardHaeIII/S2 branch",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,12 +20,28 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41467-017-01754-3/MediaObjects/41467_2017_1754_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedSI734\u2013957; originalp10\u201311 oligos and p12fixation rendered; selected standardHaeIII/two-stepS2route",
+      "source_version": "PublishedSI734–957; originalp10–11 oligos and p12fixation rendered; selected standardHaeIII/two-stepS2route",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5060",
         "date": "2026-12-06",
-        "locations": "Published original MOESM1 Supplementary Methods \u00a711 lines 951\u2013957, Sequencing",
+        "locations": "Published original MOESM1 Supplementary Methods §11 lines 951–957, Sequencing",
         "finding": "The selected protocol measures recovered library by Qubit and Agilent 2100 Bioanalyzer before the reported paired-end HiSeq X Ten acquisition."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_bl01_k562",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2465022",
+      "source_version": "BL01 5 M K562 replicate 1, HaeIII two-step, SRX2510774",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5400",
+        "date": "2026-12-06",
+        "locations": "Original BL-Hi-C published Methods library-construction subsection; depositor sample GSM2465022, Characteristics and Instrument model",
+        "finding": "The paper states HiSeq X Ten while the matching five-million-cell K562 HaeIII/two-step BL01 profile names HiSeq 2500 in its instrument field. The model now records the scope difference and leaves its pinned sample cycle mask open."
       },
       "pass_2": null
     }
@@ -44,7 +60,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Bounded breadth-first at most10min/3originals; defining/chemistry supplements before references, no recursive chasing.",
-      "locations": "PublishedmainMethods90\u2013106/Fig1; SI734\u2013957 source reagents/preparation/fixation/digestion/two-stepS2/workup/PCR/acquisition, originalp10\u201312 inspected.",
+      "locations": "PublishedmainMethods90–106/Fig1; SI734–957 source reagents/preparation/fixation/digestion/two-stepS2/workup/PCR/acquisition, originalp10–12 inspected.",
       "findings": "Known source operations retained through acquisition with unresolved full geometry and physical carryover; source identity/conditions qualified, no recipe inheritance.",
       "deferred": [
         "Full genomic/S2/Y ligation/PCR/read geometry and modification recovery; SIp12 numerical fixation formulation unresolved as written.",
@@ -52,6 +68,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper30candidates/3files. Originalp10 confirms5P/internalbiotin-dT actualT; originalp11 literal8nt /CGTGATGT/ sourcewindow, p12 numericfixation inspected.",
       "verification": "33localchecks(10MSCC/11BL/12DIP)pass; sourceguard8literalstrands0failed0exempt,4unassembledMSCCinputs,3graphs;chemistry1established84unresolved0contradictory;3reviewschema2in_progress1blocked(actualDIPmainaccessbarrier);6note/refpagesbuilt,pairing0errors(notmolecularvalidation). Fetch31872/68773/73008terminalexit0,noactiveacquisition. Privategraph-only,nofinishedmarkers;independentreviewscopebelowisimplementationonly."
+    },
+    {
+      "round": "post-5400",
+      "reviewer": "bounded-source-review-5400",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Original BL-Hi-C published Methods library-construction subsection; depositor sample GSM2465022, Characteristics and Instrument model",
+      "findings": "The paper states HiSeq X Ten while the matching five-million-cell K562 HaeIII/two-step BL01 profile names HiSeq 2500 in its instrument field. The model now records the scope difference and leaves its pinned sample cycle mask open.",
+      "deferred": [
+        "Reconcile the exact sample-to-run mapping and instrument masking before assigning individual read and index cycles."
+      ],
+      "verification": "all 11 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_review": {

@@ -214,8 +214,10 @@ def protocol_graph():
         acquisition='unspecified',
         limitation='The published supplement distinguishes restriction-based DLO Hi-C QC '
                    'from the original Hi-C test-sequencing comparator. Single-end 100 and '
-                   '150 cycle settings in its cost table are projections. The study '
-                   'acquisition schedule and primer landing remain open. The linker '
+                   '150 cycle settings in its cost table are projections. Hong et al. '
+                   '2020 report paired-end 2 × 150 acquisition for GSE89663 test data, '
+                   'including the original K562-HindIII library. They retained only Read 1 '
+                   'for analysis. The exact original run and primer landing remain open. The linker '
                    'classification and mapping-tail adjustments occur in analysis.',
     ))
     g.add_source_item(SourceItem('pending','DefiningfullmainMethodsandhistoricalsequencingadapter/PCR/readgeometry','ExactNaturepublisherHTMLisabstract/figurepreview,notMethods;publishedchemistrySIreadincludingrenderedoligos. Nofamilyinheritanceoracceptedabsence.'))

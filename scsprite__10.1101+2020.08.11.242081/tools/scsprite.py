@@ -436,10 +436,21 @@ def protocol_graph():
               ((sample,InputRole.TEMPLATE),),(result,analyzed),changes_molecule=False,source=qc_source)
   graph.mark_terminal(Terminal(analyzed.id,Disposition.QC,"Analytical portion outside the retained library."))
   observations.append((result,InputRole.CONDITION))
- library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- graph.react("characterize_library","Use library concentration and fragment size to estimate molarity",
-             StepKind.GENERIC,((retained,InputRole.TEMPLATE),*observations),(library,),
+ estimate=graph.product("library_molarity_estimate","Analytical estimate of library molarity",
+                        MaterialKind.QC)
+ graph.react("estimate_library_molarity","Estimate molarity from the concentration and fragment size",
+             StepKind.GENERIC,tuple(observations),(estimate,),
              changes_molecule=False,source=qc_source)
+ graph.mark_terminal(Terminal(estimate.id,Disposition.QC,
+     "Used with estimated cleanup losses to estimate the number of unique library molecules."))
+ run_source=PUBLISHED + ", scSPRITE data generation."
+ instrument=graph.input("sequencing_platform",
+                        "Illumina paired-end sequencing through Novogene (platform printed as NovoSeq)",
+                        MaterialKind.CONDITION,source=run_source)
+ library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=retained.state)
+ graph.react("submit_library","Submit the retained library for paired-end sequencing",
+             StepKind.GENERIC,((retained,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),
+             (library,),changes_molecule=False,source=run_source)
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,primers=(),
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE,

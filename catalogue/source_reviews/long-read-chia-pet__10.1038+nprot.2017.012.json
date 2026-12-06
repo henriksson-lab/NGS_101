@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC5537732, Reagents line 190 and Steps 31–38 and 67",
           "finding": "The native protocol names FC-121-1031 and specifies its own preparation before using the supplier PCR stock."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Published PMC5537732 boxed protocol Steps 71–72 lines 727–738",
+          "finding": "After final size selection, Bioanalyzer sizing and Qubit are QC. The 300-cycle MiSeq run is preliminary paired-end sequencing, with optional deeper HiSeq or NextSeq acquisition."
         }
       ]
     },
@@ -51,7 +57,12 @@
         "locations": "Illumina Nextera DNA part 15027987 v01 January 2016, pp. 13–14 and 25",
         "finding": "Product list identifies FC-121-1031, and the indexing procedure describes PPC together with distinct index-primer inputs. Study-selected members, physical primer cocktail strands and loaded transposome strands remain open."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5400",
+        "date": "2026-12-06",
+        "locations": "Illumina Nextera DNA Library Prep Guide 15027987 v01 pp. 13–14 and kit contents p. 25, text lines 452–525 and 821–845",
+        "finding": "FC-121-1031 inventory distinguishes PPC from separately supplied indexing primers. This does not select study-specific index members or resolve any undisclosed oligo sequence."
+      },
       "reason": "Printed guide 15027987 v01 checked via original manufacturer PDF cached with ChIPmentation. The part number agrees with the study.",
       "discovered_from": "protocol"
     }
@@ -161,5 +172,6 @@
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
-  "checkpoint_5200_scope": "Record the historical manufacturer original already referenced by the modeled indexing reaction. Verify native junction scope separately from commercial strand assignments."
+  "checkpoint_5200_scope": "Record the historical manufacturer original already referenced by the modeled indexing reaction. Verify native junction scope separately from commercial strand assignments.",
+  "checkpoint_5400_scope": "Native contact-DNA route through final QC and preliminary sequencing. Optional instrument settings and inaccessible supplementary material remain open."
 }

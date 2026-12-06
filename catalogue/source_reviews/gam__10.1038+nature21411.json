@@ -152,6 +152,20 @@
   "conclusion": "Blocked at original-source retrieval. No published-absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5380",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Beagrie et al. published PMC5366070 JATS, Library preparation and sequencing lines 195–197.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of run handoffs and analytical estimate scope. No public reads sampled.",
+      "findings": "Carry each of the two allocated pool fractions into the reported Illumina HiSeq rapid run. Show the common reported dark-cycle recipe as a run condition.",
+      "deferred": [
+        "The paper's wording leaves open whether the 30 un-imaged cycles are within the stated 100 bases. Index cycles and exact loaded primer sites remain open."
+      ],
+      "verification": "3 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

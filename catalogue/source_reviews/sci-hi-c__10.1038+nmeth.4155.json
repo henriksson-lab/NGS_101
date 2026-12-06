@@ -144,7 +144,7 @@
     {
       "id": "code_barcode_lists",
       "role": "linked_material",
-      "locator": "https://github.com/VRam142/combinatorialHiC/blob/master/inner_barcodes.txt and /outer_barcodes.txt",
+      "locator": "https://raw.githubusercontent.com/VRam142/combinatorialHiC/master/outer_barcodes.txt",
       "availability": "unavailable",
       "relevance": "relevant",
       "pass_1": {
@@ -159,8 +159,23 @@
         "locations": "Original author repo tree lines 151–170 lists inner_barcodes.txt and outer_barcodes.txt; independently attempted both GitHub blob URLs after source-bundle oligo scraper",
         "finding": "Author README identifies the two files as required references, and repository tree lists them. Web blob file bodies failed; their exact 96-member sequences remain unverified, so missing claim stays blocked."
       },
-      "reason": "GitHub blob and raw routes returned cache miss; GitHub API route was inaccessible; sandbox DNS denied raw.githubusercontent.com.",
+      "reason": "The original repository lists this file, but raw, blob and API retrieval did not expose its body. The inner list now has a separate source row.",
       "discovered_from": "analysis_code"
+    },
+    {
+      "id": "author_inner_barcode_list",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://raw.githubusercontent.com/VRam142/combinatorialHiC/master/inner_barcodes.txt",
+      "discovered_from": "analysis_code",
+      "reason": "Exact author repository file underlying original inner-barcode analysis; checked all 96 rows.",
+      "pass_1": {
+        "reviewer": "checkpoint 5400 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC5330809 informatics lines 118–125; original author combinatorialHiC README Barcode Association & Read Trimming; original raw inner_barcodes.txt all 96 rows.",
+        "finding": "Recovered the actual author inner barcode list with 96 entries. It represents the internal bridge identifications and is used after terminal barcode processing. The terminal list is named separately; its raw, GitHub blob, and API routes did not expose a readable body in this pass."
+      }
     }
   ],
   "linked_information": {
@@ -184,7 +199,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Two independent checks now cover defining article, publisher supplementary protocol/table, preprint and author code README. The code describes outer and inner barcode parsing, but its inner/outer barcode-list bodies remain inaccessible. Exact list membership and any absence claim stay blocked.",
+  "conclusion": "The original author inner barcode list has been read. The separate outer list and reconciliation with the published workbook remain open, as does independent review of the recovered list. No absence is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",
@@ -203,6 +218,20 @@
       ],
       "scope": "Capped defining-source pass; not complete chemistry validation or acceptance of missing information.",
       "verification": "local suite101/101 (includes legacy common checks); page build/pairing pass; chemistry3 established/0 conditional/24 unresolved/0 contradictory; source guard4 exact oligos checked, pcr_reverse unrepresented; Markdown built/checked; review schema pass"
+    },
+    {
+      "round": "2026-12-06-source-curation-5400",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC5330809 informatics lines 118–125; original author combinatorialHiC README Barcode Association & Read Trimming; original raw inner_barcodes.txt all 96 rows.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native chromosome contact-library handoffs.",
+      "findings": "Recovered the actual author inner barcode list with 96 entries. It represents the internal bridge identifications and is used after terminal barcode processing. The terminal list is named separately; its raw, GitHub blob, and API routes did not expose a readable body in this pass.",
+      "deferred": [
+        "Independent comparison to the published workbook, exact author commit anchoring and readable outer barcode list body."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

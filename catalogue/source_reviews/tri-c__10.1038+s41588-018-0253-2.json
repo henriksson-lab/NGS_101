@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original JATS Tri-C Experimental Procedure lines 169–179 and ref 49, plus Methods ref 41 lines 565–573",
         "finding": "NlaIII 3C, 450-bp sonication, NEBNext/TruSeq adapter step, seven-cycle indexing PCR, two capture rounds and paired-end sequencing verified. Ref 49 directly links the original 2018 Tri-C detailed protocol; this was missing from pass 1."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Published PMC6265079 Methods lines 173–183, Tri-C library capture and sequencing",
+          "finding": "The mouse erythroid library follows double capture and the article documents paired-end MiSeq sequencing for the initial experiment."
+        }
+      ]
     },
     {
       "id": "oudelaar_article_pdf",
@@ -222,7 +230,15 @@
         "locations": "Original Protocol Exchange PDF v1 p2 lines 49–52; p5 lines 134–149; pp6–7 lines 184–202 and 224–238",
         "finding": "Verified E6040/E7500/E7335 materials against the conflicting E7370 method heading, ligation followed by USER at 37°C, and 2.9 nM per-oligo capture recipe. The printed 10 nmol ÷ 3.46 µl gives about 2.9 mM, not the printed 2.9 µM. No adapter duplex, capture-probe bases, or selected index pair printed."
       },
-      "discovered_from": "oudelaar_article_jats"
+      "discovered_from": "oudelaar_article_jats",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Exact cited 10.1038/protex.2018.113, archived v1, lines 49–53, 133–138 and 185–193",
+          "finding": "Materials list E6040S/L and E7500S/L; library-preparation heading cites E7370, and method places USER treatment after adapter ligation."
+        }
+      ]
     },
     {
       "id": "protex_2019_v2",
@@ -242,7 +258,15 @@
         "locations": "Original author revision PDF v2 p3 lines 69–75, p9 lines 222–235, p12 lines 319–325, p14 lines 383–389",
         "finding": "Verified E6040 as the described procedure, E7645 as an optional later low-input variant, ligation–USER order, and 2.9 nM per-oligo working concentration. The 10 nmol/3.46 µl stock arithmetic error persists. Specific 2018 selected indices and adapter duplex bases remain unverified."
       },
-      "discovered_from": "protex_2018_v1"
+      "discovered_from": "protex_2018_v1",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Author detailed protocol 10.21203/rs.2.1650/v2 lines 223–231 and 318–325",
+          "finding": "Later revision names E6040S/L as basis, keeps post-ligation USER ordering, and names optional E7645S/L as a later alternative rather than evidence for the published route."
+        }
+      ]
     },
     {
       "id": "neb_e6040_procedure",
@@ -351,5 +375,6 @@
       "oligo_scraper": "/tmp/tri-c-checkpoint-oligos.txt found six candidates across three source files; no exact kit oligo substituted.",
       "verification": "Three focused tests, private-scope source review check, public protocol build and pairing lint passed."
     }
-  ]
+  ],
+  "checkpoint_5400_scope": "Native murine contact-library scope. Kept historical kit discrepancy visible and actual vendor oligo version and composition open."
 }

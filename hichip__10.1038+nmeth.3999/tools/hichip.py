@@ -174,7 +174,17 @@ def protocol_graph():
     graph.react("allocate_post_chip_qc", "Sample post-ChIP DNA to estimate the Tn5 input",
                 StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc, capture_input),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Qubit measurement aliquot; volume unassigned."))
+    quant_source = "Mumbach et al., Published Methods, Tn5 tagmentation of Post-ChIP DNA"
+    quantifier = graph.input("qubit_assay", "Qubit measurement of post-ChIP DNA",
+                             MaterialKind.CONDITION, source=quant_source)
+    assayed = graph.product("post_chip_measured_aliquot", "Measured Qubit sample", MaterialKind.QC)
+    estimate = graph.product("post_chip_dna_estimate", "Estimated post-ChIP DNA amount",
+                             MaterialKind.CONDITION)
+    graph.react("measure_post_chip", "Measure the withdrawn post-ChIP DNA sample", StepKind.GENERIC,
+                ((qc, InputRole.TEMPLATE), (quantifier, InputRole.CONDITION)), (assayed, estimate),
+                source=quant_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Analytical sample; volume unassigned."))
+    graph.declare_reviewed_scope((quantifier.id, "measure_post_chip"), quant_source)
     streptavidin = graph.input("streptavidin", "streptavidin capture beads",
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contacts", "biotin-bearing purified contact DNA",
@@ -196,7 +206,7 @@ def protocol_graph():
     graph.react("tagment", "Tagment streptavidin-bound purified contact DNA",
                 StepKind.TAGMENTATION,
                 ((captured, InputRole.TEMPLATE), (loaded_adapter, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, tn5_waste))
+                 (tn5, InputRole.CATALYST), (estimate, InputRole.CONDITION)), (tagged, tn5_waste))
     graph.mark_terminal(Terminal(tn5_waste.id, Disposition.UNRESOLVED,
         "Candidate end-combination products, not an experimentally established population; "
         "PCR ineligibility does not establish physical removal. Exact end-pool geometry remains unmodelled."))

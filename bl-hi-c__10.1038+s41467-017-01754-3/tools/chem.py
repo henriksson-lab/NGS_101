@@ -166,7 +166,12 @@ def protocol_graph():
     x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater')
     x=measure_library(g,x)
     lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXTenPE150 acquisition. Structured literal8nt /CGTGATGT/ sourcewindow retained, no assumed6nt correction or validated index-readgeometry. Contact mapping computational; no cellbarcode assumed.'))
+    g.sequence(lib, SequencingPlan(
+        limitation='The published Methods describe HiSeq X Ten paired-end acquisition. '
+                   'The deposited five-million-cell HaeIII/two-step replicate BL01 '
+                   '(GSM2465022) names HiSeq 2500 in its instrument field. '
+                   'The sample-to-run read mask remains open. The printed eight-base '
+                   'index window remains distinct from instrument index cycles.'))
     g.add_source_item(SourceItem('pending','Fixationnumericformulation/fulljunction/end/readgeometry and unreviewed sourcealternatives','PublishedSIp12values internally incompatible aswritten; no silentvolume repair. Sourceone-stepS1/overhangenzymevariants outside selectedHaeIII/two-stepS2 route; privateincomplete.'))
     return g
 

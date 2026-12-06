@@ -27,6 +27,14 @@
           "locations": "Fresh full bundle scraper419hits then expanded423hits; JATS Methods960–1010,1090–1260, article supplement descriptions2320–2370, resources protocol.php link2005",
           "finding": "Five rounds DPM–Odd–Even–Odd–Terminal; DNA and RNA/DNA variants distinct. PCR primers printed literally and at least115x100bp reads. DPM Read2-only prose conflicts explicit R1 barcode extraction/trim5=11. Full physical junction chain is an unassembled local model task, not absent disclosure."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Published PMC6548320 STAR Methods JATS lines 1027–1037 and 1054–1058",
+          "finding": "Pre-release standard-curve evaluation is analytically distinct from final library workup and paired cleanup. The pool recommendation in the author procedure does not establish a study-actual library allocation."
+        }
       ]
     },
     {
@@ -354,7 +362,15 @@
         "date": "2026-10-16",
         "locations": "Original guide title; pp7–10 sections3.1–3.5 (visual pages7,9 and text305–445); DPM QC section5.4 pp20–22/text864–985; final PCR section6.2 pp25–27/text1126–1165; analysis pp28–29.",
         "finding": "Independently confirmed modified duplex examples, literal 2P_universal/2P_barcoded_85 strands and separate DPMQCprimerF/R. QC is a separate DPM-stage aliquot, released and amplified for size/yield assessment. Added those positive primers and QC terminal locally. The guide names the article reverse primer, so it is not identified as TableS5 2P_657. Visually confirmed5-primeA wording versus figure3-primeA ends and around30nt prose versus literal58/66nt full PCR strands; section3.4 five further cycles differs from section6.2 seven. Public caveats retain literal strands without resolving unsupported polarity or cycle assignments. Analysis explicitly identifies DPM in Read1 and trims11 bases; this processing span is not equated to the barcode-column length."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "August 2018 SPRITE Protocol §6.2 steps 9–11, p. 29 text lines 1320–1328",
+          "finding": "Use the independent final concentration and average-size measurements to estimate indexed-library molarity before pooling for sequencing."
+        }
+      ]
     },
     {
       "id": "author_protocol_april2018",
@@ -737,5 +753,6 @@
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Sixteen checks, normal page build and pairing lint passed."
     }
-  ]
+  ],
+  "checkpoint_5400_scope": "Native analytical contact library. Final QC and physical production pool remain distinct, with no quantitative pool claim inferred."
 }

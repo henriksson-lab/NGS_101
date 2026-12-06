@@ -83,10 +83,10 @@
     {
       "id": "illumina2007",
       "role": "linked_material",
-      "locator": "Illumina (2007), Preparing Samples for Sequencing Genomic DNA, as cited in ENCODE transcription:260",
+      "locator": "Illumina (2007), Preparing Samples for Sequencing Genomic DNA Using the Genomic DNA Sample Prep Oligo Only Kit, document 1003492 Rev. A, cited in Rao Extended Experimental Procedures Supplemental References.",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Period-specific original manual identity/version and contents not verified; a web mirror is only a lead.",
+      "reason": "Exact printed historical part and revision were verified from Rao. An original body of 1003492 Rev. A was not retrievable; the available numbered 11251892 Rev. A remains a comparator.",
       "discovered_from": "encode_transcription"
     },
     {
@@ -179,6 +179,20 @@
         "Exact dated Illumina 2007 primer role matches and occupied primer contacts remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5400",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Rao Cell published extended PDF, Extended Experimental Procedures §I.a.1 steps 43–60 and Supplemental References lines 10905–10907.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native chromosome contact-library handoffs.",
+      "findings": "The exact cited protocol resolves to Genomic DNA Sample Prep Oligo Only Kit guide part 1003492 Rev. A. The available Illumina 11251892 Rev. A is a differently numbered comparator and supports only its stated library geometry. The defining source itself places bead-bound PCR after the indexed adapter ligation.",
+      "deferred": [
+        "Historical Illumina 1003492 Rev. A original, plus study adapter/primer stocks and occupied contacts."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

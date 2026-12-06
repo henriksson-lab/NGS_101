@@ -104,7 +104,7 @@ def protocol_graph():
     a=g.input('tn5_a','ActualsourceTn5ME-A oligo',K.OLIGO,state=single(ADAPTOR_S5,'source Tn5ME-A'))
     r=g.input('tn5_rev','ActualsourceTn5MErev',K.OLIGO,state=single(ME_RC,'source Tn5MErev','P'))
     bb=g.input('tn5_b','ActualsourceTn5ME-B',K.OLIGO,state=single(TN5_B_PREFIX+ME,'source Tn5ME-B','P'))
-    b.x=a;b.op('transposome_prepare','ActualDiagenodeC01070010 unloadedTn5 assembly perhistoricalvendor instructions',S.MAGIC,((r,R.STRUCTURAL),(bb,R.STRUCTURAL),b.stock('tn5_enzyme','ActualunloadedTn5catalyst'),b.cond('tn5_loading','Completevendorloadingprogramme/stoichiometry/dimerpopulationsunassembled')),reason='Source3oligotypes andunloadedTn5 positive; localMEduplexes pairbycomputation, notassertedfulloccupieddimerdistribution.')
+    b.x=a;b.op('transposome_prepare','ActualDiagenodeC01070010 unloadedTn5 assembly perhistoricalvendor instructions',S.MAGIC,((r,R.STRUCTURAL),(bb,R.STRUCTURAL),b.stock('tn5_enzyme','ActualunloadedTn5catalyst'),b.cond('tn5_loading','Completevendorloadingprogramme/stoichiometry/dimerpopulationsunassembled')),reason='The paper names unloaded Diagenode C01070010. The May 2025 datasheet independently confirms unloaded supply. The study-specific assembly revision and actual occupied dimers remain open.')
     b.split('transposome_aliquot','Actual7.5ulselectedfrompreparedtransposomestock','Actual7.5ultransposomeinput','Actualuntransferredtransposomestock, quantity/fateunassembled');transposome=b.x;b.x=tissue
     b.op('fix','ThawRT10min;source2percentFA20min',S.CROSS_LINKING,(b.cond('fa','Actual2percentformaldehyde'),))
     b.op('quench','2.5Mglycinestock to.2Mfinal5min',S.QUENCHING,(b.cond('glycine','Actualsource.2Mfinalglycine'),));b.clean('fix_wash','2x1mlDPBS; retainon-slide tissue')

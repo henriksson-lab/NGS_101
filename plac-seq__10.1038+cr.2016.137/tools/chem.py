@@ -247,8 +247,10 @@ def _local_graph(d, final, primers):
                 "junction_capture", "end_repair_enzymes", "end_repair", "tail_polymerase",
                 "datp", "a_tail", "indexed_adapter", "quick_ligase", "adapter_ligation",
                 "post_ligation_buffers", "post_ligation_wash"]
-    # Data S1 lines 57–61 establishes amplification and qPCR cycle selection,
-    # without assigning the delegated primer/enzyme choices in this review.
+    qpcr_source = "Fang Data S1, Biotin pull-down and library construction, lines 57–61"
+    minimum = graph.input("minimum_enrichment_cycles", "Minimal amplification cycles determined by qPCR",
+                          MaterialKind.CONDITION, source=qpcr_source)
+    graph.declare_reviewed_scope((minimum.id,), qpcr_source)
     forward = graph.input("library_forward", "delegated in situ Hi-C forward PCR primer (identity unresolved)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "delegated in situ Hi-C reverse PCR primer (identity unresolved)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "library PCR polymerase (identity unresolved in inspected Data S1)", MaterialKind.CATALYST)
@@ -256,7 +258,8 @@ def _local_graph(d, final, primers):
                               MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr", "Amplify PLAC-seq contacts with a qPCR-chosen minimal cycle number", StepKind.PCR,
                 ((washed_contacts, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (minimum, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     washed_contacts.state, reason="Data S1 lines 57–61 delegates library construction to Rao 2014 and specifies qPCR cycle selection; exact primer sites on this pre-PCR substrate remain unresolved in Rao step 60, which refers to Illumina 2007 (1003492 Rev. A). The available 11251892 Rev. A is a distinct guide."))
     cleanup_source = "Fang Data S1 lines 57–61; delegated Rao I.a.1 steps 61–70."

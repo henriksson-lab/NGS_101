@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC13509204.1/PMC13509204.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedAM238\u2013286 ordered tissueRT/contactligation/B-onlytransposome/spatialbarcodes/C1physicalpartition/separatefinishing and sourceS7mappingSD8. Fig. 1A overview identifies the biotinylated poly(T) RT primer, UMI and universal linker.",
+      "inspection_scope": "AssociatedAM238–286 ordered tissueRT/contactligation/B-onlytransposome/spatialbarcodes/C1physicalpartition/separatefinishing and sourceS7mappingSD8. Fig. 1A overview identifies the biotinylated poly(T) RT primer, UMI and universal linker.",
       "pass_1": null,
       "pass_2": null
     },
@@ -29,7 +29,7 @@
       "locator": "https://doi.org/10.1002/cpz1.198",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Lafontaine et al. 2021, ref 41, Basic Protocol 2 steps 13\u201323. Local study specifies its own enzymes and fill mix, so no biotin-dATP or Klenow is inherited.",
+      "inspection_scope": "Lafontaine et al. 2021, ref 41, Basic Protocol 2 steps 13–23. Local study specifies its own enzymes and fill mix, so no biotin-dATP or Klenow is inherited.",
       "pass_1": null,
       "pass_2": null
     },
@@ -40,8 +40,24 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "source_0",
-      "inspection_scope": "Article-linked analysis source, pinned commit 3c03f58ffa2cef5dc370a1e213ce2c2ab463cb47, RNA Snakefile lines 64\u2013125. Read 2 motif filters support a computational read boundary; ordering and physical ends remain open. No reads sampled.",
+      "inspection_scope": "Article-linked analysis source, pinned commit 3c03f58ffa2cef5dc370a1e213ce2c2ab463cb47, RNA Snakefile lines 64–125. Read 2 motif filters support a computational read boundary; ordering and physical ends remain open. No reads sampled.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "author_zenodo_release_v1",
+      "role": "linked_material",
+      "locator": "https://zenodo.org/records/21475571",
+      "source_version": "Author Spatial Hi-C-RNA v1.0.0 analysis archive, DOI 10.5281/zenodo.21475571; release metadata",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5400",
+        "date": "2026-12-06",
+        "locations": "Associated paper Resource Availability and Key Resources locator for Table S7; authors’ v1.0.0 Zenodo release scope",
+        "finding": "The accession and release identify sequencing and analysis provenance independently of physical oligo orders. The exact Table S7 workbook endpoint still did not return the workbook; the dated processing archive does not substitute for table orders."
+      },
       "pass_2": null
     }
   ],
@@ -52,7 +68,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Associated author manuscript NIHMS2201910/PMC13509204, not final/published-body equivalence. One original; corrected-proof/discovery identity does not authorize merging another version.",
-      "locations": "AssociatedAM238\u2013286 ordered tissueRT/contactligation/B-onlytransposome/spatialbarcodes/C1physicalpartition/separatefinishing and sourceS7mappingSD8.; ActualsameJATS SD8 caption identifies TableS7 primers/ligationlinkers/DNAbarcodesequences; originalXLSX not acquired, sourcehostTDM/challengecooldown. Not an inspected table.",
+      "locations": "AssociatedAM238–286 ordered tissueRT/contactligation/B-onlytransposome/spatialbarcodes/C1physicalpartition/separatefinishing and sourceS7mappingSD8.; ActualsameJATS SD8 caption identifies TableS7 primers/ligationlinkers/DNAbarcodesequences; originalXLSX not acquired, sourcehostTDM/challengecooldown. Not an inspected table.",
       "findings": "Sourcepositive ordered physicalpreparation andknownmodification/fate/identifier scopes retained; whole catalytic/end/read products remainunassembled.",
       "deferred": [
         "Actual TableS7 SD8 oligo original remains gated; SI1PDF unknown chemistry relevance/body unread.",
@@ -60,6 +76,20 @@
         "Detailedwholeprimer/biotin/ligation/end geometry and per-tube pool/loading schedule unassembled, not absent."
       ],
       "oligo_scraper": "Mandatory bundle scan of selected associated main returned0sequencehits; actualTableS7SD8XLSXgated/unread, no inspectedoligotable or sourceabsenceclaim."
+    },
+    {
+      "round": "post-5400",
+      "reviewer": "bounded-source-review-5400",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Associated paper Resource Availability and Key Resources locator for Table S7; authors’ v1.0.0 Zenodo release scope",
+      "findings": "The accession and release identify sequencing and analysis provenance independently of physical oligo orders. The exact Table S7 workbook endpoint still did not return the workbook; the dated processing archive does not substitute for table orders.",
+      "deferred": [
+        "Obtain the exact Table S7 original and resolve full native read/adapter contacts before raw read checks."
+      ],
+      "verification": "all 20 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -45,6 +45,12 @@
           "date": "2026-12-06",
           "locations": "Zheng et al. published Supplementary Methods p. 6, ChIA-Drop and RNAPII ChIA-PET library preparation",
           "finding": "The primary route names PN-120262 and the end repair, A-tailing, ligation and Index PCR order. Its RNAPII ChIA-PET workflow is a separate comparison."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5400",
+          "date": "2026-12-06",
+          "locations": "Published MOESM1 Supplementary Methods p. 6 lines 216–227",
+          "finding": "Selected native Drosophila S2 branch identifies PN-120258 template amplification and PN-120262 for finishing; reports paired-end MiSeq but uses Read 1 for the described analysis."
         }
       ]
     },
@@ -81,6 +87,12 @@
         "date": "2026-12-06",
         "locations": "10x CG00043 Rev A title page and §§4.1–4.2",
         "finding": "Original guide lists PN-120262 and the end-repair/A-tailing and ligation steps. The known substrate shape can be assigned while the exact attached commercial adapter strands remain open."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5400",
+        "date": "2026-12-06",
+        "locations": "Chromium Genome v2 CG00043 Rev A §4.1–4.2 (end repair/A-tailing and sample-index PCR), kit contents line 4725",
+        "finding": "PN-120262 is a separately supplied Chromium i7 multiplex kit used at the sample-index handoff. The source supports the finishing stages, with study-selected oligos and exact junctions still open."
       }
     },
     {
@@ -162,5 +174,6 @@
       "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
-  "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open."
+  "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open.",
+  "checkpoint_5400_scope": "Native Drosophila S2 method. Preserved known end states and scoped the commercial kit and sequencing semantics to the actual selected route."
 }

@@ -71,6 +71,38 @@
         "finding": "The later analysis depicts the opposed Ma bridge constructs at a sealed contact. The conditional product agrees with the defining Table 23 orders and preserves separate biotin labels."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_uw_library_register",
+      "role": "linked_material",
+      "locator": "https://noble.gs.washington.edu/proj/dnase-hi-c/",
+      "source_version": "Author project metadata table, whole-genome K562 rep1 row",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vor",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5400",
+        "date": "2026-12-06",
+        "locations": "Authors’ UW project table and GEO GSE56869 Platforms/Samples fields",
+        "finding": "Both sources distinguish the native whole-genome K562 library from promoter-enhancer and lincRNA capture libraries. The series identifies GSM1370434 and the HiSeq 2000 platform, supporting the scope of the existing run evidence without extending it to the capture branches."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_gse56869_whole_genome",
+      "role": "linked_material",
+      "locator": "https://ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE56869",
+      "source_version": "GSE56869 series metadata, native whole-genome K562 sample GSM1370434",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vor",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5400",
+        "date": "2026-12-06",
+        "locations": "Authors’ UW project table and GEO GSE56869 Platforms/Samples fields",
+        "finding": "Both sources distinguish the native whole-genome K562 library from promoter-enhancer and lincRNA capture libraries. The series identifies GSM1370434 and the HiSeq 2000 platform, supporting the scope of the existing run evidence without extending it to the capture branches."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -129,6 +161,20 @@
         "Native post-ligation strand geometry, actual index member and full index acquisition. Targeted-capture PCR remains a separate branch."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "post-5400",
+      "reviewer": "bounded-source-review-5400",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Authors’ UW project table and GEO GSE56869 Platforms/Samples fields",
+      "findings": "Both sources distinguish the native whole-genome K562 library from promoter-enhancer and lincRNA capture libraries. The series identifies GSM1370434 and the HiSeq 2000 platform, supporting the scope of the existing run evidence without extending it to the capture branches.",
+      "deferred": [
+        "Resolve the exact physical index cycles and occupied sequencing contacts for the specific whole-genome library."
+      ],
+      "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "integration_verification": {

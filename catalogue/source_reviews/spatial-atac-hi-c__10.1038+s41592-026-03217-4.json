@@ -32,8 +32,8 @@
       "pass_1": {
         "reviewer": "checkpoint_3900_source_reader",
         "date": "2026-12-06",
-        "locations": "Author bcsplit.py lines 16\u201322 and 53\u201357; 01.bcsplit.sh line 10",
-        "finding": "Input one is original Read 2. Passing trimmed R2 positions 23\u201330 and 61\u201368 supply the processed barcode and bases after position 117 supply the genomic output. Original R1 is carried separately."
+        "locations": "Author bcsplit.py lines 16–22 and 53–57; 01.bcsplit.sh line 10",
+        "finding": "Input one is original Read 2. Passing trimmed R2 positions 23–30 and 61–68 supply the processed barcode and bases after position 117 supply the genomic output. Original R1 is carried separately."
       },
       "pass_2": null
     },
@@ -47,7 +47,23 @@
         "reviewer": "checkpoint_3900_source_reader",
         "date": "2026-12-06",
         "locations": "GSE307620 public RunInfo, four rows for GSM9228169/70",
-        "finding": "All four fields list SINGLE and a mean of 294\u2013298 bases per spot. The assay Methods and author code use paired original reads. The archive packaging is not assigned."
+        "finding": "All four fields list SINGLE and a mean of 294–298 bases per spot. The assay Methods and author code use paired original reads. The archive packaging is not assigned."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "diagenode_c01070010_datasheet_202505",
+      "role": "vendor",
+      "locator": "https://prod.diagenode.com/files/products/reagents/Datasheet_TagmentaseTn5_Unloaded.pdf",
+      "source_version": "Hologic Diagenode C01070010, Version 1 05_2025; product designation only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5400",
+        "date": "2026-12-06",
+        "locations": "Defining Methods named Diagenode stock; manufacturer C01070010 datasheet v1 May 2025 p. 1 product description",
+        "finding": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry."
       },
       "pass_2": null
     }
@@ -67,6 +83,20 @@
         "Otheractualsupplementaryworkbooks/controls andcomplete source/reaction/absence audit"
       ],
       "oligo_scraper": "Mandatorywholebundle run; actualSI Tables1–2 rendered/read, sourcewholefixtures verified; largeworkbooks unscanned remain outside selected scope, notabsence."
+    },
+    {
+      "round": "post-5400",
+      "reviewer": "bounded-source-review-5400",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Defining Methods named Diagenode stock; manufacturer C01070010 datasheet v1 May 2025 p. 1 product description",
+      "findings": "The exact catalogue identity verifies that the manufacturer supplies the native analytical reagent unloaded. This confirms the stock boundary without assigning adapter family occupancy, preparation revision or loading geometry.",
+      "deferred": [
+        "Match the distinct historical assembly instruction revision and actual occupied library primer and barcode registers."
+      ],
+      "verification": "all 18 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

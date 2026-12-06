@@ -261,9 +261,19 @@ def protocol_graph():
          StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (lane_one, lane_two),
          changes_molecule=False, source=lane_source)
  g.declare_reviewed_scope(("allocate_hiseq_lanes", lane_one.id, lane_two.id), lane_source)
+ platform = g.input("hiseq_rapid_run", "Illumina HiSeq rapid run with the reported dark-cycle recipe",
+                    MaterialKind.CONDITION, source=lane_source)
+ g.declare_reviewed_scope((platform.id,), lane_source)
  for lane in (lane_one, lane_two):
-  g.sequence(lane, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Read 1",),
-                                  limitation=SEQUENCING_INTRO))
+  step = "submit_" + lane.id
+  submitted = g.product(lane.id + "_submitted", lane.label + " submitted for sequencing",
+                        MaterialKind.LIBRARY, state=lane.state)
+  g.react(step, "Submit the allocated portion for single-end acquisition", StepKind.GENERIC,
+          ((lane, InputRole.TEMPLATE), (platform, InputRole.CONDITION)), (submitted,),
+          changes_molecule=False, source=lane_source)
+  g.declare_reviewed_scope((step, submitted.id), lane_source)
+  g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Read 1",),
+                                      limitation=SEQUENCING_INTRO))
  g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_amplification_mix","wga_mix_components","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
  return g.require_publishable()
 

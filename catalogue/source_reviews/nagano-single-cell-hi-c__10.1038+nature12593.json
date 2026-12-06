@@ -158,6 +158,20 @@
       ],
       "oligo_scraper": "Cached bundle scanned and original primer and adapter orders reread.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-06-source-curation-5400",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Original Nature 2013 nature12593-s1.pdf, single-cell native chromatin library methods lines 35–64.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native chromosome contact-library handoffs.",
+      "findings": "Physical streptavidin capture belongs to the individual contact library. PCR is performed on that bead material, the capture beads are then removed, and cleanup, gel selection and analytical size QC precede the reported paired-end acquisition. The later detailed guide remains a comparator for the defining 2013 preparation.",
+      "deferred": [
+        "Exact sample assignment and occupied sequencing primer sites are outside this bounded comparison."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

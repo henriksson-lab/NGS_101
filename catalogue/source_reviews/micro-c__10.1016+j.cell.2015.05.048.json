@@ -24,10 +24,10 @@
     {
       "id": "detailed_methods",
       "role": "supplement",
-      "locator": "NIHMS694804-supplement-1.docx",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4509605/bin/NIHMS694804-supplement-1.docx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original detailed supplement is PMC gated/manual in MANIFEST.",
+      "reason": "Original JATS supplementary material SD1. Browser retrieval did not expose a readable copy.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -53,6 +53,21 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
+    },
+    {
+      "id": "lieberman_aiden_2009_hic_original",
+      "role": "predecessor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1126/science.1181369",
+      "discovered_from": "paper",
+      "reason": "Direct Hi-C precedent for contact junction enrichment, not the native yeast Micro-C terminal geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint 5400 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Hsieh published Cell paper PII S0092867415006388 Fig. 1A and Experimental Procedures p. 118, PMC4509605 SD1 identity; Lieberman-Aiden 2009 original PMC2858594 Fig. 1A and method summary.",
+        "finding": "Registered the exact cited 2009 Hi-C precedent for ligation-junction enrichment. The selected native yeast Micro-C preparation replaces restriction digestion with nucleosomal fragmentation and uses its own two-stage product selection. The parent restriction-recognition and junction sequences do not supply a Micro-C end identity."
+      }
     }
   ],
   "linked_information": {
@@ -90,6 +105,20 @@
         "Original NIHMS694804 supplement1 DOCX and remaining supplements; exact adapter choice; full terminal chemistry"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
+    },
+    {
+      "round": "2026-12-06-source-curation-5400",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Hsieh published Cell paper PII S0092867415006388 Fig. 1A and Experimental Procedures p. 118, PMC4509605 SD1 identity; Lieberman-Aiden 2009 original PMC2858594 Fig. 1A and method summary.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native chromosome contact-library handoffs.",
+      "findings": "Registered the exact cited 2009 Hi-C precedent for ligation-junction enrichment. The selected native yeast Micro-C preparation replaces restriction digestion with nucleosomal fragmentation and uses its own two-stage product selection. The parent restriction-recognition and junction sequences do not supply a Micro-C end identity.",
+      "deferred": [
+        "Published full supplemental procedure (PMC NIHMS694804 supplement 1 and publisher CDN attempts did not expose a readable copy), exact native Micro-C adapters and independent scope review."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

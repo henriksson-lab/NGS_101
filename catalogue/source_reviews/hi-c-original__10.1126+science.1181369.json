@@ -30,6 +30,22 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual standard retrieval returned PMC Preparing-to-download gate; relevant original uninspected."
+    },
+    {
+      "id": "author_hosted_2009_supporting_material",
+      "role": "supplement",
+      "locator": "https://aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf",
+      "source_version": "Lieberman-Aiden et al. Science 2009, DOI 10.1126/science.1181369, original Supporting Online Material",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5400",
+        "date": "2026-12-06",
+        "locations": "Author-hosted original Supporting Online Material, Section I Biotin pull-down and Paired End sequencing, and Fig. S7",
+        "finding": "The complete original supplement now has a checked author-hosted route. It confirms the already modeled paired-end adapter and PE1.0/PE2.0 primer designations, diagnostic PCR allocations separate from production PCR, and the final library cleanup. Recorded the exact original for the native analytical library scope."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -85,6 +101,20 @@
       ],
       "scope": "Ordinary chromatin sequencing molecular precursor repair. No public sequencing reads or absence confirmation.",
       "verification": "Protocol private suite, private preview, duplex lint, source review schema, notes build and diff check."
+    },
+    {
+      "round": "post-5400",
+      "reviewer": "bounded-source-review-5400",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Author-hosted original Supporting Online Material, Section I Biotin pull-down and Paired End sequencing, and Fig. S7",
+      "findings": "The complete original supplement now has a checked author-hosted route. It confirms the already modeled paired-end adapter and PE1.0/PE2.0 primer designations, diagnostic PCR allocations separate from production PCR, and the final library cleanup. Recorded the exact original for the native analytical library scope.",
+      "deferred": [
+        "Resolve complete occupied adapter/PCR/read-primer contacts with the exact legacy manufacturer original."
+      ],
+      "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

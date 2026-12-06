@@ -366,6 +366,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5380",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published PMC11588347 JATS, Library preparation and scSPRITE data generation lines 189–195.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of run handoffs and analytical estimate scope. No public reads sampled.",
+      "findings": "Trace the derived molarity estimate to its analytical terminal, where the source uses it to estimate unique library molecules. Submit the separately retained DNA to the reported Illumina paired-end run.",
+      "deferred": [
+        "Exact loaded primer sites and study-specific index cycles remain open.",
+        "The published Read 1 and Read 2 lengths are lower bounds; actual cycle counts remain open."
+      ],
+      "verification": "7 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

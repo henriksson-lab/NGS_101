@@ -99,13 +99,19 @@
     {
       "id": "nextera_xt",
       "role": "linked_material",
-      "locator": "Illumina Nextera XT kit manual named by supplementary methods",
-      "availability": "unavailable",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 5400 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC5385134 native selected figure legend around line 285; original MOESM26 pp. 6–7, text 230–259; period Nextera XT 15031942 Rev. C indexed PCR stock table.",
+        "finding": "The original separates the customized ligated-adapter route from a Nextera XT route fed by AluI-treated junction material on beads. The selected Nextera branch uses the kit's indexing primers with source-local KAPA PCR mixture; the vendor NPM is a generic kit default and cannot supply that stock identity."
+      },
       "pass_2": null,
-      "reason": "Historical kit documentation not fetched.",
-      "discovered_from": "supp_methods"
+      "reason": "Exact period vendor guide checked. Study supplies its own deviations and does not specify the manufacturer's guide revision.",
+      "discovered_from": "supp_methods",
+      "source_version": "15031942 Rev. C, period comparator"
     }
   ],
   "linked_information": {
@@ -185,6 +191,20 @@
         "Original Y-fork occupancy, actual unrepresented genomic insert lengths and read-cycle details"
       ],
       "verification": "4 source fixtures, build and pairing, 4 source oligos, 33/33 direct graph checks, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "2026-12-06-source-curation-5400",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC5385134 native selected figure legend around line 285; original MOESM26 pp. 6–7, text 230–259; period Nextera XT 15031942 Rev. C indexed PCR stock table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native chromosome contact-library handoffs.",
+      "findings": "The original separates the customized ligated-adapter route from a Nextera XT route fed by AluI-treated junction material on beads. The selected Nextera branch uses the kit's indexing primers with source-local KAPA PCR mixture; the vendor NPM is a generic kit default and cannot supply that stock identity.",
+      "deferred": [
+        "Independent checks and the study's exact reagent lot, actual selected i5/i7 members and guide revision."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

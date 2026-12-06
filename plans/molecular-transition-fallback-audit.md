@@ -3252,3 +3252,12 @@ or the scope of a sequencing entry. Confirm which portions of the
 workflow the original delegates and which the study implements locally.
 Keep repeat reviews tied to an exact newly accessible original or a
 specific unverified chemistry relation.
+
+### Checkpoint 5420 source priorities
+
+Prioritize exact historical kit manuals and study documents that
+distinguish the physical sequencing run from subsequent read handling.
+Trace material independently through each actual lane or assay.
+Where a reported cycle count describes a minimum, a dark-cycle recipe,
+or a computational trim, keep the exact acquisition mask open until
+a source provides it.

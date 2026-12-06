@@ -161,6 +161,20 @@
       "relevance": "relevant",
       "reason": "Original sample record describes adapter ligation but has not been independently re-opened in this pass.",
       "discovered_from": "original"
+    },
+    {
+      "id": "publisher_data_s1",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fcr.2016.137/MediaObjects/41422_2016_BFcr2016137_MOESM56_ESM.pdf",
+      "relevance": "relevant",
+      "reason": "Exact verified Springer edition of Data S1; PMC asset mapping remains open.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5400",
+        "date": "2026-12-06",
+        "locations": "Published Data S1 Methods & Materials lines 56–63, Biotin pull-down and library construction",
+        "finding": "Changes the bead loading from the cited in situ Hi-C procedure and determines minimum production PCR cycles by qPCR. Data S1 does not specify whether a production library aliquot or separate reaction is used for the cycle estimate."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -241,8 +255,11 @@
       "scope": "Bounded review of the visible proximity junction and delegated library preparation.",
       "locations": "Published Data S1 lines 18–30; Rao et al. 2014 extended experimental procedures I.a.1 steps 37–60.",
       "findings": "Shows independent filled MboI ends and their sealed junction. The cited procedure supports bead-bound end repair, A-tailing, and adapter ligation as separate stages.",
-      "deferred": ["Historical Illumina Oligo Only Guide 1003492 Rev. A and study-specific oligo assignments."],
+      "deferred": [
+        "Historical Illumina Oligo Only Guide 1003492 Rev. A and study-specific oligo assignments."
+      ],
       "verification": "The page builds, passes the visible-sequence gate, and has zero pairing violations."
     }
-  ]
+  ],
+  "checkpoint_5400_scope": "Native mouse contact-library scope. Captured the PCR condition while keeping measurement allocation and study-specific primer placement open."
 }

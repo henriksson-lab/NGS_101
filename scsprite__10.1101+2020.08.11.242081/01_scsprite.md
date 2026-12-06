@@ -185,7 +185,7 @@ and the RLT2+/M2 washes. Only the washed bead-associated material continues
 to the spatial barcode ligations. The coupled proteins and site occupancy,
 and the molecular composition of the discarded liquids, remain open.
 
-The sequencing-library Methods place EvaGreen and Q5 master mix in the 14-cycle amplification. Qubit and TapeStation assess separate aliquots and supply the concentration and fragment-size information for molarity characterization. Read 1 supplies the DPM followed by genomic information, and Read 2 supplies five tag reads.
+The sequencing-library Methods place EvaGreen and Q5 master mix in the 14-cycle amplification. Qubit and TapeStation assess separate aliquots. Their concentration and fragment-size measurements yield an analytical molarity estimate used to estimate the number of unique library molecules. The retained library goes to the reported paired-end run. Read 1 supplies the DPM and genomic information, and Read 2 supplies the other five tags.
 
 ## Source follow-up
 
