@@ -311,11 +311,15 @@ def protocol_graph():
             ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION)), (loaded,))
     cell = g.input('smrt_cell_loading', 'Sequel SMRT Cell 1M v3; one 85 µL prepared mixture',
                    K.CONDITION)
+    run_source = f'{setup_source}, steps 13–17'
+    sequencer = g.input('sequel', 'PacBio Sequel with diffusion loading',
+                         K.CONDITION, source=run_source)
     library = g.product('library', 'Prepared SMRTbell and polymerase mixture loaded into the SMRT cell',
                         K.LIBRARY, state=loaded.state)
     g.react('load_smrt_cell', 'Load the 85 µL prepared mixture into the SMRT cell',
-            S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION)), (library,),
-            changes_molecule=False, source=f'{setup_source}, steps 13–17')
+            S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION), (sequencer, R.CONDITION)),
+            (library,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'load_smrt_cell', library.id), run_source)
     g.sequence(library, SequencingPlan(
         acquisition='unspecified',
         limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '

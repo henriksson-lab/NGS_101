@@ -55,12 +55,17 @@
     {
       "id": "illumina_guide",
       "role": "linked_material",
-      "locator": "Illumina Adapter Sequences doc 1000000002694 cited by protocol note",
-      "availability": "unavailable",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4680",
+        "date": "2026-12-06",
+        "locations": "Original Illumina #1000000002694 v22 PDF, printed p. 80 TruSeq Single Indexes, cached with digenome-seq; Urich defining procedure steps 40–41, PMC4465251 text lines 392–413.",
+        "finding": "Vendor reference supplies generic TruSeq single-index compatibility and six-base i7 geometry. Urich procedure ends at library quantification. Actual run cycles and roles, plus historical Bioo NEXTflex 511912 full kit, remain open."
+      },
       "pass_2": null,
-      "reason": "Official guide not locally cached or independently read in this pass.",
+      "reason": "Modern manufacturer reference used to check generic compatibility; it cannot establish the historical Bioo formulation or acquisition.",
       "discovered_from": "paper"
     }
   ],

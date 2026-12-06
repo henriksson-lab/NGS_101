@@ -746,6 +746,19 @@
         "Exact historical RA5 stock, RT/PCR oligo identity, paired first-cycle geometry and study index assignment."
       ],
       "verification": "Fourteen source checks, graph/page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded source route and native acquisition check",
+      "locations": "DOI-matched accepted manuscript PMC4254663 Methods lines 535–549; original SRA experiment metadata SRX682016–SRX682019 for previously checked layout; author hub description HTTPS recheck.",
+      "findings": "The Methods treat trimming to 30 bases as read processing after sequencing. The graph correctly leaves acquired cycle count unassigned while declaring the single observed read layout. The author hub description could not be read through the tested endpoint; no archived read files were sampled.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Original author hub description and historical run-primer/index assignment"
+      ]
     }
   ]
 }

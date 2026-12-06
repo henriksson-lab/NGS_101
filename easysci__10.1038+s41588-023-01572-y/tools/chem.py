@@ -302,14 +302,23 @@ def protocol_graph() -> ProtocolGraph:
                 ((pooled, InputRole.TEMPLATE),), (aliquot, rest))
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
     final_beads = graph.input("library_ampure", "0.8× AMPure beads", MaterialKind.SELECTION)
-    library = graph.product("library_library", "Retained EasySci-RNA library eluate",
-                            MaterialKind.LIBRARY, state=aliquot.state)
+    eluate = graph.product("library_eluate", "Recovered EasySci-RNA library eluate",
+                           MaterialKind.MOLECULAR, state=aliquot.state)
     excluded = graph.product("library_waste", "Removed cleanup supernatant and washes",
                              MaterialKind.WASTE)
     graph.react("library_cleanup", "Recover the final library by AMPure cleanup",
                 StepKind.CLEANUP, ((aliquot, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
-                (library, excluded))
+                (eluate, excluded))
     graph.discard(excluded, "Separated during the source-reported cleanup.")
+    qubit_sample = graph.product("library_qubit_sample", "Library aliquot for Qubit", MaterialKind.QC)
+    gel_sample = graph.product("library_gel_sample", "Library aliquot for agarose E-Gel", MaterialKind.QC)
+    library = graph.product("library_library", "EasySci-RNA library after analytical sampling",
+                            MaterialKind.LIBRARY, state=eluate.state)
+    graph.react("allocate_library_qc", "Sample the library for quantification and gel analysis",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
+                (qubit_sample, gel_sample, library), changes_molecule=False)
+    for sample in (qubit_sample, gel_sample):
+        graph.mark_terminal(Terminal(sample.id, Disposition.QC, "Step 70 analytical aliquot."))
     graph.sequence(library, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
                                            acquired_roles=ACQUIRED_ROLES,
                                            read_lengths=READ_LENGTHS))
@@ -338,7 +347,7 @@ def protocol_graph() -> ProtocolGraph:
         "tn5_me_b", "tn5_me_rev", "tn5", "tagment",
         "library_forward", "library_reverse", "library_polymerase", "sds_bsa", "sds_release",
         "tween20", "quench_sds", "initial_fill", "library_pcr", "other_indexed_wells",
-        "pool_wells", "allocate_cleanup", "library_ampure", "library_cleanup", "library_library",
+        "pool_wells", "allocate_cleanup", "library_ampure", "library_cleanup", "allocate_library_qc", "library_library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

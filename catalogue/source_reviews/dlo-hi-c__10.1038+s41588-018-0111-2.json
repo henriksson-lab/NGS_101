@@ -83,6 +83,20 @@
         "Actual first-copy geometry, primer 2 sample family member/width, PCR conditions and run layout"
       ],
       "verification": "16 tests, 4 source oligos and direct primer footprint/template verification, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "post-4680",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "DOI-matched publisher page figures 1–3 and MOESM1 Supplementary Tables 4 and 6",
+      "findings": "Distinguish final-library restriction QC for DLO Hi-C from the original Hi-C small test run, and identify SE100 and SE150 as costing scenarios. Leave effective study acquisition unspecified.",
+      "deferred": [
+        "Actual version-of-record full Methods, study-specific machine and cycle allocation, and occupied sequencing primers"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "16 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "unlinked_page_adjudication": {

@@ -2899,3 +2899,12 @@ recovery route when a verified original lives outside the protocol's source
 bundle. Keep author manuscripts and final versions identified separately.
 For graph-only protocols, record the remaining publication and rendering
 requirements after the molecular checks.
+
+### Checkpoint 4700 source priorities
+
+Prioritize publication blockers that point to an identifiable original or
+to a specific physical handoff. For source-only reviews, record whether
+the original changes a particular claim and retain the current graph when
+the new reading confirms it. If an entry has a molecular graph and no
+schematic renderer, keep that gap visible in its review. Verify source and
+sequence gates before proposing a catalogue status change.

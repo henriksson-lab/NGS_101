@@ -81,12 +81,26 @@ def protocol_graph():
     g.mark_terminal(Terminal(other_droplets.id, Disposition.UNRESOLVED,
         "The inspected figure establishes partitioning without assigning other droplet fates."))
     libraries = library_preparation(g, partitioned, barcode_primers)
-    for library in libraries:
-        platform = ('Illumina HiSeq' if library.id in {'mrna_library', 'hto_library'}
-                    else 'Illumina MiSeq, Reagent Kit v3')
+    mrna, hashtag, surface, cytokine = libraries
+    run_source = 'Published TRAPS-seq Reporting Summary MOESM2, Data collection'
+    hiseq = g.input('hiseq_x', 'Illumina HiSeq X', K.CONDITION, source=run_source)
+    pool = g.product('hiseq_pool', 'Pool of cDNA and sample hashtag libraries', K.LIBRARY)
+    g.react('pool_cdna_and_hashtag', 'Pool cDNA and hashtag libraries for HiSeq X',
+            S.POOL, ((mrna, R.TEMPLATE), (hashtag, R.TEMPLATE), (hiseq, R.CONDITION)),
+            (pool,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((hiseq.id, 'pool_cdna_and_hashtag', pool.id), run_source)
+    g.sequence(pool, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The Reporting Summary specifies a shared HiSeq X pool for cDNA and sample hashtags. '
+                   'Library-specific adapter, primer and run geometry remain open.',
+    ))
+    for library in (surface, cytokine):
         g.sequence(library, SequencingPlan(
-            acquisition='unspecified', limitation=f'GSM6042328 reports {platform}. '
-            'Exact adapter, primer and run geometry remain open.'))
+            acquisition='unspecified',
+            limitation='The Reporting Summary assigns protein libraries to MiSeq Reagent Kit v3 '
+                       'with custom sequencing primers. Exact primer orders, pooling and run '
+                       'geometry remain open.',
+        ))
     g.declare_reviewed_scope(('detection_dna','coupling_conditions','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
     g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Fullarticle notavailablethroughinitialpublisheraccess;do notfillbyCITE-seq/SEC-seqanalogy.'))
     g.add_source_item(SourceItem('other_sources','Exactlibrary/primer/end geometry andlinkedoriginals','SourceSIvalidationandreporterTable2onlyinspected;nodeclarationofmissinginformation.'))
@@ -217,8 +231,11 @@ def selftest():
     c("Protein and hashtag amplification use separate transfers",
       tuple(g.steps[key].inputs[0].material for key in ("finish_protein", "finish_hashtag")),
       ("protein_aliquot", "hashtag_aliquot"))
-    c("Source reports four distinct sequencing library classes",
-      tuple(g.sequencing), ("mrna_library", "hto_library", "surface_library", "cytokine_library"))
+    c("Only cDNA and sample hashtag stocks enter the HiSeq pool",
+      tuple(port.material for port in g.steps['pool_cdna_and_hashtag'].inputs if port.role == R.TEMPLATE),
+      ("mrna_library", "hto_library"))
+    c("Protein library acquisition stays separate from the HiSeq pool",
+      tuple(g.sequencing), ("hiseq_pool", "surface_library", "cytokine_library"))
     c('Mainunreadpreventsfinishedpublication',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf.txt'
     if p.exists():

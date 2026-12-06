@@ -143,10 +143,19 @@ def library_graph(name, accession):
             reason='Sample metadata names NEB library preparation modules. The exact kit, '
                    'intermediate structure and downstream library assembly are unresolved.',
             source=source)
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    instrument = g.input(name + '_hiseq_2500', 'Illumina HiSeq 2500',
+                         K.CONDITION, source=source)
+    submitted = g.product(name + '_submission', 'Reported library submitted for paired acquisition',
+                          K.LIBRARY, state=library.state)
+    submission_step = name + '_submit_library'
+    g.react(submission_step, 'Submit the reported library for paired acquisition',
+            S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         limitation='Sample metadata describes paired reads on HiSeq 2500. '
                    'Native read-cycle allocation and occupied primer sites remain unknown.'))
-    g.declare_reviewed_scope((precursor.id, modules.id, name + '_assemble_library', library.id), source)
+    g.declare_reviewed_scope((precursor.id, modules.id, name + '_assemble_library',
+                              library.id, instrument.id, submission_step, submitted.id), source)
     g.add_source_item(SourceItem('blocked_main', 'Defining main Methods and full library order',
                                  'https://doi.org/10.1038/nchembio.2040'))
     return g

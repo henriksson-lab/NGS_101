@@ -14,7 +14,15 @@
         "date": "2026-10-17",
         "locations": "text twin Key Resources Table lines 2510-2565; Method Details lines 2670-2736; data processing 2816-2820; correction 6335-6355"
       },
-      "pass_2": null
+      "pass_2": null,
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4680",
+          "date": "2026-12-06",
+          "locations": "Printed Cell article DOI and STAR Methods Transposase Fragmentation and Selective PCR, lines 2729–2737, compared with undated lab implementation.",
+          "finding": "The publication describes Bioanalyzer size analysis after AMPure cleanup, then HiSeq acquisition. The undated lab implementation reports NextSeq 500 for its distinct Nextera XT route, so the 2018 acquisition cycles stay unassigned."
+        }
+      ]
     },
     {
       "id": "oligo_table",

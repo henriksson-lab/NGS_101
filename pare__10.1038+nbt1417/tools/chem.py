@@ -250,7 +250,15 @@ def protocol_graph():
          state=_ligated_tag_scene())
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Published Supplementary Figure 1 describes SBS sequencing. The matched xrn4 record GSM280227 names the Illumina Genome Analyzer and provides only processed tag counts. Exact run cycles, index scope and primer geometry remain open. Mapped RNA tag endpoints support cleavage-site inference.'))
+    g.sequence(x, SequencingPlan(
+        acquisition='unspecified',
+        limitation='Published Supplementary Figure 1 describes sequencing by synthesis. '
+                   'The matched plant xrn4 record GSM280227 names the Illumina Genome Analyzer '
+                   'and provides processed tag counts. Supplementary Figure 2 removes adapter '
+                   'sequence before matching tags to the genome or cDNA. The subsequent '
+                   '30-base target signature incorporates reference-derived flanks. Exact run '
+                   'cycles, index acquisition and primer geometry remain open.',
+    ))
     g.declare_reviewed_scope((
         'poly_a_selection', 'poly_a_isolate', 'five_rna_adapter', 'rna_ligase', 'ligate_five',
         'rna_adapter_recovery_condition', 'rna_adapter_recovery', 'rt_primer', 'prime_poly_a', 'rt_enzyme', 'rt',

@@ -64,6 +64,20 @@
       ],
       "scope": "Ordinary human cell transcriptome/reporter measurement only. Depositor sample inventory used, no public sequencing reads sampled and no absence claim.",
       "verification": "Private protocol suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+    },
+    {
+      "round": "post-4680",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the physical handoff and acquisition boundary in the private route.",
+      "locations": "Published Reporting Summary MOESM2 Data collection and Data analysis lines 69–78",
+      "findings": "Pool the prepared cDNA and hashtag DNA for the stated HiSeq X endpoint. Keep MiSeq v3 protein-library acquisition separately scoped without assigning a physical protein pool.",
+      "deferred": [
+        "Core defining full Methods, compatible historical kit revision, exact custom protein sequencing primers and full acquired read masks"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "linked_information": {

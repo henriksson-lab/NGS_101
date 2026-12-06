@@ -44,6 +44,19 @@
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Sousa-Lu\u00eds et al. 2021, combined article/SI mmc2 PDF, STAR Methods text lines 1655\u20131666."
+    },
+    {
+      "id": "nojima_mnet_2016",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1038/nprot.2016.012",
+      "original": "https://www.cecerelab.com/_files/ugd/594009_bef6fea20b33444da274369d1a65c41b.pdf",
+      "source_version": "Published Nature Protocols 2016 Nojima et al.; DOI and author-printed title verified",
+      "discovered_from": "article",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Procedure 8–12 document the crude nuclear pellet inherited at the POINT starting boundary. Procedure 13–16 were checked for applicability. POINT specifies its own modified downstream NUN conditions in STAR Methods line 489.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -57,12 +70,6 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "pending_linked_targets": [
-    {
-      "locator": "https://doi.org/10.1038/nprot.2016.012",
-      "scope": "Explicit mNET-seq2016 isolation-strategy predecessor, not whole2015 recipe equivalence."
-    }
-  ],
   "open_questions": [
     "Exact historical kit revisions, oligos and molecular library/read plans for E7760S,634836,SQK-DCS109.",
     "Actual barcode members, acquired cycles and remaining original panels."
@@ -139,6 +146,20 @@
       ],
       "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "post-4680-provenance",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "POINT PMC8122139 STAR Methods line 489 and Nojima et al. 2016 original published protocol doi:10.1038/nprot.2016.012, Cell fractionation steps 8–16",
+      "findings": "Close the stale specifically delegated original-retrieval item for crude nuclear isolation. Document that POINT describes its own modified NUN handling after the nuclear-pellet boundary.",
+      "deferred": [
+        "Exact study-era E7760S, POINT-5 and POINT-nano producer details, and native read/adapter geometry"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "Source-review schema and diff check; no graph changes"
     }
   ],
   "superseded_sources": [

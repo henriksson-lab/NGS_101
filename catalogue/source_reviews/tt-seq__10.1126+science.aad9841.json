@@ -114,6 +114,17 @@
         "finding": "The two selected K562 TT-seq replicates, GSM1967863 and GSM1967864, each have three paired HiSeq 1500 runs. SRR2981115\u2013SRR2981118 average 50 deposited bases per spot and SRR5243202\u2013SRR5243203 average 100. The nominal 50/6/50 run mask follows the published supplement. The archive fields leave the exact per-arm lengths and any processing difference open."
       },
       "pass_2": null
+    },
+    {
+      "id": "takara_inda_c_catalog",
+      "role": "other",
+      "locator": "https://catalog.takara-bio.co.jp/PDFS/inda-c.pdf",
+      "source_version": "Takara-hosted NuGEN InDA-C product catalog, printed p. 2",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Human Blood RNA-Seq Multiplex System product numbers 0337-32 and 0338-32 and role of supplied human rRNA/globin depletion primers. Catalog, not the historical instruction manual or a study-specific oligo declaration.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -239,6 +250,20 @@
       ],
       "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "post-4680-provenance",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Schwalb original Science supplementary RNA-seq Methods lines 29–33 and Takara-hosted NuGEN InDA-C product catalog p. 2, Human Blood RNA-Seq boxes",
+      "findings": "Record a product-specific primary catalog confirming both part numbers and the role of supplied depletion primers. Keep the 2016 study revision and experimental usage separate from the catalog.",
+      "deferred": [
+        "Original period NuGEN 0337-32/0338-32 instruction manual, study kit revision and native adapter/index orders"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "Source-review schema and diff check; no graph changes"
     }
   ],
   "pending_sources": [],

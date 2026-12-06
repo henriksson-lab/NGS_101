@@ -13,7 +13,15 @@
         "date": "2026-10-28",
         "locations": "Manifest author-manuscript status; Results Experimental strategy lines44-50; genome-scale library generation line110; locus-specific and caMAB Methods124-162; printed custom adapter polymers.",
         "finding": "Genome-scale adapter ligation precedes2roundM.SssI, thenbisulfite/KAPAPCR/qPCR/finalPCR. CpG-qualified protection; physicalU/5caU distinct from readT. Source says5mC-methylated adapters; per-position modification map not independently assigned."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4680",
+          "date": "2026-12-06",
+          "locations": "Original PMC4269366 AAM, genome-scale library generation and read-processing headings, text lines 108–114.",
+          "finding": "Defining genome-scale MAB/BS libraries used Illumina HiSeq 2500 single-end 60 or 76 bp after the qPCR-selected amplification. The source does not assign a per-library acquisition mask in this passage or print Index 1 read cycles. Later detailed protocols and current kit manuals cannot assign those historical run settings."
+        }
+      ]
     },
     {
       "id": "publisher_si",

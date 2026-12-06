@@ -189,7 +189,7 @@
       "discovered_from": "cg000109_technical_note",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Contemporaneous full guide was not retrieved; official revision summaries and early CG000109 technical note cannot establish its complete protocol or ECCITE kit revision."
+      "reason": "Contemporaneous full guide was not retrieved; official revision summaries and early CG000109 technical note cannot establish its complete protocol or ECCITE kit revision. The registered Rev K is a distinct July 2019 original. The historical Rev G/H guide is still pending."
     },
     {
       "id": "cell_hashing_supplements",
@@ -212,6 +212,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Linked iEDDA method was identified but has not had independent original-source review."
+    },
+    {
+      "id": "cg000086_rev_k",
+      "role": "linked_material",
+      "locator": "CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevK.pdf (manifest-linked official 10x asset, revision summary pp. 3–4)",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "July 2019 revision postdates the historical workflow; the printed revision summary identifies J-to-K changes. This cannot stand in for Rev G or H.",
+      "discovered_from": "cg000086_full_guide",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4680",
+        "date": "2026-12-06",
+        "locations": "Registered original PDF revision summary, printed document CG000086 and Rev J-to-K July 2019 (text lines 69–88).",
+        "finding": "Revision identity verified against the manifest; historical gene expression library stock remains open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

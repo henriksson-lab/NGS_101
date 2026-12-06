@@ -56,9 +56,10 @@ input through 12 cycles and double SPRIselect separation. The short
 oligo-tag fraction supplies distinct 5 µL preparations for the
 combined surface-marker/cytokine library and the hashtag library.
 The transcript-derived fraction goes to the delegated kit procedure.
-The record assigns HiSeq to the transcript and hashtag libraries and
-MiSeq v3 to the protein libraries. The defining full Methods,
-study-era kit revision and native oligo and run geometry remain open.
+The published Reporting Summary specifies that the cDNA and hashtag
+libraries enter one HiSeq X pool. It places protein libraries on MiSeq
+with Reagent Kit v3 and custom sequencing primers. The defining full
+Methods, exact custom primer orders and native read geometry remain open.
 No sequencing reads were sampled.
 [GSM6042328 sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042328)
 

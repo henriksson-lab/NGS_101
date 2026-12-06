@@ -152,9 +152,15 @@
       "id": "churchman2011_si",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM288_ESM.pdf.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Validated original recovered by registered DOI route; full source/link inspection pending. Not counted as a source pass."
+      "reason": "Registered predecessor supplement with verified printed DOI; supplementary QC does not resolve human library oligo provenance.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4680",
+        "date": "2026-12-06",
+        "locations": "Registered Springer PDF MOESM288 for doi:10.1038/nature09652, printed p. 11 Supplementary Methods and surrounding scope of Figs. S1–S9.",
+        "finding": "The Supplementary Methods section specifies Western blot and immunoprecipitation specificity qPCR only. Those primers are analytical and supply no human 2015 library orders. The defining human Cell Supplementary Table S1 remains separately unavailable."
+      }
     },
     {
       "id": "churchman2011_moesm282",

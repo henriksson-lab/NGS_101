@@ -425,6 +425,19 @@
       ],
       "verification": "14 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Ran cached source-bundle scraper and directly checked the MOESM227 primer-table hits. The physical selection adds no bases."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4660",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded source route and native acquisition check",
+      "locations": "Publisher Supplementary MATQ-seq protocol MOESM227, steps 7–8 and terminal primer table. Publisher article and Research Square attachment routes rechecked.",
+      "findings": "The publisher supplement gives the 200 ng input to 3NGAT24 conversion and ends with purification of converted cDNA. It does not specify the downstream TruSeq adapter variant. The representative conversion and library-preparation boundary already agree with the verified source scope.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Author preprint supplement0.docx still unavailable at the tested routes; exact TruSeq variant and sample index remain open"
+      ]
     }
   ]
 }

@@ -201,11 +201,18 @@ def protocol_graph():
  graph.react("adapter_ligation","Ligate the barcoded DamID2 adapter",StepKind.LIGATION,
              ((fragments,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(tagged,),geometry=adapter_ligation_geometry(),source=cited)
- beads=graph.input("pool_beads","pool wells; 0.8 vol PEG/NaCl magnetic beads",MaterialKind.SELECTION)
+ aqueous=graph.product("pooled_aqueous","Recovered pooled aqueous fraction containing tagged DNA",
+                       MaterialKind.MOLECULAR,state=tagged.state)
+ oil=graph.product("pooled_oil","Separated mineral-oil phase",MaterialKind.WASTE)
+ graph.react("recover_pooled_aqueous","Pool wells and transfer the aqueous phase after centrifugation",
+             StepKind.SPLIT,((tagged,InputRole.TEMPLATE),),(aqueous,oil),
+             changes_molecule=False,source=source)
+ graph.discard(oil,"STAR Methods carry the aqueous phase forward.")
+ beads=graph.input("pool_beads","0.8 vol PEG/NaCl magnetic beads",MaterialKind.SELECTION)
  pooled=graph.product("pooled","pooled, bead-purified templates",MaterialKind.MOLECULAR)
  bead_waste=graph.product("pool_waste","bead supernatant (small fragments and free adapter fraction)",MaterialKind.WASTE)
- graph.react("pool_cleanup","Pool wells and bead-purify",StepKind.CLEANUP,
-             ((tagged,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(pooled,bead_waste))
+ graph.react("pool_cleanup","Bead-purify the recovered aqueous phase",StepKind.CLEANUP,
+             ((aqueous,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(pooled,bead_waste))
  graph.discard(bead_waste,"supernatant removed after 0.8-volume bead binding")
  t7=graph.input("t7_polymerase","MEGAscript T7, 37 °C 14 h",MaterialKind.CATALYST)
  rna=graph.product("ivt_rna","amplified RNA from DamID and CEL-Seq2 templates",MaterialKind.MOLECULAR)
@@ -274,7 +281,7 @@ def protocol_graph():
  graph.declare_reviewed_scope((
      "chromatin","targeted_dam","m6a_recording","cel_primer","lysis","superscript_ii",
      "mrna_rt","second_strand","second_strand_synthesis","proteinase_k","deproteinize",
-     "dpni","dpni_digest","damid2_adapter","ligase","adapter_ligation","pool_beads",
+     "dpni","dpni_digest","damid2_adapter","ligase","adapter_ligation","recover_pooled_aqueous","pool_beads",
      "pool_cleanup","t7_polymerase","ivt","fragmentation_condition","fragmentation",
      "rt_primer","reverse_transcriptase","reverse_transcription","p5_primer","p7_primer",
      "pcr_polymerase","track_cdna_classes","primer1_copy_extend","indexed_copy_extend",

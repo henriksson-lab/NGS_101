@@ -113,6 +113,20 @@
         "Full defining Methods archive and later detailed oligo version"
       ],
       "verification": "Seven local checks, private build and pairing"
+    },
+    {
+      "round": "post-4680",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published Supplementary Figures 1 and 2, and original Arabidopsis xrn4 sample GSM280227 Platform and Data headings",
+      "findings": "Distinguish the sequenced tag from the downstream 30-base target signature, whose flanks derive from a reference. The deposited processed counts establish instrument context but leave raw acquisition geometry open.",
+      "deferred": [
+        "Defining published source scopes and full historical adapter, PCR and read primer geometry; matched raw reads are absent from this sample record"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "7 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ]
 }

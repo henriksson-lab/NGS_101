@@ -225,6 +225,20 @@
         "Relevant Lightning kit procedure, post-PCR workup and run assignments"
       ],
       "verification": "12 private graph checks including workbook oligo confirmations; source-review validation and diff check."
+    },
+    {
+      "round": "post-4680",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Author EpiGBS lab protocol 10.1038/protex.2016.006, Equipment and Step 20",
+      "findings": "Attach HiSeq 2500 Rapid Run paired-end sequencing to the final pooled PstI plant libraries. The MiSeq nano-run remains a separate optional analytical comparison.",
+      "deferred": [
+        "Defining article full Methods, exact native primer occupancy, actual read and index cycle lengths"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "12 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "independent_implementation_recheck": {

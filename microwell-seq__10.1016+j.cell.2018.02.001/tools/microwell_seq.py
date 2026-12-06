@@ -8,8 +8,8 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 
 UMI_FEATURE = feature("umi", "umi", "random")
 I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed")
@@ -328,11 +328,19 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.SELECTION, source=star)
     excluded = graph.product("indexed_cleanup_excluded", "Excluded size fractions from post-PCR cleanup",
                              MaterialKind.WASTE, source=star)
+    eluate = graph.product("indexed_eluate", "Indexed library eluate before size analysis",
+                           MaterialKind.MOLECULAR, state=library.state)
     graph.react("indexed_cleanup", "Recover indexed library with AMPure XP",
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                (library, excluded), source=star)
+                (eluate, excluded), source=star)
     graph.discard(excluded, "Cleanup targets primer dimers and large fragments; "
                             "recovery of each internal-fragment class remains unassigned.")
+    size_sample = graph.product("indexed_size_sample", "Library aliquot for Agilent 2100 Bioanalyzer",
+                                MaterialKind.QC, source=star)
+    graph.react("allocate_size_qc", "Sample the eluate for Bioanalyzer size analysis",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (size_sample, library),
+                changes_molecule=False, source=star)
+    graph.mark_terminal(Terminal(size_sample.id, Disposition.QC, "STAR Methods library size assay."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
@@ -349,5 +357,5 @@ def protocol_graph() -> ProtocolGraph:
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
         "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "wta_first_copy", "wta_pcr",
         "other_wta_tubes", "pool_wta", "wta_cleanup_beads", "wta_cleanup", "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
-        "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "library"), source)
+        "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "allocate_size_qc", "library"), source)
     return graph.require_publishable()

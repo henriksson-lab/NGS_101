@@ -156,6 +156,20 @@
         "Full publisher Methods and native kit architecture"
       ],
       "verification": "5 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+    },
+    {
+      "round": "post-4680",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Original author GSE73941 series, linked WT-IP and demethylated sample identifiers and HiSeq 2500 platform",
+      "findings": "Model separate tracked instrument submission for each native comparison library while preserving unknown historical NEB library internals and primer geometry.",
+      "deferred": [
+        "Defining full Methods, exact historical NEB library modules and occupied sequencing and index contacts"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "5 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ]
 }

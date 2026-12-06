@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Publishedmain overview2.1/XML70, Fig1caption74/actualPDFp3, introduction60/2bRADancestry, Methods5.1–5.3/XML368–382. XML/PDFsamepublishedwork, notAM.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4680",
+        "date": "2026-12-06",
+        "locations": "Original Royal Society publication PMC4680569 JATS Methods §§4.2 and 4.4, text lines 376 and 394.",
+        "finding": "Methods explicitly use HiSeq 2000 single-end 36 bp for the library procedure and scallop application. The multiplex PCR installs a sample barcode, but these paragraphs do not specify physical sequencing-primer landing or index cycles."
+      },
       "pass_2": null
     },
     {

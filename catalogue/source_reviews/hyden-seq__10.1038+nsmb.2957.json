@@ -43,6 +43,18 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "MOESM8 sole worksheet and heading are Supplementary Table 6, an RNase H2 subunit A BLAST output. This is a result/reference table, not a library preparation specification. The other supplements are separate entries or follow-up work."
+    },
+    {
+      "id": "supplementary_table_5_origin_calls",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/hyden-seq__10.1038+nsmb.2957/nsmb.2957_41594_2015_BFnsmb2957_MOESM7_ESM.xlsx",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.2957/MediaObjects/41594_2015_BFnsmb2957_MOESM7_ESM.xlsx",
+      "source_version": "Original Springer Supplementary Table 5, workbook heading",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "The worksheet title and leading coordinate rows identify replication origins detected by HydEn-seq and comparison to OriDB. This is a downstream results table with no authority for assigning native adapter, primer or instrument geometry.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -129,6 +141,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "post-4680-provenance",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the source provenance boundary in the private route.",
+      "locations": "Associated PMC4351163 Results and processing Methods, and original Springer MOESM7 workbook header and columns, Supplementary Table 5",
+      "findings": "Identify MOESM7 as replication-origin results and coordinates rather than a source of library kit, primer or acquisition specifications. Record the original in the checklist so it is distinct from the existing oligo and BLAST supplements.",
+      "deferred": [
+        "Accessible version-of-record full Methods and source-supported sample/index and occupied primer assignments"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "Source-review schema and diff check; no graph changes"
     }
   ]
 }

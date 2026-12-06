@@ -320,7 +320,16 @@ def protocol_graph():
          'pool_sequencing_libraries', sequencing_pool.id),
         LAB_PROTOCOL + ', steps 15–20; optional nano-run feedback outside this graph',
     )
-    g.sequence(sequencing_pool, SequencingPlan(
+    run_source = LAB_PROTOCOL + ', step 20 and Equipment'
+    sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500 in paired-end Rapid Run mode',
+                         K.CONDITION, source=run_source)
+    submitted = g.product('sequencing_submission', 'Pooled plant libraries submitted for acquisition',
+                          K.LIBRARY, state=sequencing_pool.state)
+    g.react('submit_pool', 'Submit the final pooled epiGBS libraries to HiSeq',
+            S.GENERIC, ((sequencing_pool, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published companion specifies paired-end HiSeq 2500 using HiSeq v4 '
                    'reagents. Exact read cycles and native sequencing primer occupancy remain open. '

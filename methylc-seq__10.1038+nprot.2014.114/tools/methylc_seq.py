@@ -315,7 +315,9 @@ def protocol_graph() -> ProtocolGraph:
                                   "post_pcr_tris", "elute_post_pcr", "allocate_final_qubit"),
                                  recovery_scope)
     graph.mark_terminal(Terminal(library.id, Disposition.SEQUENCING), SequencingPlan(
-        FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS)))
+        FINAL_LIBRARY, tuple(SEQ_PRIMERS), acquisition="unspecified",
+        limitation="Urich et al. end at library quantification. The primer sites describe a compatible "
+                   "single-index configuration; instrument, acquired reads, and run cycles remain unassigned."))
 
     graph.declare_reviewed_scope((
         "genomic_dna", "mechanical_shearing", "fragment", "end_repair_enzymes",

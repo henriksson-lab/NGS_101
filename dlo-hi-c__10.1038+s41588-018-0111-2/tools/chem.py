@@ -210,7 +210,14 @@ def protocol_graph():
                              'Analytical material; exact cut products and assay timing remain open.'))
     g.declare_reviewed_scope(('early_qc', restriction.id, 'early_qc_digest'), qc_source)
     x = retained
-    g.sequence(x,SequencingPlan(limitation='SourceactualNGScontactreadoutestablished;exactexperimentalrun/readprimerlandingunreviewed. SIcost-tableSE100/150arenotassignedasanactualrun. Linkerclassificationandgenomicmappingtailadjustmentsarecomputational,notphysicalDNAremoval.'))
+    g.sequence(x, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published supplement distinguishes restriction-based DLO Hi-C QC '
+                   'from the original Hi-C test-sequencing comparator. Single-end 100 and '
+                   '150 cycle settings in its cost table are projections. The study '
+                   'acquisition schedule and primer landing remain open. The linker '
+                   'classification and mapping-tail adjustments occur in analysis.',
+    ))
     g.add_source_item(SourceItem('pending','DefiningfullmainMethodsandhistoricalsequencingadapter/PCR/readgeometry','ExactNaturepublisherHTMLisabstract/figurepreview,notMethods;publishedchemistrySIreadincludingrenderedoligos. Nofamilyinheritanceoracceptedabsence.'))
     return g
 

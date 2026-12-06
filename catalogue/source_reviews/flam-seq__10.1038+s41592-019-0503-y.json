@@ -200,6 +200,20 @@
       ],
       "scope": "One local blunt ligation boundary in existing private protocol graph; no public read analysis, complete source review or accepted absence.",
       "verification": "11 module tests, four direct precursor/geometry checks, private render/pairing lint, notes build and source-review schema check."
+    },
+    {
+      "round": "post-4680",
+      "reviewer": "checkpoint_4680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published Supplementary Protocol MOESM3, Sample setup and sequencing steps 13–17 and Data collection and analysis",
+      "findings": "Attach the Sequel instrument to the loaded SMRT cell and its separately prepared sample inventory. Diffusion loading is part of the stated physical handoff; CCS minimum passes remain a processing condition.",
+      "deferred": [
+        "Defining full Methods, actual SMRTbell and occupied priming geometry, study N10 identifier assignment"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "14 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "implementation_review": {

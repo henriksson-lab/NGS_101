@@ -140,7 +140,12 @@ def protocol_graph():
  rna=pcr('rna_index','Authorv1RNAindexPCR9cycles',rna,f,r,q,native_state('RNA','indexed',True))
  others=inp('rna_others','other independentlyindexedRNAcelllibraries',M.MOLECULAR,native_state('RNA','indexed',True));pool=g.product('rna_pool','pooledRNAcelllibraries',M.MOLECULAR,state=rna.state);g.react('rna_pooling','PoolRNAcelllibraries',K.POOL,((rna,I.TEMPLATE),(others,I.TEMPLATE)),(pool,),changes_molecule=False)
  rna=clean('rna_dcc','SourceDCC5purification',pool);rna=clean('rna_size1','Primary2024RNA0.6×selection',rna);rna=clean('rna_size2','Primary2024RNA0.2×recovery',rna)
- rf=g.product('rna_library',RNA_LIB.name,M.LIBRARY,state=rna.state);g.react('rna_retain','RetainRNAfraction',K.GENERIC,((rna,I.TEMPLATE),),(rf,),changes_molecule=False)
+ rna_qc=g.product('rna_library_qc','Purified RNA-library aliquot for Qubit',M.QC)
+ rf=g.product('rna_library',RNA_LIB.name,M.LIBRARY,state=rna.state)
+ g.react('rna_retain','Reserve a post-selection RNA-library aliquot for Qubit',K.SPLIT,
+         ((rna,I.TEMPLATE),),(rna_qc,rf),changes_molecule=False,
+         source='LiMCA cited Protocol Exchange v1, Part 1, step 3.8; 2024 paper selection retained.')
+ g.mark_terminal(Terminal(rna_qc.id,Disposition.QC,'Post-selection cDNA-library quantification.'))
  # Nuclear3C then source-defined META20/META40/index operations.
  fix=inp('pfa','8 µL 2.5% paraformaldehyde; 10 min at room temperature')
  nuc=op('fix','Fix the nuclear fraction',K.CROSS_LINKING,nuc,((fix,I.CONDITION),),nuc.state)

@@ -38,7 +38,15 @@
         "date": "2026-10-15",
         "locations": "published supplement protocol lines 26-49",
         "finding": "Detailed RNA workflow lists ligation primer annealing, RT, ligation, second-strand synthesis and subsequent steps; must be read with oligo table for molecular layout."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4680",
+          "date": "2026-12-06",
+          "locations": "Published original MOESM1 pp. 11–12, Supplementary Protocol 1 RNA steps 63–71.",
+          "finding": "The retained AMPure eluate is sampled for Qubit and agarose E-Gel before the published NovaSeq run. This scope covers native RNA only."
+        }
+      ]
     },
     {
       "id": "table",
