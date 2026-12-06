@@ -110,9 +110,10 @@ def adapted_contact_scene():
     return mark_contact_region(sc)
 
 
-def final_library():
-    return unresolved_illumina_library(selected_insert(),
-        "Micro-C sequencing library", indexed=None)
+def final_library(insert: Construct | None = None) -> Construct:
+    if insert is None:
+        insert = selected_insert()
+    return unresolved_illumina_library(insert, "Micro-C sequencing library", indexed=None)
 
 
 def protocol_graph():
@@ -252,12 +253,15 @@ def protocol_graph():
                 ((adapted,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,uncaptured))
     graph.discard(uncaptured,"molecules lacking a retained biotinylated contact junction are washed away")
-    fwd=graph.input("pcr_forward","unspecified Illumina PCR forward primer",MaterialKind.OLIGO,
-                    inferred=True,source=SOURCE+" (primer sequence not reported)")
-    rev=graph.input("pcr_reverse","unspecified Illumina PCR reverse primer",MaterialKind.OLIGO,
-                    inferred=True,source=SOURCE+" (primer sequence not reported)")
+    primer_source = SOURCE + " Library preparation and sequencing (Illumina paired-end primers)"
+    fwd=graph.input("pcr_forward","Forward contribution of the Illumina paired-end primers",
+                    MaterialKind.OLIGO,source=primer_source)
+    rev=graph.input("pcr_reverse","Reverse contribution of the Illumina paired-end primers",
+                    MaterialKind.OLIGO,source=primer_source)
     pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    final=final_library()
+    captured_strand = Construct(captured.state.strands["top"].segs)
+    copied_insert = captured_strand.slice("nucleosome A read end", "nucleosome B read end")
+    final=final_library(copied_insert)
     amplified=graph.product("amplified_library",final.name + " before final purification",
                             MaterialKind.MOLECULAR,state=final,inferred=True,
                             source=SOURCE+" (adapter architecture not identified)")
@@ -265,7 +269,9 @@ def protocol_graph():
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
-                    captured.state,reason="The local junction is shown; the complete adapter and primer sequences remain unresolved."))
+                    captured.state,reason="The bead-bound adapter-ligated preparation is the "
+                    "PCR input. The modeled daughter carries its contact sequence. The "
+                    "adapter family and the occupied sites of the paired-end primers remain open."))
     purification=graph.input("final_purification", "Post-PCR purification reagent; identity unassigned",
                              MaterialKind.SELECTION)
     library=graph.product("library", final.name, MaterialKind.LIBRARY, state=amplified.state,

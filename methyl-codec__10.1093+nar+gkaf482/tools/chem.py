@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceClaim,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P5, P5_RC, P7, P7_RC
@@ -284,6 +284,15 @@ def protocol_graph():
                                 'selected converted single strands. The Roche KK2623 data sheet '
                                 'names those targets. Exact primer lengths, sequences and occupied '
                                 'first-copy contacts remain unresolved.'))
+    g.annotate(SourceDiscrepancy(
+        'pcr', 'Volume of the converted DNA supplied to library amplification',
+        (SourceClaim('Published Library amplification Methods, PMC12135180 line 95',
+                     '20 µL Methyl-CODEC library molecules enter PCR.'),
+         SourceClaim('Published Supplementary Methods, APOBEC deamination, line 24',
+                     'The converted library is eluted in 16 µL after cleanup.')),
+        'Carry the recovered converted DNA forward to PCR.',
+        'Both amounts refer to the transition from post-conversion purification to amplification.',
+        'Any intervening dilution, pooling, or additional transfer remains unassigned.'))
     for arm, extension in _conditional_first_contacts(x.state):
         g.annotate(DetailView(
             "pcr", f"INFERRED — conditional {arm} contact on a converted single strand",

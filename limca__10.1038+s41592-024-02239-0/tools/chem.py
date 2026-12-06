@@ -91,6 +91,17 @@ def protocol_graph():
  def inp(i,l,k=M.CONDITION,state=None):return g.input(i,l,k,state=state)
  def op(i,l,k,x,extra,state):
   y=g.product(i+'_out',l,M.MOLECULAR,state=state);g.react(i,l,k,((x,I.TEMPLATE),*extra),(y,));return y
+ def extend_in_tube(i, label, template, forward, reverse, mix, state):
+  extended = g.product(i+'_out', label, M.MOLECULAR, state=state)
+  carried_f = g.product(i+'_forward', 'Forward primer contribution in the same tube',
+                        M.OLIGO, state=forward.state)
+  carried_r = g.product(i+'_reverse', 'Reverse primer contribution in the same tube',
+                        M.OLIGO, state=reverse.state)
+  carried_mix = g.product(i+'_mix', 'Amplification mix in the same tube', M.CATALYST)
+  g.react(i, label, K.EXTENSION,
+          ((template,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(mix,I.CATALYST)),
+          (extended,carried_f,carried_r,carried_mix))
+  return extended,carried_f,carried_r,carried_mix
  def clean(i,l,x):
   sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+'recovered',x.kind,state=x.state);w=g.product(i+'_waste','physical nonretainedfraction',M.WASTE)
   g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));g.discard(w,'Source physical fraction; class purity/recovery not presumed.');return y
@@ -169,7 +180,7 @@ def protocol_graph():
  rna=op('rna_tag','Tagment actual cDNAamplicons',K.TAGMENTATION,tagment_input,((tag,I.STRUCTURAL),(tn,I.CATALYST)),native_state('RNA','tagged'))
  stop=inp('rna_stop','2.5µlTSstopbuffer');rna=op('rna_stop_step','Stop source transposition',K.QUENCHING,rna,((stop,I.CONDITION),),rna.state)
  f=inp('rna_i5','UDP0001i5 familyexample; selectedmemberunassigned',M.OLIGO,UDP5);r=inp('rna_i7','UDP0001i7 familyexample; selectedmemberunassigned',M.OLIGO,UDP7);q=inp('rna_q5','sourceQ5mastermix',M.CATALYST)
- rna=op('rna_extend','Authorv1native72°C5min initialextension',K.EXTENSION,rna,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q,I.CATALYST)),native_state('RNA','extended'))
+ rna,f,r,q=extend_in_tube('rna_extend','Author v1 initial extension at 72 °C for 5 min',rna,f,r,q,native_state('RNA','extended'))
  rna=pcr('rna_index','Authorv1RNAindexPCR9cycles',rna,f,r,q,native_state('RNA','indexed',True),
          reason='This PCR receives the product of the preceding 72 °C extension in the same '
                 'program. The shown UDP examples do not identify the study members or their '
@@ -220,8 +231,7 @@ def protocol_graph():
                    M.OLIGO,state=m20.state)
  g.react('meta20_roles','Show the two primer roles available from the same META20 addition',
          K.GENERIC,((m20,I.TEMPLATE),),(forward,reverse),changes_molecule=False)
- nuc=op('meta_extend','72°C5min precycle extension',K.EXTENSION,nuc,
-        ((forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(q,I.CATALYST)),
+ nuc,forward,reverse,q=extend_in_tube('meta_extend','72 °C precycle extension',nuc,forward,reverse,q,
         native_state('nuclear','META extended'))
  nuc=pcr('meta_pcr','META20 preamplification, 13 cycles',nuc,forward,reverse,q,
          native_state('nuclear','META preamp'),

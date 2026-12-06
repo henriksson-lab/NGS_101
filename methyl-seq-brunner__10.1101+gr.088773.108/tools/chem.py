@@ -66,7 +66,17 @@ def amplify(graph, template, key, label, kind):
     reverse = graph.input(key + "_rev", "Reverse PCR primer", K.OLIGO)
     polymerase = graph.input(key + "_enzyme", "PCR polymerase", K.CATALYST)
     state = template.state
-    result = graph.product(key + "_product", label, kind, state=state)
+    insert, = (segment for segment in state.strands["top"].segs
+               if segment.name == "Restriction-derived insert interval")
+    daughter = Scene.duplex(
+        [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
+         insert,
+         Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
+        label="INFERRED — adapter-bearing PCR product",
+    )
+    daughter.note("top", "The insert interval is carried from the input. The flanking "
+                  "library arms have unassigned sequence, length and primer boundaries.")
+    result = graph.product(key + "_product", label, kind, state=daughter, inferred=True)
     graph.react(key, label, S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (result,),

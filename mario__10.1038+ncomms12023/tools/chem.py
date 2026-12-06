@@ -446,17 +446,60 @@ def protocol_graph():
     g.discard(rejects, "Physical cleanup fractions. Their class composition remains unassigned.")
     g.declare_reviewed_scope(("dsn_pre_cleanup", "recover_pre_dsn", "dsn_stop_solution",
                               "stop_dsn", "post_dsn_beads", "recover_post_dsn"), dsn_source)
+    amplification_source = "Nguyen et al. 2016, Final PCR amplification, PMC4931010 JATS line 209"
+    pilot_template = g.product("pilot_pcr_template", "Small analytical aliquots for cycle titration",
+                               MaterialKind.MOLECULAR, state=surviving.state)
+    production_template = g.product("production_pcr_template", "Retained post-DSN DNA for production PCR",
+                                    MaterialKind.MOLECULAR, state=surviving.state)
+    g.react("allocate_pcr_pilots", "Separate cycle-titration aliquots from production DNA",
+            StepKind.SPLIT, ((surviving, InputRole.TEMPLATE),),
+            (pilot_template, production_template), changes_molecule=False, source=amplification_source)
+    pilot_primers = g.input("pilot_pcr_primers", "Primer supply for pilot PCRs, orders unassigned",
+                            MaterialKind.MOLECULAR, source=amplification_source)
+    pilot_forward = g.product("pilot_pcr_forward", "Pilot forward-primer role", MaterialKind.OLIGO)
+    pilot_reverse = g.product("pilot_pcr_reverse", "Pilot reverse-primer role", MaterialKind.OLIGO)
+    g.react("pilot_primer_roles", "Identify primer roles for the pilot PCRs", StepKind.GENERIC,
+            ((pilot_primers, InputRole.TEMPLATE),), (pilot_forward, pilot_reverse),
+            changes_molecule=False, source=amplification_source)
+    pilot_polymerase = g.input("pilot_pcr_polymerase", "Pilot PCR polymerase, formulation unassigned",
+                               MaterialKind.CATALYST, source=amplification_source)
+    pilot_products = g.product("pilot_pcr_products", "Amplified titration aliquots",
+                               MaterialKind.QC)
+    g.react("pilot_pcr", "Amplify small analytical aliquots to titrate the cycle count",
+            StepKind.PCR, ((pilot_template, InputRole.TEMPLATE),
+                           (pilot_forward, InputRole.STRUCTURAL),
+                           (pilot_reverse, InputRole.STRUCTURAL),
+                           (pilot_polymerase, InputRole.CATALYST)), (pilot_products,),
+            geometry=PCRGeometry.unavailable(
+                pilot_template.state, reason="The methods report pilot PCRs for titration. "
+                                             "Pilot reagent orders and native contacts remain open."),
+            source=amplification_source)
+    cycles = g.product("production_pcr_cycles", "Cycle count selected by the pilot PCRs",
+                       MaterialKind.CONDITION)
+    pilot_assay = g.product("pilot_pcr_assay", "Cycle-titration assay material", MaterialKind.QC,
+                            state=pilot_products.state)
+    g.react("choose_pcr_cycles", "Use the titration products to choose a cycle count",
+            StepKind.GENERIC, ((pilot_products, InputRole.TEMPLATE),), (pilot_assay, cycles),
+            changes_molecule=False, source=amplification_source)
+    g.mark_terminal(Terminal(pilot_assay.id, Disposition.QC, "Separate analytical PCR products."))
+    g.declare_reviewed_scope(("allocate_pcr_pilots", "pilot_primer_roles", pilot_primers.id,
+                              pilot_polymerase.id, "pilot_pcr", "choose_pcr_cycles"),
+                             amplification_source)
     pe1 = g.input("pe1", "Illumina PE PCR Forward Primer 1.0", MaterialKind.OLIGO,
                   state=mc.PE1)
     pe2 = g.input("pe2", "Illumina PE PCR Reverse Primer 2.0", MaterialKind.OLIGO,
                   state=mc.PE2)
+    production_polymerase = g.input("production_pcr_polymerase", "Final PCR polymerase, formulation unassigned",
+                                    MaterialKind.CATALYST, source=amplification_source)
+    g.declare_reviewed_scope((production_polymerase.id,), amplification_source)
     library = g.product("library", "MARIO PE-primer PCR products before size selection",
                         MaterialKind.MOLECULAR, state=final)
     g.react("final_pcr", "Amplify with full PE 1.0/2.0 primers (titrated cycles)",
             StepKind.PCR,
-            ((surviving, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
-             (pe2, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (library,),
-            geometry=PCRGeometry.unavailable(surviving.state,
+            ((production_template, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
+             (pe2, InputRole.STRUCTURAL), (production_polymerase, InputRole.CATALYST),
+             (cycles, InputRole.CONDITION)), (library,),
+            geometry=PCRGeometry.unavailable(production_template.state,
                 reason="Actual post-DSN DNA population; source primers are explicit but native surviving strand pairing/ends are unassigned, not a reconstructed pre-DSN duplex."))
     cleanup=g.input("final_selection", "1.8×SPRI and gel selection250–550bp", MaterialKind.SELECTION)
     selected=g.product("selected_library", "size-selected ES-1 MARIO library", MaterialKind.LIBRARY,state=final)

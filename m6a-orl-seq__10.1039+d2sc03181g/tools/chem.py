@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE.parents[1] / 'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
     StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem,
     AnnotationSlot, DetailView, SourceClaim, SourceCoverage, SourceDiscrepancy)
@@ -320,7 +320,8 @@ def protocol_graph():
        ((dna5,R.STRUCTURAL),reagent('rnl1','Source1.5ulRNAligase1',K.CATALYST,R.CATALYST),reagent('dna5_atp','Actual.2ul.1MATP',K.MOLECULAR,R.STRUCTURAL),reagent('dna5_conditions','Source2ulbuffer/9ul50percentPEG8000/1ulDMSO')),
        geometry=ligation_geometry('DNA5', x.state),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled',state=adapted_cdna_view())
     cleanup('dna5_occ','SourceOCC/elute30ul')
-    f=g.input('qpcr_forward','Source1ul10uMFP-Library-qPCR',K.OLIGO,state=qforward_scene())
+    forward_primer = Construct(qforward_scene().strands['FP'].segs, name='FP-Library-qPCR')
+    f=g.input('qpcr_forward','Source1ul10uMFP-Library-qPCR',K.OLIGO,state=forward_primer)
     r=g.input('qpcr_reverse','Source1ul10uMRP-Library-qPCR equalsRTprimer',K.OLIGO,state=rt_primer_scene())
     qm=g.input('qpcr_master','Actualprepared5ulHieffPCRSYBRGreenMasterMixstock',K.MOLECULAR)
     qe=g.product('qpcr_enzyme','Enzymecomponentofsame5ulSYBRmasterstock; identity/doseunassigned',K.CATALYST)
@@ -335,25 +336,22 @@ def protocol_graph():
     g.react('cycle_qc_split', 'Withdraw the qPCR aliquot before production transfer',
             S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
     amplified_qc = g.product('cycle_qc_amplified', 'Analytical qPCR products', K.MOLECULAR)
+    landing = StrandPCRGeometry(
+        aliquot.state, (PCRStrandContact('cDNA', f.id, forward_primer, len(DNA_ADAPTER_BODY)),),
+        'FP-Library-qPCR pairs across the printed DNA5 adapter body on the retained '
+        'representative cDNA. Native occupancy and whole products remain open.')
     g.react('cycle_qc_measure', 'Amplify the aliquot with the source qPCR primers',
             S.PCR, ((aliquot, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (qe, R.CATALYST), (qn, R.STRUCTURAL), (qd, R.STRUCTURAL), (qb, R.CONDITION)),
-            (amplified_qc,), geometry=PCRGeometry.unavailable(
-                aliquot.state, reason='The assay uses adapter-ligated cDNA. Native primer occupancy remains open.'))
-    q_template = Construct(aliquot.state.strands['cDNA'].segs,
-                           name='Representative adapted qPCR template')
-    q_first = PrimerExtension(
-        q_template, Construct(qforward_scene().strands['FP'].segs),
-        len(DNA_ADAPTER_BODY), 'FP-Library-qPCR pairs across the printed DNA5 adapter body.',
-        template_mod3='SpC3')
+            (amplified_qc,), geometry=landing)
+    q_first, = landing.bindings()
     q_second = PrimerExtension(
         q_first.product('Representative analytical first copy'),
-        Construct(rt_primer_scene().strands['RT'].segs), len(RT_PRIMER),
+        Construct(r.state.strands['RT'].segs), len(RT_PRIMER),
         'RP-Library-qPCR pairs with the copied RT arm on the successive analytical strand.')
-    for contact in (q_first, q_second):
-        g.annotate(DetailView('cycle_qc_measure', 'INFERRED — source analytical qPCR primer contact',
-                              contact.statement + ' Native occupancy remains open.',
-                              state=contact.rows()))
+    g.annotate(DetailView('cycle_qc_measure', 'INFERRED — reciprocal analytical qPCR contact',
+                          q_second.statement + ' Native occupancy remains open.',
+                          state=q_second.rows()))
     assay = g.product('cycle_qc_assay', 'Measured qPCR result', K.QC)
     cycles = g.product('production_cycle_choice', 'Production cycle count informed by qPCR', K.CONDITION)
     g.react('cycle_qc_decision', 'Use the qPCR result to set production cycles',

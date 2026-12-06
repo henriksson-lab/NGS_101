@@ -9,8 +9,6 @@ from pcr import PCRGeometry
 SOURCE='PMC9089460 author manuscript Methods163–205; final published article not read. Probe Sequences File first438SNV row. No whole duplex-adapter recipe inherited.'
 PROBE='CACATCCGGCGTTCGGCCGA'
 CONVERSION_PRIMERS=(TRUSEQ_READ1[1:21],TRUSEQ_READ2[8:28])
-def one(label):
- s=Scene();s.strand(label,[Segment(label,'['+label+']',placeholder=True)]);return s
 def probe_scene():
  s=Scene();s.strand('first438SNVpanelprobe',[Segment('source probe body',PROBE)]);return s
 def selected_probe_binding(probe,target,inferred=True):
@@ -23,9 +21,16 @@ def operation(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete mole
  kw={'reason':'Actual operation source-supported; full molecular inventory and geometry not assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CONDITION)),(y,),**kw);return y
 
+def paired_library(label):
+    return Scene.duplex(
+        [Segment('Unassigned library DNA sequence', 'XXXXXXXX', placeholder=True)],
+        label=label,
+    )
+
 def pcr(g,key,x,cycles):
- p=g.input(key+'_primer1','Source postcapture forward amplification primer; exactidentity/sequence/landing unassigned',K.OLIGO);p2=g.input(key+'_primer2','Source postcapture reverse amplification primer; exactidentity/sequence/landing unassigned',K.OLIGO);e=g.input(key+'_enzyme','Source PCR catalyst and conditions; exact reagent formulation unreviewed',K.CATALYST);y=g.product(key+'_product','New amplified DNA plus original template, probes, primers and reaction remnants',K.MOLECULAR)
- g.react(key,f'Source postcapture PCR {cycles} cycles',S.PCR,((x,R.TEMPLATE),(p,R.STRUCTURAL),(p2,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state or one('Actual retained hybrid-capture library with custom duplex-UMI adapter'),
+ p=g.input(key+'_primer1','Source postcapture forward amplification primer; exactidentity/sequence/landing unassigned',K.OLIGO);p2=g.input(key+'_primer2','Source postcapture reverse amplification primer; exactidentity/sequence/landing unassigned',K.OLIGO);e=g.input(key+'_enzyme','Source PCR catalyst and conditions; exact reagent formulation unreviewed',K.CATALYST);y=g.product(key+'_product','New amplified DNA plus original template, probes, primers and reaction remnants',K.MOLECULAR,
+        state=paired_library('Representative amplified library duplex'))
+ g.react(key,f'Source postcapture PCR {cycles} cycles',S.PCR,((x,R.TEMPLATE),(p,R.STRUCTURAL),(p2,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,
         reason='The retained capture fraction enters PCR. The study names the custom IDT duplex-UMI adaptor stock, '
                'but its whole orders and occupied contacts cannot be assigned from the capture reagent name.'));return y
 
@@ -35,7 +40,7 @@ def capture(g,key,x,round_number):
  y=g.product(key+'_hybridized','Probe-library hybrids plus mismatched/unbound library,free probes/blockers and all mixture',K.MOLECULAR)
  g.react(key+'_hybridize','95C30s;65→50C decrease1C/48min;50C≥4h,total16h',S.HYBRIDIZATION,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(r,R.SELECTION)),(y,))
  kept=g.product(key+'_retained','Source capture-retained preparation; capture chemistry/geometry and recovery unassembled',K.MOLECULAR,
-                state=one('Captured custom-adapter library DNA with unassigned PCR ends'));waste=g.product(key+'_wash','Physical unbound/wash fractions; not computationally filtered reads',K.WASTE)
+                state=paired_library('Representative retained custom-adapter DNA duplex'));waste=g.product(key+'_wash','Physical unbound/wash fractions; not computationally filtered reads',K.WASTE)
  g.react(key+'_wash_step','Source hybrid capture and heated washes50C,lid55C',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(r,R.SELECTION)),(kept,waste));g.discard(waste,'Physical source capture wash fractions; no perfect mutant/wildtype partition.');return kept
 
 def prepare_hapmap_stock(g, cell_line, assay_kit):
@@ -76,7 +81,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(library_remainder.id,Disposition.UNRESOLVED,'Any remaining stock is outside the selected capture.'))
  x=capture_input
  x=capture(g,'capture1',x,1);x=pcr(g,'pcr1',x,16);x=capture(g,'capture2',x,2);x=pcr(g,'pcr2',x,16)
- lib=g.product('final','Source final captured library; complete molecular geometry unassembled',K.LIBRARY);qc=g.product('final_qc','Source final quantification assay aliquot; fraction unassigned',K.QC);g.react('final_quantification','Final captured product quantified',S.SPLIT,((x,R.TEMPLATE),),(lib,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Quantification measurement separate from retained library.'))
+ lib=g.product('final','Source final captured library; complete molecular geometry unassembled',K.LIBRARY,state=x.state);qc=g.product('final_qc','Source final quantification assay aliquot; fraction unassigned',K.QC,state=x.state);g.react('final_quantification','Final captured product quantified',S.SPLIT,((x,R.TEMPLATE),),(lib,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Quantification measurement separate from retained library.'))
  other=g.input('other_libraries','Independent source sequencing-pool libraries; identities/amounts unassigned',K.LIBRARY,primary=True);pool=g.product('pool','Source pooled final libraries',K.LIBRARY);g.react('pooling','Source final libraries pooled for sequencing',S.POOL,((lib,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  g.sequence(pool, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'),

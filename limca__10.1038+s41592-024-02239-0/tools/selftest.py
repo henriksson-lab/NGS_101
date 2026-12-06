@@ -15,7 +15,10 @@ if have(c,s,label='LiMCA original oligos'):
 g=P.protocol_graph()
 pcr=g.steps['meta_pcr']
 ports=tuple(port.material for port in pcr.inputs if port.role is P.I.STRUCTURAL)
-c('META20 opposing primer roles come from one pool inventory',
-  tuple(g.producer_of(port).id for port in ports),('meta20_roles','meta20_roles'))
+c('META20 PCR continues with primers carried from its initial extension',
+  tuple(g.producer_of(port).id for port in ports),('meta_extend','meta_extend'))
+extension_ports=tuple(port.material for port in g.steps['meta_extend'].inputs if port.role is P.I.STRUCTURAL)
+c('META20 opposing roles enter extension from one pool inventory',
+  tuple(g.producer_of(port).id for port in extension_ports),('meta20_roles','meta20_roles'))
 c('META20 is a pool, without a single-species geometry claim',pcr.geometry.symmetric_species,False)
 c.report()

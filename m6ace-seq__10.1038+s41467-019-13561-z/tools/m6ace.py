@@ -292,19 +292,33 @@ def protocol_graph():
         stock=g.input(prefix+'phusion','ActualPhusionHighFidelityPCRmastermixstockallocation',K.MOLECULAR);enzyme=g.product(prefix+'phusion_enzyme','CopresentPhusionpolymerasecomponent',K.CATALYST);nts=g.product(prefix+'phusion_nts','CopresentdNTPcomponentofsameactualmastermix',K.MOLECULAR);buffer=g.product(prefix+'phusion_buffer','CopresentPCRbuffercomponentofsameactualmastermix',K.CONDITION)
         g.react(prefix+'phusion_inventory','SamephysicalPhusionmastermixcomponents; noextraindependentdoses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
         forward=g.input(prefix+'pcr_forward','Actual historical TruSeq forward primer functional class; whole order unassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual historical TruSeq reverse primer functional class; whole order/index member unassembled',K.OLIGO)
-        c.op('pcr','Actual 14-cycle library PCR',S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(c.x.state,reason='The post-RT preparation retains a conditional productive cDNA core and original adapter-bearing RNA. Historical TruSeq primer orders, occupied contacts and product geometry remain open.'))
-        c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',(c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),))
+        umi = next(part for part in c.x.state.strands['cdna'].segs if part.feature is not None)
+        daughter = Scene.duplex(
+            [Segment('Unassigned amplified cDNA and primer arm', 'X' * 12, placeholder=True),
+             replace(umi, inferred=True),
+             Segment('Unassigned distal arm', 'X' * 8, placeholder=True)],
+            label='INFERRED — tracked UMI-bearing PCR subclass')
+        daughter.note('top', 'The represented class retains the copied RNA5 UMI. '
+                             'Primer-defined ends and original reaction companions are unassigned.')
+        c.op('pcr','INFERRED — track the copied RNA5 UMI through the reported 14-cycle PCR',
+             S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),
+                    (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),state=daughter,
+             geometry=PCRGeometry.unavailable(c.x.state,reason='The post-RT preparation retains a conditional productive cDNA core and original adapter-bearing RNA. Historical TruSeq primer orders, occupied contacts and product geometry remain open.'))
+        c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',
+                (c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),),
+                state=c.x.state)
         loading_source = 'Published m6ACE-seq Methods, PMC6904561 line 170, separate input and enriched libraries'
         aliquot = g.product(prefix + 'loading_aliquot', 'Selected cleaned library contribution for acquisition',
-                            K.LIBRARY)
+                            K.LIBRARY, state=c.x.state)
         rest = g.product(prefix + 'library_stock', 'Untransferred prepared library stock; amount and fate unassigned',
-                         K.LIBRARY)
+                         K.LIBRARY, state=c.x.state)
         g.react(prefix + 'loading_allocate', 'Allocate the selected sequencing contribution', S.SPLIT,
                 ((c.x, R.TEMPLATE),), (aliquot, rest))
         g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Fate of stock outside acquisition is unassigned.'))
         platform = g.input(prefix + 'nextseq', 'Illumina NextSeq, paired-end 75-base acquisition',
                            K.CONDITION, source=loading_source)
-        load = g.product(prefix + 'loading', 'Cleaned library contribution at NextSeq acquisition', K.LIBRARY)
+        load = g.product(prefix + 'loading', 'Cleaned library contribution at NextSeq acquisition',
+                         K.LIBRARY, state=aliquot.state)
         g.react(prefix + 'submit_library', 'Submit this separately prepared library to NextSeq',
                 S.GENERIC, ((aliquot, R.TEMPLATE), (platform, R.CONDITION)), (load,),
                 changes_molecule=False, source=loading_source)

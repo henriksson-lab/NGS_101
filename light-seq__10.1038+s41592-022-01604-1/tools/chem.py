@@ -327,19 +327,37 @@ def _graph(spec):
                      state=_printed("S502.GATE", S502_GATE), source=OLIGO_TABLE)
     n7 = graph.input("n7_primer", "N7XX Nextera primer (Next.N701 drawn)", MaterialKind.OLIGO,
                      state=_printed("Next.N701", N701), source=OLIGO_TABLE)
-    index_polymerase = graph.input("index_polymerase", "Nextera XT NPM PCR master mix (12 cycles)",
-                                   MaterialKind.CATALYST)
+    index_source = "Light-Seq protocols.io v1, Sample indexing PCR steps 2–5"
+    index_polymerase = graph.input("index_polymerase", "15 µL Nextera XT NPM PCR master mix",
+                                   MaterialKind.CATALYST, source=index_source)
+    water = graph.input("index_water", "6.5 µL water added at PCR setup",
+                        MaterialKind.CONDITION, source=index_source)
+    extended = graph.product("index_extended", "Initial extension mixture; occupied sites unresolved",
+                             MaterialKind.MOLECULAR, state=neutralized.state, inferred=True)
+    carried_s5 = graph.product("s5_in_cycling", "S5XX.GATE contribution in the same tube",
+                               MaterialKind.OLIGO, state=s5.state)
+    carried_n7 = graph.product("n7_in_cycling", "Next.N70X contribution in the same tube",
+                               MaterialKind.OLIGO, state=n7.state)
+    carried_mix = graph.product("npm_in_cycling", "NPM carried from initial extension",
+                                MaterialKind.CATALYST)
+    graph.react("index_extension", "INFERRED — initial indexing extension in the assembled tube",
+                StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), (s5, InputRole.STRUCTURAL),
+                (n7, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST),
+                (water, InputRole.CONDITION)), (extended, carried_s5, carried_n7, carried_mix),
+                source=index_source)
     indexed = graph.product("indexed", "Indexed Light-Seq PCR mixture",
                             MaterialKind.MOLECULAR, state=spec.FINAL_LIBRARY)
-    graph.react("index_pcr", "Select GATE-to-Nextera fragments by indexed PCR",
+    graph.react("index_pcr", "Select GATE-to-Nextera fragments during 12 indexing cycles",
                 StepKind.PCR,
-                ((neutralized, InputRole.TEMPLATE), (s5, InputRole.STRUCTURAL),
-                 (n7, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
+                ((extended, InputRole.TEMPLATE), (carried_s5, InputRole.STRUCTURAL),
+                 (carried_n7, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)),
                 (indexed,), geometry=PCRGeometry.unavailable(
-                    neutralized.state,
-                    reason="The quenched tagmentation pool contains several orientations. "
-                    "The completed library is a separate reference and does not establish "
-                    "which pre-PCR fragments carry both inward sites."))
+                    extended.state,
+                    reason="Cycling uses the same tube after the initial extension hold. "
+                    "The tagmentation pool contains several orientations, and the completed "
+                    "library does not establish both inward sites on any precursor."),
+                source=index_source)
+    graph.declare_reviewed_scope(("index_extension", "index_water"), index_source)
     graph.annotate(SourceDiscrepancy(
         "index_pcr", "i5-side primer named for the indexing PCR",
         (SourceClaim("Published Methods, ‘Library preparation and sequencing’ (PMC9636025)",

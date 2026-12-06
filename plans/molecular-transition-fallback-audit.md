@@ -5361,3 +5361,10 @@ Check whether a supported primer contact is on the retained first strand or
 on a copy made during cycling. Use strand-contact geometry when the retained
 input supports it. Keep mixed primer stocks and kit components tied to their
 respective branch and retain the evidence limits on complete amplification.
+
+### Checkpoint 9540 carry selected inserts across PCR and indexing
+
+Use the recovered insert or aliquot to derive the next modeled product.
+Check a primer contact against that same input when the source establishes
+the arm. Record primer family, native orders and occupied sites at their
+respective levels of evidence.

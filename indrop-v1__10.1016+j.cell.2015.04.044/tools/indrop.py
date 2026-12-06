@@ -599,7 +599,9 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             indexed, PCRPrimer("P5 enrichment primer", V1_PCR1, footprint),
             PCRPrimer("P7 enrichment primer", V1_PCR2, reverse_footprint),
             statement="Both primers land inward on the representative initialized PCR duplex. "
-                      "Native transcript boundaries and barcode members are unassigned.",
+                      "The shown initiating copies belong to the same enrichment program, "
+                      "reported as 10–13 cycles in total. Native transcript boundaries "
+                      "and barcode members are unassigned.",
         )
         reviewed_tail = (*reviewed_tail, "library_first_extension", "library_opposite_extension",
                          "library_complete_duplex")
@@ -608,7 +610,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             pcr_template.state, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base.")
     out = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                         source=boundary)
-    graph.react("library_pcr", "Add P5 and P7 by enrichment PCR (10–13 cycles)" if protocol == V1 else
+    graph.react("library_pcr", "Continue enrichment PCR on the initialized P5/P7 duplex" if protocol == V1 else
                 "Add P5, P7 and sample index by enrichment PCR",
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),

@@ -298,7 +298,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         'pcr', 'INFERRED — oBZ287 contact on the circular template',
         'The Table S1 forward primer pairs locally on the original circle. The separate reverse view is conditional on copying across the ligation junction.',
         state=target.chemical_state.scene(forward_pcr=True)))
-    reverse_contact = reverse_contact_on_copy(circle)
+    reverse_contact = reverse_contact_on_copy(target.chemical_state)
     g.annotate(DetailView(
         'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',
         reverse_contact.statement, state=reverse_contact.rows()))

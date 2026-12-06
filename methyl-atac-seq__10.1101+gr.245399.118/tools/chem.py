@@ -211,7 +211,12 @@ def protocol_graph():
     qc_forward = g.input('qc_forward', 'Forward contribution to the pre-conversion QC PCR', K.OLIGO)
     qc_reverse = g.input('qc_reverse', 'Reverse contribution to the pre-conversion QC PCR', K.OLIGO)
     taq = g.input('qc_taq', 'Taq DNA polymerase for the pre-conversion QC PCR', K.CATALYST)
-    qc_amplicons = g.product('qc_amplicons', 'Taq products from the end-repaired QC aliquot', K.MOLECULAR)
+    qc_duplex = Scene.duplex(
+        [Segment('Unassigned Taq amplicon sequence', 'XXXXXXXX', placeholder=True)],
+        label='Representative product in the pre-conversion QC aliquot',
+    )
+    qc_amplicons = g.product('qc_amplicons', 'Taq products from the end-repaired QC aliquot',
+                             K.MOLECULAR, state=qc_duplex)
     g.react('qc_pcr', 'Amplify the unconverted QC aliquot with Taq', S.PCR,
             ((qc_input,R.TEMPLATE),(qc_forward,R.STRUCTURAL),(qc_reverse,R.STRUCTURAL),(taq,R.CATALYST)),
             (qc_amplicons,), geometry=PCRGeometry.unavailable(

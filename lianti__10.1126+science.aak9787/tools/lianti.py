@@ -356,20 +356,29 @@ def protocol_graph() -> ProtocolGraph:
                 ((processed, InputRole.TEMPLATE), (cleanup_supply, InputRole.SELECTION)),
                 (pcr_input, waste), source=guide_scope)
     graph.discard(waste, "Removed from the guide-reference PCR preparation; contents unassigned.")
-    forward=graph.input("pcr_forward","library PCR primer completing the P5 arm",MaterialKind.OLIGO,
-                        inferred=True,source=source+" (ordered study primer remains unassigned)")
-    reverse=graph.input("pcr_reverse","indexed library PCR primer completing the P7 arm",
-                        MaterialKind.OLIGO,inferred=True,
-                        source=source+" (ordered study primer remains unassigned)")
-    pcr_pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    pcr_scope = "NEBNext Ultra E7370 v9.1, §4.1A separate-primer kit-family reference"
+    forward = graph.input("pcr_forward", "Guide universal/i5 PCR primer",
+                          MaterialKind.OLIGO, inferred=True, source=pcr_scope)
+    reverse = graph.input("pcr_reverse", "Guide index/i7 PCR primer",
+                          MaterialKind.OLIGO, inferred=True, source=pcr_scope)
+    pcr_stock = graph.input("pcr_master_mix", "Guide NEBNext Q5 Hot Start HiFi PCR Master Mix",
+                            MaterialKind.MOLECULAR, inferred=True, source=pcr_scope)
+    pcr_pol = graph.product("pcr_polymerase", "Polymerase from that PCR master mix",
+                            MaterialKind.CATALYST, inferred=True)
+    pcr_other = graph.product("pcr_mix_components", "Remaining components of the same PCR master mix",
+                              MaterialKind.MOLECULAR, inferred=True)
+    graph.react("pcr_mix_inventory", "INFERRED — identify PCR master-mix contributions",
+                StepKind.GENERIC, ((pcr_stock, InputRole.TEMPLATE),), (pcr_pol, pcr_other),
+                changes_molecule=False, source=pcr_scope)
     final=final_library()
     amplified=graph.product("amplified_library",final.name,MaterialKind.MOLECULAR,state=final,
                           inferred=True,source=source)
     graph.react("library_pcr","INFERRED — amplify and complete the indexed library",StepKind.PCR,
                 ((pcr_input,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),
+                 (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
+                 (pcr_other,InputRole.STRUCTURAL)),(amplified,), source=pcr_scope,
                 geometry=PCRGeometry.unavailable(
-                    pcr_input.state,reason="The guide-reference cleanup supplies this precursor. Exact historical adapter processing, ordered primers and template sites remain unresolved."))
+                    pcr_input.state,reason="The guide-reference cleanup supplies this precursor. The separate-primer guide option does not assign historical packaging, ordered primers or template sites."))
 
     post_pcr_scope = 'NEBNext Ultra E7370 v9.1, §5 Cleanup of PCR Amplification; kit-family reference'
     beads = graph.input('pcr_cleanup_beads', 'Guide bead supply for post-PCR cleanup',
@@ -406,4 +415,5 @@ def protocol_graph() -> ProtocolGraph:
         "pcr_forward","pcr_reverse","pcr_polymerase","library_pcr","library"),source)
     graph.declare_reviewed_scope(("user_enzyme", "open_adapter_loop", "post_ligation_cleanup",
                                   "cleanup_opened_library"), guide_scope)
+    graph.declare_reviewed_scope(("pcr_master_mix", "pcr_mix_inventory"), pcr_scope)
     return graph.require_publishable()

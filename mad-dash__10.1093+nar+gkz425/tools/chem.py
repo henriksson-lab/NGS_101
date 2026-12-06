@@ -118,7 +118,15 @@ def pcr2_contact_reference():
 def pcr(g,key,x,cycles,*,reference=(), duplex_reference=None):
     f=g.input(key+'_f','Published ReversePCRprimer; fresh aliquot of same source species in PCR1/PCR2',K.OLIGO,state=body('source PCR primer',il.NEBNEXT_UNIVERSAL_PRIMER))
     r=g.input(key+'_r','Published ForwardPCRIndex01; same sample index retained in PCR1/PCR2',K.OLIGO,state=indexed_primer())
-    enzyme=g.input(key+'_phusion','Source Phusion2xHighFidelity mix',K.CATALYST)
+    mix_source = 'Published Supplemental Methods, First PCR and Second PCR reagent lists'
+    mix = g.input(key+'_phusion', 'Phusion High-Fidelity PCR Master Mix for this round',
+                  K.MOLECULAR, source=mix_source)
+    enzyme = g.product(key+'_polymerase', 'Polymerase in the same Phusion master mix', K.CATALYST)
+    nucleotides = g.product(key+'_nucleotides', 'Nucleotides in the same Phusion master mix', K.MOLECULAR)
+    buffer = g.product(key+'_buffer', 'Buffer in the same Phusion master mix', K.CONDITION)
+    g.react(key+'_mix_inventory', 'Identify the co-present components of this PCR master mix',
+            S.GENERIC, ((mix,R.TEMPLATE),), (enzyme,nucleotides,buffer),
+            changes_molecule=False, source=mix_source)
     state = None
     if reference:
         for copy in reference:
@@ -134,7 +142,9 @@ def pcr(g,key,x,cycles,*,reference=(), duplex_reference=None):
             label="INFERRED — selected indexed small-RNA PCR2 descendant")
     y=g.product(key+'_product','New PCR descendants plus original templates, cleavage remnants, primers and reagents; no physical deletion of non-amplifying fragments',K.MOLECULAR,
                 state=state,inferred=state is not None)
-    g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(
+    g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,
+            ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),
+             (nucleotides,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         x.state if x.state is not None else missing_scene('Incoming DNA mixture; full duplex geometry unresolved'),
         reason=('Companion views verify a copying path on a conditional RNA-derived reference. '
                 'Actual occupied templates and full reaction products remain unresolved.' if reference else

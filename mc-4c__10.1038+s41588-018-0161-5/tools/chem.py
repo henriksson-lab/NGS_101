@@ -88,17 +88,17 @@ def protocol_graph():
     b.op('cas9_inactivate','Add1/25vol10percentSDS70C5min',S.QUENCHING,(b.cond('cas9_stop','ActualsourceSDSprogramme'),));clean(b,'cas9_clean','.6xAMPure',retained_state=class_scene('linearized'))
     aliquots=tuple(g.product('pcr_template_'+str(i),'Actual100ngtemplateallocationfor25ulPCR'+str(i),K.MOLECULAR,state=b.x.state)for i in range(96));rest=g.product('pcr_template_rest','ActualuntransferredCas9-treatedtemplatestock',K.MOLECULAR)
     g.react('allocate96','Source96separate100ngtemplatesfromonepreparedstock',S.SPLIT,((b.x,R.TEMPLATE),),aliquots+(rest,));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualstockremainder, quantity/yieldunassembled.'));products=[]
+    amplicon_state = Scene.duplex(
+        [Segment('Amplified native concatemer; length, sequence and occupied ends unresolved',
+                 'XXXXXXXX', placeholder=True)],
+        label='Representative PCR duplex class',
+    )
     for i,start in enumerate(aliquots):
         key='pcr'+str(i);b.x=start
         ins=components(b,key,'Actualone25ulsourcePhireIIPCRpreparation; enzyme/NT/bufferdosesunassembled',[('f',K.OLIGO,R.STRUCTURAL,'ActualHS2forwardprimer',scene('HS2forward',ORDERS['FWD'])),('r',K.OLIGO,R.STRUCTURAL,'ActualHS2reverseprimer',scene('HS2reverse',ORDERS['REV'])),('enzyme',K.CATALYST,R.CATALYST,'ActualPhireII',None),('nt',K.MOLECULAR,R.STRUCTURAL,'Same-PCRdNTPcomponents, sourceamountsunassembled',None),('buffer',K.CONDITION,R.CONDITION,'Same-PCRbuffer, fullformulationunassembled',None)])
-        b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(start.state,reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'));products.append(b.x)
-    pool_state = Scene.duplex(
-        [Segment('Amplified native concatemer; length, sequence and occupied ends unresolved',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected PCR duplex class in the pooled material',
-    )
+        b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(start.state,reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'), state=amplicon_state);products.append(b.x)
     pool = g.product('pcr_pool', 'Pool of all 96 PCR preparations',
-                     K.MOLECULAR,state=pool_state)
+                     K.MOLECULAR,state=amplicon_state)
     g.react('pool96','Pool the independent native PCR products',S.POOL,
             tuple((x,R.TEMPLATE)for x in products),(pool,))
     b.x=pool
