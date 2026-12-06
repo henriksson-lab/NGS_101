@@ -137,5 +137,10 @@
   ],
   "conclusion": "Final published Online Methods and historical Illumina primer original now support representative indexed PCR geometry. Publication remains blocked by the required source item for the custom physical-cycle recipe. Supplementary Figure 4 reports logical read order; actual acquisition past the connectors remains open.",
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_3540": {
+    "source": "Associated accepted manuscript PMC4409979, Cluster generation and sequencing, JATS line 130; publication Supplementary Figure 4.",
+    "finding": "Added physical eight-well strip distribution between HT1 dilution and cBot, with source named load-preparation conditions. Historical custom physical-cycle and PCR gate remains.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

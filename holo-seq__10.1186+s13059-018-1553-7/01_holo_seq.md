@@ -121,3 +121,13 @@ remain open.
 [Published article and Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC6193298/)
 
 🟢 Additional file 4 ends the selected mRNA recipe with 0.9× AMPure XP cleanup of the indexed PCR product. The recovered library is the acquisition input shown in the schematic. The source does not establish a separate loading aliquot, loading volume or study-specific primer placement for this branch.
+
+### Indexed mRNA library product and acquisition scope
+
+Additional file 4 (mRNA route, PCR Enrichment) reports sixteen-cycle
+indexed amplification followed by 0.9× AMPure cleanup. The model carries
+a representative amplified duplex with symbolic terminal regions through
+that cleanup. Historical primer and index identities remain open. The
+defining article points to CRA001133 and CRA001131. The archive pages
+were not reachable during this pass, so a matched mRNA run layout could
+not be established from their metadata. No reads were sampled.

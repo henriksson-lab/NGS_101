@@ -187,10 +187,10 @@ class ChromatinState:
         sc.note('dna' if self.stage in {'input','fixed','digested'} else 'end_tagged' if self.stage=='bridged' else 'contact','Source population roles only. No complete fragmentation, ligation, background depletion or quantitative recovery asserted.')
         return sc
 
-def treatment(g,ident,label,kind,template,reagent_label,reagent_kind,reagent_role,state):
+def treatment(g,ident,label,kind,template,reagent_label,reagent_kind,reagent_role,state, **options):
     reagent=g.input(ident+'_reagent',reagent_label,reagent_kind)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=state)
-    g.react(ident,label,kind,((template,R.TEMPLATE),(reagent,reagent_role)),(out,))
+    g.react(ident,label,kind,((template,R.TEMPLATE),(reagent,reagent_role)),(out,), **options)
     return out
 
 def protocol_graph():
@@ -198,7 +198,18 @@ def protocol_graph():
     cells=g.input('cells','K562 chromatin',K.MOLECULAR,state=ChromatinState('input'),primary=True)
     fixed=treatment(g,'fix','Fix K562 with1% formaldehyde,10min room temperature',S.CROSS_LINKING,cells,'1% formaldehyde',K.CONDITION,R.CONDITION,ChromatinState('fixed'))
     quenched=treatment(g,'quench','Quench10min with0.125M glycine',S.QUENCHING,fixed,'0.125M glycine',K.CONDITION,R.CONDITION,fixed.state)
-    washed=cleanup(g,'cell_wash','PBS wash; cold lysis bufferI10min; source freeze/thaw',quenched,quenched.state)
+    washed=cleanup(g,'cell_wash','Wash fixed cells with PBS',quenched,quenched.state)
+    resuspended = treatment(g, 'resuspend_fixed_cells', 'Resuspend in cold lysis buffer I for 10 min',
+                            S.GENERIC, washed, 'Cold lysis buffer I', K.CONDITION,
+                            R.CONDITION, washed.state, changes_molecule=False)
+    frozen = treatment(g, 'freeze_cells', 'Snap-freeze the resuspended fixed cells',
+                       S.THERMAL_TREATMENT, resuspended, 'Source snap-freezing condition',
+                       K.CONDITION, R.CONDITION, resuspended.state)
+    washed = treatment(g, 'thaw_cells', 'Thaw fixed cells on ice before SDS lysis',
+                       S.THERMAL_TREATMENT, frozen, 'Ice', K.CONDITION, R.CONDITION, frozen.state)
+    g.declare_reviewed_scope(('resuspend_fixed_cells_reagent', 'resuspend_fixed_cells',
+                              'freeze_cells_reagent', 'freeze_cells', 'thaw_cells_reagent',
+                              'thaw_cells'), 'PMC4281301 Online Methods: Formaldehyde cross-linking and DNase I digestion')
     sds=treatment(g,'sds','SDS/TE lysis,37C10min',S.THERMAL_TREATMENT,washed,'TE lysis buffer with1%SDS',K.CONDITION,R.CONDITION,washed.state)
     nuclei=cleanup(g,'nuclei_wash','Collect nuclei;0.15%Igepal wash; resuspend in DNase/RNase buffer',sds,sds.state)
     rnase=treatment(g,'rnase_buffer','Source RNase-containing DNase buffer,37C10min; RNA products remain until bead workup',S.DIGESTION,nuclei,'0.5xDNase buffer/MnCl2/CaCl2 with RNaseA',K.CATALYST,R.CATALYST,nuclei.state)

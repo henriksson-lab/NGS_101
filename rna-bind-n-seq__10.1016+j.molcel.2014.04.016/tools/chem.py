@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, Disposition, Terminal, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from pcr import PCRGeometry, PrimerExtension
@@ -57,10 +57,11 @@ LIMIT=('Private CELF1 and zero-protein branch diagrams. The inferred RT view cov
        'contact at the primer 3′ end. Actual distal pairing, complete copy and PCR product geometry, '
        'historical RT instructions and acquisition remain open.')
 ENDPOINT='gel_cleanup_kept'
-LANE='hiseq_lane_pool'
+LANE='hiseq_lane_loading'
 READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '
          'sequenced together in an Illumina HiSeq 2000 lane. Per-library index assignments, '
-         'read cycles and sequencing-primer landing sites remain open.')
+         'read cycles and sequencing-primer landing sites remain open. The 40-base randomized RNA '
+         'interval is the target of sequencing.')
 RNA_5P_FLANK = 'GAGUUCUACAGUCCGACGAUC'
 RNA_3P_FLANK = 'UGGAAUUCUCGGGUGUCAAGG'
 RT_PRIMER = 'GCCTTGGCACCCGAGAATTCCA'
@@ -249,14 +250,22 @@ def protein_graph(protein_present=True):
     g.discard(input_waste, 'Outside the recovered input library.')
     other = g.input('other_concentration_libraries', 'Other prepared libraries from this same protein concentration series',
                     K.LIBRARY)
-    lane = g.product(LANE, 'Source HiSeq 2000 lane pool with selection and input libraries',
+    lane = g.product('hiseq_lane_pool', 'Source HiSeq 2000 lane pool with selection and input libraries',
                      K.LIBRARY, state=lib.state)
     g.react('pool_lane', 'Pool the selected protein-concentration libraries and the input comparator',
             S.POOL, ((lib, R.TEMPLATE), (input_library, R.TEMPLATE), (other, R.TEMPLATE)),
             (lane,), changes_molecule=False, source=input_scope)
-    end(g, lane, READOUT)
+    loaded = g.product(LANE, 'Aliquot of the combined library loaded on one HiSeq 2000 lane',
+                       K.LIBRARY, state=lane.state)
+    rest = g.product('hiseq_lane_remainder', 'Any untransferred pooled library', K.LIBRARY,
+                     state=lane.state)
+    g.react('load_lane', 'Allocate pooled library for the selected lane', S.SPLIT,
+            ((lane, R.TEMPLATE),), (loaded, rest), changes_molecule=False, source=input_scope)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'Loading volume and any remaining pool are unassigned.'))
+    end(g, loaded, READOUT)
     g.declare_reviewed_scope(('input_rt', 'input_index', 'input_pcr', 'input_gel_selection',
-                              'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', LANE),
+                              'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', 'hiseq_lane_pool', 'load_lane', LANE),
                              input_scope)
     return incomplete(g,protein_present)
 

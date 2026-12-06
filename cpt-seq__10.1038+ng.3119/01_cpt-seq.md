@@ -183,3 +183,5 @@ place column binding, two washes, and elution in that order. The graph
 now follows the retained library through each operation and accounts for
 the removed liquid before the eluted library is split for Bioanalyzer
 assessment and sequencing.
+
+🟢 The associated Methods specify initial dilution to 800 pM, paired volumes of library and NaOH, dilution with chilled HT1 and transfer into the cBot strip tube. The selected sequencing template follows this physical transfer while the historical cycle recipe remains unresolved.

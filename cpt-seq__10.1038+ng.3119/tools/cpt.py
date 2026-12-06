@@ -244,25 +244,32 @@ def protocol_graph():
             ((assay_sample,R.TEMPLATE),(assay,R.CONDITION)),(qc,), changes_molecule=False)
     g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical contribution outside the sequencing stock.'))
     clustering_source = 'Published Online Methods, Sequencing; associated PMC4409979 JATS line 130'
-    rsb = g.input('clustering_rsb', 'RSB used to dilute the purified library before denaturation',
+    rsb = g.input('clustering_rsb', 'RSB to dilute the purified library to 800 pM',
                   K.CONDITION, source=clustering_source)
     diluted = g.product('diluted_library', 'CPT library diluted for clustering', K.LIBRARY,
                         state=for_sequence.state)
     g.react('dilute_library', 'Dilute the retained library in RSB', S.GENERIC,
             ((for_sequence,R.TEMPLATE),(rsb,R.CONDITION)),(diluted,),
             changes_molecule=False,source=clustering_source)
-    naoh = g.input('clustering_naoh', 'NaOH denaturation before application to the flow cell',
+    naoh = g.input('clustering_naoh', 'Add 10 µL of 0.1 N NaOH to 10 µL of library for 5 min at room temperature',
                    K.CONDITION, source=clustering_source)
     sense = g.product('denatured_sense', 'One strand class in the denatured library', K.MOLECULAR)
     antisense = g.product('denatured_antisense', 'Opposing strands in the same denatured library', K.MOLECULAR)
     g.react('denature_library', 'Denature the diluted library with NaOH', S.STRAND_SEPARATION,
             ((diluted,R.TEMPLATE),(naoh,R.CONDITION)),(sense,antisense),source=clustering_source)
-    ht1 = g.input('hybridization_buffer', 'Chilled HT1 hybridization buffer', K.CONDITION,
+    ht1 = g.input('hybridization_buffer', '980 µL chilled HT1 hybridization buffer', K.CONDITION,
                   source=clustering_source)
     loading = g.product('clustering_input', 'Denatured library in loading buffer', K.LIBRARY)
     g.react('resuspend_library', 'Resuspend in chilled HT1 for loading', S.GENERIC,
             ((sense,R.TEMPLATE),(antisense,R.TEMPLATE),(ht1,R.CONDITION)),(loading,),
             changes_molecule=False,source=clustering_source)
+    strip = g.input('strip_tube_allocation', 'Eight-well strip tube for denatured library aliquots',
+                    K.CONDITION, source=clustering_source)
+    strip_stock = g.product('strip_tube_library', 'Denatured library distributed for cBot loading',
+                            K.LIBRARY, state=loading.state)
+    g.react('allocate_clustering_strip', 'Distribute the denatured library into the eight-well strip',
+            S.GENERIC, ((loading,R.TEMPLATE),(strip,R.CONDITION)), (strip_stock,),
+            changes_molecule=False, source=clustering_source)
     cluster_kit = g.input('cluster_kit', 'TruSeq v3 PE Cluster Kit PE-401-3001', K.CATALYST,
                           source=clustering_source)
     first_primer = g.input('cluster_read1_primer', 'Custom Read 1 primer from Supplementary Table 4',
@@ -271,10 +278,10 @@ def protocol_graph():
     clustered = g.product('library_for_sequencing', 'Library clustered on a HiSeq paired-end v3 flow cell',
                           K.LIBRARY)
     g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
-            S.EXTENSION,((loading,R.TEMPLATE),(cluster_kit,R.CATALYST),(first_primer,R.STRUCTURAL)),
+            S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),(first_primer,R.STRUCTURAL)),
             (clustered,),source=clustering_source)
     g.declare_reviewed_scope(('clustering_rsb','dilute_library','clustering_naoh','denature_library',
-                              'hybridization_buffer','resuspend_library','cluster_kit',
+                              'hybridization_buffer','resuspend_library','strip_tube_allocation','allocate_clustering_strip','cluster_kit',
                               'cluster_read1_primer','generate_clusters'),clustering_source)
     g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,

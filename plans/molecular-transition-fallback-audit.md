@@ -2348,3 +2348,12 @@ If the original is still inaccessible, record the access outcome and
 move to another case with a reachable original. Continue correcting
 physical handoffs where the checked source establishes a missing
 transition. Re-run the publication gate after each candidate repair.
+
+### Checkpoint 3560 source priorities
+
+A single verifier finding can cover several missing sources or
+molecular relations. Prioritize a specific unresolved dependency with
+a reachable original, such as a named attachment, a kit revision or
+a documented precursor. Check the original and the graph together
+before deciding whether the finding is resolved. Revisit inaccessible
+sources when there is a new retrieval route or original locator.

@@ -168,3 +168,5 @@ Materials and Methods remains required. Its PMC file and PNAS publisher
 route did not yield the original during this review.
 [Study sample GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611) ·
 [Defining SI Appendix](https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf)
+
+🟢 The selected GM12878 cisplatin replicate GEO record reports 11–13 library PCR cycles, HighPrep cleanup and PicoGreen quantification before sequencing. The fluorescence aliquot is separate from the retained two-class library.

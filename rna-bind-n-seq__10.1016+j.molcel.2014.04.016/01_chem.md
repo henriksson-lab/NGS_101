@@ -96,3 +96,5 @@ The duplex represents successful full-length copying with the printed
 primer stocks and leaves the random insert, sample-index assignments
 and exact run geometry unresolved.
 [Published Supplemental Methods §1.3](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)
+
+Published Supplemental Methods §1.3, p. 4, pools the libraries for one protein series into a single HiSeq 2000 lane and identifies the randomized 40-mer as the sequenced interval. The graph distinguishes the lane-loading contribution from any remaining pool. The interval length leaves the physical run cycle mask and complete landing geometry unresolved.

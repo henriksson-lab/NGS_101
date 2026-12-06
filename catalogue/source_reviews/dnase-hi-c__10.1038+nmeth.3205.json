@@ -99,5 +99,10 @@
     "source_collected": true,
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
+  },
+  "checkpoint_3540": {
+    "source": "Associated PMC4281301 JATS lines 118–122, Formaldehyde cross-linking and DNase I digestion.",
+    "finding": "Separated distinct wash, resuspension and freeze/thaw operations on the selected K562 material. Post-ligation structure and native index acquisition remain open.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

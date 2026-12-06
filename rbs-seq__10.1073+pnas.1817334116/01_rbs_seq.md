@@ -118,4 +118,4 @@ optimization, mechanistic and targeted validation oligos. The
 transcriptome-wide RT and PCR primer orders remain open.
 [Published SI and Dataset S10](https://doi.org/10.1073/pnas.1817334116)
 
-🟢 The published SI, p. 6, specifies Bioanalyzer DNA-chip assessment, followed by NaOH denaturation and an adjustment printed as “15 pmol” before separate flow-cell lanes. Both complementary strands stay in the same loading preparation. The schematic preserves the printed unit and leaves loading volume and complete library sequences open.
+🟢 The published SI, p. 6, specifies Bioanalyzer DNA-chip assessment, followed by NaOH denaturation and an adjustment printed as “15 pmol” before separate flow-cell lanes. The DNA chip consumes an analytical allocation separate from the stock sent to denaturation. Both complementary strands stay in the same loading preparation. The schematic preserves the printed unit and leaves loading volume and complete library sequences open.

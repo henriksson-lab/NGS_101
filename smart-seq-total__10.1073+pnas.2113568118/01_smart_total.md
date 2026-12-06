@@ -141,3 +141,5 @@ Index 2 primer extends away from the UMI. This establishes local
 compatibility on the pre-indexing cDNA reference. The actual index
 and contact on the acquired library remain unassigned.
 [Published article and Supplementary Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
+
+The main Methods section “Library Pooling, Ribosomal Sequence Digestion, and Sequencing” specifies a PhiX spike-in at a nominal 10%. The graph draws the PhiX contribution from its independent stock and places mixed-pool loading after the spike-in. The nominal value does not establish a fraction of acquired reads.

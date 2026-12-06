@@ -181,3 +181,15 @@ layout open.
 ## RNA phase transfer and denaturing gel input
 
 The accepted manuscript's “RNA isolation” section specifies urea-buffer treatment of the membrane digest, transfer of the supernatant, and acid phenol–chloroform extraction before RNA precipitation. The working diagram now carries the aqueous RNA phase into precipitation, with the resuspended pellet supplying reverse transcription. The later TBE–urea heat treatment is shown before cDNA band selection. The published Supplementary Information discusses the purpose of the bridging adaptor. It does not provide these workup sections. The publisher PDF still redirected to a subscription preview, the MDC institutional record provided metadata, and the Max Planck teaching PDF reproduced the published introductory page without the online Methods. The final-version Methods and acquisition remain open. No reads were sampled. [Accepted manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/) · [Published record and supplementary material](https://www.nature.com/articles/nature14280) · [MDC record](https://edoc.mdc-berlin.de/id/eprint/21801/)
+
+### Deposited protocol and acquisition metadata
+
+The E-MTAB-2937 submitter description for the HEK293 STAU1 experiment
+reprints both P5Solexa and P3Solexa ordered polymers, confirming those
+orders independently of the associated manuscript. It lists HiSeq 2500
+at study level, while manuscript High-throughput DNA sequencing (line
+206) names MiSeq and 196 cycles for the hiCLIP library. Study-level
+metadata does not settle the sample-level platform or read mask. The
+ArrayExpress SDRF response could not be opened during this pass. Final
+version-of-record Methods applicability remains open. No reads were sampled.
+[E-MTAB-2937 indexed submitter description](https://www.omicsdi.org/dataset/biostudies-arrayexpress/E-MTAB-2937)

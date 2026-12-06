@@ -109,3 +109,12 @@ a mean of 48 bases per spot. The published supplement and GEO describe
 the difference in the archive without assigning a cause. No reads were
 sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1490051%2CSRX1490052)
+
+### EdU pulse and lysate handoff
+
+The original Experimental Procedures separate EdU incorporation from
+rapid harvest and the cold PBS wash. After click labeling, SDS lysis
+releases chromatin that still includes the selected biotin–EdU DNA
+class. The lysate is diluted and then sonicated. The recovered
+fractions and unlabelled material remain unquantified.
+[Original Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/)

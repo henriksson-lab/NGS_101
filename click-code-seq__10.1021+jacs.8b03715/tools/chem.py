@@ -409,12 +409,20 @@ def protocol_graph():
                 StepKind.SPLIT, ((recovered_library, InputRole.TEMPLATE),), (qc_input, final))
     tape = graph.input("tapestation", "Agilent 2200 TapeStation with High Sensitivity D1000 ScreenTape",
                        MaterialKind.CONDITION)
-    qc_result = graph.product("size_qc", "Library size assessment", MaterialKind.QC)
+    qc_sample = graph.product("size_qc", "TapeStation analytical material", MaterialKind.QC)
+    qc_result = graph.product("size_assessment", "Recorded library size assessment", MaterialKind.CONDITION)
     graph.react("measure_size", "Verify library size on TapeStation", StepKind.GENERIC,
-                ((qc_input, InputRole.TEMPLATE), (tape, InputRole.CONDITION)), (qc_result,),
+                ((qc_input, InputRole.TEMPLATE), (tape, InputRole.CONDITION)), (qc_sample, qc_result),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qc_result.id, Disposition.QC, "Analytical material outside the loaded library."))
-    graph.sequence(final, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
+    graph.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Analytical material outside the loaded library."))
+    miseq = graph.input("miseq_flow_cell", "Illumina MiSeq flow cell", MaterialKind.CONDITION)
+    loaded = graph.product("loaded_yeast_library", "Indexed library loaded onto MiSeq",
+                           MaterialKind.LIBRARY, state=final.state, inferred=True)
+    graph.react("load_miseq", "Load retained library onto MiSeq after size verification",
+                StepKind.GENERIC, ((final, InputRole.TEMPLATE), (miseq, InputRole.CONDITION),
+                                   (qc_result, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=SOURCE)
+    graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
                                                    "with the locator in the first eight cycles. GEO replicate "
                                                    "GSM3061026 links to single-end MiSeq run SRR6879696, "
@@ -431,7 +439,8 @@ def protocol_graph():
                                   "p5_first", "p7_first", "vent_exo", "index_pcr",
                                   "spriselect", "index_cleanup", "p5_second", "p7_second",
                                   "q5", "second_pcr", "final_beads", "final_cleanup",
-                                  "allocate_size_qc", "tapestation", "measure_size", "final_library"), SOURCE)
+                                  "allocate_size_qc", "tapestation", "measure_size", "final_library",
+                                  "miseq_flow_cell", "load_miseq", "loaded_yeast_library"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
                                      "Published defining full text, exact extraction-kit revision and local antioxidant additions, source-specific "
                                      "physical adapter and index assignments, and MiSeq primer geometry"))
@@ -452,7 +461,7 @@ def render_page():
              "Supporting Figures S1 and S7. The released strand and indexed-duplex termini "
              "are inferred from the printed adapter and indexing primers. The insert and sample index are symbolic."),
         render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, "final_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "loaded_yeast_library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info("The modeled Read 1 contact starts the read at the eight locator bases, "
              "as reported by the yeast Methods. The physical run oligo remains unassigned."),
@@ -469,7 +478,7 @@ def selftest():
     lp7_adapter_scene()
     check("Q5 library PCR consumes the purified indexing product", graph.steps["second_pcr"].inputs[0].material,
           "purified_indexed")
-    check("MiSeq uses the purified Q5 product", graph.terminals["final_library"].disposition,
+    check("MiSeq uses the purified Q5 product", graph.terminals["loaded_yeast_library"].disposition,
           Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

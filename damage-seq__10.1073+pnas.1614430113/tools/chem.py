@@ -329,14 +329,25 @@ def protocol_graph():
  conditions=g.product('pcr_conditions','Unassigned nonincorporated portion of that same source PCR supply',K.CONDITION)
  g.react('pcr_supply_components', 'View functional components of the same PCR supply; formulation unresolved', S.GENERIC,
          ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
- library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
- amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library.state)
- g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
+ library_state = DamageState('library')
+ recovered = g.product('recovered_indexed_dna', 'Indexed DNA after final bead cleanup',
+                       K.MOLECULAR, state=library_state)
+ amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state)
+ g.react('pcr','Source 11–13 cycle indexed PCR; both molecular classes proceed to sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
  after_waste=g.product('after_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
  g.react('clean_after_pcr','Recover indexed DNA with HighPrep PCR beads',S.CLEANUP,
-         ((amplicons,R.TEMPLATE),(beads,R.SELECTION)),(library,after_waste),
+         ((amplicons,R.TEMPLATE),(beads,R.SELECTION)),(recovered,after_waste),
          source=GEO_METHOD)
  g.discard(after_waste, 'The recovered bead-cleaned DNA is carried forward.')
+ aliquot = g.product('picogreen_aliquot', 'Library portion for PicoGreen quantification', K.QC)
+ library = g.product('library', 'Indexed library retained for paired-end sequencing',
+                     K.LIBRARY, state=recovered.state)
+ g.react('allocate_picogreen', 'Allocate purified library for PicoGreen quantification',
+         S.SPLIT, ((recovered,R.TEMPLATE),), (library, aliquot),
+         changes_molecule=False, source=GEO_METHOD)
+ g.mark_terminal(Terminal(aliquot.id, Disposition.QC,
+     'The depositor specifies PicoGreen concentration measurement; assay volume is unresolved.'))
+ g.declare_reviewed_scope(('allocate_picogreen',), GEO_METHOD)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                    acquired_roles=('Read 1', 'Read 2'),
                                    limitation=SEQUENCING_UNAVAILABLE))

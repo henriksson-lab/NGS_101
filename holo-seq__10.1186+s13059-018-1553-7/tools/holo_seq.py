@@ -339,7 +339,16 @@ def full_mrna_graph():
     pg = PCRGeometry.unavailable(
         ds.state, reason='The E7335 reference shows a compatible local contact. The native '
                          'recovered substrate, oligo pack and occupied sites remain unresolved.')
-    ds=op('index_pcr','98°C30s;16cycles98°C10s/65°C75s;65°C5min source indexed PCR',ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),S.PCR,geometry=pg)
+    # The source specifies indexed amplification. Keep unresolved primer-derived ends
+    # as symbolic regions around the selected ds-cDNA product.
+    amplified_view = Scene.duplex((
+        Segment('First unassigned library arm', 'XXXX', placeholder=True),
+        Segment('Amplified mRNA-derived cDNA window', 'XXXXXXXX', placeholder=True),
+        Segment('Second unassigned library arm', 'XXXX', placeholder=True),
+    ), label='INFERRED — representative indexed mRNA library duplex')
+    amplified_view.note('top', 'Terminal regions and insert widths are symbolic. Historical '
+                                'primer orders, sample index and occupied contacts remain unresolved.')
+    ds=op('index_pcr','98°C30s;16cycles98°C10s/65°C75s;65°C5min source indexed PCR',ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),S.PCR,geometry=pg,state=amplified_view)
     g.annotate(DetailView(
         'index_pcr', 'INFERRED — E6861A on the E7337A reference',
         'NEB E7335 v3.1 p. 7 gives the Universal PCR Primer. The local insert–adaptor junction matches '

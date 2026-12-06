@@ -127,3 +127,13 @@ before the unknown target region. Index 1 starts at the eight-base sample
 index. Actual instrument primer stocks, the assigned index and the
 target-primer transcript register remain open.
 [Study Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7610614/)
+
+## Final library quality checks
+
+Published Supplementary Protocol step 40 takes 1 µL of the cleaned
+PCR3 eluate for Qubit dsDNA HS and 1 ng of eluate for Bioanalyzer QC.
+The private graph separates both analytical portions from the
+retained library and uses the Qubit concentration to represent the
+mass-based Bioanalyzer allocation. The source does not assign that
+allocation a fixed volume. The native primer-pool and full library
+assembly remain open.

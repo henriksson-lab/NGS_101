@@ -113,5 +113,10 @@
       "Exact oligos, reagents, geometry and run mask",
       "Independent full source review"
     ]
+  },
+  "checkpoint_3540": {
+    "source": "GEO GSM2186611, depositor Extraction protocol, indexed PCR and final cleanup paragraph; defining PNAS SI Appendix remains inaccessible.",
+    "finding": "Added documented analytical PicoGreen allocation after final HighPrep cleanup; release remains blocked by the defining SI Appendix.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

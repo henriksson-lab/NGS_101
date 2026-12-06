@@ -103,3 +103,10 @@ obligations remain open, so the protocol stays disabled.
 The published STAR Methods name NEB M0437M for both no-IP library ligations. Its manufacturer reference supports a single-stranded 5′ phosphoryl donor joining a single-stranded 3′ hydroxyl acceptor. The revised diagram shows this inferred active end class for 3iLL and end-repaired RNA, then for 5iLL-22 and cleaned cDNA. It marks both resulting bonds. The view assigns the ends required for the selected successful attachments. Exact ordered adapter polymers, terminal modifications, ligation occupancy and PCR contacts remain open pending Table S7. No public reads were sampled.
 
 [Published STAR Methods, p. e4](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf) · [NEB M0437M](https://www.neb.com/en-us/products/m0437-t4-rna-ligase-1-ssrna-ligase-high-concentration)
+
+The published STAR Methods distinguish the EDTA stop after ExoSAP,
+alkaline RNA hydrolysis and HCl neutralization. The private model
+carries the stopped digest and then the neutralized cDNA mixture
+through separate steps. Hydrolysis products remain present until the
+subsequent silane cleanup. Table S7 remains required for the native
+attachment and primer geometry.

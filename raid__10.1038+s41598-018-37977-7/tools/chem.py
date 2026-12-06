@@ -342,11 +342,24 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
             ((indexed,R.TEMPLATE),(index_exo,R.CATALYST)),(final_digest,))
     clean = cleanup(g,'index_cleanup',final_digest,'Recover indexed library in 15 µL water',
                     '20.5 µL AMPure XP and source ethanol washes',state=final_digest.state)
-    qc = g.product('library_qc','Qubit and Bioanalyzer analytical contributions; amounts unspecified',K.QC)
-    library = g.product('library_for_sequencing','Recovered library submitted for sequencing',K.LIBRARY,state=clean.state)
-    g.react('library_qc_allocation','Allocate DNA for Qubit and Bioanalyzer analyses before sequencing',S.SPLIT,
-            ((clean,R.TEMPLATE),),(qc,library))
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source final library quality analysis.'))
+    library = g.product('library_for_sequencing', 'Recovered production library', K.LIBRARY,
+                        state=clean.state)
+    assays = (
+        ('qubit', 'Qubit', 'DNA concentration result'),
+        ('bioanalyzer', 'Bioanalyzer', 'Library fragment-size profile'),
+    )
+    aliquots = tuple(g.product(key+'_aliquot', name+' analytical allocation; volume unassigned', K.QC)
+                     for key, name, _ in assays)
+    g.react('library_qc_allocation', 'Allocate DNA for two quality assessments and sequencing',
+            S.SPLIT, ((clean, R.TEMPLATE),), (*aliquots, library))
+    for (key, name, output), aliquot in zip(assays, aliquots):
+        instrument = g.input(key+'_instrument', name, K.CONDITION)
+        result = g.product(key+'_result', output, K.QC)
+        g.react(key+'_measure', 'Assess the analytical aliquot using '+name, S.GENERIC,
+                ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (result,),
+                changes_molecule=False, source=SOURCE)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from the production library.'))
+        g.declare_reviewed_scope((instrument.id, key+'_measure'), SOURCE)
     g.sequence(library,SequencingPlan(
         acquired_roles=('Read 1','Read 2','Index 1'),
         read_lengths={'Read 1':63,'Read 2':14,'Index 1':6},

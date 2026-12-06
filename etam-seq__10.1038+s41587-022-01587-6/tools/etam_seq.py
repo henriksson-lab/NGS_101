@@ -252,13 +252,16 @@ def graph_for_control(control):
                            label='Representative PCR duplex; index and terminal sequences unassigned')
     amplified = g.product('amplified', 'Indexed PCR preparation', MaterialKind.MOLECULAR,
                           state=product)
+    cycle_program = g.input('library_cycle_program', 'Typically 10–11 cycles in the accepted manuscript',
+                            MaterialKind.CONDITION)
     g.react('library_pcr', 'Amplify the cleaned adapter-ligated cDNA',
             StepKind.PCR, ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (reverse, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
-                           (nucleotide, InputRole.STRUCTURAL)), (amplified,),
+                           (nucleotide, InputRole.STRUCTURAL), (cycle_program, InputRole.CONDITION)),
+            (amplified,),
             geometry=PCRGeometry.unavailable(
                 cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
-    beads = g.input('library_beads', 'AMPure XP beads', MaterialKind.SELECTION)
+    beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION)
     library = g.product('clean_library', 'Purified indexed library preparation',
                         MaterialKind.LIBRARY,state=amplified.state)
     library_waste = g.product('library_waste', 'Separated AMPure cleanup fractions', MaterialKind.WASTE)
@@ -266,7 +269,7 @@ def graph_for_control(control):
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste))
     g.discard(library_waste, 'Source physical AMPure cleanup.')
     matched_sample = control == 'FTO-'
-    paired_layout = ('Read 1', 'Read 2') if matched_sample else ('Read 2',)
+    paired_layout = ('Read 1', 'Read 2') if matched_sample else ()
     acquisition_source = (
         'NCBI SRA SRX17085463 identifies paired NovaSeq 6000 acquisition for GSM6463599 '
         '(SRR21070405 and SRR21070406). '
@@ -274,7 +277,8 @@ def graph_for_control(control):
         'The published Reporting Summary identifies Illumina NovaSeq for this route. '
     )
     g.sequence(library, SequencingPlan(
-        acquired_roles=paired_layout, read_uses={'Read 2': 'extract_then_include'},
+        acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
+        read_uses={'Read 2': 'extract_then_include'},
         limitation=acquisition_source + 'The manuscript analyzes Read 2 and extracts its '
                    'first six bases as a molecular identifier. Exact cycles, index acquisitions, '
                    'historical primer orders and binding sites remain unresolved.'))
@@ -288,6 +292,7 @@ def graph_for_control(control):
               'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
+              'library_cycle_program',
               'pcr_q5', 'pcr_nucleotides', 'library_pcr',
               'library_beads', 'library_cleanup', 'clean_library']
     g.declare_reviewed_scope(scope,SOURCE)

@@ -117,3 +117,10 @@ No reads were sampled.
 [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA445275) · [GEO replicate](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3061026)
 
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3832355)
+
+Supporting Information p. S7 places TapeStation size verification before
+MiSeq loading. The private workflow carries the size readout and the
+retained library into the loading step and keeps the aliquot used by
+the instrument on the analytical branch. Loading amount and exact
+cycle mask remain open.
+[Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)

@@ -73,3 +73,12 @@ genomic DNA has bound the conjugates and before SDS and proteinase K
 treatment. This is separate from the cold BW wash during conjugate
 preparation. The graph follows the retained capture complex into elution
 and accounts for the removed wash fractions.
+
+### Selected gel slice and recovered PCR input
+
+Illumina ChIP Sample Prep Guide 11257047 Rev. A, pp. 10–11, distinguishes
+preparative band excision from QIAquick recovery. The private workflow
+passes the selected slice to recovery, then supplies its eluate to PCR.
+The kit’s 200 ± 25 bp target is for the adapter-bearing DNA. The original
+MiGS paper reports a separate BioAnalyzer insert-size distribution, without
+assigning the native cut window or historical kit revision.

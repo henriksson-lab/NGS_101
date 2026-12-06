@@ -135,10 +135,13 @@ def protocol_graph():
     gaps = g.product('gaps','Selected DNA fragment interval and co-present excision products',
                      K.MOLECULAR,state=predigestion_gap_figure())
     g.react('gap_creation','Source gap-producing enzyme treatment; preserve all physical products',S.DIGESTION,((ap,R.TEMPLATE),(endo,R.CATALYST)),(gaps,))
-    repaired_region = Segment("representative duplex fragment", "XXXXXXXX", placeholder=True)
+    repaired_region = Segment(
+        "Retained Figure 1A genomic example", "A",
+        note="The figure illustrates a local A:T interval, not a library fragment length.",
+    )
     repair = g.input("pre_repair_mix", "Predigestion end-repair reagents, stock unresolved", K.CATALYST)
     repaired = g.product("pre_repaired", "End-repaired fragment class", K.MOLECULAR,
-                         state=Scene.duplex([repaired_region], label="Repaired double-stranded fragment"))
+                         state=Scene.duplex([repaired_region], label="Local repaired Figure 1A duplex"))
     g.react("pre_end_repair", "Repair the released duplex-fragment ends", S.END_REPAIR,
             ((gaps, R.TEMPLATE), (repair, R.CATALYST)), (repaired,), source=PREPARATION_SOURCE)
     tailing = g.input("pre_tail_mix", "Predigestion dA-tailing reagents, stock unresolved", K.CATALYST)
@@ -153,8 +156,11 @@ def protocol_graph():
                               role("Adapter strands and ligation-facing end unassigned"),)))
     pre_ligase = g.input("pre_ligase", "Predigestion ligase, identity unresolved", K.CATALYST)
     pre_ligated = g.product("pre_ligated", "Predigestion adapter-bearing fragments", K.MOLECULAR,
-                            state=molecule("Ligation product roles", (role("adapter interval"),
-                                repaired_region, role("opposite adapter interval"))))
+                            state=Scene.duplex([
+                                Segment("Unassigned adapter interval", "XXX...XXX", placeholder=True),
+                                repaired_region,
+                                Segment("Opposite unassigned adapter interval", "XXX...XXX", placeholder=True),
+                            ], label="Paired region of the illustrated adapted fragment"))
     g.react("pre_ligate", "Ligate adapters to the end-prepared fragments", S.LIGATION,
             ((tailed, R.TEMPLATE), (pre_adapter, R.STRUCTURAL), (pre_ligase, R.CATALYST)),
             (pre_ligated,), source=PREPARATION_SOURCE,

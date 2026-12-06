@@ -99,7 +99,17 @@ PREVIEWS = (('Pulse pull-down library', 'library_output'), ('Pulse input library
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     x=g.input('cells','SourceS2 cellpreparation; no pooledcelltypes',K.BIOLOGICAL,state=pop('chromatinDNA/RNA/proteins and othercellmaterial'),primary=True)
-    x=op(g,'pulse','Source10µMEdU10min; rapid harvest/icePBS',S.MAGIC,x,pop('nascentEdU-bearingDNA and unlabelledDNA/cellmaterial; exactsites and fractions unassigned'),'Actual EdU contribution10uM;1h20uMthymidinechase is a separate condition, not an extra stock here',K.MOLECULAR,R.STRUCTURAL)
+    pulse_source = 'Ramachandran and Henikoff, Experimental Procedures, MINCE-seq (PMC4855302)'
+    pulse_condition = g.input('edu_pulse_condition', '10-minute labeling pulse in the cell culture',
+                              K.CONDITION, source=pulse_source)
+    x = op(g, 'pulse', 'Incorporate EdU into nascent genomic DNA during the labeling pulse',
+           S.CHEMICAL_CONVERSION, x,
+           pop('nascent EdU-bearing DNA, unlabelled DNA and other cellular material'),
+           '10 µM EdU', K.MOLECULAR, R.STRUCTURAL,
+           extra_inputs=((pulse_condition, R.CONDITION),))
+    x = cleanup(g, 'harvest_pulse', 'Rapidly harvest the pulse-labeled cells and wash with ice-cold PBS',
+                x, x.state)
+    g.declare_reviewed_scope(('edu_pulse_condition', 'harvest_pulse_condition', 'harvest_pulse_step'), pulse_source)
     fixation=g.input('fix_programme','Source fixation15min',K.CONDITION)
     x=op(g,'fix','Source1%formaldehyde15min',S.CROSS_LINKING,x,pop('sourcecrosslinkedchromatin withEdU-bearingDNA and othermaterial'),'Actual source formaldehyde contribution1percent',K.MOLECULAR,R.STRUCTURAL,extra_inputs=((fixation,R.CONDITION),))
     quenching=g.input('quench_programme','Source quench5min',K.CONDITION)
@@ -115,8 +125,8 @@ def protocol_graph():
     clicked=g.product('click_product','Source clicked preparation and reaction remnants',K.MOLECULAR,state=pop('covalentlyclickedbiotin-EdUDNA and unclicked/unlabelledDNA/proteins/RNA/reagents'))
     g.react('click','Source ordered biotinTEGazide→ascorbate→CuSO4 additions,1hRT; no premix assumed',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(tag,R.STRUCTURAL),(reductant,R.STRUCTURAL),(copper,R.STRUCTURAL),(clicktime,R.CONDITION)),(clicked,));x=clicked
     x=cleanup(g,'click_wash','Source3PBSwashes afterclick',x,x.state)
-    x = op(g, 'lysis', 'Lyse cells in SDS buffer on ice', S.MAGIC, x,
-           pop('lysed cells with crosslinked chromatin, RNA and other cell material'),
+    x = op(g, 'lysis', 'Lyse cells in SDS buffer on ice', S.EXTRACTION, x,
+           pop('released crosslinked chromatin containing clicked EdU–biotin DNA, RNA and other cell material'),
            '1% SDS, 10 mM EDTA and 50 mM Tris-HCl pH 8.1 on ice for 10 min')
     dilution = g.input('dilution_buffer', 'Ten lysis-buffer volumes of 1% Triton X-100, '
                        '2 mM EDTA, 150 mM NaCl, 20 mM Tris-HCl pH 8.1 and 3 mM CaCl₂', K.CONDITION)

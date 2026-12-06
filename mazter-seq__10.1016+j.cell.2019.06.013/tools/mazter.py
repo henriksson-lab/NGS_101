@@ -162,21 +162,31 @@ def protocol_graph():
                        K.MOLECULAR, state=rt_hybrid_view(), inferred=True)
     g.react('reverse_transcribe', 'Adapter-primed reverse transcription; preserve RNA/cDNA hybrid', S.REVERSE_TRANSCRIPTION,
             ((pooled, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (hybrid,))
-    exosap = g.input('exosap', 'ExoSAP-IT, 37°C for 12 min; stop with EDTA', K.CATALYST)
+    exosap = g.input('exosap', 'ExoSAP-IT, 37°C for 12 min', K.CATALYST)
     treated = g.product('primer_digested', 'RNA/cDNA hybrid plus primer-digestion products; no physical debris removal yet',
                         K.MOLECULAR, state=hybrid.state)
     g.react('digest_primers', 'Digest remaining primers without heat denaturation', S.DIGESTION,
             ((hybrid, R.TEMPLATE), (exosap, R.CATALYST)), (treated,))
-    alkali = g.input('alkali', 'Source NaOH, 70°C for 12 min, then HCl neutralization', K.CONDITION)
+    edta = g.input('edta_stop', 'EDTA for the ExoSAP stop', K.CONDITION)
+    stopped = g.product('stopped_primer_digest', 'Primer digest after EDTA addition',
+                        K.MOLECULAR, state=treated.state)
+    g.react('stop_primer_digest', 'Stop ExoSAP activity with EDTA', S.GENERIC,
+            ((treated, R.TEMPLATE), (edta, R.CONDITION)), (stopped,), changes_molecule=False)
+    alkali = g.input('alkali', 'Source NaOH, 70°C for 12 min', K.CONDITION)
     cDNA_view = single_strand_view('Selected cDNA', 'rTd-derived region', 'RNA-derived cDNA',
                                    mod3='OH')
     cDNA_view.ligation_end('Selected cDNA', 'RNA-derived cDNA', kind='single-strand',
                            polarity='3-prime', owner='substrate')
     hydrolysed = g.product('hydrolysed', 'Single-stranded cDNA plus hydrolysed RNA and primer-derived products',
                            K.MOLECULAR, state=cDNA_view)
-    g.react('remove_rna', 'Hydrolyse RNA; neutralize without calling hydrolysis products discarded', S.CHEMICAL_CONVERSION,
-            ((treated, R.TEMPLATE), (alkali, R.CONDITION)), (hydrolysed,))
-    cdna = cleanup('clean_cdna', hydrolysed, 'Purified single-stranded cDNA')
+    g.react('remove_rna', 'Hydrolyse RNA in the stopped primer digest', S.CHEMICAL_CONVERSION,
+            ((stopped, R.TEMPLATE), (alkali, R.CONDITION)), (hydrolysed,))
+    acid = g.input('hcl_neutralization', 'HCl for neutralization', K.CONDITION)
+    neutralized = g.product('neutralized_cdna', 'Neutralized cDNA mixture with hydrolysis products',
+                            K.MOLECULAR, state=hydrolysed.state)
+    g.react('neutralize_cdna', 'Neutralize the RNA hydrolysate with HCl', S.GENERIC,
+            ((hydrolysed, R.TEMPLATE), (acid, R.CONDITION)), (neutralized,), changes_molecule=False)
+    cdna = cleanup('clean_cdna', neutralized, 'Purified single-stranded cDNA')
     dna_adapter = g.input('dna_adapter', '5iLL-22 DNA adapter, 50 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER,
                           state=single_strand_view('5iLL-22 stock', '5iLL-22 sequence unassigned', mod5='P'))
     dna_adapter.state.ligation_end('5iLL-22 stock', '5iLL-22 sequence unassigned', kind='single-strand',
@@ -220,7 +230,8 @@ def protocol_graph():
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
                              'rna_ligation_clean_cleanup', 'other_barcoded_rna', 'pool',
                              'rt_primer', 'rt', 'reverse_transcribe', 'exosap', 'digest_primers',
-                             'alkali', 'remove_rna', 'clean_cdna_cleanup', 'dna_adapter',
+                             'edta_stop', 'stop_primer_digest', 'alkali', 'remove_rna',
+                             'hcl_neutralization', 'neutralize_cdna', 'clean_cdna_cleanup', 'dna_adapter',
                              'cdna_ligase', 'cdna_ligation', 'adapted_clean_cleanup',
                              'pcr_f', 'pcr_r', 'kapa', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)

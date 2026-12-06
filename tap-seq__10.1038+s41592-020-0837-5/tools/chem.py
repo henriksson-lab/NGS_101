@@ -150,13 +150,21 @@ def protocol_graph():
     third=pcr(g,'adapters',aliquot(g,'inner_transfer',second,'10ng nestedPCR product'),
         'Targeted10X primer','Selected Illumina N7XX reverse index primer','Illumina-adapted targetedPCR products','KAPA HiFi;8cycles')
     lib=clean(g,'adapter_cleanup',third,'TAP-seq gene/CROP-seq pooled targeted library','1.5×AMPureXP; publishedSIonce300µl+twice200µl80percentEtOH;30µl elution',K.LIBRARY)
-    lib=qc(g,'final_qubit',lib,'PublishedSI1µl final eluate forQubitDNAHS')
-    lib=qc(g,'final_bioanalyzer',lib,'PublishedSI1ng final eluate forBioAnalyzer; transfer volume unassigned')
+    final_qc_source = 'Published Supplementary Information MOESM1, step 40'
+    concentration = g.product('final_concentration', 'Final library concentration measured by Qubit',
+                              K.CONDITION)
+    lib = qc(g, 'final_qubit', lib, 'Allocate 1 µL of final eluate for Qubit',
+             assay=('Measure concentration with Qubit dsDNA HS', concentration),
+             source=final_qc_source)
+    lib = qc(g, 'final_bioanalyzer', lib, 'Allocate 1 ng of final eluate for Bioanalyzer',
+             basis=concentration, assay=('Assess the library on the Bioanalyzer', None),
+             source=final_qc_source)
     lib=aliquot(g,'loading',lib,'Selected source sequencing contribution; loading amounts/untransferred stock unassigned')
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1'),read_lengths=READ_LENGTHS,
         limitation='Main Methods: Read1 cell barcode+UMI26cycles; Read2 cDNA approximately58cycles; i7 sample index8cycles. Read2=58 is the representative approximate source schedule, not a fixed mandatory run length. Read 1 identifier cycles and the opposite Read 2 and i7 contacts are checked on the conditional ARFIP2 PCR3 strand. Actual native flanks, run stocks and index assignment remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
+    g.declare_reviewed_scope(('final_qubit_assay', 'final_bioanalyzer_assay'), final_qc_source)
     g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
     declare_input_origin(g,'cdna',protocol='10x-chromium-single-cell-3-ge-v2',page='10x-3prime-v2.html',
         stage='Purified GEM-RT cDNA before targeted PCR; upstream template-switch oligo omitted',
@@ -164,10 +172,20 @@ def protocol_graph():
         limitation='TAP-seq deliberately omits the v2 RT primer containing the TSO. The linked standard Chromium v2 route is a reference preparation, not an equivalent substrate: its template-switched or amplified cDNA must not be imported. The Rev D guide is the checked reference, while the study does not identify a revision. The displayed upstream product inherits no molecular state from the ordinary v2 page.')
     return g
 
-def qc(g,key,stock,label):
+def qc(g,key,stock,label, *, basis=None, assay=None, source=None):
     measured=g.product(key+'_qc',label,K.QC)
     remaining=g.product(key+'_remaining','Remaining source stock after actualQC aliquot',stock.kind,state=stock.state,chemical_state=stock.chemical_state)
-    g.react(key,label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
+    inputs = [(stock, R.TEMPLATE)]
+    if basis is not None:
+        inputs.append((basis, R.CONDITION))
+    g.react(key,label,S.SPLIT,tuple(inputs),(measured,remaining), source=source)
+    if assay is not None:
+        assay_label, result = assay
+        assayed = g.product(key+'_assayed', 'Analytical material from '+key, K.QC)
+        outputs = (assayed,) if result is None else (assayed, result)
+        g.react(key+'_assay', assay_label, S.GENERIC, ((measured, R.TEMPLATE),),
+                outputs, changes_molecule=False, source=source)
+        measured = assayed
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actual source QC aliquot; not sequenced or molecularly copied.'))
     return remaining
 

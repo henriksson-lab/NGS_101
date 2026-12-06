@@ -119,7 +119,7 @@ KIT_SCOPE = (
     'repair_cleanup_condition', 'repair_cleanup',
     'tail_enzyme', 'tail_datp', 'kit_a_tail', 'tail_cleanup_condition', 'tail_cleanup',
     'kit_adapter_mix', 'kit_ligase', 'kit_ligation',
-    'ligation_cleanup_condition', 'ligation_cleanup', 'gel_selection_condition', 'gel_selection',
+    'ligation_cleanup_condition', 'ligation_cleanup', 'gel_selection_condition', 'gel_selection', 'gel_recovery_condition', 'gel_recovery',
     'kit_pcr_primer_1', 'kit_pcr_primer_2', 'kit_pcr_enzyme', 'kit_pcr_nucleotides',
     'kit_pcr', 'pcr_cleanup_condition', 'pcr_cleanup',
 )
@@ -191,8 +191,19 @@ def historical_kit(g, recovered):
             ((ready, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry, source=KIT_SOURCE)
     ready = cleanup(g, 'ligation_cleanup', 'MinElute after ligation', ligated, ligated.state)
-    ready = cleanup(g, 'gel_selection', 'Rev. A guide selects 200 ± 25 bp adapter-ligated DNA by agarose gel extraction',
-                    ready, ready.state)
+    gel = g.input('gel_selection_condition', 'Rev. A preparative agarose size selection',
+                  K.SELECTION, source=KIT_SOURCE)
+    band = g.product('selected_gel_band', 'Excised gel containing selected adapter-ligated DNA',
+                     K.MOLECULAR, state=ready.state)
+    rest = g.product('unselected_gel', 'Gel outside the excised interval', K.WASTE)
+    g.react('gel_selection', 'INFERRED — excise the selected adapter-ligated DNA band',
+            S.SELECTION, ((ready, R.TEMPLATE), (gel, R.SELECTION)), (band, rest),
+            source=KIT_SOURCE,
+            reason='Rev. A recommends 200 ± 25 bp for the entire fragment. '
+                   'The study reports an insert-size distribution rather than its cut limits.')
+    g.discard(rest, 'Gel regions outside the preparative band.')
+    ready = cleanup(g, 'gel_recovery', 'INFERRED — recover the excised DNA by QIAquick gel extraction',
+                    band, band.state)
 
     primer_1 = g.input('kit_pcr_primer_1', 'Illumina PCR Primer 1.1, part 1000537', K.OLIGO,
                        state=Construct((Segment('genomic PCR primer 1.1', TRUSEQ_P5_FULL),)),source=LEGACY_OLIGOS)

@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -194,8 +195,17 @@ def protocol_graph():
     next_contact = PrimerExtension(
         first.product('Selected RP1-origin extension'), rpix, len(ra3),
         'A complete opposite copy exposes the common RPIX contact.')
-    x=op(g,'pcr',x,'Add37.5ulPCRmixtotheRTreaction;11–15cycles',S.PCR,
-         reagent='TruSeq PML PCR mix',structural=(forward,reverse))
+    daughter = next_contact.product('Conditional TruSeq Small RNA daughter')
+    duplex = Scene.duplex([
+        replace(part, top='XXX...XXX', bottom=None, inferred=True)
+        if part.is_role_token() else replace(part, inferred=True)
+        for part in daughter
+    ], label='Conditional kit-reference indexed DNA')
+    duplex.note('top', 'One representative amplicon class. Other PCR and RT components '
+                        'are outside this molecular view.')
+    x=op(g,'pcr',x,'INFERRED product — amplify the selected cDNA for 11–15 cycles',S.PCR,
+         reagent='37.5 µL of PCR mixture containing TruSeq PML',
+         structural=(forward,reverse),state=duplex)
     for title, extension in (('RP1 contact on first-strand DNA',first),
                              ('RPIX contact after a selected first copy',next_contact)):
         g.annotate(DetailView('pcr','INFERRED — '+title,extension.statement+
@@ -232,7 +242,8 @@ def protocol_graph():
                   K.MOLECULAR, state=dried.state)
     g.react('final_resuspension', 'Dissolve the washed cDNA pellet', S.GENERIC,
             ((dried, R.TEMPLATE), (water, R.CONDITION)), (x,), changes_molecule=False)
-    lib=g.product('library','SelectedcP-RNA-seqcDNAclasses;exactkitadapters/junctionsnotassembled',K.LIBRARY)
+    lib=g.product('library','Selected cP-RNA-seq library class; native junctions remain open',
+                  K.LIBRARY,state=x.state,inferred=True)
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
     procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'

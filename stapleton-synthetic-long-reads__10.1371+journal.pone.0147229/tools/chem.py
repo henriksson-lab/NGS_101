@@ -258,17 +258,28 @@ def variant_graph(variant):
     main=pcr('main_pcr',main,primers,'Source18cyclelcPCR;single-tube addsOligo10 only inits own variant')
     main=clean('main_release',main,'Retain PCR supernatant;discard beads')
     main=clean('main_size',main,'Source0.7×AMPure OR500–900bpgel recovery;selection alternative not merged')
-    def library_allocations(key, stock, qc_note):
-        qc = g.product(key + '_qc', qc_note, K.QC)
-        loading = g.product(key + '_loading', 'Source contribution to the sequencing run', K.LIBRARY)
-        rest = g.product(key + '_stock', 'Untransferred library material, if any', K.LIBRARY)
-        g.react(key + '_allocate', 'Allocate library for quality assessment and sequencing', S.SPLIT,
-                ((stock,R.TEMPLATE),),(qc,loading,rest))
-        g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source library size and quantification assays.'))
-        g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred library stock.'))
+    def library_allocations(key, stock, size_method):
+        size = g.product(key+'_size_sample', 'Analytical sample for fragment sizing', K.QC)
+        quant = g.product(key+'_quant_sample', 'Analytical sample for cluster-forming DNA qPCR', K.QC)
+        loading = g.product(key+'_loading', 'Source contribution to the sequencing run', K.LIBRARY)
+        rest = g.product(key+'_stock', 'Untransferred library material, if any', K.LIBRARY)
+        g.react(key+'_allocate', 'Allocate separate sample material for sizing, qPCR and sequencing',
+                S.SPLIT, ((stock, R.TEMPLATE),), (size, quant, loading, rest))
+        for sample, method, label in (
+            (size, size_method, 'Fragment size distribution'),
+            (quant, 'qPCR', 'Estimated concentration of cluster-forming DNA'),
+        ):
+            instrument = g.input(sample.id+'_method', method, K.CONDITION)
+            result = g.product(sample.id+'_result', label, K.QC)
+            g.react(sample.id+'_assay', 'Measure '+label.lower(), S.GENERIC,
+                    ((sample, R.TEMPLATE), (instrument, R.CONDITION)), (result,),
+                    changes_molecule=False, source=SOURCE)
+            g.mark_terminal(Terminal(result.id, Disposition.QC, 'Result from a separate analytical sample.'))
+            g.declare_reviewed_scope((instrument.id, sample.id+'_assay'), SOURCE)
+        g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Untransferred library stock.'))
         return loading
 
-    main = library_allocations('main', main, 'Bioanalyzer size and qPCR cluster-forming DNA measurements')
+    main = library_allocations('main', main, 'Agilent Bioanalyzer')
     if pair is not None:
         sap=inp('sapi','SapI37C1h');pair=op('pair_sapi',pair,'Separate pairing tube SapI digest',S.DIGESTION,((sap,R.CATALYST),));pair=clean('pair_sapi_wash',pair,'Magnet-retain beadDNA and wash')
         oligo7 = inp('oligo7_stock', 'Source Oligo 7', K.OLIGO, state=OL7)
@@ -302,7 +313,7 @@ def variant_graph(variant):
         nine=inp('oligo9','Pairing index primer uses a DIFFERENT source6base index from Oligo5;terminalPS bond',K.OLIGO,state=IndexedPrimer(index_primer(True),(len(index_primer(True))-2,)))
         pair=pcr('pair_pcr',pair,(six,nine),'Pairing18cyclelcPCR')
         pair=clean('pair_release',pair,'Retain pairingPCR supernatant;discard beads');pair=clean('pair_size',pair,'1.8×AMPure pairing-library cleanup')
-        pair = library_allocations('pair', pair, 'Gel and Bioanalyzer size checks and qPCR quantification')
+        pair = library_allocations('pair', pair, 'Agarose gel electrophoresis and Agilent Bioanalyzer')
         mixed=g.product('run_pool','Physical sequencing pool with1–5% pairing-library molecules',K.LIBRARY)
         g.react('run_pooling','Mix pairing and main libraries at source1–5% pairing abundance',S.POOL,((main,R.TEMPLATE),(pair,R.TEMPLATE)),(mixed,));main=mixed
     g.sequence(main,SequencingPlan(acquisition='unspecified',limitation=LIMIT+' Source MiSeq/NextSeq/HiSeq standardprimer mixtures;exact final physical priming/read-plan geometry unresolved. E.coliMG1655Results150×150 example belongs to single-tubevariant;not silently assigned to generic two-tuberoute. Computational barcode-pairing does not physically join original genomes.'))

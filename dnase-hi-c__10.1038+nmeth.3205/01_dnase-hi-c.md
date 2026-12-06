@@ -109,3 +109,5 @@ AMPure-fractionated DNA on a NanoDrop-1000. A separate analytical sample
 feeds the measurement, and the retained K562 library feeds paired-end
 HiSeq sequencing. The source leaves the volume withdrawn for the assay
 unspecified.
+
+🟢 The associated Methods distinguish PBS wash, cold lysis-buffer resuspension, snap-freezing and thawing on ice before SDS lysis. Fixed chromatin stock is carried through these separate physical operations.

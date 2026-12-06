@@ -353,16 +353,18 @@ def protocol_graph():
     g.react('qa_kit_inventory', 'Identify the primer and catalyst components of the KAPA kit',
             S.GENERIC, ((qa_kit, R.TEMPLATE),), (*qa_primers, qa_polymerase),
             changes_molecule=False, source=kapa_source)
-    measured = g.product('qa_result', 'Analytical qPCR mixture and library quantification signal', K.QC)
+    assayed = g.product('qa_amplified_material', 'Analytical qPCR mixture', K.QC)
+    measured = g.product('qa_result', 'Library quantification signal', K.QC)
     g.react('library_quantify', 'Quantify a separate library aliquot by KAPA qPCR',
             S.PCR, ((qa, R.TEMPLATE), (qa_primers[0], R.STRUCTURAL),
-                    (qa_primers[1], R.STRUCTURAL), (qa_polymerase, R.CATALYST)), (measured,),
+                    (qa_primers[1], R.STRUCTURAL), (qa_polymerase, R.CATALYST)), (assayed, measured),
             geometry=PCRGeometry.unavailable(
                 qa.state, reason='The period guide primers match the outer portions of the '
                 'printed amplification primers. Native complete amplicon geometry and the '
                 'exact analytical kit configuration remain open.'),
             source=kapa_source)
-    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Actual analytical material. '
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material is separate from the sequenced stock.'))
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical quantification signal. '
                              'The guide specifies separate standards and sample wells.'))
     loading=g.product('library_loading','Selected HeLa library contribution to NextSeq 500 acquisition',K.LIBRARY,state=stock.state)
     remainder=g.product('untransferred_library','Untransferred prepared library stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
@@ -380,7 +382,7 @@ def protocol_graph():
                    'establishes the deposited 75-base mate lengths. Instrument cycle masks, '
                    'complete primer sites and physical index acquisition remain unresolved.'))
     g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','p5_elution_buffer','p5_elute','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
-    g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
+    g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_amplified_material','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison, exact study kit revision, and final strand/run assembly remain open. The manufacturer’s Ultra II instructions support pre-ligation end chemistry at kit-family scope.'))
     return g
 

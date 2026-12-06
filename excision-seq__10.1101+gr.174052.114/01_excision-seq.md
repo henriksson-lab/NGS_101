@@ -170,3 +170,13 @@ abasic positions and released uracil. Figure 1B provides the route order,
 and the defining uracil Results provide the reference order of enzyme action. The post-digestion stock and timing remain unresolved. The exact
 published supplement and the selected GEO and SRA run pages did not
 yield new source detail in this pass. No reads were sampled.
+
+Figure 1A shows the retained A:T interval after polishing and again
+between the adapter symbols. The predigestion schematic carries that
+illustrated interval through end preparation and into the adapted
+duplex. The local example leaves genomic fragment length, adapter
+orders and junction chemistry unresolved. The publisher's Supplemental
+Material landing page was still inaccessible, and the archived PMC
+supplement bundle contains only figure assets. No reads were sampled.
+[Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1) ·
+[Supplemental Material](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)

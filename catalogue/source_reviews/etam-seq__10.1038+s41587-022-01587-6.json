@@ -226,5 +226,10 @@
     "verification": "Read-only Python-B import confirms 3defaultgraphsteps/noPAGE_FILE/no sequencingterminal. Existing wrappers onlyselftest. No modelcode changes, build or repeatedtests; documentedhold preserves fullsourcepreparation.",
     "oligo_scraper": "/tmp/unlinked-multi8-etam-scraper.log:40 sequence-likehits in4files; sourcepointers only, other originals not adopted as chemistry.",
     "missing_information_claims": []
+  },
+  "checkpoint_3540": {
+    "source": "Associated accepted manuscript PMC10625715 Methods “eTAM-seq library preparation” and “eTAM-seq data pre-processing,” XML text lines 211–225; existing matched HeLa archive.",
+    "finding": "Added explicit source library PCR program and distinguished confirmed paired layout of matched HeLa run from unmatched branch acquisition. Final version of record and physical sequencing geometry still block publication.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

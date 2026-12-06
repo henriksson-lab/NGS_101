@@ -228,7 +228,7 @@ def selftest():
     c('Original acquired geometry obligation remains required',full.publication_problems(),["authoritative source item 'unreviewed_remaining_preparation' is not accounted for"])
     c('Eight distinct normalized source plate aliquots enter final pool',tuple(p.material for p in full.steps['eight_plate_pooling'].inputs),tuple('plate'+str(i)+'_pool_aliquot_selected' for i in range(1,9)))
     c('Independent PhiX control enters the final sample pool',tuple(p.material for p in full.steps['phix_mix'].inputs),
-      ('eight_plate_pool','phix'))
+      ('eight_plate_pool','phix_aliquot_selected'))
     c('Loading samples the pool after PhiX addition',full.steps['loading'].inputs[0].material,'phix_mix_product')
     c('Final mixed sequencing pool retains untransferred stock',full._consumers['loading_remainder'],[])
     c('ERCC stock contributes through physical primary preparation','ercc' in full._contributing_origins('loading_selected'),True)
@@ -457,6 +457,7 @@ def full_v2_graph():
     g.react('eight_plate_pooling', 'Mix the eight normalized plate-pool aliquots', S.POOL,
             tuple((p, R.TEMPLATE) for p in finished), (pool,), changes_molecule=False, source=SOURCE)
     phix = inp('phix', 'Independent PhiX control library', K.LIBRARY)
+    phix = select('phix_aliquot', phix, 'PhiX contribution spiked in at the reported nominal 10%')
     with_control = g.product('phix_mix_product', 'Study DNA libraries and independent PhiX control',
                              K.LIBRARY)
     g.react('phix_mix', 'Spike PhiX control into the sequencing pool', S.POOL,
@@ -465,7 +466,7 @@ def full_v2_graph():
     pool = with_control
     pool=select('loading',pool,'Final pooled-library loading aliquot; untransferred mixed pool retained')
     g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Published v2 NextSeq 500 R1=30/R2=112 and two 12-cycle index reads. The official v2 HEK293T example GSM5211026/SRR14068615 has a paired average of 142 bases per spot. The archive does not resolve index cycles or the Read 1 primer discrepancy between the main Methods and Table S2.'))
-    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_mix','loading','loading_selected'),SOURCE)
+    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_aliquot','phix_aliquot_selected','phix_mix','loading','loading_selected'),SOURCE)
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)

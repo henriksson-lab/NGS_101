@@ -401,9 +401,12 @@ def protocol_graph():
                 reason='The incoming material contains a selected single-strand precursor. '
                        'The two checked contacts apply to successive conditional copies. '
                        'The native template and product populations remain unresolved.'))
+    deposit = 'E-MTAB-2937 study metadata, HEK293 STAU1 hiCLIP'
     g.sequence(library, SequencingPlan(acquisition='unspecified',
-        limitation='The original hiCLIP Methods report MiSeq Reagent Kit v2 and 196 cycles. '
-                   'The exact acquired read mask and index layout remain open.'))
+        limitation='The manuscript reports MiSeq Reagent Kit v2 and 196 cycles. '
+                   'E-MTAB-2937 study-level metadata lists HiSeq 2500. The sample-level '
+                   'platform assignment, read mask and index layout remain open.'))
+    g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
         'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
         'washed_first_wash', 'pnk', 'pnk_deblock', 'washed_pnk_wash', 'ligase1',
@@ -423,8 +426,8 @@ def protocol_graph():
         'cdna_gel_buffer', 'denature_cdna_for_gel', 'gel_size_selection', 'select_cdna',
         'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
         'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
-        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'pellet_resuspension_water', 'resuspend_cdna', 'allocate_pcr', 'p5_solexa',
-        'solexa_mix', 'solexa_components', 'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
+        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'pellet_resuspension_water', 'resuspend_cdna', 'allocate_pcr',
+        'solexa_mix', 'solexa_components', 'pcr_polymerase', 'library_pcr', 'library',
     ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))
     return g
@@ -452,6 +455,9 @@ def render_page():
              'The two conditional PCR views check successive P5Solexa and P3Solexa contacts. '
              'The study product population and exact read mask remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        info('The manuscript reports 196 cycles on MiSeq. The E-MTAB-2937 study metadata '
+             'lists HiSeq 2500 and repeats both PCR primer orders. A matched sample-level '
+             'run is needed to resolve the platform and read mask.'),
         panel(first.rows(), caption='INFERRED — P5Solexa contact on the reopened cDNA'),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         sp.diagram(reference, (read1,), caption='INFERRED — standard Illumina Read 1 compatibility'),

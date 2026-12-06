@@ -159,23 +159,31 @@ def protocol_graph():
     x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library,state=tp2_final_library(library.template))
     x,rest=o.split('clean_allocate',x,'Source36µLPCR2productforpurification','OtherPCR2materialnotforcedintocleanup')
     x=o.clean('ampure',x,'Source0.83–1.0xAMPuredependingampliconlength;20µLTEelution')
-    x=o.qc('fragment_analyzer',x,'SeparateFragmentAnalyzeranalyticalsizeassessment')
-    x=o.op('normalize',x,'Carry clean library stock toward source multiplex sequencing; concentration/normalization workup unassembled')
-    peers=g.input('other_samples','Othersourceindependentlypreparednormalizedlibraries;batchmembershipunassigned',K.LIBRARY)
-    x=o.join('pool',(x,peers),'Sourcepoollibrariesforsequencing;noone-to-onerawread/moleculeguarantee',kind=S.POOL,outkind=K.LIBRARY)
-    return finish(g,x,'Publishedlow-depthMiSeqNanoV2SE150versusfullMiSeq/HiSeq2500SEorPE150;actualcohortallocation/fullprimerlandingunassembled. N12molecularfamilies/consensuscallingnotphysicalDNAdeletionorcorrection.')
+    x = o.qc('fragment_analyzer', x, 'Separate Fragment Analyzer analytical sizing aliquot')
+    peers = g.input('other_samples', 'Other prepared libraries for full-run lane multiplexing; '
+                    'batch membership and normalization procedure unassigned', K.LIBRARY)
+    x = o.join('pool', (x, peers), 'Multiplex the full-run libraries per lane',
+               kind=S.POOL, outkind=K.LIBRARY)
+    loading, _ = o.split('loading', x, 'Selected full-run pool contribution for sequencing',
+                         'Remainder of the pool; allocation and fate unspecified')
+    return finish(g, loading, 'Full-production sequencing was on MiSeq or HiSeq 2500 in single- '
+                  'or paired-end 150-base mode. The representative TP_2 pool is not assigned '
+                  'to one of those modes. Some libraries were checked separately with '
+                  'low-depth MiSeq Nano Kit v2 single-end 150-base sequencing. Consensus '
+                  'calling does not physically alter library DNA.')
+
 
 
 # Literal independently reviewed inventory: published main67-69 and TableS1.
 # Full variant/target/product geometry remains behind original unassembled.
-REVIEWED_TARGETS=tuple('dna forward reverse accuprime accuprime_buffer barcode_pcr dilute_protease_condition dilute_protease inactivate_condition inactivate pcr2_allocate illumina_f illumina_r q5_supplies q5_components library_pcr clean_allocate ampure_selection ampure fragment_analyzer normalize other_samples pool pool_out'.split())
+REVIEWED_TARGETS=tuple('dna forward reverse accuprime accuprime_buffer barcode_pcr dilute_protease_condition dilute_protease inactivate_condition inactivate pcr2_allocate illumina_f illumina_r q5_supplies q5_components library_pcr clean_allocate ampure_selection ampure fragment_analyzer other_samples pool pool_out loading loading_production'.split())
 
 def selftest():
     from checks import Check
     c=Check();p=StandardProtectedPrimer('GACCTCAGGCGGCTCATAG');h=p.hairpin();g=protocol_graph()
     c('Source PCR reactions are typed',(g.steps['barcode_pcr'].kind,g.steps['library_pcr'].kind),(S.PCR,S.PCR))
     c('Q5 nucleotides derive from actual same stock',g.steps['q5_components'].outputs,('q5_enzyme','q5_nucleotides','q5_buffer'))
-    c('Library stock handoff preserves library class',g.materials['normalize_out'].kind,K.LIBRARY)
+    c('Library stock handoff preserves library class',g.materials['fragment_analyzer_production'].kind,K.LIBRARY)
     c('Source declares PCR2 products sequencer-ready',g.materials['pool_out'].kind,K.LIBRARY)
     c('Full original assembly obligation retained',g.publication_problems(),["authoritative source item 'unassembled' is not accounted for"])
     c('Sourcehairpinrightstemcomputedfromleft',h.right_stem,revcomp(h.left_stem))
@@ -185,7 +193,7 @@ def selftest():
     c('ProteasedigestiondoesnotdiscardPCR1DNA',g.steps['inactivate'].inputs[0].material,'dilute_protease_out')
     c('PCR2receivesactualtransferredfraction',g.steps['library_pcr'].inputs[0].material,'pcr2_allocate_production')
     c('PCR2leftovernotdiscardedbyassumption',g.terminals['clean_allocate_other'].disposition,Disposition.UNRESOLVED)
-    c('Pooldoesnotreceiveanalyticalsizealiquot',g.steps['normalize'].inputs[0].material,'fragment_analyzer_production')
+    c('Pooldoesnotreceiveanalyticalsizealiquot',g.steps['pool'].inputs[0].material,'fragment_analyzer_production')
     src=Source(sources_root()/'simsen-seq__10.1093+nar+gkw224'/'nar_gkw224_supp_gkw224_Supplementary_Data_nar-03291-met-g-2015-File008.xlsx.txt','PublishedTableS1universalforward/hairpin/targetTP2rows')
     if have(c,src,label='Sourcehairpincomponenttranscription'):
         t=src.path.read_text();c('Wholegenericforwardbodymatchesoriginal',ADAPTER+'N'*12+'AT'+TAIL+'-fwd target primer' in t,True)

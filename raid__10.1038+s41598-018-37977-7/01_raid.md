@@ -74,3 +74,5 @@ Read 2 coverage of the cell barcode and random window, historical cell
 primer repertoire, and cited SORT-seq/CEL-seq2 applicability remain open.
 No reads were sampled.
 [Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6365588/)
+
+The published supplement concludes library preparation with Qubit and Bioanalyzer assessments. The graph allocates analytical material separately for each instrument and keeps the production library on the sequencing branch. Assay volumes and full read-primer geometry remain open.

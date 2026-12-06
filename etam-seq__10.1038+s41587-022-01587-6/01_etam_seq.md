@@ -179,3 +179,5 @@ final Methods and original delegated-protocol review still govern
 publication. No reads were sampled.
 
 [Detailed GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6463599) · [SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX17085463)
+
+🟢 The associated manuscript reports typically 10–11 library PCR cycles and AMPure XP A63882 cleanup. Computational use of Read 2 does not identify the complete acquisition layout of the unmatched comparison controls.

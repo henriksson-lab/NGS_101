@@ -327,7 +327,12 @@ def graph_for_sample(fraction='polyA',bs=True):
                       K.LIBRARY, state=duplex)
     g.react('library_qc_allocate', 'Allocate Bioanalyzer quality-control and sequencing material',
             S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock), changes_molecule=False)
-    g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Source DNA-chip concentration and quality assessment.'))
+    chip = g.input('bioanalyzer_dna_chip', 'Bioanalyzer DNA chip', K.CONDITION)
+    qc_signal = g.product('library_qc_result', 'Analytical library concentration and quality result', K.QC)
+    g.react('library_qc_measure', 'Assess the library aliquot on the Bioanalyzer DNA chip',
+            S.GENERIC, ((qa, R.TEMPLATE), (chip, R.CONDITION)), (qc_signal,),
+            changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(qc_signal.id, Disposition.QC, 'Analytical result from the source DNA-chip assessment.'))
     alkali = g.input('naoh', 'NaOH denaturation condition', K.CONDITION)
     first = Scene()
     first.strand('first', [library_interval], label='Single strand of indexed library')
@@ -350,7 +355,7 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.react('adjust_lane_input', 'Adjust both strand classes in the same preparation for lane loading',
             S.GENERIC, ((strand_a, R.TEMPLATE), (strand_b, R.TEMPLATE), (condition, R.CONDITION)),
             (final,), changes_molecule=False)
-    scope += ['library_qc_allocate', 'naoh', 'lane_condition', 'flowcell_denature',
+    scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input', 'library']
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
