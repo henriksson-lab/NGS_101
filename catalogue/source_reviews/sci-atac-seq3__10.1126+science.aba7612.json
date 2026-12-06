@@ -38,7 +38,15 @@
         "date": "2026-10-16",
         "locations": "scg_aba7612_domcke_table-s7.xlsx.txt lines 1-16, 797-900",
         "finding": "Author Table S7 mirrored as original workbook: legend inventories 384 N5 + 384 N7 ligation oligos, 96 P5 + 96 P7 PCR oligos, splints with /3ddC/ and custom sequencing primers. Values read directly from workbook, not upstream schematic."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Original author Table S7, inventory and representative N5/N7 and indexed PCR families.",
+          "finding": "The common N5/N7 primer heads and unique index families support a representative product class. The test-specific selected member and physical filling of all native ends remain unassigned."
+        }
+      ]
     },
     {
       "id": "published_supp",
@@ -70,7 +78,15 @@
         "date": "2026-10-17",
         "locations": "protocols.io doi:10.17504/protocols.io.be8mjhu6 (integer ID 35821; family-bundle export dated Nov 02 2020 and slug-bundle export dated Nov 01 2020, step text and sequencing primers identical apart from step numbering) steps 5-13, lines 610-1160; bounded check round 2026-10-17-breadth-first-16",
         "finding": "Protocol gives Nextera v2 tagmentation 55 C 30 min with EDTA/spermidine stop, T4 PNK + rATP 37 C 30 min, T7 DNA ligase N5 and N7 ligations at 25 C 1 h with EDTA/spermidine stop, proteinase K/1% SDS reverse crosslink 65 C 16 h, NEBNext HF 2X PCR with an initial 72 C 5 min, Zymo/AMPure cleanup, and sequencing primers identical to Table S7."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Domcke sciATAC-seq3 protocols.io 10.17504/protocols.io.be8mjhu6, printed November 2020 export, test PCR recipe and diagnostic gel around text lines 968–995.",
+          "finding": "The test reaction begins with the same stated 72 °C 5-minute hold, then monitors fluorescence before saturation and withdraws a separate 1 µL PAGE sample. This source does not assign individual test-well index members."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -145,5 +161,6 @@
       "oligo_scraper": "Ran cached source bundle and verified original Table S7 oligo rows against their operation order in the authors’ protocol.",
       "verification": "Focused suite, source guard, page build, pairing lint, source review schema, and diff check passed."
     }
-  ]
+  ],
+  "checkpoint_4980_scope": "The test branch now distinguishes the inferred pre-cycle opening extension and the source-stated diagnostic gel result. The exact linked Science supplementary original remains blocked."
 }

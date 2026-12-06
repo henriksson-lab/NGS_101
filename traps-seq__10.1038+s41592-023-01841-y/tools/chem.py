@@ -98,7 +98,9 @@ def protocol_graph():
         g.sequence(library, SequencingPlan(
             acquisition='unspecified',
             limitation='The Reporting Summary assigns protein libraries to MiSeq Reagent Kit v3 '
-                       'with custom sequencing primers. Exact primer orders, pooling and run '
+                       'with custom sequencing primers. Illumina MiSeq guide 15041638 v01 '
+                       'distinguishes Read 1, index and Read 2 custom-primer settings. Which '
+                       'settings the study used, the exact primer orders, pooling and run '
                        'geometry remain open.',
         ))
     g.declare_reviewed_scope(('detection_dna','coupling_conditions','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)

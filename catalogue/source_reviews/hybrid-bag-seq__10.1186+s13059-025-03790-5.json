@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Defining PMC12476631 JATS lines 108–115 and 283–302",
         "finding": "Hybrid BAG co-captures RNA and DNA on Acrydite oligo-T and oligo-TG in gels, introduces template tags and BAG barcodes over three split-pool rounds, and tagmentation completes libraries. Original explicitly refers to author protocols.io for exact bench steps."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published PMC12476631 Methods, BAG barcodes and linked protocol reference around lines 285–295.",
+          "finding": "Hybrid capture uses local tag variants and a post-tag library route. The predecessor chemistry does not identify a hybrid Tn5 order."
+        }
+      ]
     },
     {
       "id": "author_protocol",
@@ -38,7 +46,15 @@
         "date": "2026-10-16",
         "locations": "Original protocols.io PDF lines 77–88, 515–560, 641–671 and 733 onward; scraper hits modified capture/adapter oligos",
         "finding": "Author PDF prints /5ACryd//iSp18/ capture oligos, TSO, Adapter1/2/3 families; round 1 ligation extension, round 2 adapter 2 plus Bst2.0 extension, and round 3 further tagging. The round-2 operation should be modeled as extension, not another ligation."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published linked protocol v1 10.17504/protocols.io.rm7vzqr92vx1/v1, reagent list and steps 35–38.4, especially pp. 17–18.",
+          "finding": "The protocol uses round-3 PCR products as the pooled Bioanalyzer substrate. The measurement supplies the approximate tagmentation mass. Neutralization precedes P5-Adapter3/N70x PCR. The 3′ Adapter3 arm is a validated conditional contact; the opposite Tn5 geometry remains unassigned."
+        }
+      ]
     },
     {
       "id": "author_attachment",
@@ -365,5 +381,6 @@
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 6/6 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory; source guard 5 exact checked, 0 failed, 5 inputs without exact states; Markdown built; review schema (audit --check) pass"
     }
-  ]
+  ],
+  "checkpoint_4980_scope": "The physical pre-PCR templates now refer to the actual incoming tagged or tagmented populations. The conditional local contact does not assign occupancy of the paired native product."
 }

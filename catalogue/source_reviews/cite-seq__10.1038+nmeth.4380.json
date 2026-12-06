@@ -334,6 +334,20 @@
         "Actual partner strands and template-switch extension after shared PCR",
         "Exact occupied T30VN anchor register, selected RPI index and native acquired read cycles"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4960",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Stoeckius et al. Online Methods JATS line 144; published author protocol MOESM3 version 2017-07-11 p. 6 lines 211–222; 10x CG000108 Rev A Fig. 4, Protocol 3.3 and 3.5 extracted lines 107–140",
+      "scope": "Selected native material handoff and molecular or operational claims supported by the cited original.",
+      "findings": "Bind the guide-specified cohesive adapter and both index primer architectures to the delegated representative 10x v2 transcript library. Validate that the copied amplicon preserves the cell barcode, UMI and unassigned sample index. Group the two preamplification primer components under the single guide-named mix. Keep the dedicated ADT branch scoped to the author protocol.",
+      "deferred": [
+        "Study guide revision, sample index well, precise fragment boundaries, and acquired sequencing cycles."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
+      "oligo_scraper": "Ran the owning bundle scraper. Historical parts are checked against the exact cited guide or predecessor text."
     }
   ]
 }

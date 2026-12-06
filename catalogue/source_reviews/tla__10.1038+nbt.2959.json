@@ -102,6 +102,20 @@
         "Exact vendor workflow, index and geometry remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-4980",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "de Vree et al. published Online Methods text 1085–1112; Supplementary Fig. 1 accompanying text 101–104.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The selected method pools inverse-PCR material and the supplement places random fragmentation before the manufacturer-delegated library preparation. Instruments and paired-end analysis do not identify the kit revision.",
+      "deferred": [
+        "Historical sequencing-library kit and fragmentation reagent, adapters and indexed PCR contacts."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "missing_claims": [],

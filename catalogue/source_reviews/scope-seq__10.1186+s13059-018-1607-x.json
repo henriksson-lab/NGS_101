@@ -34,6 +34,17 @@
       "source_version": "PublishedAdditionalFile4 originalTableS2 whole12OBO/Cy5probeorderings andselectedwholeP7primer1/universalP5/NexterapolyA/SMRTpcr/customRead1. TableS1GOheaderidentityonly. Full128indexwellassignmentunassembled.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0370_v817_kk2601",
+      "role": "vendor",
+      "locator": "https://alamed.ru/upload/iblock/b4c/b4cd3015c559942fd76c27b2b77dd1e2.pdf",
+      "source_version": "Roche KR0370 v8.17, January 2017, manufacturer document at distributor mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "SCOPE-Seq Additional file 1 regional RNA-library preparation; Additional file 4 Table S2; KAPA KR0370 v8.17 pp. 1–2",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -77,6 +88,20 @@
       },
       "oligo_scraper": "Mandatoryscraper25candidates1representation runbyinitialowner; source-linepointersverifiedinselectedoriginals, nozero-hitabsenceclaims.",
       "verification": "46focusedchecksPASS;sourceguard16exact0fail0exempt15unassembledinputs (2typedOBOroundstockinventorieswithnon-nucleotideSp18/extraC;wholeTSO;12unlabeledprotectionbodiesunassigned). Whole12modifiedOBO+12Cy5+5selectedprimerfixturesPASS. Chemistry0established0conditional86unresolved0contradictory; privatepartialgraph only, no fullmolecular/source/absenceaudit. Independent selected-source/model recheck closed after gel-staining order and protection-body scope fixes."
+    },
+    {
+      "round": "post-4980",
+      "reviewer": "checkpoint_4980_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "SCOPE-Seq Additional file 1 regional RNA-library preparation; Additional file 4 Table S2; KAPA KR0370 v8.17 pp. 1–2",
+      "findings": "The explicit KK2601 ReadyMix supplies polymerase, dNTPs and buffer in each source reaction. The Table S2 SMRTpcr oligo is added separately. The later Nextera PCR retains the stated replacement of the standard i5 primer by the universal P5 oligo.",
+      "deferred": [
+        "Resolve actual bead capture arms and native SMRTpcr/terminal nextera index and read contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "49 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

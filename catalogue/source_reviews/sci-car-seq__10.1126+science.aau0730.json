@@ -265,6 +265,20 @@
       ],
       "scope": "Independent critical implementation review only; no new source claim, source-status upgrade or missing-information acceptance.",
       "verification": "Owner focused checks passed; final parent checks and site build follow."
+    },
+    {
+      "round": "2026-12-06-source-curation-4980",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Cao et al. PMC6571013 Article availability section text 140 and Supplementary Methods lines 109–126 and 143–162; original Amini amended Supplementary Table 4 workbook correction and indexed-transfer rows 1–30.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "Cao delegates the indexed-transposome construction reference and identifies different TDE1 preparations for early accessible DNA and later cDNA. Amini’s corrected table identifies predecessor oligos but does not map a selected member to the studied sci-CAR plates or identify the cDNA-only stock.",
+      "deferred": [
+        "Exact sci-CAR indexed transposon members and i7-only cDNA transposome ordered bases."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "conclusion_update": "2026-10-17 (deferred-followup-03): the defining supplementary Materials and Methods and the supplementary workbook are now on disk and read once (rows cao2018_methods, cao2018_table). Reaction order, conditions, printed primers and the RNA read recipe come from the SM; the workbook is not an oligo table. Status in_progress: rows need an independent second reader, and ref 29 (Cusanovich 2018) is a newly linked unread source for the ATAC sequencing primers."

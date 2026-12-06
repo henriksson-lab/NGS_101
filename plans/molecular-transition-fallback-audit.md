@@ -3047,3 +3047,12 @@ substitution. Keep manufacturer recipes and study-specific stocks
 separate when their identity is unresolved. When a revision-addressed
 URL returns a newer original, preserve the observed mismatch and check
 a separately identifiable period publication or manufacturer protocol.
+
+### Checkpoint 5000 source priorities
+
+Prioritize delegated library branches with a verified selected kit and
+published primer or adapter architecture. Use a representative molecule
+only where the handoff is documented. When checking a derived amplicon,
+preserve structured identifiers in both the primer tails and the retained
+template interval. Keep study-specific index assignments and acquired
+sequencing cycles open where the original preparation does not assign them.

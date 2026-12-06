@@ -29,6 +29,17 @@
       "inspection_scope": "Rendered published MOESM1 PDF pp. 28–29 and Reporting Summary acquisition paragraph. Check the table itself because its caption mentions sequencing primers. Rows visible on the final populated page identify antibody reporters, qPCR primers, additive primers and amplification primers; the last PDF page has no further rows. Keep custom MiSeq primer identities open rather than assigning the listed amplification primers to sequencing.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "illumina_miseq_15041638_v01_custom",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-system-custom-primers-guide-15041638-01.pdf",
+      "source_version": "Illumina MiSeq Custom Primers Guide 15041638 v01, February 2016",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -103,6 +114,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4980",
+      "reviewer": "checkpoint_4980_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published TRAPS-seq Reporting Summary, acquisition section; Illumina MiSeq Custom Primers Guide pp. 3–4",
+      "findings": "The vendor independently configures custom Read 1, Index Read and Read 2 primer roles. The Reporting Summary identifies MiSeq v3 and customized primers for protein libraries but does not specify which roles were selected. The guide cannot assign study oligo orders or a cycle mask.",
+      "deferred": [
+        "Acquire the full defining Methods or exact run sheet and reconstruct the actual custom primer roles and occupied sites."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

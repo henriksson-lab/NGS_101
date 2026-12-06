@@ -226,6 +226,20 @@
         "Exact study read start and index acquisition remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-4980",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published GAGE-seq PMC11323187 Methods text 145; Rosenberg et al. SPLiT-seq PMC7643870 text 70; Ma et al. SHARE-seq PMC7669735 Hybridization and ligation text 231–235.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "GAGE-seq describes RNA barcode design resemblance to SPLiT-seq and SHARE-seq. SPLiT-seq combines barcode-bearing RT, two ligation rounds and PCR indexing; SHARE-seq repeats barcode hybridization and blocking before its pooled ligation. The cited designs do not establish procedural transfer of the GAGE-seq chromatin branch.",
+      "deferred": [
+        "Exact borrowing of specific barcode oligos or reagent stocks and chromatin-route inheritance remain open."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "checkpoint_4960_scope": "Separate analytical Qubit branches now supply the production mass allocations. The displayed first PolyC12-S contact is conditional; G-tail length and full occupied PCR geometry remain open."

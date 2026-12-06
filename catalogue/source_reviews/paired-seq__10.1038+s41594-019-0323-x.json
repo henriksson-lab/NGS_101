@@ -165,6 +165,20 @@
       "deferred": [
         "Actual TdT tail length and register, leftover copy classes, second tagmentation/index-PCR geometry, and exact load identity. No public reads sampled."
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-4980",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Zhu et al. PMC7231560 Methods text 137–141; Supplementary Table 1 rows 12–14; Peng et al. TELP DOI 10.1093/nar/gku818 Methods, Fig. 1 and tail/extension discussion.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "Named source TdT and dCTP, identified Anchor Mix polymerase KK2502, and represented the separate Preamplification Mix addition. TELP establishes the tailing and anchor-extension principle. Its biotin capture, polymerase and post-extension adapter workflow are outside the locally amended operation.",
+      "deferred": [
+        "Native Anchor landing register and incomplete extensions remain unresolved."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "checkpoint_3480": {

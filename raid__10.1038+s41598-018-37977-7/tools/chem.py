@@ -33,7 +33,11 @@ def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),detail(),
+        info('Private incomplete source model. '+LIMIT),
+        info('The RAID supplement lists dNTPs as coming from the Herculase II kit. '
+             'Agilent 600675-12 Rev. J0 lists dNTPs as a separate PCR supply. The model '
+             'retains the reported dNTP addition. The study kit edition and packaging remain unresolved.'),
+        detail(),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
         render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),
         info('Reported NextSeq 500 run uses 63 bases for Read 1, 14 for Read 2 and six for the Illumina index. Exact primer landing and cell-identifier coverage remain open.'),
@@ -262,7 +266,13 @@ def protocol_graph():
     reverse = g.input('preamp_reverse', 'Reverse preamplification primer', K.OLIGO,
                       state=Construct([Segment('Reverse preamplification primer',
                                                'GTTCAGACGTGTGCTCTTCCGATC')]))
-    polymerase = g.input('preamp_herculase', 'Herculase II polymerase', K.CATALYST)
+    preamp_source = ('RAID Methods and Supplementary library preparation; Agilent Herculase II '
+                     '600675-12 Rev. J0 Materials Provided and PCR protocol')
+    polymerase = g.input('preamp_herculase', 'Herculase II polymerase', K.CATALYST, source=preamp_source)
+    preamp_nt = g.input('preamp_nucleotides', 'dNTPs listed separately in the study PCR recipe',
+                       K.MOLECULAR, source=preamp_source)
+    preamp_buffer = g.input('preamp_buffer', 'Separate Herculase II reaction buffer',
+                           K.CONDITION, source=preamp_source)
     insert = Segment('intervening library sequence; length unknown', 'N', placeholder=True)
     preamp_example = Construct([
         replace(fwd, inferred=True),
@@ -273,7 +283,8 @@ def protocol_graph():
                          K.MOLECULAR, state=preamp_example)
     g.react('library_preamp', 'INFERRED — selected product of the 12-cycle preamplification', S.PCR,
             ((copied, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (products,),
+             (polymerase, R.CATALYST), (preamp_nt,R.STRUCTURAL), (preamp_buffer,R.CONDITION)),
+            (products,), source=preamp_source,
             geometry=PCRGeometry.unavailable(
                 unknown('Library RT mixture'),
                 reason='The primer orders are reported, but the complete occupied precursor '

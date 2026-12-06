@@ -90,6 +90,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4980",
+      "reviewer": "checkpoint_4980_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published SUGAR-seq native lymphocyte library preparation; 10x CG000186 Rev A §7.1 and Appendix p. 87",
+      "findings": "The Appendix assigns the feature forward primer PN 2000095 and a distinct Index N reverse primer containing partial Read 2N. Both contacts are computable on the comparator feature duplex. The actual joined SUGAR ADT/HTO library, historic kit revision and index well remain unresolved.",
+      "deferred": [
+        "Find the exact study library preparation revision, index well and occupied contacts for the combined reporter population."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

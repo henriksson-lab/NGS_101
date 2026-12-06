@@ -20,7 +20,15 @@
         "date": "2026-10-17",
         "locations": "mmc3.pdf.txt title/authors lines 1-12; Results lines 172-192 (split-pool overview); Figure 1A legend lines 136-141; Key resources table lines 1460-1500 and 1660-1700 (Vazyme S111 TruePrep Tagment Enzyme, NEB M0201S T4 PNK, Biosearch A8101 Ampligase, NEB M0203S T4 DNA polymerase, KAPA HiFi; oligos all 'Table S1'); STAR Methods 'Library construction of CH-ATAC-seq' lines 1834-1863, 'TSS benchmark' lines 1865-1883, 'MGI library preparation and sequencing' lines 1884-1888, 'Preprocessing' lines 1889-1891",
         "finding": "Printed: Tn5 loading (Tn5 primer C 25 pM, ME 50 pM, barcoded Tn5 primer 25 pM annealed 95 C to 10 C at 0.1 C/s; Vazyme S111, 30 C 60 min); tagmentation 55 C 30 min in four 96-well plates; pool, wash; HY head oligo + barcoded HY primer pre-annealed and hybridized in eight 96-well plates 37 C 90 min; block tail primer oligo 30 min 37 C per well before pooling; pooled T4 PNK + ATP 37 C 30 min; re-split into 96-well plates, then gap-fill mix (Ampligase DNA ligase + buffer, dNTP, T4 DNA polymerase) 37 C 60 min in the final wells; proteinase K/SDS lysis 55 C 15 min, Tween quench; KAPA HiFi PCR with P5 and indexed MGI P7 primer, 72 C 5 min, 98 C 3 min, 12 cycles (98/65/72 C), 0.5-1.0x VAHTS bead cleanup; VAHTS Circularization Kit for MGI, DNBSEQ DNB kit; DNBSEQ-T7 with custom TM sequencing primers, '100 cycles of read1 with dark reaction from 11-33, 44-62, 100 cycles of read2'; two FASTQs, one carrying the Tn5 (384) and HY (768) indexes. This answers the blocked claim's cycle counts and reaction order (gap fill after re-split, matching the model's previously inferred placement). No sequences in the article body; all oligos refer to Table S1. Size selection beyond the bead ratio is not printed. Single first-reader pass; needs an independent second reader."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published Dev Cell STAR Methods, PDF p. e4, MGI library preparation and sequencing lines 1884\u20131888.",
+          "finding": "The publication names the non-Universal VAHTS Circularization Kit for MGI and a separate MGI nanoball kit. The linear PCR product first becomes a single-stranded circle."
+        }
+      ]
     },
     {
       "id": "original_oligos",
@@ -39,7 +47,15 @@
         "date": "2026-10-16",
         "locations": "scg_CH-ATAC-seq_SupplementaryTable1.xlsx.txt lines 1-17, 397-400 and 1167-1170",
         "finding": "Publisher original supplementary workbook mirrored by scg: common primers, 384 phosphorothioate Tn5 barcode primers, hybridization oligos and MGI P7 index family are printed."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Original published Supplementary Table 1, common primers and MGI P7 indexed primer family.",
+          "finding": "The indexed PCR arm basis is independent of the later commercial circularization splint, whose study order is unassigned."
+        }
+      ]
     },
     {
       "id": "ch_rna",
@@ -124,6 +140,21 @@
         "date": "2026-10-17",
         "locations": "mmc1.pdf.txt lines 1-15 (title page), every legend heading: SFig. 1 (line 509, related to figure 2), SFig. 2 (1212, figure 2), SFig. 3 (1669, figure 3), SFig. 4 (2546, figure 4), SFig. 5 (3058, figure 4), SFig. 6 (4078, figure 6), SFig. 7 (4411, figure 7), Supplementary Table 2 (4487, animals) and Table 4 (4581, collected datasets); grep primer|oligo|hybridiz|Tn5|PCR|barcode|index; scrape_primers (0 sequences)",
         "finding": "Agree with the exclusion: no supplemental figure or table relates to Figure 1 (method design); all legends cover atlases, cCREs, cross-species TFs and GRNs. Rendered figure pages were not inspected; the legends establish their subject, so exclusion stands."
+      }
+    },
+    {
+      "id": "vazyme_nm201_v221",
+      "role": "linked_material",
+      "locator": "https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/NM201-01.pdf?timestamp=20260128",
+      "source_version": "Vazyme manufacturer NM201 V22.1 guide, supplier-hosted mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4980",
+        "date": "2026-12-06",
+        "locations": "Original Vazyme NM201 v22.1 manufacturer manual, cover, Product Components and single-stranded circularization sections.",
+        "finding": "The kit matching the study name supplies Splint Oligo, Rapid Splint Buffer and Rapid DNA Ligase separately. The comparison supports roles without an exact study-lot, splint base or recipe assignment."
       }
     }
   ],
@@ -284,5 +315,6 @@
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",
   "conclusion_update_2": "2026-10-17 (agent-P4-source-reviews): the defining Dev Cell article is now on disk (mmc3) and was read once (row main pass_1). It prints the previously blocked reaction order, enzymes, PCR cycles and read recipe. Status is in_progress: the next action is an ordinary independent second reading of row main (and mmc2/mmc1 rows). The repository note and model have not yet been updated from these Methods (outside this package).",
-  "conclusion_update_3": "2026-10-17 (agent-pkg6-source-review-followups): second reader agrees with pass_1 for rows main, mmc2_tables and mmc1_figures, and found one additional published discrepancy (Results '384 indexed P7 adapters' vs 96 printed MGI P7 primers). Note, model and page now follow the STAR Methods: pooled T4 PNK step, gap fill with T4 DNA polymerase + Ampligase in the final wells (no longer inferred), proteinase K/SDS lysis, 12-cycle KAPA HiFi PCR, printed read 1/read 2 lengths and dark windows in the sequencing plan, VAHTS MGI circularization stated. The missing claim is resolved. Status stays in_progress: linked information remains blocked on the unidentified circularization-kit document and context-only checks of refs 17/28."
+  "conclusion_update_3": "2026-10-17 (agent-pkg6-source-review-followups): second reader agrees with pass_1 for rows main, mmc2_tables and mmc1_figures, and found one additional published discrepancy (Results '384 indexed P7 adapters' vs 96 printed MGI P7 primers). Note, model and page now follow the STAR Methods: pooled T4 PNK step, gap fill with T4 DNA polymerase + Ampligase in the final wells (no longer inferred), proteinase K/SDS lysis, 12-cycle KAPA HiFi PCR, printed read 1/read 2 lengths and dark windows in the sequencing plan, VAHTS MGI circularization stated. The missing claim is resolved. Status stays in_progress: linked information remains blocked on the unidentified circularization-kit document and context-only checks of refs 17/28.",
+  "checkpoint_4980_scope": "The circularization graph distinguishes named kit components in the source-qualified same-name comparison. The exact splint and near-end register remain open."
 }

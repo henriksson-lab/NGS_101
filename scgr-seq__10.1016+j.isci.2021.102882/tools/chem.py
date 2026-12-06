@@ -129,8 +129,8 @@ def ramda_library(g, pellet, clean):
                     (('enzyme', 'Reference gDNA Remover', K.CATALYST, R.CATALYST),))
     cdna = stage('ramda_rt', 'Reverse-transcribe and amplify cDNA by RT-RamDA',
                  S.REVERSE_TRANSCRIPTION, digested,
-                 (('primer', 'Reference RT-RamDA primer mix; selected formulation unassigned',
-                   K.OLIGO, R.STRUCTURAL),
+                 (('primer', 'Reference RT-RamDA primer mix or optional human NSR mix; '
+                             'selected formulation unassigned', K.OLIGO, R.STRUCTURAL),
                   ('enzyme', 'Reference RT-RamDA enzyme mix', K.CATALYST, R.CATALYST)))
     region = Segment('cDNA duplex (symbolic length)', 'NNNNNNNN', placeholder=True)
     double = stage('ramda_second_strand', 'Synthesize second-strand cDNA', S.EXTENSION, cdna,
@@ -159,14 +159,26 @@ def ramda_library(g, pellet, clean):
     neutralized = stage('ramda_neutralize', 'Neutralize transposase activity', S.QUENCHING, tagged,
                         (('buffer', 'Reference Nextera XT neutralizer', K.CONDITION, R.CONDITION),),
                         state=tagged.state)
-    enriched = stage('ramda_index', 'Amplify the RNA-derived library with indexing primers',
-                     S.PCR, neutralized,
-                     (('i5', 'Reference S5XX-side index primer', K.OLIGO, R.STRUCTURAL),
-                      ('i7', 'Reference S7XX-side index primer', K.OLIGO, R.STRUCTURAL),
-                      ('polymerase', 'Reference Nextera PCR Master Mix', K.CATALYST, R.CATALYST)),
-                     geometry=PCRGeometry.unavailable(
-                         neutralized.state, reason='Actual index oligos, kit revision and occupied '
-                                               'cDNA contacts remain open.'))
+    forward = g.input('ramda_index_i5', 'Separate reference S5XX-side index primer',
+                      K.OLIGO, source=RAMDA_GUIDE)
+    reverse = g.input('ramda_index_i7', 'Separate reference S7XX-side index primer',
+                      K.OLIGO, source=RAMDA_GUIDE)
+    npm = g.input('ramda_index_mix', 'Reference Nextera XT NPM PCR Master Mix',
+                  K.MOLECULAR, source=RAMDA_GUIDE)
+    enzyme = g.product('ramda_index_polymerase', 'Polymerase in the same NPM mix', K.CATALYST)
+    dntps = g.product('ramda_index_dntps', 'Nucleotides in the same NPM mix', K.MOLECULAR)
+    buffer = g.product('ramda_index_buffer', 'Buffer in the same NPM mix', K.CONDITION)
+    g.react('ramda_index_inventory', 'Identify the co-present NPM components', S.GENERIC,
+            ((npm,R.TEMPLATE),), (enzyme,dntps,buffer), changes_molecule=False, source=RAMDA_GUIDE)
+    enriched = g.product('ramda_index_product', 'Reference indexed RNA-derived library',
+                         K.MOLECULAR, inferred=True, source=RAMDA_GUIDE)
+    g.react('ramda_index', 'INFERRED — amplify the RNA-derived library with separate indexing primers',
+            S.PCR, ((neutralized,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
+                    (enzyme,R.CATALYST), (dntps,R.STRUCTURAL), (buffer,R.CONDITION)), (enriched,),
+            geometry=PCRGeometry.unavailable(
+                neutralized.state, reason='The reference NPM excludes S5XX and S7XX primers. The '
+                                          'study-specific index members and occupied sites remain open.'),
+            source=RAMDA_GUIDE)
     return clean('ramda_library_cleanup', enriched,
                  'INFERRED — recover the purified RNA-derived sequencing library',
                  kind=K.LIBRARY)

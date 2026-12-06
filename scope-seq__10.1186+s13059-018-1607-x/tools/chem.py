@@ -234,8 +234,25 @@ def protocol_graph():
     pcrs=b.split('region_two_pcr','Sourceeachregionbeadssplitintotwo50ulPCRs',[('one','First50ulPCRbeadtemplate',None),('two','Second50ulPCRbeadtemplate',None)])
     froms=[]
     for j,templ in enumerate(pcrs):
-        b.x=templ;st=g.input('region_pcr_stock'+str(j),'SourcepreparedKAPAHifiHotStart1x/SMRTpcr1uM50ulreaction'+str(j),K.MOLECULAR);cat=g.product('region_cat'+str(j),'SamePCRstockcatalystcomponent',K.CATALYST);nts=g.product('region_nt'+str(j),'SamePCRstocknucleotidecomponent',K.MOLECULAR);pr=g.product('region_primer'+str(j),'SamePCRstockSMRTpcrspecies',K.OLIGO,state=oligo_scene(SMRT));g.react('region_components'+str(j),'RepresentonesourcepreparedPCRreaction, nofreshNTaddition',S.GENERIC,((st,R.TEMPLATE),),(cat,nts,pr),changes_molecule=False)
-        b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,((cat,R.CATALYST),(nts,R.STRUCTURAL),(pr,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(templ.state,reason='SourcesingleSMRTspecies, completeinwardsites/productunassembled.',symmetric_species=True));froms.append(b.x)
+        b.x = templ
+        source = 'SCOPE-Seq Additional file 1; KAPA KK2601 data sheet KR0370 v8.17'
+        stock = g.input('region_pcr_stock'+str(j), 'KAPA HiFi HotStart ReadyMix KK2601',
+                        K.MOLECULAR, source=source)
+        enzyme = g.product('region_cat'+str(j), 'Polymerase in the same ReadyMix', K.CATALYST)
+        nts = g.product('region_nt'+str(j), 'dNTPs in the same ReadyMix', K.MOLECULAR)
+        buffer = g.product('region_buffer'+str(j), 'Buffer in the same ReadyMix', K.CONDITION)
+        g.react('region_components'+str(j), 'Identify the co-present ReadyMix components',
+                S.GENERIC, ((stock,R.TEMPLATE),), (enzyme,nts,buffer), changes_molecule=False,
+                source=source)
+        primer = g.input('region_primer'+str(j), 'Separate Table S2 SMRTpcr primer',
+                         K.OLIGO, state=oligo_scene(SMRT), source=source)
+        b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,
+             ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(primer,R.STRUCTURAL)),
+             geometry=PCRGeometry.unavailable(
+                 templ.state, reason='The study adds one SMRTpcr primer species. '
+                                     'Both occupied sites and the complete product remain open.',
+                 symmetric_species=True))
+        froms.append(b.x)
     rpool=g.product('region_pcr_pool','ActualselectedregiontwoPCRproductpool',K.MOLECULAR);g.react('region_pool','SourcepooltwoPCRproductsofSAMEregion',S.POOL,tuple((x,R.TEMPLATE)for x in froms),(rpool,));b.x=rpool;b.clean('region_spri','SourceSPRI.6:1')
     b.split('tag_aliquot','Source.6ngcDNAselectedpertagmentation',[('selected','Source.6ngselectedcDNA',None),('rest','UntransferredamplifiedregionalcDNAstock',Disposition.UNRESOLVED)])
     guide = 'Illumina Nextera XT Reference Guide 15031942 v03, pp. 5–8 and 23'

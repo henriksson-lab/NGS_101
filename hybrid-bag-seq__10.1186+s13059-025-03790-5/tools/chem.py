@@ -1,8 +1,8 @@
 """Local source and reaction model for hybrid-bag-seq."""
-from chemdraw import Construct, Scene, Segment, Workflow, feature
+from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 import seqprimers as sp
 from illumina import P5
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition, DetailView
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
@@ -312,7 +312,7 @@ def _bag_graph(spec):
                 ((current, InputRole.TEMPLATE), (round3_f, InputRole.STRUCTURAL),
                  (round3_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    spec.FINAL_LIBRARY, reason="This model has not assembled the source-printed barcode and primer families into an exact amplicon."))
+                    current.state, reason="Actual two-round tagged material enters PCR. Complete prospective TG and Adapter3 contacts remain unassigned."))
     current = amplified
     round3_workup = []
     for key, title, peer_label in (
@@ -339,16 +339,63 @@ def _bag_graph(spec):
                              MaterialKind.MOLECULAR, state=current.state)
     graph.react("pool_clean_eluates", "Combine the two cleaned eluates", StepKind.POOL,
                 ((current, InputRole.TEMPLATE), (sister, InputRole.TEMPLATE)), (purified,))
+    mass_source = "Hybrid BAG-seq author protocol v1, steps 37 and 38.1."
+    qc_aliquot = graph.product("bioanalyzer_sample", "Analytical sample from the cleaned PCR pool",
+                               MaterialKind.QC)
+    prep_stock = graph.product("tagmentation_stock", "Pool retained for tagmentation",
+                               MaterialKind.MOLECULAR,state=purified.state)
+    graph.react("allocate_bioanalyzer", "Withdraw a Bioanalyzer aliquot from the purified pool",
+                StepKind.SPLIT,((purified,InputRole.TEMPLATE),),(qc_aliquot,prep_stock),
+                changes_molecule=False,source=mass_source)
+    chip = graph.input("bioanalyzer_chip", "Agilent High Sensitivity DNA chip",
+                       MaterialKind.CONDITION)
+    qc_result = graph.product("bioanalyzer_result", "Assayed pool aliquot", MaterialKind.QC)
+    concentration = graph.product("pre_tagment_concentration", "Measured DNA concentration",
+                                  MaterialKind.CONDITION)
+    graph.react("measure_pre_tagment", "Quantify the purified pool on the Bioanalyzer",
+                StepKind.GENERIC,((qc_aliquot,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),
+                (qc_result,concentration),changes_molecule=False,source=mass_source)
+    graph.mark_terminal(Terminal(qc_result.id,Disposition.QC,"Analytical quantification sample."))
+    tagment_input = graph.product("tagment_input", "Approximately 1.5 ng from the purified pool",
+                                  MaterialKind.MOLECULAR,state=prep_stock.state)
+    remainder = graph.product("tagmentation_stock_remainder", "Untransferred purified amplicon stock",
+                              MaterialKind.MOLECULAR,state=prep_stock.state)
+    graph.react("allocate_tagment_input", "Select the reported DNA mass using the concentration estimate",
+                StepKind.SAMPLING,((prep_stock,InputRole.TEMPLATE),(concentration,InputRole.CONDITION)),
+                (tagment_input,remainder),changes_molecule=False,source=mass_source)
+    graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Its later fate is unassigned."))
+    graph.declare_reviewed_scope((chip.id,"allocate_bioanalyzer","measure_pre_tagment","allocate_tagment_input"),mass_source)
     transposome = graph.input("transposome", "Amplicon Tagment enzyme in Nextera TD buffer (55 °C, 5 min)", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase (Nextera XT kit)", MaterialKind.CATALYST)
     tagmented = graph.product("tagmented", "tagmented BAG-tagged amplicons", MaterialKind.MOLECULAR,
-                              state=amplified.state)
+                              state=_scene("tagmented precursor", role("retained round-3 Adapter3-bearing end"),
+                                           role("opposite Tn5-derived end and gaps unassigned")))
     waste = graph.product("tn5_waste", "fragments lacking the tag-bearing end (candidate nonamplifying class)",
                           MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment ~1.5 ng pooled amplicons",
                 StepKind.TAGMENTATION,
-                ((purified, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
+                ((tagment_input, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagmented, waste))
+    neutralizer = graph.input("tagment_neutralizer", "Nextera Neutralization Buffer",
+                              MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized_tagmented", "Neutralized Tn5 fragment mixture",
+                                MaterialKind.MOLECULAR,state=tagmented.state)
+    graph.react("neutralize_tagmentation", "Neutralize the tagmentation mixture before index PCR",
+                StepKind.QUENCHING,((tagmented,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),
+                                    (neutralizer,InputRole.CONDITION)),
+                (neutralized,),changes_molecule=False)
+    landing = Scene()
+    adapter_site = Segment("Adapter3 reverse complement", revcomp(ADAPTER3_COMMON), inferred=True)
+    landing.strand("retained candidate strand", [role("tagged fragment continues"), adapter_site])
+    landing.anneal("P5-Adapter3", [Segment("P5 spacer and platform arm", P5_ADAPTER3[:-len(ADAPTER3_COMMON)]),
+                                  Segment("Adapter3 contact", ADAPTER3_COMMON)],
+                   to="retained candidate strand",
+                   pair=("Adapter3 contact", adapter_site.name),
+                   unpaired=("P5 spacer and platform arm",))
+    graph.annotate(DetailView(neutralized.id, "Conditional P5-Adapter3 contact before index PCR",
+                            "INFERRED — the common Adapter3 arm is retained in this selected class. "
+                            "The view checks that paired interval; the Tn5/N70x end remains unassigned.",
+                            state=landing))
     p5_primer = graph.input("p5_adapter3", "P5-Adapter3 final PCR primer", MaterialKind.OLIGO,
                             state=P5_ADAPTER3)
     n7_primer = graph.input("n7_primer", "Nextera N70x indexed final PCR primer (N701 representative)", MaterialKind.OLIGO,
@@ -357,11 +404,11 @@ def _bag_graph(spec):
     pcr_product = graph.product("index_pcr_product", "indexed PCR product", MaterialKind.MOLECULAR,
                                 state=spec.FINAL_LIBRARY)
     graph.react("index_pcr", "Add P5 and the N7 sample index by PCR", StepKind.PCR,
-                ((tagmented, InputRole.TEMPLATE), (waste, InputRole.TEMPLATE),
+                ((neutralized, InputRole.TEMPLATE),
                  (p5_primer, InputRole.STRUCTURAL),
                  (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST)),
                 (pcr_product,), geometry=PCRGeometry.unavailable(
-                    spec.FINAL_LIBRARY, reason="P5-Adapter3 binds the source-printed Adapter3 arm; the N70x site lies in the Nextera Tn5 adapter, which the hybrid sources do not print."))
+                    neutralized.state, reason="P5-Adapter3 has a local expected contact on the retained Adapter3 arm; the N70x site lies in the Nextera Tn5 adapter, which the hybrid sources do not print."))
     final_beads = graph.input("ampure_final", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     library = graph.product("library", "hybrid BAG-seq library", MaterialKind.LIBRARY,
                             state=spec.FINAL_LIBRARY)
@@ -374,7 +421,7 @@ def _bag_graph(spec):
                                            read_lengths=spec.READ_LENGTHS))
     reviewed.extend(("round3_forward", "round3_reverse", "round3_polymerase", "round3_pcr",
                      *round3_workup, "other_tube_eluate", "pool_clean_eluates",
-                     "transposome", "tn5", "tagment", "p5_adapter3", "n7_primer",
+                     "transposome", "tn5", "tagment", "tagment_neutralizer", "neutralize_tagmentation", "p5_adapter3", "n7_primer",
                      "final_polymerase", "index_pcr", "ampure_final", "cleanup_final", "library"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

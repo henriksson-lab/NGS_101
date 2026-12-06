@@ -117,11 +117,20 @@ def protocol_graph():
          reason="The commercial procedure establishes template generation and common ends. "
                 "The native attachment chemistry, ordered oligos and contacts remain open.")
  g.declare_reviewed_scope(("denature_wga_template",enzyme.id,programme.id),preparation_source)
- f=g.input("wga_forward","WGA4 forward primer role; physical pool/species unassigned",MaterialKind.OLIGO)
- r=g.input("wga_reverse","WGA4 opposing primer role; physical pool/species unassigned",MaterialKind.OLIGO)
- pol=g.input("wga_polymerase","WGA DNA polymerase plus amplification master mix; supplier PCR program",MaterialKind.CATALYST)
+ amplification_source = "Beagrie et al., Whole genome amplification; Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1, pp. 1–2 (later product reference)"
+ primer_mix = g.input("wga_amplification_mix", "WGA4 10× Amplification Master Mix",
+                      MaterialKind.MOLECULAR, source=amplification_source)
+ f = g.product("wga_forward", "WGA4 universal primer contribution for one end",
+               MaterialKind.OLIGO, inferred=True)
+ r = g.product("wga_reverse", "WGA4 universal primer contribution for the other end",
+               MaterialKind.OLIGO, inferred=True)
+ g.react("wga_mix_components", "Identify co-present primer roles without assigning species",
+         StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (f, r),
+         changes_molecule=False, source=amplification_source)
+ pol = g.input("wga_polymerase", "Separately supplied WGA DNA Polymerase",
+               MaterialKind.CATALYST, source=amplification_source)
  amp=g.product("amplified","WGA-amplified independent profile loci",MaterialKind.MOLECULAR,state=nuclear_profile_scene("amplified",amplified=True))
- g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,((prepared,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(prepared.state,reason="Actual independent WGA4-prepared profile molecules enter PCR; physical primer species/ends are unassigned, not a completed sequencing library."))
+ g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,((prepared,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),source=amplification_source,geometry=PCRGeometry.unavailable(prepared.state,reason="Actual independent WGA4-prepared profile molecules enter PCR; physical primer species/ends are unassigned, not a completed sequencing library."))
  minelute=g.input("wga_cleanup","Qiagen MinElute PCR Purification;elute50µl",MaterialKind.SELECTION)
  clean=g.product("clean_wga","purified WGA profile DNA",MaterialKind.MOLECULAR,state=amp.state)
  wash=g.product("wga_cleanup_waste","MinElute flowthrough/washes",MaterialKind.WASTE)
@@ -255,7 +264,7 @@ def protocol_graph():
  for lane in (lane_one, lane_two):
   g.sequence(lane, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Read 1",),
                                   limitation=SEQUENCING_INTRO))
- g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_forward","wga_reverse","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
+ g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_amplification_mix","wga_mix_components","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
  return g.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

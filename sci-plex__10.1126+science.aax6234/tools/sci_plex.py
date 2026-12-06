@@ -118,6 +118,15 @@ def protocol_graph():
                 StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(conditions,InputRole.CONDITION)),
                 (pellet,leftover))
     graph.discard(leftover,"Separates from the retained nucleus pellet; composition is unassigned.")
+    storage_source = "GEO GSM4150376, Sample_extract_protocol_ch1, post-fixation preparation."
+    cold_storage = graph.input("pilot_pellet_storage_condition", "Flash-freezing and storage before the library preparation",
+                               MaterialKind.CONDITION, source=storage_source)
+    frozen_pellet = graph.product("stored_pilot_pellet", "Fixed nucleus pellet held for library preparation",
+                                 MaterialKind.BIOLOGICAL, source=storage_source)
+    graph.react("hold_pilot_pellet", "Flash-freeze the pooled nucleus pellet before library preparation",
+                StepKind.THERMAL_TREATMENT, ((pellet, InputRole.TEMPLATE), (cold_storage, InputRole.CONDITION)),
+                (frozen_pellet,), changes_molecule=False, source=storage_source)
+    graph.declare_reviewed_scope((cold_storage.id, frozen_pellet.id, "hold_pilot_pellet"), storage_source)
     primer=graph.input("rt_primer","First-index oligo(dT) class from the delegated two-level workflow",
                        MaterialKind.OLIGO)
     rt=graph.input("rt_enzyme","Reverse transcriptase of the two-level workflow",
@@ -134,7 +143,7 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=first_index)
     graph.react("sci_rna_rt","Copy endogenous poly(A) RNA and the polyadenylated hash with the first-index primer",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((pellet,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
+                ((frozen_pellet,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
                 (copied,),source="Srivatsan Fig. 1; GSM4150376; Cao et al. 2017 two-level Figure 1 and text.")
     sorting=graph.input("second_well_sort","Second-round well redistribution in the named two-level protocol",
                         MaterialKind.CONDITION)

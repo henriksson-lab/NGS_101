@@ -157,6 +157,20 @@
         "Exact template-switch register and product occupancy."
       ],
       "verification": "Graph validation, page build, pairing lint, nine source oligo checks and source-review schema passed. Existing image-only bead exemption retained."
+    },
+    {
+      "round": "2026-12-06-source-curation-4980",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Datlinger et al. published PMC7612019 Methods, Tagmentation and Library enrichment, JATS text 207–215.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "Named the later enrichment PCR’s NEBNext High-Fidelity 2× PCR Master Mix M0541S and separate SYBR Green S7563 input. Both come from the study’s follow-on post-tagmentation recipe.",
+      "deferred": [
+        "Individual nonproductive tagmentation class fates and inferred tagmented contacts retain their existing limits."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

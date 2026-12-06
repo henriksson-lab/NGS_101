@@ -33,6 +33,12 @@
         "date": "2026-10-17",
         "locations": "Recovered original Supplementary Materials, Sample Processing lines 33–56 and Sequencing lines 57–66. Original Table S2 header.",
         "finding": "Early standard Nextera PCR indices, subsequent 10-base indices. Table S2 contains differential accessibility data."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-4980",
+        "date": "2026-12-06",
+        "locations": "Original Science Supplementary Materials PDF NIHMS776051, main library Methods around lines 36–62.",
+        "finding": "Early experiments use the stated standard Nextera PCR barcode program from the cited workflow. The defining authors state a switch to custom ten-base barcodes after the initial three experiments, with their own pooling, cleanup and assays."
       }
     },
     {
@@ -53,7 +59,15 @@
         "locations": "Original Amini 2014 publisher MOESM2 oligo table ng.3119_41588_2014_BFng3119_MOESM2_ESM.xlsx.txt lines 1–38, Correction Notice and Oligonucleotide_Seuqneces sheet.",
         "finding": "Original predecessor sheet prints indexed C15/D15 transferred strands and custom sequencing primers. Its correction notice states the first five rows were restored 20 May 2015; these are not proof of 2015 sci-ATAC variants."
       },
-      "discovered_from": "science_2015"
+      "discovered_from": "science_2015",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Exact corrected Amini 2014 MOESM2 workbook, correction notice and oligonucleotide sheet opening rows.",
+          "finding": "The corrected precursor source lists oligo architectures and known Amini members. Those index members are not assigned to a specific 2015 sci-ATAC run or its later ten-base series."
+        }
+      ]
     },
     {
       "id": "cusanovich_2018",
@@ -87,7 +101,13 @@
         "locations": "Version of record p. 2047, Methods, Sequence data, PDF lines 537–561",
         "finding": "Human CPT-seq uses the same libraries as Amini. Other species use Amini’s method with a fly-specific PCR template exception. This confirms delegation to Amini for the relevant precursor architecture."
       },
-      "discovered_from": "science_supp"
+      "discovered_from": "science_supp",
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-4980",
+        "date": "2026-12-06",
+        "locations": "Original Adey et al. Genome Research 2014 DOI 10.1101/gr.178319.114, printed p. 2047, Library construction.",
+        "finding": "The native human CPT-seq preparation uses Amini libraries. The methods identify a different species-specific template-handling case; this does not establish a missing 2015 sci-ATAC oligo member."
+      }
     }
   ],
   "linked_information": {
@@ -167,5 +187,6 @@
       "scope": "Capped bounded pass on the defining supplement; not a full protocol review; no accepted missing-information claim.",
       "verification": "local suite 1/1 pass; page builds; pairing 0 problems; chemistry 11 established/5 conditional/7 unresolved/0 contradictory (6 steps); source guard 0 checked, 0 failed, 0 inputs without exact states; dependents sci-atac-seq3 1/1 + render, sci-atac-seq-2018 3/3 + build; Markdown built; audit --check pass (blocked 1); review schema preserved (append only)"
     }
-  ]
+  ],
+  "checkpoint_4980_scope": "The existing early representative end and primer geometry agrees with the checked narrow scope. Exact 2015 run members and later local index stock remain open."
 }

@@ -1,10 +1,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
-from illumina import P5, TRUSEQ_READ1
+from illumina import P5, P7, TRUSEQ_READ1
+from nextera import READ2_PRIMER
 from pcr import PCRGeometry, PCRPrimer
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -63,14 +64,18 @@ def feature_index_pcr(graph, feature_input):
     # The Appendix specifies a partial R1 primer over a longer R1 region.
     arm = TRUSEQ_READ1[:24]
     forward = P5[:-4] + arm
+    reverse_arm = READ2_PRIMER[:15]
+    reverse = P7 + 'N' * 8 + reverse_arm
     reference = Construct([Segment('Guide Read 1 region', TRUSEQ_READ1, inferred=True),
-                           Segment('Remainder of guide feature-library DNA', 'N',
-                                   placeholder=True, inferred=True)])
-    conditional = PCRGeometry.single_contact(
-        reference, PCRPrimer('Rev A SI forward primer', forward, anneal_nt=len(arm)), strand='bottom',
-        statement='The Rev A Appendix forward primer can pair to the Read 1 region in the '
-                  'vendor feature-library reference. The study-specific precursor remains unresolved.')
-    graph.annotate(DetailView(feature_input.id, 'INFERRED — Rev A feature indexing contact',
+                           Segment('Unassigned intervening guide feature-library DNA', 'N',
+                                   placeholder=True, inferred=True),
+                           Segment('Guide Read 2N region', revcomp(READ2_PRIMER), inferred=True)])
+    conditional = PCRGeometry.exact(
+        reference, PCRPrimer('Rev A SI forward primer', forward, anneal_nt=len(arm)),
+        PCRPrimer('Rev A Index N primer', reverse, anneal_nt=len(reverse_arm)),
+        statement='Both Rev A appendix primer footprints fit the manufacturer feature-library '
+                  'reference. This does not assign a study Index N well or the combined HTO/ADT precursor.')
+    graph.annotate(DetailView(feature_input.id, 'INFERRED — Rev A feature indexing contacts',
                               conditional.statement, state=conditional.rows()))
     si = graph.input('feature_si_primers', 'Comparator SI Primer stock PN 2000095', K.OLIGO)
     indexed = graph.input('feature_index_member', 'Chromium i7 Multiplex Kit N, Set A; study well unassigned',

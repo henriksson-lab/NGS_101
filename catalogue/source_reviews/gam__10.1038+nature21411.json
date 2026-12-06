@@ -104,6 +104,22 @@
       "discovered_from": "beagrie_full"
     },
     {
+      "id": "wga4_bulletin_2018",
+      "role": "vendor",
+      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SG,AD,PHC 10/18-1, October 2018",
+      "discovered_from": "beagrie_full",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-06",
+        "locations": "Sigma Technical Bulletin, Product Description and Reagents Provided p. 1, Amplification p. 2, FAQ and revision footer p. 4.",
+        "finding": "Later own-product bulletin confirms universal primer roles and separately supplied Amplification Master Mix and DNA Polymerase. This matches the explicitly named separate supplies in Beagrie et al. Methods. The 2017 study governs its modifications and its publication-era bulletin remains unverified."
+      },
+      "pass_2": null
+    },
+    {
       "id": "multiplex_gam",
       "role": "linked_material",
       "locator": "Later Multiplex-GAM protocol mentioned by existing note",
@@ -240,6 +256,20 @@
         "WGA4 adapter and primer identities and exact historical kit components remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-4980",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Beagrie et al. PMC5366070 PDF Methods pp. 9–10 text 445–478; official Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1, Product Description and Reagents Provided p. 1, Amplification p. 2 and FAQ p. 4, https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "GAM explicitly supplies the master mix and the WGA DNA polymerase separately. The later bulletin confirms the WGA4 product uses universal oligos and lists the two stocks separately. The graph derives both priming roles from the one master mix without assigning two independently ordered primer species.",
+      "deferred": [
+        "Publication-era bulletin revision and native oligo identities and contacts. GAM local timing, quantities and MinElute cleanup are governed by the study."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

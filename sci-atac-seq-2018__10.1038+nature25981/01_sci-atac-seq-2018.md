@@ -25,3 +25,5 @@ from physical recovery. The modeled T5/T7 amplicon retains both tagmentation
 barcode intervals and receives the two ten-base PCR barcode intervals from the
 primer inputs. Recovery of same-end products after PCR and cleanup is unassigned.
 [Online Methods and Supplementary Table S12](https://doi.org/10.1038/nature25981)
+
+The published Collection of sci-ATAC-seq data Methods assign FC-121-1012 to the Nextera PCR Master Mix. Illumina Reference Guide 15027987 v01, printed p. 25, lists FC-121-1012 as the 96-index Nextera Index Kit and lists NPM among DNA Library Prep Kit components. The schematic uses the study’s NPM reagent name and leaves the master-mix catalogue identity unassigned. The study-supplied primer families come from Supplementary Table S12.

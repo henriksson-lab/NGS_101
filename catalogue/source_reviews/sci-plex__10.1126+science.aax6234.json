@@ -386,6 +386,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped; no new oligo letters assigned.",
       "verification": "4 protocol checks, ordinary public render/visible reaction sequence, typed handoff assertions, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4960",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Srivatsan et al. JATS Results line 85 and Fig. 1B; deposited GSM4150376 Sample_extract_protocol_ch1; Cao 2017 published Fig. 1A",
+      "scope": "Selected native material handoff and molecular or operational claims supported by the cited original.",
+      "findings": "Carry the flash-frozen pooled nucleus pellet into the first-index RT, as reported by the sample extraction record. The deposited preparation delegates the two-round route to Cao et al. 2017.",
+      "deferred": [
+        "Exact storage and thaw conditions, selected indexing primer members, and the final first-copy geometry."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
+      "oligo_scraper": "Ran the owning bundle scraper. Historical parts are checked against the exact cited guide or predecessor text."
     }
   ]
 }

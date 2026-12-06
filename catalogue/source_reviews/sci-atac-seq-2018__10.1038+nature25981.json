@@ -1,6 +1,6 @@
 {
   "dir": "sci-atac-seq-2018__10.1038+nature25981",
-  "status": "reviewed",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "nature25981_PMC5866720.xml.txt lines 109-137",
         "finding": "Online Methods describe 96 indexed Tn5 transposomes, nuclei pooling and sorting, indexed PCR using Table S12, then custom sequencing primers."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published PMC5866720 JATS, Collection of sci-ATAC-seq data around lines 117–133.",
+          "finding": "The study uses FC-121-1031 TD buffer, distinct Table S12 primers, and reports NPM with number FC-121-1012."
+        }
+      ]
     },
     {
       "id": "table_s12",
@@ -38,7 +46,15 @@
         "date": "2026-10-16",
         "locations": "nature25981_supp_NIHMS76153-supplement-Supplementary_tables_Table_S12.xlsx.txt lines 1-5, 101-105, 201-219",
         "finding": "Original table prints 96 P5 and 96 P7 PCR primers, custom sequencing primers and indexed Tn5 transferred-strand families."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published original Supplementary Table S12, P5 Primers and P7 Primers worksheets.",
+          "finding": "The exact representative PCR oligo families include distinct ten-base indexes followed by their annealing arms. Commercial kit references do not override the local printed sequences."
+        }
+      ]
     },
     {
       "id": "preprint",
@@ -79,6 +95,21 @@
         "finding": "Predecessor explains first sci-ATAC indexing concept; its original primer table is unavailable and cannot certify 2018 details."
       },
       "discovered_from": "paper"
+    },
+    {
+      "id": "illumina_nextera_v01",
+      "role": "linked_material",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "source_version": "Illumina 15027987 v01, January 2016",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4980",
+        "date": "2026-12-06",
+        "locations": "Original Illumina Nextera DNA Library Prep Reference Guide 15027987 v01, printed cover and Kit Contents p. 25.",
+        "finding": "The first-party guide names FC-121-1012 as the Nextera Index Kit, whereas NPM is a component of the DNA Library Prep Kit. The original source catalogue mismatch is displayed with no inferred replacement code."
+      }
     }
   ],
   "linked_information": {
@@ -131,5 +162,6 @@
       ],
       "oligo_scraper": "Bundle scrape ran (51 hits across two representations; four large unrelated files skipped). Verified P5 and P7 original family rows in the source workbook independently."
     }
-  ]
+  ],
+  "checkpoint_4980_scope": "A new vendor comparison adds a study-specific catalogue discrepancy. Vendor-source second pass and physical NPM catalogue assignment remain open."
 }

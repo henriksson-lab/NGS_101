@@ -24,7 +24,7 @@ PCR oligos, enzymes, conditions and sequencing run. The cached GSE139944 family 
 
 - 🟢 Cells are lysed in the presence of well-specific polyadenylated ssDNA "hash
   oligos" (unmodified ssDNA) and the nuclear suspensions are fixed with
-  paraformaldehyde; the hashed nuclei are then pooled (Results line 85; Fig. 1B).
+  paraformaldehyde; the hashed nuclei are then pooled (Results line 85; Fig. 1B). The sample extraction record reports flash-freezing the pooled nucleus pellet before library preparation.
 - 🟢 The barnyard pilot used a **two-level sci-RNA-seq** experiment; the 188-compound
   screen used **sci-RNA-seq3** (Results line 85; Fig. 3A legend). Because the hashes
   are polyadenylated they are combinatorially indexed like endogenous mRNA.

@@ -315,6 +315,11 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("reverse_test", "Reverse cross-links in the test wells", StepKind.DEPROTEINIZATION,
                 ((test_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)), (trial,))
+    test_filled = graph.product("test_gap_filled_fragments", "Representative filled N5/N7 test fragments",
+                                MaterialKind.MOLECULAR,state=precursor,inferred=True)
+    graph.react("test_gap_fill", "INFERRED — fill gaps during the 72 °C opening test-PCR hold",
+                StepKind.EXTENSION,((trial,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
+                (test_filled,),source=PROTOCOLS_IO)
     sybr = graph.input("test_sybr", "SYBR Green for fluorescence monitoring", MaterialKind.CONDITION)
     test_product = graph.product("test_product", "Amplified material from analytical wells",
                                  MaterialKind.MOLECULAR)
@@ -322,12 +327,12 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.CONDITION)
     graph.react("test_pcr", "Monitor test PCR fluorescence and choose the production cycle count",
                 StepKind.PCR,
-                ((trial, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((test_filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (sybr, InputRole.CONDITION)), (test_product, cycles),
                 geometry=PCRGeometry.unavailable(
-                    trial.state, reason="The native test material includes staggered ends before "
-                                        "the opening extension. Individual test-well index IDs are unassigned."))
+                    test_filled.state, reason="The opening extension and N5/N7 head architecture are source-scoped. "
+                                              "The exact test-well index members remain unassigned."))
     gel_sample = graph.product("test_gel_sample", "One microlitre of test PCR product for PAGE",
                                MaterialKind.QC)
     unused_test = graph.product("unused_test", "Test PCR material outside the gel aliquot",
@@ -335,7 +340,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_test_gel", "Withdraw a test PCR aliquot for gel QC",
                 StepKind.SPLIT, ((test_product, InputRole.TEMPLATE),), (gel_sample, unused_test),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(gel_sample.id, Disposition.QC, "Test PCR gel quality check."))
+    test_gel = graph.input("test_gel_assay", "Diagnostic 6% TBE PAGE with SYBR Gold",
+                           MaterialKind.CONDITION,source=PROTOCOLS_IO)
+    gel_observation = graph.product("test_gel_observation", "Analytical test PCR gel observation",
+                                    MaterialKind.QC)
+    graph.react("assess_test_gel", "Inspect the separate test PCR gel aliquot",
+                StepKind.GENERIC,((gel_sample,InputRole.TEMPLATE),(test_gel,InputRole.CONDITION)),
+                (gel_observation,),changes_molecule=False,source=PROTOCOLS_IO)
+    graph.declare_reviewed_scope((test_gel.id,"assess_test_gel"),PROTOCOLS_IO)
+    graph.mark_terminal(Terminal(gel_observation.id,Disposition.QC,"Test PCR gel quality check."))
     graph.mark_terminal(Terminal(unused_test.id, Disposition.UNRESOLVED,
                                  "Subsequent disposition of unwithdrawn test material is unassigned."))
     amplified = graph.product("amplified_library", "indexed PCR products",
@@ -420,7 +433,7 @@ def protocol_graph() -> ProtocolGraph:
         "plain_transposome", "tn5", "tagment", "pnk", "phosphorylate",
         "dna_ligase", "n5_splint", "n7_splint", "n5_adapter", "n5_ligation", *pool1_reviewed,
         "n7_adapter", "n7_ligation", *pool2_reviewed, "reverse_crosslink_mix",
-        "allocate_pcr_wells", "reverse_crosslink", "reverse_test", "test_sybr", "test_pcr",
+        "allocate_pcr_wells", "reverse_crosslink", "reverse_test", "test_gap_fill", "test_sybr", "test_pcr",
         "production_cycles", "allocate_test_gel", "gap_fill", "p5_index_primer", "p7_index_primer", "pcr_polymerase",
         "index_pcr", "amplified_library", "peer_indexed_wells", "pool_indexed_wells",
         "zymo_column", "column_cleanup", "ampure_beads", "cleanup",

@@ -21,6 +21,12 @@ if have(c, vendor, label="vendor v2 primer records"):
     vendor_text = vendor.path.read_text().split("Protocol Step 2.2 – cDNA Amplification Reaction")[1]
     c("printed common cDNA primers", all(seq in vendor_text for seq in
        (P.BEAD_R1_V2, P.V2_CDNA_REVERSE)), True)
+    index_table = vendor_text.split("Protocol 3.5 – Sample Index PCR", 1)[1]
+    index_orders = index_table.replace("-", "")
+    index_geometry = P.protocol_graph().steps["gex_index_pcr"].geometry
+    c("both delegated index primer orders in Fig. 4",
+      all(primer.sequence in index_orders for primer in (index_geometry.forward, index_geometry.reverse)),
+      True)
 c("the RPI1 example preserves all four identifier annotations through ADT PCR",
   [claim.status for claim in check_graph(P.protocol_graph())
    if claim.target == "adt_pcr" and claim.question == P.MolecularRelation.PCR_PRODUCT.value],

@@ -148,7 +148,7 @@ def protocol_graph() -> ProtocolGraph:
         "p7_index_primer", "second-round P7 index primer", MaterialKind.OLIGO,
         state=p7_state)
     polymerase = graph.input(
-        "pcr_polymerase", "Polymerase supplied by the single NPM master mix (Illumina FC-121-1012)",
+        "pcr_polymerase", "Polymerase supplied by the reported Illumina Nextera PCR Master Mix",
         MaterialKind.CATALYST)
     bsa = graph.input("pcr_bsa", "Source BSA added before the opening PCR hold",
                       MaterialKind.CONDITION)
@@ -278,6 +278,12 @@ def protocol_graph() -> ProtocolGraph:
         "The T5/T7 end pair supplies both second-round PCR primer sites. "
         "T5/T5 and T7/T7 products remain in the stopped mixture before pooling. "
         "The end-combination check establishes primer-site assignments only."))
+    graph.annotate(Highlight(
+        "assemble_pcr", "Nextera PCR Master Mix catalogue discrepancy",
+        "The publication lists FC-121-1012 for NPM. Illumina Nextera Guide 15027987 v01, "
+        "Kit Contents, identifies FC-121-1012 as a separate Nextera Index Kit "
+        "and lists NPM under the DNA Library Prep Kit. The model uses the reported NPM reagent name "
+        "and leaves the supplied master-mix catalogue number unassigned."))
     graph.annotate(DetailView(
         "tagmented_fragments", "Retained first-round fragment",
         "The T5/T7 product carries first-round indexing at both ends before gap fill."))

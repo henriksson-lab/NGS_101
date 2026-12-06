@@ -315,17 +315,25 @@ def protocol_graph() -> ProtocolGraph:
                                                          name="Partial-P5"))
     indexed_p7=graph.input("indexed_p7","indexed P7/s7 primer",MaterialKind.OLIGO,
                            source=oligos,state=indexed_p7_primer())
-    library_pol=graph.input("library_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    enrichment_source = source + " (Methods, Library enrichment)"
+    library_pol = graph.input(
+        "library_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix M0541S",
+        MaterialKind.CATALYST, source=enrichment_source)
+    library_dye = graph.input("library_enrichment_dye", "SYBR Green S7563 for enrichment monitoring",
+                              MaterialKind.CONDITION, source=enrichment_source)
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("library_pcr","Select bead-end/s7 fragments and add indexed P7",StepKind.PCR,
                 ((tagged,InputRole.TEMPLATE),(partial_p5,InputRole.STRUCTURAL),
-                 (indexed_p7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(library,),
+                 (indexed_p7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST),
+                 (library_dye,InputRole.CONDITION)),(library,),
                 geometry=PCRGeometry.exact(
                     selected,PCRPrimer("partial-P5",PARTIAL_P5),
                     PCRPrimer("indexed P7",il.P7+revcomp(P7_INDEX_READ)+nx.S7,
                               anneal_nt=len(nx.S7)),
                     statement="Published Supplementary Table 1 and the Supplementary Protocol library-enrichment step define Partial-P5 and the indexed P7/s7 primers."))
+    graph.declare_reviewed_scope((library_pol.id, library_dye.id, "library_pcr"),
+                                 enrichment_source)
     finishing_source = source + " (Library enrichment PCR and cleanup)"
     def bead_cleanup(key, label, material, ratio):
         beads = graph.input(key+"_beads", ratio+" AMPure XP", MaterialKind.SELECTION)
@@ -379,7 +387,7 @@ def protocol_graph() -> ProtocolGraph:
         "pool","droplet_device","partition","bead_oligo","bridge","ampligase",
         "barcode_ligation","tso","template_switch","preamp_forward","preamp_reverse",
         "preamp_polymerase","preamp_dye","first_enrichment_copy","preamp","i7_transposome","tn5","tagment","partial_p5",
-        "indexed_p7","library_polymerase","library_pcr","library"),source)
+        "indexed_p7","library"),source)
     graph.annotate(SourceDiscrepancy(
         target="library_pcr", title="P7 index orientation differs within the published oligo table",
         claims=(

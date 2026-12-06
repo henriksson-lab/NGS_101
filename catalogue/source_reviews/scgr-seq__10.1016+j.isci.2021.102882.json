@@ -36,6 +36,17 @@
       "inspection_scope": "Defining iScience Methods line 350; Hayashi original Methods, full-length single-cell RNA library preparation. Close inspection of the named RamDA-seq antecedent for native RNA. The original describes creation of a double-stranded cDNA intermediate before Nextera XT library preparation. This supports the reference handoff class currently shown; the original sequencing settings and precise first-strand primer mix cannot be assigned to scGR-seq.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "toyobo_rmd101_202011_en",
+      "role": "vendor",
+      "locator": "https://www.toyobo-global.com/sites/default/static_root/products/lifescience/support/manual/RMD-101%20manual%28EN%29.pdf",
+      "source_version": "TOYOBO GenNext RMD-101 202011 English instruction manual",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published scGR-seq Methods, Single-cell RNA sequencing; TOYOBO RMD-101 Components and Protocol §§3.4–3.7",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -83,6 +94,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "14 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4980",
+      "reviewer": "checkpoint_4980_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published scGR-seq Methods, Single-cell RNA sequencing; TOYOBO RMD-101 Components and Protocol §§3.4–3.7",
+      "findings": "The manual distinguishes supplied RT-RamDA primer/enzyme/buffer, paired optional NSR formulations, and a downstream Nextera NPM reaction with separate S5XX/S7XX primers. scGR-seq separately names PowerUp SYBR and Takara standards for library quantification. The exact study NSR option, selected index wells and assay primers remain unresolved.",
+      "deferred": [
+        "Verify the archived study kit allocation and exact endogenous/analytical primer sequences and occupied sites."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

@@ -193,10 +193,42 @@ def protocol_graph():
     g.declare_reviewed_scope((adapter_stock.id,ligase.id,buffer.id,'rna_adapter_ligation'), ligation_guide)
     g.mark_terminal(Terminal(rna_ligated.id, Disposition.UNRESOLVED,
                              'Reference ligation only; exact geometry and study-library finishing remain open.'))
-    exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
-    cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
-    g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
-            ((protein,R.TEMPLATE),(exo,R.CATALYST)),(cleaned,))
+    recovery_source = ('Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6')
+    recoveries = (
+        ('protein_spri_recovery', 'Recover reporter DNA from the supernatant with 45 µL SPRI',
+         'Reporter DNA recovered in 34 µL water'),
+        ('protein_exo_cleanup', 'Recover reporter DNA after Exonuclease I with the 1.5× SPRI workup',
+         'Reporter DNA recovered in 33 µL Buffer EB'),
+    )
+
+    def recover_reporter(template, spec):
+        step, label, retained_label = spec
+        beads = g.input(step+'_beads', 'Study SPRI selection reagent', K.SELECTION, source=recovery_source)
+        retained = g.product(step+'_retained', retained_label, K.MOLECULAR, state=template.state)
+        excluded = g.product(step+'_excluded', 'Removed SPRI workup fractions', K.WASTE)
+        g.react(step, label, S.CLEANUP, ((template,R.TEMPLATE), (beads,R.SELECTION)),
+                (retained,excluded), source=recovery_source)
+        g.discard(excluded, 'Physical cleanup fractions outside the eluate.')
+        g.declare_reviewed_scope((beads.id,step), recovery_source)
+        return retained
+
+    recovered = recover_reporter(protein, recoveries[0])
+    exo = g.input('exonuclease', 'Exonuclease I', K.CATALYST, source=recovery_source)
+    cleaned = g.product('exo_treated','dsDNA reporter and free-ssDNA digestion mixture',
+                        K.MOLECULAR,state=recovered.state)
+    exo_buffer = g.input('exonuclease_buffer', 'Exonuclease I reaction buffer',
+                         K.CONDITION, source=recovery_source)
+    g.react('exo_digest','Digest excess single-stranded DNA',S.DIGESTION,
+            ((recovered,R.TEMPLATE),(exo,R.CATALYST),(exo_buffer,R.CONDITION)),
+            (cleaned,), source=recovery_source)
+    heat = g.input('exo_inactivation_heat', 'Study heat inactivation conditions',
+                   K.CONDITION, source=recovery_source)
+    stopped = g.product('exo_inactivated', 'Reporter and digest mixture after nuclease inactivation',
+                        K.MOLECULAR,state=cleaned.state)
+    g.react('exo_inactivate','Heat-inactivate Exonuclease I',S.THERMAL_TREATMENT,
+            ((cleaned,R.TEMPLATE),(heat,R.CONDITION)),(stopped,), source=recovery_source)
+    g.declare_reviewed_scope((exo_buffer.id,heat.id,'exo_inactivate'), recovery_source)
+    pcr_precursor = recover_reporter(stopped, recoveries[1])
     p5 = g.input('p5_index','P5 / P5-Sample_Index-Part_Rd1 primers (Table 6)',K.OLIGO)
     p7 = g.input('p7','P7 primer as printed in Table 6; strand use unresolved',K.OLIGO)
     polymerase = g.input('polymerase','PCR polymerase; exact formulation/conditions outside inspected supplement scope',K.CATALYST)
@@ -204,7 +236,7 @@ def protocol_graph():
                     state=Scene.duplex(list(protein_library())),inferred=True,
                     source=SOURCE+'; Table 7 arrangement reconstructed; Table 6 P7 orientation still to resolve')
     g.react('protein_pcr','Amplify protein reporters with sample index and flow-cell adapters',S.PCR,
-            ((cleaned,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
+            ((pcr_precursor,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
             geometry=PCRGeometry.unavailable(protein_reporter(show_index_primer=True), reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. The reviewed Online Methods leave its native use and the division between PCR stages unresolved.'))
     qc_source = "Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6"
     lib = g.product('protein_library', 'Protein library retained for paired-end sequencing',

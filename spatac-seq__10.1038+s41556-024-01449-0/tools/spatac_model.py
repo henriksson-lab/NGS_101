@@ -25,7 +25,7 @@ from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcom
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            StepKind, Terminal, Disposition)
 
 
 # Representative oligos, written 5' -> 3'.  Round-1 oligos are phosphorylated;
@@ -365,9 +365,14 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
     program=graph.input("pcr_program",PCR_PROGRAM,MaterialKind.CONDITION,source=METHODS_PCR)
     final,primers=library(insert_name)
     libraries=[]
+    beads=graph.input("library_cleanup_beads","1× SPRIselect beads (Beckman Coulter B23318)",
+                      MaterialKind.SELECTION,source=METHODS_PCR)
+    qubit=graph.input("qubit_assay","Qubit 3.0 Fluorometer (Q33216)",
+                      MaterialKind.CONDITION,source=METHODS_PCR)
+    graph.declare_reviewed_scope((beads.id,qubit.id),METHODS_PCR)
     for suffix,template in (("a",sub_a),("b",sub_b)):
-        out=graph.product("library_"+suffix,final.name+" sublibrary "+suffix.upper(),
-                          MaterialKind.LIBRARY,state=final)
+        out=graph.product("indexed_"+suffix,final.name+" indexed PCR products "+suffix.upper(),
+                          MaterialKind.MOLECULAR,state=final)
         graph.react("library_pcr_"+suffix,
                     "Reverse-crosslink, lyse and PCR-complete sublibrary "+suffix.upper()
                     +f" ({PCR_CYCLES} cycles)",
@@ -381,12 +386,34 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
                         PCRPrimer("i5 primer-1", I5_PRIMER_1, len(ROUND2_PRIMER_TAIL)),
                         PCRPrimer("i7 primer-1", I7_PRIMER_1, len(nx.S7)),
                         statement="Representative Supplementary Table 1 primers bind the round-2 tail and opposite round-3 S7 site."))
-        graph.sequence(out,SequencingPlan(
+        cleaned=graph.product("cleaned_"+suffix,"SPRIselect-purified indexed sublibrary",
+                              MaterialKind.MOLECULAR,state=final)
+        excluded=graph.product("cleanup_excluded_"+suffix,"Nonretained bead-cleanup material",
+                               MaterialKind.WASTE)
+        graph.react("cleanup_library_"+suffix,"Purify the indexed sublibrary",
+                    StepKind.CLEANUP,((out,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                    (cleaned,excluded),changes_molecule=False,source=METHODS_PCR)
+        graph.discard(excluded,"Outside the SPRIselect-retained fraction.")
+        sample=graph.product("qubit_sample_"+suffix,"Analytical sample from the cleaned sublibrary",
+                             MaterialKind.QC)
+        retained=graph.product("library_"+suffix,final.name+" sublibrary "+suffix.upper(),
+                               MaterialKind.LIBRARY,state=final)
+        graph.react("allocate_qubit_"+suffix,"Withdraw a separate Qubit aliquot",
+                    StepKind.SPLIT,((cleaned,InputRole.TEMPLATE),),(sample,retained),
+                    changes_molecule=False,source=METHODS_PCR)
+        result=graph.product("qubit_result_"+suffix,"Measured DNA concentration",MaterialKind.QC)
+        graph.react("quantify_library_"+suffix,"Measure the reserved library aliquot",
+                    StepKind.GENERIC,((sample,InputRole.TEMPLATE),(qubit,InputRole.CONDITION)),
+                    (result,),changes_molecule=False,source=METHODS_PCR)
+        graph.mark_terminal(Terminal(result.id,Disposition.QC,"Published library quantification."))
+        graph.declare_reviewed_scope(("cleanup_library_"+suffix,"allocate_qubit_"+suffix,
+                                      "quantify_library_"+suffix),METHODS_PCR)
+        graph.sequence(retained,SequencingPlan(
             library=final,primers=primers,acquired_roles=tuple(p.role for p in primers),
             read_lengths=dict(read_lengths),
             read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
                        "Index 2 (i5)":"demultiplex","Read 2":"extract_then_include"}))
-        libraries.append(out)
+        libraries.append(retained)
     graph.declare_reviewed_scope((
         *prepared,nuclei.id,"round1_split","round1_transposomes","tn5","tagment_a","tagment_b",
         "round1_pooling","round2_split","round2_oligo","ligase","ligation_mix","round2_ligation_a",

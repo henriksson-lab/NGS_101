@@ -23,6 +23,17 @@
       "local_file": "/husky/henriksson/NGS101_papers/sources/raid__10.1038+s41598-018-37977-7/s41598-018-37977-7_supp_41598_2018_37977_MOESM1_ESM.pdf",
       "md5": "dfd0571428fcffb698017e6f36ec73cc",
       "source_identity": "supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "agilent_herculase_600675_j0",
+      "role": "vendor",
+      "locator": "https://www.agilent.com/cs/library/usermanuals/public/600675.pdf",
+      "source_version": "Agilent 600675-12 Rev. J0, 2020 manufacturer reference",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "RAID published Methods; Supplementary Methods Library Pre-amplification and Library Prep PCR Mix pp. v–vi; Agilent Materials Provided and PCR Protocol",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -69,6 +80,20 @@
       "scope": "Bounded molecular and material routing review through the library RT starting aliquot.",
       "verification": "9 focused checks, private build and pairing passed",
       "oligo_scraper": "Bundle scrape returned 16 candidate hits; no new oligo declarations."
+    },
+    {
+      "round": "post-4980",
+      "reviewer": "checkpoint_4980_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "RAID published Methods; Supplementary Methods Library Pre-amplification and Library Prep PCR Mix pp. v–vi; Agilent Materials Provided and PCR Protocol",
+      "findings": "The study supplement specifies a separate dNTP addition in both PCR mixtures and names it as from the Herculase kit. The subsequent vendor 600675 sheet lists polymerase and separate buffer but does not package dNTPs. Retain the explicit study addition and keep the study packaging unresolved.",
+      "deferred": [
+        "Resolve the exact study kit edition and inherited second-strand/IVT structures needed for native library RT and PCR geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "11 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

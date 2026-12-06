@@ -3,7 +3,11 @@ from __future__ import annotations
 from dataclasses import replace
 import sys
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "lib"), str(ROOT / "10x-chromium-single-cell-3-ge-v2" / "tools")]
+# Stoeckius et al. Online Methods and the 2017 author protocol p. 6 explicitly
+# delegate the post-separation CBMC transcript library to Chromium 3′ v2.
+import tenx_v2 as v2
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
@@ -26,6 +30,7 @@ CAVEAT=(
     "The construct below uses a role placeholder for whichever panel antibody is selected. "
     "CD8a FACS comparison aliquots are a separate version/assay scope. "
     "INFERRED — the ADT library is assembled from the printed v2_BC oligo, PE 1.0 P5 and RPI1 primers. The historical 10x v2 technical note prints the bead’s 22-base Read 1 handle and T30VN anchor. The ADT precursor panel keeps the native anchor register and template-switch outcome open. "
+    "The transcript library uses the adapter and primer architecture from the delegated 10x v2 assay scheme. Its insert and sample-index well are unassigned. "
     "This bounded model has not assigned acquired read cycles (HiSeq 2500 Rapid Run v2; ADT 10% and cDNA 90% of a lane) or the sequencing primers for the small-RNA arm, so no cycle counts are assigned and only TruSeq Read 1 is declared for the ADT library."
 )
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-3prime")
@@ -36,11 +41,6 @@ ADT_I7=feature("adt_sample_index","sample_index","fixed",note="Printed RPI1 exem
 # Author protocol (MOESM3, version 2017-07-11) p.6-7, text lines 403-442: printed oligos.
 BEAD_R1_V2 = "CTACACGACGCTCTTCCGATCT"  # 10x CG000108 Rev A Fig. 4, PN-220104.
 V2_CDNA_REVERSE = "AAGCAGTGGTATCAACGCAGAGTACAT"  # CG000108 Fig. 4, Step 2.2.
-SOURCE_OLIGO_EXCEPTIONS = {
-    key: "10x CG000108 Rev A Fig. 4 Step 2.2 prints the exact primer. "
-         "The protocol self-test verifies the original in the Chromium v2 source bundle."
-    for key in ("cdna_primers", "cdna_primers_reverse")
-}
 ADT_HANDLE="CCTTGGCACCCGAGAATTCC"   # TruSeq small-RNA Read-2 handle in every v2_BC oligo
 V2_BC1="/5AmMC12/CCTTGGCACCCGAGAATTCCAATCACGBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 PE1_P5="AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGAT*C*T"
@@ -51,11 +51,14 @@ if _RPI_P7 != il.P7 or not RPI_ARM.endswith(ADT_HANDLE+"A"):
 if PE1_P5.replace("*","") != il.P5[:-4]+il.TRUSEQ_READ1:
     raise ValueError("PE 1.0 P5 transcription differs from the P5 + TruSeq Read 1 arm")
 
-# The defining publication delegates this branch to 10x v2; do not silently
-# install canonical arms, eight-base indexes, dA or a full-length transcript insert.
-GEX=Construct([role("10x v2 transcript library; native adapter/index architecture unassigned", inferred=True)],
-              name="CITE-seq manufacturer-prepared transcript library (bounded)")
-GEX_P=()
+# Guide-derived library architecture. The study's transcript, index well,
+# occupied fragment termini and acquired cycles are not assigned by the guide.
+GEX_INDEX = v2.FEATURES["i7 reverse complement"]
+GEX = Construct([
+    replace(segment, top="N" * len(segment.top)) if segment.feature == GEX_INDEX else segment
+    for segment in v2.final_library(insert_nt=24)
+], name="CITE-seq 10x v2 transcript library reference")
+GEX_P = v2.SEQ_PRIMERS
 
 
 def oligos():
@@ -137,7 +140,7 @@ _problems=sp.verify(ADT,ADT_P,required_roles=("Read 1",))
 if _problems:
     raise ValueError("; ".join(_problems))
 FINAL_LIBRARIES=(
-    ("Final transcript library",GEX,GEX_P,"The 10x cell barcode and UMI identify each transcript molecule.","The transcript library follows the 10x v2 manufacturer workflow; native adapter/index geometry and acquired cycles remain unassigned here."),
+    ("Final transcript library",GEX,GEX_P,"The 10x cell barcode and UMI identify each transcript molecule.","The transcript library follows the delegated 10x v2 workflow. The sample-index identity and study acquisition remain open."),
     ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","Only TruSeq Read 1 is declared: the sequencing primers for the small-RNA arm and the acquired read cycles are not printed in the inspected sources."),)
 READ_LENGTHS={
     "Final transcript library":{},
@@ -148,8 +151,9 @@ READ_USES={
 }
 SHOW_READ_CONTENT=True
 READ_SPECS={"Final transcript library":(
-    sp.read_spec("Read 1",None,"native primer and acquired cycles unassigned; 10x v2 identifier readout not reconstructed","undetermined"),sp.read_spec("Read 2",None,"transcript sequence in the represented v2 route; native primer unassigned","include"),)}
-SEQUENCING_UNAVAILABLE={"Final transcript library":"10x v2 transcript library geometry and run cycles remain unassigned in this bounded model."}
+    sp.read_spec("Read 1", None, "Identifier read in the 10x v2 reference", "undetermined"),
+    sp.read_spec("Read 2", None, "Transcript sequence in the 10x v2 reference", "include"),)}
+SEQUENCING_UNAVAILABLE = {"Final transcript library": "The study's transcript-library read cycles and acquired index roles remain unassigned."}
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -170,12 +174,17 @@ def protocol_graph():
     cdna=g.product("cdna","cell-barcoded, UMI-tagged transcript cDNA",MaterialKind.MOLECULAR,state=molecule("CITE-seq cDNA",(role("cell barcode",molecular_feature=CELL),role("UMI",molecular_feature=UMI),role("mRNA cDNA"))))
     copied=g.product("copied_adt","cell-barcoded, UMI-tagged antibody-tag copies",MaterialKind.MOLECULAR,state=molecule("single-stranded CITE-seq ADT copy",tuple(adt_copy_parts())))
     g.react("reverse_transcribe","Extend the bead primer on mRNA and on the DNA antibody tags in each GEM",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,copied))
-    pool=g.input("cdna_primers","10x v2 cDNA Primer Mix, forward member",MaterialKind.OLIGO,
-                 state=molecule("vendor cDNA forward primer",(Segment("primer", BEAD_R1_V2),)),
-                 source="10x CG000108 Rev A Fig. 4, Step 2.2; CG00052 Rev D")
-    pool_r=g.input("cdna_primers_reverse","10x v2 cDNA Primer Mix, reverse member",MaterialKind.OLIGO,
-                   state=molecule("vendor cDNA reverse primer",(Segment("primer", V2_CDNA_REVERSE),)),
-                   source="10x CG000108 Rev A Fig. 4, Step 2.2; CG00052 Rev D")
+    cdna_primer_source = "10x CG000108 Rev A Fig. 4, Step 2.2 and CG00052 Rev D."
+    cdna_mix = g.input("cdna_primer_mix", "10x v2 cDNA Primer Mix", MaterialKind.MOLECULAR,
+                       source=cdna_primer_source)
+    pool = g.product("cdna_primers", "Forward member of the cDNA Primer Mix", MaterialKind.OLIGO,
+                     state=Construct([Segment("cDNA forward primer", BEAD_R1_V2)]), source=cdna_primer_source)
+    pool_r = g.product("cdna_primers_reverse", "Reverse member of the same cDNA Primer Mix", MaterialKind.OLIGO,
+                       state=Construct([Segment("cDNA reverse primer", V2_CDNA_REVERSE)]), source=cdna_primer_source)
+    g.react("inventory_cdna_primer_mix", "Identify both oligos in the supplied cDNA Primer Mix",
+            StepKind.GENERIC, ((cdna_mix, InputRole.TEMPLATE),), (pool, pool_r),
+            changes_molecule=False, source=cdna_primer_source)
+    g.declare_reviewed_scope((cdna_mix.id, "inventory_cdna_primer_mix", pool.id, pool_r.id), cdna_primer_source)
     amp_pol=g.input("cdna_polymerase","10x cDNA amplification master mix",MaterialKind.CATALYST)
     amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),tuple(adt_precursor().segments)))
     g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="CG000108 prints both primer sequences. The reverse primer requires a template-switch-derived end, whose occurrence on the antibody-tag copies remains unassigned."))
@@ -200,18 +209,19 @@ def protocol_graph():
         g.discard(carry, "Physical SPRI fractions. Primer carryover is reduced across both passes.")
         adt_cleanup_scope.extend((clean.id, cleanup_id, recovered.id, carry.id))
         adt_clean = recovered
-    reviewed=["cells","fc_block","antibodies","stain","unbound","droplets","partition","occupied","failed","bead_primer","rt","reverse_transcribe","cdna","copied_adt","cdna_primers","cdna_primers_reverse","cdna_polymerase","amplify_cdna","amplified_pool","spri_06x","split","rna_branch","adt_branch",*adt_cleanup_scope]
+    reviewed=["cells","fc_block","antibodies","stain","unbound","droplets","partition","occupied","failed","bead_primer","rt","reverse_transcribe","cdna","copied_adt","cdna_polymerase","amplify_cdna","amplified_pool","spri_06x","split","rna_branch","adt_branch",*adt_cleanup_scope]
     # The defining Methods delegate the complete transcript library preparation;
     # an invented generic terminal PCR cannot stand in for that multi-operation route.
-    v2_source = 'CITE-seq Online Methods, 10x single cell run, and 10x CG00052 Rev D §§3.1–3.6 (kit-family reference)'
+    v2_source = 'CITE-seq Online Methods, 10x single cell run, and 10x CG00052 Rev D §§3.1–3.6, CG000108 Rev A Fig. 4 (v2 library reference)'
     fragmentation=g.input("gex_fragmentation_mix","Chromium v2 fragmentation and end-preparation mixture",
                           MaterialKind.CATALYST, inferred=True, source=v2_source)
     fragments=g.product("gex_fragments","Enzymatically fragmented cDNA before end preparation",
                         MaterialKind.MOLECULAR, inferred=True)
     g.react("gex_fragment","INFERRED — fragment the transcript cDNA enzymatically",StepKind.FRAGMENTATION,
             ((rna,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(fragments,),source=v2_source)
-    transcript_insert = Construct([Segment("Selected cDNA fragment, bases unknown", "X" * 24,
-                                          placeholder=True)])
+    transcript_insert = Construct([
+        *v2.bead_oligo(), Segment("Selected cDNA fragment, bases unknown", "X" * 24, placeholder=True),
+    ], name="Representative selected 10x v2 barcode-bearing cDNA fragment")
     prepared_fragment = repair_and_dA_tail(transcript_insert, inferred=True)
     ended=g.product("gex_prepared_ends","Fragmented cDNA after kit end repair and A-tailing",
                     MaterialKind.MOLECULAR, state=dA_tailed_scene(prepared_fragment), inferred=True)
@@ -230,22 +240,29 @@ def protocol_graph():
         return retained
 
     selected = gex_cleanup("gex_fragment_selection", "Select the adapter-ready transcript cDNA size class", ended)
+    adapter_geometry = v2.read2_adapter_end()
     adapter = g.input("gex_adapter", "Chromium v2 Adaptor Mix PN-220026", MaterialKind.ADAPTER,
-                      inferred=True, source=v2_source)
+                      state=adapter_geometry.scenes[0], inferred=True, source=v2_source)
     enzyme = g.input("gex_ligase", "Chromium v2 DNA ligase", MaterialKind.CATALYST,
                      inferred=True, source=v2_source)
     ligated = g.product("gex_ligated", "Transcript cDNA after adaptor ligation", MaterialKind.MOLECULAR,
-                        inferred=True)
+                        state=v2.pre_index_library(insert_nt=24), inferred=True, source=v2_source)
     g.react("gex_ligate", "INFERRED — ligate the versioned kit adapter stock", StepKind.LIGATION,
             ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
-            (ligated,), source=v2_source, geometry=AdapterLigationGeometry.unavailable(
-                "CG00052 identifies the adapter stock and prior A-tailing. Exact bound ends remain unassigned.",
-                selected.state))
+            (ligated,), source=v2_source, geometry=AdapterLigationGeometry.known(
+                "cohesive", selected.state, *adapter_geometry.scenes,
+                statement=adapter_geometry.statement))
     purified = gex_cleanup("gex_ligation_cleanup", "Recover adapter-bearing transcript cDNA", ligated)
+    forward, reverse = v2.index_primers()
     primer = g.input("gex_si_pcr_primer", "Chromium v2 SI-PCR Primer PN-220111", MaterialKind.OLIGO,
+                     state=Construct([Segment(forward.name, forward.sequence)]),
                      inferred=True, source=v2_source)
     index_primer = g.input("gex_index_primer", "Chromium v2 i7 Sample Index plate PN-220103", MaterialKind.OLIGO,
-                           inferred=True, source=v2_source)
+                           state=Construct([
+                               Segment("P7", reverse.sequence[:len(il.P7)], "p7"),
+                               Segment("Sample index", "N" * 8, "cbc", placeholder=True, feature=GEX_INDEX),
+                               Segment("Annealing arm", reverse.sequence[len(il.P7) + 8:]),
+                           ]), inferred=True, source=v2_source)
     polymerase = g.input("gex_index_mix", "Chromium v2 Amplification Master Mix", MaterialKind.CATALYST,
                          inferred=True, source=v2_source)
     indexed = g.product("gex_indexed", "Sample-indexed transcript library from the reference workflow",
@@ -253,15 +270,19 @@ def protocol_graph():
     g.react("gex_index_pcr", "INFERRED — amplify and index the transcript library", StepKind.PCR,
             ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (index_primer, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (indexed,), source=v2_source,
-            geometry=PCRGeometry.unavailable(
-                purified.state, reason="Exact study primer bodies, occupied contacts and sample-index well remain open."))
+            geometry=PCRGeometry.exact(
+                purified.state, forward, reverse,
+                statement="Both guide-printed primer architectures match the representative v2 ligated precursor. "
+                          "The CITE-seq sample-index well is unspecified."),
+            relations=(MolecularRelation.PCR_PRODUCT,))
     gex_final = gex_cleanup("gex_index_cleanup", "Recover the selected indexed transcript library", indexed,
                             output="gex_library")
     g.declare_reviewed_scope(("gex_fragmentation_mix", "gex_fragment", "gex_end_prep", "gex_spri",
                               "gex_fragment_selection", "gex_adapter", "gex_ligase", "gex_ligate",
                               "gex_ligation_cleanup", "gex_si_pcr_primer", "gex_index_primer", "gex_index_mix",
                               "gex_index_pcr", "gex_index_cleanup", "gex_library"), v2_source)
-    g.sequence(gex_final,SequencingPlan(library=GEX,limitation="10x v2 GEX adapter/index architecture, sequencing primer assignments and acquired cycles remain unassigned."))
+    g.sequence(gex_final, SequencingPlan(library=GEX, primers=GEX_P, acquisition="unspecified",
+               limitation="Primers are the 10x v2 reference. The study-specific index well and acquired cycles remain open."))
     primer_source = "Published author protocol MOESM3 version2017-07-11 pp5/8"
     p5=g.input("adt_forward","Illumina PE1.0 P5 (two 3′ phosphorothioates)",
                 MaterialKind.OLIGO,state=P5_PRIMER,source=primer_source)

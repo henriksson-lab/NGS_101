@@ -5,11 +5,12 @@
     {
       "id": "article",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/nbt.3973",
-      "availability": "unavailable",
+      "locator": "https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf",
+      "original": "https://doi.org/10.1038/nbt.3973",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Institutional published PDF retrieval manifest reports HTTP403; main Methods not inspected. No repeated request/challenge bypass.",
-      "reason": "No local published main article; institutional mirror returned HTTP403 according to source manifest."
+      "source_version": "Published Nature Biotechnology article including Online Methods, 2017, UCSF institutional mirror",
+      "inspection_scope": "Published PDF Online Methods REAP-seq assay, p. 6; published Supplementary Figures 2–3 and Tables 6–7. The published source confirms the 10x v1 RNA workflow and a local substitution: preserve and recover reporters from the supernatant that the standard 0.6× SPRI step discards. Track separate 45 µL SPRI recovery, Exonuclease I processing, then 1.5× SPRI recovery before the modeled protein PCR. Exact protein PCR native assignments remain open."
     },
     {
       "id": "moesm5",
@@ -99,6 +100,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4980",
+      "reviewer": "checkpoint_4980_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PDF Online Methods REAP-seq assay, p. 6; published Supplementary Figures 2–3 and Tables 6–7",
+      "findings": "The published source confirms the 10x v1 RNA workflow and a local substitution: preserve and recover reporters from the supernatant that the standard 0.6× SPRI step discards. Track separate 45 µL SPRI recovery, Exonuclease I processing, then 1.5× SPRI recovery before the modeled protein PCR. Exact protein PCR native assignments remain open.",
+      "deferred": [
+        "Resolve the native P7 polarity, the protein PCR-stage formulation and the exact v1 RNA-library revision."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "11 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

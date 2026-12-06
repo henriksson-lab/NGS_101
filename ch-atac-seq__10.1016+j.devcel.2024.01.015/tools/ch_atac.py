@@ -384,13 +384,23 @@ def protocol_graph() -> ProtocolGraph:
     conversion_source = (METHODS + "; VAHTS Circularization Kit NM201 v22.1, §§8.1–8.4 "
                          "as a same-named comparator")
     circularization_mix = graph.input(
-        "mgi_circularization_mix", "Named VAHTS MGI circularization kit; reaction uses a splint and ligase",
-        MaterialKind.CATALYST, source=conversion_source)
+        "mgi_circularization_mix", "Named VAHTS MGI circularization kit",
+        MaterialKind.MOLECULAR, source=conversion_source)
+    splint = graph.product("mgi_splint", "Splint Oligo, exact study order unassigned",
+                           MaterialKind.OLIGO)
+    circle_ligase = graph.product("mgi_circle_ligase", "Rapid DNA Ligase component",
+                                  MaterialKind.CATALYST)
+    splint_buffer = graph.product("mgi_splint_buffer", "Rapid Splint Buffer component",
+                                   MaterialKind.CONDITION)
+    graph.react("mgi_circularization_components", "Identify the relevant kit contributions by role",
+                StepKind.GENERIC,((circularization_mix,InputRole.TEMPLATE),),
+                (splint,circle_ligase,splint_buffer),changes_molecule=False,source=conversion_source)
     circle = graph.product("mgi_circle", "Single-stranded circular DNA library",
                            MaterialKind.MOLECULAR, source=conversion_source)
     graph.react("circularize_mgi", "Convert the purified linear library to single-stranded circles",
                 StepKind.CIRCULARIZATION,
-                ((cleaned, InputRole.TEMPLATE),(circularization_mix, InputRole.CATALYST)),
+                ((cleaned, InputRole.TEMPLATE),(splint,InputRole.STRUCTURAL),
+                 (circle_ligase,InputRole.CATALYST),(splint_buffer,InputRole.CONDITION)),
                 (circle,), source=conversion_source,
                 geometry=CircularizationGeometry.known(
                     "splinted single-strand ligation",
@@ -419,6 +429,6 @@ def protocol_graph() -> ProtocolGraph:
         "hy_fill_a","hy_fill_b","nuclei_lysis","lyse_a","lyse_b","kapa_hifi","mgi_p5_primer",
         "indexed_mgi_p7_primer","library_pcr_a","library_pcr_b","library_a","library_b",
         "pool_pcr","library_cleanup_beads","clean_pcr_pool","cleaned_linear_library"),source)
-    graph.declare_reviewed_scope(("mgi_circularization_mix", "circularize_mgi"), conversion_source)
+    graph.declare_reviewed_scope(("mgi_circularization_mix", "mgi_circularization_components", "circularize_mgi"), conversion_source)
     graph.declare_reviewed_scope(("dnb_mix", "make_dnb", "dnb_library"), dnb_source)
     return graph.require_publishable()

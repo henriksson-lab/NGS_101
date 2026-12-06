@@ -34,7 +34,15 @@
         "route": "https://www.nature.com/articles/s41556-024-01449-0.pdf with a cookie jar over institutional subscription access",
         "result": "Validated 30-page publisher PDF with Methods (title, DOI and running head checked), placed in the bundle with a MANIFEST row and a doctext twin. Not yet read by either reader."
       },
-      "reading_note": "Two readings: pass_1 agent-P4-source-reviews and independent pass_2 agent-pkg5-spatac-second-reader (2026-10-17), who agree on the chemistry; pass_2 adds the Extended Data Fig. 1a 7-N/8-N figure-internal discrepancy and scope nuances listed in its finding."
+      "reading_note": "Two readings: pass_1 agent-P4-source-reviews and independent pass_2 agent-pkg5-spatac-second-reader (2026-10-17), who agree on the chemistry; pass_2 adds the Extended Data Fig. 1a 7-N/8-N figure-internal discrepancy and scope nuances listed in its finding.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published Nature Cell Biology Methods, Reverse crosslinking, sub-library generation and sequencing, lines 3547–3559.",
+          "finding": "The selected sublibrary protocol separately cleans PCR products with 1× SPRIselect B23318 and measures concentration by Qubit 3.0. The regular comparison ATAC branch has its own Bioanalyzer and cleanup conditions."
+        }
+      ]
     },
     {
       "id": "supp_table_1",
@@ -53,7 +61,15 @@
         "date": "2026-10-16",
         "locations": "Original Springer MOESM4 workbook Supplementary Table 1 lines 1–99; oligo scraper on this original workbook",
         "finding": "Source explicitly prints Tn5MErev 5′ phosphate/3′ ddC, round 1 Tn5_F/R_D1–8, round 2 Tn5_F_LA/L1–48, round 3 Tn5_R_L1–48/LA, and round 4 i5/i7 primer families. Thus these source-positive chemistry oligos should never be called missing."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4980",
+          "date": "2026-12-06",
+          "locations": "Published Supplementary Table 1 MOESM4, representative ligation and indexing primers.",
+          "finding": "The printed library primers support the already checked local round-2 tail and opposite round-3 S7 site contacts."
+        }
+      ]
     },
     {
       "id": "other_supplements",
@@ -116,6 +132,21 @@
       "discovered_from": "paper",
       "previous_state": "unavailable: MANIFEST route returns reCAPTCHA; primary deposited read layout remains unchecked.",
       "previous_locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE215901"
+    },
+    {
+      "id": "beckman_b23318",
+      "role": "linked_material",
+      "locator": "https://media.beckman.com/-/media/pdf-assets/data-sheets/genomics-data-sheet-spriselect-reagent-2023-03.pdf?rev=768ffa9a0d834566841229205833728b",
+      "source_version": "Beckman Coulter AAG-4598DS12.18, ©2019 manufacturer technical data sheet",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4980",
+        "date": "2026-12-06",
+        "locations": "Original Beckman Coulter SPRIselect Reagent data sheet, AAG-4598DS12.18, ©2019, table of reagent kit sizes.",
+        "finding": "Confirms B23318 as the 60 mL SPRIselect Reagent. The defining publication supplies the actual 1× selection condition; the vendor comparison supplies stock identity only."
+      }
     }
   ],
   "linked_information": {
@@ -237,5 +268,6 @@
       "verification": "selftest 2 checks pass; build_page writes spatac-seq.html; lint_pairing 0 problems; check_chemistry 18 steps established=0/conditional=0/unresolved=20/contradictory=0; source guard 0 exact checked, 0 failed, 5 inputs without exact states; build_docs note rebuilt; audit_protocol_sources --check pass"
     }
   ],
-  "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published article is now retrieved and read once (row paper pass_1); it agrees with the modelled four-round chemistry and Supplementary Table 1, and differs from GEO only in the fixation volume (138 vs 140 ul), shown on the page. Status in_progress: next actions are an independent second reading of the article and re-inspection of MOESM5/6. 2026-10-17 (agent-pkg5-spatac-second-reader): row paper now has an independent second reading that agrees on the chemistry and adds a figure-internal Extended Data Fig. 1a discrepancy (7-N vs 8-N round-3 barcode), shown on the page. Status stays in_progress for the MOESM5/6 second inspection."
+  "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published article is now retrieved and read once (row paper pass_1); it agrees with the modelled four-round chemistry and Supplementary Table 1, and differs from GEO only in the fixation volume (138 vs 140 ul), shown on the page. Status in_progress: next actions are an independent second reading of the article and re-inspection of MOESM5/6. 2026-10-17 (agent-pkg5-spatac-second-reader): row paper now has an independent second reading that agrees on the chemistry and adds a figure-internal Extended Data Fig. 1a discrepancy (7-N vs 8-N round-3 barcode), shown on the page. Status stays in_progress for the MOESM5/6 second inspection.",
+  "checkpoint_4980_scope": "Modeled per-sublibrary SPRIselect cleanup and concentration observations after the native PCR product. No assumed concentration-to-loading calculation or cross-branch Bioanalyzer transfer."
 }
