@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from chromatin_epigenetics import strand_selection_rows
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -243,8 +243,13 @@ def protocol_graph():
                 StepKind.PCR,
                 ((parental,InputRole.TEMPLATE),(pe1,InputRole.STRUCTURAL),
                  (indexed,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
-                    parental_state, reason="The companion views verify the successive primer sites on an intact parental strand; actual index identity and other substrate classes remain unresolved."))
+                (library,),geometry=StrandPCRGeometry(
+                    parental.state,
+                    (PCRStrandContact("parental", indexed.id, _INDEXED_COPY.primer,
+                                      _INDEXED_COPY.anneal_nt),),
+                    "The indexed primer can contact the displayed intact parental strand. "
+                    "PE1.0 uses the subsequent copied strand. Exact index identity and "
+                    "amplification across the mixture remain unresolved."))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

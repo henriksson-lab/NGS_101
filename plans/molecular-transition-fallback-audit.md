@@ -4682,3 +4682,13 @@ contact against a named strand in the actual graph material while
 preserving both strands and the remaining uncertainty. Review generic
 validator invariants alongside the native cases, including whether the
 unavailable state rejects manually declared primer contacts.
+
+### Checkpoint 8060 source-qualified PCR input contacts
+
+Apply the named-strand PCR geometry where a production reaction already
+supplies the physical precursor and oligo input established by the source.
+Prioritize protocols with verified local contacts represented as detached
+views. DMS-MaPseq and human NET-seq have concrete local evidence to check
+first. Keep vendor examples and conditional precursor reconstructions in
+their reference views. Continue the production PCR queue with new
+protocols that meet the same evidence standard.

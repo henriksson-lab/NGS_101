@@ -5,10 +5,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7
+from protocol_graph import AnnotationSlot, DetailView
 from protocol_graph import SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
                             Disposition as D, Terminal, SourceItem, SequencingPlan)
 from rna_lariat import RNALariatTopology
@@ -350,6 +351,14 @@ def protocol_graph():
          ((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
          kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Table S5 supplies the primer stocks. The complete circular template, occupied PCR contacts and the role of the separately listed PCR1 pair remain unresolved.'),
          state=duplex)
+    reference = Construct((Segment("RT primer 5′ DNA arm", RT_5P),),
+                          name="Local circle window upstream of iSp18")
+    forward_contact = PrimerExtension(reference, fw.state, 12,
+                                      "The V2 forward primer’s 3′ end matches the V3 RT "
+                                      "primer’s upstream DNA arm. Extending around the circle "
+                                      "or through the spacer is outside this local check.")
+    g.annotate(DetailView("pcr", "INFERRED — V2 forward contact on the V3 RT-primer arm",
+                          forward_contact.statement, state=forward_contact.rows()))
     p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock',
              state=duplex)
     gel_matrix = g.input('gel_matrix', '6% TBE gel', K.SELECTION)
@@ -448,7 +457,7 @@ def render_page():
  panel(rt_scene(bound=True).rows(),caption='INFERRED — local RT contact and internal spacer'),
  '<h2>Read setup</h2><p>Illumina HiSeq4000, paired-end 100 bases. Sample indices are introduced by reverse PCR primers; the six-base family is known. Member assignments and index-read acquisition remain open. Branchpoint-adjacent read starts are a source-specific observed readout, not a generic guarantee that every reverse transcriptase stops at every RNA branch.</p>',
  '<h2>Source limits</h2><p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Table S4 depletion-set implementation and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p>',
- '<details open><summary>Full workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Accepted-source preparation'),'</details></main>'])
+ '<details open><summary>Full workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Accepted-source preparation'),'</details>',AnnotationSlot.AFTER_WORKFLOW,'</main>'])
 
 if __name__=='__main__':
     out=Path(__file__).resolve().parents[1]/'lariat_example.svg'

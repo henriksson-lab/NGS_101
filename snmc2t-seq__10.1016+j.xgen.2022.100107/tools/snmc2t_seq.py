@@ -153,8 +153,10 @@ def protocol_graph():
  g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,
          ((treated_rt,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),
           (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(
-          treated_rt.state, reason='The same ISPCR23 species can bind different copies. '
-                                   'Exact switch and insert geometry remain open.',
+          treated_rt.state, reason='The heated mixture supplies switched first cDNA with genomic DNA and RNA. '
+                                   'The source ISPCR23_2 binds different copies through successive handles. '
+                                   'The contact model retains physical dU and the blocked 5′ end; '
+                                   'exact switch and insert geometry remain open.',
           symmetric_species=True))
  g.annotate(DetailView(
      'cdna_pcr', 'INFERRED — successive ISPCR23 contacts',

@@ -205,8 +205,22 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Amplify circularized cDNA with Phusion and printed indexed primers", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(circle.state,
-                    reason="Exact PCR primers are printed. The initial landings and passage through "
+                    reason="A local forward match is available. The opposite initial landing and copying through "
                            "the two non-nucleotide spacers remain unassigned."))
+    local = Scene()
+    footprint = len(PSEUDO_FWD.top)
+    local.strand("circle window", [
+        Segment("Upstream RT-primer DNA", RT_HEAD[:-footprint]),
+        Segment("Forward primer footprint", RT_HEAD[-footprint:]),
+    ], label="Local DNA interval on the representative circular template")
+    local.anneal("forward primer", [PSEUDO_FWD], to="circle window",
+                 pair=(PSEUDO_FWD.name, "Forward primer footprint"))
+    graph.annotate(DetailView(
+        "library_pcr", "Forward-primer contact on the circular RT-primer interval",
+        "This local match is within one DNA arm. It cannot establish an initial "
+        "copy through either iSp18 spacer or explain how the second site becomes available.",
+        state=local,
+    ))
     purified = _select(graph, "library_size", amplified, "Gel purify PCR products before sequencing",
                         "PCR products outside the selected library band")
     library = graph.product("library_library", "Pseudo-seq Illumina library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)

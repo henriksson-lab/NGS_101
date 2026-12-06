@@ -72,11 +72,11 @@ FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 FINAL_CAPTION = ("The custom primer reads the six-base molecular barcode first, followed immediately by cDNA copied from the nascent RNA 3′ end.")
 SEQUENCING_INTRO = ("oLSC006 is the published custom sequencing primer. The run is single-read; its first genomic base marks the engaged polymerase.")
 
-def reverse_primer_region(circle) -> Scene:
+def reverse_primer_region(circle, primer: Construct) -> Scene:
     """Check the inherited oligo on its local site in the 2015 circle."""
-    site = revcomp(REVERSE_PCR)
+    site = revcomp(primer.top())
     start = circle.sequence.index(site)
-    if circle.sequence.count(site) != 1 or start + len(site) > len(RT_PRIMER_5):
+    if circle.sequence.find(site, start + 1) != -1 or start + len(site) > len(RT_PRIMER_5):
         raise ValueError("NET-seq reverse primer must match one site in the RT primer tract")
     scene = Scene()
     nascent_copy = tuple(circle.linear)[-1]
@@ -87,8 +87,8 @@ def reverse_primer_region(circle) -> Scene:
     ], label="Local view across the cDNA circle seal")
     scene.junction("circle tract", nascent_copy.name, "closure-adjacent bases",
                    "Circularized original cDNA ends")
-    scene.anneal("reverse primer", [Segment("oNTI231", REVERSE_PCR)], to="circle tract",
-                 pair=("oNTI231", "reverse-primer site"),
+    scene.anneal("reverse primer", primer.segments, to="circle tract",
+                 pair=(primer.segments[-1].name, "reverse-primer site"),
                  label="Inherited oNTI231 compatibility")
     scene.arrow("reverse primer", "extension toward circle closure")
     return scene
@@ -293,7 +293,7 @@ def protocol_graph():
         graph.declare_reviewed_scope((assay.id, key + "_measure"), qc_source)
     graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
         "The inherited oNTI231 pairs with the human RT primer tract and points across the circle seal. The cDNA supplies the template in that direction. A complete reciprocal copy through the internal spacers or a native site for the selected 2015 forward primer remains unassigned.",
-        state=reverse_primer_region(depleted.state)))
+        state=reverse_primer_region(depleted.state, reverse.state)))
     graph.annotate(Highlight("library_pcr", "Predecessor primers and background are version-specific",
         "The 2011 yeast precursor figure shows reading into the insert from the RNA 3′ linker-derived side. "
         "That precursor uses the same oLSC006 sequencing primer but reports a "

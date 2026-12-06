@@ -12,7 +12,7 @@ import nomecool as N
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from chemdraw import Construct, Scene, Segment, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 
 
@@ -138,8 +138,15 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.PCR,
                 ((seeded, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
                  (carried_reverse, InputRole.STRUCTURAL), (carried_polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(seeded.state,
-                    reason="The first PE1.0 copy provides a local precursor. The defining Methods (PMC5539349, line 153) identify the reverse as an NEB indexed primer without specifying an order or stock number. The second-strand oligo is a separate reagent. The exact reverse contact and full paired geometry remain unresolved."))
+                (amplified,), geometry=StrandPCRGeometry(
+                    seeded.state, (PCRStrandContact(
+                        "second strand", carried_forward.id, opening.primer,
+                        opening.anneal_nt,
+                    ),),
+                    "The carried forward PE1.0 primer can repeat its source-qualified contact "
+                    "on the retained second-strand class. The PCR product and the exact "
+                    "NEB indexed reverse contact remain unresolved.",
+                ))
     def recover_pcr_product(step_id, label, material, product_id, kind):
         selection = graph.input(step_id + "_beads", "AMPure XP for " + label.lower(),
                                 MaterialKind.SELECTION, source=source)

@@ -9,8 +9,8 @@ from circular import CircularizationGeometry
 import illumina as il
 from protocol_model import role
 from adapter_ligation import reported_adapter_end
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 import seqprimers as sp
 
@@ -202,7 +202,9 @@ def protocol_graph():
                 (circle,),geometry=CircularizationGeometry.known(
                     "single-strand intramolecular ligation",
                     statement="CircLigase closes the RT-primer-supplied 5-prime phosphate to the cDNA 3-prime hydroxyl."))
-    forward=graph.input("pcr_forward","oNTI231 circle PCR primer",MaterialKind.OLIGO,state=PCR_FORWARD)
+    forward_primer = Construct([Segment("oNTI231", PCR_FORWARD)], name="oNTI231")
+    forward=graph.input("pcr_forward","oNTI231 circle PCR primer",MaterialKind.OLIGO,
+                        state=forward_primer)
     index_primer = Construct([
         Segment("Index PCR 5′ tail", INDEX_PCR_PREFIX),
         Segment("Sample index", "N" * 6, placeholder=True,
@@ -236,23 +238,11 @@ def protocol_graph():
                 StepKind.PCR,
                 ((copy,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (later_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
+                (library,),geometry=StrandPCRGeometry(
                     copy.state,
-                    reason="The initial indexed copy is checked. Subsequent paired occupancy "
-                           "and polymerase behavior at iSp18 remain unresolved."))
-    # The first copy carries the complement of the source P7-side primer.
-    # This check is local to that copied strand and asserts no later extension.
-    contact = Scene()
-    contact.strand("indexed copy", daughter.segments, label="Indexed first-copy strand")
-    paired_bases = revcomp(PCR_FORWARD)
-    site = next(part for part in daughter.segments if paired_bases in part.top)
-    contact.anneal("oNTI231", [Segment("oNTI231 contact", PCR_FORWARD)],
-                   to="indexed copy", pair=("oNTI231 contact", site.name),
-                   shift=site.top.index(paired_bases))
-    graph.annotate(DetailView("library_pcr", "oNTI231 contact on the indexed first copy",
-                              "The local pairing is shown on the copied strand. Later extension, "
-                              "opposite primer occupancy and iSp18 bypass remain unresolved.",
-                              state=contact))
+                    (PCRStrandContact("strand", forward.id, forward_primer, len(PCR_FORWARD)),),
+                    "The oNTI231 contact is checked on the retained indexed first copy. "
+                    "Subsequent paired occupancy and polymerase behavior at iSp18 remain open."))
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,

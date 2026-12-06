@@ -10,7 +10,7 @@ import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 from multimodal_spatial import surface_capture_rows
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from assembly_geometry import pcr_product
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
@@ -327,13 +327,15 @@ def protocol_graph():
             Segment("unresolved tagmented end and cDNA", "[native end and cDNA]", placeholder=True),
             *bead_end,
         ], label="Representative copied bead-end interval; remaining junctions unresolved")
-    tagged=graph.product("tagged","tagmented spatial cDNA",MaterialKind.MOLECULAR,state=tagged_view)
-    waste=graph.product("tagment_waste","internal and SMART-end fragments without the bead TruSeq handle",
-                        MaterialKind.MOLECULAR)
+    tagged_view.strand("other fragments", [
+        Segment("internal and SMART-end fragments", "[unknown fragments]", placeholder=True),
+    ], label="Independent fragments in the same tagmentation preparation")
+    tagged = graph.product("tagged", "Tagmented spatial cDNA preparation",
+                           MaterialKind.MOLECULAR, state=tagged_view)
     graph.react("tagment","Tagment 600 pg amplified cDNA (Nextera XT, manufacturer's instructions)",
                 StepKind.TAGMENTATION,
                 ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,waste))
+                 (tn5,InputRole.CATALYST)),(tagged,))
     p5=graph.input("p5_primer","Truseq P5 primer",MaterialKind.OLIGO,
                    state=Construct([Segment("Truseq P5", TRUSEQ_P5)], name="Truseq P5"),
                    source=SOURCE+" Supplementary Table 6")
@@ -346,25 +348,17 @@ def protocol_graph():
                           MaterialKind.MOLECULAR,state=final)
     graph.react("index_pcr","Amplify with TruSeq P5 and N7xx after a 72 °C hold (12 cycles at 95/55/72 °C)",
                 StepKind.PCR,
-                ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                ((tagged,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),
-                (pcr_lib,),geometry=PCRGeometry.unavailable(
-                    tagged.state,reason="Truseq P5 can use the complementary TruSeq handle "
-                    "on the depicted bead-end candidate. Native tagmentation junctions, duplex "
-                    "geometry and the N700 primer contact remain unresolved."))
-    local_binding = Scene()
-    local_binding.strand("copied bead interval", bead_end)
-    footprint = len(TRUSEQ_PCR)
-    local_binding.anneal(
-        "Truseq P5", [Segment("free primer tail", TRUSEQ_P5[:-footprint]),
-                      Segment("paired primer 3′ end", TRUSEQ_P5[-footprint:])],
-        to="copied bead interval",
-        pair=("paired primer 3′ end", "Complementary TruSeq PCR site"),
-        unpaired=("free primer tail",))
-    graph.annotate(DetailView(
-        "index_pcr", "INFERRED — Truseq P5 on the retained bead-end copy",
-        "The published primer pairs locally to the copied TruSeq handle. This candidate "
-        "view represents no complete native PCR geometry.", state=local_binding))
+                (pcr_lib,),geometry=StrandPCRGeometry(
+                    tagged.state, (PCRStrandContact(
+                        "candidate retaining the bead handle", p5.id,
+                        p5.state, len(TRUSEQ_PCR),
+                    ),),
+                    "The published Truseq P5 primer has a checked contact on the "
+                    "representative copied bead-end strand in the unsorted tagmented mixture. "
+                    "The native tagmentation junctions, the N700 contact and full PCR products remain open.",
+                ))
     ampure2=graph.input("ampure_library","AMPure XP 0.6× (30 µl to 50 µl); 10 µl water",
                         MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)

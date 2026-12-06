@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -210,7 +210,7 @@ def protocol_graph() -> ProtocolGraph:
                  (oligo2_klenow, InputRole.CATALYST)), (second,))
     pcr_template = wash("pre_pcr_wash", second, "Wash the beads with Tris-Cl before PCR")
     forward = graph.input("pe1_primer", "PE1.0 forward PCR primer", MaterialKind.OLIGO,
-                          state=PE1, source=source + "; Online Methods, PE1.0")
+                          state=first_copy.primer, source=source + "; Online Methods, PE1.0")
     reverse = graph.input("ipcrtag_primer", "indexed iPCRTag reverse primer",
                           MaterialKind.OLIGO, state=IPCRTAG_T1,
                           source="Quail et al. 2012, doi:10.1038/nmeth.1814, Supplementary Table 1 iPCRtagT1")
@@ -223,8 +223,13 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    dual_handle_state, reason="The companion views verify the two initial sites for a selected extension that reaches the oligo1 handle. Other product classes and the study-specific index remain unresolved."))
+                (amplified,), geometry=StrandPCRGeometry(
+                    pcr_template.state,
+                    (PCRStrandContact("oligo2_copy", forward.id, first_copy.primer,
+                                      first_copy.anneal_nt),),
+                    "PE1.0 contacts the selected oligo2 extension that reaches the oligo1 handle. "
+                    "The indexed primer uses the subsequent copy. Other precursor classes "
+                    "and the study-specific index remain unresolved."))
     final_beads = graph.input("final_ampure", "Fresh 0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     library = graph.product("library", "Purified indexed scBS-seq library", MaterialKind.LIBRARY,
                             state=amplified.state)

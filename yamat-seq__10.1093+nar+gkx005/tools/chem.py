@@ -211,7 +211,7 @@ def protocol_graph():
     residual=g.product('residual_templates','original RNA and first-strand templates after PCR; physical recovery unassigned',M.MOLECULAR,state=first.state)
     g.react('pcr','INFERRED — eleven-cycle library PCR on actual first-strand input',K.PCR,
              ((first,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,residual),
-             geometry=PCRGeometry.unavailable(first.state,reason='The inspected defining Methods names the library kit primers without assigning native member sequences or first-strand boundaries; assay-control RT-PCR primers are not substituted.'))
+             geometry=PCRGeometry.unavailable(first.state,reason='The initial template is the RT-derived single DNA strand in the retained mixture. The defining Methods identifies the TruSeq library kit; historical PCR oligo orders and copied arm boundaries remain open. The assay-control RT-PCR is a separate branch.'))
     rp1_reference, rpi_reference = vendor_pcr_references()
     for title, reference in (
         ('RP1 contact on a complete Y5 copy', rp1_reference),

@@ -1,10 +1,11 @@
 """Kara2021 TrAEL-seq: native modified hairpins, USER precursor and source-qualified kit ends."""
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from illumina import NEBNEXT_UNIVERSAL_PRIMER
 from topology import HairpinTopology
 import seqprimers as sp
 TITLE='TrAEL-seq — native DNA3′-end sequencing'
@@ -246,6 +247,18 @@ def protocol_graph():
  g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)
  g.react('indexed_pcr','MainPCR:98°C30s; n×98°C10s/65°C75s;65°C5min',StepKind.PCR,((main_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(choice,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The chosen index member, occupied ends and first-cycle geometry remain open.'))
+ candidate = PrimerExtension(
+     Construct(main_input.state.strands["native target"].segs,
+               name="Representative USER-opened native strand"),
+     Construct((Segment("NEBNext Universal primer reference",
+                        NEBNEXT_UNIVERSAL_PRIMER, inferred=True),)),
+     len(ADAPTER1.split("U", 1)[0]) - 8,
+     "The shared Universal primer sequence pairs to the adapter 1 arm retained "
+     "in the USER-opened candidate. This conditional contact does not assign the "
+     "study stock’s exact order, the opposite site or incomplete cleavage products.",
+ )
+ g.annotate(DetailView("indexed_pcr", "INFERRED — Universal primer on the opened adapter 1 arm",
+                       candidate.statement, state=candidate.rows()))
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
  clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=POST_PCR);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','First40µlAMPure cleanup; elute26µl',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical first cleanup fraction.')

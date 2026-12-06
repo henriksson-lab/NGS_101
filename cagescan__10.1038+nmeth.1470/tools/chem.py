@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from assembly_geometry import pcr_product
 import illumina as il
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
@@ -170,15 +170,12 @@ def protocol_graph():
                       "primer sites belong to the inferred duplex after a first forward copy.")
     semi_assay = _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq",
          "Pilot qPCR for semi-suppressive cycle selection",
-         geometry=PCRGeometry.unavailable(pilot1.state, reason=initial_reason),
+         geometry=StrandPCRGeometry(
+             pilot1.state,
+             (PCRStrandContact("cap_linked", semi_f.id, semi_f.state, len(semi_f.state)),),
+             "The Table 8 forward primer contacts the representative cap-linked strand. "
+             + initial_reason),
          program="40 cycles after initial denaturation, with 65 °C annealing", qc=True)
-    graph.annotate(DetailView(
-        "pilot_semi", "INFERRED — first forward copy in the analytical pilot",
-        "The Supplementary Note specifies the same Table 8 primer pair for this first-strand "
-        "aliquot. The forward contact is shown on the representative switched strand. "
-        "The reverse primer's duplex site follows a first forward copy.",
-        state=first_copy.rows(),
-    ))
     semi_cycles = graph.product("semi_pcr_program", "Production cycle count selected from the semi-suppressive pilot",
                                 MaterialKind.CONDITION)
     semi_remnant = graph.product("pilot_semi_remnant", "Assayed pilot material outside production",
@@ -200,7 +197,8 @@ def protocol_graph():
     graph.react("make_semi_copy", "INFERRED — founding copy in the same semi-suppressive PCR",
                 StepKind.EXTENSION,
                 ((production1, InputRole.TEMPLATE), (semi_f, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (founding,), geometry=first_copy)
+                 (semi_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (founding,), geometry=first_copy)
     graph.declare_reviewed_scope(("make_semi_copy",), SOURCE)
     semi = _pcr(graph, "semi_pcr", founding, semi_f, semi_r, "TaKaRa Ex Taq HS",
                 "Semi-suppressive second-strand synthesis/amplification",

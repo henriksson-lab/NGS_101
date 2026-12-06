@@ -233,12 +233,6 @@ def protocol_graph() -> ProtocolGraph:
                          )))
     graph.react("rt", "Extend the previously annealed primer on dual-adapter RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna5, InputRole.TEMPLATE), (rna5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)), (cdna,))
-    graph.annotate(DetailView(
-        cdna.id, 'INFERRED — E7330S forward PCR primer on copied 5′ adapter',
-        'The local contact uses the vendor manual v9.0_07/25. It applies if the '
-        'study library used the same oligos and RT copied this adapter interval. '
-        'The historical orders and actual occupied sites remain unresolved.',
-        state=sr_forward_contact(rna5.state.strands["RNA"].segs[0])))
     forward = graph.input("library_forward", "E7330S forward library primer (unassigned)", MaterialKind.OLIGO, source=M16)
     reverse = graph.input("library_reverse", "E7330S indexing primer (member/index length unassigned)", MaterialKind.OLIGO, source=M16)
     pol = graph.input("library_polymerase", "E7330S PCR enzyme component (unassigned)", MaterialKind.CATALYST, source=M16)
@@ -248,6 +242,12 @@ def protocol_graph() -> ProtocolGraph:
                  (pol, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(cdna.state,
                     reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
                            "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
+    graph.annotate(DetailView(
+        'library_pcr', 'INFERRED — E7330S forward PCR primer on copied 5′ adapter',
+        'This local contact on a separate first-strand comparator uses the vendor manual v9.0_07/25. It applies if the '
+        'study library used the same oligos and RT copied this adapter interval. '
+        'The historical orders and actual occupied sites remain unresolved.',
+        state=sr_forward_contact(rna5.state.strands["RNA"].segs[0])))
     sizing = graph.product("library_sizing_aliquot", "Library aliquot for DNA fragment sizing",
                            MaterialKind.QC, state=library.state)
     quantity = graph.product("library_quantification_aliquot", "Library aliquot for concentration measurement",

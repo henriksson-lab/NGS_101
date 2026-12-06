@@ -114,6 +114,20 @@
       "date": "2026-10-18",
       "oligo_scraper": "Whole source-bundle scraper run and relevant pointers inspected; no empty result used as source-absence evidence.",
       "scope": "Bounded local ownership/geometry migration; source-positive facts and implementation limits remain distinct. No accepted missing-information conclusion."
+    },
+    {
+      "round": "post-8040",
+      "reviewer": "bounded-source-review-8060",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native bulk library PCR on the retained first copy",
+      "locations": "Zubradt et al., Methods, library preparation and oNTI231 order.",
+      "findings": "The production PCR checks oNTI231 against the actual indexed copy Scene and the named oligo input.",
+      "oligo_scraper": "Ran original source bundle scraper.",
+      "deferred": [
+        "Subsequent paired occupancy, full PCR product geometry, and iSp18 bypass behavior."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
     }
   ]
 }

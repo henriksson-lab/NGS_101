@@ -69,3 +69,7 @@ The first indexed PCR copy is now computed on a representative uninterrupted
 arc of the actual cDNA circle. It crosses the CircLigase junction and copies
 through P7, and its reverse complement reproduces the selected library
 sequence. Polymerase behavior at iSp18 and later paired amplification remain open.
+
+The production PCR checks oNTI231 on the retained indexed first copy.
+This confirms the local contact while leaving subsequent paired occupancy,
+polymerase behavior at iSp18 and complete PCR geometry unresolved.

@@ -502,6 +502,20 @@
       "deferred": [
         "The yeast original cannot assign human library linker ends or the inaccessible human Cell Table S1. Four other publisher slides remain uninspected."
       ]
+    },
+    {
+      "round": "post-8040",
+      "reviewer": "bounded-source-review-8060",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native 2015 PCR on the recovered cDNA circle",
+      "locations": "Mayer et al. Extended Experimental Procedures; Churchman and Weissman 2012 NET-seq method, primer table entry oNTI231.",
+      "findings": "The retained circular precursor and the actual reverse-primer input now supply the local contact panel, keeping the circle closure. A forward-site assignment is unsupported for the selected 2015 sample.",
+      "oligo_scraper": "Ran original source bundle scraper.",
+      "deferred": [
+        "Native selected forward primer and its contact, reciprocal copying and full PCR geometry."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
     }
   ],
   "checkpoint_5480_scope": "Native human isolated RNA library readout. 2015 Table S1 retrieval still fails and exact sample-selected forward primer remains open."

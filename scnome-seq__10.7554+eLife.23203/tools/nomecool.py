@@ -343,8 +343,8 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 (out,), geometry=PCRGeometry.unavailable(
                     pcr_template.state,
                     reason=("The retained Pico LibraryAmp eluate precedes the source forward_p5 and "
-                            "sample-index amplification. The commercial terminal sequences "
-                            "in that eluate remain open." if protocol == SCNOME else
+                            "sample-index amplification. The guide identifies the commercial precursor stage. "
+                            "Its terminal sequences and first occupied primer sites remain open." if protocol == SCNOME else
                             "The dual-handle precursor does not establish both ordered primer contacts.")))
     extra_reviewed = ()
     if protocol == SCNOME:

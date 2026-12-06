@@ -111,8 +111,14 @@ def protocol_graph():
                          MaterialKind.OLIGO)
  second_polymerase = g.input('second_strand_polymerase', 'QuantSeq second-strand enzyme stock',
                              MaterialKind.CATALYST)
+ paired_interior = Scene.duplex(
+     [Segment('Unassigned paired cDNA interval', 'N' * 12, placeholder=True)],
+     label='INFERRED — regional duplex from the QuantSeq FWD reference',
+ )
+ paired_interior.note('top', 'The view shows the paired interior only. Primer-derived ends '
+                      'and their geometry remain unresolved.')
  duplex = g.product('second_strand_duplex', 'Double-stranded cDNA with primer-derived handle regions',
-                     MaterialKind.MOLECULAR)
+                     MaterialKind.MOLECULAR, state=paired_interior, inferred=True)
  g.react('make_second_strand', 'Make the second cDNA strand from the FWD random primer',
          StepKind.EXTENSION, ((first_strand,InputRole.TEMPLATE),
                               (second_primer,InputRole.STRUCTURAL),(second_polymerase,InputRole.CATALYST)),
