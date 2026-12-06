@@ -131,9 +131,16 @@ def variant_graph(variant):
         sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical source separation only;no perfect recovery or specificity assumed.');return y
     def pcr(key,x,primers,label,symmetric=False,enzyme=None,*,state=None):
+        recipe = ()
         if enzyme is None:
             enzyme=inp(key+'_polymerase','Source Phusion HF for 18-cycle lcPCR')
-        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric), state=state)
+            if variant.startswith('dna'):
+                buffer = inp(key+'_buffer', 'Phusion HF buffer added to this reaction', K.CONDITION)
+                water = inp(key+'_water', 'Water added to this reaction', K.CONDITION)
+                recipe = ((buffer, R.CONDITION), (water, R.CONDITION))
+                g.declare_reviewed_scope((buffer.id, water.id), SOURCE +
+                    ', Main Methods: prepare the distinct main and two-tube barcode-pairing reactions')
+        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),)+recipe,PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric), state=state)
     def ligate(key,x,adapter,label,geometry=None):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
         scenes = (x.state, adapter.state) if key == 'barcode_ligation' else (unknown_scene(),)

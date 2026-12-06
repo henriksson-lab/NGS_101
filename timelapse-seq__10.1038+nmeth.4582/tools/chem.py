@@ -180,8 +180,12 @@ def protocol_graph():
                      MaterialKind.OLIGO,inferred=True)
     pol2=graph.product('pcr2_polymerase','Fresh SeqAmp polymerase contribution to PCR2',
                        MaterialKind.CATALYST,inferred=True)
+    pcr2_buffer=graph.product('pcr2_buffer','SeqAmp PCR Buffer in the added mix',
+                             MaterialKind.CONDITION,inferred=True)
+    pcr2_water=graph.product('pcr2_water','Nuclease-free water in the added mix',
+                            MaterialKind.CONDITION,inferred=True)
     graph.react('pcr2_components','INFERRED — identify PCR2 components in the added mix',
-                StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(f2,r2,pol2),changes_molecule=False)
+                StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(f2,r2,pol2,pcr2_buffer,pcr2_water),changes_molecule=False)
     intact = depleted.state.strands['intact library cDNA']
     amplified_view = Scene.duplex(
         intact.segs, label='INFERRED — selected indexed PCR2 daughter duplex',
@@ -193,7 +197,8 @@ def protocol_graph():
                           MaterialKind.MOLECULAR,state=amplified_view,inferred=True)
     graph.react('pcr2','INFERRED — enrich intact indexed libraries in the ZapR tube',
         StepKind.PCR,((depleted,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),
-                      (pol2,InputRole.CATALYST)),(library,),
+                      (pol2,InputRole.CATALYST),(pcr2_buffer,InputRole.CONDITION),
+                      (pcr2_water,InputRole.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(depleted.state,
             reason='The dated vendor guide sends the full ZapR treatment mixture into PCR2. It contains '
                    'intact indexed cDNA and co-present cleavage fragments. The study guide edition, '

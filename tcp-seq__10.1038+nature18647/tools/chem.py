@@ -258,10 +258,18 @@ def protocol_graph():
                       K.OLIGO, source=pcr_source, inferred=True)
     polymerase = g.input('finish_polymerase', 'Library PCR polymerase; study stock unassigned',
                          K.CATALYST, source=pcr_source)
+    amplified_view = Scene.duplex(
+        [Segment('Unassigned library arm A', 'X' * 8, placeholder=True),
+         Segment('Copied footprint interval', 'X' * 12, placeholder=True),
+         Segment('Unassigned library arm B', 'X' * 8, placeholder=True)],
+        label='INFERRED — representative PCR daughter')
+    amplified_view.note('top', 'The copied footprint derives from the gel-filtered cDNA. '
+                        'The widths are symbolic and the primer boundaries remain open.')
     b.op('finish', 'Amplify the recovered cDNA for the sequencing library', S.PCR,
          inputs=((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)),
          product='Amplified library DNA and unassigned companion molecules',
+         state=amplified_view,
          geometry=PCRGeometry.unavailable(
              recovered.state,
              reason='The defining discussion reports PCR duplication. The cited PDD method '

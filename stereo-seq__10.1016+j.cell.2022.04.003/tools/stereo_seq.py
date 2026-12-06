@@ -414,11 +414,28 @@ def protocol_graph():
                       state=Construct([Segment("library F", LIBRARY_F)]))
     reverse = g.input("library_r", "Library R", MaterialKind.OLIGO,
                       state=Construct([Segment("library R", LIBRARY_R)]))
+    library_mix = g.input("library_kapa", "KAPA HiFi HotStart ReadyMix for library PCR",
+                          MaterialKind.MOLECULAR, source=library_source)
+    library_enzyme = g.product("library_kapa_enzyme", "Polymerase supplied by the library PCR ReadyMix",
+                               MaterialKind.CATALYST)
+    library_reagents = g.product("library_kapa_reagents", "Other components of that same ReadyMix",
+                                 MaterialKind.MOLECULAR)
+    g.react("library_mix_inventory", "Track the co-present ReadyMix contributions",
+            StepKind.GENERIC, ((library_mix, InputRole.TEMPLATE),),
+            (library_enzyme, library_reagents), changes_molecule=False, source=library_source)
+    water = g.input("library_water", "Nuclease-free water added to the library PCR",
+                    MaterialKind.CONDITION, source=library_source)
+    program = g.input("library_program", "Published 13-cycle library PCR program",
+                      MaterialKind.CONDITION, source=library_source)
+    g.declare_reviewed_scope((library_mix.id, "library_mix_inventory", water.id, program.id),
+                             library_source)
     linear = g.product("linear", "Amplified linear platform-library product", MaterialKind.MOLECULAR,
                        state=roles("PCR-amplified DNA; selected native strand ends open"))
     g.react("library_pcr", "Amplify with the published library primers", StepKind.PCR,
             ((fragment_aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (linear,),
+             (reverse, InputRole.STRUCTURAL), (library_enzyme, InputRole.CATALYST),
+             (library_reagents, InputRole.STRUCTURAL), (water, InputRole.CONDITION),
+             (program, InputRole.CONDITION)), (linear,),
             geometry=PCRGeometry.unavailable(fragment_aliquot.state,
                 reason="Loaded-adapter identity and complete primer-binding geometry are unassigned in this model; this is not a confirmed publication absence."))
     beads = g.input("cleanup_beads", "AMPure XP beads (0.6× and 0.15×)", MaterialKind.SELECTION)

@@ -216,7 +216,9 @@ def tagment(t,key,testing=False):
     ps=[]
     for number,role in [('one','i7'),('two','i5')]:
         sc=Scene();sc.strand('primer',[Segment('SourceIndex'+number,'[whole indexed primer unassembled]',placeholder=True,feature=feature('tfchrdp.sample.'+role,'sample_index','unknown',note='Source TruePrepV2Index'+number+' '+role+'; selectedvalue/width/wholeorderunassembled'))]);ps.append(t.stock(key+'_index_'+number,'Actual1ulIndex'+number+' '+role+' referenceprimerstock; wholeordersunassembled',K.OLIGO,R.STRUCTURAL,state=sc))
-    t.op(key+'_pcr','72C3min/98C30s/eightx98C15s60C30s72C3min/72C5min',ports=tuple(ps)+master,kind=S.PCR,state=molecular_class('indexed', substrate='RNA-derived cDNA interval' if key.startswith('rna') else 'chromatin DNA interval'),geometry=PCRGeometry.unavailable(tagged,reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
+    program=t.cond(key+'_pcr_program','72 °C 3 min, 98 °C 30 s, eight cycles at 98 °C 15 s, 60 °C 30 s and 72 °C 3 min, then 72 °C 5 min')
+    t.g.declare_reviewed_scope((key+'_pcr_program',), 'Published PMC11925928 Methods, line 421')
+    t.op(key+'_pcr','Amplify the quenched adapter-bearing preparation',ports=tuple(ps)+master+(program,),kind=S.PCR,state=molecular_class('indexed', substrate='RNA-derived cDNA interval' if key.startswith('rna') else 'chromatin DNA interval'),geometry=PCRGeometry.unavailable(tagged,reason='KnownsourcePCRpair/classes/programme; wholevendorindex/adapters/occupiedsites/products unassembled. No canonicalsequence orcommonDNA/cDNAproductinherited.'))
     if testing:
         t.clean(key+'_test_clean','Source1xAMPureaftertestingPCR')
         t.take(key+'_test_analysis','ActualQubit/QseptestingQC; source250–600bp/>30ngsuitabilitycriteria, not imposed yield','UntransferredTn5teststockafteranalysis',qc=True);t.g.mark_terminal(Terminal(t.x.id,Disposition.UNRESOLVED,'Remaininganalyticalteststock, notsequenced'));return

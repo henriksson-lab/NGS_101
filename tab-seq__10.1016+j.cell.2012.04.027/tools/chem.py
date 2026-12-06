@@ -51,7 +51,7 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
             state = tab_path(origin).after(reaction)
             symbol = state if state in ("C", "U", "T") else "C"
             base = Segment(f"Site originally {origin}", symbol, note=f"Physical base state: {state}")
-            paired = stage in ("initial", "protected", "oxidized")
+            paired = stage in ("initial", "protected", "oxidized", "copied")
             if paired:
                 parts = [Segment("upstream flank", "X" * 8, placeholder=True),
                          base, Segment("downstream flank", "X" * 8, placeholder=True)]
@@ -70,7 +70,8 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
                 partner = name + ", opposite strand"
                 scene.anneal(partner, [*opposite, *tail], to=name,
                              pair=(opposite_base.name, base.name),
-                             label="Representative paired genomic window")
+                             label="Representative paired PCR daughter window" if stage == "copied"
+                             else "Representative paired genomic window")
                 if context:
                     scene.note(name, "The genomic core remains paired after adapter ligation. "
                                "The outer adapter junctions and opposite arms remain unassigned.")

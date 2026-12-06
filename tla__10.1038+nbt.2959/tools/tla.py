@@ -197,9 +197,12 @@ def protocol_graph():
     polymerase=g.input("polymerase","Actual 4µl source Phire Polymerase contribution",K.CATALYST)
     nucleotides=g.input("pcr_nucleotides","Actual 4µl source 10mM dNTP stock contribution",K.MOLECULAR)
     pcr_buffer=g.input("pcr_buffer","Actual 40µl source 5x PCR buffer contribution",K.CONDITION)
+    water = g.input("pcr_water", "Milli-Q water to bring the assembled PCR to 200 µL",
+                    K.CONDITION, source="de Vree et al., Supplementary Protocol, TLA PCR protocol")
+    g.declare_reviewed_scope(("pcr_water",), "de Vree et al., Supplementary Protocol, TLA PCR protocol")
     mix=g.product("pcr_mix","One actual 200µl source setup: 800ng template, combined 10µl primer set and source Phire/dNTP/buffer contributions",K.MOLECULAR,state=purified.state)
     g.react("make_pcr_mix","Assemble one source PCR setup before dividing it",S.GENERIC,
-        [(selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(pcr_buffer,R.CONDITION)],[mix],changes_molecule=False)
+        [(selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(pcr_buffer,R.CONDITION),(water,R.CONDITION)],[mix],changes_molecule=False)
     aliquots=[g.product("pcr"+str(i)+"_aliquot","Actual 25µl reaction aliquot"+str(i)+" from the same 200µl setup",K.MOLECULAR,state=purified.state) for i in range(1,PCR_COUNT+1)]
     g.react("divide_pcr_mix","Divide the source 200µl setup into8x25µl reactions",S.SPLIT,[(mix,R.TEMPLATE)],aliquots)
     pcr_state=duplex("INFERRED linear chimeric amplicon class", "anchor primer boundary A", "captured fragments across the circle", "anchor primer boundary B")
@@ -218,10 +221,11 @@ def protocol_graph():
         enzyme=g.product(key+"_enzyme","Copresent Phire component of that same aliquot",K.CATALYST)
         nt=g.product(key+"_nt","Copresent dNTP component of that same aliquot",K.MOLECULAR)
         buffer=g.product(key+"_buffer","Copresent buffer component of that same aliquot",K.CONDITION)
-        g.react(key+"_components","Inventory view of the same 25µl aliquot; no physical fractionation or fresh additions",S.GENERIC,[(aliquot,R.TEMPLATE)],[template,f,r,enzyme,nt,buffer],changes_molecule=False)
+        dilution=g.product(key+"_water","Water already present in the aliquot",K.CONDITION)
+        g.react(key+"_components","Inventory view of the same 25µl aliquot; no physical fractionation or fresh additions",S.GENERIC,[(aliquot,R.TEMPLATE)],[template,f,r,enzyme,nt,buffer,dilution],changes_molecule=False)
         product=g.product(key+"_product","INFERRED TLA PCR product class from actual aliquot"+str(i),K.MOLECULAR,state=pcr_state)
         g.react(key+"_reaction","INFERRED amplicon boundaries — actual inverse-PCR aliquot"+str(i),S.PCR,
-            [(template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(pcr_program,R.CONDITION)],[product],
+            [(template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(dilution,R.CONDITION),(pcr_program,R.CONDITION)],[product],
             geometry=PCRGeometry.unavailable(template.state,reason="Generic source preparation: no study-specific Table2 pair or target map selected. Exact primer sites and amplicon boundaries are unassigned; source primers have no dangling NGS adapters."))
         products.append(product)
     pooled=g.product("amplified","Actual pooled population of the eight source TLA PCR aliquots",K.MOLECULAR,state=pcr_state)

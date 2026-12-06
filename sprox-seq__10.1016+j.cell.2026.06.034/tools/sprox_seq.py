@@ -112,13 +112,28 @@ def finish_visium_rna_library(graph, cdna, source):
     transfer("remove_unligated_adapters", "Recover library DNA after adapter cleanup",
              StepKind.CLEANUP, ((beads, InputRole.SELECTION),))
 
-    forward = stock("visium_forward_primer", "Sample-index PCR forward contribution", MaterialKind.OLIGO)
-    reverse = stock("visium_reverse_primer", "Sample-index PCR reverse contribution", MaterialKind.OLIGO)
-    mix = stock("visium_amplification_mix", "Visium amplification mix", MaterialKind.CATALYST)
+    indexes = stock("visium_index_stock", "Dual Index Plate TT Set A well allocation",
+                    MaterialKind.MOLECULAR)
+    forward = graph.product("visium_forward_primer", "Forward primer role of that index well",
+                            MaterialKind.OLIGO, inferred=True)
+    reverse = graph.product("visium_reverse_primer", "Reverse primer role of the same index well",
+                            MaterialKind.OLIGO, inferred=True)
+    graph.react("visium_index_inventory", "INFERRED — track primer roles from the guide's one index well",
+                StepKind.GENERIC, ((indexes, InputRole.TEMPLATE),), (forward, reverse),
+                changes_molecule=False, source=guide)
+    mix = stock("visium_amplification_mix", "Visium Amp Mix allocation", MaterialKind.MOLECULAR)
+    enzyme = graph.product("visium_pcr_enzyme", "Polymerase in the same Amp Mix allocation",
+                           MaterialKind.CATALYST, inferred=True)
+    reagents = graph.product("visium_pcr_reagents", "Other co-present Amp Mix components",
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react("visium_mix_inventory", "INFERRED — track contributions of the guide Amp Mix",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (enzyme, reagents),
+                changes_molecule=False, source=guide)
     transfer("index_visium_cdna", "Amplify and index the adapter-bearing library", StepKind.PCR,
              ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-              (mix, InputRole.CATALYST)),
-             geometry=PCRGeometry.unavailable(duplex, reason="Study primer identities and contacts remain open."))
+              (enzyme, InputRole.CATALYST), (reagents, InputRole.STRUCTURAL)),
+             geometry=PCRGeometry.unavailable(template.state,
+                 reason="The guide reference assigns a single dual-index well. The study stock revision, selected primer orders and occupied contacts remain open."))
     beads = stock("visium_index_cleanup", "Post-index SPRIselect cleanup stock", MaterialKind.SELECTION)
     transfer("select_indexed_library", "Recover the final size-selected RNA library",
              StepKind.CLEANUP, ((beads, InputRole.SELECTION),), final=True)

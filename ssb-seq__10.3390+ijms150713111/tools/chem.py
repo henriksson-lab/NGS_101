@@ -109,7 +109,9 @@ def protocol_graph():
     ), label='INFERRED — selected product of both source PCR primers')
     amplified.note('top', 'The primer-derived ends bound one product class. '
                    'Adapter landings and the intervening sequence remain open.')
-    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The selected input is the gel-recovered adapted DNA. The printed primers establish the selected product ends, but the historical adapter strands and the occupied sites on this input remain unresolved.'),state=amplified)
+    cycling = g.input('pcr_program', '18 cycles at 98/65/72 °C, 30 seconds per step',
+                      K.CONDITION, source='Published PMC4139894 section 3.5, library preparation')
+    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(cycling,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The selected input is the gel-recovered adapted DNA. The printed primers establish the selected product ends, but the historical adapter strands and the occupied sites on this input remain unresolved.'),state=amplified)
     clean('post_pcr_gel','Source2.5percentagarose/220–500bpbandexcise/Qiagengelpurification')
     split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
     lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY,state=x.state);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

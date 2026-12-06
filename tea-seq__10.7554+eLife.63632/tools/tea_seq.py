@@ -359,7 +359,14 @@ def protocol_graph():
      ((preamplified,InputRole.TEMPLATE),),(atac,cdna_aliquot),changes_molecule=False)
  cdna_primers=g.input("cdna_primers","cDNA Primers PN-2000089",MaterialKind.OLIGO,inferred=True,
      source=SOURCE+" (exact primer pair undeclared in this model)")
- cdna_pol=g.input("cdna_polymerase","cDNA amplification mix",MaterialKind.CATALYST)
+ cdna_mix_source = "Published TEA-seq Methods PMC8034981 line 755, cDNA amplification"
+ cdna_mix=g.input("cdna_polymerase","50 µL Amp Mix (10x PN 2000047)",MaterialKind.MOLECULAR)
+ cdna_pol=g.product("cdna_amp_enzyme","Polymerase contribution in that Amp Mix",MaterialKind.CATALYST)
+ cdna_other=g.product("cdna_amp_components","Other co-present Amp Mix components",MaterialKind.MOLECULAR)
+ g.react("cdna_amp_inventory","Identify co-present Amp Mix contributions",StepKind.GENERIC,
+     ((cdna_mix,InputRole.TEMPLATE),),(cdna_pol,cdna_other),changes_molecule=False,
+     source=cdna_mix_source)
+ g.declare_reviewed_scope(("cdna_amp_inventory",),cdna_mix_source)
  cdna_adt_amp=g.input("cdna_adt_rev_amp","Separate ADT-Rev-AMP addition, 2 µM",MaterialKind.OLIGO,
                      state=adt_amp.state,source=adt_source)
  g.declare_reviewed_scope((cdna_adt_amp.id,),adt_source)
@@ -367,7 +374,8 @@ def protocol_graph():
      state=molecule("amplified cDNA mixture",(role("transcript cDNA"),role("ADT cDNA"))))
  g.react("amplify_cdna","Amplify cDNA and ADTs with added ADT-Rev-AMP",StepKind.PCR,
      ((cdna_aliquot,InputRole.TEMPLATE),(cdna_primers,InputRole.STRUCTURAL),
-      (cdna_adt_amp,InputRole.STRUCTURAL),(cdna_pol,InputRole.CATALYST)),(expanded,),
+      (cdna_adt_amp,InputRole.STRUCTURAL),(cdna_pol,InputRole.CATALYST),
+      (cdna_other,InputRole.STRUCTURAL)),(expanded,),
      geometry=PCRGeometry.unavailable(cdna_aliquot.state,reason="The source names the cDNA primer mixture and ADT-Rev-AMP; commercial primer-pair binding geometry is not assembled in this model."))
  g.annotate(DetailView(cdna_aliquot.id, "INFERRED — ADT-Rev-AMP contact in the cDNA aliquot",
                        adt_contact.statement, state=adt_contact.rows()))

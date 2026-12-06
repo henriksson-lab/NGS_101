@@ -219,9 +219,34 @@ def protocol_graph():
  aliquot=g.input('aliquot_amounts','source1.25µl testPCR and21µl mainPCR aliquots',MaterialKind.CONDITION)
  test_input=g.product('test_input','testPCR aliquot',MaterialKind.MOLECULAR,state=opened.state);main_input=g.product('main_input','mainPCR aliquot',MaterialKind.MOLECULAR,state=opened.state)
  g.react('aliquot','Separate test and main USER-eluate inputs',StepKind.PARTITION,((opened,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(test_input,main_input))
- f=g.input('forward','NEBNext Universal primer; native strand unassigned',MaterialKind.OLIGO);r=g.input('reverse','chosen NEBNext Index primer; actual set/member unassigned',MaterialKind.OLIGO);q5=g.input('q5','UltraII Q5 PCR mix',MaterialKind.CATALYST)
+ pcr_source = "Published TrAEL-seq Methods, Library amplification (PMC8021198 line 223)"
+ program = g.input('pcr_program', '98 °C for 30 s, cycles of 98 °C for 10 s and 65 °C '
+                   'for 75 s, then 65 °C for 5 min', MaterialKind.CONDITION, source=pcr_source)
+ g.declare_reviewed_scope((program.id,),pcr_source)
+ pcr_reagents = {}
+ for branch, primer_volume, mix_volume in (('test', '0.4', '5'), ('main', '2', '25')):
+  forward = g.input(branch+'_forward', f'{primer_volume} µl NEBNext Universal primer',
+                    MaterialKind.OLIGO, source=pcr_source)
+  reverse = g.input(branch+'_reverse', f'{primer_volume} µl NEBNext Index primer; member unassigned',
+                    MaterialKind.OLIGO, source=pcr_source)
+  mix = g.input(branch+'_q5', f'{mix_volume} µl Ultra II Q5 PCR master mix',
+                MaterialKind.MOLECULAR, source=pcr_source)
+  enzyme = g.product(branch+'_q5_enzyme', 'Polymerase in this master mix aliquot',
+                     MaterialKind.CATALYST)
+  components = g.product(branch+'_q5_components', 'Other components of this master mix aliquot',
+                         MaterialKind.MOLECULAR)
+  inventory = branch+'_q5_inventory'
+  g.react(inventory, 'Identify co-present Q5 master mix contributions', StepKind.GENERIC,
+          ((mix,InputRole.TEMPLATE),),(enzyme,components),changes_molecule=False,
+          source=pcr_source)
+  g.declare_reviewed_scope((forward.id,reverse.id,mix.id,inventory),pcr_source)
+  pcr_reagents[branch] = ((forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
+                         (enzyme,InputRole.CATALYST),(components,InputRole.STRUCTURAL))
  test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=POST_PCR)
- g.react('test_pcr','Test PCR for 18 cycles',StepKind.PCR,((test_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(test_amp,),geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
+ g.react('test_pcr','Test PCR for 18 cycles',StepKind.PCR,
+         ((test_input,InputRole.TEMPLATE),*pcr_reagents['test'],
+          (program,InputRole.CONDITION)),(test_amp,),
+         geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
  test_beads=g.input('test_beads','AMPure XP test cleanup',MaterialKind.SELECTION)
  test_clean=g.product('test_clean','Purified test PCR eluate',MaterialKind.MOLECULAR,state=test_amp.state)
  test_waste=g.product('test_waste','Non-retained test PCR cleanup fraction',MaterialKind.WASTE)
@@ -246,7 +271,10 @@ def protocol_graph():
          (trace,choice),changes_molecule=False)
  g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)
- g.react('indexed_pcr','MainPCR:98°C30s; n×98°C10s/65°C75s;65°C5min',StepKind.PCR,((main_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(choice,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The chosen index member, occupied ends and first-cycle geometry remain open.'))
+ g.react('indexed_pcr','Main PCR at 98/65 °C using the selected cycle count',StepKind.PCR,
+         ((main_input,InputRole.TEMPLATE),*pcr_reagents['main'],(program,InputRole.CONDITION),
+          (choice,InputRole.CONDITION)),(amp,),
+         geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The chosen index member, occupied ends and first-cycle geometry remain open.'))
  candidate = PrimerExtension(
      Construct(main_input.state.strands["native target"].segs,
                name="Representative USER-opened native strand"),
@@ -312,5 +340,5 @@ def protocol_graph():
  g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1',),
                                  read_uses=READ_USES,
                                  limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
- g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
+ g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

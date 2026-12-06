@@ -187,9 +187,10 @@ def protocol_graph():
     poly=g.product('maxima_polymerase','Polymerase component from actual Maxima master allocation',K.CATALYST)
     nts=g.product('maxima_nt','Nucleotide component from same actual Maxima master allocation; formulation unassigned',K.MOLECULAR)
     buffer=g.product('maxima_buffer','Buffer component from same actual Maxima master allocation; formulation unassigned',K.CONDITION)
-    g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.STRUCTURAL),),(poly,nts,buffer),changes_molecule=False)
+    g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.TEMPLATE),),(poly,nts,buffer),changes_molecule=False)
     y=g.product('amp','Source15cycleindexedPCRproducts plus original tagged templates/primers/reagents; complete backbone unassembled',K.MOLECULAR)
-    g.react('pcr','Source94°C4min then15cycles95/60/72°C1min',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
+    program=g.input('library_pcr_program','Published program: 94 °C for 4 min, then 15 cycles at 95/60/72 °C for 1 min each',K.CONDITION)
+    g.react('pcr','Amplify the selected TOP aliquot with barcoded fusion primers',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(program,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         aliquot.state, reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. '
                              'The connected template and exact modified oligo geometry remain open.'))
     for side in ('A2-side', 'EP-side'):

@@ -322,15 +322,11 @@ def _tri_c_graph(definition, final: Construct,
                            MaterialKind.CONDITION, source=PROTEX)
     beads = graph.input("streptavidin_beads", "M-270 streptavidin beads and SeqCap washes",
                         MaterialKind.SELECTION, source=PROTEX)
-    capture_pcr = graph.input("post_capture_pcr_mix",
-                              "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST, source=PROTEX)
-    post_lm_1 = graph.input("post_lm_pcr_oligo_1", "NimbleGen Post-LM-PCR Oligo 1",
-                            MaterialKind.OLIGO, source=PROTEX)
-    post_lm_2 = graph.input("post_lm_pcr_oligo_2", "NimbleGen Post-LM-PCR Oligo 2",
-                            MaterialKind.OLIGO, source=PROTEX)
+    capture_program = graph.input("post_capture_pcr_program", "Table 5 post-capture PCR, 14 cycles",
+                                  MaterialKind.CONDITION, source=PROTEX)
     pcr_cleanup = graph.input("post_capture_ampure", "AMPure XP for post-capture PCR cleanup",
                               MaterialKind.SELECTION, source=PROTEX)
-    replicate_scope = ["post_capture_ampure"]
+    replicate_scope = ["post_capture_ampure", capture_program.id]
     current = pooled
     for n, hours in ((1, "64-72 h"), (2, "24 h")):
         probes = graph.input(f"capture_oligo_round{n}",
@@ -381,7 +377,7 @@ def _tri_c_graph(definition, final: Construct,
         bound = suspension
         aliquots = [
             graph.product(f"capture_round{n}_pcr_aliquot_{replicate}",
-                          f"Round {n} captured DNA on beads, aliquot {replicate}",
+                          f"Round {n} captured DNA on beads, 20 µl aliquot {replicate}",
                           MaterialKind.MOLECULAR, state=bound.state, source=PROTEX)
             for replicate in (1, 2)
         ]
@@ -394,13 +390,34 @@ def _tri_c_graph(definition, final: Construct,
         for replicate, aliquot in enumerate(aliquots, start=1):
             pcr_id = f"post_capture_pcr_round{n}_replicate{replicate}"
             cleanup_id = f"post_capture_cleanup_round{n}_replicate{replicate}"
+            mix = graph.input(pcr_id + "_mix", "25 µl KAPA HiFi HotStart ReadyMix",
+                              MaterialKind.MOLECULAR, source=PROTEX)
+            primers = graph.input(pcr_id + "_oligos", "5 µl combined NimbleGen Post-LM-PCR Oligos 1 and 2",
+                                  MaterialKind.MOLECULAR, source=PROTEX)
+            enzyme = graph.product(pcr_id + "_enzyme", "Polymerase in this ReadyMix aliquot",
+                                   MaterialKind.CATALYST)
+            mix_components = graph.product(pcr_id + "_mix_components",
+                                           "Other components of this ReadyMix aliquot",
+                                           MaterialKind.MOLECULAR)
+            oligo_1 = graph.product(pcr_id + "_oligo_1", "Post-LM-PCR Oligo 1", MaterialKind.OLIGO)
+            oligo_2 = graph.product(pcr_id + "_oligo_2", "Post-LM-PCR Oligo 2", MaterialKind.OLIGO)
+            mix_inventory = pcr_id + "_mix_inventory"
+            primer_inventory = pcr_id + "_primer_inventory"
+            graph.react(mix_inventory, "Identify co-present ReadyMix contributions",
+                        StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (enzyme, mix_components),
+                        changes_molecule=False, source=PROTEX)
+            graph.react(primer_inventory, "Identify both oligos in the supplied primer mixture",
+                        StepKind.GENERIC, ((primers, InputRole.TEMPLATE),), (oligo_1, oligo_2),
+                        changes_molecule=False, source=PROTEX)
+            replicate_scope.extend((mix.id, primers.id, mix_inventory, primer_inventory))
             state = post_pcr_state(capture_round=n)
             product = graph.product(f"{pcr_id}_product", f"Round {n} PCR product {replicate}",
                                     MaterialKind.MOLECULAR, state=state, source=PROTEX)
             graph.react(pcr_id, f"Amplify round-{n} capture aliquot {replicate} on beads",
                         StepKind.PCR,
-                        ((aliquot, InputRole.TEMPLATE), (post_lm_1, InputRole.STRUCTURAL),
-                         (post_lm_2, InputRole.STRUCTURAL), (capture_pcr, InputRole.CATALYST)),
+                        ((aliquot, InputRole.TEMPLATE), (oligo_1, InputRole.STRUCTURAL),
+                         (oligo_2, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
+                         (mix_components, InputRole.STRUCTURAL), (capture_program, InputRole.CONDITION)),
                         (product,), geometry=PCRGeometry.unavailable(
                             aliquot.state, reason="Table 5 names Post-LM-PCR Oligos 1 and 2. "
                                                   "Their ordered bases and occupied primer sites remain open."),
@@ -456,8 +473,7 @@ def _tri_c_graph(definition, final: Construct,
         "user_treatment", "ligation_ampure", "ligation_cleanup", "pcr_polymerase",
         "index_forward_primer", "index_reverse_primer", "index_pcr",
         "other_indexed_libraries", "pool_libraries", "capture_blockers",
-        "streptavidin_beads", "post_capture_pcr_mix", "post_lm_pcr_oligo_1",
-        "post_lm_pcr_oligo_2", "capture_oligo_round1", "hybridize_round1", "capture_round1_step",
+        "streptavidin_beads", "capture_oligo_round1", "hybridize_round1", "capture_round1_step",
         "capture_oligo_round2", "hybridize_round2", "capture_round2_step", "sequencing_library",
         *replicate_scope,
     ], f"{ARTICLE}; {PROTEX}")

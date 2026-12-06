@@ -55,7 +55,9 @@ def workflow() -> Workflow:
     amplicon_duplex = Scene.duplex((IDH2_R140Q,), label="Local IDH2 R140Q amplicon interval")
     w.pcr("INFERRED local IDH2 R140Q interval — high-fidelity target PCR, 15 cycles", PCR,
           amplicon_duplex.rows(), name="target amplicon",
-          note="The published assay targets R140Q. The reference interval is shown in its coding orientation; whole amplicon boundaries remain unassigned.")
+          note="The PCR uses SuperFi DNA polymerase, its separately supplied buffer, "
+               "and dNTPs. The reference R140Q interval is shown in its coding "
+               "orientation. Whole amplicon boundaries and occupied sites remain unassigned.")
     w.react("Anneal ligation template across the amplicon ends",
             molecule("ligation-ready amplicon strand", (
                 role("amplicon 5-prime end"), TARGET,

@@ -43,9 +43,24 @@ def pcr(g,key,x,label,pair_labels,*,state=None,primers=None,primer_states=(None,
       'Exact here covers the two tag footprints on a selected product with a variable genomic interval.')
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=primer_state)
      for i,(lab,primer_state) in enumerate(zip(pair_labels,primer_states))]
- enzyme=g.input(key+'_catalyst','Source PCR enzyme/conditions; full molecular geometry unassembled',K.CATALYST)
+ source = 'Forshew et al., Supplementary Methods, pp. SI 2–3'
+ stock = g.input(key+'_mix', 'Stage-specific FastStart High Fidelity PCR premix',
+                 K.MOLECULAR, source=source)
+ enzyme = g.product(key+'_catalyst', 'FastStart High Fidelity Enzyme Blend',
+                    K.CATALYST)
+ buffer = g.product(key+'_buffer', 'FastStart buffer and added magnesium in the premix',
+                    K.MOLECULAR)
+ dntps = g.product(key+'_dntps', 'dNTPs in the premix', K.MOLECULAR)
+ dmso = g.product(key+'_dmso', 'DMSO in the premix', K.MOLECULAR)
+ mix = [buffer, dntps, dmso]
+ if key == 'singleplex':
+  mix.append(g.product(key+'_loading', 'Access Array sample loading solution in the premix',
+                       K.MOLECULAR))
+ g.react(key+'_inventory', 'Trace the contributions of this PCR premix', S.GENERIC,
+         ((stock,R.TEMPLATE),), (enzyme,*mix), changes_molecule=False, source=source)
  product=g.product(key+'_product','New PCR DNA plus original DNA/free primers/reagents; no silent purification',K.MOLECULAR,state=state)
- g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(enzyme,R.CATALYST)),(product,),geometry=geometry)
+ g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(enzyme,R.CATALYST),*((m,R.STRUCTURAL) for m in mix)),(product,),
+         geometry=geometry, source=source)
  return product
 
 def library(g,x,label,limitation):

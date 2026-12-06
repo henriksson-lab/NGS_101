@@ -334,10 +334,19 @@ def nextera_graph():
  nt=g.input('xt_nt','NTbuffer RT5min',MaterialKind.CONDITION);neutral=g.product('xt_neutral','neutralized native tagmentation mixture',MaterialKind.MOLECULAR,state=tagged.state)
  g.react('xt_neutralize','Neutralize tagmentation',StepKind.CHEMICAL_CONVERSION,((tagged,InputRole.TEMPLATE),(nt,InputRole.CONDITION)),(neutral,))
  x=physical_wash(g,'xt_tag_wash',neutral,'Two BWT/two Tris washes; transfer beads to PCR tube')
- i5=g.input('xt_i5','appropriate native i5 primer; member/width unassigned',MaterialKind.OLIGO);i7=g.input('xt_i7','appropriate native i7 primer; member/width unassigned',MaterialKind.OLIGO);pol=g.input('xt_kapa','KAPA HiFi polymerase mix',MaterialKind.CATALYST)
- for n,cycles in ((1,9),(2,16)):
+ source=CITATION + ' Supplementary Methods, Preparing libraries with the Nextera XT kit'
+ for n,cycles,primer_volume,mix_volume in ((1,9,2.5,7.5),(2,16,5,15)):
+  i5=g.input('xt_i5_'+str(n),f'Round {n}: {primer_volume} µl i5 primer allocation; member unassigned',MaterialKind.OLIGO,source=source)
+  i7=g.input('xt_i7_'+str(n),f'Round {n}: {primer_volume} µl i7 primer allocation; member unassigned',MaterialKind.OLIGO,source=source)
+  mix=g.input('xt_kapa_mix_'+str(n),f'Round {n}: {mix_volume} µl KAPA amplification mix',MaterialKind.MOLECULAR,source=source)
+  pol=g.product('xt_kapa_'+str(n),'KAPA HiFi polymerase from the round-specific mix',MaterialKind.CATALYST)
+  buffer=g.product('xt_buffer_'+str(n),'HiFi Fidelity Buffer from the same mix',MaterialKind.CONDITION)
+  nucleotides=g.product('xt_nts_'+str(n),'dNTPs from the same mix',MaterialKind.MOLECULAR)
+  inventory='xt_pcr_inventory_'+str(n)
+  g.react(inventory,'Track the round-specific PCR mix contributions',StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(pol,buffer,nucleotides),changes_molecule=False,source=source)
+  g.declare_reviewed_scope((i5.id,i7.id,mix.id,inventory),source)
   amp=g.product('xt_amplified'+str(n),'XT round'+str(n)+' amplified mixture',MaterialKind.MOLECULAR,state=xt_state('round'+str(n)+' amplified'))
-  g.react('xt_pcr'+str(n),'72°C3min;95°C30s;'+str(cycles)+'cycles95/55/72;72°C5min',StepKind.PCR,((x,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Actual native XT-tagmented/copy precursor; selected indexed primer members and exact strand extents unassigned.'))
+  g.react('xt_pcr'+str(n),'72°C3min;95°C30s;'+str(cycles)+'cycles95/55/72;72°C5min',StepKind.PCR,((x,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(buffer,InputRole.CONDITION),(nucleotides,InputRole.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Actual native XT-tagmented/copy precursor; selected indexed primer members and exact strand extents unassigned.'))
   x=physical_wash(g,'xt_cleanup'+str(n),amp,'Remove streptavidin beads/1×AMPure recovery' if n==1 else '1×AMPure recovery after second PCR')
  pool=g.input('xt_other_libraries','other independently prepared libraries for pooling',MaterialKind.MOLECULAR);pooled=g.product('xt_pool','pooled XT libraries',MaterialKind.MOLECULAR,state=x.state)
  g.react('xt_pooling','Pool independently indexed libraries',StepKind.POOL,((x,InputRole.TEMPLATE),(pool,InputRole.TEMPLATE)),(pooled,))
@@ -345,5 +354,5 @@ def nextera_graph():
  g.react('xt_size','Select pooled size interval',StepKind.SELECTION,((pooled,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(lib,w));g.discard(w,'Physical double-selection fractions; no complete class purge assumed.')
  g.sequence(lib,SequencingPlan(library=XT_LIBRARY,primers=(),acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation=('MiSeq paired-end 75 is reported for this route. GSM2219497 describes the '
        'Nextera XT library separately from the adapter-ligation CAA pool. Its i5 and i7 cycle counts remain unassigned.')))
- g.declare_reviewed_scope(('xt_captured','xt_pre_wash','xt_pre_wash_selection','xt_alui','xt_fragment','xt_post_alui_wash','xt_post_alui_wash_selection','xt_transposase','xt_loaded_adapter','xt_tag','xt_nt','xt_neutralize','xt_tag_wash','xt_tag_wash_selection','xt_i5','xt_i7','xt_kapa','xt_pcr1','xt_cleanup1','xt_cleanup1_selection','xt_pcr2','xt_cleanup2','xt_cleanup2_selection','xt_other_libraries','xt_pooling','xt_size_selection','xt_size','xt_library'),CITATION)
+ g.declare_reviewed_scope(('xt_captured','xt_pre_wash','xt_pre_wash_selection','xt_alui','xt_fragment','xt_post_alui_wash','xt_post_alui_wash_selection','xt_transposase','xt_loaded_adapter','xt_tag','xt_nt','xt_neutralize','xt_tag_wash','xt_tag_wash_selection','xt_pcr1','xt_cleanup1','xt_cleanup1_selection','xt_pcr2','xt_cleanup2','xt_cleanup2_selection','xt_other_libraries','xt_pooling','xt_size_selection','xt_size','xt_library'),CITATION)
  return g.require_publishable()

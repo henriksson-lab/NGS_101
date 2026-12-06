@@ -177,7 +177,8 @@ def protocol_graph():
     ))
     amp=prod("cdna_amplified","20-cycle cDNA daughters plus residual originals","pcr",
              chemical_state=amplified_cdna())
-    g.react("cdna_pcr","UP1/UP2 PCR20cycles (95°C30s,67°C1min,72°C6min+6s/cycle)",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual UP2-extended native strands, first-strand originals and residual RNA enter PCR; variable tail/landing positions are not assigned exact geometry."))
+    pcr_program=inp("cdna_pcr_program","20 cycles: 95 °C 30 s, 67 °C 1 min, 72 °C 6 min plus 6 s per cycle",M.CONDITION)
+    g.react("cdna_pcr","Amplify the UP2-extended cDNA with UP1 and UP2",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST),(pcr_program,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual UP2-extended native strands, first-strand originals and residual RNA enter PCR; variable tail/landing positions are not assigned exact geometry."))
     recovered=cleanup("cdna_cleanup","Purify first PCR product",amp)
     blocked_input = allocate("allocate_blocked_pcr", "Draw a portion for blocked-primer PCR",
                              recovered, "Portion of purified first PCR product")
@@ -192,7 +193,9 @@ def protocol_graph():
         statement="Both full primers face inward on the representative purified PCR daughter. "
                   "Their 5′ amines are carried by newly synthesized strands.",
     )
-    g.react("blocked_pcr","NH2-C6-UP1/UP2 PCR9cycles",K.PCR,((blocked_input,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST)),(blocked,),geometry=blocked_geometry)
+    blocked_program=inp("blocked_pcr_program","Nine source-reported amplification cycles",M.CONDITION)
+    g.react("blocked_pcr","Amplify the purified aliquot with NH2-C6-UP1 and NH2-C6-UP2",K.PCR,((blocked_input,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST),(blocked_program,R.CONDITION)),(blocked,),geometry=blocked_geometry)
+    g.declare_reviewed_scope((pcr_program.id,blocked_program.id),source)
     recovered=cleanup("blocked_cleanup","Purify amine-primer PCR products",blocked)
     library_input = allocate("allocate_solid", "Draw the selected cDNA for SOLiD preparation",
                              recovered, "Typically 200–500 ng of purified cDNA")

@@ -5408,3 +5408,10 @@ Carry source-backed barcode or insert intervals from the prior state into
 the selected fragment class. Preserve the limits on native breakpoints and
 occupied primer contacts. Record guide or study reagent allocations at the
 stage where they enter.
+
+### Checkpoint 9680 allocate PCR substrates and reagents per reaction
+
+Where a source describes analytical and production PCR, or duplicate
+amplifications after capture, give each reaction its own substrate and
+reagent aliquots. Check graphics-based reagent tables when text extraction
+only exposes captions.
