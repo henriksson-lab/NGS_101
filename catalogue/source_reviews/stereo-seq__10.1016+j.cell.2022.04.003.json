@@ -174,6 +174,20 @@
         "locations": "Original fullvisibleentry, Files/type/DOI/rights; freshfullbundle scraper42hits before reading",
         "finding": "Identifies publishedCell original and one visibleprimary18.25MBfile matchingdownload.pdf. This repositoryinventory is scoped to this entry, not a claim publisher has no separateTableS1."
       }
+    },
+    {
+      "id": "stomics_later_large_chip_ver_a",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://enfile.stomics.tech/STOmics%20Stereo-seq%20Transcriptomics%20Set%20for%20Large%20Chip%20Designs%20%28%E2%89%A42cmx3cm%29%20User%20Manual%20ver%20A_1.pdf",
+      "reason": "Later large-chip kit comparison only; its read diagram and DNB preparation pointer do not identify the historical sample kit.",
+      "pass_1": {
+        "reviewer": "checkpoint 5440 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Chen published Cell 2022 STAR Methods printed pp. e4–e5 (cached download.pdf text 1705–1723). Official STOmics large-chip manual ver A library schematic and DNB preparation pointer p. 47.",
+        "finding": "Purified tissue RNA-derived amplification products feed transcriptome DNB generation and sequencing. The original points to its own Table S1 for acquisition. The later large-chip commercial manual documents a different read structure and reagent reference as a comparator; its printed layout is not assigned to the 2022 biological library."
+      }
     }
   ],
   "linked_information": {
@@ -408,6 +422,20 @@
         "In-house Tn5 loading adapter and native library MDA initiation"
       ],
       "verification": "Four checks, standard public build, flow and sequence assertions, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5440",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Chen published Cell 2022 STAR Methods printed pp. e4–e5 (cached download.pdf text 1705–1723). Official STOmics large-chip manual ver A library schematic and DNB preparation pointer p. 47.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical spatial RNA library handoffs.",
+      "findings": "Purified tissue RNA-derived amplification products feed transcriptome DNB generation and sequencing. The original points to its own Table S1 for acquisition. The later large-chip commercial manual documents a different read structure and reagent reference as a comparator; its printed layout is not assigned to the 2022 biological library.",
+      "deferred": [
+        "Original Table S1 remains inaccessible through checked publisher route. Exact historic DNBSEQ-Tx primer/mode assignment remains open."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5080_scope": "Added declared transcript read roles without assigning exact cycle counts or molecular primer geometry beyond the documented source."

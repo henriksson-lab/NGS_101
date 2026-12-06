@@ -271,6 +271,20 @@ def overlap_geometry():
                             'Inferred local pair from Table S2 and Figure S1D; transcript flanks schematic.')
 
 
+def overlap_precursor_scene(geometry, side):
+    if side == 'beacon':
+        segments = geometry.left
+        overlap = '3′ overlap'
+    else:
+        segments = complement_segments(tuple(geometry.right))
+        overlap = "3′ overlap'"
+    scene = Scene()
+    scene.strand(side, [replace(part, inferred=True) for part in segments],
+                 label=f'{side.capitalize()} copy')
+    scene.mark(side, overlap, 'Complementary 3′ end')
+    return scene
+
+
 def overlap_scene(*, annealed, geometry=None):
     geometry = geometry or overlap_geometry()
     beacon = [replace(part, inferred=True) for part in geometry.left]
@@ -383,8 +397,10 @@ def protocol_graph():
     gel = op(graph, 'hydrogel', washed, 'Add 20 µl PEG mix and polymerize for 1 h at room temperature',
              S.GENERIC, 'Separately mixed four-arm PEG acrylate and two-arm PEG thiol solutions')
     geometry = overlap_geometry()
-    beacon = graph.product('beacon_copy', 'Beacon copy in the gel', K.MOLECULAR, chemical_state=geometry.left)
-    target = graph.product('target_copy', 'Target copy in the gel', K.MOLECULAR, chemical_state=geometry.right)
+    beacon = graph.product('beacon_copy', 'Beacon copy in the gel', K.MOLECULAR,
+                           state=overlap_precursor_scene(geometry, 'beacon'), chemical_state=geometry.left)
+    target = graph.product('target_copy', 'Target copy in the gel', K.MOLECULAR,
+                           state=overlap_precursor_scene(geometry, 'target'), chemical_state=geometry.right)
     inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers())
     graph.react('in_situ_overlap', 'Copy tagged cDNA in the gel', S.PCR,
                 ((gel, R.TEMPLATE), *inputs), (beacon, target), geometry=PCRGeometry.unavailable(
@@ -503,12 +519,12 @@ def molecular_walkthrough(graph):
             'As amplification proceeds, copying the OE-bearing strands puts the complementary '
             'overlaps at the 3′ ends of the products. Each end has two five-base UEI blocks '
             'separated by a fixed spacer. The UMI lies on the transcript side of each copy.')
-    advance('INFERRED — anneal the copies and extend from a paired 3′ end', graph.materials['overlap_pair'].state,
+    advance('INFERRED — anneal the beacon and target copies', graph.materials['overlap_pair'].state,
             'The opposing copied ends anneal over 17 bases. The beacon 3′ end shown here acts '
             'as a primer for polymerase. Extension across the target template copies its '
             'UEI blocks, flank and UMI onto the growing strand. The arrow shows the direction '
             'of synthesis for the strand followed in the next panel.')
-    advance('Read the joined concatemer and its UEI', graph.materials['in_situ_overlap_product'].state,
+    advance('Extend the paired 3′ end to form the joined concatemer', graph.materials['in_situ_overlap_product'].state,
             'The extended strand runs from the beacon UMI through the two beacon-side and two '
             'target-side random blocks to the target UMI. The four five-base blocks give the join '
             '20 randomized positions. These intermediates describe the same in-gel reaction. '

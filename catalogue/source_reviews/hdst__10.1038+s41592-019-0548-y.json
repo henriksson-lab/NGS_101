@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC6765407 JATS Online Methods Bead production line 121, Array decoding 125, Library preparation 141 and Sequence preprocessing 145; full-bundle oligo scraper",
         "finding": "Source prints 15/14/15 barcode pools, a 5-base UMI and 14/16-base ligated bridges GACTTGTCTAGAGC and TGATGCCACACTACTC. It separately masks Read 1 at 1–15, 31–45, 61–76 and UMI 77–82: 15/15/16 plus 6, a real internal discrepancy. USER releases barcoded cDNA and Jemt et al. supplies later library workflow; individual barcode/decoder members are described as proprietary."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "Published PMC6765407 Methods, RNA-Seq library preparation and sequencing lines 139–141",
+          "finding": "USER-cleaved barcode-transcript product is the material sent to Jemt et al. for library preparation. Native mouse olfactory bulb and human breast libraries use different paired-end read allocations."
+        }
+      ]
     },
     {
       "id": "vickovic_2019_pdf",
@@ -366,7 +374,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+srep37137/srep37137_PMC5111054.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5440",
+        "date": "2026-12-06",
+        "locations": "Jemt et al. published PMC5111054 process overview lines 49–55",
+        "finding": "The inherited segment starts at released cDNA, before second-strand synthesis and transcription. Its upstream slide geometry and capture array do not transfer."
+      },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
@@ -527,5 +540,6 @@
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5440_scope": "Native mouse olfactory-bulb path. Kept the inherited library-finishing scope at the actual released HDST precursor."
 }

@@ -8,7 +8,13 @@
       "locator": "https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e1–e4 (Bead-plate reaction chambers, Cell seeding, In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1A/D (PDF page 25). Figure S1D was inspected at higher resolution for the RT footprint, overlap-join order and reverse post-amplification oligo label. Its rev-ill-214 label and the STAR Methods rev-ill-X label are both shown on the public workflow. Tables S1–S6 are recorded separately below."
+      "inspection_scope": "User-supplied Cell version of record. Figure 1 and accompanying Results, STAR Methods pp. e1–e4 (Bead-plate reaction chambers, Cell seeding, In situ preparation, Library preparation, Sequencing, UMI/UEI design), and rendered Figure S1A/D (PDF page 25). Figure S1D was inspected at higher resolution for the RT footprint, overlap-join order and reverse post-amplification oligo label. Its rev-ill-214 label and the STAR Methods rev-ill-X label are both shown on the public workflow. Tables S1–S6 are recorded separately below.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5440",
+        "date": "2026-12-06",
+        "locations": "Cell version of record Fig. 1 and STAR Methods, In situ amplification, pp. e2–e3 lines 1112–1130",
+        "finding": "Tagged source strands undergo the same in-gel amplification program; the initial high-temperature cycles are designed for one-ended copying. The join can be modeled as two independent copied regions followed by annealing and extension without claiming full-template contacts."
+      }
     },
     {
       "id": "published_table_s1",
@@ -24,7 +30,13 @@
       "locator": "j.cell.2019.05.019_mmc2.pdf (Table S2, supplied publisher attachment associated with https://www.cell.com/cell/fulltext/S0092-8674(19)30547-1)",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Fourplex amplification and recovery PCR oligos; full PDF table inspected visually for the listed primer names, 5′ acrydite and 3′ phosphate."
+      "inspection_scope": "Fourplex amplification and recovery PCR oligos; full PDF table inspected visually for the listed primer names, 5′ acrydite and 3′ phosphate.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5440",
+        "date": "2026-12-06",
+        "locations": "Published Table S2 mmc2 PDF text lines 1–17, OE1a and OE4b",
+        "finding": "Table S2 supplies the two distinct overlap-bearing oligos. Their copied regional ends support the paired overlap, while the rest of each physical template remains schematic."
+      }
     },
     {
       "id": "published_table_s3",
@@ -210,5 +222,6 @@
     "scope": "Independent selected-original/model critical review only; not full source or linked-information absence audit",
     "finding": "Independently read qualified AM overview90–94 and Methods210–248. Explicit20nt UEI, mixed29nt UMI composition, PCR programs and physical aliquot/workup boundaries agree. Required correction made: proteinase K step uses DEPROTEINIZATION with catalyst input, preserving nucleic-acid material rather than labelling proteolysis nucleic-acid digestion. Seven affected checks pass; selected scope closed. Supplement access remains blocked, not confirmed absence; not a full source/linked-information or absence audit.",
     "verification": "Affected DNA microscopy suite7pass; source guard across3graphs5exact strands checked/0fail/1approved lowercase-x literal-pattern exception/12unassembled inputs. Three source review records validate."
-  }
+  },
+  "checkpoint_5440_scope": "Native analytical library readout. Exposed each precursor as its own inferred molecular state in the graph and distinguished annealing from extension in the view. Whole-template first-copy positioning remains open."
 }

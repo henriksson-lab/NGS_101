@@ -102,13 +102,18 @@
     {
       "id": "hughes_second_strand",
       "role": "predecessor",
-      "locator": "Hughes TK et al., 2019 bioRxiv, cited as reference 10 for added second-strand synthesis in Stickels et al. JATS lines 59 and 559\u2013563",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1101/689273; exact preprint facsimile https://shaleklab.com/wp-content/uploads/2024/03/hughes_wadsworth_gierahn_etal_2019.pdf ; version of record https://doi.org/10.1016/j.immuni.2020.09.015",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 5440 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC8606189 lines 59 and 309–315. Exact cited Hughes bioRxiv 10.1101/689273 author PDF pp. 1, 6, 41; corresponding published Immunity PMC7562821 lines 149–155 and 487–495.",
+        "finding": "Recovered the exact cited 2019 source and compared its corresponding journal article. The predecessor contributes conceptual recovery of already-copied cDNA that lacks a template-switch handle. Slide-seqV2 defines its own bead-bound second-strand procedure and workup. No predecessor amplification pool is inherited."
+      },
       "pass_2": null,
-      "reason": "The cited predecessor has not been securely identified to a source version or independently read; V2 Methods themselves give its second-strand reaction but the linked chemistry history remains open."
+      "reason": "Exact reference 10 and corresponding peer-reviewed original positively identified and scope-checked."
     }
   ],
   "linked_information": {
@@ -133,7 +138,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent located reads now cover the V2 article and Table 6. The public page displays all three source-printed bead versions and selects the Chemgenes core for its schematic. PMC Sup_info and supplementary tables, plus the cited Hughes second-strand predecessor, remain unavailable/unread; no missing-information claim accepted.",
+  "conclusion": "The V2 article and Table 6 have two located reads. The exact Hughes second-strand predecessor and corresponding journal version have a scoped review. Original PMC Sup_info, supplementary data and independent predecessor review remain open; no missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-18",
@@ -181,6 +186,20 @@
         "Historical final PCR master mix, selected N700 member and native tagmentation junctions and contacts."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5440",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC8606189 lines 59 and 309–315. Exact cited Hughes bioRxiv 10.1101/689273 author PDF pp. 1, 6, 41; corresponding published Immunity PMC7562821 lines 149–155 and 487–495.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical spatial RNA library handoffs.",
+      "findings": "Recovered the exact cited 2019 source and compared its corresponding journal article. The predecessor contributes conceptual recovery of already-copied cDNA that lacks a template-switch handle. Slide-seqV2 defines its own bead-bound second-strand procedure and workup. No predecessor amplification pool is inherited.",
+      "deferred": [
+        "Independent source-scope reread and unresolved PMC attachment identities."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

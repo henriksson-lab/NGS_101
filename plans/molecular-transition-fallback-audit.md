@@ -3270,3 +3270,12 @@ multiple preparations independently until the study explicitly joins
 or pools them. When a registered cited original is inaccessible, keep
 its scope visible and check related figures or supplements for the
 specific supported molecular relations.
+
+### Checkpoint 5460 source priorities
+
+Prioritize in-situ and native affinity readouts with separate analytical
+cycles, recovered products, or modality-specific preparations. Verify
+which oligos are introduced at each stage, which remain carried from a
+previous stage, and whether the source describes physical removal or a
+computational exclusion. Check citations for concrete gaps before
+revisiting public read evidence.

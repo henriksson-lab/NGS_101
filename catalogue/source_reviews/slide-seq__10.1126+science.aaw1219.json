@@ -63,11 +63,17 @@
     {
       "id": "dropseq_predecessor",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1016/j.cell.2015.05.002",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1016/j.cell.2015.05.002; https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Supplement Materials and Methods line 10 explicitly says beads synthesized as in Drop-seq; inherited synthesis/chemistry requires independent check.",
-      "discovered_from": "supp_methods"
+      "reason": "Exact cited paper and published supplemental library methods. Supports predecessor attribution within the bounded comparable bead and library scope.",
+      "discovered_from": "supp_methods",
+      "pass_1": {
+        "reviewer": "checkpoint 5440 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6927209 native RNA capture and pucks around lines 64–69; archived study Materials and Methods DOCX lines 89–129; Macosko original Cell 2015 mmc1, cDNA library preparation lines 145–166.",
+        "finding": "The defining text cites Drop-seq for similar bead capture. Its own supplement assigns native tissue-derived cDNA, cleanup and downstream multiplexing. Macosko independently specifies its own cDNA-processing substitutions and run; neither those conditions nor the barcode-decoding acquisition are assigned to Slide-seq RNA by the bead analogy."
+      }
     },
     {
       "id": "solid_chemistry",
@@ -236,6 +242,20 @@
         "Exact relationship between omitted optical positions and physical 15-base bead barcode blocks, plus native sequencing-primer entrance and post-trimming library coordinates."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5440",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC6927209 native RNA capture and pucks around lines 64–69; archived study Materials and Methods DOCX lines 89–129; Macosko original Cell 2015 mmc1, cDNA library preparation lines 145–166.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical spatial RNA library handoffs.",
+      "findings": "The defining text cites Drop-seq for similar bead capture. Its own supplement assigns native tissue-derived cDNA, cleanup and downstream multiplexing. Macosko independently specifies its own cDNA-processing substitutions and run; neither those conditions nor the barcode-decoding acquisition are assigned to Slide-seq RNA by the bead analogy.",
+      "deferred": [
+        "Independent exact predecessor-scope review and the final publisher-hosted supplement/version identity. Exact SOLiD source remains a separate decoding question."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

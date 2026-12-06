@@ -8,7 +8,7 @@
       "locator": "https://www.alonlab.org/_files/ugd/3a64da_132e82c78d884323a15c487cb07fbf01.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PrintedpublishedScience371eaax2656/29Jan2021/title/DOI; mainMethodsSummary2136\u20132148/2329\u20132342, Results224\u2013240/565\u2013572 andactualFig1PDFp3/References22identity; supplementindex2663\u20132671.",
+      "inspection_scope": "PrintedpublishedScience371eaax2656/29Jan2021/title/DOI; mainMethodsSummary2136–2148/2329–2342, Results224–240/565–572 andactualFig1PDFp3/References22identity; supplementindex2663–2671.",
       "pass_1": null,
       "pass_2": null
     },
@@ -40,19 +40,33 @@
       "locator": "https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Combined published article and SI, Figure 1; SI Passivation, Library preparation for in situ sequencing, Automated in situ sequencing, and Ex situ sequencing. Mouse 50 \u00b5m hippocampal slice, Fig. 2E, distinguished from the 15 \u00b5m preparation.",
+      "inspection_scope": "Combined published article and SI, Figure 1; SI Passivation, Library preparation for in situ sequencing, Automated in situ sequencing, and Ex situ sequencing. Mouse 50 µm hippocampal slice, Fig. 2E, distinguished from the 15 µm preparation.",
       "pass_1": null,
       "pass_2": null
     }
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5420",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Alon et al. original published supplementary Methods, Ex situ sequencing, p. 12, 50 µm branch versus 15 µm branch.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of in-situ and ex-situ sequencing handoffs. No public reads sampled.",
+      "findings": "Carry the selected 50 µm specimen's extracted library to the NextSeq Mid Output v2 run. The separate 15 µm specimen instead used a MiSeq reagent kit.",
+      "deferred": [
+        "Exact study-specific index members and occupied sequencing-primer sites remain open."
+      ],
+      "verification": "24 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-43",
       "reviewer": "targeted_owner_round43",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "Publishedmain-onlyuntargetedLabelX/chargedgel/digest/waterexpand\u2192unchargedreembed/passivate\u2192randomRT/~100cDNAsizerestriction/circle/RCA\u2192in-situopticalreadout\u2192physicalampliconrecovery/ex-situIllumina; detailedSM/wholeoligos/geometryunassembled.",
-      "locations": "PrintedpublishedScience371eaax2656/29Jan2021/title/DOI; mainMethodsSummary2136\u20132148/2329\u20132342, Results224\u2013240/565\u2013572 andactualFig1PDFp3/References22identity; supplementindex2663\u20132671.; ActualassociatedMethodsDOCX notread: PMCdownloadgate, notintheCloudbucket(TDM). This is not proof of published-SM equivalence or absence.; ActualassociatedTablesXLSX notread: standardhostcooldown/downloadgate preserved; no challenge/retry bypass. Publishedtable-equivalenceunverified.",
+      "scope": "Publishedmain-onlyuntargetedLabelX/chargedgel/digest/waterexpand→unchargedreembed/passivate→randomRT/~100cDNAsizerestriction/circle/RCA→in-situopticalreadout→physicalampliconrecovery/ex-situIllumina; detailedSM/wholeoligos/geometryunassembled.",
+      "locations": "PrintedpublishedScience371eaax2656/29Jan2021/title/DOI; mainMethodsSummary2136–2148/2329–2342, Results224–240/565–572 andactualFig1PDFp3/References22identity; supplementindex2663–2671.; ActualassociatedMethodsDOCX notread: PMCdownloadgate, notintheCloudbucket(TDM). This is not proof of published-SM equivalence or absence.; ActualassociatedTablesXLSX notread: standardhostcooldown/downloadgate preserved; no challenge/retry bypass. Publishedtable-equivalenceunverified.",
       "findings": "ActualLabelXRNAretentionandunchargedreembedding/chemicalpassivationenablepost-expansionenzymaticlibrarypreparation, followedbyphysicalampliconrecovery/ex-situresequencing; notadmittedonlyforspatialresolution/software.",
       "deferred": [
         "ActualassociatedMethodsDOCX/tablesXLSXgatedunread; fullpublishedSM/tableversionidentityandcontentsremainunverified.",
@@ -67,8 +81,8 @@
       "reviewer": "targeted_publication_owner",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "Boundedpublicationreadinesspass using samecuratedsource scopes. Same1printedpublishedScience371eaax2656/29Jan2021 authorPDF: MethodsSummary2136\u20132148/2329\u20132342,selectedResults224\u2013240/565\u2013572/Fig1PDFp3. DetailedSI/tablesremainunreviewed; no neworiginal/retrieval.",
-      "locations": "Same1printedpublishedScience371eaax2656/29Jan2021 authorPDF: MethodsSummary2136\u20132148/2329\u20132342,selectedResults224\u2013240/565\u2013572/Fig1PDFp3. DetailedSI/tablesremainunreviewed; no neworiginal/retrieval.",
+      "scope": "Boundedpublicationreadinesspass using samecuratedsource scopes. Same1printedpublishedScience371eaax2656/29Jan2021 authorPDF: MethodsSummary2136–2148/2329–2342,selectedResults224–240/565–572/Fig1PDFp3. DetailedSI/tablesremainunreviewed; no neworiginal/retrieval.",
+      "locations": "Same1printedpublishedScience371eaax2656/29Jan2021 authorPDF: MethodsSummary2136–2148/2329–2342,selectedResults224–240/565–572/Fig1PDFp3. DetailedSI/tablesremainunreviewed; no neworiginal/retrieval.",
       "findings": "Explicitfixedcurator-reviewed sourceinventorygroups andSourceCoverageaccounting; neverruntimegraph-keyautocover. Usefuloverview/readsetup/knownparts/caveats plusfullcollapsedWorkflowSection andallwarnings. Publicationdeclaresmodelscope, notfullreactionresolution/absence. Finalmainauthorityexplicit, no supplementaryrecipeorFISSEQconstructorinherited; physicallyrecoveredampliconsdistinctfromcomputationalmatching.",
       "deferred": [
         "Existingwholeoligo/molecularproduct/readgeometrylimitsunchanged; no sourceabsence/pass2claim.",
@@ -82,9 +96,9 @@
       "reviewer": "protocol_owner",
       "date": "2026-12-03",
       "documents": 2,
-      "scope": "Published article and supplementary Methods for endogenous mouse 50 \u00b5m hippocampal slice ExSeq.",
+      "scope": "Published article and supplementary Methods for endogenous mouse 50 µm hippocampal slice ExSeq.",
       "locations": "Figure 1, Supplementary Methods Library preparation for in situ sequencing, Automated in situ sequencing, and Ex situ sequencing.",
-      "findings": "Published phosphorylated random octamer RT oligo and its retained fixed cDNA arm. Selected specimen uses second-strand synthesis/Nextera XT and NextSeq 500 Mid Output v2 paired-end 2 \u00d7 150.",
+      "findings": "Published phosphorylated random octamer RT oligo and its retained fixed cDNA arm. Selected specimen uses second-strand synthesis/Nextera XT and NextSeq 500 Mid Output v2 paired-end 2 × 150.",
       "deferred": [
         "Separate Table S1 workbook; relevant FISSEQ and SOLiD source methods; historical Nextera XT and NEBNext second-strand manuals. Public reads were not analyzed."
       ],
@@ -105,9 +119,9 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 1,
-    "scope": "SameONE author-hostedprintedFINAL Science371eaax2656/29Jan2021 PDF3a64da_132e82c78d884323a15c487cb07fbf01.pdf: MethodsSummary2136\u20132148/2329\u20132342, Results224\u2013240/565\u2013572, actualFig1PDFp3. No acceptedversion/SI/predecessor/vendor/neworiginal opened.",
+    "scope": "SameONE author-hostedprintedFINAL Science371eaax2656/29Jan2021 PDF3a64da_132e82c78d884323a15c487cb07fbf01.pdf: MethodsSummary2136–2148/2329–2342, Results224–240/565–572, actualFig1PDFp3. No acceptedversion/SI/predecessor/vendor/neworiginal opened.",
     "findings": [
-      "Actualprintedpublishedidentityverified, not an acceptedmanuscript orScienceadf8486. SourceLabelXRNAanchoring\u2192chargedgel/softening/waterexpansion\u2192UNCHARGEDreembedding/passivation precedesenzymaticsteps; no borrowedgelmonomer/ProteinaseK/LabelXatommap orcompletechargeconversion imposed.",
+      "Actualprintedpublishedidentityverified, not an acceptedmanuscript orScienceadf8486. SourceLabelXRNAanchoring→chargedgel/softening/waterexpansion→UNCHARGEDreembedding/passivation precedesenzymaticsteps; no borrowedgelmonomer/ProteinaseK/LabelXatommap orcompletechargeconversion imposed.",
       "RandomRT/cDNAsize-restrictionapproximately100/circularization/RCA staysmain-qualified; observedmean76 notimposedasexacttemplate. Actualin-situopticalreadout precedesphysicalpostreadoutampliconelution withresidualsample retained; ex-situIlluminapreparationconsumesthosemolecules, computationalmatchingisnotaDNAreaction. No syntheticUMI/cellbarcode inferredfromendogenoussequencefingerprints or FISSEQendpoints.",
       "RequestedandverifiedRCApolymeraseK.CATALYST andNTK.MOLECULAR components fromSAMEactualaggregateRCAinventory, notafreshduplicatepolymerase/NTPstock or assumedPhi29identity/dose/premix. ExistingRCAprimingclass remainswhole-unassembled withrelationtopriorRTprimerunassigned. Alsoverifiedactualbiologicalsourceprimary=Truewithendpointprovenanceregression.",
       "Wholeoligos/modifiedends/occupiedsubstrates/kitidentities andex-situfinishing remainunassembled because detailedSMunretrieved; no sourceabsence orfullfinal/AMequivalenceassertion. IndependentfirstopticalandlaterIlluminareadout scopes arenot silentlycollapsed."

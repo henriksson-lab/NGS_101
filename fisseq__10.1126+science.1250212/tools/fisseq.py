@@ -117,14 +117,14 @@ SEQ_N = sp.custom("SOLiD sequencing", "FISSEQ primer N", ADAPTER,
                   "Lee et al., Nature Protocols 2015")
 
 
-def sequencing_scene() -> Scene:
+def sequencing_scene(primers=SEQUENCING_PRIMERS) -> Scene:
     product = rolony()
     hits = sp.locate_all(product, SEQ_N)
     if len(hits) != RCA.copies:
         raise ValueError("primer N must bind once per RCA repeat")
     target = hits[len(hits) // 2].covers[0]
     sc = Scene(); sc.strand("rolony", list(product), label="RCA concatemer")
-    for name, sequence in SEQUENCING_PRIMERS:
+    for name, sequence in primers:
         strand = f"primer {name}"
         segment = f"sequencing primer {name}"
         sc.anneal(strand, [seg(segment, sequence, "r2")], to="rolony",
@@ -293,14 +293,46 @@ def protocol_graph() -> ProtocolGraph:
                 (fixed_rolony,), source=finishing_source)
     quench = graph.input("post_rca_tris", "PBS wash and Tris quench after cross-linking",
                          MaterialKind.CONDITION, source=finishing_source)
-    library = graph.product("sequencing_library", "Cross-linked FISSEQ rolony after quenching",
+    quenched = graph.product("quenched_rolony", "Cross-linked FISSEQ rolony after quenching",
                             MaterialKind.LIBRARY, state=fixed_rolony.state,
                             chemical_state=fixed_rolony.chemical_state)
     graph.react("quench_rolony_crosslinker", "Wash the rolony with PBS and quench with Tris",
                 StepKind.QUENCHING, ((fixed_rolony, InputRole.TEMPLATE), (quench, InputRole.CONDITION)),
-                (library,), changes_molecule=False, source=finishing_source)
+                (quenched,), changes_molecule=False, source=finishing_source)
     graph.declare_reviewed_scope(("post_rca_pbs", "wash_after_rca", "post_rca_tris",
                                   "quench_rolony_crosslinker"), finishing_source)
+    read_source = "Lee et al. 2015, Nature Protocols, Procedure Steps 23–33 and Reagents"
+    primer_inputs = []
+    for pos, (name, sequence) in enumerate(SEQUENCING_PRIMERS):
+        primer = Scene()
+        primer.strand(name, [seg(f"sequencing primer {name}", sequence)], mod5="p")
+        primer_inputs.append(graph.input(
+            f"sequencing_primer_{pos}", f"5′-phosphorylated sequencing primer {name}",
+            MaterialKind.OLIGO, state=primer, source=read_source))
+    primed = graph.product("primer_n_rolony", "Fixed rolony with one representative primer N contact",
+                           MaterialKind.MOLECULAR, state=sequencing_scene(SEQUENCING_PRIMERS[:1]))
+    graph.react("bind_sequencing_primer_n", "Anneal sequencing primer N on the fixed rolony",
+                StepKind.HYBRIDIZATION,
+                ((quenched, InputRole.TEMPLATE),(primer_inputs[0], InputRole.STRUCTURAL)),
+                (primed,), source=read_source)
+    probes = graph.input("solid_top_probes", "SOLiD ToP fluorescent oligonucleotide pool",
+                         MaterialKind.OLIGO, source=read_source)
+    ligase = graph.input("sequencing_ligase", "T4 DNA ligase for sequencing by ligation",
+                         MaterialKind.CATALYST, source=read_source)
+    optics = graph.input("confocal_imaging", "Confocal imaging and SOLiD cleavage and strip solutions",
+                         MaterialKind.CONDITION, source=read_source)
+    library = graph.product("sequencing_library", "Fixed rolony interrogated by the five sequential primers",
+                            MaterialKind.LIBRARY, state=quenched.state)
+    graph.react("solid_cycles", "Image and cleave the ligated probes, then strip and repeat for each offset primer",
+                StepKind.GENERIC,
+                ((primed, InputRole.TEMPLATE),(probes, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST),(optics, InputRole.CONDITION),
+                 *((primer, InputRole.STRUCTURAL) for primer in primer_inputs[1:])),
+                (library,), changes_molecule=False, source=read_source,
+                reason="The five primer series run in sequence. The first images from N−2, N−3 and N−4 "
+                       "are excluded during analysis. Exact ligated probe orders remain open.")
+    graph.declare_reviewed_scope((*(primer.id for primer in primer_inputs), probes.id, ligase.id,
+                                  optics.id, "bind_sequencing_primer_n", "solid_cycles"), read_source)
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Sequencing output",),
         limitation=("FISSEQ uses five offset SOLiD sequencing-by-ligation primers on "
@@ -344,7 +376,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView(
         "sequencing_library", "Sequencing primers on the finished rolony",
         "All five sliding primers are shown on the middle repeat. The three primer-N "
-        "sites in this three-repeat drawing are found computationally; every physical "
+        "sites in this three-repeat drawing are found computationally. The primers act in separate series; every physical "
         "repeat carries the same nested sites.",
         state=sequencing_scene(), slot=AnnotationSlot.SEQUENCING))
     return graph.require_publishable()
@@ -380,5 +412,13 @@ def selftest() -> None:
           "/5phos/TCTCGGGAACGCTGAAGANNNNNN")
     check("RCA primer as published", RCA_PRIMER_WRITTEN, "TCTTCAGCGTTCCCGA*G*A")
     check("CircLigase II incubation", (CIRCLIGASE_C, CIRCLIGASE_MIN), (60, 60))
+    graph = protocol_graph()
+    check("Primer N binds the quenched rolony first",
+          tuple(port.material for port in graph.steps["bind_sequencing_primer_n"].inputs),
+          ("quenched_rolony", "sequencing_primer_0"))
+    check("Only the four later offset primers are added after primer N",
+          tuple(port.material for port in graph.steps["solid_cycles"].inputs
+                if port.material.startswith("sequencing_primer_")),
+          tuple(f"sequencing_primer_{pos}" for pos in range(1, 5)))
     run_common(check)
     check.report()

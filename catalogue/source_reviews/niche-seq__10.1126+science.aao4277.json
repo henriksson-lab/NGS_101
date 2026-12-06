@@ -58,7 +58,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Original Results lines 50\u201352.",
+        "locations": "Original Results lines 50–52.",
         "finding": "Plate-based arrangement and molecular/cellular barcoding framework."
       }
     },
@@ -102,7 +102,7 @@
       "documents": 1,
       "scope": "Closed-source bounded provenance/selection/inventory fixes; full original publication obligations retained",
       "locations": "science.aao4277_PMC7234837.xml(.txt): Same selectedmain47/49/51 naiveLNfrontend andMARSdelegation; no supplement/originalMARSbody.",
-      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging\u2192dissociation\u2192physicalFACS\u2192MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
+      "findings": "Realrequired localdetailedSupplementaryMethods andwholelibraryscope unread. Actual820nmproteinactivation/940nmimaging→dissociation→physicalFACS→MARSdelegation is sourcepositive, but notcompleteDNA-producing librarytrace/geometry. ExistingK.LIBRARYopaqueMARSproduct is not sufficient towaivebroadpendingitem orsourceinventory. Literal selected optical/FACSfrontend inventory; requiredMARS/localSI/finalscope retained. Required source item preserved uncovered; no opaque-library coverage waiver.",
       "deferred": [
         "pending: actualsource-specificwholelibrary andlinkedhistorical/localoriginals"
       ],
@@ -122,6 +122,20 @@
       ],
       "oligo_scraper": "NICHE and cited MARS bundles scanned. Predecessor primer class verified in original Table S7; no exact local oligo adopted.",
       "verification": "8 focused checks passed; temporary private preview, pairing lint, docs and source review checks."
+    },
+    {
+      "round": "post-5440",
+      "reviewer": "bounded-source-review-5440",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Defining associated manuscript, Results on uninfected lymph-node B and T areas; reference 17 and Supplementary Materials notice",
+      "findings": "The Results link the native lymph-node library to MARS-seq and use local supplementary figures/tables for sample analysis. Reference 17 expressly points to the local Supplementary Methods rather than assigning the study well/index chemistry in the Results.",
+      "deferred": [
+        "Retrieve the original local supplementary Methods and tables, then verify the exact well, lysis, sequence, pooling and run details."
+      ],
+      "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

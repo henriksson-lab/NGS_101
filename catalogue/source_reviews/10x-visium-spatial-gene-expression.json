@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "CG000239_Rev_F.pdf.txt Appendix lines 4965-5018 and 5047-5101",
         "finding": "Original 10x Rev F prints slide primer with N16 spatial barcode/N12 UMI/poly(dT)VN, modified TSO rGrGrG, second-strand primer, partial adaptor, and dual 10-base i5/i7 index primer architecture."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "10x CG000239 Rev F printed p. 61, Library Pooling, text lines 4628–4638",
+          "finding": "Pooling is optional and depends on covered spots and desired read depth. Libraries with duplicate sample indexes cannot be demultiplexed if run together on the same lane."
+        }
+      ]
     },
     {
       "id": "tt_index_set",
@@ -184,5 +192,6 @@
     "source": "10x CG000239 Revision F §4.7 p. 58, Library Pooling p. 61, and Appendix Post Library Construction Quantification.",
     "finding": "Separated final-library Bioanalyzer sizing and KAPA qPCR allocations from retained indexed sequencing material. Rev F pooling constraints noted; actual pool-specific membership and fractions unassigned.",
     "scope": "Final indexed Rev F library only. Pre-amplification cycle selection and historical Rev A cDNA handoff are separate. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5440_scope": "Native fresh-frozen spatial-expression reference. No study-specific pooling, index, or slide identity inferred."
 }

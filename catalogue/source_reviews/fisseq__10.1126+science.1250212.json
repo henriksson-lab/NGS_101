@@ -77,6 +77,20 @@
   "conclusion": "Accessible defining JATS and later author detailed protocol have two original-source reads. The 2014 Science supplement remains relevant and unread despite three exact locators; missing-information claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5420",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Lee et al. Science PMC4140943, Results on SOLiD in-situ reads; Lee et al. Nature Protocols 2015 PMC4327781, Reagents and Procedure steps 23–33.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of in-situ and ex-situ sequencing handoffs. No public reads sampled.",
+      "findings": "Track the physical primer N contact on the fixed rolony and each subsequent offset primer as a separate ordered stock for sequential SOLiD imaging cycles, with the ligase and probe pool attached to the acquisition step.",
+      "deferred": [
+        "The mixture of exact fluorescent probe orders and a single universal acquired read-length mask remain open."
+      ],
+      "verification": "103 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

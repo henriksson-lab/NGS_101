@@ -31,6 +31,22 @@
       "inspection_scope": "PublishedSupplementaryTable3 originalZIP/XML wholemodifiedorderings/assignedreagentroles; 5P/3P/phosphorothioate anddegenerateUMI/UEI/samplebarcode inventory inspected.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "reagent_table_2",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12339006.2/41587_2025_2613_MOESM4_ESM.xlsx",
+      "source_version": "Published Supplementary Table 2, workbook 41587_2025_2613_MOESM4_ESM",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5440",
+        "date": "2026-12-06",
+        "locations": "Published Methods, Library preparation; Supplementary Table 2, END to END fish embryo reagent workbook",
+        "finding": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -48,6 +64,20 @@
         "OriginalDNA microscopy/splint circularization predecessor/companionprotocols ordinaryunread, no recipeinheritance."
       ],
       "oligo_scraper": "Mandatorybundle scan. Firsttwo main0hits notabsence; actualgatedSI tablebodyunread. VolumetricactualTable3ZIP/XML modifiedwholeorders andoriginalSI1S2–S4 rendered/read."
+    },
+    {
+      "round": "post-5440",
+      "reviewer": "bounded-source-review-5440",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Methods, Library preparation; Supplementary Table 2, END to END fish embryo reagent workbook",
+      "findings": "The reagent workbook lists both mid- and high-output NextSeq v2.5 150-cycle products. The Methods identify the instrument and read lengths for the embryo libraries, but this workbook cannot allocate a product to either endpoint.",
+      "deferred": [
+        "Exact study output cartridge assignments per endpoint and occupied molecules/index/primer landings."
+      ],
+      "verification": "all 37 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

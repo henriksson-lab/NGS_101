@@ -185,7 +185,9 @@ def protocol_graph():
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 112, 'Read 2': 44},
             limitation='The published Methods specify a 150-cycle kit, the reported read lengths '
-                       'and an SBS3B custom primer spike. Exact primer landing, index acquisition and pooling remain open.',
+                       'and an SBS3B custom primer spike. Supplementary Table 2 lists both '
+                       'Mid and High Output v2.5 reagents. Their allocation to these libraries, '
+                       'primer landing, index acquisition and pooling remain open.',
         ))
     g.add_source_item(SourceItem('context_and_names','SelecteddetailedembryoRT32uMaminoallyldUTP, Summaryinitialculturedoptimization32nM, contextsnotmerged. SI1S1/S2labels24.006/007 versusTable3labels21.006/007 retained; localfactoryusesexplicitTable3Circ6/7mapping.','No wholealias/versionequivalence/publicationerrorclaim. Source3PshortTn5/adapters/T7promoter/interferenceoligos/PS preserved; RCA dU/USER releases precedeIVTdiffusion.'));return g
 def selftest():

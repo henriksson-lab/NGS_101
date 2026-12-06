@@ -94,7 +94,7 @@ def render_page():
              'Complete capture, cDNA and read geometry still requires the exact BD originals.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'v0_lambda_product')),
         info('INFERRED — the custom Read 1 contact assumes retention of the copied RoCK indexing handle. '
-             'The nearby barcode and library junctions remain unassigned.'),
+             'The nearby barcode and library junctions remain unassigned. The alternate indexing approach described in the cited v2 protocol was untested in that source.'),
         panel(inferred_read1_contact().rows(), caption='INFERRED — selected RoCK Read 1 contact'),
         f'<p><a href="{V2}">Detailed protocol v2</a> · '
         '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',

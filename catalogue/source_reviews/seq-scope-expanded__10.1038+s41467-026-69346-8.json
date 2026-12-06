@@ -84,6 +84,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "11 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5440",
+      "reviewer": "bounded-source-review-5440",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Methods, Imaging and Probe Release; Standard procedure and library preparation, pp. 14–15",
+      "findings": "The RNA handoff starts at reverse transcription on the retrieved chip and explicitly skips the cited tissue Proteinase K step. The earlier digestion belongs to clearing the expansion gel. The antibody-only NovaSeq-X endpoint supplies no RNA cycle allocation.",
+      "deferred": [
+        "Exact historical native Randomer occupancy and optional T-Stopper, full RNA PCR and run register."
+      ],
+      "verification": "all 11 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -124,3 +124,12 @@ cDNA on a Qubit before assigning 3.5 ng to indexing PCR. The graph
 uses the concentration measurement to guide allocation of the retained
 barcode cDNA. It leaves the analytical volume and unused stock open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6837808/)
+
+### UMI read assignment
+
+The published Barcode library pre-processing section places the UMI window at
+Read 2 bases 17–26. The currently accessible study-linked
+[deMULTIplex code](https://github.com/chris-mcginnis-ucsf/MULTI-seq/blob/master/R/MULTIseq.Align.Suite.R)
+extracts its configurable UMI from Read 1 and the sample tag from Read 2.
+The study code revision and run register remain unverified. The private model
+leaves the UMI cycle assignment open.

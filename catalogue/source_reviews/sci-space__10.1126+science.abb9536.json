@@ -34,7 +34,12 @@
         "locations": "Exact published Science Supplementary Materials PDF preserved by Caltech, title/DOI and native library preparation pp. 4–5 (extracted lines 171–235).",
         "finding": "Recovered the exact final Science supplement previously marked inaccessible. Its workflow separates the 17 µL cleaned eluate from the 16 µL transferred to index PCR. The graph now draws that transfer and retains the unallocated fraction as unresolved."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5440",
+        "date": "2026-12-06",
+        "locations": "Published Science supplement pp. 4–5, library finishing and Sequencing, text lines 222–232",
+        "finding": "Pooled recovered library goes to separate Qubit and TapeStation QC, followed by denatured dilute NextSeq loading and a native transcript/hash split after acquisition."
+      },
       "original": "https://authors.library.caltech.edu/records/zd6v5-5nb93/files/abb9536-Srivatsan-SM.pdf?download=1"
     },
     {
@@ -106,7 +111,15 @@
         "date": "2026-10-16",
         "locations": "Original author protocols.io PDF RT wells lines 285–305, second strand 450–480, Tn5 491–513, indexing PCR 576–602; scraper hits 592 and 601 checked",
         "finding": "First round adds well-specific barcoded RT primer; second strand synthesis precedes n7-loaded in-house Tn5 or dual-loaded Illumina Tn5. P5 and P7 PCR flanks with [i5]/[i7] are printed. No full RT barcode panel or specific index members in inspected PDF."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "Author protocols.io v1 purifying library and sequencing steps 55–59, text lines 623–646",
+          "finding": "The selected source-compatible library service uses concentration and average fragment size for a molarity estimate after pooling. Generic cleanup and sequencing settings remain subordinate to the study-specific supplement."
+        }
+      ]
     },
     {
       "id": "cao_2017_predecessor",
@@ -279,5 +292,6 @@
       ],
       "verification": "Source review schema validated. Targeted sci-Space self-test and schematic build passed."
     }
-  ]
+  ],
+  "checkpoint_5440_scope": "Native RNA library path. No inference about pool fractions or physical separation of read classes."
 }

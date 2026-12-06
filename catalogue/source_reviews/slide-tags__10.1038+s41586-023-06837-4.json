@@ -662,6 +662,20 @@
         "Exact complete tag structures, branch-specific molecule geometry and per-run physical index assignments."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5440",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Original PMC10764288 native snRNA library Methods lines 232–240; exact archived CG000317 Rev C sections 2.3 and 4.1 (parsed lines 5152–5220).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical spatial RNA library handoffs.",
+      "findings": "Native 3′ gene-expression cDNA and transferred spatial-tag material retain separate destinations through the cited cleanup. The paper explicitly uses the cleaned supernatant for its same-assay mouse tag PCR exception; the manufacturer's normal feature library and paper-specific spatial-tag primer stocks remain distinct.",
+      "deferred": [
+        "Exact branch-specific physical junction and reconciliation of printed barcode width with parser behavior."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

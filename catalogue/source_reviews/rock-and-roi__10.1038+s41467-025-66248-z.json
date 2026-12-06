@@ -60,6 +60,20 @@
       ],
       "oligo_scraper": "Available bundle rescanned; eGFP splint and selected library oligos checked in rendered published Table 11.",
       "verification": "21 local checks, private build, sequence-step verifier, zero problematic duplexes and source audit passed."
+    },
+    {
+      "round": "post-5440",
+      "reviewer": "bounded-source-review-5440",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Paper-linked protocols.io v2, Sequencing step 68.1, pp. 23–24",
+      "findings": "For the selected RoCK-modified library the protocol uses a custom Read 1 primer with 60-cycle Read 1 and a 62-cycle Read 2 for the selected short target. Alternate indexing obviating custom Read 1 is explicitly untested in v2.",
+      "deferred": [
+        "Exact BD 210966 and 23-21711-00, combined bead-to-library geometry and occupied read sites."
+      ],
+      "verification": "all 21 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

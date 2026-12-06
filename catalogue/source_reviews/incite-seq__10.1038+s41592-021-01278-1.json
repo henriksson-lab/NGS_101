@@ -69,6 +69,20 @@
       "scope": "Bounded molecular and routing review of the study HTO and ADT indexing reactions.",
       "verification": "12 protocol checks and source-review validation passed",
       "oligo_scraper": "Bundle scrape run; no new oligo declarations."
+    },
+    {
+      "round": "post-5440",
+      "reviewer": "bounded-source-review-5440",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Author-hosted typeset Version of Record, Methods, inCITE-seq, lines 659–669",
+      "findings": "The defining published Methods corroborate the 10-µl v3 GEX precursor handoff, separate tag reactions, and reported 28/8/55 cycle allocation alongside the 75-cycle kit descriptor. The neighboring v3.1 experiment is an independent snRNA-seq comparison.",
+      "deferred": [
+        "Actual study Chromium v3 revision, occupied junctions and exact independent tag index stocks."
+      ],
+      "verification": "all 12 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "pass_1": null,

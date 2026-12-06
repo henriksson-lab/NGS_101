@@ -346,9 +346,15 @@ def protocol_graph():
     b.x = purified
     g.declare_reviewed_scope(('xt_cleanup_beads', 'xt_cleanup'), cleanup_source)
     selected=g.product('selected_loading','Actualselectedex-situsequencingloadingallocation; amountunassigned',K.MOLECULAR);rem=g.product('loading_remainder','Untransferredex-situlibrarystock; fateunassigned',K.MOLECULAR);g.react('loading_allocate','Actualsequencingallocationseparatefromwholestock',S.SPLIT,((b.x,R.TEMPLATE),),(selected,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredsequencingstockretained.'))
+    run_source = "Alon et al., published supplementary Methods, Ex situ sequencing, p. 12"
+    platform = g.input('nextseq_mid_output', 'Illumina NextSeq with NSQ 500 Mid Output Kit v2',
+                       K.CONDITION, source=run_source)
     lib = g.product('library', 'Selected ex-situ library for NextSeq 500', K.LIBRARY)
-    g.react('load', 'Allocate the selected library to ex-situ sequencing',
-            S.GENERIC, ((selected, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.react('load', 'Submit the 50 µm slice library for the reported paired-end run',
+            S.GENERIC, ((selected, R.TEMPLATE),(platform, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source,
+            reason='The separate 15 µm slice library used the MiSeq v3 reagent kit.')
+    g.declare_reviewed_scope((platform.id,), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

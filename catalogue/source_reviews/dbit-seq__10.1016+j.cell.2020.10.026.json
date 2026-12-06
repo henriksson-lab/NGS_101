@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original PMC7736559 JATS lines 104–108 and 250–254, evaluation and mRNA processing",
           "finding": "The 2020 mouse dataset is paired 100/100. Read 2 supplies UMI and both spatial barcodes; trimmed Read 1 supplies transcript alignment. Read processing does not prove a specific 2021 acquisition or an exact 2020 oligo stock."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "Published PMC7736559 Amplicon purification, sequencing library preparation and quality assessment lines 232–235",
+          "finding": "The Cell paper sends the purified mRNA-derived high-size fraction to QC and Nextera XT rather than using the antibody-derived supernatant route."
         }
       ]
     },
@@ -89,6 +95,12 @@
           "date": "2026-12-06",
           "locations": "Original PMC8132129 STAR Protocols JATS lines 1129–1135, indexed library cleanup and final quality control",
           "finding": "The named 2021 protocol specifies a final Illumina-compatible library and Bioanalyzer QC. The selected oligo-based 2021 geometry reference does not have a source-specific run mask here."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "Exact published PMC8132129 STAR Protocols steps 59–62 lines 1075–1097",
+          "finding": "The detailed 2021 implementation obtains length profile and concentration on a Bioanalyzer, then selects the purified cDNA input for Nextera XT. This preparation stays version-scoped and does not replace the 2020 fractionation conditions."
         }
       ]
     },
@@ -258,5 +270,6 @@
       "verification": "Code/page builds and chemistry pass; parent finalfocused/site validation started on stablecode; targetednotes/reviewschema checked."
     }
   ],
-  "checkpoint_5080_scope": "Verified the existing separate 2020/2021 preview boundary, including processing orientation. Defined 2020 oligo tables and matched 2021 acquisition remain open."
+  "checkpoint_5080_scope": "Verified the existing separate 2020/2021 preview boundary, including processing orientation. Defined 2020 oligo tables and matched 2021 acquisition remain open.",
+  "checkpoint_5440_scope": "Native RNA library only. Traced the purified cDNA-to-Nextera handoff separately for the paper and detailed implementation."
 }

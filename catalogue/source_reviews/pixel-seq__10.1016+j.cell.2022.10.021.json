@@ -111,12 +111,32 @@
       "id": "nextera_xt_vendor_guide",
       "role": "vendor",
       "discovered_from": "fu_2022_article",
-      "locator": "Illumina Nextera XT DNA Library Prep kit FC-131-1024, cited in JATS Methods line 242 and resource table line 874",
-      "availability": "unavailable",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Kit-specific index oligo choices and exact endpoint need verification against the relevant historical vendor guide; not yet read for this audit.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Period vendor guide for the named kit family. Historical study-specific revision and index identities remain unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5440 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Official period Rev. C archived PDF indexed-PCR stock table text lines 1218–1247.",
+        "finding": "Vendor table separates NPM from the index oligo stocks."
+      },
+      "pass_2": null,
+      "source_version": "15031942 Rev. C comparator"
+    },
+    {
+      "id": "pixel_seq_author_lab_comparator",
+      "role": "detailed_protocol",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.uwgulab.org/resources/pixel-seq-protocol",
+      "reason": "Author protocol read only within native cDNA-to-sequencing handoff; revision equivalence to the defining paper is unverified.",
+      "pass_1": {
+        "reviewer": "checkpoint 5440 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC9691594 native RNA workflow Fig. 3 and key resource lines 874–880; author lab protocol native RNA and sequencing handoff lines 30–36; Illumina Nextera XT 15031942 Rev. C indexed-PCR stock table.",
+        "finding": "The exact named Nextera XT stock is common to the paper and separately posted author instructions. The separately posted instructions describe clarified handling of an amplified cDNA withdrawal with selected laboratory primer roles, while the period generic vendor table lists its own stock defaults. Neither comparator assigns the original study's exact run index or establishes later upstream workflow changes as inherited."
+      }
     }
   ],
   "linked_information": {
@@ -141,7 +161,7 @@
       "evidence": "Original Cell JATS Methods lines 181-200 and reagent table lines 901-925 print them, including /5PS/ modifications and the U-containing BA(+). They are now on the public page."
     }
   ],
-  "conclusion": "Independent pass confirms 370-base source seed and /5PS/ gel oligos. Gu precursor uses different gel attachment; original Pixel supplements, Gu detailed SI and exact Nextera XT vendor guide remain blocked.",
+  "conclusion": "Independent review confirms the reported seed and gel oligo orders. Original Pixel supplements, the Gu supplementary methods, and the historical study-specific Nextera XT guide assignment remain open. The period kit comparator and separately posted author library handoff have been read.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-15",
@@ -172,6 +192,20 @@
       ],
       "scope": "Written tissue RNA indexing transition only; no inferential study-specific timing imported from kit revisions and no public read analysis.",
       "verification": "Two local source tests, six direct original/graph checks, page/notes build, pairing lint and source schema check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5440",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC9691594 native RNA workflow Fig. 3 and key resource lines 874–880; author lab protocol native RNA and sequencing handoff lines 30–36; Illumina Nextera XT 15031942 Rev. C indexed-PCR stock table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical spatial RNA library handoffs.",
+      "findings": "The exact named Nextera XT stock is common to the paper and separately posted author instructions. The separately posted instructions describe clarified handling of an amplified cDNA withdrawal with selected laboratory primer roles, while the period generic vendor table lists its own stock defaults. Neither comparator assigns the original study's exact run index or establishes later upstream workflow changes as inherited.",
+      "deferred": [
+        "Independent scope check of both comparators, exact historic kit guide used, study-specific index and remaining publisher adjuncts."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

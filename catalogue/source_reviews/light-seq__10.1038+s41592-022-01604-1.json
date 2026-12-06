@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC9636025 JATS Results lines 82–104 and Methods line 244; Light bundle scraper",
         "finding": "Photo-crosslinked ROI barcode joins cDNA by cross-junction synthesis; defining Methods specify Nextera XT FC-131-1096 and custom i5 GATE primer during tagmentation/index PCR. Published article has an oligo-rich supplement, so printed sequences are not missing."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "Published PMC9636025 Methods, linked Detailed protocols around line 424",
+          "finding": "The detailed author protocol is a legitimate procedural original for the library implementation."
+        }
+      ]
     },
     {
       "id": "moesm1_supplement",
@@ -178,7 +186,15 @@
         "locations": "Original author protocols.io x54v9jno4g3e PDF resource list line 105, oligo list lines 198–425, tagmentation steps lines 2580–2582 and 2660 onward; bundle scraper",
         "finding": "Actual procedure uses Nextera XT FC-131-1096, matching published JATS line 244. The earlier resource list instead names Nextera DNA FC-121-1030; this is a source discrepancy, now disclosed on page/note. Exact oligo and index families are printed in the protocol."
       },
-      "discovered_from": "kishi_2022_article"
+      "discovered_from": "kishi_2022_article",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5440",
+          "date": "2026-12-06",
+          "locations": "Light-Seq author v1 10 Oct 2022, pp. 36–38, Perform Nextera tagmentation and Sample indexing PCR, lines 2580–2604",
+          "finding": "Tagmentation takes an aliquot of purified amplified product whose volume is selected from Qubit concentration. Source-specific sample indexing follows with separately selected pairs."
+        }
+      ]
     },
     {
       "id": "analysis_code",
@@ -262,5 +278,6 @@
         "Post-tagmentation precursor and indexing PCR population are outside this bounded pass."
       ]
     }
-  ]
+  ],
+  "checkpoint_5440_scope": "Native RNA-derived library only. Kept local tagmentation loading separate from any assumption about a whole reagent kit or chosen index pair."
 }

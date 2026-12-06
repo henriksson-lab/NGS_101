@@ -25,6 +25,9 @@ def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info('Private incomplete source model. '+LIMIT),detail(),
+        info('The published barcode processing section places the UMI at Read 2 bases 17–26. '
+             'The paper-linked deMULTIplex code takes its configurable UMI from Read 1. '
+             'The original study run assignment remains open.'),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
 
 def selftest():
@@ -283,8 +286,11 @@ def protocol_graph():
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published analysis uses the first 16 bases of Read 1 for the cell barcode '
-                   'and the first eight bases of Read 2 for the sample tag. Exact cycles, index '
-                   'acquisition, occupied sequencing-primer sites and UMI cycle placement remain open.',
+                   'and the first eight bases of Read 2 for the sample tag. The paper puts the '
+                   'UMI deduplication window at Read 2 bases 17–26. The paper-linked '
+                   'deMULTIplex code available today takes its configurable UMI from Read 1. '
+                   'The study code revision, run register, index acquisition and occupied '
+                   'sequencing-primer sites remain open.',
     ))
     g.declare_reviewed_scope(REVIEWED + ('barcode_library_allocate', 'barcode_library_qa',
                                         'barcode_loading'), SOURCE)
