@@ -228,12 +228,15 @@ def protocol_graph():
     b.op('t1_resuspend', 'Resuspend washed beads in double-distilled water', S.GENERIC,
          (b.cond('t1_water', 'Double-distilled water'),),
          product='Washed bead suspension bearing indexed DNA', state=on_bead)
-    bulk=g.input('pcr_stock','KAPA HyperPrep PCR preparation, 10–15 cycles',K.MOLECULAR)
+    kit_source = 'ChOR-seq Key Resources Table, KK8504; KAPA HyperPrep KR0961 v5.16, kit components'
+    bulk = g.input('pcr_stock', 'PCR preparation from the KAPA HyperPrep KK8504 kit',
+                   K.MOLECULAR, source=kit_source)
     e=g.product('pcr_enzyme','PCR enzyme in the prepared mixture',K.CATALYST);nt=g.product('pcr_nt','Nucleotide component of the prepared mixture',K.MOLECULAR);f=g.product('pcr_forward','Forward primer in the prepared mixture',K.OLIGO);r=g.product('pcr_reverse','Reverse primer in the prepared mixture',K.OLIGO);buf=g.product('pcr_buffer','PCR buffer in the prepared mixture',K.CONDITION)
-    g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
+    g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,
+            ((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False,source=kit_source)
     copies = indexed_fragment(index, copied=True)
     pcr_suspension = Drawing((*on_bead.rows(), Row(), *copies.rows()))
-    b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads',
+    b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads for 10–15 cycles',
          S.PCR, ((e, R.CATALYST), (nt, R.STRUCTURAL), (f, R.STRUCTURAL),
                  (r, R.STRUCTURAL), (buf, R.CONDITION)),
          product='PCR suspension containing copied DNA and original bead-associated templates',

@@ -46,17 +46,25 @@
       "id": "extended_figures",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/emriboseq__10.1038+nature14183/nature14183_41586_2015_BFnature14183_MOESM105_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Cached publisher slide text for MOESM105 identifies increased substitution rates at Okazaki junctions. Graphic did not render in the available converter in this pass. Other extended data rendering and published version-of-record chemistry remain open."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This visual reproduces the figure comparing substitution and Okazaki-junction profiles at nucleosome dyads and a binding footprint. It is an analysis summary, not a physical library-preparation document.",
+      "inspection_scope": "Rendered publisher MOESM105 original PPT, single slide and panels a–b",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Rendered publisher MOESM105 original PPT, single slide and panels a–b",
+        "finding": "This visual reproduces the figure comparing substitution and Okazaki-junction profiles at nucleosome dyads and a binding footprint. It is an analysis summary, not a physical library-preparation document."
+      }
     },
     {
       "id": "published_vor",
       "role": "other",
       "locator": "https://doi.org/10.1038/nature14183",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "FullpublishedMethodsnotinspected; acceptedmanuscriptqualificationretained."
+      "reason": "The publisher PDF redirects to subscription preview. The identity and Figure 3 title are visible, but the published Methods remain inaccessible. No version equivalence to the associated manuscript is claimed.",
+      "inspection_scope": "Nature 518 pp. 502–506 publisher preview (DOI 10.1038/nature14183), abstract, figure titles and direct PDF endpoint"
     },
     {
       "id": "later_detailed_protocol",

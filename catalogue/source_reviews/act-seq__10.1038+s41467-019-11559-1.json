@@ -63,9 +63,9 @@
       "id": "protocol_exchange",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/protex.2019.026",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Published linked protocol identified but not inspected within three-original cap; no source absence assertion.",
+      "reason": "The DOI redirects to Protocol Exchange nprot-7399/v1, which then redirects to the protocols.io home page. The accessible Research Square PDF bears the separate preprint DOI 10.21203/rs.2.1708/v1 and points back to the published DOI.",
       "discovered_from": "article"
     },
     {
@@ -206,6 +206,20 @@
       "deferred": [
         "Exact Protocol Exchange original 10.1038/protex.2019.026 and matching historical Illumina guide revision"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7760",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Carter et al. published bulk Methods and Protocol Exchange citation 10.1038/protex.2019.026; Research Square version-identity cover",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical delegated source identity and scope",
+      "findings": "The DOI resolves to the nprot-7399/v1 address, which redirects to the protocols.io home page. The accessible Research Square PDF identifies itself as a separate preprint DOI. Kept the published bulk Methods and corrected Data 2 in control of the modeled library.",
+      "deferred": [
+        "Exact Protocol Exchange version and linked appendix remain uninspected. No public reads sampled."
+      ],
+      "verification": "Source identity and redirect checked. Focused suite and bulk schematic checked separately."
     }
   ],
   "checkpoint_5380_scope": "Verify the correction and native library finishing only. No upstream targeting reagent work."

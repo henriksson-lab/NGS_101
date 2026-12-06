@@ -93,7 +93,7 @@
       "availability": "available",
       "relevance": "relevant",
       "source_version": "NEB E7760 guide v1.0, April 2017, as documented in the previous source comparison",
-      "inspection_scope": "Sections 4.3–4.8 and FAQ were reviewed previously. Original was not reopened in this three-document pass."
+      "inspection_scope": "Sections 4.3–4.8 and FAQ were reviewed previously. Original was not reopened in this three-document pass. Checkpoint 7780 could not reopen the ENCODE attachment. The local E7760/E7765 guide prints Version 7.0 April 2025."
     }
   ],
   "linked_information": {
@@ -236,6 +236,18 @@
       "findings": "Preserved the previously source-qualified E7337A terminal-arm comparator across the adapter dilution and into the native analytical ligation. The exact study-era guide could not be reopened this round. The 2017 original and selected study-era adapter membership and junction remain open; the 2025 guide does not establish historical equivalence.",
       "deferred": [
         "The 2017 original and selected study-era adapter membership and junction remain open; the 2025 guide does not establish historical equivalence."
+      ]
+    },
+    {
+      "round": "7780",
+      "reviewer": "audit_7780_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability",
+      "documents": 1,
+      "locations": "NEB E7760 guide April 2017 ENCODE attachment and current NEB E7760/E7765 cover",
+      "findings": "Exact historical attachment could not be reopened through its ENCODE route. Current local vendor instructions identify themselves as Version 7.0 April 2025.",
+      "deferred": [
+        "Historical comparison stays restricted to the recorded revision. The current guide cannot resolve the study-specific contact."
       ]
     }
   ],

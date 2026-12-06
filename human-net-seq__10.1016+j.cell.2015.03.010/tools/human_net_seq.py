@@ -295,7 +295,8 @@ def protocol_graph():
         "The inherited oNTI231 pairs with the human RT primer tract and points across the circle seal. The cDNA supplies the template in that direction. A complete reciprocal copy through the internal spacers or a native site for the selected 2015 forward primer remains unassigned.",
         state=reverse_primer_region()))
     graph.annotate(Highlight("library_pcr", "Predecessor primers and background are version-specific",
-        "The 2011 yeast precursor uses the same oLSC006 sequencing primer but reports a "
+        "The 2011 yeast precursor figure shows reading into the insert from the RNA 3′ linker-derived side. "
+        "That precursor uses the same oLSC006 sequencing primer but reports a "
         "different RT primer (oLSC003) and a 40-base Genome Analyser 2 read. The selected "
         "human run length and modified RNA linker come from Mayer et al. 2015. "
         "The 2012 original prints oNTI230/oNTI231 and indexed oMHL001/002 alternatives. This does not identify the selected 2015 forward member. "

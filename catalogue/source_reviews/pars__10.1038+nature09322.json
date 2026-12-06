@@ -61,14 +61,52 @@
       "discovered_from": "springer_supp_methods"
     },
     {
-      "id": "springer_ppt_supps",
+      "id": "springer_ppt_291",
       "role": "supplement",
-      "locator": "MOESM291–293 ESM PPT files in local PARS bundle",
-      "availability": "unread",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pars__10.1038+nature09322/nature09322_41586_2010_BFnature09322_MOESM291_ESM.ppt",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Rendered publisher MOESM291 original PPT, single slide and all panels",
+        "finding": "The plots compare yeast RNA footprinting traces and known structure annotations. They do not establish an exact SOLiD adapter or primer order."
+      },
       "pass_2": null,
-      "reason": "Verified cached publisher slide titles for MOESM291–293: footprinting benchmarks, transcript-region structure and translation-efficiency comparison. Only text layers were inspected. Graphical contents stay unread, so the titles do not close this item."
+      "reason": "The plots compare yeast RNA footprinting traces and known structure annotations. They do not establish an exact SOLiD adapter or primer order.",
+      "inspection_scope": "Rendered publisher MOESM291 original PPT, single slide and all panels"
+    },
+    {
+      "id": "springer_ppt_292",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pars__10.1038+nature09322/nature09322_41586_2010_BFnature09322_MOESM292_ESM.ppt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Rendered publisher MOESM292 original PPT, single slide and all panels",
+        "finding": "The panels compare transcript-region structure and constitute downstream analysis, without a wet-lab handoff."
+      },
+      "pass_2": null,
+      "reason": "The panels compare transcript-region structure and constitute downstream analysis, without a wet-lab handoff.",
+      "inspection_scope": "Rendered publisher MOESM292 original PPT, single slide and all panels"
+    },
+    {
+      "id": "springer_ppt_293",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/pars__10.1038+nature09322/nature09322_41586_2010_BFnature09322_MOESM293_ESM.ppt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Rendered publisher MOESM293 original PPT, single slide and all panels",
+        "finding": "The panels compare start-codon structure with translation efficiency. They do not specify acquired run roles or library chemistry."
+      },
+      "pass_2": null,
+      "reason": "The panels compare start-codon structure with translation efficiency. They do not specify acquired run roles or library chemistry.",
+      "inspection_scope": "Rendered publisher MOESM293 original PPT, single slide and all panels"
     },
     {
       "id": "pars_published_fig1_moesm290",

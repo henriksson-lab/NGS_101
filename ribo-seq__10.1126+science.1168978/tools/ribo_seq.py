@@ -250,14 +250,25 @@ def protocol_graph():
                 StepKind.SAMPLING,((library,InputRole.TEMPLATE),(qc_condition,InputRole.CONDITION)),
                 (loading,qc),changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Source BioAnalyzer assay. Aliquot volume unassigned."))
+    acquisition_source = "Ingolia et al. 2009 Supporting Online Material, Sequencing, p. 4"
     ga2_input = graph.input("ga2_loading", "Genome Analyzer 2 library contribution at 3–5 pM",
-                           MaterialKind.CONDITION)
+                           MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("loaded_library", "Footprint library loaded for cluster generation",
-                           MaterialKind.LIBRARY,state=loading.state)
-    graph.react("submit_ga2","Submit the retained library for Genome Analyzer 2 cluster generation",
-                StepKind.GENERIC,((loading,InputRole.TEMPLATE),(ga2_input,InputRole.CONDITION)),
-                (loaded,),changes_molecule=False)
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),
+                           MaterialKind.LIBRARY, state=loading.state)
+    graph.react("submit_ga2", "Submit the retained library for Genome Analyzer 2 cluster generation",
+                StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (ga2_input, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    sequencing_primer = graph.input(
+        "ga2_read_primer", "Custom Read 1 primer; the two supplement copies disagree on its order",
+        MaterialKind.OLIGO, source=acquisition_source)
+    configured = graph.product(
+        "ga2_configured_library", "Footprint library with custom sequencing priming configured",
+        MaterialKind.LIBRARY, state=loaded.state)
+    graph.react("configure_ga2_primer", "Supply the study's custom sequencing primer",
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE),
+                                   (sequencing_primer, InputRole.STRUCTURAL)),
+                (configured,), changes_molecule=False, source=acquisition_source)
+    graph.sequence(configured, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),
                                           read_uses={"Read 1": "include"},
                                           limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("translated_mrna", "nuclease", "digest", "size_selection",
@@ -269,6 +280,7 @@ def protocol_graph():
                                   "reverse_primer", "polymerase", "first_pcr_copy", "second_pcr_copy",
                                   "library_pcr", "library_gel", "select_library", "library",
                                   "library_quantification", "sample_for_quantification", "sequencing_library",
-                                  "ga2_loading", "submit_ga2", "loaded_library"),
+                                  "ga2_loading", "submit_ga2", "loaded_library", "ga2_read_primer",
+                                  "configure_ga2_primer", "ga2_configured_library"),
                                  SOURCE)
     return graph.require_publishable()

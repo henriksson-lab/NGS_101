@@ -157,7 +157,8 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "core_2008_supp",
-      "reason": "Exact 2008 edition and vendor original URL to identify; newer TruSeq supplies are not equivalent."
+      "reason": "Exact 2008 edition and vendor original URL to identify; newer TruSeq supplies are not equivalent.",
+      "note": "The published SOM pp. 18–19 names the kit for both adapter contributions and the RT primer; study ligation and RT conditions are stated locally. Exact kit title searches did not identify original instructions. Later TruSeq small-RNA preparation and similarly named Lexogen or Ambion products cannot supply these reagents."
     }
   ],
   "linked_information": {
@@ -246,6 +247,20 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "post-7780",
+      "reviewer": "checkpoint_7780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original 2008 Illumina Small RNA kit adapter and RT provenance",
+      "locations": "Published original SOM pp. 18–19, extracted 691–709; bounded search for historical kit instructions",
+      "findings": "Attached defining source to both physical adapter contributions and RT primer stock, preserving source-specific ligation order and inferred oligo references",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact 2008 Illumina Small RNA Isolation Kit instructions; newer kits and similarly named isolation products excluded"
+      ],
+      "verification": "Cached and empty tests and page build"
+    },
     {
       "round": "post-7520",
       "reviewer": "checkpoint_7520_source_reader",

@@ -32,8 +32,8 @@
       "locator": "Mission Bio Tapestri AML V1 protocol explicitly named in article Methods",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Historical revision-qualified original not retrieved/read in capped pass.",
-      "inspection_scope": "Named historical V1 identity retained; no current kit replacement assumed."
+      "reason": "Attachment metadata names PN 3354 A1, but the public object prints C1. The vendor-hosted distinct URL prints B1. Neither verifies the original A1 execution; no exact independent A1 locator surfaced.",
+      "inspection_scope": "Authors’ protocols.io protocol 43896 attachment 79241; printed linked PN 3354 C1 and separate vendor B1 rechecked"
     },
     {
       "id": "moesm2",
@@ -55,9 +55,16 @@
       "id": "source_data",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM4_ESM.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "inspection_scope": "Verified six named figure-level H5AD source data files in the original ZIP. Contents remain unread and are not used to assign chemistry."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Published MOESM4 ZIP; HDF5 dataset schema and x/obs/var groups across all six Figure 2–5 H5AD files",
+      "reason": "The archive consists of derived antibody/genotype matrices, observation annotations and figure-analysis groups. No sample values, sequences or raw reads were examined. The files cannot identify the original Tapestri V1 physical stocks.",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM4 ZIP; HDF5 dataset schema and x/obs/var groups across all six Figure 2–5 H5AD files",
+        "finding": "The archive consists of derived antibody/genotype matrices, observation annotations and figure-analysis groups. No sample values, sequences or raw reads were examined. The files cannot identify the original Tapestri V1 physical stocks."
+      }
     }
   ],
   "bounded_checks": [

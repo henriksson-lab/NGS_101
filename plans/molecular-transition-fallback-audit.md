@@ -4534,3 +4534,14 @@ original to settle component identity or a handoff where it can.
 Keep a comparator's scope explicit. Record retrieval failures, and
 leave public read analysis pending where a cited library method
 remains uninspected.
+
+### Checkpoint 7800 source priorities
+
+Prioritize source records that are marked unavailable despite an
+exact local path, and available supplements whose chemistry scope
+remains unclassified. The inventory found 15 exact local paths marked
+unavailable. The file's presence alone does not establish access to
+the cited content. Check whether a suitable viewer exposes the
+original figure, workbook cells, or full Methods. Record the original
+identity, inspected panels or sheets, and applicability to the modeled
+library. Leave derivatives outside the checkout.

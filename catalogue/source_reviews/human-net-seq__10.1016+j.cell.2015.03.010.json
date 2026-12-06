@@ -183,17 +183,29 @@
       "id": "churchman2011_moesm282",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM282_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cached publisher slide text identifies the 2011 NET-seq illustration on capture of RNA 3′ termini. Graphic did not render in the available converter in this pass. It cannot resolve the study-specific Table S1 or authorize transferring the yeast linker into the modified human method."
+      "reason": "Yeast predecessor read orientation comparator only.",
+      "pass_1": {
+        "reviewer": "audit_7780_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Original MOESM282 publisher PowerPoint embedded Figure 1a–c",
+        "finding": "Figure 1a places sequencing primer at the RNA 3′ linker-derived side pointing into the insert. No 2015 human linker or register is inherited."
+      }
     },
     {
       "id": "churchman2011_moesm283",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM283_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending."
+      "reason": "Background yeast promoter strand analysis. Retained in the checklist pending independent review.",
+      "pass_1": {
+        "reviewer": "audit_7780_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Original MOESM283 publisher PowerPoint embedded Figure 2",
+        "finding": "The yeast promoter sense/antisense strand analyses do not specify a library reagent or operation."
+      }
     },
     {
       "id": "churchman2011_moesm284",
@@ -454,6 +466,18 @@
       "findings": "The inherited reverse-primer contact now shows the actual native cDNA circle seal and the extension direction across it. No full-circle extension is assigned. The retained readout does not assign a reciprocal first copy through an iSp18 spacer or a native site for the selected 2015 forward primer.",
       "deferred": [
         "The retained readout does not assign a reciprocal first copy through an iSp18 spacer or a native site for the selected 2015 forward primer."
+      ]
+    },
+    {
+      "round": "7780",
+      "reviewer": "audit_7780_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability",
+      "documents": 2,
+      "locations": "Churchman & Weissman 2011 publisher PowerPoint supplements MOESM282 and MOESM283, embedded original Figure 1 and 2 graphics",
+      "findings": "Inspected the original graphics. Figure 1 shows the predecessor read priming from the RNA 3′ linker-derived side into the insert. Figure 2 contains yeast promoter strand analysis and contributes no library specification. Added the positive orientation finding to the native schematic predecessor comparison.",
+      "deferred": [
+        "The yeast original cannot assign human library linker ends or the inaccessible human Cell Table S1. Four other publisher slides remain uninspected."
       ]
     }
   ],

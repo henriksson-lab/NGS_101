@@ -199,12 +199,13 @@ def protocol_graph():
     graph.react("repair5", "Add RNA 5′ phosphate", StepKind.PHOSPHORYLATION,
                 ((oh, InputRole.TEMPLATE), (pnk_high, InputRole.CATALYST)), (p,))
     ready = _extract(graph, "repair_extract", p, "Extract and precipitate end-repaired RNA")
+    ligation_source = "Core, Waterfall and Lis 2008 published SOM, Adapter ligations, p. 18"
     adapter5_view = Scene()
     adapter5_view.strand("adapter", [ADAPTER_5_RNA], label="Historical 5′ adapter, inferred body", mod3="OH")
     adapter5_view.ligation_end("adapter", ADAPTER_5_RNA.name, kind="single-strand",
                               polarity="3-prime", owner="adapter", text="3′ OH")
     adapter5 = graph.input("adapter5", "5′ adapter, historical Illumina Small RNA Isolation Kit",
-                           MaterialKind.ADAPTER, state=adapter5_view)
+                           MaterialKind.ADAPTER, state=adapter5_view, source=ligation_source)
     ligase5 = graph.input("ligase5", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     adapted5 = molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
                         junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),))
@@ -226,7 +227,7 @@ def protocol_graph():
     adapter3_view.ligation_end("historical 3′ adapter", ADAPTER_3_RNA.name, kind="single-strand",
                                polarity="5-prime", text="Adapter 5′ ligating end")
     adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit",
-                           MaterialKind.ADAPTER, state=adapter3_view)
+                           MaterialKind.ADAPTER, state=adapter3_view, source=ligation_source)
     ligase3 = graph.input("ligase3", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     ligated3 = graph.product("ligated3", "RNA bearing both adapters", MaterialKind.MOLECULAR,
                             state=molecule("Doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA),
@@ -260,7 +261,8 @@ def protocol_graph():
     graph.mark_terminal(Terminal(companion.id,Disposition.UNRESOLVED,
                                  "A parallel RT tube is described. The combination point with the represented tube is unassigned."))
     graph.declare_reviewed_scope(("allocate_rt",),rt_source)
-    rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit", MaterialKind.OLIGO)
+    rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit",
+                            MaterialKind.OLIGO, source=rt_source)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
     cdna_parts = (role("3′ adapter-derived end"), role("Nascent-RNA-derived cDNA"), ADAPTER_5_CDNA)
     rt_state = Scene()

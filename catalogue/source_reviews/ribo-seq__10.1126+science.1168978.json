@@ -116,7 +116,8 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "original_si",
-      "reason": "2009 defining Supporting Online Material, Sequencing pp. 4–5, cites manufacturer instructions and separately identifies the template and study primer. The January 2009 Genome Analyzer Systems and Software Product Guide p. 11 (https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_systems_software.pdf) distinguishes Cluster Station preparation from SBS acquisition, but is a product overview. The exact procedural manual and edition remain unread."
+      "reason": "2009 defining Supporting Online Material, Sequencing pp. 4–5, cites manufacturer instructions and separately identifies the template and study primer. The January 2009 Genome Analyzer Systems and Software Product Guide p. 11 (https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_systems_software.pdf) distinguishes Cluster Station preparation from SBS acquisition, but is a product overview. The exact procedural manual and edition remain unread.",
+      "note": "The January 2009 Illumina systems product guide p. 11 identifies the platform and cluster station but contains no selected sequencing instructions. Search surfaced a November 2009 GA sequencing control software guide as a different, later item. Exact delegated original remains unassigned."
     }
   ],
   "linked_information": {
@@ -143,6 +144,20 @@
   ],
   "conclusion": "Original supplementary Methods recovered from a mirror and used for the 2009 poly(A)-tail, circularization, reopening and PCR workflow. The reported sequencing primer differs from the computed binding site by one A. No absence claim accepted and no public reads examined.",
   "bounded_checks": [
+    {
+      "round": "post-7780",
+      "reviewer": "checkpoint_7780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Original Genome Analyzer 2 library and independently supplied sequencing primer",
+      "locations": "SOM p. 4 “Sequencing”, extracted 137–149; Illumina January 2009 system product guide p. 11 as context only",
+      "findings": "Separated source-supported library cluster loading and custom primer supply; exact printed primer variant remains open as the two supplement copies disagree",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Delegated GA2 study run instructions, real executed read cycles and resolved primer discrepancy; late-2009 GA software manual is a distinct source"
+      ],
+      "verification": "Cached and empty tests and page build"
+    },
     {
       "round": "post-7400",
       "reviewer": "checkpoint_7400_source_reader",

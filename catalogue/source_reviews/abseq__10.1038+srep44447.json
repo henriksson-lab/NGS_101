@@ -14,9 +14,16 @@
       "id": "figure_archive",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/abseq__10.1038+srep44447/srep44447_PMC5349531_supplementary.zip",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Archive member names inspected: figure GIF/JPG counterparts. Fig1 read in article PDF; other image originals not individually inspected. Figure 5f is inspected separately in archived_figure_5."
+      "inspection_scope": "Publisher PMC5349531 figure archive, rendered original JPGs for figures 1–6; associated article captions at JATS lines 396–426",
+      "reason": "Figures 1d and 4 show droplet fusion before overlap-extension and Fig. 3 is a bulk validation of the tag plus barcode product. Figures 2, 5 and 6 show conjugation or analysis controls. This archive supplies no new complete oligo or selected-run primer identity.",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher PMC5349531 figure archive, rendered original JPGs for figures 1–6; associated article captions at JATS lines 396–426",
+        "finding": "Figures 1d and 4 show droplet fusion before overlap-extension and Fig. 3 is a bulk validation of the tag plus barcode product. Figures 2, 5 and 6 show conjugation or analysis controls. This archive supplies no new complete oligo or selected-run primer identity."
+      }
     },
     {
       "id": "lan2016",
@@ -56,10 +63,10 @@
       "id": "eastburn2013",
       "role": "predecessor",
       "locator": "https://doi.org/10.1021/ac402057q",
-      "availability": "unread",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
-      "inspection_scope": "Reference34 identity read; original not inspected."
+      "reason": "Publisher preview identifies the native mammalian droplet RT-PCR predecessor, but the original Methods/PDF did not return. Abseq delegates the protease-droplet handling scope; reverse transcription from the predecessor is not inferred for the antibody-tag library.",
+      "inspection_scope": "ACS original landing/abstract for DOI 10.1021/ac402057q and direct PDF endpoint; Abseq references 33–34"
     },
     {
       "id": "archived_figure_5",

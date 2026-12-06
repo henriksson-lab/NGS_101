@@ -85,10 +85,25 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "published",
-      "reason": "Exact study issue not assigned; current v7.0 was released later."
+      "reason": "Exact study issue not assigned; current v7.0 was released later.",
+      "note": "The current E7760/E7765 v7.0_4/25 manufacturer history printed p. 61 lists v3.0 (October 2019) and v3.1 (May 2020). Bounded exact-version searches retrieved later manuals only. The history does not assign the actual lot or prove edition equivalence."
     }
   ],
   "bounded_checks": [
+    {
+      "round": "post-7780",
+      "reviewer": "checkpoint_7780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native downstream exact E7760S kit revision identity",
+      "locations": "Published PMC7702699 Key Resources line 590; NEB comparator v7.0_4/25 revision history p. 61 and bounded search for v3.0/v3.1",
+      "findings": "Identified candidate period editions v3.0 Oct 2019 and v3.1 May 2020 in manufacturer history; retains exact edition open and separate from current comparator",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual study lot/version and accessible originals for period candidate editions"
+      ],
+      "verification": "Cached and empty tests"
+    },
     {
       "round": "post-7700",
       "reviewer": "checkpoint_7700_source_reader",

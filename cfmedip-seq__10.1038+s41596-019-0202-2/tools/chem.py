@@ -130,7 +130,7 @@ def _local_graph(d, final, primers):
                            state=dA_tailed_scene(TAILED), chemical_state=TAILED)
     graph.react("tail", "Add one 3-prime dA to each fragment end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
-    adapters = graph.input("adapters", "E7335L NEBNext hairpin adaptor E7337AA",
+    adapters = graph.input("adapters", "E7335L hairpin adaptor; E7337AA in the vendor comparator",
                            MaterialKind.ADAPTER, source=NEB_MANUAL)
     ligase = graph.input("ligase", "adapter DNA ligase", MaterialKind.CATALYST)
     adapted = graph.product("adapted", "cfDNA sealed to two NEBNext hairpin adaptors",
@@ -142,8 +142,10 @@ def _local_graph(d, final, primers):
                     "E7335L hairpin adaptor", kind="cohesive", polarity="3-prime",
                     terminal_sequence=HAIRPIN.overhang_3, body_sequence=HAIRPIN.sequence[:-1],
                     substrate_scenes=(dA_tailed_scene(TAILED),),
-                    statement="The named vendor-route adaptor has a phosphorothioate-protected "
-                              "3′ dT and 5′ phosphate. The terminal dT pairs with the cfDNA dA."))
+                    statement="The vendor v8.0 reference for the named kit specifies a "
+                              "phosphorothioate-protected 3′ dT and 5′ phosphate. The "
+                              "terminal dT pairs with the cfDNA dA. The historical lot "
+                              "and allowed equivalent adaptors remain unassigned."))
     lig_beads=graph.input("ligation_beads","88µL AMPure XP into110µL ligation; two80%ethanol washes;27µL elution",MaterialKind.SELECTION)
     lig_clean=graph.product("ligation_clean","purified adapter-ligated cfDNA before USER",MaterialKind.MOLECULAR,state=adapted.state)
     lig_waste=graph.product("ligation_waste","post-ligation bead supernatant and ethanol washes",MaterialKind.WASTE)

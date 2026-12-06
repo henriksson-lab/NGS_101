@@ -173,11 +173,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM20_ESM.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM20_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Original blot image displays NDUFS2 and GAPDH controls from the functional follow-up, outside the selected native library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM20 PDF, rendered p. 1, Figure 6c",
+        "finding": "Original blot image displays NDUFS2 and GAPDH controls from the functional follow-up, outside the selected native library preparation."
+      },
+      "pass_2": null,
+      "inspection_scope": "Publisher MOESM20 PDF, rendered p. 1, Figure 6c"
     },
     {
       "id": "deferred_original_13",
@@ -219,22 +225,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM4_ESM.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM4_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Original CMC plus/minus gels compare validation amplicons, including 18S controls. Their observed electrophoresis bands do not specify production-library inputs or retention cutoffs.",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM4 PDF, rendered p. 1, Supplementary Figure 7h",
+        "finding": "Original CMC plus/minus gels compare validation amplicons, including 18S controls. Their observed electrophoresis bands do not specify production-library inputs or retention cutoffs."
+      },
+      "pass_2": null,
+      "inspection_scope": "Publisher MOESM4 PDF, rendered p. 1, Supplementary Figure 7h"
     },
     {
       "id": "deferred_original_16",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM5_ESM.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM5_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Original antibody blot panels are functional validation outputs, outside the selected native library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM5 PDF, rendered p. 1, Supplementary Figures 8d and 8e",
+        "finding": "Original antibody blot panels are functional validation outputs, outside the selected native library preparation."
+      },
+      "pass_2": null,
+      "inspection_scope": "Publisher MOESM5 PDF, rendered p. 1, Supplementary Figures 8d and 8e"
     },
     {
       "id": "deferred_original_17",

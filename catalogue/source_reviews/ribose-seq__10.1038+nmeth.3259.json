@@ -59,9 +59,16 @@
       "id": "original2015_si",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribose-seq__10.1038+nmeth.3259/nmeth.3259_41592_2015_BFnmeth3259_MOESM373_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Fetched historical source and mandatory scraper inspected. Addendum explicitly supersedes corrected figures/tables; not used to establish old directional claims. Selected oligo hits agree with rendered revised Table8; full revision equivalence not claimed."
+      "reason": "Fetched historical source and mandatory scraper inspected. Addendum explicitly supersedes corrected figures/tables; not used to establish old directional claims. Selected oligo hits agree with rendered revised Table8; full revision equivalence not claimed.",
+      "inspection_scope": "Defining published historical Supplementary Fig. 1 and Supplementary Table 8 Adaptor.S entry; corrected 2019 source takes precedence where revised.",
+      "pass_1": {
+        "reviewer": "checkpoint_7780_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published original 2015 supplement text lines 1–8, 1047–1054",
+        "finding": "The old Figure 1 identifies cyclic-phosphate/2′-phosphate capture substrates. Table 8 explicitly labels its short adaptor 20 nt and separately marks terminal Am (amine). This supplies no authority for superseded directionality."
+      }
     },
     {
       "id": "published_vor",
@@ -84,6 +91,20 @@
   "missing_claims": [],
   "conclusion": "Eligible for source-qualified public preparation page; representation published_instance is scoped to the declared preparation and role-level classes. Whole-library architecture and the explicitly named source/model questions remain unresolved. No complete chemistry claim or accepted absence conclusion.",
   "bounded_checks": [
+    {
+      "round": "post-7780",
+      "reviewer": "checkpoint_7780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Published 2015 supplement versus corrected 2019 source",
+      "locations": "Original 2015 SI Fig. 1 and Table 8, extracted 1–8 and 1047–1054; corrected table and Addendum already governing current route",
+      "findings": "Marked original SI as inspected within this narrow scope, confirming physical Adaptor.S length and amine; retained precedence of corrected directional analysis",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Published final Methods beyond retrieved preview and remaining uninspected original scope"
+      ],
+      "verification": "Cached and empty tests"
+    },
     {
       "round": "post-7540",
       "reviewer": "checkpoint_7540_source_reader",

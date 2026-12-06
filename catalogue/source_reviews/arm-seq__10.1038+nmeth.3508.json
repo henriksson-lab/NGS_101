@@ -165,6 +165,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7780",
+      "reviewer": "checkpoint_7780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA cleaned material entering named small-RNA kit",
+      "locations": "Defining PMC4553111 Methods line 105; existing period E7300 guide comparison and later v5.0 cover checked",
+      "findings": "Confirmed article supplies vendor family and stage but does not choose historical SKU or revision; retains separately scoped E7300 reference",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical NEBNext Small RNA study stock and corresponding guide"
+      ],
+      "verification": "Cached and empty tests"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

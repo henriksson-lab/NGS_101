@@ -265,7 +265,8 @@ def index_pcr(graph, released, polymerase):
                                   "This graph ends at the Illumina-compatible library before any conversion. "
                                   "Experiment-specific read cycles remain unassigned. The published analysis "
                                   "uses zUMIs 2.8.2 or later to recognize 5′ UMI reads by the "
-                                  "TSO-derived tag and also analyzes internal reads."))
+                                  "TSO-derived tag and also analyzes internal reads. "
+                                  "The separately benchmarked 10x reads were processed with zUMIs 2.9.3."))
 
 
 def render_page():
@@ -293,6 +294,7 @@ def render_page():
         "<h2>Step-by-step library generation</h2>", protocol_graph_panels(graph, cls="long"),
         AnnotationSlot.AFTER_WORKFLOW, "<h2>Final libraries</h2>", *finals,
         "<h2>Library sequencing</h2>", *sequencing,
+        info("Published Smart-seq analysis used zUMIs 2.8.2 or later. The separately benchmarked 10x reads were processed with zUMIs 2.9.3."),
         info("Index source: author protocol DOI yxmvmk1yng3p/v1, attached 384set_Nextera_BC_order.xls, sheets UD_i5_indices and UD_i7_indices, A1. The workbook defines available oligos; it does not assign this illustrative pair to an experimental well."),
         info("The ordered TSO has eight N positions followed by the two-base WW spacer. The deposited annotation tables call NNNNNNNNWW a ten-position UMI, matching UMI(12-21) after the eleven-base tag in the author protocol. Both regions therefore carry the UMI feature here; only eight positions are fully degenerate N, and WW retains its spacer function."),
         '<details class="sources"><summary>Sources for the declaration</summary><ul>'

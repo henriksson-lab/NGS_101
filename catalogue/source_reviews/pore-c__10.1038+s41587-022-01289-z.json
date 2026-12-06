@@ -208,7 +208,7 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "Study identifies SQK-LSK109 kit but does not state the manual revision. Rev AJ is now recorded as a separately inspected same-kit comparator; printed 2019 identifier alone does not establish the deployed revision."
+      "reason": "Study identifies SQK-LSK109 kit but does not state the manual revision. Rev AJ is now recorded as a separately inspected same-kit comparator; printed 2019 identifier alone does not establish the deployed revision. The published multiple platform options also prevent treating the MinION/SpotON Rev AJ guide as universal study loading evidence."
     },
     {
       "id": "ont_gdna_lsk109_rev_aj",
@@ -343,6 +343,18 @@
       "deferred": [
         "Exact study-era kit revision and AMX strand sequence, terminal activation and motor occupancy",
         "Ligation clean-up choice and bead-wash parameters specific to the study"
+      ]
+    },
+    {
+      "round": "7780",
+      "reviewer": "audit_7780_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability",
+      "documents": 1,
+      "locations": "Deshpande et al. 2022 published Methods, Pore-C library preparation, and recorded ONT gDNA Rev AJ comparator",
+      "findings": "Recorded that the historical kit assignment and historical manual revision are distinct. The manuscript identifies SQK-LSK109 and gives multiple flow-cell options.",
+      "deferred": [
+        "No named deployed revision or exact variant can be selected. Rev AJ is the MinION/SpotON comparator and does not resolve study-specific adapter ends."
       ]
     }
   ],

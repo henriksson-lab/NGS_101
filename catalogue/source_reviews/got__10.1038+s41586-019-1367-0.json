@@ -74,12 +74,12 @@
       "locator": "10x Chromium Single Cell 3-prime v3 and 5-prime manufacturer guides for alternate GoT routes",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "The exact v3 guide separates recovery of the original GEM-RT stock from amplification. The GoT Methods put their shared branching boundary after first-strand recovery; v3 is a distinct alternative and the selected local model still uses 3′ v2. The separately cited 5′ route remains outside this pass.",
+      "reason": "Inspected 3′ v3 and 5′ vendor comparators. Exact deployed alternative guide revisions are unassigned. The native selected route uses 3′ v2.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "nature_article",
-      "inspection_scope": "CG000183 Rev A §§2.1–2.2, and GoT associated Methods Genotyping of Transcriptomes",
-      "source_version": "Inspected 3′ v3 CG000183 Rev A alternative; 5′ alternate original still open"
+      "inspection_scope": "CG000183 Rev A §§2.1–2.2, and GoT associated Methods Genotyping of Transcriptomes Also CG000086 Rev K §2.1 and cDNA amplification (separately scoped 5′ comparator).",
+      "source_version": "CG000183 Rev A and CG000086 Rev K alternate comparators; exact editions used by the paper unassigned"
     },
     {
       "id": "chromium_v2_procedure",
@@ -248,6 +248,18 @@
         "Study-specific index"
       ],
       "verification": "Four focused checks including precursor object identity, public build and pairing"
+    },
+    {
+      "round": "7780",
+      "reviewer": "audit_7780_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability",
+      "documents": 2,
+      "locations": "Published PMC6782071 Methods Genotyping of Transcriptomes line 196 and Chromium CG000086 Rev K §2.1 and cDNA amplification contents",
+      "findings": "Added the exact alternative 5′ vendor guide as a comparator. Its post-GEM recovery and subsequent amplification are separate operations, consistent with the production boundary shared by the paper’s variants.",
+      "deferred": [
+        "Methods identify 3′ v2/v3 and 5′ routes without assigning this specific 5′ vendor revision. The selected native linear 3′ v2 route retains its original scope."
+      ]
     }
   ],
   "checkpoint_5180_scope": "Verify native patient Chromium 3′ v2 boundary and exact comparator original. Do not model non-patient branches or transfer the alternate kit handoff."

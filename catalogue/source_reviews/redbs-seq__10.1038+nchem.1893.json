@@ -32,9 +32,10 @@
       "id": "published_vor",
       "role": "other",
       "locator": "https://doi.org/10.1038/nchem.1893",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "CompletepublishedMethodsnotinspected; mainacceptedmanuscriptandpublisherSIidentitiesexplicit."
+      "reason": "The PDF request returns a subscription preview. The change history confirms which experimental and analysis summaries the publisher links. Full Methods remain uninspected and the manuscript plus published SI continue to control the model.",
+      "inspection_scope": "Publisher original DOI 10.1038/nchem.1893: abstract, Figure 1–3 titles, Change history and direct PDF endpoint"
     },
     {
       "id": "rrbs_predecessor",
@@ -78,7 +79,8 @@
       "discovered_from": "published_data_addendum",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher addendum 10.1038/nchem.1959 explicitly links GSE56572 as carrying experimental and analysis protocol summaries. The exact GEO accession page did not return its contents in this pass. No reads or sample rows were analyzed."
+      "reason": "The exact accession and text-only series requests did not return the cited method descriptions. No read, sample row or processed count was inspected.",
+      "inspection_scope": "Exact GSE56572 accession landing and text-only series record, cross-checked against the publisher Change history"
     }
   ],
   "linked_information": {

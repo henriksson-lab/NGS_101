@@ -25,13 +25,13 @@
         {
           "reviewer": "bounded-precursor-source-check-4980",
           "date": "2026-12-06",
-          "locations": "Published Dev Cell STAR Methods, PDF p. e4, MGI library preparation and sequencing lines 1884\u20131888.",
+          "locations": "Published Dev Cell STAR Methods, PDF p. e4, MGI library preparation and sequencing lines 1884–1888.",
           "finding": "The publication names the non-Universal VAHTS Circularization Kit for MGI and a separate MGI nanoball kit. The linear PCR product first becomes a single-stranded circle."
         },
         {
           "reviewer": "bounded-precursor-source-check-5140",
           "date": "2026-12-06",
-          "locations": "Published Dev Cell mmc3 STAR Methods lines 1884\u20131888, MGI library preparation and sequencing",
+          "locations": "Published Dev Cell mmc3 STAR Methods lines 1884–1888, MGI library preparation and sequencing",
           "finding": "The source explicitly delegates circularization and DNB formation, names DNBSEQ-T7 and prints a custom read mask. It does not identify a DNB kit catalogue or release."
         }
       ]
@@ -174,18 +174,31 @@
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5140",
         "date": "2026-12-06",
-        "locations": "Original MGI H-T-012 v5.0 September 2022 cover and \u00a74.3.4, Tables 14\u201317",
+        "locations": "Original MGI H-T-012 v5.0 September 2022 cover and §4.3.4, Tables 14–17",
         "finding": "The existing cited comparator is an original G400RS HotMPS guide. Its rolling-circle mechanism supports a family-level interpretation. This is a distinct sequencer from the DNBSEQ-T7 used in the paper."
       }
     },
     {
       "id": "mgi_study_dnb_guide",
       "role": "vendor",
-      "locator": "Study-era instructions for the MGI DNBSEQ DNB preparation kit named in CH-ATAC STAR Methods lines 1885\u20131887",
+      "locator": "Study-era instructions for the MGI DNBSEQ DNB preparation kit named in CH-ATAC STAR Methods lines 1885–1887",
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "main",
-      "reason": "Exact sold kit module and revision unassigned; RCR family similarity gives no operative identity."
+      "reason": "Exact sold kit module and revision unassigned; RCR family similarity gives no operative identity. The contemporary MGI T7RS sequencing-set guide is stage context only."
+    },
+    {
+      "id": "mgi_t7rs_a0_comparator",
+      "role": "vendor",
+      "locator": "https://hpst.cz/sites/default/files/download/2020/11/dnbseq-t7rs-high-throughput-sequencing-set-user-manual-a0-1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7780_linked_originals",
+        "date": "2026-12-06",
+        "locations": "CH-ATAC STAR Methods lines 1885–1887 and MGI DNBSEQ-T7RS High-throughput Sequencing Set manual §3",
+        "finding": "The MGI instrument guide separately names circular single-stranded input, DNB generation and flow-cell loading. It corroborates stage boundaries only. CH-ATAC names the VAHTS circularization kit and MGI DNB preparation kit without the exact MGI module or revision. The instrument manual cannot supply that assignment."
+      }
     }
   ],
   "linked_information": {
@@ -334,7 +347,7 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Published CH-ATAC selected molecular presentation pass; two originals, not full absence review.",
-      "locations": "PublishedSTARMethods1834\u20131863/1884\u20131888, actualPDFp24/e4; publishedTable1common and representativeTn5/HY/P7rows; mandatory scraper rerun.",
+      "locations": "PublishedSTARMethods1834–1863/1884–1888, actualPDFp24/e4; publishedTable1common and representativeTn5/HY/P7rows; mandatory scraper rerun.",
       "findings": "Nine visible steps, computed three-strand HY capture versus free-HY/blocker species, structured source barcode features and conditional filled-end PCR references. Overlap compatibility distinguished from enzyme validation; source discrepancies retained.",
       "deferred": [
         "Exact occupied initial Tn5/gap-fill/ligation trajectory",
@@ -349,7 +362,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Capped local repair of generic mammalian chromatin library PCR geometry. No public sequencing reads sampled.",
-      "locations": "Published STAR Methods mmc3 pp e4\u2013e5 (lines 1849\u20131863), Fig. 1 caption and HEK293T/NIH3T3 benchmark; authentic published Supplementary Table 1 common oligos, 768 HY rows and 96 MGI P7 family including selected P5/P7 rows, original workbook cache identified by manifest.",
+      "locations": "Published STAR Methods mmc3 pp e4–e5 (lines 1849–1863), Fig. 1 caption and HEK293T/NIH3T3 benchmark; authentic published Supplementary Table 1 common oligos, 768 HY rows and 96 MGI P7 family including selected P5/P7 rows, original workbook cache identified by manifest.",
       "findings": "Published well-local fill/ligation precedes lysis and PCR. The actual PCR input now carries the conditional filled mixed-end molecule, propagated through the non-DNA-changing lysis step. Both exact primer footprints and unpaired MGI/index tails are checked on that actual precursor rather than on the final indexed molecule. The existing conditional endpoint is reproduced by applying primer contributions to the precursor.",
       "deferred": [
         "Exact initial Tn5/HY gap/nick and unproductive classes, actual primer member assignments across wells, physical MGI circularization/readout, and existing source discrepancies remain open"
@@ -362,13 +375,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Defining Cell Press PDF j.devcel.2024.01.015, STAR Methods: MGI library preparation and sequencing and preprocessing, lines 1884\u20131894.",
+      "locations": "Defining Cell Press PDF j.devcel.2024.01.015, STAR Methods: MGI library preparation and sequencing and preprocessing, lines 1884–1894.",
       "findings": "Render selected DNB endpoint from its plan. Report source-established R1 and R2 100-cycle acquisitions with the dark windows, mark both index acquisition roles unassigned, and retain the encoded 10-nt i7 only as a molecule feature.",
       "deferred": [
         "Exact native acquisition index mask and TM primer polymers remain unresolved."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks, public build and table comparison"
+    },
+    {
+      "round": "7780",
+      "reviewer": "audit_7780_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability",
+      "documents": 2,
+      "locations": "CH-ATAC STAR Methods lines 1885–1887 and MGI DNBSEQ-T7RS High-throughput Sequencing Set manual §3",
+      "findings": "The MGI instrument guide separately names circular single-stranded input, DNB generation and flow-cell loading. It corroborates stage boundaries only.",
+      "deferred": [
+        "CH-ATAC names the VAHTS circularization kit and MGI DNB preparation kit without the exact MGI module or revision. The instrument manual cannot supply that assignment."
+      ]
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",

@@ -973,11 +973,17 @@
       "id": "zumis_software",
       "role": "linked_material",
       "locator": "https://github.com/sdparekh/zUMIs",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
       "reason": "The paper specifies zUMIs 2.8.2 or later for Smart-seq and separately reports 2.9.3 for the 10x comparator. Exact code and default settings for each study run remain unassigned.",
-      "inspection_scope": "Defining PMC9546772, Primary data processing lines 100–103, and cached author repository landing page"
+      "inspection_scope": "Defining PMC9546772, Primary data processing lines 100–103, and cached author repository landing page",
+      "pass_1": {
+        "reviewer": "audit_7780_linked_originals",
+        "date": "2026-12-06",
+        "locations": "PMC9546772 Primary data processing and author zUMIs release list and README July 19 2020 entry",
+        "finding": "Separated the enumerated zUMIs2.9.3 software release and its Smart-seq3 UMI-fragment counting correction from the reported per-platform analysis scope. Added the study’s distinct 10x comparator version to the readout qualification. Smart-seq3xpress reports 2.8.2 or later for Smart-seq. Exact deployed settings, MGI conversion manual applicability and study-specific acquisition cycles remain unresolved."
+      }
     },
     {
       "id": "mgi_app_a_manual_2023",
@@ -1221,6 +1227,18 @@
       "findings": "Modeled the single dispensed SeqAmp master mix as the source for both preamplification primers and polymerase. Native downstream tagmentation contacts and selected index identities remain unresolved.",
       "deferred": [
         "Native downstream tagmentation contacts and selected index identities remain unresolved."
+      ]
+    },
+    {
+      "round": "7780",
+      "reviewer": "audit_7780_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical library source applicability",
+      "documents": 2,
+      "locations": "PMC9546772 Primary data processing and author zUMIs release list and README July 19 2020 entry",
+      "findings": "Separated the enumerated zUMIs2.9.3 software release and its Smart-seq3 UMI-fragment counting correction from the reported per-platform analysis scope. Added the study’s distinct 10x comparator version to the readout qualification.",
+      "deferred": [
+        "Smart-seq3xpress reports 2.8.2 or later for Smart-seq. Exact deployed settings, MGI conversion manual applicability and study-specific acquisition cycles remain unresolved."
       ]
     }
   ],

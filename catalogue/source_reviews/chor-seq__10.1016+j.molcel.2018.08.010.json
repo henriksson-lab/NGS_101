@@ -56,10 +56,10 @@
       "id": "kapa_hyperprep_2016",
       "role": "vendor",
       "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "KAPA KR0961 v5.16, effective June 2016",
-      "inspection_scope": "Original manufacturer sheet pp. 1 and 6 inspected. The kit offers an amplification-ready formulation with a primer mix for P5/P7-flanked libraries and separate PCR-free formulations. The guide permits user-supplied primers for incomplete or custom adapters. The defining study identifies indexed Pentabase adapters. These sections support an amplification-stock reference without establishing the exact Pentabase orders, study stock identifier or occupied first-cycle primer sites."
+      "inspection_scope": "Original manufacturer sheet pp. 1 and 6 inspected. The kit offers an amplification-ready formulation with a primer mix for P5/P7-flanked libraries and separate PCR-free formulations. The guide permits user-supplied primers for incomplete or custom adapters. The defining study identifies indexed Pentabase adapters. These sections support an amplification-stock reference without establishing the exact Pentabase orders, the study manual revision or occupied first-cycle primer sites."
     }
   ],
   "bounded_checks": [
@@ -145,6 +145,20 @@
       "deferred": [
         "The historical PentAdapter reactive end and full sealed product cannot be assigned from the named stock."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7760",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Reverón-Gómez et al. published PMC6202308 Key Resources Table lines 321 and 353 and Methods line 393; KAPA KR0961 v5.16 p. 1",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical delegated source identity and scope",
+      "findings": "Matched the actual study KAPA KK8504 identifier to the amplification-ready kit family in the period vendor sheet. The graph now identifies the PCR preparation with that stock and preserves the 10–15 cycle on-bead amplification.",
+      "deferred": [
+        "Exact historical manual revision used by the investigators, native PentAdapter orders, primer contacts and sealed junction remain unresolved."
+      ],
+      "verification": "Eleven focused tests, empty-source production build, pairing lint and source schema passed."
     }
   ],
   "linked_information": {
