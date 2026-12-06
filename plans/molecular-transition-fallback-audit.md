@@ -2791,3 +2791,14 @@ In public workflows, prioritize cases where a reagent stock and a
 retained intermediate are already supported but the model loses an
 identifier or makes the first product appear in one jump. Check the
 source-defined order through workup and each supported primer contact.
+
+### Checkpoint 4480 source priorities
+
+Prioritize source-supported intermediate classes whose displayed sequence
+or identifiers vanish during cleanup, pooling, or loading. Follow each
+class from the actual producer and retain its scope through the physical
+workup. When initial PCR copies are shown as separate reactions, keep
+them within the documented amplification program and distinguish a new
+single strand from the paired reference it can later produce. In the
+disabled lane, keep the exact historical kit, ordered oligo, or missing
+source section tied to the publication blocker.

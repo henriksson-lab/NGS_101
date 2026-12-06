@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from restriction import Digest, MSPI
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole as I, MaterialKind as M, ProtocolGraph,
                             SequencingPlan, StepKind as K)
@@ -162,14 +162,21 @@ def protocol_graph():
     adapter_view = Scene()
     adapter_view.strand("premethylated adapter", [
         role("source methylated indexed adapter; native strands unresolved", indexed=True),
+        Segment("inferred compatible terminal dT", "T", inferred=True),
     ])
+    adapter_view.ligation_end("premethylated adapter", "inferred compatible terminal dT",
+                              kind="cohesive", polarity="3-prime")
     adapter=g.input("methylated_adapters","Illumina standard premethylated indexed adaptors;native physical strands/index member unassigned",M.ADAPTER,state=adapter_view)
     ligase=g.input("ligase","30U high-concentration T4 DNA ligase;25µl reaction",M.CATALYST)
     ligated=g.product("ligated","native premethylated-indexed-adaptor ligation population",M.MOLECULAR,state=population("ligated"))
-    g.react("adapter_ligation","Ligate native source premethylated indexed adaptors",K.LIGATION,((prepared,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),geometry=AdapterLigationGeometry(
-        "unavailable", "unavailable", (prepared.state, adapter.state),
-        "The mouse and lambda preparations retain their representative 3′ dA ends. "
-        "Native premethylated adapter strands and sealed junctions remain unresolved."))
+    g.react("adapter_ligation", "INFERRED donor end — ligate the source premethylated indexed adapters",
+            K.LIGATION, ((prepared,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),
+            (ligated,), geometry=reported_adapter_end(
+                "Premethylated indexed adapter", kind="cohesive", polarity="3-prime",
+                terminal_sequence="T", substrate_scenes=(prepared.state,), inferred=True,
+                statement="Both native DNA populations carry source dA tails. The complementary "
+                          "adapter dT end is inferred; named stock, full strands and sealed "
+                          "junctions remain unassigned."))
     bis=g.input("bisulfite","MethyCode/Invitrogen kit,150µl;98°C10min denaturation then64°C2.5h conversion",M.CONDITION)
     converted=g.product("converted","separate bisulfite-treated original strands;sulfonated deaminated sites before desulfonation;protected adaptorC retained",M.MOLECULAR,state=population("sulfonated"))
     g.react("bisulfite_conversion","Denature and bisulfite-convert native ligated populations",K.CHEMICAL_CONVERSION,((ligated,I.TEMPLATE),(bis,I.CONDITION)),(converted,))

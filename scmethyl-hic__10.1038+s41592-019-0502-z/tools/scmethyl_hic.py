@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import re
+from dataclasses import replace
 import sys
 from pathlib import Path
 
@@ -16,8 +17,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, feature, junction_row, panel, protocol_graph_panels, revcomp
 from checks import Check, Source, have
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from restriction import DPNII
 from single_cell_hic import ContactWorkflow
@@ -329,10 +330,19 @@ def protocol_graph() -> ProtocolGraph:
              (polymerase, InputRole.CATALYST)), (p7_copy, native),
             reason="P7L is the primer directed toward the P5L end of the Adaptase-treated "
                    "single strand. Its distinctive footprint on the historical stub is unresolved.")
-    p5_product = p5_extension.product("first P5L-primed copy")
+    computed_copy = p5_extension.product("first P5L-primed copy")
+    p5_product = Construct([replace(part, inferred=True) for part in computed_copy],
+                           name=computed_copy.name)
     first_p5 = g.product("first_p5_copy", p5_product.name, MaterialKind.MOLECULAR,
                          state=single_strand(p5_product.name, tuple(p5_product)),
                          chemical_state=p5_product, source=SUPPLEMENT)
+    paired = Scene()
+    paired.strand("P5L copy", list(p5_product), label="P5L daughter")
+    p7_strand = p5_extension.template
+    paired.anneal("P7L copy", list(p7_strand), to="P5L copy",
+                  pair=(p7_strand.segments[0].name, p5_product.segments[-1].name),
+                  unpaired=tuple(part.name for part in p7_strand if part.is_role_token()),
+                  label="representative preceding P7L daughter")
     first_p7_retained = g.product("retained_p7_copy", "P7L daughter retained after P5L extension",
                                   MaterialKind.MOLECULAR, state=p7_copy.state, source=SUPPLEMENT)
     g.react("first_p5_extension", "P5L copying within the same indexing PCR",
@@ -340,16 +350,23 @@ def protocol_graph() -> ProtocolGraph:
             ((p7_copy, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (first_p5, first_p7_retained), geometry=p5_extension,
             source=SUPPLEMENT)
+    g.annotate(DetailView(first_p5.id, "INFERRED — P5L and P7L founding copies",
+                          "The preceding and new copies share this overlap on a selected "
+                          "molecule class. The historical Adaptase junction remains open.",
+                          state=paired))
     library = g.product("amplified", final_library().name, MaterialKind.MOLECULAR,
                         state=final_library(), inferred=True,
                         source=SUPPLEMENT + " (representative D501/D701/AD002 primers)")
-    g.react("index_pcr", "Continue the same P5L/P7L indexing PCR (17 cycles total)",
+    g.react("index_pcr", "INFERRED P7L contact — continue the same indexing PCR (17 cycles total)",
             StepKind.PCR,
             ((first_p5, InputRole.TEMPLATE), (first_p7_retained, InputRole.TEMPLATE),
              (native, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-            (library,), geometry=PCRGeometry.unavailable(
-                first_p5.state, reason="The P5L footprint is computed above; the exact "
-                "2019 Adaptase junction and full PCR geometry remain unresolved."))
+            (library,), geometry=PCRGeometry.single_contact(
+                first_p5.chemical_state,
+                PCRPrimer("P7L reference", index_primer("P7").top(), len(P7_PCR_TAIL)),
+                strand="top", statement="The P5L copy now includes the reverse complement of the "
+                                        "supplied P7L tail. This subsequent contact on a modeled "
+                                        "daughter does not establish the first P7L contact on Adaptase DNA."))
     selected = library
     for pass_number in (1, 2):
         prefix = f"final_cleanup_{pass_number}"

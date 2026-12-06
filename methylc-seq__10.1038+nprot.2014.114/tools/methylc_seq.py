@@ -31,6 +31,10 @@ NEXTFLEX_I7 = (
 )
 
 
+SAMPLE_INDEX = feature("sample_i7", "sample_index", "whitelist",
+                       whitelist="NEXTflex Bisulfite-Seq Barcodes-12")
+
+
 def nextflex_library(index: str = NEXTFLEX_I7[0], *,
                      insert_label: str = "C→T-converted genomic insert") -> tuple[Construct, tuple]:
     """Exact NEXTflex/TruSeq-compatible single-index endpoint used by MethylC-seq.
@@ -48,7 +52,7 @@ def nextflex_library(index: str = NEXTFLEX_I7[0], *,
         Segment("dA junction / Read 2 site start", "A"),
         Segment("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
         Segment("6-nt i7", index, "cbc",
-                feature=feature("sample_i7", "sample_index", "whitelist", whitelist="NEXTflex Bisulfite-Seq Barcodes-12")),
+                feature=SAMPLE_INDEX),
         Segment("P7 reverse complement", il.P7_RC, "p7"),
     ], name="NEXTflex MethylC-seq library")
     primers = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
@@ -95,7 +99,7 @@ def nextflex_ligation_geometry():
 def ligated_nextflex_scene() -> Scene:
     """Show the two local ligation junctions without assigning the commercial arms."""
     prefix = Segment("5′ adapter arm", "[5′ arm]", placeholder=True)
-    suffix = Segment("3′ adapter arm", "[3′ arm]", placeholder=True)
+    suffix = Segment("3′ indexed adapter arm", "[3′ arm]", placeholder=True, feature=SAMPLE_INDEX)
     donor_end = Segment("adapter-derived dT", "T", inferred=True)
     core = Segment("unconverted genomic insert", "X" * 36, placeholder=True)
     tail = Segment("insert-derived dA", "A")
@@ -236,7 +240,8 @@ def protocol_graph() -> ProtocolGraph:
     converted_template.strand("representative converted strand", [
         Segment("protected left adapter", "[adapter]", placeholder=True),
         Segment("C→U-converted genomic strand", "X" * 36, placeholder=True),
-        Segment("protected right adapter", "[adapter]", placeholder=True),
+        Segment("protected indexed adapter end", "[adapter]", placeholder=True,
+                feature=SAMPLE_INDEX),
     ], label="bisulfite-converted adapter-ligated strand")
     converted = Material("converted_template", "bisulfite-converted ligated template",
                          MaterialKind.MOLECULAR, state=converted_template, source=source)
@@ -247,10 +252,17 @@ def protocol_graph() -> ProtocolGraph:
          Input(bisulfite.id, InputRole.CONDITION)),
         (converted.id,), source=source), (converted,))
 
-    forward = add_input("nextflex_forward_primer", "NEXTflex library PCR forward primer",
-                        MaterialKind.OLIGO)
-    reverse = add_input("nextflex_reverse_primer", "NEXTflex indexed PCR reverse primer",
-                        MaterialKind.OLIGO)
+    primer_stock = add_input("nextflex_primer_stock", "Supplied 25× NEXTflex PCR primer mix",
+                             MaterialKind.MOLECULAR)
+    forward = graph.product("nextflex_forward_primer", "Forward priming role in NEXTflex mix",
+                            MaterialKind.OLIGO, inferred=True)
+    reverse = graph.product("nextflex_reverse_primer", "Reverse priming role in the same mix",
+                            MaterialKind.OLIGO, inferred=True)
+    graph.react("nextflex_primer_components", "Identify the co-present NEXTflex primer contributions",
+                StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),), (forward, reverse),
+                changes_molecule=False, source=source + ", Procedure step 36")
+    graph.declare_reviewed_scope((primer_stock.id, "nextflex_primer_components"),
+                                 source + ", Procedure step 36")
     polymerase = add_input("uracil_tolerant_polymerase", "KAPA HiFi uracil+ Readymix",
                            MaterialKind.CATALYST)
     amplified = Material("amplified_library", "MethylC-seq PCR products and reaction companions",
@@ -263,7 +275,8 @@ def protocol_graph() -> ProtocolGraph:
          Input(polymerase.id, InputRole.CATALYST)),
         (amplified.id,), geometry=PCRGeometry.unavailable(
             converted.state,
-            reason="The protocol names the commercial NEXTflex primer mix but does not print one selected primer pair."),
+            reason="The index is supplied by the ligated protected adapter. The named primer stock's "
+                   "native precursor contacts and initial product geometry remain unassigned."),
         source=source), (amplified,))
     recovery_scope = source + ", Procedure steps 38–41 and referenced steps 8–15"
     beads = add_input("post_pcr_beads", "AMPure XP, one volume per volume of library PCR",

@@ -267,7 +267,19 @@ def inherited_library_trace(g,source_rna,replicate):
         reverse_copy.statement + ' This is conditional on the cited reagent family and full copying '
         'through the terminal primer interval.',
         state=reverse_copy.rows()))
-    amplified=g.product('library_amplified','Actual PCR-produced source DNA library class; full amplicons/side products unassembled',K.MOLECULAR,state=Construct([role('source PCR DNA, not an RNA endpoint; occupied library unassembled')]),chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
+    copied_barcode = [
+        part for part in reverse_copy.product('Inherited local reverse PCR copy')
+        if part.feature is not None
+    ]
+    pcr_view = Scene()
+    pcr_view.strand('PCR DNA', [role('PCR DNA of unassigned complete geometry')])
+    if copied_barcode:
+        pcr_view.strand('inline barcode interval', copied_barcode,
+                        label='Representative copied interval within the PCR DNA')
+    amplified=g.product(
+        'library_amplified','PCR-produced source DNA with unassigned full amplicons and side products',
+        K.MOLECULAR, state=pcr_view,
+        chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
     g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((copied,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason='Two local contacts are checked on consecutive copies in the inherited reference. Actual target-study variants, occupancy and whole products remain open.'))
     recovery_source = 'Hafner et al. 2012, Preparative PCR, steps 54–61'
     extraction = g.input('library_extraction_conditions', 'Reference solvent extraction workup',

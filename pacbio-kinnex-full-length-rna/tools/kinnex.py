@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import complement_segments, Construct, Scene, Segment, feature
 from concatemer import SegmentedArray
 from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
@@ -77,11 +77,17 @@ INSERTS = tuple(Construct([
                     role("full-length cDNA", 18, "r1")],
                           name=f"orientation-specific Kinnex product {i}")
                 for i in range(1, 9))
+TERMINAL_INDEX = feature(
+    "kinnex_terminal_index", "sample_index", "whitelist",
+    whitelist="PacBio Kinnex adapter indexes bcM0001–bcM0004",
+    note="Six-base index within the adapter; native position is unassigned")
 JUNCTIONS = tuple(role(f"segmentation junction {i}|{i + 1}", 8, "r3")
                   for i in range(1, 8))
 ARRAY = SegmentedArray(INSERTS, JUNCTIONS,
-                       role("left terminal adapter", 12, "r2"),
-                       role("right terminal adapter", 12, "r2"),
+                       role("left terminal adapter including selected index", 12, "r2",
+                            feature=TERMINAL_INDEX),
+                       role("right terminal adapter including same index", 12, "r2",
+                            feature=TERMINAL_INDEX),
                        name="eight-insert Kinnex array")
 SMRTBELL = Dumbbell(ARRAY.core(), "N" * 18, "N" * 18,
                     name="Kinnex array SMRTbell", insert_overhang="",
@@ -98,11 +104,9 @@ NUCLEASE = (37, 15)
 def terminal_adapter_index_view():
     """Barcode cores of both co-present adapters in each alternative stock."""
     indexes = Scene()
-    barcode_identity = feature('kinnex_terminal_index', 'sample_index', 'whitelist',
-                               whitelist='PacBio Kinnex adapter indexes bcM0001–bcM0004')
     for name, bases in KINNEX_TERMINAL_BARCODES.items():
         barcode = Segment('terminal-adapter index core', bases, 'cbc',
-                          feature=barcode_identity)
+                          feature=TERMINAL_INDEX)
         indexes.strand(f'{name} forward adapter', [barcode],
                        label=f'{name} stock, forward adapter core for array end A')
         indexes.strand(f'{name} reverse adapter', [barcode],
@@ -120,10 +124,10 @@ def oriented_pool_state():
 def polymerase_cycle() -> Construct:
     core = ARRAY.core()
     return Construct([
-        role("eight cDNA inserts and seven segmentation junctions, forward", len(core), "r1"),
-        role("right terminal adapter / primer site", 18, "r2"),
-        role("eight cDNA inserts and seven segmentation junctions, reverse", len(core), "r1"),
-        role("left terminal adapter / primer site", 18, "r2"),
+        *core,
+        ARRAY.right_terminal,
+        *complement_segments(core.segments),
+        ARRAY.left_terminal,
     ], name="one Kinnex SMRTbell polymerase circuit")
 
 

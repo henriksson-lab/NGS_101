@@ -177,8 +177,13 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     polymerase = graph.input("pcr_polymerase", "kit droplet PCR polymerase (not named in the article)",
                              MaterialKind.CATALYST)
     selected_reference = None if sci else bead_extension.template
+    selected_strand = filled_fragment(protocol)
+    if selected_reference:
+        selected_strand = Scene()
+        selected_strand.strand("selected template", list(selected_reference),
+                               label=selected_reference.name)
     filled = graph.product("gap_filled_droplets", "droplets with gap-filled tagmented fragments",
-                           MaterialKind.MOLECULAR, state=filled_fragment(protocol), inferred=True,
+                           MaterialKind.MOLECULAR, state=selected_strand, inferred=True,
                            chemical_state=selected_reference,
                            source=METHODS + "; 72 C 5 min before denaturation modelled as Tn5 gap fill (purpose not stated)")
     index = graph.input("index_primer",
@@ -209,9 +214,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     else:
         copy = bead_extension.product("INFERRED first bead-primer copy")
         precursor = Scene()
-        precursor.strand("gap-filled strand",list(bead_extension.template),
-                         label="selected original gap-filled strand")
-        precursor.strand("first bead copy",list(copy),label="first bead copy shown independently")
+        precursor.strand("first bead copy", list(copy), label=copy.name)
         cycle_template = graph.product("first_bead_copy",copy.name,MaterialKind.MOLECULAR,
                                        state=precursor,chemical_state=copy,inferred=True)
         graph.react("droplet_bead_first_copy","INFERRED — extend the bead primer within droplet PCR",
@@ -244,17 +247,27 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((broken, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (clean1, waste1),
                 source=METHODS)
     graph.discard(waste1, "AMPure XP supernatant is removed")
-    fwd = graph.input("second_pcr_forward", "second-PCR forward primer (kit; not named in the article)",
-                      MaterialKind.OLIGO, inferred=True, source=METHODS + "; primers not named")
-    rev = graph.input("second_pcr_reverse", "second-PCR reverse primer (kit; not named in the article)",
-                      MaterialKind.OLIGO, inferred=True, source=METHODS + "; primers not named")
+    guide = "Bio-Rad SureCell ATAC-Seq User Guide 10000106678, Table 22"
+    second_mix = graph.input("second_pcr_primer_stock", "ATAC Primer Mix PN-16005990",
+                             MaterialKind.MOLECULAR, source=guide)
+    fwd = graph.product("second_pcr_forward", "Forward priming role in ATAC Primer Mix",
+                        MaterialKind.OLIGO, inferred=True)
+    rev = graph.product("second_pcr_reverse", "Reverse priming role in the same stock",
+                        MaterialKind.OLIGO, inferred=True)
+    graph.react("second_pcr_components", "Identify the co-present ATAC Primer Mix contributions",
+                StepKind.GENERIC, ((second_mix, InputRole.TEMPLATE),), (fwd, rev),
+                changes_molecule=False, source=guide)
+    graph.declare_reviewed_scope((second_mix.id, "second_pcr_components"), guide)
+    second_pol = graph.input("second_pcr_polymerase", "ATAC PCR Supermix PN-12008782",
+                             MaterialKind.CATALYST, source=guide)
+    graph.declare_reviewed_scope((second_pol.id,), guide)
     amplified = graph.product("amplified_library", "re-amplified library", MaterialKind.MOLECULAR,
                               inferred=True, source=METHODS + "; bead/P5 arm unresolved")
     graph.react("second_pcr", "Re-amplify barcoded amplicons (7-9 cycles by cell input)", StepKind.PCR,
                 ((clean1, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
-                 (rev, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                 (rev, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)),
                 (amplified,), source=METHODS, geometry=PCRGeometry.unavailable(
-                    clean1.state, reason="The article does not name the second-PCR primers; it refers to the Bio-Rad User Guide."))
+                    clean1.state, reason="The delegated Guide names one ATAC Primer Mix. Its individual oligos and contacts on the recovered amplicons remain unassigned."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, inferred=True,
                             source=SOURCE + " (bead/P5 arm unresolved from checked sources)")
     purified = graph.product("purified_library", "Indexed library after AMPure recovery",

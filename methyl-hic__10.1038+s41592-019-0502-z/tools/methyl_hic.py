@@ -116,7 +116,11 @@ def protocol_graph():
  beads=inp('beads','MyOneT1 streptavidin RT15min',M.SELECTION);bound=out('captured','biotin-enriched bead fraction',x.state);background=out('background','retained optional methylation background-control supernatant',k=M.MOLECULAR)
  g.react('capture','Capture biotin DNA; retain optional background',K.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,background));g.mark_terminal(Terminal(background.id,Disposition.STORED,'Source optionally ethanol-precipitates capture supernatant for separate control; downstream route outside scope.'))
  x=wash('capture_wash','Two55°C TWB washes and ligase-buffer exchange',bound)
- repair=inp('end_repair_mix','T4PNK/T4DNApolymerase/Klenow+dNTPs RT30min',M.CATALYST);x=op('end_repair','Repair ends/remove biotin from unligated ends',K.END_REPAIR,x,((repair,R.CATALYST),),x.state)
+ repair=inp('end_repair_mix','T4PNK/T4DNApolymerase/Klenow+dNTPs RT30min',M.CATALYST)
+ blunt = list(contact_product())
+ repaired = Scene.duplex(blunt, label="Representative blunt duplex with internal biotin linkage",
+                         unpaired=tuple(part.name+"'" for part in blunt if part.is_role_token()))
+ x=op('end_repair','Repair ends/remove biotin from unligated ends',K.END_REPAIR,x,((repair,R.CATALYST),),repaired)
  x=wash('repair_wash','Source TWB washes and buffer2 exchange',x)
  tail=inp('tail_mix','Klenow exo−/dATP37°C30min',M.CATALYST);tailed=dA_tailed_scene(EndPreparedDuplex(contact_product(),five_prime_phosphate=True,three_prime_overhang='A'),label='dA-tailed original contact fragments')
  x=op('da_tail','Add3′dA ends',K.TAILING,x,((tail,R.CATALYST),),tailed);x=wash('tail_wash','TWB washes and QuickLigation buffer exchange',x)
@@ -148,7 +152,11 @@ def protocol_graph():
  g.react('conversion_recovery','Recombine the recovered eluate and beads before PCR',
          K.POOL,((eluate,R.TEMPLATE),(treated,R.TEMPLATE)),(y,),changes_molecule=False)
  x=y
- f=inp('forward','native TruSeq-named PCR forward primer; sequence unassigned',M.OLIGO);r=inp('reverse','native TruSeq-named PCR reverse primer; member/extent unassigned',M.OLIGO);pol=inp('pcr_polymerase','KAPA HiFi HotStart Uracil+; supplement starts10cycles',M.CATALYST)
+ f=inp('forward','TruSeq-named forward primer; native sequence unassigned',M.OLIGO,
+       Construct([role("source forward primer region")]))
+ r=inp('reverse','TruSeq-named reverse primer; native extent/member unassigned',M.OLIGO,
+       Construct([role("source reverse primer region; contribution to the index unassigned")]))
+ pol=inp('pcr_polymerase','KAPA HiFi HotStart Uracil+; supplement starts10cycles',M.CATALYST)
  amp=out('amplified','normal daughterDNA and possible original/control carryover',daughter_scene(),M.LIBRARY)
  g.react('library_pcr','Uracil-tolerant PCR on actual converted SS substrates',K.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Actual converted U-bearing contact/lambda strands; exact adapter protection and PCR primer boundaries unassigned.'))
  x=wash('size_selection','AMPure double0.6–0.15 selection mainly400–700bp',amp)

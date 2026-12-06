@@ -4,6 +4,7 @@ import sys
 H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import cite_seq as P
 from checks import Check,Source,have
+from chemistry_validation import Status,check_graph
 from storage import sources_root
 from multimodal_page import render
 c=Check();render(P)
@@ -20,4 +21,8 @@ if have(c, vendor, label="vendor v2 primer records"):
     vendor_text = vendor.path.read_text().split("Protocol Step 2.2 – cDNA Amplification Reaction")[1]
     c("printed common cDNA primers", all(seq in vendor_text for seq in
        (P.BEAD_R1_V2, P.V2_CDNA_REVERSE)), True)
+c("the RPI1 example preserves all four identifier annotations through ADT PCR",
+  [claim.status for claim in check_graph(P.protocol_graph())
+   if claim.target == "adt_pcr" and claim.question == P.MolecularRelation.PCR_PRODUCT.value],
+  [Status.CONDITIONAL])
 c.report()

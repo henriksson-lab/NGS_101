@@ -229,7 +229,13 @@ def protocol_graph():
             (retained, excluded), source=gel_source, changes_molecule=False)
     g.declare_reviewed_scope(("b1_amplification", interval.id, "b1_gel_select"), gel_source)
     g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
-                             "Final adapter assembly and sequencing geometry remain open."))
+                             "The published B1 cDNA was selected for its own NGS library. Adapter assembly and acquisition settings remain open."))
+    g.annotate(DetailView(
+        'b1_gel_retained', 'B1 and the minus-ADPRC A1 control use separate libraries',
+        'Published Extended Data Figure 2b applies the same size window to A1 and B1. '
+        'The control does not contribute DNA to the B1 preparation. A broader window in '
+        'the independent A3/B3 experiment is outside the represented selection.',
+        template.state))
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                              "This fraction does not enter the B1 library; subsequent handling is unreported in the caption."))
     g.declare_reviewed_scope((anchor.id,ligase.id,"attach_cdna_anchor"),anchor_source)
@@ -239,7 +245,7 @@ def protocol_graph():
                               "recover_cdna", "tailing_enzyme", "tailing_substrate", "tail_cdna"),
                              DETAILED_PROTOCOL)
     g.add_source_item(SourceItem("defining_methods", "Complete 2015 preparation and sequencing methods",
-                                 "10.1038/nature14020; source unavailable in checked routes."))
+                                 "10.1038/nature14020; Extended Data Figure 2 caption available, complete 2015 Methods remain inaccessible in checked routes."))
     return g
 
 

@@ -65,3 +65,9 @@ already selected, directly linked modern monomer route. The older2022 NEB
 workflow and unavailable Rev07 are not substituted for it. The bundle scraper
 was run; the original source passages and sequence records were read directly.
 This migration does not establish absent publication information.
+
+
+The Rev10 RT primer mix first enters the annealing tube with RNA and
+water. The next step uses that same primer stock when the enzyme is
+added. The resulting unbarcoded cDNA carries forward into its first
+cleanup, where it remains distinct from the bc01-bearing PCR product.

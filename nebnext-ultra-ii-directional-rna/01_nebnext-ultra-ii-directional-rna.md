@@ -39,3 +39,10 @@ calls for another bead cleanup only when the quality trace shows
 primer or adapter-dimer peaks. The graph follows the route where a
 repeat is unnecessary.
 [NEB kit manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+
+
+Section 4.1 adds the kit Random Primers before RNA fragmentation and
+priming. Section 4.2 adds the enzyme and strand-specificity reagents
+to the resulting mixture, which carries the same primer stock into
+first-strand cDNA synthesis. The primer sequences and positions
+remain unassigned.

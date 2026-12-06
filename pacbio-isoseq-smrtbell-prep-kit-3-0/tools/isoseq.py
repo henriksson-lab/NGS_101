@@ -133,13 +133,24 @@ def protocol_graph():
                   MaterialKind.MOLECULAR, state=molecule("poly(A) RNA substrate", (role("RNA body"), role("native poly(A) tail; variable length"))), primary=True)
     rt_primer = g.input("rt_primer", "Iso-Seq RT primer mix", MaterialKind.OLIGO, state=molecule("kit RT primer mix", (role("source-named RT primer species; sequence/length not yet assigned"),)),
                         inferred=True, source=SOURCE + " (current primer bases not verified in inspected sources)")
+    annealing_water = g.input("annealing_water", "Nuclease-free water in Reaction Mix 1",
+                              MaterialKind.CONDITION)
+    annealed = g.product("annealed_rna", "Primed RNA in Reaction Mix 1",
+                         MaterialKind.MOLECULAR, state=rna.state)
+    priming_stock = g.product("carried_rt_primer", "RT primer mix carried in the same tube",
+                             MaterialKind.OLIGO, state=rt_primer.state, inferred=True)
+    g.react("anneal_rt_primer", "Anneal the RT primer mix before adding the enzyme",
+            StepKind.HYBRIDIZATION,
+            ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+             (annealing_water, InputRole.CONDITION)), (annealed, priming_stock),
+            source=SOURCE + " (102-396-000 Rev10 §§2.2–2.3)")
     rt = g.input("rt", "Iso-Seq RT enzyme mix (template-switching reverse transcriptase)",
                  MaterialKind.CATALYST)
     first = g.product("first", "first-strand full-length cDNA", MaterialKind.MOLECULAR, state=molecule("first-strand cDNA", (role("RNA-derived cDNA"), role("RT-primer-derived end; not yet reconstructed"))))
     g.react("reverse_transcribe",
-            "Anneal RT primer mix (70 °C 5 min), reverse-transcribe 42 °C 45 min",
+            "Extend the previously annealed RT primer at 42 °C for 45 min",
             StepKind.REVERSE_TRANSCRIPTION,
-            ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+            ((annealed, InputRole.TEMPLATE), (priming_stock, InputRole.STRUCTURAL),
              (rt, InputRole.CATALYST)), (first,),
             source=SOURCE + " (102-396-000 Rev10 sections 2.2–2.3)")
     tso = g.input("tso", "Iso-Seq Express TSO 2.0", MaterialKind.OLIGO,
@@ -152,7 +163,7 @@ def protocol_graph():
              (rt, InputRole.CATALYST)), (full,),
             source=SOURCE + " (102-396-000 Rev10 steps 2.3.5–2.3.8)")
     rt_beads = g.input("rt_beads", "1.3X SMRTbell cleanup beads", MaterialKind.CONDITION)
-    full_clean = g.product("full_clean", "purified full-length cDNA", MaterialKind.MOLECULAR, state=PRE_PCR)
+    full_clean = g.product("full_clean", "purified full-length cDNA", MaterialKind.MOLECULAR, state=full.state)
     _bead_cleanup(g, "rt_cleanup", "Purify RT/template-switch reaction with 1.3X beads",
                   full, rt_beads, full_clean,
                   "102-396-000 Rev10 section 2.4: 29 µL elution buffer + 65 µL beads, "
@@ -183,7 +194,7 @@ def protocol_graph():
     pcr_beads = g.input("pcr_beads", "1.1X (or 0.9X) SMRTbell cleanup beads",
                         MaterialKind.CONDITION)
     amplified_clean = g.product("amplified_clean", "size-enriched barcoded cDNA (pooled when multiplexed)",
-                                MaterialKind.MOLECULAR, state=INSERT)
+                                MaterialKind.MOLECULAR, state=amplified.state)
     _bead_cleanup(g, "pcr_cleanup", "Purify amplified cDNA with 1.1X (or 0.9X) beads",
                   amplified, pcr_beads, amplified_clean,
                   "102-396-000 Rev10 sections 3.2–3.3: 45 µL PCR + 49.5 µL (1.1X) or "
@@ -273,7 +284,7 @@ def protocol_graph():
     g.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Polymerase read",),
         read_uses={"Polymerase read": "include HiFi consensus from repeated circuits"},
         limitation=SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(("rna", "rt_primer", "rt", "reverse_transcribe", "tso",
+    g.declare_reviewed_scope(("rna", "rt_primer", "annealing_water", "anneal_rt_primer", "rt", "reverse_transcribe", "tso",
                               "template_switch", "rt_beads", "rt_cleanup", "full_clean",
                               "forward", "reverse", "polymerase", "pcr", "pcr_beads",
                               "pcr_cleanup", "amplified_clean", "spk3_input_beads", "spk3_input_cleanup", "end_mix", "end_prep",

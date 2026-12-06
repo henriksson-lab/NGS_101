@@ -259,8 +259,11 @@ def graph_for_control(control='reduced', *, spike_reference=False):
                              'Associated manuscript PMC8130014, ac4C-seq sequencing Methods')
     g.sequence(submission, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Map the pair in strand-specific mode for transcript assignment',
+                   'Read 2': 'Map the pair in strand-specific mode for transcript assignment'},
         limitation=archive + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
-                   'or NovaSeq 6000. Exact library and read geometry remain open.'))
+                   'or NovaSeq 6000. The associated manuscript quantifies expression using '
+                   'paired, strand-specific alignments. Exact library and read geometry remain open.'))
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
               'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)

@@ -331,7 +331,10 @@ def add_library(g, current, *, prefix, stock_description):
                    else 'GSM5251734 / SRR14267821 for H2B pulldown')
     g.sequence(contribution, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='Published NovaSeq paired-end acquisition. ' + run_example +
+        read_uses={'Read 1': 'Quantify transcripts in each input or pulldown library',
+                   'Read 2': 'Quantify transcripts in each input or pulldown library'},
+        limitation='Published NovaSeq paired-end acquisition. Input and pulldown remain '
+                   'distinct for the enrichment comparison. ' + run_example +
                    ' reports 302 bases per deposited spot on average. Exact acquisition '
                    'cycles, loading and primer/index geometry remain open.'))
 

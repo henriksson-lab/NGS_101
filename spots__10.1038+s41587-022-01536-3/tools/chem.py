@@ -37,8 +37,9 @@ def operations(g):
         return retained
     return op,clean
 
-def end(g, library, limitation):
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation))
+def end(g, library, limitation, read_uses):
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                       limitation=limitation, read_uses=read_uses))
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
@@ -439,7 +440,9 @@ def protocol_graph():
         'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '
         'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
         'PRJNA814678 identifies paired GEX runs for GSM5945505/07 (mean 118 bases per spot) '
-        'and GSM5945509 (mean 120). Exact study indexing and acquired cycles remain unassigned.')
+        'and GSM5945509 (mean 120). Exact study indexing and acquired cycles remain unassigned.',
+        {'Read 1': 'Reference Visium role: extract a spatial barcode and molecular identifier',
+         'Read 2': 'Reference Visium role: map the transcript-derived insert'})
     adt = clean("adt_cleanup1", adt,
                 "First 1.9× SPRI: discard supernatant, wash and resuspend the beads in 50 µl water",
                 kept_label="Resuspended first-cleanup beads and retained ADT preparation")
@@ -485,7 +488,9 @@ def protocol_graph():
     end(g, library, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
         'are distinct. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
-        '(mean 118 bases per spot) and GSM5945510 (mean 148). Full read-primer geometry remains unresolved.')
+        '(mean 118 bases per spot) and GSM5945510 (mean 148). Full read-primer geometry remains unresolved.',
+        {'Read 1': 'Use the pair to associate antibody-tag counts with spatial addresses',
+         'Read 2': 'Use the pair to associate antibody-tag counts with spatial addresses'})
     return incomplete(g)
 def selftest():
     from checks import Check

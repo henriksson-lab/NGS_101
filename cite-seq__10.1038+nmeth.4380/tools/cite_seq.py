@@ -1,15 +1,16 @@
 """Original CITE-seq with 10x 3-prime transcriptome and ADT readout."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 TITLE="CITE-seq"
@@ -30,7 +31,7 @@ CAVEAT=(
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-3prime")
 UMI=feature("umi","umi","random")
 ADT_FEATURE=feature("antibody_barcode","feature_barcode","unknown")
-ADT_I7=feature("adt_sample_index","sample_index","unknown")
+ADT_I7=feature("adt_sample_index","sample_index","fixed",note="Printed RPI1 exemplar; native sample assignment open.")
 
 # Author protocol (MOESM3, version 2017-07-11) p.6-7, text lines 403-442: printed oligos.
 BEAD_R1_V2 = "CTACACGACGCTCTTCCGATCT"  # 10x CG000108 Rev A Fig. 4, PN-220104.
@@ -56,39 +57,6 @@ GEX=Construct([role("10x v2 transcript library; native adapter/index architectur
               name="CITE-seq manufacturer-prepared transcript library (bounded)")
 GEX_P=()
 
-# ADT library top strand: PE 1.0 P5 end, bead cell barcode/UMI/poly(dT), then the copy of the
-# antibody oligo (complement of B, antibody identifier, fixed A, handle) and the RPI1 tail.
-ADT=Construct([
-    Segment("P5 flank",il.P5[:-4],"p5"),
-    Segment("TruSeq Read 1",il.TRUSEQ_READ1,"r1"),
-    Segment("cell barcode","B"*16,"cbc",placeholder=True,feature=CELL),
-    Segment("UMI","U"*10,"umi",placeholder=True,feature=UMI),
-    Segment("bead poly(dT) / ADT poly(A) copy","T"*30,placeholder=True,inferred=True),
-    Segment("complement of ordered B","V",placeholder=True),
-    Segment("antibody barcode reverse complement","N"*6,"cbc",placeholder=True,feature=ADT_FEATURE),
-    Segment("complement of shared A","T"),
-    Segment("ADT handle reverse complement",revcomp(ADT_HANDLE),"r2"),
-    Segment("RPI arm reverse complement",revcomp(RPI_ARM[:-len(ADT_HANDLE)-1]),"r2"),
-    Segment("i7 reverse complement","I"*len(_RPI_INDEX),"cbc",placeholder=True,feature=ADT_I7),
-    Segment("P7 reverse complement",il.P7_RC,"p7")],name="CITE-seq ADT library")
-ADT_P=(sp.TRUSEQ["R1"],)
-_problems=sp.verify(ADT,ADT_P,required_roles=("Read 1",))
-if _problems:
-    raise ValueError("; ".join(_problems))
-FINAL_LIBRARIES=(
-    ("Final transcript library",GEX,GEX_P,"The 10x cell barcode and UMI identify each transcript molecule.","The transcript library follows the 10x v2 manufacturer workflow; native adapter/index geometry and acquired cycles remain unassigned here."),
-    ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","Only TruSeq Read 1 is declared: the sequencing primers for the small-RNA arm and the acquired read cycles are not printed in the inspected sources."),)
-READ_LENGTHS={
-    "Final transcript library":{},
-    "Final antibody-derived-tag library":{},
-}
-READ_USES={
-    "Final antibody-derived-tag library":{},
-}
-SHOW_READ_CONTENT=True
-READ_SPECS={"Final transcript library":(
-    sp.read_spec("Read 1",None,"native primer and acquired cycles unassigned; 10x v2 identifier readout not reconstructed","undetermined"),sp.read_spec("Read 2",None,"transcript sequence in the represented v2 route; native primer unassigned","include"),)}
-SEQUENCING_UNAVAILABLE={"Final transcript library":"10x v2 transcript library geometry and run cycles remain unassigned in this bounded model."}
 
 def oligos():
     return [
@@ -124,25 +92,64 @@ def adt_precursor():
     ], name="retained ADT lineage before dedicated PCR")
 
 
-def adt_primer_landings():
-    """Trace compatible local priming from the known handles, independent of yield."""
-    rpi = Construct([
-        Segment("RPI P7 end", _RPI_P7),
-        Segment("RPI index member", "N" * len(_RPI_INDEX), placeholder=True, feature=ADT_I7),
-        Segment("RPI annealing arm", RPI_ARM),
-    ], name="TruSeq Small RNA RPI primer")
-    rpi_copy = PrimerExtension(
-        adt_precursor(), rpi, len(ADT_HANDLE) + 1,
-        statement="The published RPI primer pairs to the copied ADT handle and the adjacent "
-                  "fixed base. The other end of the post-cDNA-PCR ADT remains open.")
-    p5 = Construct([Segment("PE1.0 P5 primer", PE1_P5.replace("*", ""),
-                            note="Two terminal phosphorothioate bonds")], name="PE1.0 P5 primer")
-    p5_copy = PrimerExtension(
-        rpi_copy.product("RPI-primed ADT copy"), p5, len(BEAD_R1_V2),
-        statement="PE1.0 P5 pairs to the complement of the 22-base bead handle on "
-                  "the RPI-derived copy.")
-    return (*rpi_copy.rows(), *p5_copy.rows())
+RPI_PRIMER = Construct([
+    Segment("RPI P7 end", _RPI_P7, "p7"),
+    Segment("RPI1 sample index", _RPI_INDEX, "cbc", feature=ADT_I7),
+    Segment("RPI annealing arm", RPI_ARM, "r2"),
+], name="TruSeq Small RNA RPI1")
+P5_PRIMER = Construct([
+    Segment("PE1.0 P5 primer", PE1_P5.replace("*", ""), "p5",
+            note="Two terminal phosphorothioate bonds"),
+], name="PE1.0 P5 primer")
 
+
+def copy_single_strand(reference):
+    strand = Scene()
+    strand.strand("selected strand", tuple(reference), label=reference.name)
+    return strand
+
+
+FIRST_ADT_COPY = PrimerExtension(
+    adt_precursor(), RPI_PRIMER, len(ADT_HANDLE) + 1,
+    "RPI1 pairs to the copied ADT handle and the adjacent fixed base.",
+)
+INDEXED_DAUGHTER = FIRST_ADT_COPY.product("INFERRED — RPI1-initiated ADT strand")
+SECOND_ADT_COPY = PrimerExtension(
+    INDEXED_DAUGHTER, P5_PRIMER, len(BEAD_R1_V2),
+    "PE1.0 P5 pairs to the complement of the 22-base bead handle on the RPI1 copy.",
+)
+
+# Display the read-1 region independently of the rest of the new P5 end.
+_second = SECOND_ADT_COPY.product()
+_p5_flank = len(il.P5) - 4
+ADT = Construct((
+    Segment("P5 flank", _second.segments[0].top[:_p5_flank], "p5", inferred=True),
+    Segment("TruSeq Read 1", _second.segments[0].top[_p5_flank:], "r1", inferred=True),
+    *(replace(part, top=part.top.upper(), inferred=True) for part in _second.segments[1:]),
+), name="CITE-seq ADT library (RPI1 exemplar)")
+THIRD_ADT_COPY = PrimerExtension(
+    ADT, RPI_PRIMER, len(ADT_HANDLE) + 1,
+    "Copy the new P5 end into the fully paired reference within the same source PCR program.",
+)
+ADT_COMPLEMENT = THIRD_ADT_COPY.product("INFERRED — fully copied RPI1-facing ADT strand")
+ADT_P=(sp.TRUSEQ["R1"],)
+_problems=sp.verify(ADT,ADT_P,required_roles=("Read 1",))
+if _problems:
+    raise ValueError("; ".join(_problems))
+FINAL_LIBRARIES=(
+    ("Final transcript library",GEX,GEX_P,"The 10x cell barcode and UMI identify each transcript molecule.","The transcript library follows the 10x v2 manufacturer workflow; native adapter/index geometry and acquired cycles remain unassigned here."),
+    ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","Only TruSeq Read 1 is declared: the sequencing primers for the small-RNA arm and the acquired read cycles are not printed in the inspected sources."),)
+READ_LENGTHS={
+    "Final transcript library":{},
+    "Final antibody-derived-tag library":{},
+}
+READ_USES={
+    "Final antibody-derived-tag library":{},
+}
+SHOW_READ_CONTENT=True
+READ_SPECS={"Final transcript library":(
+    sp.read_spec("Read 1",None,"native primer and acquired cycles unassigned; 10x v2 identifier readout not reconstructed","undetermined"),sp.read_spec("Read 2",None,"transcript sequence in the represented v2 route; native primer unassigned","include"),)}
+SEQUENCING_UNAVAILABLE={"Final transcript library":"10x v2 transcript library geometry and run cycles remain unassigned in this bounded model."}
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -255,21 +262,45 @@ def protocol_graph():
                               "gex_ligation_cleanup", "gex_si_pcr_primer", "gex_index_primer", "gex_index_mix",
                               "gex_index_pcr", "gex_index_cleanup", "gex_library"), v2_source)
     g.sequence(gex_final,SequencingPlan(library=GEX,limitation="10x v2 GEX adapter/index architecture, sequencing primer assignments and acquired cycles remain unassigned."))
-    p5=g.input("adt_forward","Illumina PE1.0 P5 (two 3′ phosphorothioates)",MaterialKind.OLIGO,
-        state=molecule("PE1.0 P5",(Segment("primer",PE1_P5.replace("*",""),note="two terminal phosphorothioates"),)),
-        source="Published author protocol MOESM3 version2017-07-11 pp5/8")
-    rpi=g.input("adt_reverse","TruSeq Small RNA RPI1 (source representative RPIx index primer)",MaterialKind.OLIGO,
-        state=molecule("RPI1",(Segment("primer",RPI1),)),source="Published author protocol MOESM3 version2017-07-11 pp5/8")
+    primer_source = "Published author protocol MOESM3 version2017-07-11 pp5/8"
+    p5=g.input("adt_forward","Illumina PE1.0 P5 (two 3′ phosphorothioates)",
+                MaterialKind.OLIGO,state=P5_PRIMER,source=primer_source)
+    rpi=g.input("adt_reverse","TruSeq Small RNA RPI1 (representative RPIx member)",
+                 MaterialKind.OLIGO,state=RPI_PRIMER,source=primer_source)
     kapa=g.input("adt_polymerase","50µl 2×KAPA HiFi in100µl; 95°C3min,8–12×(95°C20s,60°C30s,72°C20s),72°C5min",MaterialKind.CATALYST)
-    adt_raw=g.product("adt_pcr_product","amplified indexed ADT library",MaterialKind.MOLECULAR,state=ADT)
-    g.react("adt_pcr","INFERRED library pattern — amplify ADTs with PE1.0 P5/RPIx (Methods:10cycles; protocol:8–12)",StepKind.PCR,
-            ((adt_clean,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(adt_raw,),
-            geometry=PCRGeometry.unavailable(adt_clean.state,reason="The RPI and PE1.0 P5 footprints on the retained capture lineage are shown separately. Native partner strands and any template-switch extension from the shared cDNA-PCR stage remain unassigned."))
-    g.annotate(DetailView("adt_pcr", "INFERRED — ADT primer landing from the retained capture strand",
-                          "RPI binds the copied antibody-tag handle. PE1.0 P5 can use the copied "
-                          "22-base Chromium v2 bead handle on the opposite strand. These "
-                          "productive footprints leave the native mixed precursor unresolved.",
-                          state=adt_primer_landings()))
+    selected = g.product("adt_selected_strand", "Capture-derived strand represented within the ADT mixture",
+                         MaterialKind.MOLECULAR,state=copy_single_strand(FIRST_ADT_COPY.template),
+                         chemical_state=FIRST_ADT_COPY.template,inferred=True)
+    g.react("adt_stock_view","INFERRED — track the capture-derived strand in the recovered mixture",
+            StepKind.GENERIC,((adt_clean,InputRole.TEMPLATE),),(selected,),changes_molecule=False)
+    indexed = g.product("adt_indexed_strand","INFERRED — RPI1 copy with sample index",MaterialKind.MOLECULAR,
+                        state=copy_single_strand(INDEXED_DAUGHTER),chemical_state=INDEXED_DAUGHTER,inferred=True)
+    g.react("adt_rpi_copy","INFERRED — RPI1 copies the capture-derived strand",StepKind.EXTENSION,
+            ((selected,InputRole.TEMPLATE),(rpi,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
+            (indexed,),geometry=FIRST_ADT_COPY)
+    extended = g.product("adt_p5_strand","INFERRED — PE1.0 P5 copy",MaterialKind.MOLECULAR,
+                         state=copy_single_strand(ADT),chemical_state=ADT,inferred=True)
+    g.react("adt_p5_copy","INFERRED — PE1.0 P5 copies the indexed strand",StepKind.EXTENSION,
+            ((indexed,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
+            (extended,),geometry=SECOND_ADT_COPY)
+    founder = g.product("adt_duplex","INFERRED — fully copied ADT duplex",MaterialKind.MOLECULAR,
+                        state=ADT,chemical_state=ADT_COMPLEMENT,inferred=True)
+    g.react("adt_duplex_copy","INFERRED — RPI1 copies through the new P5 end",StepKind.EXTENSION,
+            ((extended,InputRole.TEMPLATE),(rpi,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
+            (founder,),geometry=THIRD_ADT_COPY)
+    adt_raw=g.product("adt_pcr_product","amplified indexed ADT library",MaterialKind.MOLECULAR,
+                      state=ADT,chemical_state=ADT_COMPLEMENT,inferred=True)
+    g.react("adt_pcr","INFERRED — amplify the founder within the same ADT PCR program",StepKind.PCR,
+            ((founder,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+             (rpi,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(adt_raw,),
+            geometry=PCRGeometry.exact(
+                ADT_COMPLEMENT,PCRPrimer("RPI1",RPI1,len(ADT_HANDLE)+1),
+                PCRPrimer("PE1.0 P5",P5_PRIMER.top(),len(BEAD_R1_V2)),
+                statement="Both primer sites are formed on the selected RPI1 example. "
+                          "The reported shared cDNA-PCR mixture and actual sample index remain open."),
+            relations=(MolecularRelation.PCR_PRODUCT,))
+    reviewed.extend(("adt_selected_strand","adt_stock_view","adt_indexed_strand","adt_rpi_copy",
+                     "adt_p5_strand","adt_p5_copy","adt_duplex","adt_duplex_copy"))
     final_beads=g.input("adt_final_beads","1.6×SPRI, two80%EtOH washes,20µl water eluate",MaterialKind.SELECTION)
     adt_final=g.product("adt_library","purified ADT sequencing library",MaterialKind.LIBRARY,state=ADT)
     final_waste=g.product("adt_final_waste","1.6×SPRI supernatant and ethanol washes",MaterialKind.WASTE)

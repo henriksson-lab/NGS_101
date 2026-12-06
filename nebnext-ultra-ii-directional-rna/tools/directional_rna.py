@@ -120,10 +120,15 @@ def ligation_ready():
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  rna=g.input('rna','DNA-free purified mRNA or rRNA-depleted RNA; Section4',M.BIOLOGICAL,state=ss('source RNA',(role('source RNA'),)),primary=True)
- buffer=g.input('fragment_buffer','FirstStrandSynthesisReactionBuffer plus kitRandomPrimers;94C sourceinput-dependent fragmentation',M.CONDITION)
- fragments=g.product('fragmented','fragmented/primed RNA',M.MOLECULAR,state=rna.state)
- g.react('fragment','Fragment and prime source RNA §4.1',K.FRAGMENTATION,((rna,I.TEMPLATE),(buffer,I.CONDITION)),(fragments,))
- primer=g.input('random_primers','source kit RandomPrimers; length/sequence unassigned',M.OLIGO)
+ buffer=g.input('fragment_buffer','First Strand Synthesis Reaction Buffer',M.CONDITION)
+ primer_stock=g.input('random_primers','Kit Random Primers; length/sequence unassigned',M.OLIGO)
+ fragments=g.product('fragmented','Fragmented and primed RNA',M.MOLECULAR,
+                     state=ss('primed RNA',(role('RNA fragments with unassigned boundaries'),)))
+ primer=g.product('carried_random_primers','Random Primers carried into first-strand synthesis',
+                  M.OLIGO, state=primer_stock.state)
+ g.react('fragment','Fragment and prime source RNA §4.1',K.FRAGMENTATION,
+         ((rna,I.TEMPLATE),(buffer,I.CONDITION),(primer_stock,I.STRUCTURAL)),
+         (fragments,primer),source=SOURCE+' §4.1–4.2')
  ssr=g.input('strand_reagent','source StrandSpecificityReagent; composition unassigned',M.CONDITION)
  rt=g.input('rt','FirstStrandSynthesisEnzymeMix;25C10min/42C15min/70C15min',M.CATALYST)
  first=g.product('first','RNA plus actual first-strand cDNA',M.MOLECULAR,state=reaction_state('first'))

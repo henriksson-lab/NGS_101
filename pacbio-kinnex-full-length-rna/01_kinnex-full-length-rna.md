@@ -153,3 +153,10 @@ that representative first strand to Iso-Seq amplification. The
 ordered physical oligos and occupied PCR sites remain unassigned.
 
 The workflow shows primer annealing (§2.2) before the RT enzyme enters (§2.3). The primer carried into first-strand copying comes from that same annealed mixture. Its exact sequence and occupied contact remain unassigned.
+
+
+The circuit view retains an Iso-Seq sample-barcode feature on each
+of the eight insert passes in both orientations. The closing adapter
+roles carry the shared Kinnex index feature separately. The selected
+six-base core and its position within each terminal adapter are
+unassigned in the circuit.

@@ -135,3 +135,12 @@ The source Methods (PMC5564215 JATS line 124) distinguish T4 PNK,
 the Tris–MgCl₂–DTT buffer, ATP, and the incubation. The PNK step now
 shows the buffer and incubation separately from the enzyme and phosphate
 donor. The historical transfer from the larger CIP reaction remains unresolved.
+
+
+For replicates with a source-listed inline adapter barcode, the
+inherited local PCR copy carries that feature into the library workup.
+Replicate 1 has no inline barcode. Complete amplicons, the fraction
+of retained products, and target-study reagent variants remain open.
+The [GSM2521598 extraction record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2521598)
+also refers to Garzia et al. (2016). That delegated preparation is a
+separate source-review target and remains unread in this pass.

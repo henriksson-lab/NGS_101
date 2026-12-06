@@ -169,7 +169,18 @@ def graph_for_scope(footprints=False,aha_present=True):
              product='Footprint DNA library with ordered ends and primers unassigned',
              state=scene('footprint DNA library', '[RiboLace library ends and insert unresolved]'),
              product_kind=K.LIBRARY)
-        acquisition='SourceHiSeq2500single-end50bp; exactprimer/index/kitendgeometryunassembled.'
+        footprint_source = 'Published eLife v2 AHARIBO Ribo-seq Methods, line 465'
+        instrument = g.input('footprint_hiseq', 'Illumina HiSeq 2500 for the footprint library',
+                             K.CONDITION, source=footprint_source)
+        submitted = g.product('footprint_submission', 'Footprint library at single-end acquisition',
+                              K.LIBRARY, state=x.state)
+        g.react('submit_footprint_library', 'Send the purified footprint library to the HiSeq',
+                S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=footprint_source)
+        g.declare_reviewed_scope((instrument.id, 'submit_footprint_library', submitted.id),
+                                 footprint_source)
+        x = submitted
+        acquisition = 'Source HiSeq 2500 single-end 50 bases. Historical module 2 primer and index geometry remains open.'
     else:
         rna_qc_source = 'Published eLife v2 Methods, AHARIBO-rC RNA isolation, JATS line 359'
         for key, label in (
@@ -397,7 +408,7 @@ def render_page():
              'For paired acquisition, Read 2 is sense and begins with three adapter-derived '
              'nucleotides. The study reports HiSeq 2500 without its complete acquisition schedule.'),
         '<h2>Ribosome footprints</h2>',
-        workflow_panel(workflow_from_protocol_graph(footprints, 'library_product')),
+        workflow_panel(workflow_from_protocol_graph(footprints, 'footprint_submission')),
         info('The footprint libraries use RiboLace module 2 and a 50-base single-end HiSeq 2500 run. '
              'The ordered adapters and primer placement remain open.'),
         '</main>',

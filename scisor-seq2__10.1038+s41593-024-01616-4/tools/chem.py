@@ -26,10 +26,12 @@ def op(g,key,x,label,kind,state,reagent,port=I.CATALYST):
  g.react(key,label,kind,((x,I.TEMPLATE),(reagent,port)),(out,),**({'changes_molecule':False} if kind in (K.GENERIC,K.QUENCHING) else {}))
  return out
 def pcr(g,key,x,label,state,f,v,enzyme):
- out=g.product(key+'_out',label,M.MOLECULAR,state=state)
- original=g.product(key+'_original','original/co-carried molecular classes; later physical recovery unassigned',M.MOLECULAR,state=x.state)
- g.react(key,label,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(v,I.STRUCTURAL),(enzyme,I.CATALYST)),(out,original),geometry=PCRGeometry.unavailable(x.state,reason='Actual incoming native molecular population is supplied; sequential first-cycle geometry is unassigned. Expected final library is not the PCR template.'))
- unresolved(g,original,'Amplification does not erase original templates or physically remove nonamplifying populations; later separation partition remains unassigned.')
+ out=g.product(key+'_out',label+' with co-carried material',
+               M.MOLECULAR,state=state)
+ g.react(key,label,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(v,I.STRUCTURAL),(enzyme,I.CATALYST)),(out,),
+         geometry=PCRGeometry.unavailable(
+             x.state,reason='The incoming native molecular population supplies the PCR template. '
+             'Native first-cycle contacts and recovery of original templates remain unassigned.'))
  return out
 from endprep import EndPreparedDuplex,dA_tailed_scene
 TITLE='ScISOr-seq2 — native LAP-CAP cDNA and separate long-read preparations'
@@ -85,8 +87,9 @@ def enriched(g,prefix,source,f,v,pol):
  for n in range(1,4):x=recover(g,prefix+'_wb2_'+str(n),x,'SourceWB2wash'+str(n)+';65C10min each;replacefreshpreheatedWB2')
  water=g.input(prefix+'_resuspend_conditions','sourcewashremoved;resuspendbeads18µlwater',M.CONDITION)
  x=op(g,prefix+'_resuspend',x,'Resuspend actual capturedbeads forPCR',K.GENERIC,x.state,water,I.CONDITION)
- x=pcr(g,prefix+'_capture_pcr',x,'On-bead12cycles98C20s/64C60s/72C3min after95C3min',cdna('amplified'),f,v,pol)
- supernatant=g.product(prefix+'_supernatant','physical amplifiedDNA supernatant fromM270beads',M.MOLECULAR,state=x.state)
+ x=pcr(g,prefix+'_capture_pcr',x,'On-bead12cycles98C20s/64C60s/72C3min after95C3min',
+       cdna('amplified on capture beads',captured=True),f,v,pol)
+ supernatant=g.product(prefix+'_supernatant','physical amplifiedDNA supernatant fromM270beads',M.MOLECULAR,state=cdna('amplified supernatant; exact carryover unassigned'))
  remainder=g.product(prefix+'_bead_remainder','M270beads/probe/template retainedfraction; exact DNApartitionunassigned',M.WASTE)
  select=g.input(prefix+'_supernatant_rule','sourceisolateamplifiedsupernatant fromM270beads',M.SELECTION)
  g.react(prefix+'_release_supernatant','Physically isolate amplifiedsupernatant',K.CLEANUP,((x,I.TEMPLATE),(select,I.SELECTION)),(supernatant,remainder));g.discard(remainder,'Source retains supernatant, leaving actualbeadfraction; no species-specific completeness asserted.')

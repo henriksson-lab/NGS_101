@@ -57,3 +57,10 @@ The original Methods identify FLO-PRO002 loading after library construction and 
 
 
 The published ONT Methods identify independent LAP-CAP cDNA and a prepared SQK-LSK110 sequencing library. The prepared state now carries a separate unplaced adapter context. The exact Rev C PromethION manual and native junction remain unresolved.
+
+
+The two-primer PCR stages carry the newly copied barcode/UMI-bearing
+class and co-present originals to the following source-described
+separation. The on-bead PCR retains capture context until the protocol
+physically removes the beads and transfers the supernatant. The
+identity and recovery of individual co-carried species remain open.

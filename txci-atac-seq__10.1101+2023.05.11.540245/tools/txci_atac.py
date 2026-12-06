@@ -5,7 +5,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, DetailView, Disposition, Terminal)
 
@@ -22,6 +22,8 @@ def kit_boundary(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 TN5_BARCODE = "GAACCGCG"       # representative A1 well, Supplementary Table S5
 I7_OLIGO_INDEX = "TCGCCTTA"    # P7.S701, Supplementary Table S7
 SHORT_SBS = il.TRUSEQ_READ2[-18:]
+I7_FEATURE = feature("sample_i7", "sample_index", "whitelist", whitelist="published P7 index set")
+TN5_FEATURE = feature("cell_tn5", "cell_barcode", "combinatorial", group="cell_id", part="Tn5")
 
 
 def tn5_a() -> list[Segment]:
@@ -30,7 +32,7 @@ def tn5_a() -> list[Segment]:
 
 def tn5_b() -> list[Segment]:
     return [seg("partial TruSeq Read 2", SHORT_SBS, "r2"),
-            seg("Tn5 barcode", TN5_BARCODE, "cbc"),
+            seg("Tn5 barcode", TN5_BARCODE, "cbc", feature=TN5_FEATURE),
             seg("mosaic end", nx.ME, "me")]
 
 
@@ -56,7 +58,7 @@ def bead_oligo() -> list[Segment]:
 
 
 def p7_primer() -> list[Segment]:
-    return [seg("P7", il.P7, "p7"), seg("i7 oligo index", I7_OLIGO_INDEX, "cbc"),
+    return [seg("P7", il.P7, "p7"), seg("i7 oligo index", I7_OLIGO_INDEX, "cbc", feature=I7_FEATURE),
             seg("TruSeq Read 2", il.TRUSEQ_READ2, "r2")]
 
 
@@ -70,10 +72,10 @@ def final_library(insert_nt: int = 32) -> Construct:
         seg("accessible genomic DNA", "X" * insert_nt, placeholder=True),
         seg("opposite mosaic end", nx.ME_RC, "me"),
         seg("Tn5 barcode, read orientation", revcomp(TN5_BARCODE), "cbc",
-            feature=feature("cell_tn5", "cell_barcode", "combinatorial", group="cell_id", part="Tn5")),
+            feature=TN5_FEATURE),
         seg("TruSeq Read 2 reverse complement", revcomp(il.TRUSEQ_READ2), "r2"),
         seg("i7, read orientation", revcomp(I7_OLIGO_INDEX), "cbc",
-            feature=feature("sample_i7", "sample_index", "whitelist", whitelist="published P7 index set")),
+            feature=I7_FEATURE),
         seg("P7 reverse complement", il.P7_RC, "p7"),
     ], name="txci-ATAC sequencing library")
     problems = sp.verify(lib, SEQ_PRIMERS)
@@ -89,8 +91,8 @@ def filled_ab_reference(*, gem_barcoded=False):
         seg("selected genomic fragment", "X" * 32, placeholder=True),
         seg("B-side ME complement", nx.ME_RC, "me"),
         seg("Tn5 barcode complement", revcomp(TN5_BARCODE), "cbc",
-            feature=feature("cell_tn5","cell_barcode","combinatorial",group="cell_id",part="Tn5")),
-        seg("copied Short SBS region", revcomp(SHORT_SBS), "r2"),
+            feature=TN5_FEATURE),
+        seg("copied Short SBS region", revcomp(SHORT_SBS), "r2", inferred=True),
     ], name="Representative A/B fragment after opening extension")
 
 
@@ -262,7 +264,7 @@ def protocol_graph() -> ProtocolGraph:
     filled = filled_ab_reference()
     filled_view = Scene.duplex(list(filled), label="INFERRED — representative A/B fragment after opening hold")
     gem_filled = graph.product("gem_filled", "representative filled A/B class within GEM PCR",
-                               MaterialKind.MOLECULAR,state=filled_view,inferred=True)
+                               MaterialKind.MOLECULAR,state=filled_view,chemical_state=filled,inferred=True)
     graph.react("gem_gap_fill","INFERRED — fill the selected A/B gaps in the 72 °C 5-minute GEM hold",
                 StepKind.EXTENSION,((gems,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
                 (gem_filled,),source=bench)
@@ -275,16 +277,23 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.PCR,
                 ((gem_filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (short,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(barcoded,),
-                geometry=PCRGeometry.unavailable(filled_view,
-                    reason="Short SBS has a checked local match on the filled B end. The stock 10x bead primer and complete GEM PCR geometry remain open."),
+                geometry=PCRGeometry.single_contact(
+                    gem_filled.chemical_state, PCRPrimer("Short SBS", SHORT_SBS, len(SHORT_SBS)),
+                    strand="top", statement="The printed Short SBS has a paired 3′ contact at the "
+                                           "B end of the selected filled fragment. Native complete "
+                                           "GEM PCR geometry remains open."),
                 source=bench)
     cleaned=graph.product("gem_cleaned","recovered GEM-barcoded products",MaterialKind.MOLECULAR,
-                          state=gem_view,inferred=True,source=kit_source)
+                          state=gem_view,chemical_state=gem_reference,inferred=True,source=kit_source)
     gem_waste=graph.product("gem_cleanup_waste","emulsion reagents and unrecovered material",
                             MaterialKind.WASTE)
     graph.react("gem_cleanup","Post GEM Incubation Cleanup (CG000209 Rev D step 3)",StepKind.CLEANUP,
                 ((barcoded,InputRole.TEMPLATE),),(cleaned,gem_waste))
     graph.discard(gem_waste,"removed by the kit's post-GEM cleanup")
+    primer_b = graph.input("sample_index_primer_b", "SI-PCR Primer B in the 10x sample-index PCR",
+                           MaterialKind.OLIGO, inferred=True,
+                           source="Methods: inherits CG000209 Rev D Step 4.1, with only the i7 substitution")
+    graph.declare_reviewed_scope((primer_b.id,), bench)
     p7=graph.input("p7_primer","published indexed P7.S701 primer (2.5 µL 25 µM)",MaterialKind.OLIGO,
                    state=tuple(p7_primer()))
     final=final_library()
@@ -292,10 +301,14 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.MOLECULAR,inferred=True,source=kit_source)
     graph.react("library_pcr","Add the lane index and complete flow-cell ends "
                 "(98 °C 45 s; 5 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s; 72 °C 1 min)",StepKind.PCR,
-                ((cleaned,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                ((cleaned,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
                  (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(cleaned.state,
-                    reason="P7.S701 has a checked local match on the copied Short SBS end. The complete kit-side P5 footprint and later products remain open."),
+                geometry=PCRGeometry.single_contact(
+                    cleaned.chemical_state,
+                    PCRPrimer("P7.S701", Construct(p7_primer()).top(), len(SHORT_SBS)),
+                    strand="top", statement="P7.S701 pairs through its terminal Short SBS tract. "
+                                            "Exact contact and occupancy of the kit SI-PCR Primer B "
+                                            "remain outside this regional claim."),
                 source=bench)
     graph.annotate(DetailView("gem_pcr","Short SBS contact in the A/B precursor",
         "The printed Short SBS anneals to its filled B-end complement.",state=b_side_landing(filled,short_sbs(),"Short SBS")))

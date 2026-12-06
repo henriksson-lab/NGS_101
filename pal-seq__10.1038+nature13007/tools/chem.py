@@ -407,7 +407,38 @@ def protocol_graph():
     g.react('transfer_to_sequencer', 'Transfer the tail-extended flow cell for sequencing by synthesis',
             S.GENERIC, ((x, R.TEMPLATE),), (acquired,), changes_molecule=False, source=run_source)
     g.declare_reviewed_scope(('flowcell_loading_conditions', 'load_cbot', 'transfer_to_sequencer'), run_source)
-    x = acquired
+    tail_measurement_source = 'Associated PMC4086860 PAL-seq Methods, lines 463–480'
+    optics = g.input('insert_sbs', 'Genome Analyzer II sequencing by synthesis',
+                     K.CONDITION, source=tail_measurement_source)
+    sequenced = g.product('flowcell_after_sbs', 'Flow cell after 36 cycles of insert SBS; new insert-copy bases unassembled',
+                          K.MOLECULAR, state=acquired.state)
+    g.react('sequence_insert', 'Acquire the insert read by sequencing by synthesis',
+            S.GENERIC, ((acquired, R.TEMPLATE), (optics, R.CONDITION)), (sequenced,),
+            source=tail_measurement_source)
+    cleavage = g.input('post_sbs_cleavage_cycle', 'Three fluorophore-cleavage cycles',
+                       K.CONDITION, source=tail_measurement_source)
+    cleared = g.product('flowcell_after_cleavage', 'Sequenced flow cell after fluorophore cleavage',
+                        K.MOLECULAR, state=sequenced.state)
+    g.react('remove_sbs_fluorophores', 'Clear residual SBS fluorophores before tail imaging',
+            S.CHEMICAL_CONVERSION, ((sequenced, R.TEMPLATE), (cleavage, R.CONDITION)),
+            (cleared,), source=tail_measurement_source)
+    blocker = g.input('tail_imaging_blocker', 'Wash and streptavidin-binding buffer for background image',
+                      K.CONDITION, source=tail_measurement_source)
+    background = g.product('flowcell_background', 'Blocked flow cell after background imaging',
+                           K.MOLECULAR, state=cleared.state)
+    g.react('record_tail_background', 'Wash, block, wash again and image the background',
+            S.GENERIC, ((cleared, R.TEMPLATE), (blocker, R.CONDITION)), (background,),
+            changes_molecule=False, source=tail_measurement_source)
+    dye = g.input('tail_fluorescent_streptavidin', 'Alexa Fluor 532 streptavidin for successive imaging cycles',
+                  K.MOLECULAR, source=tail_measurement_source)
+    x = g.product('flowcell_after_tail_imaging', 'Same sequenced and tail-imaged flow cell',
+                  K.MOLECULAR, state=background.state)
+    g.react('measure_tails', 'Bind fluorescent streptavidin and image incorporated biotin',
+            S.BINDING, ((background, R.TEMPLATE), (dye, R.STRUCTURAL)), (x,),
+            changes_molecule=False, source=tail_measurement_source)
+    g.declare_reviewed_scope((optics.id, 'sequence_insert', cleavage.id, 'remove_sbs_fluorophores',
+                              blocker.id, 'record_tail_background', dye.id, 'measure_tails'),
+                             tail_measurement_source)
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
 
 PAGE_FILE = 'pal-seq.html'

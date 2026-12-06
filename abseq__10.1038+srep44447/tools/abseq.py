@@ -193,22 +193,28 @@ def protocol_graph():
     bulk_pol,bulk_nt,bulk_buf=supplies(g,'bulk_supplies','Actual bulk-PCR aggregate supplies; exact formulation/stock counts not assigned from SOE conditions')
     bulk_f=g.input('bulk_forward','Actual bulk forward primer class; whole order unassigned for this stage',K.OLIGO)
     bulk_r=g.input('bulk_reverse','Actual bulk reverse primer class; whole order unassigned for this stage',K.OLIGO)
-    library=g.product('library','Bulk-amplified linked Abseq library stock; background/coproduct classes unassembled',K.LIBRARY)
+    library=g.product('library','Bulk-amplified Abseq stock with the linked-product region shown',
+                      K.LIBRARY,state=treated.state,inferred=True)
     g.react('bulk_pcr','Second bulk PCR supplies sequencing input',S.PCR,
         ((treated,R.TEMPLATE),(bulk_f,R.STRUCTURAL),(bulk_r,R.STRUCTURAL),(bulk_pol,R.CATALYST),(bulk_nt,R.STRUCTURAL),(bulk_buf,R.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(treated.state,reason='Bulk-PCR strand architecture and conditions remain unassigned in this bounded pass.'))
     qubit = g.product('qubit_qc', 'Qubit fluorescence quantification aliquot', K.QC)
     bioanalyzer = g.product('bioanalyzer_qc', 'Bioanalyzer library characterization aliquot', K.QC)
     qpcr = g.product('qpcr_qc', 'qPCR quantification aliquot', K.QC)
-    stock=g.product('final_stock','Library stock after actual analytical allocations',K.LIBRARY)
+    stock=g.product('final_stock','Library stock after actual analytical allocations',
+                    K.LIBRARY,state=library.state,inferred=True)
     g.react('final_qc_allocate', 'Allocate aliquots for library QC and quantification',
             S.SPLIT, ((library, R.TEMPLATE),), (qubit, bioanalyzer, qpcr, stock),
             changes_molecule=False)
     for aliquot in (qubit, bioanalyzer, qpcr):
         g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Assay aliquot volume unassigned.'))
-    load=g.product('sequenced','Actual selected 15 pM MiSeq loading allocation',K.LIBRARY);rest=g.product('library_stock','Untransferred prepared library stock; amount unassigned',K.LIBRARY)
+    load=g.product('sequenced','Actual selected 15 pM MiSeq loading allocation',K.LIBRARY,
+                   state=stock.state,inferred=True)
+    rest=g.product('library_stock','Untransferred prepared library stock; amount unassigned',K.LIBRARY,
+                   state=stock.state,inferred=True)
     g.react('load_allocate','Actual sequencing loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
+        read_uses={'Read 1':'include'},
         limitation='Article specifies MiSeq v2 single-read 50-cycle sequencing, but exact primer site and per-cycle antibody/UMI/cell-barcode spans are not reconstructed.'))
     g.declare_reviewed_scope(('cells','conjugates','stain','stained','facs_buffer','washed','unbound','wash',
         'proteinase','released','proteolyse','heat','inactive','heat_inactivate','barcode_template',
@@ -260,6 +266,8 @@ def selftest():
     c('Aqueous fractions meet at emulsion break',
       tuple(port.material for port in g.steps['break_emulsion'].inputs if port.role is R.TEMPLATE),
       tuple(f'linked_{i}' for i in range(1, 5)))
+    c("Loading preserves the typed linked-product region through production recovery",
+      g.materials["sequenced"].state is g.materials["treated"].state, True)
     c('Bulk reagents not inherited from SOE',any(i.material=='bulk_supplies_enzyme'for i in g.steps['bulk_pcr'].inputs),True)
     c('All three QC aliquots are separate from production',
       tuple(g.terminals[key].disposition for key in ('qubit_qc', 'bioanalyzer_qc', 'qpcr_qc')),

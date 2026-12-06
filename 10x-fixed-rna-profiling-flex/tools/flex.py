@@ -188,11 +188,21 @@ def antibody_barcode_copy(primer):
         "Appendix p. 85 supports the local complementary window through AB8. "
         "The model stops before the attachment to the antibody oligo.")
 
-def reporter_mixture(label, *, amplified):
-    sc=Scene()
-    sc.strand("probe population",[role("preamplified probe reporters; physical ends unassigned" if amplified else "barcoded probe reporters")],label=label+": probe population")
-    sc.strand("protein population",[role("preamplified antibody reporters; physical ends unassigned" if amplified else "barcoded antibody reporters")],label=label+": antibody population")
-    return sc
+def reporter_mixture(rna_reporter, protein_reporter, *, amplified):
+    scene = Scene()
+    for name, material in (("probe", rna_reporter), ("protein", protein_reporter)):
+        strand = next(iter(material.state.strands.values()))
+        parts = strand.segs
+        if amplified:
+            parts = [
+                role("unassigned preamplified end"),
+                *(replace(part, inferred=True) for part in parts if part.feature),
+                role("remaining reporter regions and opposite PCR end unassigned"),
+            ]
+        scene.strand(name + " population", parts,
+                     label=("Retained identifier intervals in the " + name + " PCR product"
+                            if amplified else "Recovered " + name + " reporter"))
+    return scene
 
 
 def cell_contents(label, *, antibody_labeled):
@@ -316,17 +326,25 @@ def protocol_graph():
     # Both reporter populations remain together through source Step3.1–3.3.
     recovery=g.input("gem_recovery","125µl Recovery Agent; invert5×,2min; remove pink oil phase (§3.1)",MaterialKind.CONDITION)
     mixed=g.product("recovered_reporters","aqueous RNA/protein reporter mixture",MaterialKind.MOLECULAR,
-        state=reporter_mixture("recovered reporter mixture",amplified=False))
+        state=reporter_mixture(barcoded, protein_barcoded, amplified=False))
     oil=g.product("recovery_oil","Recovery Agent/Partitioning Oil phase",MaterialKind.WASTE)
     g.react("recover_gems","Recover the aqueous reporter populations together",StepKind.EXTRACTION,
         ((barcoded,InputRole.TEMPLATE),(protein_barcoded,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
         (mixed,oil),changes_molecule=False)
     g.discard(oil,"pink Recovery Agent/Partitioning Oil aspirated from tube bottom (§3.1e)")
-    pre_f=g.input("preamp_forward_role","Pre-Amp Primers C PN-2000953: first binding role of one supplied pool",MaterialKind.OLIGO,inferred=True)
-    pre_r=g.input("preamp_reverse_role","Pre-Amp Primers C PN-2000953: opposite binding role of same pool",MaterialKind.OLIGO,inferred=True)
+    preamp_source = "CG000674 Rev C §3.2, Pre-Amplification PCR"
+    preamp_pool = g.input("preamp_primer_pool", "One Pre-Amp Primers C stock PN-2000953",
+                          MaterialKind.MOLECULAR, source=preamp_source)
+    pre_f = g.product("preamp_forward_role", "First binding role in the Pre-Amp Primers C pool",
+                      MaterialKind.OLIGO, inferred=True)
+    pre_r = g.product("preamp_reverse_role", "Opposite binding role in the same pool",
+                      MaterialKind.OLIGO, inferred=True)
+    g.react("describe_preamp_primer_pool", "Record the two primer roles in one stock",
+            StepKind.GENERIC, ((preamp_pool, InputRole.TEMPLATE),), (pre_f, pre_r),
+            changes_molecule=False, source=preamp_source)
     pre_pol=g.input("preamp_polymerase","Amp Mix PN-2000047",MaterialKind.CATALYST)
     preamp=g.product("preamplified","eight-cycle preamplified reporter mixture",MaterialKind.MOLECULAR,
-        state=reporter_mixture("preamplified reporter mixture",amplified=True))
+        state=reporter_mixture(barcoded, protein_barcoded, amplified=True))
     g.react("preamp_pcr","Pre-amplify recovered reporters8cycles (§3.2)",StepKind.PCR,
         ((mixed,InputRole.TEMPLATE),(pre_f,InputRole.STRUCTURAL),(pre_r,InputRole.STRUCTURAL),
          (pre_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(mixed.state,
@@ -403,7 +421,8 @@ def protocol_graph():
     pr_stock = reserve_library_qc("flex_pr", pr_library, "protein-expression", "5.3")
     g.sequence(pr_stock,SequencingPlan(library=PROTEIN_LIB,primers=PROTEIN_PRIMERS,
         acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),read_lengths=READ_LENGTHS, limitation=pooling))
-    reviewed.extend(("gem_recovery","recover_gems","preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
+    reviewed.extend(("gem_recovery","recover_gems","preamp_primer_pool","describe_preamp_primer_pool",
+        "preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
         "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_forward","flex_reverse","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",
         "flex_protein_forward","flex_protein_reverse","flex_protein_polymerase","flex_protein_pcr","flex_protein_spri","flex_protein_cleanup","flex_protein_library"))
     g.declare_reviewed_scope(reviewed,SOURCE)

@@ -96,3 +96,8 @@ physical partition and oil exchange. The linked regional duplex is
 shown only after overlap extension. The reported shared interval
 supports this organization, while exact strand orders and occupied
 primer sites remain unassigned.
+
+Figure 1d and the bioinformatic workflow describe the linked cell barcode,
+antibody tag, and UMI in the sequenced preparation. The bulk-PCR product,
+retained production stock, and loading aliquot now carry that same regional
+view. Complete bulk-PCR ends and per-cycle read boundaries remain open.

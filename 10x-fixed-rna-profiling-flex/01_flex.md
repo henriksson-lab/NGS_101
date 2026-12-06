@@ -64,3 +64,10 @@ attachment boundary.
 ### Filtration after probe washing
 
 CG000674 Rev C, Sample Filtration, specifies a 30 µm filter after post-hybridization washing and before GEM generation. The graph follows the filtered suspension into partitioning with its associated reporter classes. Recovery of individual oligos and the antibody-multiplexing barcode attachment mechanism remain unresolved. [10x Flex guide](https://cdn.10xgenomics.com/image/upload/v1729115031/support-documents/CG000674_ChromiumFixedRNAProfiling_SingleplexedSamples_ProteinExpression_BarcodeOligoCapture_UserGuide_Rev_C.pdf)
+
+
+The RNA and antibody reporters retain their cell-barcode and UMI
+features through the shared GEM recovery, preamplification, and
+SPRI cleanup. The graph supplies both preamplification roles from
+the one Pre-Amp Primers C stock named in §3.2. The copied reporter
+ends and occupied primer sites remain unassigned.
