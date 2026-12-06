@@ -85,7 +85,19 @@ def protocol_graph():
                 b.cond('probe_conditions', 'Source 100 mM NAI-N3 for five minutes')),
         product='Chemically probed Tetrahymena RNA with an unresolved distribution of adducts',
     )
-    b.aliquot('bioanalyzer','Actual source Bioanalyzer analytical allocation; amount unassigned',qc=True)
+    qc = g.product('bioanalyzer_aliquot', 'RNA supplied to analytical sizing', K.QC)
+    production = g.product('probed_rna_stock', 'Probed RNA retained for native library construction',
+                           K.MOLECULAR)
+    g.react('bioanalyzer', 'Allocate RNA for sizing while retaining the library preparation',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (qc, production), changes_molecule=False)
+    analyzer = g.input('bioanalyzer_instrument', 'Bioanalyzer sizing instrument', K.CONDITION)
+    profiled = g.product('bioanalyzer_profile', 'RNA size profile following the selected treatment', K.QC)
+    g.react('bioanalyzer_measure', 'Measure RNA size on the analytical aliquot', S.GENERIC,
+            ((qc, R.TEMPLATE), (analyzer, R.CONDITION)), (profiled,), changes_molecule=False)
+    g.mark_terminal(Terminal(profiled.id, Disposition.QC, 'Sizing output remains in the analytical branch.'))
+    g.declare_reviewed_scope(('bioanalyzer','bioanalyzer_instrument','bioanalyzer_measure'),
+                             'Published Extended Data Fig. 4f–i caption')
+    b.x = production
     rta = assemble_rta(g)
     b.op('native_finish', 'INFERRED — ligate the replacement adapter to the RNA 3′ end', S.LIGATION,
          inputs=((rta,R.STRUCTURAL),), product='Native RNA preparation after adapter ligation',
@@ -139,9 +151,9 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph()
     c('Probe chemical contributes molecular inventory',g.steps['probe'].inputs[1].role,R.STRUCTURAL)
-    c('QC sample is separate physical allocation',g.terminals['bioanalyzer_selected'].disposition,Disposition.QC)
-    c('Source Bioanalyzer analytical fraction has QC material kind',g.materials['bioanalyzer_selected'].kind,K.QC)
-    c('Analytical fraction does not enter native RNA finishing',g.steps['native_finish'].inputs[0].material,'bioanalyzer_remainder')
+    c('QC sample is separate physical allocation',g.terminals['bioanalyzer_profile'].disposition,Disposition.QC)
+    c('Source Bioanalyzer analytical fraction has QC material kind',g.materials['bioanalyzer_aliquot'].kind,K.QC)
+    c('Analytical fraction does not enter native RNA finishing',g.steps['native_finish'].inputs[0].material,'probed_rna_stock')
     c('Actual selected source and both correction gates remain open',all(any(repr(k) in p for p in g.publication_problems()) for k in ('author_correction','publisher_correction','selected_scope')),True)
     c('Loading stock remainder retained','loading_remainder' in g.terminals,True)
     c('No copied cDNA transition imported',all(x.kind!=S.REVERSE_TRANSCRIPTION for x in g.steps.values()),True)

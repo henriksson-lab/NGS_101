@@ -28,7 +28,7 @@ The two sequential adapter ligations select fragments that can be copied between
 
 Hydrolysis products and any deacylation-derived molecular material are retained in the compact graph until a declared physical separation. The model does not turn a cleaved fragment or a released aminoacyl-derived species into automatic waste. It also does not assume that CIP alone proves every possible 2′,3′-cyclic/2′/3′ phosphate species has become an adapter-compatible 3′ hydroxyl: the exact post-treatment end population remains unassigned pending source-qualified modelling.
 
-## Direct predecessor inventory, with unassigned member
+## Direct predecessor inventory
 
 🟢 The 2012 original prints a family of twenty preadenylated 3′ DNA adapters with distinct pentamer barcodes. Example **Ad01 in that source**, not an asserted choice in hydro-tRNAseq: `rAppTCACTTCGTATGCCGTCTTCTGCTTG-L`. `rApp` is the activating 5′ adenylate; `L` is the terminal aminohexyl blocking group. The actual hydro-tRNAseq adapter member remains unassigned. The local inventory uses a structured `sample_index` feature for that unspecified pentamer, with the source family named as whitelist; it supplies no invented sample-sheet index value.
 
@@ -44,7 +44,7 @@ Explicit component ancestry: Hafner 2012 → hydro-tRNAseq, limited to barcoded 
 
 Proposed metadata: RNA; bulk HEK293 RNA; size enrichment; partial alkaline fragmentation/deacylation; CIP plus ATP/PNK end treatment; dual RNA-adapter/RT/PCR library with inline sample barcode; HiSeq 2500; published instance. Keep `notes` and `pending_source_review` until the source/version and downstream-library boundaries are resolved.
 
-Deferred: final publisher article/supplement comparison, gated supplements, exact treatment-dependent RNA-end species, stage of 19–35 nt selection, actual barcode assignment, complete ligation/RT/PCR/pooling graph and acquired read plan. A second independent reader and linked-source review are still required before any accepted missing-information claim.
+Deferred: final publisher article/supplement comparison, gated supplements, exact treatment-dependent RNA-end species, stage of 19–35 nt selection, complete ligation/RT/PCR/pooling graph and acquired read plan. A second independent reader and linked-source review are still required before any accepted missing-information claim.
 
 ## Source-qualified DNA-library completion, 30 October 2026
 
@@ -63,13 +63,12 @@ directly cited Hafner et al. accepted manuscript, adapter table lines 92–148,
 3′ ligation and pooling lines 302–326, 5′ ligation and product recovery
 lines 338–392, and Figure 1. The workflow now shows the two sequential
 ligation products in the main page. The 3′ product joins the eligible RNA
-fragment to the family’s fixed DNA body via the unassigned pentamer; the
+fragment to the listed 3′ adapter, including its pentamer where applicable; the
 5′ product also joins the source oligoribonucleotide adapter. Recovery
 carries forward the same representative product. The activated 5′
 adenylate is shown on the incoming reagent, and the 3′ aminohexyl block
 remains on the ligated product. Fixed predecessor bases are labelled
-inferred in this study. The fragment sequence, selected barcode member,
-exact RT and PCR occupancy, and acquired primer/cycle geometry remain open.
+inferred in this study. The fragment sequence, exact RT and PCR occupancy, and acquired primer/cycle geometry remain open.
 
 [GSE95683](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE95683) lists
 the four Hydro-tRNAseq samples separately from the PAR-CLIP comparison.
@@ -126,3 +125,7 @@ assignment for this upstream HEK293 RNA preparation.
 ### Post-PCR DNA recovery
 
 The cited Hafner et al. 2012 accepted manuscript, steps 64–67, separates amplified DNA by agarose gel, selects an insert-bearing band above the adapter-only band, and recovers that DNA by gel extraction before sequencing. The schematic shows these inherited reference operations after the PCR workup. The same precursor method prescribes PmeI digestion to remove radiolabeled marker-derived products. Marker use, PmeI treatment, final DNA band limits and the applied pooling schedule are unresolved in the hydro-tRNAseq experiment. Its 19–35 nt range describes the RNA insert class. [Hafner et al.](https://doi.org/10.1016/j.ymeth.2012.07.030)
+
+## Replicate-specific 3′ adapter sequences
+
+The authors' GEO extraction protocol prints the unprefixed 3′ adapter for replicate 1 and the prefixed adapters for replicates 2–4. The default replicate 1 diagram carries the unprefixed adapter into ligation and reverse transcription. The other replicate models retain the reported pentamer and its copied complement. The record prints TCACT for both replicates 2 and 3, so those two entries are not assigned distinguishable sequences. Activation and terminal blocking remain inferred from the historical predecessor, and independent run cycles remain open. [Author-deposited preparation record, GSM2521598](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2521598).

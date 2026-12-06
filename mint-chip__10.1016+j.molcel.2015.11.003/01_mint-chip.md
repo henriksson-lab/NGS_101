@@ -143,3 +143,7 @@ leaving the native initiation distribution, transcript extent and actual
 sample allocation unresolved.
 
 [NEB HiScribe reference](https://www.neb.com/en-gb/protocols/standard-rna-synthesis-with-hiscribe-t7-quick-high-yield-rna-synthesis-kit-neb-e2050)
+
+### Two-stage post-PCR2 cleanup
+
+The associated manuscript's Library construction section describes double SPRI cleanup at 0.6× and 0.95× to recover 200–700 bp products. The inferred workup separates the excluded large-DNA bead fraction at the first ratio, carries the liquid to the second ratio, and recovers the retained library for QC. The paper does not establish exact molecular partition at either cutoff. [Library construction Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/).

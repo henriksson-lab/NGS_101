@@ -98,7 +98,7 @@ READOUT = ('The paper describes sequencing pooled cloned genomic-origin DNA on a
            'GEO sample GSM949926 links to single-end Genome Analyzer IIx run SRR504313, '
            'which reports a mean deposited length of 63 bases. The exact instrument '
            'cycle mask, index acquisition and adapter chemistry remain unresolved.')
-PREVIEWS=(("Source-qualified operation graph","library"),)
+PREVIEWS=(("Source-qualified operation graph","b1_lane_library"),)
 
 @dataclass(frozen=True)
 class BubblePopulation:
@@ -191,9 +191,17 @@ def protocol_graph():
     kit=g.input('ngs_reagents','actual origin-library NGS construction pending SupplementalMethods; do not substitute adjacent cDNA GenomeAnalyzerIIx paragraph',K.CONDITION)
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
-    g.sequence(library, SequencingPlan(
+    lane_source = 'Published Genome Research article, sequencing of GM06990 origin libraries'
+    lane = g.input('technical_lane', 'Technical lane of the independently trapped B1 genomic library',
+                   K.CONDITION, source=lane_source)
+    loaded = g.product('b1_lane_library', 'Indexed status unassigned; B1 origin library for its technical lane',
+                       K.LIBRARY, state=library.state)
+    g.react('allocate_b1_lane', 'Route the prepared B1 library to a technical lane',
+            S.GENERIC, ((library, R.TEMPLATE), (lane, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=lane_source)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Align genomic DNA to hg18 and calculate read depth over EcoRI intervals'},
+        read_uses={'Read 1': 'include'},
         limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313, '
                    'with a reported mean length of 63 deposited bases. Native adapter '
                    'and primer positions, exact instrument cycles and index acquisition remain open.'))

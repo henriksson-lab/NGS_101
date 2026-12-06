@@ -51,3 +51,7 @@ types reverse crosslinking as deproteinization and carries its mixture
 into the separate DNA cleanup. Exact conditions and retained companion
 species remain open.
 [Published Supplementary Information, Table 2](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-018-0111-2/MediaObjects/41588_2018_111_MOESM1_ESM.pdf)
+
+## Final-library restriction quality control
+
+Published Supplementary Table 6 identifies restriction digestion of the final library as the DLO Hi-C analytical QC step. The private graph separates the digested analytical aliquot from the library carried forward to sequencing. The enzyme identity, cut products and placement relative to sequencing are unresolved in this table. [Published article and supplements](https://www.nature.com/articles/s41588-018-0111-2).

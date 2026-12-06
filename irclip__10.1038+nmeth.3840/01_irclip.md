@@ -125,3 +125,7 @@ adapter-arm/RT-tail junction on the inferred P6tall first copy. Both
 views preserve the source-written primer tails. The second match is
 conditional on the existing C18-stop hypothesis. The full PCR1 product
 population, PCR2 sites and final-procedure applicability remain open.
+
+## Custom P6 sequencing-primer contact
+
+The accepted manuscript's cDNA synthesis section lists P6solexa and the custom P6 sequencing oligo. The model pairs the full sequencing oligo with the complementary P6solexa-derived region on a representative PCR2 strand. The inferred local contact faces the internal interval. Native occupancy, the full sequenced molecule and acquisition cycles remain open. [Associated manuscript, Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5477425/).

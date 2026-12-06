@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SourceDiscrepancy, SourceClaim, DetailView, Highlight
 from illumina import PE_PCR_PRIMER_2
 from circular import CircularizationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 from protocol_graph import SequencingPlan,AnnotationSlot
@@ -328,7 +328,19 @@ def protocol_graph():
     library=clean('final_cleanup',product2,'Source36µlAMPure;2x70percentwash;20µlwater')
     library=qc('library_qc',library,'Source1–2µlfinal library for HS-DNA bioanalysis')
     loaded=select('loading',library,'Selected source sequencing library contribution; volume/run cycles/pooled sample allocation unassigned',kind=K.LIBRARY)
-    g.sequence(loaded,SequencingPlan(limitation='Associated manuscript prints custom P6sequencing primer, but acquired read cycles, readend count, exact final binding geometry and sample loading/pooling remain unassigned in this model.',acquisition='unspecified'))
+    g.sequence(loaded,SequencingPlan(limitation='Associated manuscript prints custom P6sequencing primer, but acquired read cycles, readend count, native final binding geometry and sample loading/pooling remain unassigned in this model.',acquisition='unspecified'))
+    reference_template = Construct([
+        Segment('Unknown PCR2 interval downstream of the read start', 'N' * 12,
+                placeholder=True, inferred=True),
+        Segment('Complementary PCR2 P6 arm', revcomp(P6SOLEXA), inferred=True),
+    ])
+    sequencing_primer = Construct([Segment('Printed custom P6 sequencing primer', P6SEQUENCING)])
+    read_contact = PrimerExtension(
+        reference_template, sequencing_primer, len(P6SEQUENCING),
+        'The complete custom P6 primer pairs to the copied terminal tract of P6solexa '
+        'in a representative PCR2 strand. It faces the unresolved internal interval.')
+    g.annotate(DetailView('pcr2', 'INFERRED — Custom P6 sequencing primer on the copied PCR2 arm',
+                          read_contact.statement, state=read_contact.rows()))
     g.annotate(Highlight('conditional_extend','Printed function versus inferred mechanism',
         extension.hypothesis.statement+' This is one conditional first-extension path, not full PCR validation.'))
     g.annotate(DetailView('cdna_circle','Spacer-bearing cDNA topology',

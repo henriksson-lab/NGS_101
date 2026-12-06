@@ -141,13 +141,21 @@ def protocol_graph_for(exonuclease=False):
     primer_site = Segment('Reference oCJ485 3′ arm', 'ATTGATGGTGCCTACAG', inferred=True)
     contact.strand('adapted RNA', [rna, linker_site], mod3='ddC')
     contact.junction('adapted RNA', rna.name, linker_site.name, 'RNA–linker bond')
-    contact.anneal('ocj485 reference', [primer_site], to='adapted RNA',
+    primer_order = [
+        Segment('Reference oCJ485 5′ block', 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT', inferred=True),
+        Segment('Internal Spacer 18', '[iSp18]', placeholder=True, inferred=True),
+        Segment('Reference oCJ485 3′ block', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
+        primer_site,
+    ]
+    contact.anneal('ocj485 reference', primer_order, to='adapted RNA',
                    pair=(primer_site.name, linker_site.name),
-                   label='Reference primer 3′ arm with extendable 3′ hydroxyl', mod3='OH')
+                   label='Reference primer with its internal spacer and extendable 3′ hydroxyl',
+                   mod5='P', mod3='OH')
     g.annotate(DetailView(
         'lig_clean_kept', 'INFERRED — sequence-backed oCJ485 reference contact',
         reference_source + ' specifies the published Linker-1 and oCJ485 orders for '
-        'the authors’ ribosome-profiling workflow. The matching 17-base local contact '
+        'the authors’ ribosome-profiling workflow. The full reference primer includes '
+        'the printed 5′ phosphate and internal Spacer 18. The matching 17-base local contact '
         'is a reference for the identically named Rend-seq reagents. Native Rend-seq '
         'orders and occupied geometry still require Table S4.',
         state=contact))

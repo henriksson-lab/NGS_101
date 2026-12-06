@@ -65,5 +65,10 @@
       "oligo_scraper": "0hits/0eligible representations; original main Methods independently read. Empty result is not an absence conclusion.",
       "verification": "5PASS via tools/protocol.py test in closed preflight; Actual4step graph,11problems retained; no producer/source shortcut. Unchanged code, so tests/builds/source scans are not repeated; no new HTML/pairing acceptance claim."
     }
-  ]
+  ],
+  "checkpoint_3620": {
+    "source": "Published PMC3814878 text lines 55 and 65, origin-library sequencing and read combination; matched genomic sample GSM949926.",
+    "finding": "Added the source-supported technical-lane handoff without pooling B1 and B2 molecules. Full manufacturer library setup and cycle/index assignments remain unresolved.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

@@ -63,3 +63,7 @@ Both human preparations now show these stages at kit-family scope.
 The actual oligo kit revision, any adapter-specific USER treatment,
 native junctions, and primer and index assignments remain open.
 [NEB purified-mRNA protocol, §§4.5–4.9](https://www.neb.com/protocols/protocol-for-use-with-purified-mrna-or-rrna-depleted-rna-and-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765)
+
+### Adapter opening in the kit reference
+
+The current E7760/E7765 purified-mRNA guide treats ligated reference adapters with USER before purification. Both conditional library routes now show that ordering and carry the opened reference precursor into bead recovery. The study's actual adapter stock and USER use remain open. [NEB purified-mRNA reference, §§4.6.5–4.7](https://www.neb.com/protocols/protocol-for-use-with-purified-mrna-or-rrna-depleted-rna-and-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765).

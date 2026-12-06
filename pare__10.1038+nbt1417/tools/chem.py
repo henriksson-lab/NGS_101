@@ -14,9 +14,9 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -43,9 +43,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
 
 def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
+    kept=g.product(key+'_retained','Unassayed retained library for sequencing',K.LIBRARY,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
-SOURCE='PublishedNatureSupplementaryMOESM9_ESM.pdf originalFig1p1rendered +caption65–72; Fig2selectedsignatureorientationoverview. DefiningmainDOI10.1038/nbt1417 unavailable; nofullprotocolreview.'
+SOURCE = ('German et al. 10.1038/nbt1417, paper Methods “Construction of libraries” in the '
+          'publisher-formatted advance-online copy and published Supplementary Figure 1')
+
 @dataclass(frozen=True)
 class ExplicitDuplexCut:
     top:str
@@ -73,11 +75,11 @@ class NativeEndRNA:
 def native_first_cdna():
     sc = Scene()
     sc.strand("cDNA", [
-        role("RT primer 5′ adapter region", inferred=True),
-        Segment("primer T21 tract", "T" * 21, inferred=True),
+        role('RT primer 5′ adapter region', inferred=True),
+        Segment("Primer dT tract", "T" * 18, inferred=True),
         Segment("primer anchor V", "V", bottom="B", placeholder=True, inferred=True),
         role("variable cDNA copied toward RNA 5′ end", inferred=True),
-        role("copied RNA 5′ adapter region", inferred=True),
+        role('Copied RNA 5′ adapter region', inferred=True),
     ], label="representative first-strand cDNA")
     sc.strand("other", [role("original RNA and other retained species; recovery unassigned")])
     return sc
@@ -85,7 +87,7 @@ def native_first_cdna():
 
 def _tag_core():
     return [
-        Segment("copied RNA-adapter region", "NNN...NNN", placeholder=True, inferred=True),
+        Segment("Copied RNA-adapter region", "NNN...NNN", placeholder=True, inferred=True),
         Segment("duplex part of retained tag", "N" * 18, placeholder=True, inferred=True),
     ]
 
@@ -128,11 +130,11 @@ def _tag_adapter_geometry():
     return AdapterLigationGeometry.known(
         "cohesive", sc,
         statement="A compatible 3′ dinucleotide overhang from the DNA adapter pool "
-                  "anneals to the MmeI tag overhang. Full adapter orderings are unassigned.")
+                  "anneals to the MmeI tag overhang. The actual dinucleotide member remains unassigned.")
 
 
 def _ligated_tag_scene():
-    adapter = Segment("second DNA adapter region", "NNN...NNN", placeholder=True, inferred=True)
+    adapter = Segment("Second DNA adapter region", "NNN...NNN", placeholder=True, inferred=True)
     overhang = _tag_overhang()
     sc = Scene.duplex([*_tag_core(), overhang, adapter], label="representative ligated tag")
     sc.junction("top", overhang.name, adapter.name, "3′ adapter junction")
@@ -148,19 +150,19 @@ def protocol_graph():
                      K.MOLECULAR)
     other = g.product('poly_a_other', 'Nonretained isolation material; composition unassigned',
                       K.MOLECULAR)
-    selection = g.input('poly_a_selection', 'Source poly(A) isolation; reagent and method unassigned',
+    selection = g.input('poly_a_selection', 'Source oligo(dT) cellulose',
                         K.SELECTION)
     g.react('poly_a_isolate', 'Isolate polyadenylated RNA before native 5′ adapter ligation',
             S.SELECTION, ((x, R.TEMPLATE), (selection, R.SELECTION)), (kept, other),
             source='Published Supplementary Figure 1, step 1.')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Nonretained material outside the library route'))
     decay = role('native polyadenylated RNA')
-    adapter = role('5′ RNA adapter')
+    adapter = role('Published 5′ RNA adapter')
     stock = Scene()
     stock.strand('adapter RNA', [adapter], mod3='OH')
     a = g.input('five_rna_adapter', 'Source RNA adapter for the native RNA 5′ end',
                 K.ADAPTER, state=stock)
-    catalyst = g.input('rna_ligase', 'Source RNA ligase', K.CATALYST)
+    catalyst = g.input('rna_ligase', 'Source T4 RNA ligase', K.CATALYST)
     ends = Scene()
     ends.strand('RNA template', [decay], mod5='p')
     ends.strand('RNA adapter', [adapter], mod3='OH')
@@ -179,19 +181,47 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.known(
                 'single-strand', ends,
                 statement='The selected native RNA has a ligation-competent 5′ phosphate. '
-                          'The adapter contributes a 3′ hydroxyl. Exact bases remain open.'))
-    x=op(g,'rt',y,'INFERRED selected strand — oligo(dT)-adapter first-strand RT',reagent='Sourceoligo(dT)/adapterprimerandRTcomponentsunreviewed',product='cDNAplusoriginaladapterRNA/unextendedprimers/remnants; sourceVT21printedprimerinventory, completebodyunassembled',
-         state=native_first_cdna())
-    x=op(g,'short_pcr',x,'SourceFig1step4shortPCRgeneratesdsDNAtemplates',S.PCR,reagent='SourcepreMmeIPCRprimers/polymeraseunreviewed',product='Sourceadapter-bearingdsDNAcopies plusoriginalRNA/cDNA/reagentcompanions; fullcopygeometryunassembled')
+                          'The printed RNA adapter contributes a 3′ hydroxyl.'))
+    x = clean(g, 'rna_adapter_recovery', y, 'Recover ligated poly(A) RNA on oligo(dT) cellulose', state=y.state)
+    rt_primer = g.input('rt_primer', 'Published anchored oligo(dT) RT primer', K.OLIGO)
+    rt_enzyme = g.input('rt_enzyme', 'SuperScript II', K.CATALYST)
+    cdna = g.product('rt_product', 'Selected full first-strand DNA and reaction companions',
+                     K.MOLECULAR, state=native_first_cdna(), inferred=True)
+    g.react('rt', 'INFERRED — copy polyadenylated RNA with the anchored dT primer',
+            S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (rt_primer, R.STRUCTURAL),
+                                      (rt_enzyme, R.CATALYST)), (cdna,), source=SOURCE)
+    primers = tuple(g.input('short_pcr_'+key, 'Source '+key+' short PCR primer', K.OLIGO)
+                    for key in ('forward', 'reverse'))
+    phusion = g.input('short_pcr_phusion', 'Phusion DNA polymerase', K.CATALYST)
+    amplified = g.product('short_pcr_product', 'Pre-MmeI PCR product mixture', K.MOLECULAR)
+    g.react('short_pcr', 'Generate adapter-bearing duplexes by the source short PCR', S.PCR,
+            ((cdna, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
+             (phusion, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(cdna.state,
+                reason='The printed orders identify the primer families. The route from the '
+                       'first single-strand template to all subsequent PCR products remains open.'))
+    x = clean(g, 'pre_mme_i_gel', amplified, 'Gel-purify the short PCR products', state=amplified.state)
     x=op(g,'mme_i',x,'INFERRED representative — MmeI generates a staggered tag end',S.DIGESTION,reagent='Source MmeI; source Figure 1 plus native MmeI N20/N18 cut model',product='SourceMmeIreactioncontainsboth5tag-bearingDNAanddistalpolyA-endDNAproducts plusuncutDNA/othercompanions; nophysicaldistalfragmentremovalasserted',
          state=_digested_population())
-    x=op(g,'dna_adapter',x,'INFERRED representative — ligate the degenerate-overhang DNA adapter',S.LIGATION,reagent='Source 3′ DNA adapter pool; exact body sequences unassigned',product='Adapter-ligatedDNAclasses andbothMmeIdaughterclasses/unligatedadapters/reagents remaininsourcereaction',
+    x = clean(g, 'post_mme_i_gel', x, 'Gel-purify MmeI-cleaved DNA', state=_mme_i_tag_scene())
+    x=op(g,'dna_adapter',x,'INFERRED representative — ligate the degenerate-overhang DNA adapter',S.LIGATION,reagent='Source 3′ DNA adapter pool; exact body sequences unassigned',product='Adapter-ligated DNA and retained ligation companions after the MmeI gel recovery',
          state=_ligated_tag_scene(),geometry=_tag_adapter_geometry())
-    x=op(g,'final_pcr',x,'SourceFig1step7taglibraryPCR',S.PCR,reagent='SourcefinalPCRprimer/polymeraseinventoryunreviewed',product='Sourceamplifiedtaglibraryclasses plusoriginaltemplates/distalDNAdaughters/reactioncompanions; noperfectamplificationselectionassumed')
-    x=clean(g,'page',x,'SourcefinalPAGEpurificationoftaglibrary; exactband/quantitativepartitionunreviewed')
+    x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)
+    x=op(g,'final_pcr',x,'Amplify the ligated tag library for 18 cycles',S.PCR,
+         reagent='Final PCR primer and polymerase orders remain unassigned',
+         product='Amplified tag library with unquantified reaction companions',
+         state=_ligated_tag_scene())
+    x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='PublishedSupplementaryFig1SBSsequencing; exactinstrument/run/index/primergeometryunreviewed. Mappedend-tagsreportRNAcleavagepositions, notphysicalmiRNA-targetpairedmolecules.'))
-    g.add_source_item(SourceItem('pending','Definingpublishedmainandactualdetailedlibrary/oligoreagentsources','MainDOIroutenoopenfulltext. PublishedSIactualworkflowread; historical adapter sequences and full RT/PCR/read geometry remain unassembled, noabsenceclaim.'))
+    g.declare_reviewed_scope((
+        'poly_a_selection', 'poly_a_isolate', 'five_rna_adapter', 'rna_ligase', 'ligate_five',
+        'rna_adapter_recovery_condition', 'rna_adapter_recovery', 'rt_primer', 'rt_enzyme', 'rt',
+        'short_pcr_forward', 'short_pcr_reverse', 'short_pcr_phusion', 'short_pcr',
+        'pre_mme_i_gel_condition', 'pre_mme_i_gel', 'post_mme_i_gel_condition', 'post_mme_i_gel',
+        'adapter_gel_condition', 'adapter_gel', 'page_condition', 'page',
+    ), SOURCE)
+    g.add_source_item(SourceItem('pending','Definingpublishedmainandactualdetailedlibrary/oligoreagentsources','Main Methods orders and published Supplementary Figure 1 checked. Actual final PCR and read primer geometry, and final-version comparison remain open.'))
     return g
 
 PAGE_FILE = 'pare.html'
@@ -200,9 +230,9 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head("PARE"), '<main class="wrap"><h1>PARE</h1>',
-        '<p><a href="01_pare.html">Research notes</a></p>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private preview of the source library route. INFERRED — the displayed regional '
-             'MmeI product follows the reported cleavage register. Exact adapter orders and '
+             'MmeI product follows the reported cleavage register. The adapter orders remain on the source review list, and '
              'full primer contacts remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'qc_retained')),
         '</main></body></html>',
@@ -219,7 +249,7 @@ def selftest():
     try:NativeEndRNA('ACGU','OH').ligate_source_five_adapter('GGA');bad=False
     except ValueError:bad=True
     c('CannotinventRNA5endphosphorylation',bad,True)
-    g=protocol_graph();c('MmeIdistalproductsnotdiscardedbeforeligation','bothMmeIdaughterclasses' in g.materials['dna_adapter_product'].label,True)
+    g=protocol_graph();c('MmeI digest initially carries both daughter classes', 'distalpolyA-endDNAproducts' in g.materials['mme_i_product'].label, True)
     c('QCassaydoesnotfeedSBSproduction','qc_retained' in g.materials and g.materials['qc_assay'].kind==K.QC,True)
     p=Source(sources_root()/'pare__10.1038+nbt1417'/'nbt1417_41587_2008_BFnbt1417_MOESM9_ESM.pdf.txt','get_sources --slugs pare__10.1038+nbt1417; Fig1renderinspected')
     if have(c,p,label='publishedsupplement'):

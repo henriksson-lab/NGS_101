@@ -51,7 +51,7 @@ FINAL_CAPTION="Logical identifier order DPM–Odd–Even–Odd–Even–Y-even: 
 SEQUENCING_INTRO="The published article specifies at least 120 bases in Read 1 and 95 in Read 2. Read 1 supplies DPM and genomic information; Read 2 supplies the remaining tag information. Biological identifier order is distinct from parser matching order."
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE="The exact scSPRITE ordering oligos, completed amplicon and loaded sequencing-primer sites have not been assembled in this model. The author parser READ2 pattern is Y–Even–Odd–Even–Odd–DPM; this parsing declaration alone does not establish physical per-cycle spans. No source-absence conclusion is asserted."
-READ_SPECS=(sp.read_spec("Read 1","at least 120","DPM at the beginning and genomic information; exact modeled spans unresolved","include"),
+READ_SPECS=(sp.read_spec("Read 1","at least 120","DPM at the beginning and genomic information; exact modeled spans unresolved","extract_then_include"),
             sp.read_spec("Read 2","at least 95","remaining barcode information; exact physical cycle spans unresolved","extract"))
 READ_MINIMUMS={"Read 1":120,"Read 2":95}
 READ_LENGTHS={}
@@ -349,12 +349,19 @@ def protocol_graph():
  graph.discard(column_waste,"removed by the spin column")
  forward=graph.input("pcr_forward","indexed Illumina primer (sequence not assembled)",MaterialKind.OLIGO)
  reverse=graph.input("pcr_reverse","indexed Illumina primer partner (sequence not assembled)",MaterialKind.OLIGO)
- polymerase=graph.input("polymerase","Q5 Hot Start High-Fidelity 2× Master Mix + EvaGreen, real-time PCR 14 cycles",
-                        MaterialKind.CATALYST)
+ mix=graph.input("q5_master_mix","Q5 Hot Start High-Fidelity 2× Master Mix M0493S",
+                 MaterialKind.MOLECULAR)
+ polymerase=graph.product("polymerase","Polymerase in the Q5 stock",MaterialKind.CATALYST)
+ nucleotides=graph.product("pcr_nucleotides","dNTPs in the same Q5 stock",MaterialKind.MOLECULAR)
+ buffer=graph.product("pcr_buffer","Buffer in the same Q5 stock",MaterialKind.CONDITION)
+ graph.react("q5_inventory","Identify co-present Q5 master-mix components",StepKind.GENERIC,
+             ((mix,InputRole.TEMPLATE),),(polymerase,nucleotides,buffer),changes_molecule=False)
+ dye=graph.input("evagreen","Separately added EvaGreen real-time reporter",MaterialKind.MOLECULAR)
  amplified=graph.product("amplified","amplified six-tag library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- graph.react("library_pcr","PCR-complete the six-tag library",StepKind.PCR,
+ graph.react("library_pcr","Amplify the six-tag library in the 14-cycle real-time PCR",StepKind.PCR,
              ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
-              (polymerase,InputRole.CATALYST)),(amplified,),
+              (polymerase,InputRole.CATALYST),(nucleotides,InputRole.STRUCTURAL),
+              (buffer,InputRole.CONDITION),(dye,InputRole.STRUCTURAL)),(amplified,),
              geometry=PCRGeometry.unavailable(
                  purified.state,reason="The study names indexed Illumina primers. The companion view shows "
                                        "a historical primer contact on the inherited DPM reference. The actual "
@@ -371,15 +378,40 @@ def protocol_graph():
              changes_molecule=False)
  graph.discard(gel_waste,"Left outside the excised interval.")
  kit=graph.input("gel_purification_kit","Zymo Gel Purification Kit D4002",MaterialKind.SELECTION)
- library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ eluate=graph.product("gel_library_eluate","Recovered six-tag library eluate",MaterialKind.LIBRARY,
+                     state=FINAL_LIBRARY)
  residue=graph.product("gel_extraction_waste","Material excluded from the column eluate",MaterialKind.WASTE)
  graph.react("extract_gel_library","Purify the gel fraction on a column and elute in water",
              StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(kit,InputRole.SELECTION)),
-             (library,residue),changes_molecule=False)
+             (eluate,residue),changes_molecule=False)
  graph.discard(residue,"Excluded from the recovered library eluate.")
+ qc_source=PUBLISHED + ", Library preparation."
+ concentration=graph.product("qubit_aliquot","Library aliquot for Qubit dsDNA HS",MaterialKind.QC)
+ sizing=graph.product("tapestation_aliquot","Library aliquot for High Sensitivity D1000 ScreenTape",
+                      MaterialKind.QC)
+ retained=graph.product("library_after_qc_allocation","Library retained for sequencing",
+                        MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ graph.react("allocate_library_qc","Allocate separate concentration and size assessments",
+             StepKind.SPLIT,((eluate,InputRole.TEMPLATE),),(concentration,sizing,retained),
+             changes_molecule=False,source=qc_source)
+ observations=[]
+ for key,sample,assay in (
+     ("measure_library_concentration",concentration,"Qubit 3.0 with dsDNA HS"),
+     ("measure_library_size",sizing,"TapeStation 2200 with High Sensitivity D1000"),
+ ):
+  result=graph.product(key+"_result",assay+" measurement",MaterialKind.CONDITION)
+  analyzed=graph.product(key+"_sample",assay+" analyzed sample",MaterialKind.QC)
+  graph.react(key,"Assess the library using "+assay,StepKind.GENERIC,
+              ((sample,InputRole.TEMPLATE),),(result,analyzed),changes_molecule=False,source=qc_source)
+  graph.mark_terminal(Terminal(analyzed.id,Disposition.QC,"Analytical portion outside the retained library."))
+  observations.append((result,InputRole.CONDITION))
+ library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ graph.react("characterize_library","Use library concentration and fragment size to estimate molarity",
+             StepKind.GENERIC,((retained,InputRole.TEMPLATE),*observations),(library,),
+             changes_molecule=False,source=qc_source)
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,primers=(),
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE,
-     read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
+     read_uses={"Read 1":"extract_then_include","Read 2":"extract"}))
  graph.declare_reviewed_scope(tuple(graph.materials)+tuple(graph.steps),source)
  return graph.require_publishable()

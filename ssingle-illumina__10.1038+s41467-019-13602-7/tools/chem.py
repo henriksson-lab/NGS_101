@@ -277,10 +277,12 @@ def protocol_graph():
     g.react('library_qa_allocate', 'Allocate an analytical fraction from the final eluate',
             S.SPLIT, ((library, R.TEMPLATE),), (aliquot, stock))
     dye = g.input('library_qa_dye', 'Qubit dsDNA HS assay reagent', K.MOLECULAR)
-    qa = g.product('library_qa', 'Qubit 3.0 fluorescence measurement and assayed material', K.QC)
+    assay_material = g.product('library_qa_assayed', 'Final library DNA and bound dye in the Qubit tube', K.QC)
+    qa = g.product('library_qa', 'Qubit 3.0 fluorescence concentration measurement', K.QC)
     g.react('library_measure', 'Measure library DNA concentration with Qubit dsDNA HS',
-            S.BINDING, ((aliquot, R.TEMPLATE), (dye, R.STRUCTURAL)), (qa,),
+            S.BINDING, ((aliquot, R.TEMPLATE), (dye, R.STRUCTURAL)), (assay_material, qa),
             changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(assay_material.id, Disposition.QC, 'Analytical material stays separate.'))
     g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Assayed material remains outside the sequencing stock.'))
     sequencing_source = 'Published PMC6925131, Library construction, Methods line 223'
     loading = g.product('library_loading', 'Cleaned and quantified library sent to Novogene',

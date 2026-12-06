@@ -37,3 +37,7 @@ native end contributes its 5′ phosphate and the adapter contributes its
 whole adapter order from the inspected figures and text. The model
 retains unligated RNA, adapter and reaction material in the preparation.
 [Defining article](https://doi.org/10.1038/nbt1417)
+
+The publisher-formatted advance-online copy, Methods “Construction of libraries,” gives the 21-base RNA adapter, anchored dT18 reverse-transcription primer, both short-PCR primers and both MmeI-ligation DNA adapter strands. The graph incorporates the named reagents and source gel purifications. It uses the main Methods’ dT18 tract in the inferred copy view. The earlier supplement-based view recorded a dT21 interpretation. The browser could display the Methods, but direct retrieval returned HTTP 403, so the exact new adapter and primer orders await a cached original for guard verification. Final PCR orders, exact read-primer assignment and confirmation against final pagination remain open.
+
+[Publisher-formatted advance-online copy](https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends)

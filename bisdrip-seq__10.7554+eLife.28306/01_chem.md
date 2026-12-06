@@ -68,3 +68,5 @@ as pairs. Index cycles and the underlying oligo geometry remain open.
 No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2626678)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2815780)
+
+🟢 The study measured library sizing by Agilent 2100 Bioanalyzer and concentration by Quant-iT on a SpectraMax M2. Both assays use allocations outside the retained library, which enters a five- or six-sample lane pool.

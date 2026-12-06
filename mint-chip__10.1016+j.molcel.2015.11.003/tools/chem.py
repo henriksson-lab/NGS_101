@@ -361,9 +361,20 @@ def protocol_graph():
                 contact.statement + ' This uses a complete reference PCR1 strand. '
                 'Native occupancy and the selected index remain open.', contact.rows(),
             ))
-        b.clean(name+'_postpcr2','Double SPRI (0.6× and 0.95×), retain DNA at 200–700 bp')
-        g.declare_reviewed_scope((name + '_postpcr2_condition', name + '_postpcr2'),
-                                 'Published library amplification Methods')
+        cleanup_source = 'Published Library construction Methods, double SPRI after PCR2'
+        first_ratio = g.input(name + '_postpcr2_upper_condition', '0.6× SPRI upper cutoff', K.SELECTION)
+        soluble = g.product(name + '_postpcr2_soluble', 'First SPRI supernatant carried into lower cutoff',
+                            K.MOLECULAR, state=b.x.state, inferred=True)
+        larger = g.product(name + '_postpcr2_large', 'Excluded larger-DNA bead fraction', K.WASTE,
+                           inferred=True)
+        g.react(name + '_postpcr2_upper', 'INFERRED — retain supernatant after the upper cutoff',
+                S.SELECTION, ((b.x, R.TEMPLATE), (first_ratio, R.SELECTION)), (soluble, larger))
+        g.discard(larger, 'Excluded by the reference double-sided size selection.')
+        b.x = soluble
+        b.clean(name + '_postpcr2', 'INFERRED — recover the 200–700 bp library from the 0.95× step',
+                state=soluble.state)
+        g.declare_reviewed_scope((name + '_postpcr2_upper_condition', name + '_postpcr2_upper',
+                                  name + '_postpcr2_condition', name + '_postpcr2'), cleanup_source)
         b.split(name+'_qc','Source Qubit/BioAnalyzer/KAPAquant analytical aliquots','Actual production library after QC allocation','Actual consumed/retained analytical QC aliquots; quantities unassigned',disposition=Disposition.QC)
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)

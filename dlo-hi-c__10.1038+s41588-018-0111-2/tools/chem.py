@@ -30,10 +30,6 @@ def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailab
 
 
 
-def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
-
 def source_adapter(which=1):
     if which not in (1,2):raise ValueError('Published FigureS2 adapter1 or adapter2 required')
     body=illumina.TRUSEQ_READ1 if which==1 else illumina.INDEX1_PRIMER
@@ -199,7 +195,21 @@ def protocol_graph():
                K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(tag,source_adapter(1),source_adapter(2)),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
     x=index_pcr(g,'pcr',y,'Amplify the selected opposite-adapter preparation','SourcePCRreagents/cyclecountunreviewed')
-    x=qc(g,'early_qc',x,'Sourceearlyrestriction-basednoiseQCindependentlyallocated;mainassaytimingunassembled')
+    qc_source = 'Published DLO Hi-C supplement, Table 6, Quality control of final library'
+    retained = g.product('early_qc_retained', 'Production library retained for sequencing', K.LIBRARY)
+    aliquot = g.product('early_qc_aliquot', 'Final-library material allocated to restriction QC', K.MOLECULAR)
+    g.react('early_qc', 'Allocate final-library material to the separate restriction assay',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), source=qc_source)
+    restriction = g.input('early_qc_enzyme', 'QC restriction enzyme; identity unresolved in Table 6',
+                          K.CATALYST, source=qc_source)
+    assay = g.product('early_qc_assay', 'Restriction-digested final-library QC material', K.QC)
+    g.react('early_qc_digest', 'Restriction-digest the final-library QC aliquot',
+            S.DIGESTION, ((aliquot, R.TEMPLATE), (restriction, R.CATALYST)), (assay,),
+            source=qc_source)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC,
+                             'Analytical material; exact cut products and assay timing remain open.'))
+    g.declare_reviewed_scope(('early_qc', restriction.id, 'early_qc_digest'), qc_source)
+    x = retained
     g.sequence(x,SequencingPlan(limitation='SourceactualNGScontactreadoutestablished;exactexperimentalrun/readprimerlandingunreviewed. SIcost-tableSE100/150arenotassignedasanactualrun. Linkerclassificationandgenomicmappingtailadjustmentsarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','DefiningfullmainMethodsandhistoricalsequencingadapter/PCR/readgeometry','ExactNaturepublisherHTMLisabstract/figurepreview,notMethods;publishedchemistrySIreadincludingrenderedoligos. Nofamilyinheritanceoracceptedabsence.'))
     return g

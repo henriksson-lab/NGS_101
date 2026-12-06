@@ -184,3 +184,5 @@ removal of the coupling flow-through, Tris quenching of residual NHS groups
 and the RLT2+/M2 washes. Only the washed bead-associated material continues
 to the spatial barcode ligations. The coupled proteins and site occupancy,
 and the molecular composition of the discarded liquids, remain open.
+
+The sequencing-library Methods place EvaGreen and Q5 master mix in the 14-cycle amplification. Qubit and TapeStation assess separate aliquots and supply the concentration and fragment-size information for molarity characterization. Read 1 supplies the DPM followed by genomic information, and Read 2 supplies five tag reads.

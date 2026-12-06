@@ -62,3 +62,5 @@ not supply the oligo ordering table. No reads were sampled.
 [Published STAR Methods, ribosome profiling and Rend-seq](https://gwli.scripts.mit.edu/group/wp-content/uploads/2019/01/Lalanne_Cell2018.pdf) ·
 [Table S4 locator](https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx) ·
 [Original analysis repository](https://github.com/jblalanne/Rend_seq_core_scripts)
+
+The local reference contact shows the full comparator oCJ485 order from Johnson and Li §3.3, including the 5′ phosphate and internal Spacer 18. Its 17-base 3′ arm pairs to comparator Linker-1. Confirming the Rend-seq order and native PCR requires the defining Table S4.

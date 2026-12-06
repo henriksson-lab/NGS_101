@@ -180,9 +180,31 @@ def protocol_graph():
                                   'the primer’s occupied site remain open.', index_view))
         x = product
         clean(key + '_cleanup', 'Recover amplified library by column purification')
-    qc('bioanalyzer','SourceAgilent2100BioanalyzerQC;allocationunassigned')
-    qc('library_quant','SourceQuantIT/SpectraMaxQC;allocationunassigned')
-    other=g.input('other_libraries','Sourceotherindependentlypreparedlibraries;5or6samplesperlane,membership/amountunassigned',K.LIBRARY,primary=True);pool=g.product('pool','PhysicalsourceIlluminalane loadingpool',K.LIBRARY);g.react('pool_load','Source5or6librariesperlane',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+    qc_source = 'Published eLife v2 Methods, library quality checks and sequencing, lines 590–592'
+    sizing = g.product('bioanalyzer_assay', 'Bioanalyzer sizing aliquot', K.QC)
+    quant = g.product('library_quant_assay', 'Quant-iT dsDNA analytical aliquot', K.QC)
+    retained = g.product('retained_indexed_library', 'Library retained for sequencing', K.LIBRARY,
+                         state=x.state)
+    g.react('allocate_library_qc', 'Allocate QC material from the amplified library',
+            S.SPLIT, ((x,R.TEMPLATE),), (sizing, quant, retained),
+            changes_molecule=False, source=qc_source)
+    for key, sample, instrument_name in (
+        ('sizing', sizing, 'Agilent 2100 Bioanalyzer'),
+        ('quantification', quant, 'Quant-iT dsDNA Assay and SpectraMax M2 Microplate Reader'),
+    ):
+        instrument = g.input('qc_' + key + '_instrument', instrument_name, K.CONDITION,
+                             source=qc_source)
+        measured = g.product('qc_' + key + '_material', 'Assayed material outside sequencing stock', K.QC)
+        g.react('measure_' + key, 'Measure library ' + key, S.GENERIC,
+                ((sample,R.TEMPLATE),(instrument,R.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Source analytical assay.'))
+    other = g.input('other_libraries', 'Other prepared libraries for the five- or six-sample lane',
+                    K.LIBRARY, primary=True)
+    pool = g.product('pool', 'Physical Illumina lane pool', K.LIBRARY, state=retained.state)
+    g.react('pool_load', 'Combine retained DNA with other prepared libraries for a sequencing lane',
+            S.POOL, ((retained,R.TEMPLATE),(other,R.TEMPLATE)), (pool,),
+            changes_molecule=False, source=qc_source)
     paired_alignment = 'Trim the first ten 5′ bases before paired alignment; unaligned mates may enter separate alignment passes'
     g.sequence(pool, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),

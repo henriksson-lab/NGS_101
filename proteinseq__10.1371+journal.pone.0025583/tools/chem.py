@@ -16,7 +16,7 @@ def operations(g):
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
-        g.react(key,label,kind,inputs,(y,));return y
+        g.react(key,label,kind,inputs,(y,),changes_molecule=kind is not S.BINDING);return y
     def clean(key,x,label,*,state=None):
         z=g.input(key+'_selection',label,K.SELECTION)
         y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=state)
@@ -47,7 +47,15 @@ def measure(g,key,x,label):
     keep=g.product(key+'_production','Production preparation retained separately from analytical aliquot',K.MOLECULAR)
     g.react(key+'_split','Separate analytical sample: '+label,S.SPLIT,((x,R.TEMPLATE),),(aliquot,keep))
     measured=g.product(key+'_qc','Analytically assayed aliquot: '+label,K.QC)
-    g.react(key,label,S.GENERIC,((aliquot,R.TEMPLATE),),(measured,))
+    forward = g.input(key+'_forward', 'Forward primer for library quantification; order unassigned', K.OLIGO)
+    reverse = g.input(key+'_reverse', 'Reverse primer for library quantification; order unassigned', K.OLIGO)
+    enzyme = g.input(key+'_polymerase', 'Library qPCR enzyme role; reagent identity unassigned', K.CATALYST)
+    g.react(key, label, S.PCR,
+            ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (enzyme, R.CATALYST)), (measured,),
+            geometry=PCRGeometry.unavailable(aliquot.state,
+                reason='The Methods distinguish quantification of the E-Gel-selected sequencing products '
+                       'from reporter-specific qPCR. Whole library quantification primer orders remain open.'))
     g.terminals[measured.id]=Terminal(measured.id,Disposition.QC,'Analytical aliquot not the production material pooled for sequencing.')
     return keep
 
@@ -126,9 +134,9 @@ def probe_1_join():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     x=g.input('sample','Source diluted protein/plasma preparation',K.BIOLOGICAL,primary=True)
-    x=op('capture',x,'Incubate 5µL pooled capture-antibody beads with45µL sample;1.5h RT rotation','Source biotinylated capture-antibody streptavidin beads/PLA buffer;manufacturing predecessor unreviewed',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
+    x=op('capture',x,'Incubate 5µL pooled capture-antibody beads with45µL sample;1.5h RT rotation','Source biotinylated capture-antibody streptavidin beads/PLA buffer;manufacturing predecessor unreviewed',kind=S.BINDING,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
     x=clean('capture_wash',x,'Two magnetic PBS/0.05%Tween washes;keep beads and associated classes')
-    x=op('probe',x,'50µL paired antibody–DNA probe mix,1.5h RT rotation','Source antibody conjugates carrying5′ or3′ thiol-associated DNA;sequences/conjugation geometry unreviewed',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
+    x=op('probe',x,'50µL paired antibody–DNA probe mix,1.5h RT rotation','Source antibody conjugates carrying5′ or3′ thiol-associated DNA;sequences/conjugation geometry unreviewed',kind=S.BINDING,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
     x=clean('probe_wash',x,'Two magnetic washes;keep bead fraction,do not assert perfect binding specificity')
     annealed, joined = probe_1_join()
     splint_stock = Scene()
@@ -238,7 +246,7 @@ def protocol_graph():
                     'Other independently indexed and quantified reactions in the selected group',
                     K.MOLECULAR)
     pooled = g.product('pool_product', 'Physical sequencing pool for one reported index group',
-                       K.MOLECULAR, state=x.state)
+                       K.LIBRARY, state=x.state)
     g.react('pool', 'Combine quantified indexed reactions into one sequencing group', S.POOL,
             ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,), changes_molecule=False)
     x = pooled

@@ -2386,3 +2386,12 @@ as readable, especially when it is marked duplicate. Where an order
 and a candidate precursor disagree, show the computed contact and
 the unmatched positions, then keep the native operation open unless
 another checked source resolves it.
+
+### Checkpoint 3640 source priorities
+
+Prioritize source reviews with a named supplement, protocol version or
+kit document that could resolve a specific missing sequence or junction.
+When a related method establishes a local contact, verify the pairing and
+label the reference in the diagram. Keep the study stock and any downstream
+steps open until their own evidence supports them. Record failed retrieval
+routes and the original's identity so the next round can try a new route.

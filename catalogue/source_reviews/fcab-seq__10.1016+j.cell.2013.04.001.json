@@ -99,5 +99,10 @@
       "oligo_scraper": "Whole-bundle scan had zero hits. No absence accepted.",
       "verification": "11 focused checks passed; private build and pairing lint passed; source guard zero exact inputs checked and zero failures."
     }
-  ]
+  ],
+  "checkpoint_3620": {
+    "source": "Associated PMC3657391 Results and Fig. 6B–C, JATS lines 122–126 and 456–460; NIHMS463944-supplement-01.pdf and Elsevier 1-s2.0-S0092867413004005-mmc1.pdf attempted.",
+    "finding": "Verified the named attachment access blocker and distinguished positive evidence of an amplicon endpoint from unavailable source primer orders. No graph change justified.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

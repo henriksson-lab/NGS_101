@@ -108,5 +108,10 @@
     "date": "2026-10-30",
     "scope": "Independentselectedworkbook24–67/109–139/168–192 and SI425;3original scope,notfulloriginal/linkedabsenceaudit.",
     "finding": "9focusedchecks pass. Source7rNversushexamer/P6TGdifference/RTparagraph40vs50/80C10vs5 preserved;7PCR/20ulRT/8mixboundaries explicit,unknownpoolworkupunassembled,azideprecursor notfinaldyeconjugate."
+  },
+  "checkpoint_3620": {
+    "source": "Published Supplementary Data 1, MOESM3 sheet “RT to libraries,” text lines 46–52; MACHEREY-NAGEL NucleoSpin Rev. 04, pp. 17–18.",
+    "finding": "Separated named column workup into membrane capture, study-specific 85% ethanol wash and conditional elution. Linked Protocol Exchange article and cover-PDF routes remained inaccessible; broader source gate retained.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

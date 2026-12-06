@@ -6,18 +6,13 @@ from chemdraw import Construct, Segment, feature
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 SOURCE='Gogakos et al.2017 doi:10.1016/j.celrep.2017.07.029, accepted-manuscript Methods122–124'
 PREDECESSOR='Hafner et al.2012 doi:10.1016/j.ymeth.2012.07.030, accepted-manuscript adapter table92–148'
+GEO_ADAPTER_SOURCE = ('Gogakos et al., GEO GSM2521598, Extraction protocol, '
+                      'explicit 3′ adapter orders for replicates 1–4')
+REPLICATE_BARCODES = {1: '', 2: 'TCACT', 3: 'TCACT', 4: 'TCTAG'}
 BOUNDARY=('Barcoded small-RNA library is explicitly inherited from Hafner2012; actual adapter '
-          'member, exact fragment-selection stage and acquired read geometry remain deferred. '
+          'chemistry, exact fragment-selection stage and acquired read geometry remain deferred. '
           'Gated defining supplements and VOR verification remain open. CIP treatment does '
           'not establish complete resolution of every possible cyclic/2′/3′ phosphate species.')
-
-def barcoded_adapter_inventory():
-    """Unassigned member of the cited twenty-adapter family, not fabricated Ad01 use."""
-    return Construct([Segment('unassigned source pentamer barcode','N'*5,'cbc',placeholder=True,
-                       feature=feature('hydro_sample','sample_index','whitelist',
-                                       whitelist='Hafner2012 twenty adapters; actual member unassigned')),
-                      Segment('common3′adapterDNA','TCGTATGCCGTCTTCTGCTTG')],
-                     name='inherited-family inventory only;5′rApp/3′aminohexyl; actual member unassigned')
 
 def graph_for_replicate(replicate):
     if replicate not in (1,2,3,4): raise ValueError("source replicates are1–4")
@@ -55,7 +50,7 @@ def graph_for_replicate(replicate):
     repaired=g.product('rephosphorylated','PNK-treated RNA-fragment mixture; no undeclared physical debris removal',MaterialKind.MOLECULAR)
     g.react('rephosphorylate','Rephosphorylate with T4PNK and ATP',StepKind.PHOSPHORYLATION,
             ((prepared,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(atp,InputRole.STRUCTURAL)),(repaired,))
-    inherited_library_trace(g,repaired)
+    inherited_library_trace(g,repaired,replicate)
     g.declare_reviewed_scope(('cip_pnk_interface',),SOURCE)
     g.declare_reviewed_scope(('total_rna','urea_page','size_enrich','rna_gel_elution','elute_enriched_rna','carbonate','hydrolyze',
                              'cip','dephosphorylate','pnk','atp','rephosphorylate'),SOURCE)
@@ -70,8 +65,10 @@ def selftest():
     c=Check();g=protocol_graph()
     c('molecular hydrolysis products remain before physical separation',
       g.materials['hydrolysis_mixture'].kind,MaterialKind.MOLECULAR)
-    c('actual sample identifier remains unassigned',
-      list(barcoded_adapter_inventory())[0].feature.role,'sample_index')
+    c('single-lane replicate 1 has no inline adapter barcode',
+      any(part.feature for part in g.materials['three_adapter'].state), False)
+    c('replicate 4 barcode is retained as a sample identifier',
+      next(iter(graph_for_replicate(4).materials['three_adapter'].state)).feature.role, 'sample_index')
     c('source-supported DNA finish passes normal gate',g.publication_problems(),[])
     ports=lambda i:tuple(p.material for p in g.steps[i].inputs)
     c('sequencing material is actual produced DNA',g.materials['library_loaded'].chemical_state['polymer'],'DNA')
@@ -106,7 +103,7 @@ LIBRARY_SOURCE=PREDECESSOR+'; common-core barcoded smallRNA ligation/RT/PCR inhe
 READ_LIMIT='Source2017 reports IlluminaHiSeq2500; acquired cycles, read-end count and exact sequencing primer landing remain unassigned. Do not import the2012 guide run setup as a2017 measurement.'
 PAGE_SOURCE='<a href="https://doi.org/10.1016/j.celrep.2017.07.029">Gogakos et al.2017</a>, associatedAMPMC5564215, and explicitly cited Hafner2012 library method, associatedAMPMC3508525.'
 PAGE_SUMMARY='Size-enrich60–100nt HEK293 RNA, partially hydrolyze it, treat ends with CIP and ATP/PNK, then produce the source-reported barcoded small-RNA cDNA library. The default graph is source replicate1(10min); replicates2–4 use60min.'
-PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a new invented cleanup. CIP is not proof that every cyclic/2′/3′phosphate has become ligation-compatible. The19–35nt fragment class does not locate a distinct preligationPAGE step: cited-guide adapter-bearing-product size selection is retained at a qualified recovery boundary. Actual barcode/member, calibrator/PmeI and pool choices remain unassigned. Gated defining supplements and finalVOR comparison remain open; no source-absence claim.'
+PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a new invented cleanup. CIP is not proof that every cyclic/2′/3′phosphate has become ligation-compatible. The19–35nt fragment class does not locate a distinct preligationPAGE step: cited-guide adapter-bearing-product size selection is retained at a qualified recovery boundary. Calibrator/PmeI use and exact pooling remain unassigned. Gated defining supplements and finalVOR comparison remain open; no source-absence claim.'
 
 # Source-owned common-core inheritance only. No study barcode/variant/run defaults.
 # References are inferred by constructor: target-study exact applicability remains open.
@@ -126,11 +123,11 @@ FORWARD='AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA'
 def reagent_reference(name,body,*,inferred=True):
     return Construct([Segment(name,body,inferred=inferred)],name='INFERRED inherited source reference: '+name)
 
-def library_end_scene(three=True):
+def library_end_scene(three=True, *, replicate=1):
     sc=Scene()
     if three:
-        body=three_reference()
-        sc.strand('adapter',list(body),label='INFERRED inherited 3DNAadapter reference; actual member/variant unassigned',mod5='App',mod3='L (blocked)')
+        body=three_reference(replicate)
+        sc.strand('adapter',list(body),label='INFERRED activation and block on the deposited 3′ adapter sequence',mod5='App',mod3='L (blocked)')
         sc.strand('rna',[role('eligible RNA3OH substrate class; residual ends unassigned')],label='INFERRED eligible class only',mod3='OH')
         sc.ligation_end('adapter',list(body)[0].name,kind='single-strand',polarity='5-prime',owner='adapter')
         sc.ligation_end('rna','eligible RNA3OH substrate class; residual ends unassigned',kind='single-strand',polarity='3-prime',owner='substrate')
@@ -141,17 +138,20 @@ def library_end_scene(three=True):
         sc.ligation_end('rna','adapter-bearing eligible RNA5P class',kind='single-strand',polarity='5-prime',owner='substrate')
     return sc
 
-def three_reference(*,inferred=True):
-    parts=[]
-    if BARCODED:
-        parts.append(Segment('unassigned source pentamer','N'*5,placeholder=True,inferred=inferred,feature=feature('hydro_sample','sample_index','whitelist',whitelist='Hafner2012 twenty adapters; actual member unassigned')))
-    parts.append(Segment('ancestral adapterDNA body',COMMON3,inferred=inferred))
-    return Construct(parts,name='INFERRED ancestral adapter family, not assigned actual study member')
+def three_reference(replicate):
+    barcode = REPLICATE_BARCODES[replicate]
+    parts = []
+    if barcode:
+        parts.append(Segment('source pentamer', barcode, 'cbc',
+                             feature=feature('hydro_sample', 'sample_index', 'fixed')))
+    parts.append(Segment('source 3′ adapter DNA body', COMMON3))
+    return Construct(parts, name='Deposit-listed 3′ adapter polymer')
 
-def ligated_rna_scene(*, five_prime_adapter=False):
+
+def ligated_rna_scene(replicate, *, five_prime_adapter=False):
     """Show the covalent reference order for an eligible source fragment."""
     insert = role('hydrolyzed tRNA insert; exact fragment unassigned')
-    three_prime = list(three_reference())
+    three_prime = list(three_reference(replicate))
     five_prime = list(reagent_reference('RNA5 adapter', RA5)) if five_prime_adapter else []
     scene = Scene()
     scene.strand('ligated', [*five_prime, insert, *three_prime],
@@ -163,9 +163,9 @@ def ligated_rna_scene(*, five_prime_adapter=False):
     return scene
 
 
-def cdna_reference():
-    three_prime = list(three_reference())
-    barcode = [Segment(part.name, revcomp(part.top), placeholder=True, inferred=True, feature=part.feature)
+def cdna_reference(replicate):
+    three_prime = list(three_reference(replicate))
+    barcode = [Segment(part.name, revcomp(part.top), inferred=True, feature=part.feature)
                for part in three_prime[:-1]]
     return Construct([
         Segment('incorporated historical reverse primer', REVERSE, inferred=True),
@@ -183,7 +183,7 @@ def cdna_mixture(reference, label):
     return Drawing(tuple(scene.rows()))
 
 
-def inherited_library_trace(g,source_rna):
+def inherited_library_trace(g,source_rna,replicate):
     """Actual source-positive DNA producer; inherited core, not whole-recipe identity."""
     def recover(i,x,label,carrier=None):
         c=g.input(i+'_conditions',label,K.CONDITION)
@@ -197,23 +197,23 @@ def inherited_library_trace(g,source_rna):
             outputs.append(retained)
         g.react(i,label,S.CLEANUP,ports,outputs);g.discard(waste,'Physical source-guide recovery; no full contaminant removal or study-specific schedule inferred.')
         return y
-    adapter=g.input('three_adapter','INFERRED inherited preadenylated blockedDNA3adapter reference; study member/variant unassigned',K.ADAPTER,state=three_reference(),chemical_state={'5prime':'source App activating group','3prime':'source L blocker; 2012 aminohexyl, 2008 aminolinker/blocker'},inferred=True)
+    adapter=g.input('three_adapter','Deposit-listed 3′ DNA adapter with inferred ancestral activation and block',K.ADAPTER,state=three_reference(replicate),chemical_state={'5prime':'source App activating group','3prime':'source L blocker; 2012 aminohexyl, 2008 aminolinker/blocker'},inferred=True)
     ligase3=g.input('ligase3',('Source2012 Rnl2(1–249)K227Q reference; target-study exact enzyme/dose applicability unassigned' if BARCODED else 'Source2008 truncatedRnl2 orK227Q alternatives; target-study choice unassigned'),K.CATALYST)
     buffer3=g.input('ligase3_buffer','Source-guide ATP-free ligation buffer/DMSO; source-study stock volumes unassigned',K.CONDITION)
-    a3=g.product('rna_three_adapter','Representative source3adapter-bearing eligible class; actual fragment/member unassigned',K.MOLECULAR,state=ligated_rna_scene(),inferred=True)
-    g.react('ligate_three','INFERRED reagent reference — source-inherited RNA3adapter ligation',S.LIGATION,((source_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase3,R.CATALYST),(buffer3,R.CONDITION)),(a3,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(),statement='Ancestral AppDNA5donor/blocked3end and eligible RNA3OH class; full target-study polymer/member/end distribution unresolved.'))
+    a3=g.product('rna_three_adapter','Representative source3adapter-bearing eligible class; actual fragment/member unassigned',K.MOLECULAR,state=ligated_rna_scene(replicate),inferred=True)
+    g.react('ligate_three','INFERRED reagent reference — source-inherited RNA3adapter ligation',S.LIGATION,((source_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase3,R.CATALYST),(buffer3,R.CONDITION)),(a3,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(replicate=replicate),statement='Ancestral AppDNA5donor/blocked3end and eligible RNA3OH class; Native modifications and end distribution remain unresolved.'))
     a3=recover('recover_three',a3,'Source inherited adapter-product gel/ethanol recovery; actual barcode-pool composition and19–35nt selection placement unassigned')
     five=g.input('five_adapter','INFERRED ancestral RNA5adapter reference; no modern tail extension',K.ADAPTER,state=reagent_reference('RNA5 adapter',RA5),inferred=True)
     ligase5=g.input('ligase5','Source-guide T4RNA ligase1; target-study dose/variant applicability unassigned',K.CATALYST)
     atp5=g.input('five_atp','Actual ATP-containing molecular donor supply for inherited RNA5ligation; study dose unassigned',K.MOLECULAR)
     buffer5=g.input('five_buffer','Source-guide RNA5ligation buffer/DMSO; stock formulation unassigned here',K.CONDITION)
-    a5=g.product('rna_two_adapters','Representative two-adapter-bearing sourceRNA class',K.MOLECULAR,state=ligated_rna_scene(five_prime_adapter=True),inferred=True)
-    g.react('ligate_five','INFERRED reagent reference — source-inherited RNA5adapter ligation',S.LIGATION,((a3,R.TEMPLATE),(five,R.STRUCTURAL),(ligase5,R.CATALYST),(atp5,R.STRUCTURAL),(buffer5,R.CONDITION)),(a5,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(False),statement='Ancestral RNA5adapter3OH accepts eligible RNA5P; representative covalent order is shown with an unassigned insert and barcode member.'))
+    a5=g.product('rna_two_adapters','Representative two-adapter-bearing sourceRNA class',K.MOLECULAR,state=ligated_rna_scene(replicate, five_prime_adapter=True),inferred=True)
+    g.react('ligate_five','INFERRED reagent reference — source-inherited RNA5adapter ligation',S.LIGATION,((a3,R.TEMPLATE),(five,R.STRUCTURAL),(ligase5,R.CATALYST),(atp5,R.STRUCTURAL),(buffer5,R.CONDITION)),(a5,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(False),statement='Ancestral RNA5adapter3OH accepts eligible RNA5P; representative covalent order is shown with the deposit-listed adapter and an unassigned insert.'))
     carrier=g.input('reverse_carrier','INFERRED inherited reverse-PCR-primer carrier reference added during RNA-product gel elution; actual study amount unassigned',K.OLIGO,state=reagent_reference('reverse primer',REVERSE),inferred=True)
     recovered=recover('recover_five',a5,'Source-guide RNA5ligation-product gel elution/ethanol recovery with reverse primer carrier; retained components same tube',carrier)
     rt=g.input('library_rt_enzyme','Source-inherited reverse-transcriptase supplies; cited guides use SuperScriptIII, exact target-study dose/variant unassigned',K.CATALYST)
     nt=g.input('rt_nucleotides','Actual nucleotide-containing molecular supplies for inherited RNA→DNA synthesis; study formulation/dose unassigned',K.MOLECULAR)
-    reference=cdna_reference()
+    reference=cdna_reference(replicate)
     cdna=g.product('library_cdna','Actual source RT-produced DNA and RNA template mixture',K.MOLECULAR,
                    state=cdna_mixture(reference,'INFERRED strand copied through the RNA5 adapter'),chemical_state=reference)
     g.react('library_rt','Actual source-inherited reverse transcription produces cDNA; INFERRED carrier-primer reference',S.REVERSE_TRANSCRIPTION,((recovered,R.TEMPLATE),(g.materials['retained_carrier'],R.STRUCTURAL),(rt,R.CATALYST),(nt,R.STRUCTURAL)),(cdna,))
@@ -307,14 +307,15 @@ def inherited_library_trace(g,source_rna):
     g.react('library_loading','Source DNA sequencing contribution and stock remainder',S.SPLIT,((library,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual loading quantities unassigned.'))
     g.sequence(loaded,SequencingPlan(limitation=READ_LIMIT,acquisition='unspecified'))
     g.declare_reviewed_scope(LIBRARY_SCOPE,LIBRARY_SOURCE)
+    g.declare_reviewed_scope(('three_adapter',), GEO_ADAPTER_SOURCE)
 
-LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_first_copy','library_pcr','library_extraction_conditions','library_extract','library_precipitation_conditions','library_precipitate','library_finish_conditions','library_finish','library_gel_extract_conditions','library_gel_extract','library','library_loading','library_loaded','library_remaining')
+LIBRARY_SCOPE=('ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_first_copy','library_pcr','library_extraction_conditions','library_extract','library_precipitation_conditions','library_precipitate','library_finish_conditions','library_finish','library_gel_extract_conditions','library_gel_extract','library','library_loading','library_loaded','library_remaining')
 
 def render_page():
     g=protocol_graph().require_publishable()
     return assemble_page(g,(head(PAGE_TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+PAGE_TITLE+'</h1>',info(PAGE_SOURCE),'<p>'+PAGE_SUMMARY+'</p>',
-      info('INFERRED — exact target-study adapter members/variants and historical primer applicability remain unassigned. Displayed ancestral reagent polymers are source-verified references, inferred by constructor, not established individual-study orders. The ligation steps show representative covalent RNA–adapter order. The local cDNA reference includes the incorporated reverse primer and copied 5′ adapter. Exact fragment sequence and read setup remain unassigned. All inspected defining/predecessor sources are author manuscripts; full final-version equivalence is not asserted.'),
-      '<h2>Inherited component references</h2><p>INFERRED source-family 3DNA adapter: '+('unassigned pentamer + ' if BARCODED else '')+COMMON3+'; 5′App and terminal L block retained. '+('The family has twenty pentamer sample identifiers; no Ad01 is assigned to this study. ' if BARCODED else 'Specific 2010 adapter/ligase alternatives remain unassigned. ')+'</p>',
+      info('INFERRED — the deposited 3′ adapter bases are known. Terminal modifications and remaining historical primer applicability are inferred. Exact fragment sequence and read setup remain open.'),
+      '<h2>Adapter and component references</h2><p>The submitter record lists the replicate 1 single-lane 3′ adapter as '+COMMON3+' with no listed inline prefix. Activation and terminal blocking follow the inferred historical reference.</p>',
       '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
       '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
       info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. The reference final gel separates insert-bearing DNA from adapter-only DNA and the selected band is recovered. The predecessor first digests marker-derived products with PmeI. Target-study marker use, PmeI digestion, band boundaries, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',

@@ -164,7 +164,10 @@ def protocol_graph():
     beads=g.input('beads','SourceMyOneStreptavidinC1',K.SELECTION)
     bound=g.product('bound','SourcecapturedDNAduplex/strandcomplexes',K.MOLECULAR,state=x.state);other=g.product('unbound','Companionunboundcapturematerial',K.MOLECULAR,state=pop('unboundDNA/reagents; exactdisposalunreviewed'))
     g.react('capture','Sourcebiotin-DNAcaptureB&WpH7.5plus0.1%Tween20',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Noquantitativecapture/disposalinferred.'))
-    x=cleanup(g,'capture_wash','Sourcecanonicalwash5times then1xSSCwash',bound,bound.state)
+    x = cleanup(g, 'capture_wash', 'Wash captured DNA five times with binding-and-wash buffer '
+                'containing 0.1% Tween-20', bound, bound.state)
+    x = cleanup(g, 'capture_ssc_wash', 'Wash captured DNA with 50 μL of 1× SSC at pH 7.0',
+                x, x.state)
     naoh = g.input('alkali_stock', 'Fresh 0.15 M NaOH at room temperature for ten minutes',
                    K.CONDITION)
     tagged_state = pop('bead-associated biotin-tagged 5fC-AI DNA strand class; exact ends unresolved')
@@ -228,7 +231,7 @@ def protocol_graph():
         loaded=g.product('library_'+branch,'Actual selectedsourcePCR-DNA loadingcontribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder_'+branch,'Untransferred library stock; fateunassigned',K.MOLECULAR)
         g.react('load_'+branch,'Actual selectedHiSeq2500contribution, noentirestockconsumptionassumption',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
         native(g,loaded,'SourceHiSeq2500;single-end100bporlongerissuggested,exactacquiredcycles/primergeometryunreviewed.')
-    g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
+    g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
                                  TELP_SOURCE))
     g.cover_source_item(SourceCoverage('telp_original', 'modelled', 'telp_tail_output'))

@@ -99,3 +99,7 @@ but its conjugation procedure remains to be verified. Neither delegated
 scope supplies the ProteinSeq NGS primer assignments, independent pooling
 arrays or read geometry. [Darmanis et al. 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2830843/)
 · [Söderberg et al. 2006](https://doi.org/10.1038/nmeth947)
+
+The published ProteinSeq Methods describe bead capture of sample proteins and subsequent binding of antibody–oligo probes. The graph treats both as physical associations and keeps unbound material in each preparation until its separate magnetic wash. Conjugation details delegated by the source remain open.
+
+The library quantification qPCR uses a separate analytical aliquot after the final gel selection. The indexed combinations are retained as sequencing library pools. Exact quantification primer orders remain open.

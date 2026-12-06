@@ -136,3 +136,5 @@ paired-end entry for the replicate. Actual index acquisition and native
 primer occupancy remain open. No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782725)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1080025)
+
+The defining paper cites Buenrostro et al. for the PCR primer design. The schematic extends both primers on the reviewed Table S1 reference and shows the resulting duplex with a symbolic insert and index. The native study precursor and its whole-template PCR remain unresolved.

@@ -110,5 +110,10 @@
     "source_collected": false,
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Identity-only excluded from collected count;no graph/test fabricated."
+  },
+  "checkpoint_3620": {
+    "source": "Author-posted published SI 12533270, Table S1 and yeast genomic library paragraph, PDF text 181–190.",
+    "finding": "Replaced second-PCR geometry fallback with the verified conditional precursor already carried from the first PCR and cleanup. Full source and study-run gate remains.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

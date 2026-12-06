@@ -65,3 +65,7 @@ do not establish the genomic TELP finishing primers or run layout.
 After alkaline denaturation, the tagged single strand remains on streptavidin beads through separate NaOH, binding-and-wash buffer and TE washes. The dissociated opposite strand enters the first removed wash fraction, and the final washed beads feed DTT release. [Xia et al., AI-mediated enrichment](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/).
 
 The TELP original identifies a biotin-labeled anchor whose 3′ end consists of nine G bases followed by H. The reference now shows H at the genomic side of the junction, together with the compatible genomic class D. The defining fC-CET supplement’s model and qPCR orders belong to the separate validation assays. Neither assigns the actual fC-CET anchor stock or PCR contacts. [Peng et al., TELP Methods and Figure 1](https://academic.oup.com/nar/article-pdf/43/6/e35/17434177/gku818.pdf).
+
+## Capture washes before alkaline denaturation
+
+The associated manuscript, Methods, “AI-mediated enrichment of 5fC-containing DNA,” specifies five washes in binding-and-wash buffer with 0.1% Tween-20 followed by a separate 50 μL wash in 1× SSC at pH 7.0. The private graph preserves bead-associated DNA through both workups and carries forward the bead fraction to alkaline denaturation. The adapted TELP finishing gate remains open. [Xia et al., associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/).

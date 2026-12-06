@@ -100,3 +100,5 @@ sample does not assign an exposure duration, and the precise RNA
 docking register, motor junction, and historical kit implementation
 remain open.
 [Published Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx) · [Tetrahymena construction metadata](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)
+
+The published Extended Data Fig. 4f–i caption provides the Bioanalyzer readout. The private preview now follows the analytical sample through sizing and retains the production aliquot for native library construction. The caption leaves the aliquot volume, complete docking register, motor junction and instrument setup unresolved.

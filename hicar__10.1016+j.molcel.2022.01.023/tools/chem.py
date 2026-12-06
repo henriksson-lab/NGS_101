@@ -351,12 +351,21 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
                 StepKind.PCR, ((opening_extension, InputRole.TEMPLATE), *pcr_reagents),
                 (library,), geometry=geometry)
-    gel = graph.input("gel_selection", "300–750 bp gel extraction with Zymo DNA recovery", MaterialKind.SELECTION)
-    selected = graph.product("selected_library", "300–750 bp recovered HiCAR library", MaterialKind.LIBRARY, state=final)
-    excluded = graph.product("gel_excluded", "material outside the recovered gel interval", MaterialKind.WASTE)
-    graph.react("gel_extract", "Gel-extract 300–750 bp PCR products", StepKind.SELECTION,
-                ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, excluded), changes_molecule=False)
-    graph.discard(excluded, "Excluded by the defining Step 5 gel extraction; composition not assigned.")
+    gel = graph.input("gel_selection", "Preparative gel interval of 300–750 bp", MaterialKind.SELECTION)
+    slice_ = graph.product("selected_gel_slice", "300–750 bp HiCAR DNA in the selected gel slice",
+                           MaterialKind.MOLECULAR, state=final)
+    excluded = graph.product("gel_excluded", "Material outside the recovered gel interval", MaterialKind.WASTE)
+    graph.react("select_gel_slice", "Select the 300–750 bp PCR-product gel interval", StepKind.SELECTION,
+                ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (slice_, excluded),
+                changes_molecule=False)
+    graph.discard(excluded, "Excluded by the defining Step 5 gel selection; composition not assigned.")
+    recovery_kit = graph.input("gel_recovery_kit", "Zymo DNA recovery kit D4002", MaterialKind.CONDITION)
+    selected = graph.product("selected_library", "Recovered 300–750 bp HiCAR library",
+                             MaterialKind.LIBRARY, state=final)
+    spent_gel = graph.product("spent_library_gel", "Gel matrix and extraction waste", MaterialKind.WASTE)
+    graph.react("gel_extract", "Recover DNA from the selected gel interval with Zymo D4002", StepKind.CLEANUP,
+                ((slice_, InputRole.TEMPLATE), (recovery_kit, InputRole.CONDITION)), (selected, spent_gel))
+    graph.discard(spent_gel, "Outside the recovered sequencing library fraction.")
     graph.sequence(selected, SequencingPlan(
         final, tuple(primers), tuple(p.role for p in primers),
         {},
@@ -374,7 +383,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "permeabilization_buffer", "permeabilize_nuclei", "recover_tagmented_nuclei",
         "sds_quench_buffer", "quench_sds", "digestion_wash_buffer", "wash_before_digest", "polymerase_heat_stop", "inactivate_polymerase",
         "spri_condition", "purify_nlaiii", "circle_cleanup", "purify_circles", "allocate_pmei_input", "pmei_buffer",
-        "gel_selection", "gel_extract", "selected_library",
+        "gel_selection", "select_gel_slice", "gel_recovery_kit", "gel_extract", "selected_library",
     ), source)
     return graph.require_publishable()
 

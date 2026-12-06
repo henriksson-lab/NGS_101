@@ -52,5 +52,10 @@
     "locator": "Published eLife.28306 v2 Methods lines 592–610; published source code elife-28306-code1-v2.py lines 86 and 162; study GEO GSE98886",
     "finding": "Paired 100-base acquisition and a single sample-index read are now explicit. Both insert reads are initially clipped by ten bases at 5′ before pairing. The code confirms the trimming and fallback alignment handling. No base sequence or adapter contact follows from that clipping.",
     "remaining": "The vendor sequence table supplies index motifs only. Historical study primer and adapter oligo orders, occupancy and actual index cycles remain open. GEO series web access was gated during this pass; no reads were sampled."
+  },
+  "checkpoint_3620": {
+    "source": "Published eLife.28306 v2 Methods XML text lines 590–592, library assessments and sequencing setup.",
+    "finding": "Made the two source instruments and separate assays explicit before lane pooling. Kit revision, primer/contact and acquired index details remain unresolved.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

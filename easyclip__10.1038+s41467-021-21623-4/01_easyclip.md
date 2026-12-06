@@ -45,3 +45,5 @@ the first-strand cDNA's 5′ region and carries it into the allocated PCR
 aliquots. The contact is conditional on the corresponding sequence in the
 operational L3 reagent. The exact final fluorescent reagent, template
 occupancy and extent of copying remain open.
+
+🟢 Supplementary Data 1 directs purification using a NucleoSpin column with freshly prepared 85% ethanol replacing the kit wash. The private schematic follows conditional Rev. 04 membrane capture and elution and retains that exact local wash exception. Tube pooling, revision, and exact eluate volume remain unresolved.

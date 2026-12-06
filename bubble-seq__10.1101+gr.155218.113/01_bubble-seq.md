@@ -92,3 +92,5 @@ hg18 and calculation of read depth over EcoRI intervals. Physical
 cycle settings and the native genomic library oligos remain open.
 No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151594)
+
+🟢 The source sequences two technical samples from B1 and one sample from the independent B2 trap in separate lanes. The private model follows the matched B1 technical genomic library. The source combines their reads computationally after sequencing.

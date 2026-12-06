@@ -53,3 +53,5 @@ the selected material into the second ligation. The nonselected fraction
 has an explicit unresolved fate. Only the genomic pairing and first
 adapter's 5′ biotin are shown. Capture chemistry, terminal registers,
 adapter strands and recovery of specific molecules remain open.
+
+Figure 1A of the associated manuscript identifies the retained low-cycle PCR contribution as the sequencing library. The graph types that allocation accordingly. The archived original supplement still returned HTML in place of its PDF, and the Science publisher supplemental route returned HTTP 403. The original methods and exact oligo assignments remain unverified.

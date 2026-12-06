@@ -126,17 +126,33 @@ def protocol_graph():
     for i,t in enumerate(branches):
         f=g.input('p6_'+str(i),'SourceP6solexa aliquot',K.OLIGO,state=Construct([Segment('source P6',P6)]));r=g.input('p3_'+str(i),'SourceP3solexa aliquot',K.OLIGO,state=Construct([Segment('source P3',P3)]));e=g.input('pcr_enzyme_'+str(i),'SourcePrimeSTARMax/SYBR mix;Phusionalternative unselected;8reactionstockremainder unassembled',K.CATALYST);y=g.product('pcr_'+str(i),'PCRcopies plusoriginalDNA/primers/reagents',K.MOLECULAR)
         g.react('amplify_'+str(i),'Workbook12–18cycles/exponentialstop;optional9+5–8 programme unselected',S.PCR,((t,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(pcr_contacts(), reason='The terminal P6 footprint is compatible with the L5 precursor complement. The full P6 register at the handle discrepancy and the amplicon remain open.'));products.append(y)
-    # The collection records recoveries without assigning them to tubes or a pool.
-    lib = g.product('library', 'Collection of cleaned PCR products; tube and pooling assignments open',
-                    K.LIBRARY)
-    removed = g.product('pcr_cleanup_removed', 'Physical cleanup fractions excluded from the libraries',
-                        K.WASTE)
-    wash = g.input('pcr_cleanup_stock', 'NucleoSpin Gel and PCR Clean-up kit with freshly prepared '
-                   '85% ethanol in place of kit wash buffer', K.SELECTION)
-    g.react('library_boundary', 'Clean up the PCR reactions', S.CLEANUP,
-            tuple((product, R.TEMPLATE) for product in products) + ((wash, R.SELECTION),),
-            (lib, removed), source='Published Supplementary Data 1, PCR subsection.')
-    g.discard(removed, 'Removed fractions are recorded collectively. Recovery by tube is unassigned.')
+    cleanup_source = ('Published Supplementary Data 1, PCR subsection; '
+                      'NucleoSpin Gel and PCR Clean-up Rev. 04, pp. 17–18')
+    column = g.input('pcr_cleanup_column', 'Reference NucleoSpin silica column and NTI binding buffer',
+                     K.SELECTION, source=cleanup_source)
+    bound = g.product('column_bound_pcr', 'PCR products retained on the purification membrane',
+                      K.MOLECULAR)
+    flow = g.product('column_flow_through', 'Excluded binding flow-through', K.WASTE)
+    g.react('bind_pcr_cleanup', 'Bind the PCR products to the cleanup membrane',
+            S.CLEANUP, tuple((product, R.TEMPLATE) for product in products) +
+            ((column, R.SELECTION),), (bound, flow), changes_molecule=False, source=cleanup_source)
+    g.discard(flow, 'Separated physical flow-through; recovery by tube is unassigned.')
+    wash = g.input('pcr_cleanup_stock', 'Freshly prepared 85% ethanol in place of kit wash buffer',
+                   K.SELECTION, source=cleanup_source)
+    washed = g.product('column_washed_pcr', 'PCR products retained after the study wash', K.MOLECULAR)
+    removed = g.product('pcr_cleanup_removed', 'Discarded ethanol wash fraction', K.WASTE)
+    g.react('wash_pcr_cleanup', 'Wash bound DNA with the study ethanol substitution',
+            S.CLEANUP, ((bound, R.TEMPLATE), (wash, R.SELECTION)), (washed, removed),
+            changes_molecule=False, source=cleanup_source)
+    g.discard(removed, 'Separated wash fraction.')
+    lib = g.product('library', 'Index PCR library eluate; tube and pooling assignments open', K.LIBRARY)
+    eluent = g.input('pcr_elution_buffer', 'Reference NE elution buffer; study stock and volume unresolved',
+                     K.CONDITION, source=cleanup_source)
+    spent = g.product('pcr_cleanup_spent_column', 'Spent column membrane', K.WASTE)
+    g.react('library_boundary', 'Elute the cleaned PCR collection before sequencing',
+            S.EXTRACTION, ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (lib, spent),
+            changes_molecule=False, source=cleanup_source)
+    g.discard(spent, 'Separated membrane after elution.')
     g.sequence(lib,SequencingPlan(limitation='SourceIlluminaHiSeq mentioned; exact run cycles/primer landing unassigned. BothL5/L3barcodes andPCRduplicate filtering computational; sevenRNA precursor positions versushexamer processing unresolved.'))
     g.add_source_item(SourceItem('pending','Fullfinaldye-conjugate/end geometry,exactPCRpooling/run/coverage anddirectcitedprotocol','Three-originalpassclosed;ProtocolExchange2021rs.3.pex-1333/v1/vendororiginals andunselectedexperimentsunread. No confirmedabsence.'))
     return g

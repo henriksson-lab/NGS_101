@@ -141,3 +141,5 @@ cleanup. The study-specific PCR assembly and acquisition remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)
 
 🟢 Published Methods report sequencing outsourced to Novogene after VAHTS cleanup and Qubit concentration measurement. The schematic follows the retained library into that provider handoff. The source does not establish a separate loading aliquot, loading volume or retained remainder.
+
+The final Illumina library Methods (PMC6925131, “Library construction”) specify Qubit 3.0 with dsDNA HS before transfer to Novogene. The graph distinguishes the Qubit tube’s assayed DNA and dye from the recorded concentration, with both separate from the retained sequencing stock.

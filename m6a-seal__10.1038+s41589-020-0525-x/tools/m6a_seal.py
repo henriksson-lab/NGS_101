@@ -154,7 +154,16 @@ def add_library(graph, prefix, preparation):
         graph.discard(removed, 'Physical separation in the kit reference.')
         return recovered
 
-    template = recover_input('_pcr_template', adapted, 'Recovered PCR precursor',
+    user = graph.input(prefix + '_adapter_user', 'USER enzyme in the NEB adapter reference route',
+                       K.CATALYST, inferred=True)
+    opened = graph.product(prefix + '_opened_adapter', 'Representative opened adapters on ligated cDNA',
+                           K.MOLECULAR, state=precursor, inferred=True)
+    graph.react(prefix + '_open_adapter', 'INFERRED — open ligated NEB reference adapters before bead recovery',
+                S.DIGESTION, ((adapted, R.TEMPLATE), (user, R.CATALYST)), (opened,),
+                source=finish_source)
+    graph.declare_reviewed_scope((user.id, prefix + '_open_adapter'),
+                                 'NEB E7760/E7765 purified-mRNA comparator, §§4.6.5–4.6.7')
+    template = recover_input('_pcr_template', opened, 'Recovered PCR precursor',
                              K.MOLECULAR, state=precursor)
     forward = graph.input(prefix + '_pcr_forward', 'Universal or i5 primer', K.OLIGO, inferred=True)
     reverse = graph.input(prefix + '_pcr_reverse', 'Indexed i7 primer', K.OLIGO, inferred=True)

@@ -108,3 +108,7 @@ schematic now shows those operations separately and carries the
 recovered contact preparation into T4 DNA polymerase gap filling.
 The exact molecular composition of the removed fractions remains open.
 [Study STAR Methods, Step 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/)
+
+### Preparative gel and library extraction
+
+The defining Step 5 recovers products in the 300–750 bp interval by gel extraction using Zymo D4002. The diagram separates gel selection from kit recovery, then sends the recovered DNA to sequencing. The native 2022 adapter and primer assignments remain unresolved. [Study STAR Methods, Step 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/).

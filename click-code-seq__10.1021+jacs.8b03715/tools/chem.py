@@ -381,18 +381,16 @@ def protocol_graph():
     enzyme = graph.input("q5", "Q5 polymerase", MaterialKind.CATALYST, source=SOURCE)
     product = graph.product("amplified", "Amplified indexed yeast library family", MaterialKind.MOLECULAR,
                             state=indexed, inferred=True)
-    reference = PCRGeometry.exact(indexed,
+    reference = PCRGeometry.exact(purified.state,
                                  PCRPrimer("Pr-P5-2nd", P5_SECOND, anneal_nt=len(P5_SECOND)),
                                  PCRPrimer("Pr-P7-2nd", P7_SECOND, anneal_nt=len(P7_SECOND)),
                                  statement="Table S1 places both short second primers at the outer ends of the indexing primers.")
     graph.annotate(DetailView(purified.id, "INFERRED — Q5 contacts on the representative indexed duplex",
                               reference.statement, state=reference.rows()))
-    geometry = PCRGeometry.unavailable(
-        purified.state, reason="Actual indexing products and occupied Q5 contacts remain unresolved.")
     graph.react("second_pcr", "INFERRED — amplify the indexed duplex with the short Table S1 primers", StepKind.PCR,
                 ((purified, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
-                geometry=geometry)
+                geometry=reference)
     final_beads = graph.input("final_beads", "SPRIselect cleanup after Q5 PCR", MaterialKind.SELECTION)
     recovered_library = graph.product("recovered_library", "Purified indexed yeast library",
                                       MaterialKind.LIBRARY, state=indexed, inferred=True)

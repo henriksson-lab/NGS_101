@@ -124,3 +124,5 @@ retained library into the loading step and keeps the aliquot used by
 the instrument on the analytical branch. Loading amount and exact
 cycle mask remain open.
 [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
+
+🟡 The source Table S1 provides both short Q5 primers for the second PCR. The graph checks both contacts directly on the same conditional indexed duplex recovered from the preceding SPRIselect cleanup. Its scope is the represented copied family; native product distribution remains open.

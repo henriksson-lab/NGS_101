@@ -1,10 +1,11 @@
 """Schmidl2015 native bead-bound ChIPmentation; actual tagged DNA before PCR."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan,DetailView
 import seqprimers as sp
 import nextera as nx
@@ -48,6 +49,25 @@ def conditional_atac_contacts():
                   'The equivalent region in the actual nick-translated ChIPmentation preparation '
                   'and the study-specific index remain unresolved.',
     )
+
+
+def conditional_atac_product(geometry):
+    primers = atac_primer_reference().strands
+    reverse = PrimerExtension(
+        geometry.template, Construct(primers['Ad2 family'].segs),
+        geometry.reverse_hit.end - geometry.reverse_hit.start,
+        'The cited Ad2 reference can copy the canonical filled fragment.',
+    )
+    forward = PrimerExtension(
+        reverse.product(), Construct(primers['Ad1_noMX'].segs),
+        geometry.forward_hit.end - geometry.forward_hit.start,
+        'The cited Ad1 reference can copy the first Ad2 daughter.',
+    )
+    return Scene.duplex([
+        replace(part, top='XXX...XXX', bottom=None, inferred=True)
+        if part.is_role_token() else replace(part, inferred=True)
+        for part in forward.product()
+    ], label='Conditional ATAC-family library duplex')
 
 
 FINAL_LIBRARY=Construct([
@@ -183,11 +203,12 @@ def protocol_graph():
      'The eight-base window describes that reference family. Its member and width in the '
      'selected ChIPmentation library, and both native annealing sites, remain unassigned.',
      state=atac_primer_reference()))
+ reference = conditional_atac_contacts()
  g.annotate(DetailView(
      'enrich', 'INFERRED — where the cited primers bind on a filled S5/S7 reference',
      'The primer contacts are computed on a canonical, fully copied Nextera fragment. '
      'The schematic retains the source-native tagged DNA as the actual PCR input.',
-     state=conditional_atac_contacts().rows()))
+     state=reference.rows()))
  upper=inp('size_upper_selection','0.7:1 AMPure XP beads to sample',M.SELECTION)
  supernatant=g.product('size_upper_out','DNA remaining in the first supernatant',M.MOLECULAR,state=amp.state)
  long_fraction=g.product('size_upper_waste','First bead-bound fraction enriched for long DNA',M.WASTE)
@@ -200,6 +221,12 @@ def protocol_graph():
  g.react('size_lower','Recover library DNA from the first supernatant',K.CLEANUP,
          ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(lib,unretained))
  g.discard(unretained,'Outside the retained library after the second bead treatment.')
+ g.annotate(DetailView(
+     'size_lower', 'INFERRED — duplex calculated from the cited primers',
+     'Two successive copies of the fully filled canonical fragment give this conditional '
+     'duplex. The selected DNA insert and the reference Ad2 index are symbolic. '
+     'Actual native templates and index members remain open.',
+     state=conditional_atac_product(reference)))
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),
                             read_lengths={'Read 1':50},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','qpcr_assembly','q_nick','qpcr_program','qpcr','qamp','read_qpcr','qpcr_assessment','production_assembly','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
