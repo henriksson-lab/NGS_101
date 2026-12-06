@@ -26,6 +26,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Human QRICH1 transcript variant 1 reference FASTA positions 1094–1112; Table 4 target-specific SELECT segments bracket A1103. Used for native flanks, not library oligos."
+    },
+    {
+      "id": "bowman_2013_library_original",
+      "role": "detailed_protocol",
+      "locator": "https://www.sciencedirect.com/science/article/pii/S2666166721008029",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published same-group STAR Protocols follow-on, PMC8760545, pp. 16–18 library preparation and next-generation sequencing",
+      "inspection_scope": "Defining Nature Chemical Biology SI Fig. S4; exact later original library preparation and acquisition section. The later native-RNA measurement protocol identifies NEB E7760/E7765 §5 after the first-strand branch, with a study-specific substitution in first-strand synthesis. This scopes the later readout recipe and leaves the 2020 production preparation and individual adapter orders unassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -71,6 +82,20 @@
         "Defining full production Methods and historical acquisition/adapter geometry"
       ],
       "verification": "6 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+    },
+    {
+      "round": "post-4820",
+      "reviewer": "checkpoint_4820_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining Nature Chemical Biology SI Fig. S4; exact later original library preparation and acquisition section",
+      "findings": "The later native-RNA measurement protocol identifies NEB E7760/E7765 §5 after the first-strand branch, with a study-specific substitution in first-strand synthesis. This scopes the later readout recipe and leaves the 2020 production preparation and individual adapter orders unassigned.",
+      "deferred": [
+        "Version-of-record 2020 Methods, exact group-specific read masks, adapter and sequencing primer footprints; no retrospective assumption of the later guide."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "6 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

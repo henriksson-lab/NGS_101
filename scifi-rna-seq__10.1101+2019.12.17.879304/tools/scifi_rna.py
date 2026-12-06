@@ -349,7 +349,28 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("well_spri_beads", "well_spri", peers.id, "pool_same_p7",
                                   "pool_spri_beads", "pool_spri", final_pool.id), finishing_source)
     lengths={"Read 1":21,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78}
-    graph.sequence(final_pool,SequencingPlan(
+    qc_source = "Published scifi-RNA-seq Methods, post-PCR library QC and Sequencing sections."
+    concentration_sample = graph.product("final_concentration_sample", "Library aliquot for Qubit HS",
+                                          MaterialKind.QC)
+    sizing_sample = graph.product("final_sizing_sample", "Library aliquot for Bioanalyzer High Sensitivity DNA",
+                                   MaterialKind.QC)
+    retained = graph.product("retained_sequencing_pool", "Common-P7 library retained after QC sampling",
+                             MaterialKind.LIBRARY, state=final_pool.state)
+    graph.react("allocate_final_qc", "Sample the final pool for concentration and sizing",
+                StepKind.SPLIT, ((final_pool, InputRole.TEMPLATE),), (concentration_sample, sizing_sample, retained),
+                changes_molecule=False, source=qc_source)
+    for sample in (concentration_sample, sizing_sample):
+        graph.mark_terminal(Terminal(sample.id, Disposition.QC, "Independent analytical material."))
+    dilution = graph.input("novaseq_dilution", "Published EB/Tween-20 dilution for NovaSeq 6000",
+                           MaterialKind.CONDITION, source=qc_source)
+    loaded = graph.product("novaseq_pool", "Diluted scifi-RNA-seq pool presented for acquisition",
+                           MaterialKind.LIBRARY, state=retained.state)
+    graph.react("prepare_novaseq_pool", "Prepare the retained pool for NovaSeq acquisition",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc", "novaseq_dilution", "prepare_novaseq_pool",
+                                  "novaseq_pool"), qc_source)
+    graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"include"}))

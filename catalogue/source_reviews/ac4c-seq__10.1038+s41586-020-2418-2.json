@@ -330,6 +330,17 @@
       "inspection_scope": "Defining published PMC8130014 library Methods; linked PMC9103714 Library preparation and sequencing, Steps 53–66 and human HeLa Figure 4. Read the DOI-matched detailed follow-up for native human RNA: the final cleaned cDNA library is distinct from its concentration measurement, optional sizing and platform-dependent submission aliquot. Published follow-up NextSeq/NovaSeq paired-end ranges describe that follow-up procedure and do not assign sample-specific cycles to the 2020 study.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "invitrogen_ssiii_1st_strand",
+      "role": "predecessor",
+      "locator": "https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RNAtagSeq_protocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Shishkin et al. RNAtag-Seq Experimental Protocol, author-hosted supplement to doi:10.1038/nmeth.3313, cited by defining ref. 39",
+      "inspection_scope": "Published ac4C-seq Methods and ref. 39; RNAtag-Seq Experimental Protocol Appendix A, mouse-library modifications. Inspect the mammalian branch of the cited detailed protocol. Its adapter-tagged RNA precedes first-strand synthesis and the second adapter is joined downstream to cDNA. It provides reference order boundaries with a distinct native-study reagent set; the 2020 human ac4C experiment uses its explicitly named TGIRT-III and study-specific adapter orders remain unresolved.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -396,6 +407,20 @@
       "findings": "Read the DOI-matched detailed follow-up for native human RNA: the final cleaned cDNA library is distinct from its concentration measurement, optional sizing and platform-dependent submission aliquot. Published follow-up NextSeq/NovaSeq paired-end ranges describe that follow-up procedure and do not assign sample-specific cycles to the 2020 study.",
       "deferred": [
         "Reconcile local study adapter and RT orders, native cleanup steps and per-sample run assignments with the 2020 source."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "7 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4820",
+      "reviewer": "checkpoint_4820_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published ac4C-seq Methods and ref. 39; RNAtag-Seq Experimental Protocol Appendix A, mouse-library modifications",
+      "findings": "Inspect the mammalian branch of the cited detailed protocol. Its adapter-tagged RNA precedes first-strand synthesis and the second adapter is joined downstream to cDNA. It provides reference order boundaries with a distinct native-study reagent set; the 2020 human ac4C experiment uses its explicitly named TGIRT-III and study-specific adapter orders remain unresolved.",
+      "deferred": [
+        "Exact human study adapters and primer occupancies, local cleanup and sample-specific acquisition cycles."
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "7 focused checks and private build pass; visible sequence passes; publication graph blocked"

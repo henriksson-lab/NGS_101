@@ -227,6 +227,19 @@
         "WGA4 proprietary oligo geometry and acquired dark-cycle interpretation"
       ],
       "verification": "Three tests, standard public build, flow assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-WGA preparation and distinct kit routes",
+      "locations": "Published PMC5366070 Methods 185–195",
+      "findings": "MinElute recovery and PicoGreen quantification occur before either TruSeq kit route. The selected DNA HT branch uses Pippin selection, while the Nano route has its own bead selection.",
+      "deferred": [
+        "WGA4 adapter and primer identities and exact historical kit components remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

@@ -131,10 +131,16 @@
       "id": "cusanovich2018",
       "role": "linked_material",
       "discovered_from": "cao2018_methods",
-      "locator": "Cusanovich et al. 2018 Nature 555:538-542 doi:10.1038/nature25981 PMC5866720 (sci-CAR ref 29), cited in SM p. 18 for the ATAC custom sequencing recipe and primers",
-      "availability": "unavailable",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5866720/",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Not in the source bundle and not fetched this pass (three-original cap); open PMC copy expected, so a later get_sources/extra_sources row should retrieve it."
+      "reason": "Period original manuscript in the sci-CAR source bundle, validated against printed title and manifest DOI.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Original PMC5866720 author manuscript PDF p. 8 targeted chromatin library sequencing paragraph; compared with Cao 2018 Supplementary Materials native chromatin library preparation text around lines 235–243.",
+        "finding": "Cusanovich publishes a 50-base mate recipe with custom primers. The local sci-CAR supplement explicitly cites this approach and reports 51-base mates. Do not equate exact acquired indices or historical primer occupancies with the predecessor."
+      }
     }
   ],
   "linked_information": {

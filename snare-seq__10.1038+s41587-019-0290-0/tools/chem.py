@@ -542,11 +542,24 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(rna_waste,"Excluded by the reference bead cleanup; native class recovery is unassigned.")
     graph.declare_reviewed_scope((rna_beads.id,"purify_rna_library",purified_rna.id),rna_workup_source)
 
-    graph.mark_terminal(Terminal(purified_rna.id, Disposition.SEQUENCING),
+    sequencing_source = "Chen et al. 2019, defining NGS Sequencing Methods."
+    hiseq = graph.input("hiseq_2500", "Illumina HiSeq 2500 used for both acquisitions",
+                        MaterialKind.CONDITION, source=sequencing_source)
+    rna_loaded = mol("rna_hiseq_input", "SNARE cDNA library presented for HiSeq acquisition", RNA,
+                      MaterialKind.LIBRARY)
+    atac_loaded = mol("atac_hiseq_input", "SNARE chromatin library presented for HiSeq acquisition", ATAC,
+                       MaterialKind.LIBRARY)
+    for prefix, stock, loaded in (("rna", purified_rna, rna_loaded), ("atac", atac_library, atac_loaded)):
+        graph.react(prefix + "_prepare_hiseq", "Present this library for its HiSeq acquisition",
+                    StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                    (loaded,), changes_molecule=False, source=sequencing_source)
+        graph.declare_reviewed_scope((prefix + "_prepare_hiseq", loaded.id), sequencing_source)
+    graph.declare_reviewed_scope((hiseq.id,), sequencing_source)
+    graph.mark_terminal(Terminal(rna_loaded.id, Disposition.SEQUENCING),
                         SequencingPlan(RNA, RP, tuple(p.role for p in RP),
                                        read_lengths={"Read 1": 30, "Read 2": 80},
                                        read_uses={"Read 1": "extract", "Read 2": "include"}))
-    graph.mark_terminal(Terminal(atac_library.id, Disposition.SEQUENCING),
+    graph.mark_terminal(Terminal(atac_loaded.id, Disposition.SEQUENCING),
                         SequencingPlan(ATAC, AP, tuple(p.role for p in AP),
                                        read_lengths={"Read 1": 30, "Index 1 (i7)": 75,
                                                      "Read 2": 75},

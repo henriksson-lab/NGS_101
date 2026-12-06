@@ -43,18 +43,30 @@
     {
       "id": "table1",
       "role": "supplement",
-      "locator": "Original publisher Paired-seq Supplementary Table 1, MOESM2 XLSX local",
-      "availability": "unavailable",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41594-019-0323-x/MediaObjects/41594_2019_323_MOESM2_ESM.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Present in bundle but not yet independently inspected for all detailed reagents and branches."
+      "reason": "Publisher original has a byte-identical validated mirror under the scg_ prefix.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Original publisher MOESM2 workbook, first sheet title Supplementary Table 1 Paired-seq Primer Sequences, pMENTs, Anchor and PA primer rows; verified original and mirrored bytes share recorded MD5.",
+        "finding": "The exact local Anchor and nontransferred pMENTs orders are printed, with modification semantics. The worksheet establishes the local reagent inventory rather than the occupied geometry of variable tails."
+      }
     },
     {
       "id": "predecessor_tdt",
       "role": "predecessor",
-      "locator": "TdT-assisted single-stranded DNA amplification method cited as reference 43 in original",
-      "availability": "unavailable",
+      "locator": "https://academic.oup.com/nar/article/43/6/e35/2453421",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor exact oligo and restriction-end geometry not traced in this pass."
+      "reason": "Exact reference 43 treated as a predecessor with local modifications and stated limits.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Publisher original Peng et al. TELP DOI 10.1093/nar/gku818 Materials and methods and Fig. 1; compared with Zhu et al. defining TdT-Tailing and pre-amplification Methods text line 139.",
+        "finding": "Precursor TELP uses poly(C) tailing and an anchor extension principle. Paired-seq specifies its own reagent, heating and Anchor inventory and explicitly inactivates TdT before extension. TELP does not determine the exact Paired-seq contact lengths."
+      }
     }
   ],
   "linked_information": {

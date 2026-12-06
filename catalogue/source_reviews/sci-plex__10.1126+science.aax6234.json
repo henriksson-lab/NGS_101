@@ -272,19 +272,31 @@
     {
       "id": "sci_rna3",
       "role": "predecessor",
-      "locator": "Cao et al. sci-RNA-seq3 cited by article JATS lines 77, 159",
-      "availability": "unavailable",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6434952/",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Nuclear-hash capture inherits sci-RNA-seq3 library route; predecessor original not yet read here."
+      "reason": "Defined predecessor with experiment-specific applicability; the pilot uses the separate 2017 two-level route.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Original Cao et al. 2019 Nature PMC6434952 JATS, Multiplex library preparation text lines 176–190, compared with defining sci-Plex original JATS native pilot line 85 and cited references.",
+        "finding": "The 2019 three-round workflow is relevant context and applies to later assay variants. The barnyard pilot explicitly names its two-level implementation. The model inherits the two-level principle for the pilot and should not import the 2019 three-round ligation, kit or sequencing recipe."
+      }
     },
     {
       "id": "author_analysis",
       "role": "linked_material",
       "locator": "https://github.com/cole-trapnell-lab/sci-plex",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Author repository has been used for order workbooks, but other protocol/method files and version history remain unexamined.",
-      "discovered_from": "srivatsan2019"
+      "discovered_from": "srivatsan2019",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Original authors’ GitHub repository README, Primary Analysis and Data, Processing the Raw Data, and Ordering Reagents sections; compared with defining Figure 1 pilot and the original GSM4150376 record.",
+        "finding": "The authors identify sciPlex1 as the represented barnyard pilot and separately map other datasets. Repository processing begins after demultiplexing. The README and reagent orders do not establish physical pilot sequencing primer occupancy or read-cycle settings."
+      }
     },
     {
       "id": "geo_pilot_gsm4150376",

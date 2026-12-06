@@ -45,6 +45,17 @@
         "finding": "The later protocol describes using a separate aliquot with a DNA mass ladder to estimate library concentration and lists SBS among the supported sequencing platforms. The inspected boundary corroborates a QC allocation before acquisition. Direct full copy retrieval and the exact 2008 reaction and read-primer assignment remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "gu_2005_bisulfite_predecessor",
+      "role": "detailed_protocol",
+      "locator": "https://www.academia.edu/23105146/Construction_of_Parallel_Analysis_of_RNA_Ends_PARE_libraries_for_the_study_of_cleaved_miRNA_targets_and_the_RNA_degradome",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "German et al. Nature Protocols 4:356–362 (2009), doi:10.1038/nprot.2009.8, mirrored published text",
+      "inspection_scope": "Defining Supplementary Figure 1 and later detailed protocol Figure 2 and pre-sequencing discussion. The later source explicitly distinguishes trimmed sequence tags from reference-derived target signatures and offers multiple acquisition modes for its protocol. That further bounds the generic later PCR-to-sequencing advice: it supplies no run mask or exact device-family choice for the defining xrn4 SBS preparation.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -127,6 +138,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "7 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4820",
+      "reviewer": "checkpoint_4820_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining Supplementary Figure 1 and later detailed protocol Figure 2 and pre-sequencing discussion",
+      "findings": "The later source explicitly distinguishes trimmed sequence tags from reference-derived target signatures and offers multiple acquisition modes for its protocol. That further bounds the generic later PCR-to-sequencing advice: it supplies no run mask or exact device-family choice for the defining xrn4 SBS preparation.",
+      "deferred": [
+        "Final version-of-record study Methods comparison, actual final indexing/primer orders and historical SBS mask."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "7 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ]
 }

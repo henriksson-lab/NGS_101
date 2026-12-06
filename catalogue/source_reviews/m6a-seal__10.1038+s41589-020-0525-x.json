@@ -47,6 +47,17 @@
         "finding": "Sample submitter names reserved fragmented poly(A)+ RNA and separately recovered RNA as directional library kit inputs. Kit version and study-specific molecular geometry are unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "thermo_k0771_rev2",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf?hash=96A193322891001D9CAB27CD7D85849F&rev=9443df4c416d4734ab3f9857f74ba9f6",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEBNext Ultra II Directional RNA Library Prep E7760/E7765 manufacturer archived manual",
+      "inspection_scope": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections. Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -79,6 +90,20 @@
         "Study-applicable historical NEBNext Ultra II RNA library kit manual and multiplex oligo set",
         "Remaining supplements and linked control methods"
       ]
+    },
+    {
+      "round": "post-4820",
+      "reviewer": "checkpoint_4820_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining article and published supplement identities; E7760/E7765 original required-material list, product-selection and adaptor sections",
+      "findings": "Constrain the adapter-dependent finish. The vendor kit lists USER in the core reagent inventory and orders adapter/primer stocks separately; it calls for separate UMI-adapter instructions. This supports a kit-family boundary without assigning either USER action or a UMI stock to the study-specific library.",
+      "deferred": [
+        "Version-of-record production Methods, actual study adapter and associated USER applicability, exact NEB manual edition and native PCR/read contacts."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "3 focused checks and private build pass; visible sequence blocked; publication graph blocked"
     }
   ],
   "linked_information": {

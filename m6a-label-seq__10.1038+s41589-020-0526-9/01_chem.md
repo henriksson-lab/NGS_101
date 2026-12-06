@@ -35,3 +35,8 @@ library steps named in the defining supplement.
 
 
 The published comparison figure now appears through both sequencing submissions in the private preview. The matched treated record establishes its HiSeq X Ten platform. The later authors’ protocol remains a separate source, and its library details do not close the defining study’s production Methods gap.
+
+The later STAR Protocols paper specifies a directional NEBNext E7760/E7765
+library workflow with a first-strand substitution. This is a comparator for
+the native-RNA readout. Its orders have not been assigned to the original
+2020 libraries. [Published follow-on protocol](https://www.sciencedirect.com/science/article/pii/S2666166721008029)

@@ -166,6 +166,19 @@
       ],
       "oligo_scraper": "/tmp/insituhic-checkpoint-oligos.txt found five candidates in two files; no full adapter was assigned.",
       "verification": "103 tests including two scoped regression checks, build, pairing lint and source schema passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Rao on-bead amplification and recovery variant",
+      "locations": "Published Rao Extended Experimental Procedures I.a.1 steps 53–63, text 6774–6790",
+      "findings": "The selected procedure amplifies directly from T1 beads and transfers the resulting solution after magnet separation. A source-described lot-dependent pre-PCR thermal release is a separate alternative.",
+      "deferred": [
+        "Exact dated Illumina 2007 primer role matches and occupied primer contacts remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

@@ -197,6 +197,19 @@
         "Existing native geometry/source follow-ups and linked-source obligations remain unchanged."
       ],
       "scope": "Implementation-only independent review, not new source or absence acceptance."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "barcoded pool separation and sequencing scope",
+      "locations": "Published version DOI 10.1038/s41588-024-01745-3, PMC11323187 Methods 163–173",
+      "findings": "The plate proceeds through initial multiple-tube and subsequent common-tube precipitation before genomic DNA and cDNA are physically separated by beads. Reported paired-end acquisition does not by itself assign index cycles.",
+      "deferred": [
+        "Exact study read start and index acquisition remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

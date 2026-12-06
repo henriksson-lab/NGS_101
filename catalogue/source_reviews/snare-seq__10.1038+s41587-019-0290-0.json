@@ -17,7 +17,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original Chen 2019 PMC6893138 JATS Methods lines 58\u201372 and article PDF corresponding Methods; scraper on source bundle",
+        "locations": "Original Chen 2019 PMC6893138 JATS Methods lines 58–72 and article PDF corresponding Methods; scraper on source bundle",
         "finding": "The original tagmentation precedes droplets, Nextera-R1-rc-polyA splint is added to Drop-seq lysis buffer, and blocked bead-bound oligos undergo RT/ligation with Hemo KlenTaq, T7 ligase and reverse transcriptase. cDNA and chromatin libraries are finished separately. The article specifies RNA 30+80 cycles and chromatin 30+75+75 plus 8-base index 2; Methods incorrectly point the splint to Table S3."
       }
     },
@@ -36,7 +36,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original NIHMS1539957 sup_tab4.xlsx text sheet Oligonucleotide sequences lines 1\u201327; original source-bundle scraper",
+        "locations": "Original NIHMS1539957 sup_tab4.xlsx text sheet Oligonucleotide sequences lines 1–27; original source-bundle scraper",
         "finding": "Table S4 prints exact /5Phos/ Nextera-R1-rc-polyA splint with A31, /3InvdT/ blockers, rGrGrG-ending TSO, common PCR primers, six P5 TSO index primers, six Ad2 indexed primers, and Read1CustomSeqB. This directly resolves any blanket missing-oligo claim; the table does not map each sample to a chosen index member."
       },
       "discovered_from": "paper"
@@ -56,7 +56,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original NIHMS1539957 sup_tab3.xlsx text lines 1\u201315 and sheet inventory; compared Chen JATS Methods line 64 and original Table S4; source-bundle scraper",
+        "locations": "Original NIHMS1539957 sup_tab3.xlsx text lines 1–15 and sheet inventory; compared Chen JATS Methods line 64 and original Table S4; source-bundle scraper",
         "finding": "Table S3 is a differential-accessibility result matrix with chrom/start/end/p/q columns, not an oligo table. The Methods citation to Table S3 for Nextera-R1-rc-polyA is a published cross-reference error; the sequence appears in Table S4. Existing page/note correctly disclose both source locations and use Table S4 bases."
       },
       "discovered_from": "paper"
@@ -76,7 +76,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original Macosko 2015 Drop-seq PMC4481139 JATS lines 96\u2013106, including four-part bead oligo architecture and split-pool synthesis; Drop-seq source-bundle scraper",
+        "locations": "Original Macosko 2015 Drop-seq PMC4481139 JATS lines 96–106, including four-part bead oligo architecture and split-pool synthesis; Drop-seq source-bundle scraper",
         "finding": "Drop-seq establishes co-encapsulation of cells and barcoded beads, poly(dT) RNA capture, and bead oligo with PCR handle, 12-base cell barcode and 8-base UMI. SNARE-seq reuses this bead/microfluidic front end but adds its own chromatin splint; the original Drop-seq JATS does not establish SNARE-specific splint or Nextera-XT finishing."
       },
       "discovered_from": "paper"
@@ -84,24 +84,34 @@
     {
       "id": "dropseq_si",
       "role": "supplement",
-      "locator": "Drop-seq NIHMS687993 supplements",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Original published Cell Elsevier mmc1 PDF, Preparation of Drop-Seq cDNA Library for Sequencing, text lines 145–166 and Table S6.",
+        "finding": "Published original explicitly reports kit family, modifications to its primer mix and post-PCR workup. SNARE delegates RNA cDNA sequencing library preparation; it has distinct acquisition settings. The gated NIHMS binary is a separate mirror."
+      },
       "pass_2": null,
       "discovered_from": "dropseq",
-      "reason": "Original Drop-seq supplementary downloads remain manual/curl error 6 in manifest."
+      "reason": "Publication original held in the Drop-seq bundle under a registered matching manifest checksum; not the AAM attachment."
     },
     {
       "id": "nextera_xt",
       "role": "vendor",
-      "locator": "Illumina Nextera XT library prep guide used for cDNA branch",
-      "availability": "unavailable",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4820",
+        "date": "2026-12-06",
+        "locations": "Original Illumina Nextera XT guide 15031942 Rev. C cover, tagmentation/PCR/cleanup sections, cached in SCRB-seq bundle; compare native SNARE Methods and cited Macosko Cell Elsevier mmc1.",
+        "finding": "Period vendor guide supports the referenced generic Nextera XT operation order. The defining SNARE Methods specify HiSeq 2500 for both independently prepared libraries and their distinct reads. The exact study kit guide revision is unassigned."
+      },
       "pass_2": null,
       "discovered_from": "paper",
-      "reason": "Original Methods cite Nextera XT; historical guide revision not identified here."
+      "reason": "Verified period vendor original; the actual SNARE laboratory revision remains unassigned."
     }
   ],
   "linked_information": {
@@ -115,7 +125,7 @@
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Chen 2019 original JATS Methods 58\u201372; NIHMS1539957 Tables S3/S4 extracted sheets lines 1\u201327; Macosko 2015 Drop-seq original JATS 96\u2013106; local Drop-seq MANIFEST and source bundle; searched local vendor-guide inventory; scraper on SNARE and Drop-seq bundles",
+      "locations": "Chen 2019 original JATS Methods 58–72; NIHMS1539957 Tables S3/S4 extracted sheets lines 1–27; Macosko 2015 Drop-seq original JATS 96–106; local Drop-seq MANIFEST and source bundle; searched local vendor-guide inventory; scraper on SNARE and Drop-seq bundles",
       "finding": "Original SNARE Table S4 supplies splint, blockers, TSO, PCR/index and custom read primer. Table S3 is results only, confirming the public page cross-reference correction. Drop-seq bead architecture is independently verified, but its original extended supplement and historical Nextera XT guide remain unavailable; no exact sample-to-index member selection was found."
     }
   },
@@ -133,11 +143,11 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Nat Biotechnol 37:1452 (PMC6893138 author-manuscript JATS .xml.txt) Methods lines56\u201376 (tagmentation60, nuclei barcoding64, library preparation68, NGS sequencing72, preprocessing76) and refs1/3; Supplementary Table 4 sup_tab4.xlsx (=MOESM6) all rows; MOESM2 rendered (Reporting Summary, irrelevant); MOESM1/NIHMS docx legends; Drop-seq PMC4481139 main text lines100/190/412\u2013414 for bead/Nextera XT pointers",
+      "locations": "Published Nat Biotechnol 37:1452 (PMC6893138 author-manuscript JATS .xml.txt) Methods lines56–76 (tagmentation60, nuclei barcoding64, library preparation68, NGS sequencing72, preprocessing76) and refs1/3; Supplementary Table 4 sup_tab4.xlsx (=MOESM6) all rows; MOESM2 rendered (Reporting Summary, irrelevant); MOESM1/NIHMS docx legends; Drop-seq PMC4481139 main text lines100/190/412–414 for bead/Nextera XT pointers",
       "oligo_scraper": "Table S4 rows read directly (all 27 lines); scraper not needed beyond prior run; source guard checks splint, blockers, TSO, Tso-PCR, Nextera-R2, P501-Tso, Ad2.1 against local text.",
-      "findings": "Model correction: splint is 63 nt (33-nt arm + A30), the old model had an extra A (64 nt), now guarded by selftest and source guard. Graph restructured to the source order: 72 C droplet lysis/capture, 6X SSC blocking-oligo wash, one RT/ligation mix (TSO, Hemo KlenTaq, T7 ligase, RT) producing both branches, Exo I, 16-cycle Nextera-R2/Tso-PCR on 10,000 beads, physical split into halves, cDNA 0.6X/Tso-PCR enrichment/0.6X then Nextera XT, chromatin P5XX-Tso/Ad2.X exact-geometry PCR and PAGE 225\u20131000 bp selection with waste fates; removed false pre-RT analyte split. Replaced generic illumina_branch libraries: chromatin library derived exactly from Table S4 primers (P5-i5-GCCTGTCCGCGG-SMART-BC12-UMI8-dT30-S5-ME-gDNA-ME-S7-i7-P7); RNA library with inferred P5/linker/ME/S7/i7 ends (Nextera XT primers not printed). Reads per Methods: Read1CustSeqB 30 for both, cDNA HP11 80, chromatin HP10 Index1 75 + HP11 75 + 8-bp Index 2 (source-declared read table; HP10/HP11 sites inferred). Cell barcode feature no longer claims a whitelist (combinatorial split-pool). Note corrected: no Supplementary Protocol exists.",
+      "findings": "Model correction: splint is 63 nt (33-nt arm + A30), the old model had an extra A (64 nt), now guarded by selftest and source guard. Graph restructured to the source order: 72 C droplet lysis/capture, 6X SSC blocking-oligo wash, one RT/ligation mix (TSO, Hemo KlenTaq, T7 ligase, RT) producing both branches, Exo I, 16-cycle Nextera-R2/Tso-PCR on 10,000 beads, physical split into halves, cDNA 0.6X/Tso-PCR enrichment/0.6X then Nextera XT, chromatin P5XX-Tso/Ad2.X exact-geometry PCR and PAGE 225–1000 bp selection with waste fates; removed false pre-RT analyte split. Replaced generic illumina_branch libraries: chromatin library derived exactly from Table S4 primers (P5-i5-GCCTGTCCGCGG-SMART-BC12-UMI8-dT30-S5-ME-gDNA-ME-S7-i7-P7); RNA library with inferred P5/linker/ME/S7/i7 ends (Nextera XT primers not printed). Reads per Methods: Read1CustSeqB 30 for both, cDNA HP11 80, chromatin HP10 Index1 75 + HP11 75 + 8-bp Index 2 (source-declared read table; HP10/HP11 sites inferred). Cell barcode feature no longer claims a whitelist (combinatorial split-pool). Note corrected: no Supplementary Protocol exists.",
       "deferred": [
-        "Drop-seq Extended Experimental Procedures and Table S6 (bead sequence, 8-T spacer, Nextera XT custom P5 primer) \u2013 (manual) in manifest",
+        "Drop-seq Extended Experimental Procedures and Table S6 (bead sequence, 8-T spacer, Nextera XT custom P5 primer) – (manual) in manifest",
         "Illumina Nextera XT guide and HiSeq HP10/HP11 primer contents",
         "Index 2 priming route on HiSeq 2500 (shared seqprimers cannot mark an acquired read without a site)",
         "Blocking-oligo purpose; PCR polymerase; per-library index members",
@@ -152,7 +162,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "SNARE-seq cDNA-only-primer enrichment after the common PCR.",
-      "locations": "Published PMC6893138 Methods line 68, source published Supplementary Table 4 Oligonucleotide sequences rows 6 and 8, cited Macosko Table S6 PDF text lines 769\u2013775.",
+      "locations": "Published PMC6893138 Methods line 68, source published Supplementary Table 4 Oligonucleotide sequences rows 6 and 8, cited Macosko Table S6 PDF text lines 769–775.",
       "findings": "Preserved separate amplified DNA and RNA classes in common product. Calculated exact symmetric Tso-PCR landings on representative paired cDNA carried through split and first 0.6X cleanup. Separated two bead selections and rejected fractions.",
       "deferred": [
         "Exact reverse-transcribed molecule and raw recovery, final historical Nextera XT primer species and landings. No public sequencing reads sampled."

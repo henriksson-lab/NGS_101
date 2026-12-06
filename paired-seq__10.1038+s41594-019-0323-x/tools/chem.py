@@ -475,13 +475,20 @@ def protocol_graph():
     den=g.input("denature_condition","95°C5min,ice5min",MaterialKind.CONDITION)
     ss=g.product("denatured","denatured DNA/cDNA strand populations",MaterialKind.MOLECULAR,state=released.state)
     g.react("denature","Denature before TdT",StepKind.THERMAL_TREATMENT,((released,InputRole.TEMPLATE),(den,InputRole.CONDITION)),(ss,))
-    tdt=g.input("tdt","TdT+dCTP;37°C30min,75°C20min",MaterialKind.CATALYST)
+    tdt=g.input("tdt","TdT and dCTP tailing reagents",MaterialKind.CATALYST)
     tailed=g.product("tailed","actual variable poly(C)-tailed strands",MaterialKind.MOLECULAR,state=mixed_state("TdT",tailed=True))
     g.react("tail","Add variable poly(C) tract",StepKind.TAILING,((ss,InputRole.TEMPLATE),(tdt,InputRole.CATALYST)),(tailed,))
+    heat = g.input("tdt_inactivation_condition", "Published heat inactivation after TdT tailing",
+                   MaterialKind.CONDITION)
+    inactivated = g.product("inactivated_tailing_mixture", "Tailed DNA and cDNA after stopping TdT",
+                            MaterialKind.MOLECULAR, state=tailed.state)
+    g.react("inactivate_tdt", "Heat-inactivate TdT before adding the Anchor mix",
+            StepKind.THERMAL_TREATMENT, ((tailed, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+            (inactivated,), changes_molecule=False)
     anchor=g.input("anchor","source Anchor9G/H primer",MaterialKind.OLIGO,state=ANCHOR_WRITTEN)
     extpol=g.input("extension_pol","KAPAHiFiHS;15source cycles with two47/68°C intervals percycle",MaterialKind.CATALYST)
     extended=g.product("extended","Anchor-extension populations with productive representative copies",MaterialKind.MOLECULAR,state=mixed_state("Anchor extension",extended=True))
-    g.react("extend_anchor","INFERRED productive copies — extend source Anchor in linear cycles",StepKind.EXTENSION,((tailed,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(extended,))
+    g.react("extend_anchor","INFERRED productive copies — extend source Anchor in linear cycles",StepKind.EXTENSION,((inactivated,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),(extpol,InputRole.CATALYST)),(extended,))
     pf=g.input("pa_f","source PA-F",MaterialKind.OLIGO,state=Construct([Segment("PA-F", PA_F)]))
     pr=g.input("pa_r","source PA-R",MaterialKind.OLIGO,state=Construct([Segment("PA-R", PA_R)]))
     duplex_scene, pcr_geometry, founding_views = _founding_preamp(pf.state, pr.state)
@@ -560,4 +567,4 @@ def protocol_graph():
 SHOW_READ_CONTENT=False
 READ_SPECS={name:(sp.read_spec("Read 1",53,"biological insert","include"),sp.read_spec("Index 1 (i7)",7,"6nt printed index plus adjacent primer base; seventh-cycle interpretation derived","demultiplex"),sp.read_spec("Read 2",130,"UMI and four-coordinate cell barcode chain","extract"),sp.read_spec("Index 2 (i5)","unassigned","physical8nt primer index; acquisition not assigned by stated53+7+130 run","undetermined")) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS_NOTE="Positive published53+7+130 run retained. Physical8nt i5 primer window does not establish index2 acquisition."
-REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment_chromatin","tagment_recovery_rule","tagment_recovery","rt_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","barcode_2","blocker_2","ligate_2","barcode_3","blocker_3","ligate_3","barcode_4","blocker_4","ligate_4","sublibrary_rule","make_sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature_condition","denature","tdt","tail","anchor","extension_pol","extend_anchor","pa_f","pa_r","found_pa_duplexes","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","allocate_preamp_qc","split","rna_restriction","rna_digest","rna_restriction_cleanup_rule","rna_restriction_cleanup","rna_p5_adapter","rna_tn5","rna_tagment","rna_tagment_cleanup_rule","rna_tagment_cleanup","rna_n5","rna_p7","rna_q5","rna_index_dntps","rna_index_buffer","rna_index_water","rna_index_thermal","rna_index_pcr","rna_final_rule","rna_final","rna_final_clean","atac_restriction","atac_digest","atac_restriction_cleanup_rule","atac_restriction_cleanup","atac_p5_adapter","atac_tn5","atac_tagment","atac_tagment_cleanup_rule","atac_tagment_cleanup","atac_n5","atac_p7","atac_q5","atac_index_dntps","atac_index_buffer","atac_index_water","atac_index_thermal","atac_index_pcr","atac_final_rule","atac_final","atac_final_clean")
+REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment_chromatin","tagment_recovery_rule","tagment_recovery","rt_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","barcode_2","blocker_2","ligate_2","barcode_3","blocker_3","ligate_3","barcode_4","blocker_4","ligate_4","sublibrary_rule","make_sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature_condition","denature","tdt","tail","tdt_inactivation_condition","inactivate_tdt","anchor","extension_pol","extend_anchor","pa_f","pa_r","found_pa_duplexes","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","allocate_preamp_qc","split","rna_restriction","rna_digest","rna_restriction_cleanup_rule","rna_restriction_cleanup","rna_p5_adapter","rna_tn5","rna_tagment","rna_tagment_cleanup_rule","rna_tagment_cleanup","rna_n5","rna_p7","rna_q5","rna_index_dntps","rna_index_buffer","rna_index_water","rna_index_thermal","rna_index_pcr","rna_final_rule","rna_final","rna_final_clean","atac_restriction","atac_digest","atac_restriction_cleanup_rule","atac_restriction_cleanup","atac_p5_adapter","atac_tn5","atac_tagment","atac_tagment_cleanup_rule","atac_tagment_cleanup","atac_n5","atac_p7","atac_q5","atac_index_dntps","atac_index_buffer","atac_index_water","atac_index_thermal","atac_index_pcr","atac_final_rule","atac_final","atac_final_clean")

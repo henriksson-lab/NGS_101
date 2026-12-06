@@ -58,7 +58,15 @@
         "locations": "s41592-021-01153-z_PMC7612019.xml.txt Methods lines 41–59 and supplement links",
         "finding": "Published article independently describes sequential RT well barcode and 10x ATAC droplet barcode, with detailed sequence definitions delegated to supplementary workbook/protocol."
       },
-      "discovered_from": "preprint"
+      "discovered_from": "preprint",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4820",
+          "date": "2026-12-06",
+          "locations": "Original 2021 Nature Methods publisher JATS PMC7612019, native RNA post-PCR Library preparation and Sequencing, text lines 211–217.",
+          "finding": "Following common-P7 pool bead cleanup the source samples for Qubit and Bioanalyzer, and the retained stock is separately diluted for standard NovaSeq acquisition. This source tranche does not cover any other assay route."
+        }
+      ]
     },
     {
       "id": "published_oligos",

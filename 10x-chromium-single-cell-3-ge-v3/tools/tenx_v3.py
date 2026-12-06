@@ -230,10 +230,26 @@ def protocol_graph():
                             first_strand=True)
     amplified = _cleanup(graph, reviewed, "cdna_spri", "cDNA SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
+    cdna_source = "CG000183 Rev A §§2.3–2.4 and 3.1."
+    cdna_qc = graph.product("cdna_sizing_sample", "Purified cDNA sample for sizing", MaterialKind.QC)
+    cdna_remainder = graph.product("cdna_remainder", "Purified cDNA remaining in the stock",
+                                   MaterialKind.MOLECULAR, state=amplified.state,
+                                   chemical_state=amplified.chemical_state)
+    cdna_for_library = graph.product("cdna_for_library", "Purified cDNA transferred for library preparation",
+                                     MaterialKind.MOLECULAR, state=amplified.state,
+                                     chemical_state=amplified.chemical_state)
+    graph.react("allocate_cdna", "Separate the sizing sample and library input from the purified cDNA stock",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
+                (cdna_for_library, cdna_qc, cdna_remainder), changes_molecule=False, source=cdna_source)
+    graph.mark_terminal(Terminal(cdna_qc.id, Disposition.QC, "Independent cDNA sizing sample."))
+    graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.STORED,
+                                 "Purified cDNA can be stored for an additional gene expression library."))
+    graph.declare_reviewed_scope(("allocate_cdna", cdna_qc.id, cdna_remainder.id, cdna_for_library.id),
+                                 cdna_source)
     fragmentase = graph.input("fragmentase", "CG000183 Rev A Step 3.1 Fragmentation Enzyme", MaterialKind.CATALYST)
     fragments = graph.product("fragments", "fragmented barcode-bearing cDNA", MaterialKind.MOLECULAR)
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
-                ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
+                ((cdna_for_library, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "CG000183 Rev A Step 3.1 end-repair and dA-tailing mix", MaterialKind.CATALYST)
     representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
                                name="Representative v3 barcode-bearing fragment")

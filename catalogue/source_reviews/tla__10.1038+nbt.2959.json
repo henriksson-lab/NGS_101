@@ -89,6 +89,19 @@
       "deferred": [
         "Simonis et al. 2006 and Splinter et al. 2012 initial-method references; exact Illumina library kit"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "inverse PCR pool and Illumina library delegation",
+      "locations": "Published journal PDF Methods, Library preparation lines 1105–1110 and Bioinformatics lines 1112–1123",
+      "findings": "Inverse-PCR products are pooled before manufacturer-delegated library preparation. MiSeq and HiSeq usage and paired-end analysis language do not identify the selected historical kit or its ordered primers.",
+      "deferred": [
+        "Exact vendor workflow, index and geometry remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "missing_claims": [],

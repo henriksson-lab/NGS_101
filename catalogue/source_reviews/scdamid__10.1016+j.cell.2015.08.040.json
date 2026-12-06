@@ -123,6 +123,19 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Two checks, page build and pairing lint passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "same-well analysis and indexed library handoff",
+      "locations": "Published PMC4583798 Results 90 and Figure 1A caption",
+      "findings": "Selective readout applies digestion, adapter ligation and amplification in the same well before separate indexed adapter ligation and pooling. Scope is readout only.",
+      "deferred": [
+        "Study oligo figure and Table S2 identities remain outstanding in existing source record."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

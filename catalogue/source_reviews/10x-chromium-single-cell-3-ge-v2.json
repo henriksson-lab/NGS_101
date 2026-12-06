@@ -364,6 +364,20 @@
       ],
       "verification": "1 source check, page and pairing",
       "oligo_scraper": "5 hits across one source file; whitelist omitted by scanner size limit"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4800",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "CG00052 Rev D §§2.3–2.4 and 3.1, lines 3376–3424 and 3816–3824",
+      "scope": "Purified, amplified cDNA allocation ahead of fragmentation in the listed single-index Gene Expression guide.",
+      "findings": "Separate the cDNA sizing sample and library input from the clean stock. The guide specifies how much to withdraw for fragmentation. The remainder has unresolved fate.",
+      "deferred": [
+        "Disposition of purified cDNA left after withdrawing the sizing sample and fragmentation input; exact fragment ends."
+      ],
+      "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
   ]
 }

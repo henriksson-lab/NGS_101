@@ -148,6 +148,19 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4820",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "analytical digest aliquot and independent indexing PCR",
+      "locations": "Published PMC4680569 Methods 376 and published supplement Table S5",
+      "findings": "Digest gel QC uses a separate aliquot. The later PAGE-recovered PCR1 DNA supplies a different aliquot for P3/index PCR. The two PCRs remain distinct from analytical QC.",
+      "deferred": [
+        "Native occupied terminal classes and selected index acquisition remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "linked_information": {

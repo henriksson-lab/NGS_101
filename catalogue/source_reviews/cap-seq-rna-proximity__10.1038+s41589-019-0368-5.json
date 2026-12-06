@@ -125,6 +125,17 @@
       "pass_2": null,
       "reason": "MOESM22, FCCP unfiltered/downregulated RNA and drug sensitivity workbook, checked tab list and column definitions. Analytical results with no library construction role.",
       "inspection_scope": "MOESM22, FCCP unfiltered/downregulated RNA and drug sensitivity workbook, checked tab list and column definitions. Analytical results with no library construction role."
+    },
+    {
+      "id": "idt_xgen_methyl_seq_guide",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published CAP-seq supplementary figures and tables MOESM15, doi:10.1038/s41589-019-0368-5",
+      "inspection_scope": "Published Supplementary Figures 16 and 18, pp. 26 and 28, sequencing endpoint versus analytical comparator. Separate the workflow figure’s sequencing endpoint from Figure 18’s targeted comparison after enrichment of RNA–cDNA duplexes. The latter is a different analytical scope and does not assign the sequencing library’s substrate or its adapter junctions.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -181,6 +192,20 @@
       ],
       "oligo_scraper": "Mandatory existing bundle scan: /tmp/unlinked25-capseq-scraper.log; no exact new oligo ordering adopted.",
       "verification": "6 direct chem.py checks pass; both private endpoint renders/pairing pass; combined chemistry81 unresolved,0 contradictory; external source guard0 exact/0 failed/4 unknown input states. Required source items unchanged."
+    },
+    {
+      "round": "post-4820",
+      "reviewer": "checkpoint_4820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Supplementary Figures 16 and 18, pp. 26 and 28, sequencing endpoint versus analytical comparator",
+      "findings": "Separate the workflow figure’s sequencing endpoint from Figure 18’s targeted comparison after enrichment of RNA–cDNA duplexes. The latter is a different analytical scope and does not assign the sequencing library’s substrate or its adapter junctions.",
+      "deferred": [
+        "Full defining library Methods still inaccessible through publisher article and PDF routes; exact sequenced-library ends, platform and masks."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "6 focused checks and private build pass; visible sequence blocked; publication graph blocked"
     }
   ],
   "checkpoint_3600": {

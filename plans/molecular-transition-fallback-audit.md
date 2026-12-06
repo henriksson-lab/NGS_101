@@ -2962,3 +2962,12 @@ matching edition. If exact originals are cached only under a related
 protocol, recover the DOI-matched originals into the owning source bundle
 so its transcription checks run. Record any intentionally conditional
 stock or binding view alongside the evidence that supports it.
+
+### Checkpoint 4840 source priorities
+
+Prioritize methods with multiple physical outputs. Follow the documented
+aliquot, reserve or assay branch through its next operation and give each
+output its own disposition. Where guides specify similar procedures,
+compare the exact editions before transferring an allocation or storage
+claim. For disabled entries, check a concrete outstanding procedural
+original and record which step it resolves or leaves open.

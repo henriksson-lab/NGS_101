@@ -24,7 +24,7 @@
     {
       "id": "publisher_table_s1",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/share-seq__10.1016+j.cell.2020.09.056/scg_1-s2.0-S0092867420312538-mmc1.xlsx.txt",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420312538-mmc1.xlsx",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -38,7 +38,16 @@
         "date": "2026-10-16",
         "locations": "Original publisher Cell mmc1 workbook mirror scg_1-s2.0-S0092867420312538-mmc1.xlsx.txt, bulk oligos lines 1-15, Ad1 first/last lines 17-23 and 105-109, Plate_R1 lines 110-116 and 203-207, Plate_R2 lines 208-213 and 303-305, Plate_R3 lines 306-312 and 399-403; scraper hits checked in workbook",
         "finding": "Manifest identifies mmc1 Cell publisher workbook mirrored byte-for-byte as named data file, distinct from scg-authored schematic. It prints three distinct linker constants, /5Phos/ RT primer with N10, internal /iBiodT/, T14VN, TSO rGrG+G, phosphorothioate /3ddC/ ME complement, 96-member indexed barcode families for rounds 1-3, and 92 printed Ad1 i5 variants. These source rows support present model constants and barcode placeholders; no full-family absence can be inferred from this workbook alone."
-      }
+      },
+      "reason": "Publisher CDN original verified byte-identical with registered cached mirror.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4820",
+          "date": "2026-12-06",
+          "locations": "Original Cell Supplemental Table S1 workbook, publisher CDN exact MD5 43da9df9494b0b28d3fa188886e3b8ef matches held mirror, bulk oligos and barcode sheets; defining JATS Quantification and Sequencing lines 251–253.",
+          "finding": "The publisher original explicitly supplies reagent families; the defining article reports quantified libraries pooled for sequencing but does not assign individual co-pool membership or proportions. The gated PMC attachment binaries remain separate."
+        }
+      ]
     },
     {
       "id": "preprint",

@@ -219,7 +219,9 @@ SHOW_READ_CONTENT=False
 READ_SPECS={
  "RNA library":(sp.read_spec("Read 1",18,"N8 UMI + RT-well N10 barcode","extract"),sp.read_spec("Index 1 (i7)",10,"PCR-well i7; physical length unassigned","extract"),sp.read_spec("Index 2 (i5)",10,"PCR-well i5; physical length unassigned","extract"),sp.read_spec("Read 2",52,"RNA-derived cDNA","include")),
  "ATAC library":(sp.read_spec("Read 1",51,"genomic DNA; primer geometry conditional","include"),sp.read_spec("Index 1 (i7)","unassigned","Tn5 + PCR-well barcodes; custom recipe unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","Tn5 + PCR-well barcodes; custom recipe unassigned","undetermined"),sp.read_spec("Read 2",51,"genomic DNA; primer geometry conditional","include"))}
-READ_SPECS_NOTE="RNA cycle counts are printed in the published Supplementary Materials. ATAC index acquisition is positive but cycle counts/custom recipe are unassigned; neither run implies physical PCR-index widths."
+READ_SPECS_NOTE=("The published Supplementary Materials specify the RNA mask and 51 bases from each ATAC mate. "
+                 "The cited Cusanovich method uses 50-base mates. Sci-CAR index acquisition is reported; "
+                 "its index cycles and precise native sequencing-primer configuration remain open.")
 
 
 def protocol_graph():

@@ -26,6 +26,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published workbook in ZIP, S11 named biological 5′ linker, both 3′ linker orders, SR-RT and SR forward primer, screening-primer row distinguished, and S10 first biological library rows for deposition scope."
+    },
+    {
+      "id": "visium_vdj_cg000186_reva",
+      "role": "vendor",
+      "locator": "https://www.zymoresearch.com/collections/oligo-clean-concentrator-kits/products/oligo-clean-concentrator",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo Research Oligo Clean & Concentrator vendor original product record, D4060 family",
+      "inspection_scope": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family. Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -72,6 +83,20 @@
         "Native library primer landing and N5 window function"
       ],
       "verification": "11 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+    },
+    {
+      "round": "post-4820",
+      "reviewer": "checkpoint_4820_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published SI2 library Methods pp. 22–23 and detailed workflow; Zymo OCC product description and kit family",
+      "findings": "Constrain the reported post-ligation cleanup to recovery of its oligonucleotide-containing library precursor. The manufacturer describes nucleic-acid cleanup across RNA and DNA. No selective exclusion of a specific ligation product or exact recovered end population follows from this general guide.",
+      "deferred": [
+        "Exact historical OCC format and revision, native ligation product recovery and occupied sequencing-primer geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {
