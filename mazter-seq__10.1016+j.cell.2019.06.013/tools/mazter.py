@@ -15,7 +15,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revco
 from page import head, info
 import seqprimers
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
+from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 
 PAGE_FILE = 'mazter-seq.html'
@@ -366,11 +366,12 @@ def protocol_graph():
             changes_molecule=False, source=finishing_source)
     g.declare_reviewed_scope(('qubit_instrument', 'tapestation_instrument', 'measure_library_concentration',
                               'measure_library_size', 'nextseq', 'submit_library', loaded.id), finishing_source)
-    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published route used paired-end NextSeq 500 sequencing. ENA run XML for '
-                   'the matched human WT replicate GSM3723218 (SRR8903048) assigns 42 deposited '
-                   'bases per mate. Instrument cycle counts, loaded primer stocks and index '
-                   'acquisition remain open.'))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(DepositedReadLayout('SRR8903048', (('Read 1', 42), ('Read 2', 42)),
+                                             'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048'),),
+        limitation='The published route used paired-end NextSeq 500 sequencing. Instrument cycle '
+                   'counts, loaded primer stocks and index acquisition remain open.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
                              'mazf', 'cleave', 'clean_rna_cleanup', 'repair_enzymes', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
@@ -440,7 +441,7 @@ def render_page():
               'selected PCR duplex. The run primer stocks, cycle counts and index acquisition '
               'remain open.', required_roles=roles, show_read_content=False,
     )
-    from protocol_views import sequencing_limitation
+    from protocol_views import deposited_read_layouts, sequencing_limitation
     qc_panels = ''.join(
         workflow_panel(workflow_from_protocol_graph(
             graph, endpoint, stop_steps=frozenset({'allocate_qc'})))
@@ -456,6 +457,7 @@ def render_page():
             workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')) +
             '<h2>Independent library quality checks</h2>' + qc_panels + read_reference +
             sequencing_limitation(graph.sequencing['submitted_library']) +
+            deposited_read_layouts(graph.sequencing['submitted_library']) +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
             '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a>.</p></main></html>')

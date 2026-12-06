@@ -52,6 +52,20 @@
   "conclusion": "Bounded publication hold retained. Original required supporting_methods remains uncovered: Actual publisher SupplementalMethods and directly named RI/trapping/cloning originals. The four-step graph contains only opaque RI/trapping/cloning/NGS boundaries and no sequencing terminal or independent source inventory. Defining main names real genomic origin libraries but delegates RI trapping and does not establish a locally reviewed genomic NGS construction. Its adjacent Illumina cDNA paragraph is a different assay. Cached supplementary ZIP contains named article figures, not the missing bench-method original; that ZIP cannot fulfill supporting_methods.",
   "bounded_checks": [
     {
+      "round": "post-6840",
+      "reviewer": "checkpoint_6840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Second technical lane of the native B1 origin library",
+      "locations": "Published PMC3814878 Results line 55 and sequencing analysis line 233; author GEO GSM949927 extraction/platform and SRX151595 relation",
+      "findings": "Specify second technical lane single-end GAIIx acquisition supported by the author deposit. The first run’s 63-base mean remains an archive statistic.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Second deposited length, instrument cycles and native primers remain open."
+      ],
+      "verification": "6 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "expansion_dna_round09",
       "date": "2026-10-29",

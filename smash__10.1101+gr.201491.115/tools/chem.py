@@ -169,15 +169,23 @@ def protocol_graph():
     b.x = pool
     b.split('loading','Actualloadingaliquotfrompreparedpool; amountunassigned','Selectedpooledloadingaliquot','Untransferredpreparedsequencingpool')
     library = g.product('library', 'SSC initial SMASH sequencing library', K.LIBRARY)
-    g.react('load', 'Select SSC library for HiSeq 2000', S.GENERIC,
-            ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+    sequencing_source = 'Published SMASH Methods, PMC4889966 line 120, SSC families'
+    instrument = g.input('ssc_hiseq', 'Illumina HiSeq 2000 for SSC-family libraries',
+                         K.CONDITION, source=sequencing_source)
+    g.react('load', 'Submit the selected SSC library to HiSeq 2000', S.GENERIC,
+            ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((instrument.id, 'load', library.id), sequencing_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation='The published Methods specify HiSeq 2000 paired-end 101 for the SSC families. '
                    'Eight matched HiSeq 2000 SMASH archive rows are paired and report 93 mean '
                    'deposited bases per spot. The archive fields leave the reason for the '
-                   'different aggregate length open. Native primer contacts, adapter orders '
+                   'different aggregate length open. The published 76-base clipping applies to '
+                   'the WGS comparator. SMASH mapping uses signatures from both mates. '
+                   'Native primer contacts, adapter orders '
                    'and index acquisition remain open.',
     ))
     g.add_source_item(SourceItem('size_scope','PublishedFig1caption250–700bp; Results/Methods300–700bp.','Actualbeadfractionoperationsrepresentedwithoutclaimingperfectcutoffs; no silent250/300repair.'))

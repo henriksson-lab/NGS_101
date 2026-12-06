@@ -9,7 +9,7 @@ from chemdraw import (Construct, duplex_rows, panel, protocol_graph_panels,
                       workflow_from_sections, workflow_panel)
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations, sequencing_limitation, handoff_section
+from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation, handoff_section
 
 
 def oligo_rows(rows):
@@ -76,6 +76,10 @@ def render(m) -> str:
         _render_terminal_sequencing(m, graph, plans, parts, annotations)
     else:
         _render_page_sequencing(m, graph, plans, parts, annotations)
+    for ids, plan in plans:
+        if plan.deposited_reads:
+            label = "; ".join(graph.materials[i].label for i in ids) if len(plans) > 1 else ""
+            parts.append(deposited_read_layouts(plan, label))
     parts.extend(['</div>'])
     return "\n".join(parts)
 

@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -33,6 +33,7 @@ def end_boundary(label):
 
 def render_page():
     import html
+    from protocol_views import deposited_read_layouts
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
@@ -48,7 +49,7 @@ def render_page():
                   '<h3>Separate reference wells</h3>',
                   workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve')),
                   render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-                  info(READOUT), '</main>'])
+                  info(READOUT), deposited_read_layouts(g.sequencing['library_loading']), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -422,6 +423,13 @@ def protocol_graph():
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=tuple(
+            DepositedReadLayout(
+                run, (('Read 1', 75), ('Read 2', 75)),
+                'https://www.ebi.ac.uk/biostudies/files/E-MTAB-7152/E-MTAB-7152.sdrf.txt',
+            )
+            for run in ('ERR2777659', 'ERR2777660', 'ERR2777661', 'ERR2777662')
+        ),
         read_uses={
             'Read 1': 'Trim 3′ adapters, discard residual 5′ P7 prefixes, and use filtered alignments for strand-specific AP-site tracks',
             'Read 2': 'Acquire with Read 1; the published strand-specific genomic tracks select Read 1',

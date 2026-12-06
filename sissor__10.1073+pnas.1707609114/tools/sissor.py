@@ -9,7 +9,7 @@ from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from page import head,info
+from page import head,info,table
 PAGE_FILE='sissor.html'
 SOURCE='Chu et al.2017 DOI10.1073/pnas.1707609114,publishedPMC5703283 mainResults64–74/Methods164,SIAppendixI.1–I.5'
 CHAMBERS=24
@@ -250,10 +250,10 @@ def graph_for_route(route='core'):
     g.sequence(pooled, SequencingPlan(
         acquisition='unspecified',
         limitation='SI Appendix §I.5 reports successive sequencing rounds on the existing libraries: '
-                   'a 36- or 50-base single-end pilot, a 100-base single-end HiSeq round, and further '
-                   '100-base single- or paired-end acquisition when needed. The main article reports '
-                   'paired-end 100-base sequencing. This pooled endpoint does not select one round '
-                   'or establish primer, adapter or index placement.' + selected_archive))
+                   'the initial single-end pilot characterized library fragments, while later 100-base '
+                   'runs supplied coverage for base calling. The main article reports paired-end '
+                   '100-base sequencing. The pooled endpoint leaves the selected round and primer, '
+                   'adapter and index placement unassigned.' + selected_archive))
 
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
     g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','Source main164 andSI I.3–I.5;Peters 2012 main Methods and Adey 2010 transposase Methods were checked. Peters supplementary handoff and study-specific native end assignments remain open.'))
@@ -275,7 +275,12 @@ def _route_page(route):
 
 
 def render_page():
-    return head('SISSOR — source-limited strand/compartment model')+'<main class="wrap"><h1>SISSOR</h1><p><a href="01_sissor.html">Research notes</a></p>'+info('Private incomplete published-source model. Two source library routes are independent options for chamber products. No loss-free strand separation,one-haplotype chamber,full primer geometry or error-free amplification is claimed.')+info(PRIMER_NOTE)+''.join(_route_page(route) for route in ('core','transposon'))+'</main>'
+    return head('SISSOR — source-limited strand/compartment model')+'<main class="wrap"><h1>SISSOR</h1><p><a href="01_sissor.html">Research notes</a></p>'+info('Private incomplete published-source model. Two source library routes are independent options for chamber products. No loss-free strand separation,one-haplotype chamber,full primer geometry or error-free amplification is claimed.')+info(PRIMER_NOTE)+''.join(_route_page(route) for route in ('core','transposon'))+table(
+        ('Sequencing round (SI Appendix §I.5)', 'Reported equipment and reads'),
+        (('Initial library assessment', 'Genome Analyzer II, 36 bp single-end, PGP1#21 and #22; MiSeq, 50 bp single-end, PGP1#A1'),
+         ('Second round', 'HiSeq rapid run, 100 bp single-end'),
+         ('Third round as needed', 'HiSeq rapid and high-output modes, 100 bp single-end or paired-end')),
+    )+'</main>'
 
 def selftest():
     from checks import Check

@@ -34,10 +34,7 @@ def render_page():
              info('Private incomplete model. ' + CAVEAT)]
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT),
-                  info('For the WT-MEF enrichment, paired reads map to NCBI37/mm9. '
-                       'MACS compares mapped enriched-library reads with the matched input. '
-                       'The resulting peaks report regional enrichment.'), '</main>'])
+    parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -55,10 +52,11 @@ CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA ar
 RUNINFO = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR5140161'
 READOUT = ('The supplement specifies paired-end 125-cycle HiSeq v4 acquisition. '
            'The selected WT-MEF OG-enriched archive run SRR5140161 reports paired HiSeq 2500 '
-           'and exactly 250 bases per spot on average. '
+           'and a mean of 250 deposited bases per spot; separate mate lengths are unavailable in that summary. '
            'Reads reflect the complementary strand. The historical Swift guide predicts an untrimmed '
            'Adaptase tail at the start of Read 2 and potentially near the end of Read 1 if it reaches '
-           'the far end of the insert. Study trimming and index cycles remain unverified. '
+           'the far end of the insert. The study maps reads to NCBI37/mm9 and compares '
+           'the enrichment to matched input with MACS; trimming and index cycles remain open. '
            '<a href="' + RUNINFO + '">Selected WT-MEF run metadata</a>.')
 PREVIEWS = (('Selected OG enrichment and complementary-strand route', 'submitted_library'),)
 SI_SOURCE = 'ACS Supporting Information 10.1021/jacs.6b12604.s001, pp. S2–S3'
@@ -322,7 +320,9 @@ def protocol_graph():
             changes_molecule=False,source=run_source)
     g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                     read_lengths={'Read 1': 125, 'Read 2': 125}, limitation=READOUT))
+                                     read_lengths={'Read 1': 125, 'Read 2': 125},
+                                     read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                                     limitation=READOUT))
     g.declare_reviewed_scope((
         'cells', 'harvest_centrifugation', 'harvest', 'desferal', 'bht',
         'add_extraction_additives', 'extraction_kit', 'sonication', 'shear', 'prelabel_concentrate_condition', 'prelabel_concentrate_step',

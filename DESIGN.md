@@ -1142,6 +1142,10 @@ to a current kit. The schematic identifies its source-supported kit/readout and
 unresolved scope. The separate `not yet curated` sentinel remains notes-only;
 an unsupported substrate or method branch is not promoted by these facet values.
 
+An identified archive record can establish fixed deposited read lengths.
+Record these per run in the sequencing plan's deposited read layout.
+Instrument cycle counts and occupied primer sites require their own evidence.
+
 ## 2026-10-26 — Filter declared model completeness separately from source review
 
 The index computes its model-completeness filter from a versioned report emitted by

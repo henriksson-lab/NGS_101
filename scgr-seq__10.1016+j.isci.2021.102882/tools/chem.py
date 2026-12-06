@@ -253,7 +253,15 @@ def protocol_graph():
     rna = ramda_library(g, pellet, clean)
     rna, concentration = rna_library_qc(g, rna)
     rna = library_loading(g, 'rna', rna, '10 nM', quantification=concentration)
-    g.sequence(rna, SequencingPlan(
+    source = 'Published scGR-seq Methods, Single-cell RNA sequencing, PMC8349903 line 350'
+    nova = g.input('rna_novaseq', 'Illumina NovaSeq 6000 S4', K.CONDITION, source=source)
+    submitted = g.product('rna_at_acquisition', 'Selected RNA-derived library at acquisition',
+                          K.LIBRARY, state=rna.state, source=source)
+    g.react('rna_submit_library', 'Submit the selected RNA-derived library to NovaSeq',
+            S.GENERIC, ((rna,R.TEMPLATE),(nova,R.CONDITION)), (submitted,),
+            changes_molecule=False, source=source)
+    g.declare_reviewed_scope((nova.id, 'rna_submit_library', submitted.id), source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 151, 'Read 2': 151},
         read_uses={
@@ -262,11 +270,12 @@ def protocol_graph():
         },
         limitation='The Methods report NovaSeq 6000 S4 paired-end 151. The matched iPS A03 '
                    'and A04 RamDA samples GSM4587397 and GSM4587398 each have a deposit '
-                   'averaging 302 bases per paired spot. Historical library oligos, primer '
+                   'averaging 302 bases per paired spot. The source of the individual 151-base '
+                   'read settings is the published Methods. Historical library oligos, primer '
                    'contacts and physical index acquisition remain open.'))
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_loading','rna_loading'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
+    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_loading','rna_at_acquisition'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
 def selftest():
     from checks import Check
     from storage import sources_root

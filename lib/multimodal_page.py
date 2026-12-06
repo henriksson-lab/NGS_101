@@ -7,7 +7,7 @@ from chemdraw import (duplex_rows, panel, protocol_graph_panels,
                       workflow_from_sections, workflow_panel)
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations, handoff_section, sequencing_limitation
+from protocol_views import deposited_read_layouts, render_annotations, handoff_section, sequencing_limitation
 
 
 def render(m) -> str:
@@ -100,5 +100,7 @@ def render(m) -> str:
             note = (notes.get(heading, "") if isinstance(notes, dict) else notes) or (
                 sp.PARTIAL_GEOMETRY_NOTE if primers else "")
             parts.append(sp.read_spec_table(specs, note))
+        if plan is not None and plan.deposited_reads:
+            parts.append(deposited_read_layouts(plan, heading))
     parts.append('</div>')
     return "\n".join(parts)

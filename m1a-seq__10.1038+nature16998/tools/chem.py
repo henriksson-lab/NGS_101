@@ -275,21 +275,28 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                              'enrichment_reverse', 'enrichment_mix', 'library_prep',
                              'library_cleanup_beads', 'library_cleanup'), finish_source)
     loading_source = 'Associated accepted manuscript PMC4842015 m1A-seq Methods line 160'
-    cluster_stock = g.input('cluster_loading', '10 pM per sample; Illumina TruSeq SR Cluster Kit v3',
-                            K.CONDITION, source=loading_source)
+    if elution_method == 'competitive':
+        cluster_label = 'Single-end cluster loading, exact reagents and concentration unassigned for the archive run'
+        cluster_source = 'HeLa mRNA IP/input replicate B archive records SRR2086046 and SRR2086047'
+    else:
+        cluster_label = '10 pM per sample; Illumina TruSeq SR Cluster Kit v3'
+        cluster_source = loading_source
+    cluster_stock = g.input('cluster_loading', cluster_label, K.CONDITION, source=cluster_source)
     loaded = g.product('loaded_library', 'DNA library prepared for single-read cluster generation',
                        K.LIBRARY, state=library.state, inferred=True)
-    g.react('allocate_for_clustering', 'Prepare 10 pM template per sample for cluster generation',
+    g.react('allocate_for_clustering', 'Prepare the library stock for single-read cluster generation',
             S.GENERIC, ((library, R.TEMPLATE), (cluster_stock, R.CONDITION)),
-            (loaded,), changes_molecule=False, source=loading_source)
-    run_limit = ('Associated accepted manuscript reports HiSeq 2500, TruSeq SBS v3-HS and the '
+            (loaded,), changes_molecule=False, source=cluster_source)
+    run_limit = ('Associated accepted manuscript reports 10 pM template per sample, TruSeq SR '
+                 'Cluster Kit v3, HiSeq 2500, TruSeq SBS v3-HS and the '
                  'TruSeq Multiplex Sequencing Primer Kit. The Methods trim adapter and low-quality '
                  'bases before comparing immunoprecipitation and input alignments. The original '
                  'cycle mask, primer/index geometry and final Methods applicability remain open.')
     if elution_method == 'competitive':
         run_limit += (' The deposited HeLa mRNA IP and input replicate B records list HiSeq 2000, '
                       'and explicitly name kit 7530. The matched runs SRR2086046 and SRR2086047 '
-                      'are single-end with 50 mean deposited bases per spot. The historical kit '
+                      'are single-end with 50 mean deposited bases per spot. Their correspondence to '
+                      'the manuscript cluster recipe remains open. The historical kit '
                       'revision, occupied primer and instrument cycle allocation remain open.')
     run_input = g.product('run_input', 'Cluster-prepared library entering single-read acquisition',
                           K.LIBRARY, state=loaded.state, inferred=loaded.inferred)
@@ -316,7 +323,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim adapter and low-quality bases, then align for peak calling'},
         limitation=run_limit + ' The reported cutadapt filtering and peak calling follow acquisition.'))
-    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), loading_source)
+    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), cluster_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))

@@ -1,11 +1,10 @@
 """sf4sU-Seq source definition and size-selection route."""
 from types import SimpleNamespace
 import illumina as il
-import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import AnnotationSlot, DetailView, Disposition, Highlight, SourceClaim, SourceDiscrepancy, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, Highlight, SourceClaim, SourceDiscrepancy, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import Drawing, molecule, role
 
 # Supplementary Methods, "Kits and Reagents", identifies E7300S. The official
@@ -37,16 +36,15 @@ DEFINITION = SimpleNamespace(
     title="sf4sU-Seq — size-fractionated 4sU sequencing", doi="10.1093/nar/gkag652",
     citation="Gerlevik et al., Nucleic Acids Research (2026)", notes="01_sf4su_seq.html",
     summary="Intact thio-labelled RNA is affinity-enriched, size-selected by denaturing gel and dialysis, decapped, and processed with the source-named small-RNA kit.",
-    endpoint=f"For deposited HEK293 library GSM5452295 (SRX11439177), original SRA metadata declares SINGLE on NextSeq 500; all four archived lane runs contain {DEPOSITED_READ_LENGTH}-base R1 reads. Instrument cycles and index acquisition remain unassigned. RNA alignment 5′/3′ coordinates are computed from the reads.")
+    endpoint=f"For deposited HEK293 library GSM5452295 (SRX11439177), original SRA metadata declares SINGLE on NextSeq 500; all four archived lane runs contain {DEPOSITED_READ_LENGTH}-base R1 reads. Instrument cycles and index acquisition remain unassigned. Alignment endpoints are computed from the reads with bedtools -5 and -3.")
 FINAL_LIBRARY = Construct([role("unassembled small-RNA-library end"), role("size-selected RNA-derived cDNA"),
                            role("unassembled opposite library end")], name="sf4sU library roles")
 SPEC = SimpleNamespace(TITLE=DEFINITION.title, NOTES=DEFINITION.notes,
     SOURCE='<a href="https://doi.org/10.1093/nar/gkag652">Gerlevik et al., NAR (2026)</a>; original Supplementary Methods and NEB E7300 manual Version9.0_07/25.',
-    SUMMARY=DEFINITION.summary, FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), READ_LENGTHS=None, ACQUIRED_ROLES=("Read 1",),
+    SUMMARY=DEFINITION.summary, FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(), READ_LENGTHS=None,
     FINAL_CAPTION="Source-established library roles; the kit-guide oligos below are version-qualified, not an assigned study index or complete final assembly.",
     SEQUENCING_INTRO="", SEQUENCING_ENDING=DEFINITION.endpoint,
     SEQUENCING_UNAVAILABLE="Exact index member, technical/index-cycle acquisition and complete primer geometry remain open model questions; the represented deposited genomic read length is known.",
-    READ_SPECS=(sp.read_spec("Read 1", None, f"Deposited GSM5452295 single genomic read of {DEPOSITED_READ_LENGTH} bases; alignment endpoints analysed with bedtools -5 and -3. Technical/index cycles unassigned.", "include"),),
     oligos=kit_oligos,
     CAVEAT="The 2026 supplement names E7300S. The available official manual is Version9.0_07/25; its positive adapter/primer family is shown without claiming verified study revision or index member. This is an INFERRED study mapping of a source-positive dated kit reference, not proof that every enriched RNA has compatible ends or is recovered. The sf4sU branch does not inherit SNU bPAP/QuantSeq or TT sonication/directional-library choices. Intact label-containing RNA may contain pre-existing sequence; capture does not establish that every base was synthesized during the pulse.")
 
@@ -384,7 +382,17 @@ def protocol_graph():
                 changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library quality assessment. "
                                  "Assay amount and sampled species proportions remain unassigned."))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=SPEC.ACQUIRED_ROLES, limitation=SPEC.SEQUENCING_UNAVAILABLE))
+    archive_runs = ("SRR15130590", "SRR15130591", "SRR15130592", "SRR15130593")
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY,
+        acquisition="unspecified",
+        limitation=SPEC.SEQUENCING_UNAVAILABLE,
+        deposited_reads=tuple(
+            DepositedReadLayout(run, (("Read 1", DEPOSITED_READ_LENGTH),),
+                                f"https://www.ncbi.nlm.nih.gov/sra/{run}")
+            for run in archive_runs
+        ),
+    ))
     reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_polymerase",
                      "sr_pcr_extension", "indexed_pcr_extension", "library_pcr", "library_amplified",
                      "allocate_library_qc", "library_quality_check", "library_library", "adapter_dimer"))
@@ -408,7 +416,7 @@ def protocol_graph():
     graph.annotate(SourceDiscrepancy("library_pcr", "Read-end wording versus deposited layout",
                     (SourceClaim("2026 article Results, JATS line178", "short transcripts were \"sequenced from both ends (Supplementary Fig. S4C)\""),
                      SourceClaim("SRX11439177 ENA/NCBI SRA metadata; runs SRR15130590–SRR15130593 read statistics", "LIBRARY_LAYOUT SINGLE; read index 0 average 75 nt, read index 1 count 0")),
-                    "Model the deposited GSM5452295 library as one 75-nt Read 1; derive 5′ and 3′ transcript ends computationally as the Supplementary Methods describe.",
+                    "Model one 75-nt deposited read for GSM5452295. The Supplementary Methods derive both transcript ends computationally.",
                     "Both original records were inspected; the SRA statistics explicitly show an empty second read slot.",
                     "The article phrase may describe recovery of both transcript ends from one read after adapter trimming rather than paired-end acquisition; other undeposited sf4sU runs are not assigned."))
     graph.declare_reviewed_scope(reviewed, source)

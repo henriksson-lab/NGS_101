@@ -185,6 +185,20 @@
   "conclusion": "Bounded producer improvements retained as model hold. Original required unreviewed_full_library remains uncovered: Historical E7490/E7530/E7420/E7300 polymers, upstream reactions, USER substrate topology and final read plan. The actual selected mRNA producer is extended, but whole historical polymers/USER substrate/read architecture are not assembled; no semantic narrowing or exclusion waives this obligation. No accepted missing-information absence audit.",
   "bounded_checks": [
     {
+      "round": "post-6840",
+      "reviewer": "checkpoint_6840_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native HCC dual-library mRNA acquisition",
+      "locations": "Published PMC6193298 mRNA library construction, small-RNA processing lines 261–275 and dual-branch Analysis line 375",
+      "findings": "Leave the mRNA instrument recipe unspecified while retaining the previously verified 50-base archive mean. The article’s fixed 50-base processing statement describes small RNA.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact mRNA cycle mask and study kit geometry remain open."
+      ],
+      "verification": "13 scoped checks and built preview."
+    },
+    {
       "round": "post-6680",
       "reviewer": "checkpoint_6680_source_reader",
       "date": "2026-12-06",

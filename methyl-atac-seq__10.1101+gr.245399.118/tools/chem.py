@@ -299,13 +299,23 @@ def protocol_graph():
             (amp,), geometry=geometry)
     x=clean(g,'final_cleanup',amp,'Source1.8xAMPure cleanup')
     x=qc_split(g,'qubit',x,'SourceQubit measurement and retained sequencing preparation')
-    g.sequence(x, SequencingPlan(
-        acquired_roles=('Read 1',), read_lengths={'Read 1': 75},
+    acquisition_source = 'Published Methyl-ATAC Methods, PMC6581052 line 116, and GEO GSE126215 RunInfo'
+    nextseq = g.input('nextseq_sequencing_platform', 'Illumina NextSeq 500, Cornell Genomics Facility',
+                      K.CONDITION, source=acquisition_source)
+    acquired = g.product('nextseq_library', 'Retained methyl-ATAC library at single-end acquisition',
+                         K.LIBRARY, state=x.state)
+    g.react('submit_nextseq_library', 'Submit the quantified methyl-ATAC library for sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (nextseq, R.CONDITION)), (acquired,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((nextseq.id, 'submit_nextseq_library', acquired.id), acquisition_source)
+    g.sequence(acquired, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 75}, read_uses={'Read 1': 'include'},
         limitation='Published NextSeq 500 single-end 75-base acquisition. The eight matched '
                    'methyl-ATAC deposits average 76 bases per spot. Illumina Manual Run Mode '
                    'documents separate settings for template reads, index cycles and custom '
                    'primers. Exact index cycles and converted-template primer contacts remain '
-                   'open. The nine-base exclusion at each end is computational.'))
+                   'open. fastp removes adapters and filters by quality and length after acquisition; '
+                   'the nine-base exclusion at each end is computational.'))
     g.add_source_item(SourceItem(
         'pending', 'Adey–Shendure assembly and historical Zymo D5030T/PfuTurbo Cx documentation',
         'The cited assembly procedure and study-era kit and polymerase instructions remain open, '

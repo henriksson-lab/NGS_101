@@ -7,7 +7,7 @@ import chem
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import assemble_page
+from protocol_views import assemble_page, deposited_read_layouts
 
 OUT=H.parent/"cap-seq.html"
 
@@ -23,10 +23,6 @@ def render_private():
               'genomic insert of the selected reference molecule.',
         required_roles=('Read 1',), show_read_content=False,
     )
-    deposited = ''.join(
-        f'<li><a href="https://www.ncbi.nlm.nih.gov/sra/{run}">{run}</a> — {length} bases</li>'
-        for run, length in chem.DEPOSITED_RUNS
-    )
     return assemble_page(graph, (
         head(chem.TITLE),
         f'<main class="wrap"><h1>{chem.TITLE}</h1>',
@@ -37,7 +33,7 @@ def render_private():
         AnnotationSlot.AFTER_WORKFLOW,
         first_read,
         info(chem.SEQUENCING_ENDING),
-        '<h2>Deposited read lengths</h2><ul>' + deposited + '</ul>',
+        deposited_read_layouts(graph.sequencing['acquired_library']),
         '</main>',
     ))
 

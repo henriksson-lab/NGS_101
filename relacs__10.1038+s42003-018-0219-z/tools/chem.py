@@ -140,13 +140,11 @@ def render_page():
              'cleanup. The linked Protocol Exchange Appendix I gives 100 µM and 15 µM, '
              'and its section 7 gives 0.8× for the first cleanup. This schematic follows '
              'the study report for the selected experiment. The concentration actually used remains open. '
-             'The Methods report the HiSeq 3000, while the matched HepG2 H3K27ac archive '
-             'sample GSM3019929 lists the HiSeq 2000. The companion Protocol Exchange §7 '
-             'recommends eight index cycles; the matched acquisition mask remains open. '
              'Actual molecular occupancy and PCR and '
              'sequencing contacts remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info(graph.sequencing['library'].limitation),
         '</main>',
     ))
 
@@ -402,22 +400,25 @@ def protocol_graph():
     op('denature','Sourcedenaturation/instrumentloadingprep; exactIlluminarecipeunassembled',ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),kind=S.GENERIC)
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
     library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY)
-    g.react('load', 'Load the library for paired-end HiSeq acquisition', S.GENERIC,
-            ((x, R.TEMPLATE),), (library,), changes_molecule=False)
+    archive_url = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR6761485'
+    hiseq = g.input('matched_hiseq', 'Illumina HiSeq 2000, matched HepG2 H3K27ac archive',
+                    K.CONDITION, source=archive_url)
+    g.react('load', 'Submit the recovered library to the matched paired-end HiSeq run', S.GENERIC,
+            ((x, R.TEMPLATE), (hiseq, R.CONDITION)), (library,),
+            changes_molecule=False, source=archive_url)
+    g.declare_reviewed_scope((hiseq.id,), archive_url)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1', 'Read 2'),
-        read_lengths={'Read 1': 75, 'Read 2': 75},
         read_uses={
-            'Read 1': 'Nuclear barcode followed by genomic sequence',
-            'Index 1': 'Illumina ChIP library index',
-            'Read 2': 'Nuclear barcode followed by genomic sequence',
+            'Read 1': 'extract_then_include', 'Index 1': 'extract', 'Read 2': 'extract_then_include',
         },
         limitation='Supplementary Figure 1 identifies the nuclear barcodes and the separate index read. '
-                   'The main Methods report HiSeq 3000. The matched HepG2 H3K27ac '
+                   'The main Methods report 75-base paired ends on HiSeq 3000. The matched HepG2 H3K27ac '
                    'deposit GSM3019929/SRR6761485 lists HiSeq 2000 and 150 mean deposited '
                    'bases per spot. The companion Protocol Exchange §7, step 58 recommends '
                    '50–75 bases per paired end and eight index cycles. The actual matched run '
-                   'index cycle count and native primer landings remain open.',
+                   'template and index cycle counts and native primer landings remain open. '
+                   'Barcode demultiplexing and TrimGalore trimming occur during analysis.',
     ))
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     g.cover_source_item(SourceCoverage('source_literals', 'modelled', 'hairpin_stock'))

@@ -92,6 +92,20 @@ def sequencing_limitation(plan, label: str = "") -> str:
     return info(f"<strong>{title}.</strong> {html.escape(text)}")
 
 
+def deposited_read_layouts(plan, label: str = "") -> str:
+    """Render archive lengths independently of the sequencing cycle recipe."""
+    if not plan.deposited_reads:
+        return ""
+    rows = [
+        (f'<a href="{html.escape(layout.source_url, quote=True)}">{html.escape(layout.accession)}</a>',
+         html.escape(role), str(length))
+        for layout in plan.deposited_reads
+        for role, length in layout.reads
+    ]
+    title = "Deposited read lengths" + (f" — {html.escape(label)}" if label else "")
+    return f"<h2>{title}</h2>" + table(("Run", "Read", "Bases"), rows)
+
+
 @dataclass(frozen=True)
 class PlanLimitationSection:
     """Show the limitation recorded on one terminal's graph sequencing plan."""

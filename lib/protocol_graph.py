@@ -227,6 +227,25 @@ class Terminal:
 
 
 @dataclass(frozen=True)
+class DepositedReadLayout:
+    """Fixed read lengths described by an identified archive record."""
+
+    accession: str
+    reads: tuple[tuple[str, int], ...]
+    source_url: str
+
+    def __post_init__(self) -> None:
+        if not self.accession.strip() or not self.source_url.startswith(("https://", "http://")):
+            raise ValueError("deposited read layout needs an accession and web source")
+        roles = [role for role, _ in self.reads]
+        if not roles or len(set(roles)) != len(roles):
+            raise ValueError("deposited read roles must be nonempty and unique")
+        if any(not role.strip() or type(length) is not int or length < 1
+               for role, length in self.reads):
+            raise ValueError("deposited reads need a named role and positive integer length")
+
+
+@dataclass(frozen=True)
 class SequencingPlan:
     """How one terminal library is acquired.
 
@@ -243,7 +262,8 @@ class SequencingPlan:
     ``unassigned_roles`` identifies the roles whose acquisition remains unknown on an
     otherwise declared exact-primer plan.
     ``read_length_basis`` qualifies cycle counts that come from a source minimum or
-    a recommended run recipe.
+    a recommended run recipe. ``deposited_reads`` records fixed archive lengths
+    separately, without supplying instrument cycles or primer geometry.
     """
 
     library: Any = None
@@ -256,8 +276,12 @@ class SequencingPlan:
     unplaced_reads: tuple[Any, ...] = ()
     unassigned_roles: tuple[str, ...] = ()
     read_length_basis: str = ""
+    deposited_reads: tuple[DepositedReadLayout, ...] = ()
 
     def __post_init__(self) -> None:
+        accessions = [layout.accession for layout in self.deposited_reads]
+        if len(set(accessions)) != len(accessions):
+            raise ValueError("deposited read accessions must be unique within a plan")
         exact = self.library is not None and bool(self.primers)
         if not exact and not self.limitation.strip():
             raise ValueError("sequencing plan needs exact primer geometry or a limitation")

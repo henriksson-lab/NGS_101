@@ -41,7 +41,10 @@ def render_page():
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([info(READOUT),
-                  f'<p><a href="{ACQUISITION_SOURCE}">GEO acquisition record</a></p>', '</main>'])
+                  f'<p><a href="{ACQUISITION_SOURCE}">First B1 acquisition in GEO</a> · '
+                  '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949927">'
+                  'Second B1 technical acquisition in GEO</a></p>',
+                  info(g.sequencing['b1_other_lane'].limitation), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -215,9 +218,11 @@ def protocol_graph():
                    'and primer positions, exact instrument cycles and index acquisition remain open.'))
 
     g.sequence(second_lane, SequencingPlan(
-        acquisition='unspecified',
-        limitation='The published study describes a second B1 sample in an independent parallel lane. '
-                   'Its archive identity, read layout and primer geometry remain open here. '
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'},
+        limitation='The technical BubbleSeq2 record GSM949927 links SRX151595 and reports '
+                   'single-end Genome Analyzer IIx sequencing. Its deposited length, '
+                   'exact instrument cycles, index acquisition and primer geometry remain open. '
                    'The B2 sample came from a separate origin-trapping experiment.'))
     g.declare_reviewed_scope((lane.id, 'allocate_b1_lane', loaded.id, second_lane.id), lane_source)
 

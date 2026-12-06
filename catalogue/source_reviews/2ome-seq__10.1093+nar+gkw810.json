@@ -93,6 +93,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6840",
+      "reviewer": "checkpoint_6840_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native Method 1 NextSeq run and selected read processing",
+      "locations": "Published PMC5388417 Methods line 70 and original GEO GSM1881613/GSM1881614 extraction and data processing",
+      "findings": "Bind the selected library to NextSeq 500. Distinguish the existing 75-base archive mean from study preprocessing, including the 25-nt floor after trimming.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact instrument cycles, primer occupancy and index acquisition remain open."
+      ],
+      "verification": "15 scoped checks and built preview."
+    },
+    {
       "round": "post-6240",
       "reviewer": "checkpoint_6240_source_reader",
       "date": "2026-12-06",

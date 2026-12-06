@@ -369,11 +369,11 @@ def protocol_graph():
     hiseq = g.input('hiseq_context', 'Source HiSeq 2000 acquisition', K.CONDITION,
                     source=fill_source)
     lib = g.product('library', 'Filled clusters entering paired-end acquisition',
-                    K.LIBRARY, state=filled.state, inferred=True)
+                    K.LIBRARY, state=filled.state, inferred=True, source=fill_source)
     g.react('transfer_hiseq', 'Start HiSeq acquisition from the T-filled clusters',
             S.GENERIC, ((filled,R.TEMPLATE),(hiseq,R.CONDITION)), (lib,),
             changes_molecule=False, source=fill_source)
-    g.declare_reviewed_scope((hiseq.id, 'transfer_hiseq'), fill_source)
+    g.declare_reviewed_scope((hiseq.id, 'transfer_hiseq', lib.id), fill_source)
     g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_priming_incubation', 'fill_anneal', 't_fill'),
@@ -387,8 +387,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
                                   limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. Exact '
                                              'native primer landing and cycle counts remain open. The matched '
-                                             'GSM985061 run SRR539265 is paired-end HiSeq 2000 with '
-                                             '202 mean deposited bases per spot.'))
+                                             'GSM985061 run SRR539265 is paired-end HiSeq 2000 and '
+                                             'averages 202 deposited bases per spot across both mates. '
+                                             'The archive total leaves the mate cycle allocation unassigned.'))
     g.declare_reviewed_scope((
         'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
         'rt', 'rt_reagent', 'rt_stop_heat', 'stop_rt', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',
@@ -399,7 +400,6 @@ def protocol_graph():
         'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition',
         'library_size_selection', 'library_size_selection_condition', 'library_recovery', 'library_recovery_condition',
         'cluster_loading', 'load_cbot', 'cluster', 'cluster_reagent',
-        'library',
     ), 'Published Main Methods, 3′T-fill library construction and The 3′T-fill reaction')
     g.declare_reviewed_scope(('rt_primer', 'p7_adapter'), 'Published Supplementary Table 3, 3′T-fill rows')
     g.declare_reviewed_scope(

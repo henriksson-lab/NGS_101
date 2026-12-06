@@ -53,6 +53,11 @@ if have(check, archive, label="Deposited size-selected library metadata"):
               run.find("./Statistics/Read[@index='0']").get("stdev") == "0" and
               run.find("./Statistics/Read[@index='0']").get("count") == run.get("total_spots") and
               run.find("./Statistics/Read[@index='1']").get("count") == "0" for run in runs))
+    layout = next(iter(graph.sequencing.values()))
+    check("instrument cycles and archived read lengths use separate declarations",
+          layout.acquisition_unspecified and not layout.read_lengths and
+          {entry.accession: dict(entry.reads) for entry in layout.deposited_reads} ==
+          {run.get('accession'): {'Read 1': chem.DEPOSITED_READ_LENGTH} for run in runs})
 sample = Source(bundle / "geo-GSE179306-gsm-full.txt", "Original GEO full sample metadata")
 series = Source(base / "snu-seq__10.1093+nar+gkag652" / "geo-GSE179306-self-full.txt", "Original GEO series metadata")
 if have(check, sample, series, label="Original size-window records"):

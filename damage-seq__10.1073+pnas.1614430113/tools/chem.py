@@ -136,7 +136,12 @@ class DamageState:
 INDEX=feature('damage_sample_index','sample_index','unknown')
 FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedprimer-derivedsequence'),Segment('sourceindex;member,length,sideunassigned','[sampleindex]',placeholder=True,feature=INDEX),role('unassembledoppositelibraryend')),name='Damage-seqlibrary-roleoverview')
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
-SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='The archive describes GSM2186611/SRR3623538 as paired-end HiSeq 2500 with 96 mean deposited bases per spot. Per-mate lengths, index mask and loaded primers remain open.'
+SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE = (
+    'The GSM2186611/SRR3623538 archive identifies paired HiSeq 2500 data and reports '
+    'a mean of 96 deposited bases across a spot. No source establishes how those bases '
+    'are distributed between mates or which original sequencing cycles were acquired. '
+    'The index mask and loaded primers remain open.'
+)
 SEQUENCING_ENDING='The source filters adapter-1-starting undamaged-derived reads after sequencing. Lesions map immediately 5′ upstream of aligned boundary reads; the lesion is not physically inserted in the new strand.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
 
@@ -382,7 +387,7 @@ def protocol_graph():
  run_source = 'Author-deposited native human Damage-seq GSM2186611, SRR3623538 archive metadata'
  sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
  loaded = g.product('sequencing_input', 'Retained Damage-seq library submitted for acquisition',
-                    K.LIBRARY, state=library.state)
+                    K.LIBRARY, state=library.state, source=run_source)
  g.react('submit_library', 'Submit both surviving library classes for paired sequencing', S.GENERIC,
          ((library,R.TEMPLATE),(sequencer,R.CONDITION)), (loaded,),
          changes_molecule=False, source=run_source)

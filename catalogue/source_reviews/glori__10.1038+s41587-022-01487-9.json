@@ -147,6 +147,20 @@
   "conclusion": "Blocked by unavailable defining article and later protocol; no absence accepted. 2026-10-17 deferred-followup-03: defining article and 2024 protocol now read once; PCR primer bases remain unprinted in both; no second independent pass.",
   "bounded_checks": [
     {
+      "round": "post-6840",
+      "reviewer": "checkpoint_6840_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Paired instrument recipe versus project-level single-read deposits",
+      "locations": "Published PDF Methods lines 2656–2658; original GEO GSE210563 preparation field; archived PRJNA866163 RunInfo 58 rows",
+      "findings": "Retain the published eCLIP paired 150-base acquisition. Report archive SINGLE layout and mean 150 only as study metadata spanning two instruments.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Individual chemistry route and which mate was deposited remain unassigned by the archive."
+      ],
+      "verification": "8 scoped checks and built preview."
+    },
+    {
       "round": "post-6240",
       "reviewer": "checkpoint_6240_source_reader",
       "date": "2026-12-06",

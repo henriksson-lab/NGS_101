@@ -410,8 +410,13 @@ def full_mrna_graph():
             S.GENERIC, ((lib,R.TEMPLATE),(instrument,R.CONDITION)), (loaded,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id,'mrna_submit',loaded.id),run_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),
-        limitation='The published dual-branch mRNA aliquot follows the same mRNA library construction. NCBI PRJNA492821 HCC_dual_mRNA_1–32 report single-end HiSeq 2500 data averaging 50 deposited bases per spot. Instrument cycles, index acquisition and the occupied primer site remain unassigned. Library QC and loading allocations are unresolved.'))
+    g.sequence(loaded, SequencingPlan(
+        acquisition='unspecified',
+        limitation='NCBI PRJNA492821 HCC_dual_mRNA_1–32 describe single-end HiSeq 2500 deposits '
+                   'averaging 50 bases per spot. The article’s 50-base raw-read processing statement '
+                   'applies to the small-RNA branch. The selected mRNA instrument recipe, '
+                   'index acquisition, primer site and loading allocations remain open.',
+    ))
     g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','add_rna_elution_mix','fragmentation_hold','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_full_library',

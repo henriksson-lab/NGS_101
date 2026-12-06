@@ -380,6 +380,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6840",
+      "reviewer": "checkpoint_6840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native single-read archive",
+      "locations": "Published PMC13309788 Methods line 124 and Results line 178; original SRX11439177 SRA statistics for SRR15130590–SRR15130593",
+      "findings": "Add four fixed archive read records separate from instrument recipe. Archive statistics report zero variation on the first read and an empty second read slot.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Executed instrument cycles, index acquisition and other sample histories remain open."
+      ],
+      "verification": "10 scoped checks and built preview with four separate archive entries."
+    },
+    {
       "round": "post-6240",
       "reviewer": "checkpoint_6240_source_reader",
       "date": "2026-12-06",

@@ -344,9 +344,11 @@ def add_library(g, current, *, prefix, stock_description):
         read_uses={'Read 1': 'Quantify transcripts in each input or pulldown library',
                    'Read 2': 'Quantify transcripts in each input or pulldown library'},
         limitation='Published NovaSeq paired-end acquisition. Input and pulldown remain '
-                   'distinct for the enrichment comparison. ' + run_example +
-                   ' reports 302 bases per deposited spot on average. Exact acquisition '
-                   'cycles, loading and primer/index geometry remain open. The follow-up '
+                   'distinct for the enrichment comparison. The Methods report 150 bases per mate. '
+                   + run_example + ' lists 302 deposited bases per spot on average. '
+                   'The aggregate archive count leaves each deposited mate length and the '
+                   'instrument cycle mask unassigned. Exact loading and primer/index geometry '
+                   'remain open. The follow-up '
                    'Current Protocols example gives KK8541 as one possible kit and '
                    'does not identify the original study kit or adapter and index stocks.'))
 

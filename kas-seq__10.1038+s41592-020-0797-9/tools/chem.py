@@ -213,8 +213,9 @@ def _bulk_library(g,prefix,dna,cycles):
      read_uses={'Read 1':'Trim adapter sequence and low-quality bases before genomic alignment'},
      limitation='The associated manuscript reports single-end NextSeq 500 reads of 80 bases. '
                 'The four matched DMSO-control HEK293 input and IP runs average 83 deposited '
-                'bases per spot. The archive does not resolve the instrument cycle mask, '
-                'native primer contacts or index assignment.'))
+                'bases per spot. The sequencing table uses the Methods’ reported 80-base '
+                'read setting. The reason for the difference and the full instrument cycle '
+                'mask, native primer contacts and index assignment remain open.'))
 
 
 def _low_library(g,prefix,dna,i5,i7,*,enriched=False):

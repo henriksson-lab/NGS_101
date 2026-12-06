@@ -70,6 +70,20 @@
   "conclusion": "Keep notes status. Source oligos now support both adapter ends and the source Methods support a sequencing handoff. Full version-of-record, kit, substrate, and run geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-6840",
+      "reviewer": "checkpoint_6840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Matched native control-siRNA archive mates",
+      "locations": "Associated PMC6589398 Methods; author sample table E-MTAB-7152 run rows ERR2777659–ERR2777662",
+      "findings": "Represent each 150-base paired spot with second read at base 76 as two separate 75-base deposited mates. Instrument cycles remain independently unassigned.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Executed cycle masks and full study adapter and primer assignments remain open."
+      ],
+      "verification": "15 scoped checks and built preview with eight deposited mate rows."
+    },
+    {
       "round": "post-6160",
       "reviewer": "checkpoint_6160_source_reader",
       "date": "2026-12-06",

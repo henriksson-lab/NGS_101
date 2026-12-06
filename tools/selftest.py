@@ -26,7 +26,7 @@ from adapter_ligation import AdapterLigationGeometry, cohesive_duplex  # noqa: E
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene  # noqa: E402
 from chemdraw import Construct, Row, Scene, Segment, oligo, panel, protocol_graph_panels, revcomp  # noqa: E402
 from mdrender import render, rewrite_link, slug  # noqa: E402
-from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight,
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Disposition, Highlight,
                             Input, InputRole, Material, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem,
                             SourceClaim, SourceDiscrepancy, Step, StepKind,
@@ -34,7 +34,7 @@ from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight,
 from protocol_views import (OffsetPrimerSection, OligoEntry, OligoSection,
                             PrimerBindingSection, ReadLayoutSection, SourceRead,
                             WorkflowSection,
-                            assemble_page, render_annotations)  # noqa: E402
+                            assemble_page, deposited_read_layouts, render_annotations)  # noqa: E402
 from chemistry_validation import (Status, check_graph as check_chemistry,
                                   warnings as chemistry_warnings)  # noqa: E402
 
@@ -298,6 +298,17 @@ check("an inherited recorder is acquired as its own identifier class",
       [(s.feature.role, s.cycle_start, s.cycle_end) for s in sp.feature_spans(
           _lineage_lib, (sp.TRUSEQ["R1"],), {"Read 1": 6})],
       [("lineage_barcode", 1, 6)])
+
+check.section("archive read layout")
+archive = DepositedReadLayout("SRR123", (("Read 1", 42),), "https://example.org/SRR123")
+archive_plan = SequencingPlan(acquired_roles=("Read 1",), deposited_reads=(archive,),
+                              limitation="Instrument cycles remain unassigned")
+check("fixed deposited bases do not assign an instrument cycle count",
+      dict(archive_plan.read_lengths), {})
+archive_table = deposited_read_layouts(archive_plan)
+check("archive table shows deposited bases and their accession",
+      all(text in archive_table for text in
+          ("Deposited read lengths", "https://example.org/SRR123", "Read 1", ">42<")), True)
 
 check.section("restriction adapter compatibility")
 branch_graph = ProtocolGraph("two contributing preparations", authority="test source")

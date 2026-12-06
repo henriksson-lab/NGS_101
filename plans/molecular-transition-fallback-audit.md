@@ -4052,3 +4052,14 @@ per-run records when a study used several layouts. A deposited read
 length does not establish a primer contact or clear an open source item.
 Continue prioritizing disabled protocols with relevant originals in
 hand and tractable publication requirements.
+
+### Checkpoint 6860 source priorities
+
+The round ledgers contain at least one audit for all 839 current
+catalogue entries. The catalogue still has 333 disabled entries.
+For follow-up, rank disabled entries by unresolved evidence and the
+availability of the exact source that can resolve it. Start with
+early Illumina library methods where the defining Methods or a cited
+original is retrievable and the next molecular assignment is concrete.
+Check the publication verifier after each proposed repair. Record the
+specific evidence still required wherever the repair cannot clear it.

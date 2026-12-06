@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy,DepositedReadLayout
 from adapter_ligation import reported_adapter_end
 import illumina as il
 import seqprimers as sp
@@ -342,6 +342,10 @@ def protocol_graph():
  g.declare_reviewed_scope((analyzer.id, "start_genome_analyzer", submitted.id), run_source)
  g.sequence(submitted, SequencingPlan(
      acquired_roles=("Read 1",),
+     deposited_reads=tuple(
+         DepositedReadLayout(run, (("Read 1", length),), f"https://www.ncbi.nlm.nih.gov/sra/{run}")
+         for run, length in DEPOSITED_RUNS
+     ),
      read_uses={"Read 1": "Map single-end reads and retain alignments with MAQ mapping score at least 30"},
      limitation=SEQUENCING_ENDING + " The cited Skene procedure reports 37-base reads for "
                 "its own reference preparation. The CAP run and read-filter evidence are "

@@ -321,8 +321,16 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     if sample == 'k562' and branch == 'map':
         acquisition += (' The one-minute K562 NAz sample GSM3108543 links SRX3988466/SRR7057440. '
                         'RunInfo lists HiSeq 2500 single-end and a mean of 50 bases per deposited spot.')
-    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-                                     limitation=acquisition))
+    run_source = 'Published LASER-seq Library preparation Methods, PMC6326810 PDF text lines 725–726'
+    hiseq = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
+    submitted = g.product('sequencing_input', 'Selected library presented for HiSeq acquisition',
+                          K.LIBRARY, state=loaded.state, source=run_source)
+    g.react('submit_library', 'Submit the selected library for single-end acquisition',
+            S.GENERIC, ((loaded,R.TEMPLATE),(hiseq,R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+                                        limitation=acquisition))
     g.declare_reviewed_scope(('final_gel_condition', 'final_gel', 'loading', loaded.id),
                              'Published Methods, Library preparation, PMC6326810 PDF p. 47')
     g.add_source_item(SourceItem(
