@@ -287,7 +287,7 @@ def protocol_graph():
     graph.react("pcr", "Amplify the source library for 15 cycles", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(template.state,
-                    reason="Historical primer sequences and initial cDNA priming geometry remain unassigned; later 2018 primers are not substituted."))
+                    reason="First-strand cDNA enters PCR after the RNA-template digestion. The historical primer pair and first-copy sites remain unresolved; the GX2 footprint is period comparison evidence only."))
     contact_bases = TRUSEQ_SMALL_RNA_RA5[:21]
     primer_arm = Segment("GX2 3′ contact", GX2_REFERENCE[-len(contact_bases):], inferred=True)
     primer_tail = Segment("GX2 5′ tail", GX2_REFERENCE[:-len(contact_bases)], inferred=True)

@@ -288,7 +288,15 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((precursor, InputRole.TEMPLATE), (paci_cleanup, InputRole.SELECTION)),
                 (prepared_for_paci, pre_paci_waste), changes_molecule=False, source=source)
     graph.discard(pre_paci_waste, "Excluded by the first 0.7× cleanup.")
-    final_paci = graph.product("final_paci", "adapter-ligated DNA after repeat PacI treatment", MaterialKind.MOLECULAR, state=precursor.state, inferred=True, source=inferred_source)
+    possible_digest = Scene()
+    possible_digest.strand("PacI cleavage products", [
+        Segment("Unknown concatemer-derived material", "XXXXXXXX", placeholder=True)
+    ], label="Possible cleaved concatemer population; overlap with the kept fraction is open")
+    final_paci = graph.product(
+        "final_paci", "Adapter-ligated DNA and possible concatemer fragments after repeat PacI",
+        MaterialKind.MOLECULAR, state=(*precursor.state.rows(), *possible_digest.rows()),
+        inferred=True, source=inferred_source,
+    )
     graph.react("repeat_paci", "Repeat PacI digestion after Illumina adapter ligation", StepKind.DIGESTION,
                 ((prepared_for_paci, InputRole.TEMPLATE), (paci, InputRole.CATALYST)), (final_paci,))
     cleaned_paci = graph.product("cleaned_post_paci", "Bead-cleaned repeat PacI eluate for final PCR",
@@ -321,7 +329,10 @@ def protocol_graph() -> ProtocolGraph:
                 ((cleaned_paci, InputRole.TEMPLATE), (library_forward, InputRole.STRUCTURAL),
                  (library_reverse, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)), (post_pcr,),
                 geometry=PCRGeometry.unavailable(
-                    cleaned_paci.state, reason="Known local adapter junctions are shown; the selected library PCR primer sequences and sites remain unresolved."),
+                    cleaned_paci.state,
+                    reason="PCR receives the retained eluate after repeat PacI and bead cleanup. "
+                           "Known local junctions do not establish the Illumina primer orders or "
+                           "sites, or the fraction of concatemer-derived DNA that remains."),
                 source=inferred_source)
     final_beads = graph.input("final_ampure", "Final 0.7× AMPure XP cleanup", MaterialKind.SELECTION, source=source)
     eluate = graph.product("final_eluate", "Recovered Drop-ChIP library before measuring DNA content",

@@ -91,3 +91,8 @@ the analytical aliquot separated alongside the reference lane and
 then imaged under ultraviolet light. Retained PCR material proceeds
 to library purification on its own branch.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/)
+
+The production PCR checks the PCR.2 contact on the Adaptor.L tract of
+the recovered circle. The preparation still shows possible retained
+companion material. PCR.1 binding on the first daughter remains a
+conditional reference because the first-copy endpoint is unresolved.

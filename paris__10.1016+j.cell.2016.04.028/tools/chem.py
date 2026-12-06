@@ -4,8 +4,8 @@ from chemdraw import Construct,Row,Scene,Segment,feature,oligo,revcomp
 from protocol_model import Drawing,molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from circular import circularize_ssdna,CircularizationGeometry
-from pcr import PCRGeometry
-from protocol_graph import DetailView,ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
+from pcr import PCRStrandContact, StrandPCRGeometry
+from protocol_graph import ProtocolGraph,InputRole,MaterialKind,StepKind,SequencingPlan,Terminal,Disposition
 import seqprimers as sp
 from paris_2018_oligos import oligos as later_oligos
 TITLE='PARIS — psoralen analysis of RNA interactions and structures'
@@ -27,10 +27,6 @@ BIND_NT=max(n for n in range(1,len(RT_BIND)+1) if ADAPTER.endswith(revcomp(RT_BI
 def cdna_parts():return [*rt_parts(),Segment('copied upstream adapter sequence',revcomp(ADAPTER[:-BIND_NT])),role('RNA B-derived cDNA interval'),role('RNA A-derived cDNA interval')]
 CDNA=Construct(cdna_parts(),name='PARIS actual2016 adapter-route first-strand cDNA')
 CLOSED=circularize_ssdna(CDNA,five_prime_phosphate=True)
-class CircleScene(Scene):
- def __init__(self):
-  super().__init__();self.strand('circle',list(CDNA),label='actual spacer-containing ssDNA precursor');self.chemical_state=CLOSED
- def rows(self):return CLOSED.rows()
 def cdna_scene():
  sc=Scene();sc.strand('cDNA',list(CDNA),label='actual first-strand target',mod5='P',mod3='OH');return sc
 
@@ -210,7 +206,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((loading_buffer.id,page_heat.id,"condition_cdna_for_page"),page_source)
     graph.react("cdna_size_select","Separate actual cDNA from unextended primer",StepKind.SELECTION,((pretreated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,primer_waste));graph.discard(primer_waste,"Excluded by source physical gel excision.")
     circligase=graph.input("circle_ligase","CircLigaseII/MnCl2;60°C2h;FlynnStep58",MaterialKind.CATALYST)
-    circle=graph.product("cdna_circle","actual spacer-containing ssDNA circle",MaterialKind.MOLECULAR,state=CircleScene())
+    circle=graph.product("cdna_circle","actual spacer-containing ssDNA circle",MaterialKind.MOLECULAR,state=CLOSED)
     graph.react("circularize_cdna","Seal cDNA3′OH to source5′phosphate",StepKind.CIRCULARIZATION,((selected,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known("single-strand intramolecular ligation",statement="Source inherited5′P primer andCircLigaseII close actualss cDNA. Physical iSp18 features remain in circle; this does not establish PCR copying through spacers."))
     column=graph.input("circle_column","FlynnStep59 ZymoDNAclean/concentrator5;elute~20µL",MaterialKind.SELECTION)
     clean=graph.product("clean_circle","purified ssDNA circle target",MaterialKind.MOLECULAR,state=circle.state)
@@ -223,26 +219,19 @@ def protocol_graph():
                     state=Construct([Segment("P3-Solexa", P3)]), source=pcr_source)
     pol=graph.input("library_polymerase","PhusionHF/SYBRGreen;source qPCR-monitoredcycles",MaterialKind.CATALYST)
     library=graph.product("library_library","source-limited expected2016 PCR library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    graph.react("library_pcr","Amplify actual ss-circle target with inherited primer pair",StepKind.PCR,((clean,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason="Actual spacer-containing ss-circle is the template. Native first-copy/recopy/primer-bounded arc remains unconstructed model work; source primers do not justify a completed duplex input or copying through non-nucleotide spacers."))
-    # Both geometry and primer come from the selected circle and declared stock.
-    rt_body = next(part.top for part in clean.state.strands['circle'].segs
-                   if part.name == '2016 RT body')
+    rt_body = next(part.top for part in clean.state.linear if part.name == '2016 RT body')
     primer = f.state.top()
     footprint_length = max(n for n in range(1, len(rt_body) + 1)
                            if rt_body.startswith(revcomp(primer[-n:])))
-    body = Segment('RT-body contact window', rt_body[:footprint_length], inferred=True)
-    paired = Segment('P5-Solexa 3′ contact', primer[-footprint_length:], inferred=True)
-    tail = Segment('Unpaired P5-Solexa tail', primer[:-footprint_length], inferred=True)
-    local_contact = Scene()
-    local_contact.strand('circle window', (body,))
-    local_contact.anneal('P5-Solexa', (tail, paired), to='circle window',
-                         pair=(paired.name, body.name), unpaired=(tail.name,))
-    graph.annotate(DetailView(
-        'library_pcr', 'INFERRED — P5-Solexa local contact on the selected circle',
-        'The inherited P5-Solexa primer pairs locally to the RT body in the '
-        'selected native-human adapter route. This view does not assign '
-        'first-copy extent, the P3 contact, or copying through either spacer.',
-        state=local_contact))
+    graph.react(
+        "library_pcr", "INFERRED contact — amplify the native ss-circle with the inherited primer pair",
+        StepKind.PCR, ((clean, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                       (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+        (library,), geometry=StrandPCRGeometry(
+            clean.state,
+            (PCRStrandContact("circle", f.id, f.state, footprint_length),),
+            "The inherited P5-Solexa 3′ arm contacts the RT body on the selected circle. "
+            "The first-copy extent, the P3 contact and copying through either spacer remain open."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
     return graph.require_publishable()

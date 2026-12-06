@@ -253,7 +253,16 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("library_forward", "P5 primer (selected 2023 study member unassigned)", MaterialKind.OLIGO, source=M23)
     reverse = graph.input("library_reverse", "Illumina-indexed P7 primer (selected 2023 member/index length unassigned)", MaterialKind.OLIGO, source=M23)
     pol = graph.input("library_polymerase", "library PCR polymerase identity unassigned in this declaration", MaterialKind.CATALYST, source=M23)
-    amplified = graph.product("library_amplified", "GLORI library PCR product", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    product_parts = [UMI if part.name == "10-nt UMI" else part for part in FINAL_LIBRARY]
+    product = Scene.duplex(
+        product_parts,
+        label="INFERRED — newly amplified DNA duplex; native ordered ends open",
+        unpaired=tuple(part.name + "'" for part in product_parts if part.is_role_token()),
+    )
+    product.note("top", "The original terminal C3 block belongs to the ligated precursor. "
+                        "A new PCR copy does not inherit that terminal spacer.")
+    amplified = graph.product("library_amplified", "GLORI library PCR product",
+                              MaterialKind.MOLECULAR, state=product, inferred=True)
     graph.react("library_pcr", "Amplify with the named P5/indexed-P7 primers", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state,

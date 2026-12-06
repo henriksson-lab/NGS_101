@@ -234,7 +234,7 @@ def protocol_graph():
         second=prod("second"+suffix,"actual tagging-primer-extended second DNA plus first originals","second")
         g.react("second_strand"+suffix,"Tagging:98°C130s/40°C1min;68°C5min",K.EXTENSION,((aliquot,R.TEMPLATE),(tag,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
         amp=prod("wta"+suffix,"suppression-PCR daughters plus unresolved originals/byproducts","wta")
-        g.react("suppression_pcr"+suffix,"Suppression PCR21cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="The supplementary binding view checks the M site on the native tagging-primer extension. Mixed original templates, variable tails and short-product folding remain unresolved.",symmetric_species=True))
+        g.react("suppression_pcr"+suffix,"Suppression PCR21cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="The M interval pairs on the tagging-primer-extended strand. The same 5′-amine primer serves the amplification program; the opposite contact depends on a later copy. Mixed original templates, variable tails and short-product folding remain unresolved.",symmetric_species=True))
         amps.append(amp)
     current=cleanup("wta_cleanup","MinElute purification (source alternative:AMPureXP)",amps[0])
     allocation=inp("shear_input_mass", "Select 20 ng of purified amplified cDNA", M.CONDITION)

@@ -296,7 +296,7 @@ def protocol_graph():
         ((production,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
          (cycle_choice, InputRole.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(production.state,reason='The selected first strand carries '
-            'the copied 5′ RNA adapter. The original PRO-cap primer orders, occupied contacts '
+            'the copied 5′ RNA adapter and directly supplies the production template. The trial assessment controls cycle choice. The original PRO-cap primer orders, occupied contacts '
             'and selected indexing variant remain unassigned.'))
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
     purified = graph.product('purified_library',final.name,MaterialKind.LIBRARY,state=final)

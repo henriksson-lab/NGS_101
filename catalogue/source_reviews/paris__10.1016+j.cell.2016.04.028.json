@@ -512,6 +512,20 @@
         "The study-used linker blocking group and variant-specific RNA partition remain open."
       ],
       "verification": "Five cached checks, one empty-source check with two source groups skipped, production page build, pairing lint and chemistry passed."
+    },
+    {
+      "round": "post-8080",
+      "reviewer": "bounded-source-review-8100",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Original native adapter-route cDNA PCR",
+      "locations": "Lu et al. 2016 STAR Methods; Flynn et al. 2016 steps 59–61 and cDNA primer orders.",
+      "findings": "The inherited P5-Solexa contact on the RT body is now checked on the actual closed circle retained after column purification.",
+      "oligo_scraper": "Ran original source bundle scraper.",
+      "deferred": [
+        "P3 contact and copying through either non-nucleotide spacer."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
     }
   ],
   "checkpoint_5460_scope": "Native RNA-derived library only. Kept later optional pooling and acquisition instructions scoped to the author method edition."

@@ -463,8 +463,11 @@ class StrandPCRGeometry:
             template, = templates.values()
         else:
             raise ValueError("PCR strand contacts need a named template input in a mixture")
-        if template is None or template.state is not self.template:
-            raise ValueError("PCR strand contacts require the actual displayed template input")
+        if template is None or not (
+            template.state is self.template
+            or (isinstance(self.template, ClosedCircle) and template.chemical_state is self.template)
+        ):
+            raise ValueError("PCR strand contacts require the actual template input")
         primers = {port.material: graph.materials[port.material] for port in step.inputs
                    if port.role is InputRole.STRUCTURAL
                    and graph.materials[port.material].kind is MaterialKind.OLIGO}

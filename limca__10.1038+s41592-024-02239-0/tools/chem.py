@@ -132,7 +132,8 @@ def protocol_graph():
  g.react('rna_preamp_first','Copy the switched strand within the ISPCR program',
          K.EXTENSION,((switched,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),
          (paired,),geometry=initial)
- rna=g.product('rna_preamp_out','Handle-flanked cytoplasmic cDNA amplicons',M.MOLECULAR,state=native)
+ rna=g.product('rna_preamp_out','Handle-flanked cytoplasmic cDNA amplicons',
+               M.MOLECULAR,state=paired.state,chemical_state=paired.chemical_state)
  primer=PCRPrimer('ISPCR',ISPCR,anneal_nt=len(ISPCR))
  g.react('rna_preamp','Amplify the duplex within the source 21-cycle ISPCR program',K.PCR,
          ((paired,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),(rna,),
@@ -169,7 +170,10 @@ def protocol_graph():
  stop=inp('rna_stop','2.5µlTSstopbuffer');rna=op('rna_stop_step','Stop source transposition',K.QUENCHING,rna,((stop,I.CONDITION),),rna.state)
  f=inp('rna_i5','UDP0001i5 familyexample; selectedmemberunassigned',M.OLIGO,UDP5);r=inp('rna_i7','UDP0001i7 familyexample; selectedmemberunassigned',M.OLIGO,UDP7);q=inp('rna_q5','sourceQ5mastermix',M.CATALYST)
  rna=op('rna_extend','Authorv1native72°C5min initialextension',K.EXTENSION,rna,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q,I.CATALYST)),native_state('RNA','extended'))
- rna=pcr('rna_index','Authorv1RNAindexPCR9cycles',rna,f,r,q,native_state('RNA','indexed',True))
+ rna=pcr('rna_index','Authorv1RNAindexPCR9cycles',rna,f,r,q,native_state('RNA','indexed',True),
+         reason='This PCR receives the product of the preceding 72 °C extension in the same '
+                'program. The shown UDP examples do not identify the study members or their '
+                'occupied sites on the tagmented molecules.')
  others=inp('rna_others','other independentlyindexedRNAcelllibraries',M.MOLECULAR,native_state('RNA','indexed',True));pool=g.product('rna_pool','pooledRNAcelllibraries',M.MOLECULAR,state=rna.state);g.react('rna_pooling','PoolRNAcelllibraries',K.POOL,((rna,I.TEMPLATE),(others,I.TEMPLATE)),(pool,),changes_molecule=False)
  rna=clean('rna_dcc','SourceDCC5purification',pool);rna=clean('rna_size1','Primary2024RNA0.6×selection',rna);rna=clean('rna_size2','Primary2024RNA0.2×recovery',rna)
  rna_qc=g.product('rna_library_qc','Purified RNA-library aliquot for Qubit',M.QC)

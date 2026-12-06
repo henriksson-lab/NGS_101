@@ -207,6 +207,20 @@
       ],
       "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "post-8080",
+      "reviewer": "bounded-source-review-8100",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native PCR.2 contact after Tpt1 cleanup",
+      "locations": "Koh et al. library construction Methods; corrected Adaptor.L and PCR.2 orders in 2019 Addendum Supplementary Table 8.",
+      "findings": "The production geometry checks the PCR.2 3′ footprint on the closed molecular reference carried by the recovered preparation. The displayed mixture retains possible companion material.",
+      "oligo_scraper": "Ran original source bundle scraper.",
+      "deferred": [
+        "Native occupancy, first-copy endpoints, resulting PCR.1 site and full product classes."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing passed."
     }
   ],
   "pass_1": null,

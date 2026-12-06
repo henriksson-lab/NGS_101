@@ -5,11 +5,11 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7
-from protocol_graph import AnnotationSlot, DetailView
+from protocol_graph import AnnotationSlot
 from protocol_graph import SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
                             Disposition as D, Terminal, SourceItem, SequencingPlan)
 from rna_lariat import RNALariatTopology
@@ -349,16 +349,12 @@ def protocol_graph():
     duplex = library_duplex()
     p.op('pcr','SourcePhusionPCR15–18cycles; reverse primers introduce sample indices',
          ((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-         kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Table S5 supplies the primer stocks. The complete circular template, occupied PCR contacts and the role of the separately listed PCR1 pair remain unresolved.'),
+         kind=S.PCR, geometry=StrandPCRGeometry(
+             p.x.state, (PCRStrandContact("circle", fw.id, fw.state, 12),),
+             "Table S5's V2 forward primer contacts the retained V3 RT upstream DNA arm. "
+             "The reverse occupancy, extension past iSp18, and the role of the separately "
+             "listed PCR1 pair remain unresolved."),
          state=duplex)
-    reference = Construct((Segment("RT primer 5′ DNA arm", RT_5P),),
-                          name="Local circle window upstream of iSp18")
-    forward_contact = PrimerExtension(reference, fw.state, 12,
-                                      "The V2 forward primer’s 3′ end matches the V3 RT "
-                                      "primer’s upstream DNA arm. Extending around the circle "
-                                      "or through the spacer is outside this local check.")
-    g.annotate(DetailView("pcr", "INFERRED — V2 forward contact on the V3 RT-primer arm",
-                          forward_contact.statement, state=forward_contact.rows()))
     p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock',
              state=duplex)
     gel_matrix = g.input('gel_matrix', '6% TBE gel', K.SELECTION)

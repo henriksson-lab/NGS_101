@@ -4703,3 +4703,12 @@ a spacer. Preserve the closed state and shared primer stock. Compare
 human NET-seq, Rend-seq and DM-tRNA-seq as candidate cases. Continue the
 production PCR queue with newly reviewed protocols and retain explicit
 holds for unresolved native stocks or sites.
+
+### Checkpoint 8100 production PCR contact follow-up
+
+Use the closed and mixed-input checks where the actual selected native
+template and primer stock already support a local binding claim. Review
+PARIS native human readout and Ribose-seq as candidates. Keep contacts
+from historical kit examples conditional unless the exact study input
+qualifies. Continue the production PCR queue with newly reviewed
+protocols, including verified contacts on retained post-cleanup states.

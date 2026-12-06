@@ -244,8 +244,14 @@ def protocol_graph():
     pcr_r = graph.input("pcr_reverse", "SMARTer indexed reverse PCR primer (index not stated)", MaterialKind.OLIGO)
     pol = graph.input("pcr_polymerase", "SMARTer kit PCR polymerase (20 cycles rep 1, 17 cycles rep 2)",
                       MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "indexed SMARTer amplicons", MaterialKind.MOLECULAR,
-                              state=molecule("amplified library", tuple(FINAL_LIBRARY)))
+    amplicon = Scene.duplex(
+        list(FINAL_LIBRARY), label="INFERRED indexed SMARTer amplicon class",
+        unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()),
+    )
+    amplicon.note("top", "The inferred PCR-primer body belongs to a library copy. "
+                         "The earlier second-strand oligo and its exact footprint remain open.")
+    amplified = graph.product("amplified", "indexed SMARTer amplicons",
+                              MaterialKind.MOLECULAR, state=amplicon, inferred=True)
     graph.react("library_pcr", "INFERRED — amplify and index with the historical SMARTer primer family", StepKind.PCR,
                 ((cleaned, InputRole.TEMPLATE), (pcr_f, InputRole.STRUCTURAL),
                  (pcr_r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amplified,),

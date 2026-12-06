@@ -386,7 +386,7 @@ def protocol_graph():
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
                  (cycles, InputRole.CONDITION)), (library,), geometry=PCRGeometry.unavailable(
-                    production.state, reason="First-strand cDNA is the productive template within the retained RT preparation. The occupied early-cycle "
+                    production.state, reason="First-strand cDNA supplies the template in the retained RT preparation. Residual RP1 is the original carried primer; the later RPI-n comparator supplies conditional copy geometry. The occupied early-cycle "
                                              "duplex and selected original RPI-index order are unresolved."))
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)
     selected = graph.product('page_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)

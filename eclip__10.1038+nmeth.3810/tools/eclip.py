@@ -358,6 +358,10 @@ def protocol_graph():
     d7 = graph.input("d7_primer", "D701 indexed PCR primer", MaterialKind.OLIGO,
                      state=D701_PRIMER)
     polymerase = graph.input("pcr_polymerase", "Q5 PCR master mix", MaterialKind.CATALYST)
+    reaction_inputs = (
+        (d5, InputRole.STRUCTURAL), (d7, InputRole.STRUCTURAL),
+        (polymerase, InputRole.CATALYST), (cycle_plan, InputRole.CONDITION),
+    )
     d701_copy = _D701_COPY.product("Representative D701 first copy")
     copy_view = Scene()
     copy_view.strand("D701 copy", list(d701_copy), label=d701_copy.name)
@@ -365,21 +369,17 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=(*stock.state, *copy_view.rows()),
                            chemical_state=d701_copy, inferred=True)
     graph.react("copy_d701", "INFERRED — D701 copies the selected cDNA within index PCR",
-                StepKind.EXTENSION, ((stock,InputRole.TEMPLATE),(d7,InputRole.STRUCTURAL),
-                                     (polymerase,InputRole.CATALYST),(cycle_plan,InputRole.CONDITION)),
+                StepKind.EXTENSION, ((stock, InputRole.TEMPLATE), *reaction_inputs),
                 (copied,), geometry=_D701_COPY, source=day4_source)
     duplex = graph.product("indexed_duplex", "Representative duplex after both founding copies",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True)
     graph.react("copy_d501", "INFERRED — D501 copies the new D701 strand within index PCR",
-                StepKind.EXTENSION, ((copied,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
-                                     (polymerase,InputRole.CATALYST),(cycle_plan,InputRole.CONDITION)),
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), *reaction_inputs),
                 (duplex,), geometry=_D501_COPY, source=day4_source)
     amplified = graph.product("amplified", "Amplified eCLIP library", MaterialKind.MOLECULAR,
                               state=duplex.state, inferred=True)
     graph.react("library_pcr", "Accumulate indexed duplexes in the same PCR",
-                StepKind.PCR, ((duplex,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
-                               (d7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
-                               (cycle_plan,InputRole.CONDITION)), (amplified,),
+                StepKind.PCR, ((duplex, InputRole.TEMPLATE), *reaction_inputs), (amplified,),
                 geometry=PCRGeometry.exact(
                     duplex.state, PCRPrimer("D501",PCR_F_D501), PCRPrimer("D701",PCR_R_D701),
                     statement="Both full sites exist after the two representative founding copies."),

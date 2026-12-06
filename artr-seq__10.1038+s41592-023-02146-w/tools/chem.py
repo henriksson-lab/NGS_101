@@ -176,17 +176,17 @@ def protocol_graph():
     contacts = vendor_pcr_extensions()
     reference_duplex = Scene.duplex(contacts[-1].product().segments,
                                    label='INFERRED — selected E7335S reference duplex')
-    for title, extension in zip(('Universal primer on the ligated cDNA',
-                                 'i7 arm on its complementary copy'), contacts):
-        g.annotate(DetailView(b.x.id, 'INFERRED — ' + title,
-                              extension.statement + ' E7335S is a published example; the study primer pair is open.',
-                              state=extension.rows()))
     native_duplex = Scene.duplex(
         [Segment('Amplified native cDNA; occupied PCR ends unresolved',
                  'XXXXXXXX', placeholder=True)],
         label='Selected native indexed cDNA class',
     )
     b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),state=native_duplex,product='Amplified native library; study primer occupancy unassigned')
+    for title, extension in zip(('Universal primer on the ligated cDNA',
+                                 'i7 arm on its complementary copy'), contacts):
+        g.annotate(DetailView('pcr', 'INFERRED — ' + title,
+                              extension.statement + ' E7335S is a published example; the study primer pair is open.',
+                              state=extension.rows()))
     g.annotate(DetailView(
         b.x.id, 'INFERRED — library example using E7335S',
         'The vendor-derived example illustrates the product if the reported example primers '
