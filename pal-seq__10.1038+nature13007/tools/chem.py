@@ -462,20 +462,27 @@ def protocol_graph():
     g.mark_terminal(Terminal(background_record.id, Disposition.QC, 'Background record for tail signal subtraction.'))
     dye = g.input('tail_fluorescent_streptavidin', 'Alexa Fluor 532 streptavidin for successive imaging cycles',
                   K.MOLECULAR, source=tail_measurement_source)
-    x = g.product('flowcell_after_tail_imaging', 'Same sequenced and tail-imaged flow cell',
-                  K.MOLECULAR, state=background.state)
-    tail_images = (
-        g.product('tail_signal_30_nm', 'Fluorescence record after 30 nM streptavidin', K.QC),
-        g.product('tail_signal_first_100_nm', 'Tail fluorescence record after the first 100 nM incubation', K.QC),
-        g.product('tail_signal_second_100_nm', 'Fluorescence record for the saturation check', K.QC),
-    )
-    g.react('measure_tails', 'Bind fluorescent streptavidin and record successive tail images',
-            S.BINDING, ((background, R.TEMPLATE), (dye, R.STRUCTURAL)), (x, *tail_images),
-            changes_molecule=False, source=tail_measurement_source)
-    for record in tail_images:
-        g.mark_terminal(Terminal(record.id, Disposition.QC, 'Optical record separate from the retained flow cell.'))
-    g.declare_reviewed_scope((optics.id, sbs_polymerase.id, sbs_nucleotides.id, 'sequence_insert', cleavage.id, 'remove_sbs_fluorophores',
-                              blocker.id, 'record_tail_background', dye.id, 'measure_tails'),
+    current = background
+    imaging_steps = []
+    for key, dose, record_label in (
+        ('30_nm', '30 nM', 'Initial streptavidin fluorescence record'),
+        ('first_100_nm', '100 nM', 'Raw tail signal used for tail-length analysis'),
+        ('second_100_nm', '100 nM', 'Tail fluorescence record for the saturation check'),
+    ):
+        step_id = 'measure_tails_' + key
+        x = g.product('flowcell_after_' + key, 'Same flow cell after tail imaging',
+                      K.MOLECULAR, state=current.state)
+        record = g.product('tail_signal_' + key, record_label, K.QC)
+        g.react(step_id, 'Bind fluorescent streptavidin at ' + dose + ' and acquire the image',
+                S.BINDING, ((current, R.TEMPLATE), (dye, R.STRUCTURAL)), (x, record),
+                changes_molecule=False, source=tail_measurement_source)
+        g.mark_terminal(Terminal(record.id, Disposition.QC,
+                                 'Optical record separate from the retained flow cell.'))
+        imaging_steps.append(step_id)
+        current = x
+    g.declare_reviewed_scope((optics.id, sbs_polymerase.id, sbs_nucleotides.id, 'sequence_insert',
+                              cleavage.id, 'remove_sbs_fluorophores', blocker.id,
+                              'record_tail_background', dye.id, *imaging_steps),
                              tail_measurement_source)
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
 

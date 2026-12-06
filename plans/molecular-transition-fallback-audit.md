@@ -5074,3 +5074,12 @@ primer, or paired strand carried by the preceding material. Reuse that
 material through recovery and allocation. For a molecular operation,
 derive the changed interval from the incoming state and keep unknown
 ends explicit. Recheck publication eligibility against the fresh preview.
+
+### Checkpoint 8840 separate analytical reactions from production
+
+Extend the QC branch repair to workflows where the original names an
+analytical PCR, gel, or quantification on an allocated fraction. Follow
+the retained production strand and reagents separately. Add only the
+analytical operations established by that source, keeping unresolved
+analytical primer contacts and products explicit. Check that the ordinary
+production preview still tracks the selected molecule.

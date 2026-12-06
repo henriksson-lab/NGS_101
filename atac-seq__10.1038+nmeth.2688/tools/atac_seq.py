@@ -231,10 +231,14 @@ def protocol_graph() -> ProtocolGraph:
     quant_source = "Buenrostro et al., Online Methods, Library QC and quantitation (PMC3959825, line 85)"
     quant_aliquot = graph.product("final_quant_aliquot", "Final-library quantitation aliquot",
                                   MaterialKind.QC, state=cleaned.state)
+    sizing_aliquot = graph.product("final_sizing_aliquot",
+                                   "Library material for Bioanalyzer and gel profiling",
+                                   MaterialKind.QC, state=cleaned.state)
     library = graph.product("atac_library", "Indexed library retained for paired-end sequencing",
                             MaterialKind.LIBRARY, state=cleaned.state)
-    graph.react("allocate_final_quant", "Separate a final-library quantitation aliquot",
-                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, quant_aliquot),
+    graph.react("allocate_final_quant", "Separate analytical portions from the retained library",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),),
+                (library, quant_aliquot, sizing_aliquot),
                 source=quant_source)
     quant_method = graph.input("final_quant_method", "qPCR-based final library quantitation",
                                MaterialKind.CONDITION, source=quant_source)
@@ -245,8 +249,21 @@ def protocol_graph() -> ProtocolGraph:
                                    (quant_method, InputRole.CONDITION)), (quantified,),
                 source=quant_source, changes_molecule=False)
     graph.mark_terminal(Terminal(quantified.id, Disposition.QC, "Separate analytical sample."))
+    sizing_method = graph.input("final_sizing_method", "Bioanalyzer and analytical gel profiling",
+                                MaterialKind.CONDITION, source=quant_source)
+    sized = graph.product("final_sizing_measurement", "Fragment-size observations motivating qPCR quantitation",
+                          MaterialKind.QC)
+    graph.react("measure_final_size", "Inspect the library size distribution",
+                StepKind.GENERIC, ((sizing_aliquot, InputRole.TEMPLATE),
+                                   (sizing_method, InputRole.CONDITION)), (sized,),
+                source=quant_source, changes_molecule=False,
+                reason="The source reports observations from both assays. Allocation across "
+                       "individual assays and samples remains unassigned.")
+    graph.mark_terminal(Terminal(sized.id, Disposition.QC,
+                                 "Analytical profiling does not select the loaded library."))
     graph.declare_reviewed_scope(("allocate_final_quant", "final_quant_method",
-                                  "measure_final_quant"), quant_source)
+                                  "measure_final_quant", sizing_method.id,
+                                  "measure_final_size"), quant_source)
     acquisition_source = "Buenrostro et al., Online Methods, Primary data processing (PMC3959825, line 99)"
     instrument = graph.input("hiseq", "Illumina HiSeq, representative 50 × 8 × 50 configuration",
                              MaterialKind.CONDITION, source=acquisition_source)

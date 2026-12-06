@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Row, Scene, Segment, annotation_rows
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from protocol_model import molecule, role as molecular_role
 
@@ -102,6 +102,31 @@ def protocol_graph():
     dna = g.input("dna", "high-molecular-weight genomic DNA", MaterialKind.MOLECULAR,
                   state=molecule("HMW genomic DNA", (molecular_role("genomic DNA"),)),
                   primary=True)
+    qc_source = "ONT SQK-RAD114, How to QC your input DNA; Input DNA/RNA QC IDI_S1006_v1_revD_10Oct2025"
+    retained = g.product("input_stock", "Genomic DNA retained after analytical sampling",
+                         MaterialKind.MOLECULAR, state=dna.state)
+    aliquot = g.product("input_quant_aliquot", "Separate DNA for recommended mass measurement",
+                        MaterialKind.QC, state=dna.state)
+    g.react("allocate_input_quant", "Separate an input DNA sample for quantification", StepKind.SPLIT,
+            ((dna, InputRole.TEMPLATE),), (retained, aliquot), changes_molecule=False, source=qc_source)
+    fluorometer = g.input("input_qubit", "Qubit dsDNA Broad Range quantification assay",
+                         MaterialKind.CONDITION, source=qc_source)
+    measured = g.product("input_quant_result", "Measured DNA amount for input allocation",
+                         MaterialKind.CONDITION)
+    assayed = g.product("input_quant_assayed", "Assayed input aliquot", MaterialKind.QC)
+    g.react("measure_input", "Measure the separate analytical aliquot", StepKind.GENERIC,
+            ((aliquot, InputRole.TEMPLATE), (fluorometer, InputRole.CONDITION)), (assayed, measured),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, "The quantified aliquot stays outside production."))
+    selected = g.product("dna_for_tag", "100–150 ng high-molecular-weight DNA for tagmentation",
+                         MaterialKind.MOLECULAR, state=retained.state)
+    remainder = g.product("unallocated_input", "Any DNA stock outside the reaction",
+                          MaterialKind.MOLECULAR, state=retained.state)
+    g.react("select_input_dna", "Transfer the source-defined DNA mass to the reaction",
+            StepKind.SPLIT, ((retained, InputRole.TEMPLATE), (measured, InputRole.CONDITION)),
+            (selected, remainder), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
+    g.declare_reviewed_scope(("allocate_input_quant", "input_qubit", "measure_input", "select_input_dna"), qc_source)
     tags = g.input("tag_complex", "Fragmentation Mix loaded tagging complex",
                    MaterialKind.ADAPTER, inferred=True,
                    source=SOURCE + " (tag bases and loading structure unverified)")
@@ -114,7 +139,7 @@ def protocol_graph():
                              "candidate tagmentation products without a productive attachment end",
                              MaterialKind.MOLECULAR, inferred=True)
     g.react("tag", "Fragment and tag genomic DNA", StepKind.TAGMENTATION,
-            ((dna, InputRole.TEMPLATE), (tags, InputRole.STRUCTURAL),
+            ((selected, InputRole.TEMPLATE), (tags, InputRole.STRUCTURAL),
              (transposase, InputRole.CATALYST)), (tagged, off_products))
     rapid = g.input("rapid_adapter", "motor-loaded Rapid Adapter",
                     MaterialKind.ADAPTER, state=rapid_adapter_strand(),

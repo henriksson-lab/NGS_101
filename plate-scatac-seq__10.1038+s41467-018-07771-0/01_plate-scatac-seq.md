@@ -298,3 +298,12 @@ apply two SPRI cutoffs before sequencing. The graph now follows the
 representative indexed well into that pool and preserves the retained
 library through both workups. The exact recovery of individual end
 classes remains unresolved. [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6297232/)
+
+## Cycle optimization and pooled-library checks
+
+The optimization reaction uses the main-text 5 min gap fill and eight
+pre-amplification cycles. Its transferred aliquot receives EvaGreen and
+is used to select the study’s 18 total production cycles. The production
+wells follow the Supplementary Methods’ 10 min gap fill. After pooling
+and size selection, NanoDrop and Bioanalyzer measurements assess
+analytical material from the pool.

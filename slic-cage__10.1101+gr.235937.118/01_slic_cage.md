@@ -64,3 +64,10 @@ span.
 [Original ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-6519/E-MTAB-6519.sdrf.txt)
 [ENA ERX2372893](https://www.ebi.ac.uk/ena/browser/view/ERX2372893)
 [ENA ERX2372895](https://www.ebi.ac.uk/ena/browser/view/ERX2372895)
+
+## Final library quality checks
+
+After the second carrier-depletion round and any indicated size selection,
+the final whole-library and carrier-selective qPCRs have separate aliquots.
+Figure S20 also shows a PicoGreen concentration check. These are separate
+from the earlier qPCR used to choose the production cycle count.

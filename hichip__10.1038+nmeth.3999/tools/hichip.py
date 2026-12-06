@@ -269,10 +269,22 @@ def protocol_graph():
     graph.react("allocate_final_qc", "Distinguish final library quantitation from the sequenced stock",
                 StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (final_qc, final_library),
                 changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(final_qc.id, Disposition.QC,
-        "The source quantifies size-selected libraries by qPCR against Illumina primers, Bioanalyzer, or both. "
-        "Assay allocation and per-library choice remain unassigned."))
-    graph.declare_reviewed_scope(("allocate_final_qc",), qc_source)
+    quantification = graph.input(
+        "final_quantification_method",
+        "Published alternatives: qPCR against Illumina primers, Bioanalyzer, or both",
+        MaterialKind.CONDITION, source=qc_source)
+    assayed_final = graph.product("final_library_assayed", "Analyzed final-library material",
+                                  MaterialKind.QC)
+    graph.react("measure_final_library", "Quantify the separate size-selected library portion",
+                StepKind.GENERIC, ((final_qc, InputRole.TEMPLATE),
+                                   (quantification, InputRole.CONDITION)),
+                (assayed_final,), changes_molecule=False, source=qc_source,
+                reason="The original names alternatives. The selected sample's method, volumes "
+                       "and any analytical amplification contacts remain unassigned.")
+    graph.mark_terminal(Terminal(assayed_final.id, Disposition.QC,
+                                 "Quantification material outside sequencing stock."))
+    graph.declare_reviewed_scope(("allocate_final_qc", quantification.id,
+                                  "measure_final_library"), qc_source)
     graph.sequence(final_library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Read 2"),

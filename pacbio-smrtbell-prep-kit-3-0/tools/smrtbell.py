@@ -166,10 +166,19 @@ def protocol_graph():
     conditioned = g.product("revio_library", "Revio library retained for loading calculation",
                             MaterialKind.LIBRARY,state=cleaned.state)
     qc = g.product("binding_qc", "1 µL polymerase-bound library for Qubit dsDNA HS",
-                   MaterialKind.QC)
+                   MaterialKind.QC, state=cleaned.state)
     g.react("allocate_binding_qc", "Separate the post-binding Qubit sample", StepKind.SPLIT,
             ((cleaned,InputRole.TEMPLATE),), (conditioned,qc),changes_molecule=False,source=abc_source)
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,"Source concentration check."))
+    assay = g.input("binding_qubit", "Qubit dsDNA HS measurement",
+                    MaterialKind.CONDITION, source=abc_source)
+    measured = g.product("binding_concentration", "Measured post-binding concentration",
+                         MaterialKind.QC)
+    g.react("measure_binding_qc", "Measure the separate post-binding Qubit sample",
+            StepKind.GENERIC, ((qc,InputRole.TEMPLATE),(assay,InputRole.CONDITION)),
+            (measured,), changes_molecule=False, source=abc_source)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,
+                             "The concentration informs the external SMRT Link calculation."))
+    g.declare_reviewed_scope(("binding_qubit", "measure_binding_qc"), abc_source)
     g.sequence(conditioned, smrtbell_sequencing_plan(
         SMRTBELL, FINAL_LIBRARY,
         limitation=SEQUENCING_UNAVAILABLE + " Revio samples proceed to SMRT Link for the final loading dilution."))

@@ -165,13 +165,22 @@ def protocol_graph():
                         MaterialKind.MOLECULAR, state=library_clean.state)
     g.react("final_qc", "Take the final library quantification aliquot", StepKind.SPLIT,
             ((library_clean, InputRole.TEMPLATE),), (qc_sample, post_qc))
-    g.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Quantification aliquot stays separate."))
+    assayed = g.product("final_qc_assayed", "Analyzed final library aliquot", MaterialKind.QC)
+    library_quantity = g.product("final_library_quantity", "Qubit measurement for loading allocation",
+                                 MaterialKind.CONDITION)
+    g.react("measure_final_library", "Measure the final library aliquot with Qubit", StepKind.GENERIC,
+            ((qc_sample, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+            (assayed, library_quantity), changes_molecule=False,
+            source=SOURCE + " Adapter ligation and clean-up, final quantification")
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, "Quantification aliquot stays separate."))
+    g.declare_reviewed_scope(("measure_final_library",), SOURCE)
     load_input = g.product("load_input", "Selected library allocation for loading",
                            MaterialKind.MOLECULAR, state=post_qc.state)
     rest = g.product("unloaded_stock", "Any library outside the loading allocation", MaterialKind.MOLECULAR,
                      state=post_qc.state)
     g.react("allocate_load", "Select the fragment-length-qualified loading amount",
-            StepKind.SPLIT, ((post_qc, InputRole.TEMPLATE),), (load_input, rest))
+            StepKind.SPLIT, ((post_qc, InputRole.TEMPLATE), (library_quantity, InputRole.CONDITION)),
+            (load_input, rest), changes_molecule=False)
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                              "Unused library amount depends on the selected loading allocation."))
     buffer = g.input("load_buffer", "Elution Buffer, Sequencing Buffer and Library Beads or Library Solution",

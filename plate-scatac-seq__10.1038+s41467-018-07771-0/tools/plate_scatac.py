@@ -94,10 +94,48 @@ def protocol_graph():
                 ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
     s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=Construct(s502()))
     n7=graph.input("n7_index_primer","well-specific N7xx primer",MaterialKind.OLIGO,state=Construct(n701()))
+    assay_source = "Chen et al. Methods, qPCR for library amplification and Supplementary Figure 2b"
+    assay_template = graph.input("optimization_well", "Separate well preparation for cycle optimization",
+                                 MaterialKind.MOLECULAR, primary=True, source=assay_source)
+    assay_forward = graph.input("optimization_forward", "Optimization forward primer from the well reaction",
+                                MaterialKind.OLIGO, source=assay_source)
+    assay_reverse = graph.input("optimization_reverse", "Optimization reverse primer from the well reaction",
+                                MaterialKind.OLIGO, source=assay_source)
+    assay_mix = graph.input("optimization_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix in the optimization well",
+                            MaterialKind.CATALYST, source=assay_source)
+    assay_preamplified = graph.product("optimization_preamplified", "Pre-amplified optimization well",
+                                       MaterialKind.MOLECULAR)
+    graph.react("optimization_preamplify", "Gap-fill for 5 min, then pre-amplify the optimization well for 8 cycles",
+                StepKind.PCR, ((assay_template, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
+                               (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST)),
+                (assay_preamplified,), source=assay_source,
+                geometry=PCRGeometry.unavailable(reference, reason="Selected optimization well identity and occupied sites are open."))
+    assay_aliquot = graph.product("optimization_aliquot", "19 µL transferred to the qPCR plate", MaterialKind.MOLECULAR)
+    assay_rest = graph.product("optimization_remainder", "Other optimization reaction material", MaterialKind.MOLECULAR)
+    graph.react("allocate_optimization", "Allocate the pre-amplified aliquot to the qPCR plate",
+                StepKind.SPLIT, ((assay_preamplified, InputRole.TEMPLATE),), (assay_aliquot, assay_rest),
+                changes_molecule=False, source=assay_source)
+    graph.mark_terminal(Terminal(assay_rest.id, Disposition.UNRESOLVED, "Remainder of the optimization preparation."))
+    dye = graph.input("evagreen", "EvaGreen dye added to the transferred aliquot", MaterialKind.MOLECULAR,
+                      source=assay_source)
+    assay_result = graph.product("optimization_qpcr_result", "Analytical qPCR material", MaterialKind.QC)
+    production_cycles = graph.product("chosen_production_cycles", "Source-selected 18 total production cycles",
+                                      MaterialKind.CONDITION)
+    graph.react("optimization_qpcr", "Continue cycling the transferred aliquot and record fluorescence",
+                StepKind.PCR, ((assay_aliquot, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
+                               (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST),
+                               (dye, InputRole.STRUCTURAL)), (assay_result, production_cycles),
+                geometry=PCRGeometry.unavailable(reference, reason="The assay continues the optimization well reaction; exact contacts are open."),
+                source=assay_source)
+    graph.mark_terminal(Terminal(assay_result.id, Disposition.QC, "Separate analytical well material."))
+    graph.declare_reviewed_scope(("optimization_well", "optimization_forward", "optimization_reverse",
+                                  "optimization_polymerase", "optimization_preamplify",
+                                  "allocate_optimization", "evagreen", "optimization_qpcr"), assay_source)
     library=graph.product("library",final_library().name,MaterialKind.LIBRARY,state=final_library())
     graph.react("indexed_pcr","Amplify with well-specific S5xx/N7xx: 18 total cycles in this study",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(s5,InputRole.STRUCTURAL),
-                 (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+                 (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                 (production_cycles,InputRole.CONDITION)),(library,),
                 geometry=index_geometry(reference), relations=(MolecularRelation.PCR_PRODUCT,))
     peers = graph.input("other_indexed_wells", "Other indexed PCR products from the plate",
                         MaterialKind.LIBRARY)
@@ -123,7 +161,25 @@ def protocol_graph():
                 StepKind.SELECTION, ((eluate, InputRole.TEMPLATE), (cutoffs, InputRole.SELECTION)),
                 (ready, offsize))
     graph.discard(offsize, "Material outside the retained size-selected fraction.")
-    graph.sequence(ready,SequencingPlan(
+    pool_qc_source = "Chen et al. Supplementary Methods, step 26 and Supplementary Figure 2a"
+    qc_aliquot = graph.product("pool_qc_aliquot", "Small analytical contribution from the size-selected pool",
+                               MaterialKind.QC, state=ready.state)
+    sequencing_stock = graph.product("sequencing_stock", "Size-selected library reserved for sequencing",
+                                     MaterialKind.LIBRARY, state=ready.state)
+    graph.react("allocate_pool_qc", "Reserve a contribution for library concentration and size checks",
+                StepKind.SPLIT, ((ready, InputRole.TEMPLATE),), (sequencing_stock, qc_aliquot),
+                changes_molecule=False, source=pool_qc_source)
+    qc_method = graph.input("pool_qc_method", "NanoDrop estimate followed by diluted Bioanalyzer assessment",
+                            MaterialKind.CONDITION, source=pool_qc_source)
+    checked = graph.product("checked_pool_aliquot", "Analytical library material after QC",
+                            MaterialKind.QC, state=qc_aliquot.state)
+    graph.react("measure_pool_qc", "Check concentration and size distribution on the analytical material",
+                StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (qc_method, InputRole.CONDITION)),
+                (checked,), changes_molecule=False, source=pool_qc_source)
+    graph.mark_terminal(Terminal(checked.id, Disposition.QC, "Analytical material outside the retained stock."))
+    graph.declare_reviewed_scope(("allocate_pool_qc", "pool_qc_method",
+                                  "measure_pool_qc", "sequencing_stock"), pool_qc_source)
+    graph.sequence(sequencing_stock,SequencingPlan(
         library=final_library(),primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Index 1 (i7)":8,"Index 2 (i5)":8},

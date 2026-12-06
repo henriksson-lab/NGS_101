@@ -122,3 +122,7 @@ lengths as structured features.
 Figure 1a shows annealing of the original poly(A) tail to the capture primer, RNase H nicking in the RNA/dT region and DNA extension from the shortened RNA end. Figure S3 and Table S3 place seven exposed dT residues at this junction. Six occur after the printed DNA linker, and the seventh is the linker's terminal T outside the 17-base linker duplex. The schematic now shows a representative poly(A) window paired to these seven dT and 19 rU residues. [Defining paper and supplements](https://doi.org/10.1186/s13059-023-03025-5)
 
 The promoter-attachment product is one source RNA strand with a covalently connected DNA extension, paired with the original capture primer across the T7 promoter. The exact nick register, residual poly(A) length and upstream extent of copying remain open. Figure S8 concerns the completed library. Its NEBNext endpoints do not assign an earlier PCR phase.
+
+### Qubit scope
+
+The published Methods report Qubit dsDNA HS quantification under **Genomic DNA contamination**, where LAST-seq and CEL-seq libraries from purified RNA and DNA were compared. The selected single-cell production workflow uses the separate **LAST-seq assay** and **Sequencing** sections. Those sections do not assign this quantification to the selected library. The Qubit record therefore belongs to the analytical comparison. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10413806/)

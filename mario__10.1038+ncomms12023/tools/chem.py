@@ -484,9 +484,26 @@ def protocol_graph():
         instrument = g.input(key+"_assay",instrument_name,MaterialKind.CONDITION,
                              source=acquisition_source)
         result = g.product(key+"_final_qc",description,MaterialKind.QC)
-        g.react(key+"_measure", "Perform "+description, StepKind.GENERIC,
-                ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(result,),
-                changes_molecule=False,source=acquisition_source)
+        if key == "qpcr":
+            forward = g.input("qpcr_forward", "Analytical forward primer role", MaterialKind.OLIGO,
+                              source=acquisition_source)
+            reverse = g.input("qpcr_reverse", "Analytical reverse primer role", MaterialKind.OLIGO,
+                              source=acquisition_source)
+            catalyst = g.input("qpcr_polymerase", "Analytical PCR polymerase role",
+                               MaterialKind.CATALYST, source=acquisition_source)
+            g.react("qpcr_measure", "Amplify the separate library aliquot for quantification",
+                    StepKind.PCR, ((aliquot, InputRole.TEMPLATE), (instrument, InputRole.CONDITION),
+                                   (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                                   (catalyst, InputRole.CATALYST)), (result,),
+                    geometry=PCRGeometry.unavailable(
+                        aliquot.state, reason="The source reports qPCR quantification. The exact "
+                        "analytical primer orders, assay stock and occupied sites remain open."),
+                    source=acquisition_source)
+            g.declare_reviewed_scope((forward.id, reverse.id, catalyst.id), acquisition_source)
+        else:
+            g.react(key+"_measure", "Perform "+description, StepKind.GENERIC,
+                    ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(result,),
+                    changes_molecule=False,source=acquisition_source)
         g.mark_terminal(Terminal(result.id,Disposition.QC,"Separate analytical material."))
         g.declare_reviewed_scope((instrument.id,key+"_measure"),acquisition_source)
     platform = g.input("hiseq","Illumina HiSeq",MaterialKind.CONDITION,source=acquisition_source)

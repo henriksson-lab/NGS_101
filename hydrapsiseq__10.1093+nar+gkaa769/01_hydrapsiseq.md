@@ -129,3 +129,7 @@ The ligation-ready view marks the 3′ hydroxyl on the actual
 recovered upstream fragment after ATP-free PNK. It shows the
 study 3′ adapter as a separate stock with unknown ends.
 The ordered NEB donor remains a conditional kit reference.
+
+### RNA and library QC scope
+
+The **RNA extraction** subsection reports NanoDrop and a PicoRNA Bioanalyzer chip for yeast RNA before library preparation. The **Library preparation and sequencing** subsection separately specifies a High Sensitivity DNA chip and Qubit 3.0 for finished DNA libraries. The DNA sizing and quantification aliquots remain distinct from the DNA contributed to sequencing. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7641733/)

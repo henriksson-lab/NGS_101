@@ -173,11 +173,12 @@ def protocol_graph():
     g.react("allocate_library_quant","Reserve a reference concentration aliquot",StepKind.SPLIT,
             ((library,InputRole.TEMPLATE),),(aliquot,retained),changes_molecule=False,source=concentration_source)
     fluorometer = g.input("library_qubit","Qubit fluorometer",MaterialKind.CONDITION,source=concentration_source)
-    measured = g.product("library_concentration","Reference SMRTbell DNA concentration",MaterialKind.QC)
+    measured = g.product("library_concentration","Reference SMRTbell DNA concentration",MaterialKind.CONDITION)
+    assayed = g.product("library_quant_assayed","Separate assayed SMRTbell aliquot",MaterialKind.QC)
     g.react("quantify_library","Measure DNA on the reference Qubit aliquot",StepKind.GENERIC,
-            ((aliquot,InputRole.TEMPLATE),(fluorometer,InputRole.CONDITION)),(measured,),
+            ((aliquot,InputRole.TEMPLATE),(fluorometer,InputRole.CONDITION)),(assayed,measured),
             changes_molecule=False,source=concentration_source)
-    g.mark_terminal(Terminal(measured.id,Disposition.QC,"Separate aliquot for the vendor-recommended concentration check."))
+    g.mark_terminal(Terminal(assayed.id,Disposition.QC,"Separate aliquot for the vendor-recommended concentration check."))
     g.declare_reviewed_scope(("allocate_library_quant",retained.id,fluorometer.id,"quantify_library"),
                              concentration_source)
     primer = g.input("primer_v4", "Sequencing Primer v4", MaterialKind.OLIGO,
@@ -186,7 +187,8 @@ def protocol_graph():
                          state=_annealed_rows(), inferred=True, source=PRIMER_EVIDENCE)
     g.react("anneal_primer", "INFERRED — local Sequencing Primer v4 binding region",
             StepKind.HYBRIDIZATION,
-            ((retained, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL)),
+            ((retained, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+             (measured, InputRole.CONDITION)),
             (annealed,), source=SOURCE + " " + SAMPLE_SETUP)
     polymerase = g.input("sequencing_polymerase", "Sequel sequencing polymerase chosen in Sample Setup",
                          MaterialKind.MOLECULAR, source=SAMPLE_SETUP)

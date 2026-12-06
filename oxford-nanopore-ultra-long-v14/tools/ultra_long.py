@@ -100,12 +100,39 @@ def sections():
     ]
 
 
-def protocol_graph():
+def protocol_graph(*, quantify_input=True):
     g = ProtocolGraph(TITLE, authority=SOURCE)
     dna = g.input("dna", "ultra-high-molecular-weight genomic DNA",
                   MaterialKind.MOLECULAR,
                   state=molecule("uHMW DNA", (molecular_role("ultra-long genomic DNA"),)),
                   primary=True)
+    input_dna = dna
+    if quantify_input:
+        qc_source = SOURCE + " §6, optional gDNA quantification"
+        retained = g.product("input_dna_retained", "Unsheared uHMW stock reserved for tagmentation",
+                             MaterialKind.MOLECULAR, state=dna.state)
+        aliquot = g.product("input_quant_aliquot", "10 µL uHMW DNA for the optional assay",
+                            MaterialKind.QC, state=dna.state)
+        g.react("allocate_input_quant", "Separate the optional input-quantification aliquot",
+                StepKind.SPLIT, ((dna, InputRole.TEMPLATE),), (retained, aliquot),
+                changes_molecule=False, source=qc_source)
+        shear = g.input("assay_shear", "Monarch bead and mechanical shearing for the assay aliquot",
+                        MaterialKind.CONDITION, source=qc_source)
+        sheared = g.product("quant_fragmented", "Mechanically sheared assay DNA",
+                            MaterialKind.QC)
+        g.react("shear_assay", "Shear only the analytical aliquot and transfer it off the bead",
+                StepKind.FRAGMENTATION, ((aliquot, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
+                (sheared,), source=qc_source)
+        fluorometer = g.input("input_qubit", "Qubit dsDNA BR assay", MaterialKind.CONDITION,
+                             source=qc_source)
+        measured = g.product("input_quant_result", "Optional DNA quantification result", MaterialKind.QC)
+        g.react("quantify_input", "Measure the sheared analytical sample", StepKind.GENERIC,
+                ((sheared, InputRole.TEMPLATE), (fluorometer, InputRole.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, "The remaining uHMW stock supplies tagmentation."))
+        g.declare_reviewed_scope(("allocate_input_quant", "assay_shear", "shear_assay",
+                                  "input_qubit", "quantify_input"), qc_source)
+        input_dna = retained
     tags = g.input("tag_complex", "highly diluted Fragmentation Mix tagging complex",
                    MaterialKind.ADAPTER, inferred=True,
                    source=SOURCE + " (fragmentation-tag bases unresolved)")
@@ -120,7 +147,7 @@ def protocol_graph():
                              "candidate tagmentation products without a productive attachment end",
                              MaterialKind.MOLECULAR, inferred=True)
     g.react("tag", "Sparsely tagment ultra-long DNA", StepKind.TAGMENTATION,
-            ((dna, InputRole.TEMPLATE), (tags, InputRole.STRUCTURAL),
+            ((input_dna, InputRole.TEMPLATE), (tags, InputRole.STRUCTURAL),
              (transposase, InputRole.CATALYST), (fdb, InputRole.CONDITION)),
             (tagged, off_products))
     g.mark_terminal(Terminal(off_products.id, Disposition.UNRESOLVED,

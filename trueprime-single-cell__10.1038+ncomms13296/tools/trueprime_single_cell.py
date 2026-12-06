@@ -188,8 +188,14 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("prepare_cell_dilution", "Serially dilute in PBS, count cells and adjust the suspension",
                 StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)),
                 (diluted,), changes_molecule=False, source=preparation)
-    inspection = graph.input("cell_inspection", "Dispense 2.5 µl aliquots and visually inspect wells",
+    inspection = graph.input("cell_inspection", "Visual inspection of the dispensed wells",
                              MaterialKind.CONDITION)
+    dispensed = graph.product("dispensed_cells", "Separate clear-well allocations of the diluted cells",
+                              MaterialKind.BIOLOGICAL)
+    graph.react("dispense_cells", "Dispense the counted suspension into 2.5 µL wells",
+                StepKind.GENERIC, ((diluted, InputRole.TEMPLATE),), (dispensed,),
+                source=preparation, changes_molecule=False)
+    graph.declare_reviewed_scope(("dispense_cells",), preparation)
     cell = graph.product("single_cell", "Visually inspected single HEK293 cell in 2.5 µl PBS",
                          MaterialKind.BIOLOGICAL,
                          state=molecule("intact HEK293 cell", (role("genomic DNA in intact cell"),)))
@@ -197,7 +203,7 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.BIOLOGICAL)
     graph.react("allocate_single_cell", "Select an inspected single-cell well for lysis",
                 StepKind.SAMPLING,
-                ((diluted, InputRole.TEMPLATE), (inspection, InputRole.CONDITION)),
+                ((dispensed, InputRole.TEMPLATE), (inspection, InputRole.CONDITION)),
                 (cell, other), source=preparation, changes_molecule=False)
     graph.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                                  "The schematic follows one selected well."))

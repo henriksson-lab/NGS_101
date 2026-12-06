@@ -321,6 +321,19 @@
         "Exact contemporaneous pool membership, remaining Murata source obligations, native acquisition geometry."
       ],
       "verification": "Private suite/build, direct graph and source-review checks"
+    },
+    {
+      "round": "8840",
+      "reviewer": "bounded-source-review-8840",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical QC and production allocation.",
+      "locations": "Published SLIC-CAGE Methods lines 191–201 and Supplementary Figure S20 and Tables S6–7.",
+      "findings": "Model the final qPCR assays and fluorometry as separate branches from the retained production stock.",
+      "deferred": [
+        "Actual final assay aliquot sizes, exact primer occupancy and molecular PCR product distribution."
+      ],
+      "verification": "Scoped self-test, preview and pairing."
     }
   ],
   "independent_implementation_recheck": {

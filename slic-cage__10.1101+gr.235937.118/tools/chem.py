@@ -128,6 +128,26 @@ def diagnostic(g,key,x,label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (keep, assay), changes_molecule=False)
     g.mark_terminal(Terminal(assay.id,Disposition.QC,'Analytical material does not become the preparative DNA.'));return keep
 
+def qpcr_assay(g, key, substrate, forward, result=None):
+    source = ('SLIC-CAGE Methods and Tables S6–7; KAPA SYBR FAST KR0389 v10.16 '
+              'Universal reference, exact study configuration unresolved')
+    qf = g.input(key + '_f', 'Table S6 diagnostic forward primer', K.OLIGO,
+                 state=oligo('source forward', forward))
+    qr = g.input(key + '_r', 'Table S6 diagnostic adapter_r1 aliquot', K.OLIGO,
+                 state=oligo('source reverse', REV))
+    mix = g.input(key + '_kapa', 'KAPA SYBR FAST qPCR mix', K.CATALYST, source=source)
+    assay = g.product(key + '_assay', 'Analytical qPCR products', K.QC)
+    outputs = (assay,) if result is None else (assay, result)
+    target = 'carrier-selective' if forward == CARRIER_F else 'whole-library'
+    g.react(key + '_qpcr', f'Amplify the allocated aliquot for {target} qPCR',
+            S.PCR, ((substrate, R.TEMPLATE), (qf, R.STRUCTURAL),
+                    (qr, R.STRUCTURAL), (mix, R.CATALYST)),
+            outputs, source=source, geometry=PCRGeometry.unavailable(
+                substrate.state, reason='Table S6 identifies the supplied primers. '
+                                        'Exact pairing on the retained assay molecules remains open.'))
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Separate analytical products.'))
+
+
 def graph_for_cleanup(short_fragments=None):
     if short_fragments is not None and type(short_fragments)is not bool:raise ValueError('Explicit QC outcome or unassigned outcome required')
     g=ProtocolGraph('SLIC-CAGE — source10ngrecipe and conditional carrier depletion',authority=SOURCE,representation='published_instance')
@@ -240,25 +260,11 @@ def graph_for_cleanup(short_fragments=None):
         'Production PCR cycle setting derived from the whole-library Ct', K.CONDITION)
     remaining_carrier_estimate = g.product('remaining_carrier_estimate',
         'Residual carrier estimate from the carrier-selective qPCR', K.QC)
-    for key,substrate,forward in zip(('whole','carrier'),assay_inputs,(FWD,CARRIER_F)):
-        qf=g.input(key+'_f','PublishedTableS6 separate diagnostic forward primer',K.OLIGO,state=oligo('source forward',forward))
-        qr=g.input(key+'_r','PublishedTableS6 separate diagnostic adapter_r1 aliquot',K.OLIGO,state=oligo('source reverse',REV))
-        q_source = ('SLIC-CAGE Methods and Tables S6–7; KAPA SYBR FAST KR0389 v10.16 '
-                    'Universal reference, exact study configuration unresolved')
-        qe = g.input(key+'_kapa', 'KAPA SYBR FAST qPCR mix; source primers supplied separately',
-                     K.CATALYST, source=q_source)
-        assay=g.product(key+'_assay','Source '+key+'qPCR products; actualCt not simulated',K.QC)
-        outputs = (assay, production_cycles if key == 'whole' else remaining_carrier_estimate)
-        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',
-                S.PCR, ((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),
-                outputs, source=q_source, geometry=PCRGeometry.unavailable(
-                    substrate.state, reason='Table S6 identifies the separately supplied primers. '
-                                            'Exact pairing on the retained assay molecules remains open.'))
-        if key == 'whole':
-            reference = murata_linker_reference()
-            g.annotate(DetailView(key+'_qpcr', 'INFERRED — cycle-selection contacts on the linker reference',
-                                  reference.statement, state=reference.rows()))
-        g.mark_terminal(Terminal(assay.id,Disposition.QC,'Diagnostic products not mixed into the sequencing preparation.'))
+    qpcr_assay(g, 'whole', assay_inputs[0], FWD, production_cycles)
+    qpcr_assay(g, 'carrier', assay_inputs[1], CARRIER_F, remaining_carrier_estimate)
+    reference = murata_linker_reference()
+    g.annotate(DetailView('whole_qpcr', 'INFERRED — cycle-selection contacts on the linker reference',
+                          reference.statement, state=reference.rows()))
     g.mark_terminal(Terminal(remaining_carrier_estimate.id, Disposition.QC,
                              'Analytical carrier estimate; only the whole-library Ct sets production PCR cycles.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
@@ -277,7 +283,29 @@ def graph_for_cleanup(short_fragments=None):
         x=diagnostic(g,'repeat_bioanalyzer',x,'Source repeatBioanalyzer analytical aliquot after optional size selection')
     elif short_fragments is None:
         x=opaque(g,'optional_size',x,'Source conditional0.8xAMPure/repeatBioanalyzer if<300bp DNA present; actual QC outcome and intervening fractions unassigned')
-    x=diagnostic(g,'final_qc',x,'Source final leftover-carrier qPCR and FigS20PicoGreen concentration measurements; actual aliquot counts/amounts unassigned')
+    final_source = 'SLIC-CAGE final carrier assessment in Methods and Supplemental Fig. S20'
+    retained = g.product('final_qc_production', 'Production stock after final analytical allocation',
+                         K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+    whole_final = g.product('final_whole_input', 'Final whole-library qPCR aliquot',
+                            K.QC, state=primer_template())
+    carrier_final = g.product('final_carrier_input', 'Final carrier-selective qPCR aliquot',
+                              K.QC, state=primer_template(True))
+    fluorometry = g.product('final_picogreen_input', 'Final PicoGreen concentration aliquot',
+                            K.QC, state=x.state)
+    g.react('final_qc', 'Allocate final qPCR and concentration assays separately',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, whole_final, carrier_final, fluorometry),
+            changes_molecule=False, source=final_source)
+    qpcr_assay(g, 'final_whole', whole_final, FWD)
+    qpcr_assay(g, 'final_carrier', carrier_final, CARRIER_F)
+    reagent = g.input('picogreen_reagent', 'PicoGreen concentration assay', K.CONDITION,
+                      source=final_source)
+    measured = g.product('picogreen_assay', 'Concentration assay material', K.QC,
+                         state=fluorometry.state)
+    g.react('measure_picogreen', 'Measure final library concentration on the allocated aliquot',
+            S.GENERIC, ((fluorometry, R.TEMPLATE), (reagent, R.CONDITION)), (measured,),
+            changes_molecule=False, source=final_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate concentration assay.'))
+    x = retained
     others = g.input('other_libraries', 'Other independently prepared and QC-checked yeast '
                      'library contributions; exact batch membership and amounts unassigned',
                      K.LIBRARY, source='Published SLIC-CAGE Methods, PMC6280763 lines 185 and 201')
@@ -337,6 +365,13 @@ def render_page():
         info('This separate assay estimates residual carrier. The whole-library assay supplies the cycle decision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'carrier_assay',
                                                     stop_steps={'diagnostic_allocate'})),
+        '<h2>Final library quality checks</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'final_whole_assay',
+                                                    stop_steps={'final_qc'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'final_carrier_assay',
+                                                    stop_steps={'final_qc'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'picogreen_assay',
+                                                    stop_steps={'final_qc'})),
         AnnotationSlot.AFTER_WORKFLOW,
         '</main>',
     ))

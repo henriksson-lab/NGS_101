@@ -265,6 +265,19 @@
         "Exact commercial transfer strands and sample-level index assignments remain model questions when not fixed in the native graph."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "8840",
+      "reviewer": "bounded-source-review-8840",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical QC and production allocation.",
+      "locations": "Published qPCR for library amplification Methods and Supplementary Methods steps 17–26, Supplementary Figure 2.",
+      "findings": "Separate the optimization well and its sampled qPCR from production, and retain the size-selected library through pooled library QC.",
+      "deferred": [
+        "Exact optimization well and occupied primers, final assay volumes and native genomic read lengths."
+      ],
+      "verification": "Scoped self-test, preview and pairing."
     }
   ]
 }

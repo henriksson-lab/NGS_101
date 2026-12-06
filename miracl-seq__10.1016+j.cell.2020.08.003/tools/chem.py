@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, f
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 import rt
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import role
 from assembly_geometry import pcr_product
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -303,7 +303,46 @@ def _miracl_graph(spec):
                 (library,), geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The representative post-ligation strand is shown. Exact initial paired "
                     "index landings and the study member remain unassigned."))
-    graph.sequence(library, SequencingPlan(library=spec.FINAL_LIBRARY, primers=tuple(spec.SEQ_PRIMERS)))
+    qc_source = "10x CG00052 Rev D, §§3.7–3.8, post-library QC and quantification"
+    retained = graph.product("retained_library", "Library stock retained outside QC",
+                             MaterialKind.LIBRARY, state=library.state, inferred=True)
+    sizing = graph.product("library_size_aliquot", "Separate library sizing aliquot",
+                           MaterialKind.QC, state=library.state, inferred=True)
+    quant = graph.product("library_quant_aliquot", "Separate library quantification aliquot",
+                          MaterialKind.QC, state=library.state, inferred=True)
+    graph.react("allocate_library_qc", "INFERRED — reserve separate sizing and qPCR aliquots",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, sizing, quant),
+                changes_molecule=False, source=qc_source)
+    size_instrument = graph.input("size_instrument", "Bioanalyzer or TapeStation in the guide",
+                                  MaterialKind.CONDITION, source=qc_source)
+    size_result = graph.product("library_size_result", "Measured mean fragment size",
+                                MaterialKind.CONDITION, inferred=True)
+    sizing_used = graph.product("assayed_size_aliquot", "Consumed sizing aliquot", MaterialKind.QC)
+    graph.react("measure_library_size", "INFERRED — measure the library size distribution",
+                StepKind.GENERIC, ((sizing, InputRole.TEMPLATE), (size_instrument, InputRole.CONDITION)),
+                (sizing_used, size_result), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(sizing_used.id, Disposition.QC, "Qualitative size assay."))
+    quant_forward = graph.input("quant_forward", "Guide-reference qPCR forward-primer role",
+                                MaterialKind.OLIGO, source=qc_source)
+    quant_reverse = graph.input("quant_reverse", "Guide-reference qPCR reverse-primer role",
+                                MaterialKind.OLIGO, source=qc_source)
+    quant_polymerase = graph.input("quant_polymerase", "Guide-reference qPCR catalyst",
+                                   MaterialKind.CATALYST, source=qc_source)
+    quant_used = graph.product("assayed_quant_aliquot", "Spent library qPCR sample", MaterialKind.QC)
+    graph.react("quantify_library", "INFERRED — quantify a separate library aliquot by qPCR",
+                StepKind.PCR, ((quant, InputRole.TEMPLATE), (size_result, InputRole.CONDITION),
+                               (quant_forward, InputRole.STRUCTURAL),
+                               (quant_reverse, InputRole.STRUCTURAL),
+                               (quant_polymerase, InputRole.CATALYST)), (quant_used,),
+                geometry=PCRGeometry.unavailable(
+                    quant.state, reason="The guide gives the library quantification workflow. "
+                    "The experiment's actual analytical oligo stock and binding sites are open."),
+                source=qc_source)
+    graph.mark_terminal(Terminal(quant_used.id, Disposition.QC, "Guide-reference quantification."))
+    graph.declare_reviewed_scope(("allocate_library_qc", size_instrument.id, "measure_library_size",
+                                  quant_forward.id, quant_reverse.id, quant_polymerase.id,
+                                  "quantify_library", retained.id), qc_source)
+    graph.sequence(retained, SequencingPlan(library=spec.FINAL_LIBRARY, primers=tuple(spec.SEQ_PRIMERS)))
     reviewed = ["raisin_particles", "overload_condition", "partition", "bead_primer",
                 "reverse_transcriptase", "reverse_transcribe", "template_switch_oligo", "template_switch",
                 "gem_recovery", "recover_cdna", "cdna_forward", "cdna_reverse", "cdna_polymerase",

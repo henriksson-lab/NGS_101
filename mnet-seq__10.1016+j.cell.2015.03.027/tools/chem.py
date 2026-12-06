@@ -7,7 +7,7 @@ import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, MolecularState, Workflow, workflow_panel, revcomp
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot, DetailView
+from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot, DetailView, Disposition, Terminal
 from protocol_model import role
 
 TITLE="mNET-seq — mammalian native elongating transcript sequencing"
@@ -242,13 +242,32 @@ def protocol_graph():
             (library,excluded),changes_molecule=False,source=gel_source)
     g.discard(excluded,"Source guide retains the excised cDNA fraction.")
     g.declare_reviewed_scope(("library_gel","recover_library"),gel_source)
+    validation_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Validate the Library, p. 36"
+    validation_aliquot = g.product("validation_aliquot", "Kit-reference analytical library aliquot",
+                                   MaterialKind.QC, state=library.state, inferred=True)
+    retained = g.product("retained_library", "Gel-purified stock outside the analytical aliquot",
+                         MaterialKind.LIBRARY, state=library.state, inferred=True)
+    g.react("allocate_validation", "INFERRED — reserve a kit-reference Bioanalyzer aliquot",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, validation_aliquot),
+            changes_molecule=False, source=validation_source)
+    bioanalyzer = g.input("validation_bioanalyzer", "Agilent 2100 Bioanalyzer with a DNA chip",
+                          MaterialKind.CONDITION, source=validation_source)
+    validated = g.product("validation_qc", "Analytical DNA chip material", MaterialKind.QC)
+    g.react("validate_library", "INFERRED — assess library size, purity and concentration",
+            StepKind.GENERIC,
+            ((validation_aliquot, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+            (validated,), changes_molecule=False, source=validation_source)
+    g.mark_terminal(Terminal(validated.id, Disposition.QC,
+                             "Kit-guide recommendation. Actual 2015 chip and use remain open."))
+    g.declare_reviewed_scope(("allocate_validation", bioanalyzer.id, "validate_library"),
+                             validation_source)
     acquisition_source = "Nojima et al. 2015, RNA-Seq Methods, PMC4410947 JATS line 149"
     platform = g.input("hiseq", "Illumina HiSeq 2000 or 2500; model assignment unresolved",
                        MaterialKind.CONDITION, source=acquisition_source)
     loaded = g.product("loaded_library", "Gel-purified mNET-seq library presented for acquisition",
                        MaterialKind.LIBRARY, state=library.state)
     g.react("load_library", "Present the recovered library for sequencing",
-            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+            StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
             (loaded,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((platform.id, "load_library", loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
@@ -339,7 +358,13 @@ def walkthrough(graph):
                    'Source DNA-library roles; primer/index geometry unassembled'),
         'Source prepared DNA library; no invented barcode width or primer sequence',
         'Source RNA is converted to cDNA and PCR library through its named kit boundary. Complete historical RT/PCR primer polymers and read entry remain unassembled. The manufacturer family has a six-base RPI reference, which does not assign an index member or acquisition programme to the selected2015 library. No eight-base default or UMI is introduced.')
-    add('11 · Paired sequencing reports the protected RNA3′end',
+    add('11 · Reserve a kit-reference DNA chip aliquot',
+        role_scene(graph.materials['retained_library'].state,
+                   'Gel-purified stock retained outside the analytical assay'),
+        'INFERRED — the manufacturer recommends Bioanalyzer validation',
+        'The kit guide uses a separate DNA chip aliquot to assess size, purity and concentration. '
+        'The defining 2015 experiment does not identify a chip or affirm this optional assessment.')
+    add('12 · Paired sequencing reports the protected RNA3′end',
         role_scene(graph.materials['loaded_library'].state, 'Same source library roles before acquisition'),
         'Source Read2 first-base relation; exact cycles/primer footprint unassembled',
         'The defining study reports paired HiSeq2000/2500 data. Read2 first base gives the informative RNA3′end andRead1 gives strand direction. Actual acquired cycle/index masks remain unassigned; the separate ChrRNA-seq51base statement is not borrowed. RNA-processing intermediates can also contribute3′ends, so not every mapped end is equated to an elongating polymerase. Adapter trimming/read filtering do not physically remove library molecules.')
