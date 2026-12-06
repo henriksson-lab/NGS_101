@@ -197,6 +197,7 @@ def protocol_graph():
         insert.segments, label="Recovered paired interval; physical fragment ends are unresolved",
     )
     x=cleanup(g,'qiaquick_shear',x,'SourceQIAquickafterCovariselute50ul',state=recovered_core)
+    insert = Construct(x.state.strands['top'].segs)
     blunt = blunt_duplex_scene(
         insert, label="Selected blunt end-repaired TCC fragment",
         five_prime_phosphates=(True, True),
@@ -224,7 +225,7 @@ def protocol_graph():
                            polarity="3-prime", owner="adapter")
     ligase = g.input("adapter_ligase", "T4 ligase in rapid ligation buffer", K.CATALYST)
     bead_contacts = Scene.duplex(
-        [Segment('C1-bound contact DNA interior', 'X' * 12, placeholder=True)],
+        insert.segments,
         label='Paired genomic interval of the bead-bound adapter-ligation product',
     )
     bead_contacts.note('top', 'The external adapter bodies and exact sealed junctions lie outside this view.')

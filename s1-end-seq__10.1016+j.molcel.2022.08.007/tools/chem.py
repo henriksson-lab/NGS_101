@@ -27,8 +27,8 @@ class B:
         self.x=yy[0];return yy
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
-    def capture(self,key,label,inputs):
-        y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
+    def capture(self,key,label,inputs,*,state=None):
+        y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR,state=state);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
         lib=self.g.product('library','Selected source productionlibrary aliquot; other loading contributions unassigned',K.LIBRARY,state=self.x.state);self.g.react('loading_boundary','Represent source sequencing aliquot without inferred pool recipe',S.GENERIC,((self.x,R.TEMPLATE),),(lib,),changes_molecule=False);self.g.sequence(lib,SequencingPlan(limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
@@ -85,8 +85,17 @@ def protocol_graph():
                               state=inferred_stem(number)))
     st=g.input('end_preparation','HistoricalENDligation/capturepreparation componentstock boundary; actualstockallocationsunassembled',K.MOLECULAR);l1=g.product('ligase1','Sourcefirstligationcatalystcomponent, namedidentityunassembled',K.CATALYST);l2=g.product('ligase2','Sourcesecondadapterligationcatalystcomponent, namedidentityunassembled',K.CATALYST);g.react('end_components','Representonesourcehistoricalpreparation; no freshnamedenzymeinferred',S.GENERIC,((st,R.TEMPLATE),),(l1,l2),changes_molecule=False)
     b.op('ligation1','SourceFig1biotinylatedadapterligationtoDSBends; fullendpreparationunassembled',S.LIGATION,((a1,R.STRUCTURAL),(l1,R.CATALYST)),unknown_end(1))
-    b.op('sonicate','SourceFig1sonication AFTER biotinadapterinstallation',S.FRAGMENTATION,(b.cond('sonicator','SourceENDsonicationconditionsunassembled'),))
-    b.capture('streptavidin','SourceFig1streptavidinmagneticbeadcapture',(b.stock('beads','Sourcephysicalstreptavidinmagneticbeads',K.SELECTION,R.SELECTION),))
+    captured_end = Scene.duplex([
+        Segment('Representative genomic interval', 'N' * 24, placeholder=True),
+    ], label='Selected DSB-derived fragment after shearing')
+    captured_end.note('top', 'The ligation-installed biotinylated adapter remains on the captured class. '
+                              'Its native seal and the opposite sheared end remain unassigned.')
+    b.op('sonicate', 'Shear DNA after attaching the biotinylated adapter', S.FRAGMENTATION,
+         (b.cond('sonicator','Historical END-seq sonication conditions unresolved'),),
+         state=captured_end, product='Sheared DNA including the biotin-adapted fragment class')
+    b.capture('streptavidin', 'Recover the biotin-adapted DNA on streptavidin beads',
+              (b.stock('beads','Streptavidin magnetic beads',K.SELECTION,R.SELECTION),),
+              state=b.x.state)
     b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unknown_end(2))
     opened = Scene.duplex([
         Segment('Opened region of hairpin 1', 'N' * 8, placeholder=True),

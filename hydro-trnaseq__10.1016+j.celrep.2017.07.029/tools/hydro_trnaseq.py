@@ -134,7 +134,7 @@ from chemdraw import Scene,revcomp,panel
 from protocol_model import Drawing, role
 from protocol_graph import AnnotationSlot, DetailView, MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import assemble_page,WorkflowSection
 from page import head,info
 RA5=il.TRUSEQ_SMALL_RNA_RA5.replace('T','U')
@@ -305,10 +305,13 @@ def inherited_library_trace(g,source_rna,replicate):
         chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
     g.react('library_pcr', 'Continue amplification in the same inherited PCR mixture',
             S.PCR, ((copied, R.TEMPLATE), *continuation), (amplified,),
-            geometry=PCRGeometry.unavailable(
-                copied.state, reason='Two local contacts are checked on consecutive copies in the '
-                'inherited reference. Actual target-study variants, occupancy and whole products '
-                'remain open.'))
+            geometry=StrandPCRGeometry(
+                copied.state,
+                (PCRStrandContact('forward copy', continuation[1][0].id,
+                                  reverse_copy.primer, reverse_copy.anneal_nt),),
+                'Within the inherited Hafner reference, the carried reverse primer pairs '
+                'to the RT-primer interval on the first forward copy. The actual target-study '
+                'oligo variants, occupancy and complete products remain open.'))
     recovery_source = 'Hafner et al. 2012, Preparative PCR, steps 54–61'
     extraction = g.input('library_extraction_conditions', 'Reference solvent extraction workup',
                          K.CONDITION, source=recovery_source)

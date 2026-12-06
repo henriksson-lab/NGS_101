@@ -143,9 +143,13 @@ def protocol_graph():
         ('enzyme',K.CATALYST,R.CATALYST,'ActualpAG-Tn5catalystclassofloadedstock'),('oligos',K.OLIGO,R.STRUCTURAL,'Actualloadedoligoclasses; wholebodies/ends/modsunassembled, no vendorconstructorinheritance')])
     op('target_pag','Source50ulhighsaltdigitonin+2.5ulloadedstockRT1h',loaded,kind=S.BINDING)
     clean('pag_wash','Source2x200ulhighsaltdigitoninwash')
+    tagged_dna = Scene.duplex([Segment('Native genomic interval', 'N' * 24, placeholder=True)],
+                              label='Representative tagged fragment interior')
+    tagged_dna.note('top', 'Tagmentation tags remain on the selected DNA population. '
+                           'The native tag sequence and occupied ends are outside this view.')
     op('tagment', 'Tagment with the retained pAG–Tn5 after the high-salt washes',
        (*loaded, inp('tagment_conditions', 'Source Mg²⁺ tagmentation buffer and incubation')),
-       kind=S.TAGMENTATION,
+       kind=S.TAGMENTATION, state=tagged_dna,
        product='Tag-bearing DNA in the retained preparation, with other DNA and reaction material',
        reason='The bound stock comes from the earlier targeting step. The actual retained adapter '
               'strand orders and occupied DNA ends remain open.')
@@ -160,9 +164,9 @@ def protocol_graph():
     op('release','Release tagged DNA with Proteinase K and Release Buffer at 58 °C for 1 hour, then 68 °C for 2 hours',
        (inp('release_pk','1 µL of 20 mg/mL Proteinase K for DNA release',K.CATALYST,R.CATALYST),
         inp('release_buffer','50 µL TAPS/SDS Release Buffer. The source lists two EDTA values; concentration unresolved.')),
-       kind=S.DEPROTEINIZATION,
+       kind=S.DEPROTEINIZATION, state=x.state,
        product='Tagged DNA in the post-Proteinase K release mixture with other tissue and reagent components')
-    released=g.product('release_supernatant','Collected DNA-containing release supernatant',K.MOLECULAR)
+    released=g.product('release_supernatant','Collected DNA-containing release supernatant',K.MOLECULAR,state=x.state)
     pellet=g.product('release_pellet','Residual material after release',K.MOLECULAR)
     g.react('collect_release','Collect the new supernatant after DNA release',S.SPLIT,
             ((x,R.TEMPLATE),),(released,pellet),changes_molecule=False)

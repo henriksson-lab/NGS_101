@@ -140,6 +140,24 @@
       "relevance": "relevant",
       "source_version": "Illumina 2009 DNA Sequencing Product Guide, February 2009 inventory",
       "inspection_scope": "Printed pp. 63 and 65, Paired-End Sample Prep Kit v1 PE-102-1001. PE Adapter Oligo Mix, PCR Primer PE 1.0, and PCR Primer PE 2.0 are distinct stock entries. This is a period comparator for the stock family named by the Skene supplement. It does not identify the CAP study’s stock lot, adapter order, first-cycle contacts or run setup."
+    },
+    {
+      "id": "illumina_pe_1005063_rev_a",
+      "role": "vendor",
+      "locator": "https://doczz.net/doc/7675532/preparing-samples-for-paired-end-sequencing",
+      "source_version": "Illumina 1005063 Rev. A, June 2008",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed pp. 5, 12–13 and 16. Identifies the PE oligo and PCR stocks and the terminal 3′ dT. Study stock identification stays open."
+    },
+    {
+      "id": "illumina_oligo_dec_2008",
+      "role": "vendor",
+      "locator": "https://www.seqanswers.com/filedata/fetch?id=303239#page=2",
+      "source_version": "Illumina customer sequence circular, December 2008",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Printed p. 2 and continuation, Paired End DNA. Cross-checked the 5′ phosphorylated donor, terminal-dT partner, and both PE PCR primer orders as a period comparator."
     }
   ],
   "linked_information": {

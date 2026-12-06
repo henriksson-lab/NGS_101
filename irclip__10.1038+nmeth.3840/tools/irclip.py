@@ -381,6 +381,11 @@ def protocol_graph():
         'in a representative PCR2 strand. It faces the unresolved internal interval.')
     g.annotate(DetailView('pcr2', 'INFERRED — Custom P6 sequencing primer on the copied PCR2 arm',
                           read_contact.statement, state=read_contact.rows()))
+    circle_contact, _ = conditional_pcr1_landings(clean_circle.chemical_state.backbone, extension)
+    g.annotate(DetailView('pcr1', 'INFERRED — P6tall contact on the retained circle',
+                          'The printed P6tall suffix pairs within the P6 handle on the retained '
+                          'spacer-bearing cDNA. This contact does not predict whether polymerase '
+                          'will stop at or read through either C18 spacer.', state=circle_contact.rows()))
     g.annotate(Highlight('conditional_extend','Printed function versus inferred mechanism',
         extension.hypothesis.statement+' This is one conditional first-extension path, not full PCR validation.'))
     g.annotate(DetailView('cdna_circle','Spacer-bearing cDNA topology',
@@ -450,7 +455,7 @@ ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditio
 def render_page():
     g=protocol_graph()
     primer=rt_primer_backbone();circle=linear_cdna_backbone().close();first=conditional_first_extension(circle)
-    p6_site, p3_site = conditional_pcr1_landings(circle,first)
+    _, p3_site = conditional_pcr1_landings(circle,first)
     return assemble_page(g,(head('irCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>irCLIP</h1>',
       AnnotationSlot.INTRO,info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>. The adapter, ligation and library sections were checked in the publisher-formatted Online Methods and compared with PMC5477425.'),
       '<p>A preadenylated, infrared-dye/biotin DNA adapter makes crosslinked RNA complexes visible and supports streptavidin capture after TGIRT reverse transcription. Source cDNA circularization and two PCR stages produce sequencing libraries. The graph starts from actual trimmed, dephosphorylated post-IP RNA; it does not invent an upstream RBP preparation.</p>',
@@ -461,7 +466,6 @@ def render_page():
       '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq></p>',
       '<h2>Read setup and identifiers</h2><p>Source custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq>. Acquired read cycles, read-end count, final primer landing and sample pooling/loading amounts are unassigned in this model. ATCACG is the source barcode1 sample identifier; it is inline in the RT primer, not a separately asserted index read. The W3/N3/N5 composite molecular-identifier role is inferred from the source degenerate-barcode/duplicate-processing context and remains labelled as such.</p>',
       '<p>PCR1 is monitored in real time and stopped at the exponential-growth knee within the programmed 15 cycles. Two bead size selections precede elution into the actual PCR2 primer mix, addition of fresh master mix and three PCR2 cycles. The conditional first-copy panel below is an analytical reference, not an extra physical aliquot or PCR reaction.</p>',
-      panel(p6_site.rows(),caption='INFERRED PCR1 footprint — P6tall lands on the circle.'),
       panel(p3_site.rows(),caption='INFERRED PCR1 footprint — P3tall lands across the copied '
             'adapter-arm and RT-tail boundary on the conditional P6tall copy. This match '
             'depends on the C18-stop hypothesis.'),

@@ -70,3 +70,6 @@ at pooling and keeps the inferred analytical aliquot separate from
 the retained stock. Both stated platform options use paired-end
 reads. The source leaves the run choice for each modeled library
 and the native adapter and primer assignments open.
+
+The step 2 view shows the blunt paired duplex after restricted fill-in.
+Residual internal nick locations remain unassigned until the ligase step.

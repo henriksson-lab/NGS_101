@@ -122,7 +122,7 @@ def split(g,key,x,label,storage=False):
 def end_preparation_views(interval):
     insert = Segment(interval, 'XXXXXXXX', placeholder=True)
     blunt = Scene.duplex([insert], label='Selected blunt duplex')
-    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=None,
                                              overhang_inferred=True),
                              label='Selected dA-tailed duplex')
     return blunt, tailed

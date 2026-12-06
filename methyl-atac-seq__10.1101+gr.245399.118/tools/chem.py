@@ -97,7 +97,7 @@ def converted_anchor_projection():
         Segment('repair-copied B anchor', protected_b_copy, inferred=True),
     ], name='Representative converted A-to-B single strand')
 
-def repair_contact(*, filled):
+def repair_contact(*, filled, incoming=None):
     """Selected ME-A end in Figure 1B–C, with the opposite end outside the view."""
     original = adapter("a")
     arm = Segment("Transferred methylated ME-A", original.sequence,
@@ -105,6 +105,9 @@ def repair_contact(*, filled):
     gap = Segment("Genomic span opposite the Tn5 gap", "X" * TAGMENTATION_GAP, placeholder=True)
     genomic = Segment("Genomic duplex interior", "XXXXXX", placeholder=True)
     other_genomic = Segment("Opposite genomic interior", "xxxxxx", placeholder=True)
+    if incoming is not None:
+        arm, gap, genomic = incoming.strands['transferred'].segs
+        (other_genomic,) = incoming.strands['recessed'].segs
     bottom = [other_genomic]
     if filled:
         copied_arm = revcomp(original.sequence)
@@ -196,7 +199,7 @@ def protocol_graph():
     x=clean(g,'size_select',smaller_fraction,'Recover DNA at the final 1.8× AMPure XP ratio')
     fill_nt=g.input('fill_nt','Actual0.5mM each dATP,dGTP,dTTP,5-methyl-dCTP molecular contribution',K.MOLECULAR)
     fill_buffer=g.input('fill_buffer','Actual1xNEBBuffer2',K.CONDITION)
-    x=op(g,'fill',x,'INFERRED contact — Klenow exo− end repair with 5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, other ends unresolved',state=repair_contact(filled=True))
+    x=op(g,'fill',x,'INFERRED contact — Klenow exo− end repair with 5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, other ends unresolved',state=repair_contact(filled=True, incoming=x.state))
     x=clean(g,'fill_cleanup',x,'Source1.8xAMPure cleanup')
     selection = 'Published Methods and Supplemental Figure S6A'
     qc_input = g.product('saved_ten_percent_assay', 'Ten percent of end-repaired DNA reserved for QC',

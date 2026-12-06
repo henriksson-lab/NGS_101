@@ -5032,3 +5032,12 @@ considering read analysis. Inspect sample, run, layout and trimming
 metadata first. Use a fixed read span only when the descriptor or
 source establishes its boundary, and record a concrete blocker for
 any proposed read check that cannot resolve the molecular question.
+
+### Checkpoint 8740 recover local sequence evidence for incomplete reactions
+
+Prioritize disabled entries with a concrete procedural source to check,
+then revisit remaining ligation or PCR fallbacks where a source can
+establish an ordered oligo, known end, or verified local contact. Keep
+the native precursor or second contact open when the evidence only
+supports one end. Carry archive checks forward only where the matched
+sample can inform that specific reaction.

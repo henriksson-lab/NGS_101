@@ -3,7 +3,7 @@ import seqprimers as sp
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
 from protocol_model import molecule, role
 TITLE='FragSeq — nuclease accessibility profiling of RNA'
@@ -268,8 +268,10 @@ def protocol_graph():
     emulsion=g.input('solid_emulsion_pcr','SOLiD emulsion setup',MaterialKind.CONDITION)
     primer_p1 = g.input('solid_epcr_p1', 'Guide-reference ePCR primer 1',
                         MaterialKind.OLIGO, inferred=True, source=bead_source)
-    primer_p2 = g.input('solid_epcr_p2', 'Guide-reference ePCR primer 2',
-                        MaterialKind.OLIGO, inferred=True, source=bead_source)
+    p2_reference = Construct([Segment('ABI P2 outer sequence', P2_KIT_OUTER, inferred=True)])
+    primer_p2 = g.input('solid_epcr_p2', 'Kit-reference ePCR primer 2',
+                        MaterialKind.OLIGO, state=p2_reference, inferred=True,
+                        source=KIT_MANUAL + ' (Figure 1 and cDNA Amplification)')
     dna_beads = g.input('solid_p1_beads', 'Guide-reference SOLiD P1 DNA beads',
                         MaterialKind.MOLECULAR, inferred=True, source=bead_source)
     polymerase = g.input('solid_epcr_polymerase', 'Guide-reference AmpliTaq Gold DNA polymerase',
@@ -280,8 +282,14 @@ def protocol_graph():
             ((pool,InputRole.TEMPLATE),(emulsion,InputRole.CONDITION),
              (primer_p1,InputRole.STRUCTURAL),(primer_p2,InputRole.STRUCTURAL),
              (dna_beads,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified_beads,),
-            geometry=PCRGeometry.unavailable(pool.state, reason='The platform guide names the two '
-                'ePCR primer roles and P1 DNA beads. Native occupancy and exact products remain open.'))
+            geometry=StrandPCRGeometry(
+                pool.state,
+                tuple(PCRStrandContact(prefix, primer_p2.id, p2_reference, len(P2_KIT_OUTER))
+                      for prefix, _ in library_species),
+                'ABI kit Figure 1 and cDNA Amplification identify the P2 sequence outside '
+                'the barcode. It pairs to the represented kit-derived strand in each '
+                'independent library in the pool. Actual molecular occupancy, P1 '
+                'sequence assignment and exact bead products remain open.'))
     g.declare_reviewed_scope((primer_p1.id, primer_p2.id, dna_beads.id, polymerase.id), bead_source)
     separator = g.input('solid_emulsion_break_reagent', 'Guide-reference emulsion break and bead wash supplies',
                         MaterialKind.SELECTION, source=bead_source, inferred=True)

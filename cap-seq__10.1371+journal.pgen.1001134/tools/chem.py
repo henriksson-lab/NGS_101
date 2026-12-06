@@ -14,7 +14,11 @@ SOURCE = (
     'DNA chromatography and Solexa sequencing Methods. '
     '<a href="https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf">'
     'Skene et al. (2010) Supplemental Experimental Procedures</a>, '
-    'Methyl-Specific DNA Chromatography and Library Preparation and Illumina Solexa Sequencing.'
+    'Methyl-Specific DNA Chromatography and Library Preparation and Illumina Solexa Sequencing. '
+    '<a href="https://doczz.net/doc/7675532/preparing-samples-for-paired-end-sequencing">'
+    'Illumina 1005063 Rev. A</a> and '
+    '<a href="https://www.seqanswers.com/filedata/fetch?id=303239#page=2">'
+    'December 2008 Illumina PE oligo circular</a> (period stock references).'
 )
 SUMMARY="Solexa adapters precede CXXC enrichment of native genomic DNA. Salt washes and elution enrich clustered unmethylated CpGs without converting DNA bases."
 CAVEAT = (

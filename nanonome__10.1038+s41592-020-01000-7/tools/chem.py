@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, Construct, complement_segments, feature, re
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -140,7 +140,7 @@ class NOMePopulation:
         return self.scene().rows()
 
     def scene(self):
-        if self.stage not in {'nuclei','methylated','proteolyzed','aqueous','purified','sheared','end_repaired','end_prepared','library'}:raise ValueError('unsupported nanoNOMe state')
+        if self.stage not in {'nuclei','methylated','proteolyzed','aqueous','purified','sheared','end_prepared','library'}:raise ValueError('unsupported nanoNOMe state')
         sc=Scene()
         mark_scope = ('native endogenous methylation' if self.stage=='nuclei' else
                       'native CpG and introduced GpC methylation')
@@ -162,7 +162,7 @@ class NOMePopulation:
                       label='Opposite genomic strand; modification state unassigned')
             sc.note('genomic', 'GCG stays present on the physical library molecule. '
                                'Only provenance assignment is excluded in downstream analysis.')
-        elif self.stage in {'end_repaired', 'end_prepared', 'library'}:
+        elif self.stage in { 'end_prepared', 'library'}:
             insert = Construct([
                 Segment('Unassigned genomic flank', 'XXXX', placeholder=True),
                 Segment('Representative overlapping GCG motif', 'GCG', inferred=True,
@@ -172,9 +172,6 @@ class NOMePopulation:
             if self.stage == 'end_prepared':
                 sc = dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
                                      label='Representative genomic duplex with opposed 3′ dA')
-            elif self.stage == 'end_repaired':
-                sc = blunt_duplex_scene(insert, label='Representative repaired genomic duplex',
-                                        five_prime_phosphates=(True, True))
             else:
                 sc = Scene.duplex(insert.segments, label='Internal genomic duplex window')
                 leader = role("Leader DNA region, sequence and view offset unassigned")
@@ -187,7 +184,7 @@ class NOMePopulation:
             companions = 'protein digestion products and possible other RNA/DNA'
         elif self.stage == 'aqueous':
             companions = 'aqueous extraction solutes and possible carryover'
-        elif self.stage in {'purified', 'sheared', 'end_repaired', 'end_prepared', 'library'}:
+        elif self.stage in {'purified', 'sheared',  'end_prepared', 'library'}:
             companions = 'possible residual carryover and subsequent reaction companions'
         else:
             companions = 'source nuclear proteins/RNA and other material'
@@ -242,14 +239,12 @@ def protocol_graph():
     end_buffer=g.product('end_buffer_component','End Prep Reaction Buffer component',K.CONDITION)
     g.react('end_prep_mix_components','Identify the enzyme and buffer in the same reaction mix',S.GENERIC,
             ((end_mix,R.TEMPLATE),),(enzyme_mix,end_buffer),changes_molecule=False,source=end_guide)
-    repaired=g.product('end_repaired','Representative repaired genomic DNA ends',
-                       K.MOLECULAR,state=NOMePopulation('end_repaired'),inferred=True,source=end_guide)
-    g.react('end_repair','INFERRED — repair and phosphorylate the genomic DNA ends',S.END_REPAIR,
-            ((current,R.TEMPLATE),(enzyme_mix,R.CATALYST),(end_buffer,R.CONDITION)),(repaired,))
-    tailed=g.product('end_prep_product','dA-tailed genomic DNA before bead cleanup',
-                     K.MOLECULAR,state=NOMePopulation('end_prepared'),inferred=True,source=end_guide)
-    g.react('end_prep','INFERRED — add dA tails in the same end-preparation module',S.TAILING,
-            ((repaired,R.TEMPLATE),(enzyme_mix,R.CATALYST),(end_buffer,R.CONDITION)),(tailed,))
+    tailed = g.product('end_prep_product', 'End-repaired genomic duplexes with 3′ dA tails',
+                       K.MOLECULAR, state=NOMePopulation('end_prepared'),
+                       inferred=True, source=end_guide)
+    g.react('end_prep', 'INFERRED — repair and dA-tail DNA in one Ultra II reaction',
+            S.END_REPAIR, ((current, R.TEMPLATE), (enzyme_mix, R.CATALYST),
+                           (end_buffer, R.CONDITION)), (tailed,), source=end_guide)
     current=tailed
     current=cleanup(g,'end_cleanup','Source1xAMPureXP after end preparation',current,current.state)
     donor_scene = amx_ligation_end()
@@ -302,7 +297,7 @@ def protocol_graph():
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library', flow_cell.id, acquisition.id, 'load_flow_cell', running.id), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
-    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_prep_mix_components','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
+    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_prep_mix_components','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
     g.declare_reviewed_scope(
         ('library_wash_condition', 'library_wash_step', 'library_wash',
          'library_condition', 'library_step', 'library'),

@@ -110,8 +110,10 @@ def protocol_graph():
                 ((tailed, InputRole.TEMPLATE), (second, InputRole.STRUCTURAL),
                  (primer_a, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    tailed.state, reason="The original strand has a variable 3′ dA tail. "
-                    "The individual VN-anchored landing and the exact pre-PCR products remain open."))
+                    tailed.state, reason="The source second-strand oligo has a poly(dT) tract "
+                    "followed by a 3′ VN anchor. The variable dA tail supports the poly(dT) contact, "
+                    "while the particular VN member and its template register remain unknown. "
+                    "Primer A's complementary T7 site first occurs on the second-strand copy."))
     graph.annotate(DetailView("pre_pcr", "INFERRED — Primer A on the copied T7 prefix",
                              a_copy.statement, state=a_copy.rows()))
     supernatant = graph.product("pre_pcr_supernatant", "Soluble pre-PCR products moved to a fresh tube",

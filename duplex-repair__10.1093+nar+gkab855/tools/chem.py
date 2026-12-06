@@ -1,7 +1,7 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -24,10 +24,16 @@ def _umi(side):
     return feature(f"duplex_umi_{side}", "umi", "unknown", note=_UMI_NOTE)
 
 
+def _restricted_fill_in_duplex() -> Scene:
+    scene = blunt_duplex_scene(REPAIRED_INSERT, label="Blunt repaired duplex after restricted fill-in")
+    scene.note("top", "Residual internal nick locations are unassigned.")
+    return scene
+
+
 def workflow() -> Workflow:
     damaged = molecule("damaged or nicked DNA duplex", (role("damaged duplex with ragged ends"),))
     excised = molecule("lesion-excised duplex", (role("short gaps"), role("trimmed overhangs")))
-    blunt = molecule("blunt repaired duplex", (role("restricted fill-in"), role("remaining nicks")))
+    blunt = _restricted_fill_in_duplex()
     sealed = Scene.duplex(list(REPAIRED_INSERT), label="nick-sealed duplex")
     ata = dA_tailed_scene(EndPreparedDuplex(REPAIRED_INSERT), label="dA-tailed duplex")
     adapted_construct = Construct((
@@ -152,8 +158,7 @@ def protocol_graph():
     blunt = graph.product(
         "blunt_dna", "blunt repaired duplex with restricted fill-in",
         MaterialKind.MOLECULAR,
-        state=molecule("blunt repaired duplex", (
-            role("restricted fill-in"), role("remaining nicks"))))
+        state=_restricted_fill_in_duplex())
     graph.react("blunt_ends", "Step 2: blunt ends and fill remaining short gaps/overhangs", StepKind.END_REPAIR,
                 ((excised, InputRole.TEMPLATE), (blunting, InputRole.CATALYST),
                  (fill_atp, InputRole.STRUCTURAL), (fill_dntps, InputRole.STRUCTURAL)),

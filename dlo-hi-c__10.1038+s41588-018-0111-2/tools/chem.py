@@ -59,11 +59,17 @@ def index_pcr(g,key,x,label,reagent):
     nts=g.product(key+'_nts','Source PCR nucleotide substrates; actual identities/doses unreviewed',K.MOLECULAR)
     buffer=g.product(key+'_buffer','Source PCR buffer components; actual composition unreviewed',K.CONDITION)
     g.react(key+'_inventory','Bookkeeping of actual PCR supplies; no prepared master mix asserted',S.GENERIC,((stock,R.STRUCTURAL),),(f,r,cat,nts,buffer),changes_molecule=False)
-    library_view = Scene.duplex([
-        Segment('Selected post-PCR contact library interval', 'N' * 24, placeholder=True),
-    ], label='Selected post-PCR double-stranded DNA')
-    y=g.product(key+'_product','Source PCR copies and original templates/unextended primers/remnants; whole library geometry unassembled',
-                K.MOLECULAR,state=library_view)
+    contact = ContactTagClass('A', 'A')
+    library_view = Scene.duplex(
+        [
+            Segment('Unassigned amplified left flank', 'N' * 12, placeholder=True),
+            Segment('Figure S2 A/A linker in the daughter', contact.linker_top, inferred=True),
+            Segment('Unassigned amplified right flank', 'N' * 12, placeholder=True),
+        ],
+        label='INFERRED — representative amplicon carrying the observed linker class',
+    )
+    y = g.product(key + '_product', 'Source PCR products and co-present reaction remnants',
+                  K.MOLECULAR, state=library_view, inferred=True)
     left_arm=source_adapter(1).strands['top'].segs[0].top
     primer2_tail=r.state.strands['primer'].segs[-1].top
     forward = PCRPrimer('Figure S2 primer 1', f.state.strands['primer'].segs[0].top,

@@ -239,7 +239,8 @@ def protocol_graph():
     prep=components('endprep_mix','Actual1.5ulNEBNextUltraIIendprepenzymemix',[
         ('enzyme',K.CATALYST,R.CATALYST,'Actualend-repair/A-tailing enzymeclasses, identities/dosesunassembled'),('other',K.MOLECULAR,R.STRUCTURAL,'Otheractualendprepmixcomponentsunassembled')])
     tailed = dA_tailed_scene(
-        EndPreparedDuplex(restriction_fragment, overhang_inferred=True),
+        EndPreparedDuplex(Construct(x.state.strands['top'].segs),
+                          five_prime_phosphate=None, overhang_inferred=True),
         label='INFERRED — representative ligation-ready chromatin fragment')
     op('endprep','Source25ulnuclei+1.5enzyme+3.5buffer20C30min65C5min',prep+(inp('endprep_buffer','Actual3.5ulendprepreactionbuffer; nucleotideco-components/stockformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),kind=S.END_REPAIR, state=tailed,
        product='Sourceend-repaired3A-tailedchromatinclassesinsidenuclei plusunprocessedclasses; wholemoleculesunassembled')

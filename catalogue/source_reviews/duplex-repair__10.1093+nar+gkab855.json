@@ -99,6 +99,15 @@
       "relevance": "relevant",
       "reason": "Custom supplier composition not included in source bundle.",
       "pass_2": null
+    },
+    {
+      "id": "dbgap_phs001977_v1_p1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001977.v1.p1",
+      "source_version": "phs001977.v1.p1 cited by the defining article",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Data Availability and official dbGaP study authorized access section checked. Clinical sequencing files require authorized access. No reads sampled."
     }
   ],
   "linked_information": {

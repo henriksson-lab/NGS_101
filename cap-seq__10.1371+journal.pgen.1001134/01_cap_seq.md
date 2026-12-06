@@ -176,3 +176,16 @@ The recovered CAP DNA carries a paired genomic interior with
 unassigned bases. The opposing adapter ends remain unresolved.
 The legacy Illumina PE primer views are conditional comparisons
 pending the exact study stock and native junctions.
+
+## Period Illumina PE stock reference
+
+Illumina’s June 2008 guide (1005063 Rev. A, pp. 5, 12–13 and 16)
+identifies PE Adapter Oligo Mix 1001782 and PCR Primers PE 1.0 and PE 2.0
+(1001783 and 1001784), and specifies the single 3′ dT overhang. Its December
+2008 sequence circular gives the two adapter orders and the two PCR primer
+orders in the Paired End DNA section. These support the existing legacy PE
+reference views. Skene names the Illumina paired-end adapters but gives no
+stock identifier, so the exact study strand and loaded sequencing primer
+assignments remain open. No reads were sampled in this check.
+
+[2008 preparation guide](https://doczz.net/doc/7675532/preparing-samples-for-paired-end-sequencing) · [December 2008 oligo circular](https://www.seqanswers.com/filedata/fetch?id=303239#page=2)

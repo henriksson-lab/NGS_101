@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE.parents[1] / 'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from illumina import TRUSEQ_SMALL_RNA_RA3, INDEX2_PRIMER_RC, NEBNEXT_UNIVERSAL_PRIMER, P7
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem,
                             SourceCoverage, SourceClaim, SourceDiscrepancy, DetailView)
@@ -259,7 +259,8 @@ def protocol_graph():
     transfer('ligation_transfer1', 'Source20ul transfer from22ul eluate')
     cleanup('ligation_clean2', 'Source36ulAMPure on20ul;15minRT/twoEtOH washes/elute22ul')
     transfer('ligation_transfer2', 'Source20ul transfer from22ul eluate')
-    f = g.input('lc056', 'Source.5ul20uMLC056', K.OLIGO, state=lc056_scene())
+    f = g.input('lc056', 'Source.5ul20uMLC056', K.OLIGO,
+                state=lc056_scene(), chemical_state=first.primer)
     r = g.input('index_primer', 'Source.5ul20uM10nt sample-index primer; actualTable2choice unassigned', K.OLIGO, state=index_primer_scene())
     premix = g.input('failsafe_premix', 'Actual source30ul FailSafePCR PremixE prepared stock', K.MOLECULAR)
     premix_nts = g.product('pcr_nts', 'Nucleotide component of the same actual30ulPremixE; separate dose unassigned', K.MOLECULAR)
@@ -297,9 +298,11 @@ def protocol_graph():
         reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),
         (premix_nts, R.STRUCTURAL), (premix_buffer, R.CONDITION),
         reagent('pcr_water', 'Actual source8.5ulwater addition;20ul transferred material already supplies template')),
-       geometry=PCRGeometry.unavailable(
-           x.state, reason='The incoming reference is single-stranded. The companion views '
-           'check successive copying events and the two sites on the derived duplex.'),
+       geometry=StrandPCRGeometry(
+           x.state, (PCRStrandContact('candidate ligated cDNA', f.id, first.primer, first.anneal_nt),),
+           'On the selected ligated class, LC056 pairs to the donor body. The terminal ddC '
+           'remains on the original donor. The index-primer site is formed on the first copy, '
+           'and the full reaction population remains unresolved.'),
        state=selected_library, inferred=True,
        product='PCR copiedDNA plus remaining native donor/cDNA/primers/off-products; physical3ddC applies only to source original donor, not newly made DNA')
     cleanup('pcr_clean', 'Source60ulAMPure on60.1ulPCR (nominal1x);elute22ul')
