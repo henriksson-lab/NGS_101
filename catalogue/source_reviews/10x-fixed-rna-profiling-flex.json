@@ -311,6 +311,19 @@
         "Existing source and native-geometry boundaries from preceding migration remain open."
       ],
       "verification": "Local suite 5 source checks plus 3 construction/order checks pass; page build; chemistry 0 established/6 conditional/20 unresolved/0 contradictory. Combined guard 4 exact checked, 0 failed, 8 inputs without exact states; pairing 0 problems; review schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "KAPA final assay scope",
+      "locations": "CG000674 Rev C final library QC and Appendix 5281–5368; CG000528 Rev D planner reagent table 1377; Roche KR0405 v8.17 pp. 1–2",
+      "findings": "The selected guide names the Illumina KAPA family. The invariant premix pair binds the represented library ends on independent analytical aliquots. Separate standard wells provide calibration.",
+      "deferred": [
+        "Exact kit SKU, master-mix formulation and selected run dilution remain open."
+      ],
+      "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
   ],
   "checkpoint_3460": {

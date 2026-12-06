@@ -176,7 +176,7 @@ SMALL=("supernatant after 0.8X SPRIselect (below the lower size cut-off)",
 
 
 def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *, library=False,
-                founding_copy=False):
+                founding_copy=False, cycle_input=None):
     """Locate both printed sites once their paired substrate exists."""
     forward, reverse=primers
     f=g.input(prefix+"_forward", forward.name, MaterialKind.OLIGO,
@@ -201,7 +201,9 @@ def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *,
     forward_site, reverse_site = (reverse, forward) if founding_copy else (forward, reverse)
     g.react(prefix, label, StepKind.PCR,
             ((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
-             (r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)), (product,),
+             (r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST))
+            + (((cycle_input, InputRole.CONDITION),) if cycle_input is not None else ()),
+            (product,),
             geometry=PCRGeometry.exact(template.state,forward_site,reverse_site,
                 statement="Both primer architectures are printed in CG000108 Rev A Fig. 4."))
     reviewed.extend((f.id,r.id,polymerase.id,prefix,product.id))
@@ -273,7 +275,7 @@ def protocol_graph():
                             founding_copy=True)
     amplified = _cleanup(graph, reviewed, "cdna_spri", "Post cDNA amplification SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
-    cdna_source = "CG00052 Rev D §§2.3–2.4 and 3.1."
+    cdna_source = "CG00052 Rev D §§2.3–2.4, 3.1 and 3.5."
     cdna_qc = graph.product("cdna_sizing_sample", "Purified cDNA sample for sizing", MaterialKind.QC)
     cdna_remainder = graph.product("cdna_remainder", "Purified cDNA remaining in the stock",
                                    MaterialKind.MOLECULAR, state=amplified.state,
@@ -284,10 +286,20 @@ def protocol_graph():
     graph.react("allocate_cdna", "Separate the sizing sample and library input from the purified cDNA stock",
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
                 (cdna_for_library, cdna_qc, cdna_remainder), changes_molecule=False, source=cdna_source)
-    graph.mark_terminal(Terminal(cdna_qc.id, Disposition.QC, "Independent cDNA sizing sample."))
+    cdna_assay = graph.input("cdna_assay", "Agilent Bioanalyzer High Sensitivity chip",
+                             MaterialKind.CONDITION)
+    measured_cdna = graph.product("measured_cdna_sample", "Assayed cDNA sample", MaterialKind.QC)
+    cycle_input = graph.product("index_cycle_input", "Measured cDNA yield for index-PCR cycle selection",
+                                MaterialKind.CONDITION)
+    graph.react("quantify_cdna_for_indexing", "Measure cDNA yield for sample-index PCR",
+                StepKind.GENERIC, ((cdna_qc, InputRole.TEMPLATE), (cdna_assay, InputRole.CONDITION)),
+                (measured_cdna, cycle_input), changes_molecule=False, source=cdna_source)
+    graph.mark_terminal(Terminal(measured_cdna.id, Disposition.QC,
+                                 "Total purified cDNA yield determines the recommended cycle range."))
     graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.UNRESOLVED,
                                  "Fate of stock outside the sizing sample and fragmentation transfer is unspecified."))
-    graph.declare_reviewed_scope(("allocate_cdna", cdna_qc.id, cdna_remainder.id, cdna_for_library.id),
+    graph.declare_reviewed_scope(("allocate_cdna", cdna_qc.id, cdna_remainder.id, cdna_for_library.id,
+                                  cdna_assay.id, "quantify_cdna_for_indexing", cycle_input.id),
                                  cdna_source)
     fragmentase = graph.input("fragmentase", "CG00052 Rev D Step 3.1 Fragmentation Enzyme Blend", MaterialKind.CATALYST)
     representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
@@ -318,7 +330,7 @@ def protocol_graph():
     adapted = _cleanup(graph, reviewed, "ligation_spri", "Post-ligation SPRIselect cleanup (0.8X)",
                        adapted, "SPRIselect reagent, 0.8X", (SUPERNATANT,))
     indexed = _source_pcr(graph, reviewed, "index_pcr", "Select barcode-bearing end and add sample index",
-                          adapted, final, index_primers(), library=True)
+                          adapted, final, index_primers(), library=True, cycle_input=cycle_input)
     transferred = _cleanup(graph, reviewed, "index_first_cut",
                            "Transfer the first-cut indexed DNA supernatant",
                            indexed, "SPRIselect, first 0.6X cut", (LARGE,),
@@ -347,12 +359,16 @@ def protocol_graph():
     graph.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Independent analytical material."))
     assay = graph.input("quantification_assay", "KAPA DNA Quantification Kit for Illumina",
                         MaterialKind.CONDITION, source=qc_source)
+    premix = graph.input("quantification_primer_mix",
+                         "KAPA Library Quantification Primer Premix targeting P5 and P7",
+                         MaterialKind.MOLECULAR, source="KAPA KR0405 v8.17, Product Description.")
     estimate = graph.product("clustering_concentration", "Library concentration estimated for clustering",
                              MaterialKind.CONDITION)
     measured_qpcr = graph.product("measured_qpcr", "Assayed qPCR material", MaterialKind.QC)
     graph.react("quantify_library", "Estimate the clustering concentration using qPCR and fragment size",
                 StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (assay, InputRole.CONDITION),
-                                   (profile, InputRole.CONDITION)), (measured_qpcr, estimate),
+                                   (premix, InputRole.STRUCTURAL), (profile, InputRole.CONDITION)),
+                (measured_qpcr, estimate),
                 changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
     library = graph.product("library", "Quantified indexed v2 library for sequencing",
@@ -362,6 +378,7 @@ def protocol_graph():
                 (library,), changes_molecule=False, source=qc_source)
     graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size", assay.id,
                                   "quantify_library", "prepare_acquisition", library.id), qc_source)
+    graph.declare_reviewed_scope((premix.id,), "CG00052 Rev D and KAPA KR0405 v8.17.")
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths={"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 98}))
     graph.declare_reviewed_scope(reviewed, authority)

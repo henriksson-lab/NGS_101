@@ -9,7 +9,7 @@ _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 PARTIAL_R1=il.TRUSEQ_READ1[11:]
@@ -189,7 +189,7 @@ def protocol_graph():
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)
     qc_source = authority + " §3.7 and Appendix, Post Library Construction Quantification using KAPA qPCR."
     size_sample = graph.product("library_size_sample", "Aliquot for library fragment sizing", MaterialKind.MOLECULAR)
-    quant_sample = graph.product("library_quant_sample", "Aliquot for library quantification", MaterialKind.MOLECULAR)
+    quant_sample = graph.product("library_quant_sample", "Aliquot for library quantification", MaterialKind.MOLECULAR, state=final)
     stock = graph.product("library_after_qc", "Retained indexed GEX library stock",
                           MaterialKind.LIBRARY, state=final)
     graph.react("allocate_library_qc", "Allocate separate sizing and quantification aliquots",
@@ -202,18 +202,53 @@ def protocol_graph():
                 ((size_sample, InputRole.TEMPLATE),), (measured_size_sample, size_result),
                 changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_size_sample.id, Disposition.QC, "Outside the library stock."))
-    quant_kit = graph.input("kapa_library_quantification", "KAPA Library Quantification Kit for Illumina platforms",
-                            MaterialKind.CONDITION, source=qc_source)
+    kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, Illumina kit family."
+    premix = graph.input("kapa_primer_premix", "Illumina Library Quantification Primer Premix",
+                     MaterialKind.MOLECULAR, source=kapa_source)
+    p5_sequence, p7_sequence = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+    p5 = graph.product("kapa_p5", "Primer 1 in the KAPA premix", MaterialKind.OLIGO,
+                   state=Construct([Segment("KAPA Primer 1", p5_sequence)]))
+    p7 = graph.product("kapa_p7", "Primer 2 in the KAPA premix", MaterialKind.OLIGO,
+                   state=Construct([Segment("KAPA Primer 2", p7_sequence)]))
+    graph.react("inventory_kapa_primers", "Identify the two primer components in the supplied premix",
+            StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5, p7),
+            changes_molecule=False, source=kapa_source)
+    master_mix = graph.input("kapa_library_quantification", "KAPA SYBR FAST qPCR Master Mix, formulation unassigned",
+                         MaterialKind.CATALYST, source=kapa_source)
+    amplified_qc = graph.product("amplified_kapa_sample", "Amplified analytical aliquot",
+                             MaterialKind.MOLECULAR, state=quant_sample.state)
+    graph.react("library_quantification_pcr", "Amplify the separate library aliquot for quantification",
+            StepKind.PCR, ((quant_sample, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                           (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
+            (amplified_qc,), geometry=PCRGeometry.exact(
+                quant_sample.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                PCRPrimer("KAPA Primer 2", p7_sequence),
+                statement="Both primer components documented for the Illumina kit family match the represented P5 and P7 ends."),
+            relations=(MolecularRelation.PCR_PRODUCT,),
+            source=qc_source)
+    standards = graph.input("kapa_calibration_standards", "Illumina library quantification DNA standards for separate reference wells",
+                        MaterialKind.MOLECULAR, source=kapa_source)
+    standard_curve = graph.product("kapa_standard_curve", "Separate calibration curve",
+                               MaterialKind.CONDITION)
+    analyzed_standards = graph.product("kapa_assayed_standards", "Assayed KAPA standards",
+                                   MaterialKind.QC)
+    graph.react("kapa_calibration", "Obtain the standard curve from the independent reference wells",
+            StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (standard_curve, analyzed_standards),
+            changes_molecule=False, source=kapa_source)
+    graph.mark_terminal(Terminal(analyzed_standards.id, Disposition.QC, "Independent reference wells."))
     concentration = graph.product("library_concentration_estimate", "Concentration estimate for flow-cell clustering",
-                                  MaterialKind.CONDITION)
-    measured_quant_sample = graph.product("quantification_assay_aliquot", "Assayed KAPA qPCR aliquot",
-                                          MaterialKind.QC)
-    graph.react("measure_library_concentration", "Determine clustering concentration from qPCR and the size estimate",
-                StepKind.GENERIC, ((quant_sample, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION),
-                                   (size_result, InputRole.CONDITION)),
-                (measured_quant_sample, concentration), changes_molecule=False, source=qc_source,
-                reason="Only the analytical readout is shown; the qPCR reaction chemistry is outside this view.")
-    graph.mark_terminal(Terminal(measured_quant_sample.id, Disposition.QC, "Outside the library stock."))
+                              MaterialKind.CONDITION)
+    measured_qc = graph.product("quantification_measured_qc", "Analyzed KAPA qPCR aliquot",
+                            MaterialKind.QC)
+    graph.react("measure_library_concentration", "Determine library concentration from qPCR and the size estimate",
+            StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE),
+                               (standard_curve, InputRole.CONDITION),
+                               (size_result, InputRole.CONDITION)),
+            (measured_qc, concentration), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_qc.id, Disposition.QC, "Outside the sequencing pool."))
+    graph.declare_reviewed_scope(("library_quantification_pcr",), qc_source)
+    graph.declare_reviewed_scope((premix.id, "inventory_kapa_primers", standards.id, "kapa_calibration"),
+                             kapa_source)
     pooling_source = authority + " §4, Sequencing, Library Pooling."
     contribution = graph.product("selected_ge_contribution", "Measured GEX library contribution selected for loading",
                                  MaterialKind.LIBRARY, state=final)

@@ -44,6 +44,17 @@
       "inspection_scope": "Published author-mirrored adapter-ligation Methods and Extended Data Table 1; publisher MOESM4 workbook, Name, Full sequence and Barcode columns. Correct provenance for the indexed P7 ligation-adapter family. The original names variants PSS5-ind1 onward and enumerates actual barcode orders, while the defining Methods refers to uniquely indexed ISS5 in the same ligation paragraph. The authored stock table supports the conditional identity, leaving per-specimen assignments and full primer geometry open.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_kk4835_kr0405_v917",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf",
+      "source_version": "KR0405 v9.17, September 2017, KK4835 / 07960204001",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Library amplification, Library quantification and Supplementary oligo inventory; Roche KR0405 v9.17 pp. 1–2 and 6–7",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -88,6 +99,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "20 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4920",
+      "reviewer": "checkpoint_4920_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Library amplification, Library quantification and Supplementary oligo inventory; Roche KR0405 v9.17 pp. 1–2 and 6–7",
+      "findings": "The article prints 0796020400. The period Roche sheet maps the matching complete catalogue identifier to ABI Prism KK4835. Both kit oligos pair on the selected final PSS duplex. Final KAPA qPCR on purified product is distinct from the earlier PSS8/PSS9 cycle-selection assay and from the independent sizing aliquot.",
+      "deferred": [
+        "Confirm the study lot and standard-well layout, upstream assembly and the index assignment."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "20 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

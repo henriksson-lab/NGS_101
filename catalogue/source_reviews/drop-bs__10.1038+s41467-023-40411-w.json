@@ -83,6 +83,21 @@
       "pass_2": null,
       "discovered_from": "paper",
       "reason": "Some are bisulfite data/results; chemistry relevance and blank extractions not fully classified."
+    },
+    {
+      "id": "kapa_kk4824_kr0405_v1120",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "KR0405 v11.20, November 2020, lists KK4824 / 07960140001",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit Codes and Components p. 1; Product Description p. 2",
+        "finding": "Identifies Universal mix and both primer orders in one premix. These verified primer polymers bind the P5 and P7 ends in the selected indexed reference."
+      }
     }
   ],
   "linked_information": {
@@ -154,6 +169,20 @@
       ],
       "scope": "Independent code-only critical review; no new source search or original reading, no accepted absence claim and no complete molecular-proof claim.",
       "verification": "Author reran suite4/4, page build, pairing0 problems and chemistry13 steps/1 established/1 conditional/15 unresolved/0 contradictory after correction. Independent reviewer re-inspected computed paired substrate; source-review schema passes."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published Methods, Library quantification and sequencing, lines 844–853; Supplementary Fig. 1 modeled library termini; KAPA KR0405 v11.20 pp. 1–2",
+      "scope": "Analytical KK4824 PCR on the purified indexed library aliquot before the separate sequencing handoff.",
+      "findings": "Model amplification on the analytical aliquot using the two whole manufacturer primer orders from the same KK4824 premix. Verify both terminal contacts and the copied product on the indexed library reference. Use the independent reference wells for the concentration estimate.",
+      "deferred": [
+        "Study-specific KAPA lot and the sample-index members; terminal primer contacts do not identify those indexes."
+      ],
+      "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions. Exact printed reagent orders matched the cached manufacturer document.",
+      "oligo_scraper": "Ran the nominal owning bundle scraper, then checked both whole oligo orders in the original kit data sheet."
     }
   ],
   "bisulfite_column_handoff_review": {

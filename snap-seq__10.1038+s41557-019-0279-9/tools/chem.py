@@ -6,10 +6,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from protocol_views import render_annotations
 from page import head, info
 
 def mixture(*species):
@@ -42,6 +43,11 @@ def render_page():
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([panel(p7_pcr_reference().rows(),
                         caption='INFERRED — conditional reverse PCR contact on the printed P7 adapter'),
+                  '<h2>Analytical library quantification</h2>',
+                  workflow_panel(workflow_from_protocol_graph(
+                      g, 'qa_amplified_material', stop_steps={'qa_allocate'},
+                  )),
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
                   info(READOUT), '</main>'])
     return '\n'.join(parts)
 
@@ -354,7 +360,7 @@ def protocol_graph():
     qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)
     stock=g.product('library_stock','Actual source library stock after analytical allocation',K.LIBRARY,state=library.state)
     g.react('qa_allocate','Actual quantitative QA allocation separate from production stock',S.SPLIT,((library,R.TEMPLATE),),(qa,stock))
-    kapa_source = 'KAPA Library Quantification Kit for Illumina platforms, September 2017, p. 2'
+    kapa_source = 'KAPA Library Quantification Kit for Illumina, KR0405 v9.17, September 2017, pp. 1–2 and 6–7'
     qa_kit = g.input('qa_kit', 'KAPA library quantification kit for Illumina libraries',
                      K.MOLECULAR, source=kapa_source)
     qa_polymerase = g.product('qa_polymerase', 'KAPA SYBR FAST qPCR master-mix component',
@@ -390,6 +396,17 @@ def protocol_graph():
                 'printed amplification primers. Native complete amplicon geometry and the '
                 'exact analytical kit configuration remain open.'),
             source=kapa_source)
+    contact_template = Construct((
+        Segment('Copy of the printed forward PCR primer', PCR_FORWARD, inferred=True),
+        role('Library interior unresolved'),
+        Segment('Complement of the printed reverse PCR primer', revcomp(PCR_REVERSE), inferred=True),
+    ), name='Selected analytical terminal intervals')
+    contacts = PCRGeometry.exact(
+        contact_template, PCRPrimer('KAPA Primer 1', il.P5[:20]), PCRPrimer('KAPA Primer 2', il.P7[:21]),
+        statement='Both terminal primer contacts fit the outer intervals implied by the printed '
+                  'production primers. The native assay population and kit configuration remain open.')
+    g.annotate(DetailView('library_quantify', 'INFERRED — KAPA terminal primer contacts',
+                          contacts.statement, state=contacts.rows()))
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material is separate from the sequenced stock.'))
     measured = g.product('qa_result', 'Calibrated analytical library quantification', K.QC,
                          inferred=True)

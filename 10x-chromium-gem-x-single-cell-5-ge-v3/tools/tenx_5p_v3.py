@@ -105,7 +105,7 @@ def protocol_graph():
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",
                       "cleaned_cdna", "SPRIselect-purified amplified cDNA",
                       "unbound short products and PCR reagents in the 0.6X supernatant")
-    cdna_source = "CG000733 Rev A §§2.4 and 5.1, Gene Expression workflow."
+    cdna_source = "CG000733 Rev A §§2.4, 5.1 and 5.5, Gene Expression workflow."
     cdna_sizing = graph.product("cdna_sizing_sample", "Purified cDNA sample for Bioanalyzer sizing",
                                 MaterialKind.QC)
     cdna_for_library = graph.product("fragmentation_aliquot", "10 µl of purified cDNA for fragmentation",
@@ -115,10 +115,20 @@ def protocol_graph():
     graph.react("allocate_cdna", "Allocate purified cDNA to sizing and library preparation",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (cdna_for_library, cdna_sizing, reserve),
                 changes_molecule=False, source=cdna_source)
-    graph.mark_terminal(Terminal(cdna_sizing.id, Disposition.QC, "Independent cDNA sizing sample."))
+    cdna_assay = graph.input("cdna_assay", "Agilent Bioanalyzer High Sensitivity chip",
+                             MaterialKind.CONDITION)
+    measured_cdna = graph.product("measured_cdna_sample", "Assayed cDNA sample", MaterialKind.QC)
+    cycle_input = graph.product("index_cycle_input", "Measured cDNA yield for index-PCR cycle selection",
+                                MaterialKind.CONDITION)
+    graph.react("quantify_cdna_for_indexing", "Measure cDNA yield for sample-index PCR",
+                StepKind.GENERIC, ((cdna_sizing, InputRole.TEMPLATE), (cdna_assay, InputRole.CONDITION)),
+                (measured_cdna, cycle_input), changes_molecule=False, source=cdna_source)
+    graph.mark_terminal(Terminal(measured_cdna.id, Disposition.QC,
+                                 "The guide uses the yield of the carried-forward cDNA for the cycle range."))
     graph.mark_terminal(Terminal(reserve.id, Disposition.STORED,
                                  "The guide allows the remaining cDNA to be stored for additional libraries."))
-    graph.declare_reviewed_scope(("allocate_cdna", cdna_sizing.id, cdna_for_library.id, reserve.id),
+    graph.declare_reviewed_scope(("allocate_cdna", cdna_sizing.id, cdna_for_library.id, reserve.id,
+                                  cdna_assay.id, "quantify_cdna_for_indexing", cycle_input.id),
                                  cdna_source)
     fragmentation = graph.input("fragmentase", "Fragmentation Mix: Fragmentation Enzyme PN-2000090 + Buffer PN-2000091", MaterialKind.CATALYST)
     fragments = graph.product("fragments", "fragmented cDNA", MaterialKind.MOLECULAR)
@@ -158,14 +168,22 @@ def protocol_graph():
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§5.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
-    index_f = graph.input("index_forward", "Dual Index Kit TT Set A forward oligo", MaterialKind.OLIGO)
-    index_r = graph.input("index_reverse", "Dual Index Kit TT Set A reverse oligo", MaterialKind.OLIGO)
+    index_stock = graph.input("index_stock", "Dual Index Plate TT Set A, one selected well (PN-3000431)",
+                              MaterialKind.MOLECULAR)
+    index_f = graph.product("index_forward", "Forward oligo in the selected TT Set A well",
+                            MaterialKind.OLIGO)
+    index_r = graph.product("index_reverse", "Reverse oligo in the same TT Set A well",
+                            MaterialKind.OLIGO)
+    graph.react("index_stock_components", "Identify the two primer contributions from one selected well",
+                StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),),
+                (index_f, index_r), changes_molecule=False)
     index_pol = graph.input("index_polymerase", "Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103", MaterialKind.CATALYST)
     final = final_library()
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §5.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
-                 (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
+                 (index_pol, InputRole.CATALYST), (cycle_input, InputRole.CONDITION)),
+                (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§5.6)", "size_selected_library",
@@ -211,7 +229,7 @@ def protocol_graph():
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
-        "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads"], authority)
+        "index_stock", "index_stock_components", "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads"], authority)
     return graph.require_publishable()
 
 

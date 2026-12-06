@@ -6,7 +6,7 @@ import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_handoff import export_material
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 TITLE = "10x Visium Spatial Gene Expression — array capture"
 NOTES = "01_visium.html"
@@ -308,6 +308,30 @@ def protocol_graph():
     pol=g.input("visium_polymerase","Step4.5 Amp Mix; cycles input-dependent per guide table",MaterialKind.CATALYST)
     indexed=_index_amplification(g,ligclean,forward,reverse,pol)
     library=_cleanup(g,"index_size_select",indexed,"Recover the indexed library from the second bead cut (§4.6)",final=True,double=True)
+    kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, KK4824."
+    premix = g.input("kapa_primer_premix", "KK4824 Library Quantification Primer Premix",
+                     MaterialKind.MOLECULAR, source=kapa_source)
+    p5_sequence, p7_sequence = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+    p5 = g.product("kapa_p5", "Primer 1 in the KAPA premix", MaterialKind.OLIGO,
+                   state=Construct([Segment("KAPA Primer 1", p5_sequence)]))
+    p7 = g.product("kapa_p7", "Primer 2 in the KAPA premix", MaterialKind.OLIGO,
+                   state=Construct([Segment("KAPA Primer 2", p7_sequence)]))
+    g.react("inventory_kapa_primers", "Identify the two primer components in the supplied premix",
+            StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5, p7),
+            changes_molecule=False, source=kapa_source)
+    master_mix = g.input("kapa_master_mix", "KK4824 Universal SYBR FAST qPCR Master Mix",
+                         MaterialKind.CATALYST, source=kapa_source)
+    standards = g.input("kapa_calibration_standards", "KK4824 DNA standards for separate reference wells",
+                        MaterialKind.MOLECULAR, source=kapa_source)
+    standard_curve = g.product("kapa_standard_curve", "Separate calibration curve",
+                               MaterialKind.CONDITION)
+    analyzed_standards = g.product("kapa_assayed_standards", "Assayed KAPA standards", MaterialKind.QC)
+    g.react("kapa_calibration", "Obtain the standard curve from the independent reference wells",
+            StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (standard_curve, analyzed_standards),
+            changes_molecule=False, source=kapa_source)
+    g.mark_terminal(Terminal(analyzed_standards.id, Disposition.QC, "Independent reference wells."))
+    g.declare_reviewed_scope((premix.id, "inventory_kapa_primers", master_mix.id, standards.id,
+                              "kapa_calibration"), kapa_source)
     qc_source = SOURCE + " §4.7 and Appendix, Post Library Construction Quantification"
     sizing = g.product("final_sizing_aliquot", "1 µL of 1:10 diluted library for Bioanalyzer sizing",
                        MaterialKind.QC, state=library.state)
@@ -320,9 +344,24 @@ def protocol_graph():
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(sizing.id, Disposition.QC,
         "Measure average fragment size with the Agilent Bioanalyzer High Sensitivity chip."))
-    g.mark_terminal(Terminal(assay.id, Disposition.QC,
-        "Dilute for the linear detection range of the KAPA Library Quantification Kit."))
-    g.declare_reviewed_scope(("final_library_qc", retained.id), qc_source)
+    amplified_qc = g.product("kapa_qpcr_product", "Amplified analytical aliquot",
+                             MaterialKind.MOLECULAR, state=assay.state)
+    g.react("library_quantification_pcr", "Amplify the separate library aliquot for quantification",
+            StepKind.PCR, ((assay, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                           (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
+            (amplified_qc,), geometry=PCRGeometry.exact(
+                assay.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                PCRPrimer("KAPA Primer 2", p7_sequence),
+                statement="Both KK4824 primer components match the represented P5 and P7 ends."),
+            relations=(MolecularRelation.PCR_PRODUCT,),
+            source=qc_source)
+    measured = g.product("kapa_measured_qc", "Analyzed KAPA qPCR aliquot", MaterialKind.QC)
+    g.react("measure_library_concentration", "Estimate concentration against the separate standard curve",
+            StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION)),
+            (measured,), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical material."))
+    g.declare_reviewed_scope(("library_quantification_pcr", "measure_library_concentration",
+                              "final_library_qc", retained.id), qc_source)
     g.sequence(retained, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="Rev F permits pools based on tissue-covered spots and required per-spot read depth. "

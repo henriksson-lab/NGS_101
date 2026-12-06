@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "CG000733 Rev A pp. 15–19 (kit and chemistry overview), 77–81 (GEX library construction), 85–86 (sequencing), 99 appendix; original PDF p. 100 visually checked for image-only Additional Sequences",
         "finding": "The bead TSO CTACACGACGCTCTTCCGATCT-N16-N12-TTTCTTATATrGrGrG and full final GEX library are printed. Poly-dT RT Primer B PN-2001110 and Ligation Mix PN-2001109 are named without standalone oligo/adapter geometry. The p. 100 image-only tables contain V(D)J amplification primers, not the GEX RT Primer B."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Original CG000733 Rev A §§2.4, 5.1 and 5.5, physical index well and recommended cycles.",
+          "finding": "The GEX workflow uses 25% of purified cDNA and the corresponding carry-forward yield to choose the index-PCR range. The guide specifies one PN-3000431 TT Set A well, not separately pipetted forward and reverse stocks."
+        }
+      ]
     },
     {
       "id": "cg000109",
@@ -162,7 +170,15 @@
         "date": "2026-10-16",
         "locations": "Official Dual_Index_Kit_TT_Set_A.csv, header and all SI-TT-A1 through SI-TT-H12 rows; defining guide sample-index and sequencing sections",
         "finding": "Independently parsed 96 well rows. Each gives 10-base i7 plus 10-base i5 in workflows A and B; SI-TT-A1 is GTAACATGCG / AGTGTTACCT / AGGTAACACT. It resolves index-pair identity, but not kit RT, TSO or ligation oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Original 10x TT Set A CSV, header and SI-TT-A1 through A4 rows.",
+          "finding": "The downloaded vendor table identifies i7 and alternatives for reading i5 by workflow. It does not disclose full physical primer bodies."
+        }
+      ]
     },
     {
       "id": "cg000331",
@@ -182,7 +198,15 @@
         "date": "2026-10-16",
         "locations": "CG000331 Rev E original PDF Appendix pp. 72–74, GEM-RT, cDNA amplification and GEX adaptor ligation",
         "finding": "Independently checked the Next GEM v2 guide. It prints the old unlettered Poly-dT RT Primer PN-2000007, cDNA primers PN-2000089, and GEX adaptor oligos PN-2000094. Its bead oligo has N16/N10 rather than GEM-X v3 N16/N12. The current CG000733 kit table also lists cDNA Primers PN-2000089, making that component traceable by exact reagent number, but current Poly-dT RT Primer B PN-2001110 and Ligation Mix PN-2001109 are different from predecessor reagent numbers."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Original predecessor CG000331 Rev E p. 73 PN-2000089 sequence table and current CG000733 kit-contents crosscheck.",
+          "finding": "The two guides use the same cDNA-primer part number. The current guide does not establish exact full substrate contacts; the predecessor sequence remains a part-number-qualified reference."
+        }
+      ]
     },
     {
       "id": "cg000734",
@@ -323,5 +347,6 @@
       "verification": "Four focused tests and schematic build passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
-  ]
+  ],
+  "checkpoint_4920_scope": "CG000733 Rev A §2.4 p. 52 points to §3.5; for GEX, local §5.5 p. 81 gives the actual cycle table and points back to §2.4. The measured yield informs cycle selection and the production PCR draws both primer contributions from one selected TT well. Existing open physical primer and precursor limits remain."
 }

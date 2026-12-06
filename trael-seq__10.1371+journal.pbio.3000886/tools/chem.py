@@ -183,8 +183,11 @@ def protocol_graph():
  trace=g.product('test_trace','High sensitivity Bioanalyzer test assessment',MaterialKind.QC)
  choice=g.product('cycle_choice','Main PCR cycle count selected from the test assessment',
                   MaterialKind.CONDITION)
+ test_chip=g.input('test_bioanalyzer','Agilent High Sensitivity DNA chip 5067-4626',
+                   MaterialKind.CONDITION)
  g.react('assess_test','Assess the test eluate and choose the production cycle count',
-         StepKind.GENERIC,((test_sample,InputRole.TEMPLATE),),(trace,choice),changes_molecule=False)
+         StepKind.GENERIC,((test_sample,InputRole.TEMPLATE),(test_chip,InputRole.CONDITION)),
+         (trace,choice),changes_molecule=False)
  g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)
  g.react('indexed_pcr','MainPCR:98°C30s; n×98°C10s/65°C75s;65°C5min',StepKind.PCR,((main_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(choice,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(main_input.state,reason='Actual USER-opened mixture; no canonical final library or fixed six-base index primer is used as the substrate.'))
@@ -204,23 +207,30 @@ def protocol_graph():
          ((selected, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (eluate, w3))
  g.discard(w3, 'Physical second cleanup fraction.')
  qc_source = "Kara et al. 2021, Library amplification, PMC8021198 JATS lines 223–225"
+ kapa_source = "KAPA Library Quantification Kit KR0405 v8.17, Product Description and kit codes."
+ premix = g.input('quantity_primer_mix', 'KAPA Library Quantification Primer Premix targeting P5 and P7',
+                  MaterialKind.MOLECULAR, source=kapa_source)
+ g.declare_reviewed_scope((premix.id,), kapa_source)
  sizing = g.product('sizing_aliquot', 'Analytical material for Bioanalyzer sizing', MaterialKind.QC)
  quantity = g.product('quantity_aliquot', 'Analytical material for KAPA qPCR quantification', MaterialKind.QC)
  library = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=eluate.state)
  g.react('allocate_final_qc', 'Reserve analytical material for final library QC', StepKind.SPLIT,
          ((eluate, InputRole.TEMPLATE),), (sizing, quantity, library), changes_molecule=False)
  for key, aliquot, assay in (
-     ('size', sizing, 'Agilent Bioanalyzer'),
-     ('quantity', quantity, 'KAPA Library Quantification assay'),
+     ('size', sizing, 'Agilent Bioanalyzer High Sensitivity DNA chip 5067-4626'),
+     ('quantity', quantity, 'Roche KAPA Library Quantification kit KK4835'),
  ):
   instrument = g.input(key+'_assay', assay, MaterialKind.CONDITION, source=qc_source)
   measured = g.product(key+'_final_qc', 'Measured analytical library material', MaterialKind.QC)
+  assay_inputs = ((aliquot, InputRole.TEMPLATE), (instrument, InputRole.CONDITION))
+  if key == 'quantity':
+   assay_inputs += ((premix, InputRole.STRUCTURAL),)
   g.react(key+'_measure', 'Measure the analytical library aliquot', StepKind.GENERIC,
-          ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(measured,),
+          assay_inputs, (measured,),
           changes_molecule=False,source=qc_source)
   g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
   g.declare_reviewed_scope((instrument.id,key+'_measure'),qc_source)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1',),
                                  limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
- g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','test_beads','clean_test','sample_test','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
+ g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','test_beads','clean_test','sample_test','test_bioanalyzer','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

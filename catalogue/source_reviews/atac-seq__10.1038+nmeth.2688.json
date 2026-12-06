@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original JATS nmeth.2688_PMC3959825.xml.txt lines 73-81",
         "finding": "Methods specify Illumina transposase and custom Nextera PCR primers; 500/5000-cell variations alter purification, not primer identity."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "PMC3959825 Online Methods, native ATAC preparation and final QC, text lines 73–85.",
+          "finding": "The final libraries were quantified by qPCR because the longer fragments observed on gels and Bioanalyzer complicate mass-based estimates. This source does not name a final qPCR kit."
+        }
+      ]
     },
     {
       "id": "supp",
@@ -65,6 +73,36 @@
       "pass_2": null,
       "reason": "Historical kit guide not fetched; factory-loaded mosaic-end adapter geometry may need source verification.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "nextera_insert_c",
+      "role": "linked_material",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/15029964_C_Nextera_DNA_Sample_Preparation_Insert.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Illumina 15029964 Rev C historical kit insert",
+      "pass_1": {
+        "reviewer": "bounded-vendor-assay-review-4920",
+        "date": "2026-12-06",
+        "locations": "Illumina 15029964 Rev C, p. 1, Tables 1–2 and MiSeq reagent discussion.",
+        "finding": "The manufacturer distinguishes its Nextera library preparation kits from index kits and sequencing-primer kits. This distinction supports the study diagram keeping transposition and the custom PCR primers separate."
+      }
+    },
+    {
+      "id": "nextera_v01_comparison",
+      "role": "linked_material",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Illumina 15027987 v01, January 2016, comparison only",
+      "pass_1": {
+        "reviewer": "bounded-vendor-assay-review-4920",
+        "date": "2026-12-06",
+        "locations": "Illumina 15027987 v01, printed cover and revision history, plus Tagment Genomic DNA and Amplify Libraries.",
+        "finding": "The January 2016 guide documents TD/TDE1 and its own PCR with commercial indexes. The historical entries Rev. A May 2012 and Rev. B July 2012 identify separate editions. This guide cannot substitute for either original edition or for the study custom PCR."
+      }
     }
   ],
   "linked_information": {
@@ -151,5 +189,6 @@
       "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
       "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
     }
-  ]
+  ],
+  "checkpoint_4920_scope": "The article gives custom library PCR oligos and a final qPCR quantification method class. The exact lot, manufacturer guide edition in use and final quantification reagent remain open. The 2016 Nextera manual and manufacturer insert are scoped separately from the study."
 }

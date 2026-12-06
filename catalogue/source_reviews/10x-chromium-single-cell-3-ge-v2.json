@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "CG000108 Rev A technical note, extracted lines 1–145",
         "finding": "Independently read assay configuration diagrams and oligos: 16-base cell barcode, 10-base UMI, poly(dT)VN, TSO, ligation adapter with 13-base lower strand, and sample-index PCR primers."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Original CG000108 Rev A Fig. 4, Sample Index PCR PN-220111 and PN-220103 architecture.",
+          "finding": "The actual assay technical note discloses the sample index primer architecture for the adapted cDNA substrate; no primer stock is imported from later chemistry."
+        }
+      ]
     },
     {
       "id": "cg00052",
@@ -40,7 +48,15 @@
         "finding": "Independently read original 10x Rev D. Gel bead supplies R1/16-nt cell barcode/10-nt UMI/poly(dT). GEM-RT is 53°C 45 min then 85°C 5 min; cDNA PCR anneals at 67°C 20 s with recovery-dependent cycles; fragmentation/end repair/A-tail is 32°C 5 min then 65°C 30 min. Sequencing is paired-end single-index R1 26/i7 8/i5 0/R2 98 with standard Illumina primers. Guide says each i7 sample-index reagent is a mix of four oligos. It does not print the complete bead barcode members or establish the corresponding 2017 guide revision."
       },
       "reason": "Official Rev D is later than CG000108 Rev A; exact 2017 guide revision remains unlocated.",
-      "discovered_from": "cg000108"
+      "discovered_from": "cg000108",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Original CG00052 Rev D §§2.4 and 3.5.",
+          "finding": "The illustrated Bioanalyzer workflow measures the stock yield and uses that estimate for sample-index PCR cycle selection. The guide also describes alternate instruments and quantified intervals."
+        }
+      ]
     },
     {
       "id": "cg000201",
@@ -379,5 +395,12 @@
       "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
-  ]
+  ],
+  "checkpoint_4920_scope": "The measured purified cDNA yield informs the library index PCR cycle recommendation. This is separate from the final qPCR-based concentration estimate for clustering.",
+  "checkpoint_4920_kapa_assay": {
+    "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+    "source_version": "KAPA KR0405 v8.17, effective January 2017",
+    "locations": "Product table p. 1 and Product Description p. 2",
+    "finding": "The exact assay family is named in the guide. The reference confirms a common P5/P7 primer premix for the enumerated master mix variants. The instrument-specific master mix and catalog member are unassigned."
+  }
 }

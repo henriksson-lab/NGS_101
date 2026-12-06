@@ -146,6 +146,19 @@
       ],
       "oligo_scraper": "Ran the full protocol bundle and verified guide oligo and cleanup sections directly.",
       "verification": "2 focused checks, build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "final analytical PCR",
+      "locations": "CG000168 Rev A reagent table 656–665 and Appendix 2788–2790; Roche KR0405 v8.17 pp. 1–2",
+      "findings": "Exact KK4824 kit match. Both analytical primers pair on the separate final aliquot from one premix. Calibration remains in independent standards wells.",
+      "deferred": [
+        "Actual dilution and stock used for a particular run."
+      ],
+      "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
   ]
 }

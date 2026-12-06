@@ -13,6 +13,8 @@ import seqprimers as sp
 TITLE='Photoselective sequencing (PSS) source components'
 PAGE_FILE = 'pss.html'
 SOURCE = 'Mangiameli et al. 2023, doi:10.1038/s41592-023-01845-8, Methods: Library amplification and quantification'
+FINAL_KAPA_SOURCE = ('Roche KR0405 v9.17, September 2017, pp. 1–2 and 6–7; '
+                     'PSS Methods, Library amplification and quantification')
 AMPLIFICATION_NOTE = (
     'After five initial cycles, the paper samples DNA for technical qPCR replicates. '
     'The qPCR estimates the additional cycles for the original partially amplified library.'
@@ -150,8 +152,59 @@ def protocol_graph():
     graph.react('allocate_final_qc', 'Reserve analytical aliquots and retain the sequenceable library',
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
                 (quantification, sizing, sequencing_stock), changes_molecule=False, source=SOURCE)
-    graph.mark_terminal(Terminal(quantification.id, Disposition.QC,
-                                 'The Methods use KAPA Library Quantification Kit 0796020400.'))
+    kit = graph.input('final_quant_kit', 'KAPA Library Quantification Kit KK4835 / 07960204001',
+                      MaterialKind.MOLECULAR, source=FINAL_KAPA_SOURCE)
+    primer_stock = graph.product('final_quant_primer_stock', 'Kit quantification primer premix',
+                                 MaterialKind.MOLECULAR)
+    qpcr_master = graph.product('final_quant_master', 'ABI Prism SYBR FAST qPCR master mix',
+                                MaterialKind.CATALYST)
+    standards = graph.product('final_quant_standards', 'Reference kit DNA standards for separate wells',
+                              MaterialKind.MOLECULAR, inferred=True)
+    graph.react('final_quant_inventory', 'Identify the primer premix, master mix and standards',
+                StepKind.GENERIC, ((kit, InputRole.TEMPLATE),),
+                (primer_stock, qpcr_master, standards), changes_molecule=False, source=FINAL_KAPA_SOURCE)
+    analytical_primers = (PCRPrimer('KAPA Primer 1', P5[:20]), PCRPrimer('KAPA Primer 2', P7[:21]))
+    primer_materials = []
+    for number, primer in enumerate(analytical_primers, 1):
+        order = Scene()
+        order.strand(primer.name, [Segment(primer.name, primer.sequence)])
+        primer_materials.append(graph.product(
+            f'final_quant_primer_{number}', primer.name, MaterialKind.OLIGO, state=order,
+        ))
+    graph.react('final_quant_primers', 'Identify the two oligos in the analytical primer premix',
+                StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),), tuple(primer_materials),
+                changes_molecule=False, source=FINAL_KAPA_SOURCE)
+    reagents = tuple((primer, InputRole.STRUCTURAL) for primer in primer_materials) + (
+        (qpcr_master, InputRole.CATALYST),
+    )
+    assayed = graph.product('final_quant_assayed', 'Final sample-well qPCR products and reagents',
+                            MaterialKind.QC)
+    signal = graph.product('final_quant_signal', 'Final library qPCR sample-well signal',
+                           MaterialKind.CONDITION)
+    graph.react('final_quantify', 'Measure an aliquot of the purified library by KAPA qPCR',
+                StepKind.PCR, ((quantification, InputRole.TEMPLATE), *reagents), (assayed, signal),
+                geometry=PCRGeometry.exact(
+                    duplex, *analytical_primers,
+                    statement='Both vendor oligos pair on the selected final PSS duplex. The '
+                              'order and pairing use the reference kit specification.'),
+                source=FINAL_KAPA_SOURCE)
+    standard_wells = graph.product('final_quant_standard_wells', 'Separate standard-well material',
+                                  MaterialKind.QC, inferred=True)
+    curve = graph.product('final_quant_curve', 'Reference standard curve', MaterialKind.CONDITION,
+                          inferred=True)
+    graph.react('final_quant_calibrate', 'INFERRED — assay the kit standards in separate wells',
+                StepKind.GENERIC, ((standards, InputRole.TEMPLATE), *reagents), (standard_wells, curve),
+                changes_molecule=False, source=FINAL_KAPA_SOURCE)
+    result = graph.product('final_library_concentration', 'Analytical library concentration estimate',
+                           MaterialKind.QC)
+    graph.react('final_quant_result', 'Read the final library concentration against the reference curve',
+                StepKind.GENERIC, ((signal, InputRole.CONDITION), (curve, InputRole.CONDITION)),
+                (result,), changes_molecule=False, source=FINAL_KAPA_SOURCE)
+    for material in (assayed, standard_wells, result):
+        graph.mark_terminal(Terminal(material.id, Disposition.QC, 'Separate from the sequencing stock.'))
+    graph.declare_reviewed_scope((kit.id, 'final_quant_inventory', 'final_quant_primers',
+                                  'final_quantify', 'final_quant_calibrate', 'final_quant_result'),
+                                 FINAL_KAPA_SOURCE)
     graph.mark_terminal(Terminal(sizing.id, Disposition.QC,
                                  'The Methods obtain fragment length with a Bioanalyzer.'))
     graph.sequence(sequencing_stock, SequencingPlan(
@@ -179,6 +232,13 @@ def render_page():
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
              'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_stock')),
+        '<h2>Final library quantification</h2>',
+        info('The article prints Roche catalog number 0796020400. Roche lists the matching '
+             'Illumina/ABI kit as 07960204001, KK4835. The graph follows the September 2017 '
+             'reference sheet. The study lot and standard-well layout remain unassigned.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'final_quant_assayed', stop_steps={'allocate_final_qc'},
+        )),
         info('NextSeq 500 acquires 60 cycles for Read 1, 60 for Read 2 and 20 for Index 1 '
              'using standard Nextera primers. In the shown duplex the eight-base sample '
              f'barcode occupies Index 1 cycles {barcode_span.cycle_start}–{barcode_span.cycle_end}. '

@@ -397,6 +397,21 @@
         "finding": "Link is a vendor cold-block product for FACS collection of companion snRNA nuclei, irrelevant to Slide-DNA DNA-library construct."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_kk4824_kr0405_v1120",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_2",
+      "source_version": "KR0405 v11.20, November 2020, lists KK4824 / 07960140001",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Kit Codes and Components p. 1; Product Description p. 2",
+        "finding": "Identifies Universal mix and both primer orders in one premix. These verified primer polymers bind the P5 and P7 ends in the selected indexed reference."
+      }
     }
   ],
   "linked_information": {
@@ -467,6 +482,20 @@
         "Complete paired pre-PCR state after end extension of the custom transposition products",
         "Actual sample index members and distal bridge occupancy"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4900",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published Supplementary Methods §1.5 lines 112–117, and published Supplementary Table 1 indexed primers; KAPA KR0405 v11.20 pp. 1–2",
+      "scope": "Analytical KK4824 PCR on the purified indexed library aliquot before the separate sequencing handoff.",
+      "findings": "Model amplification on the analytical aliquot using the two whole manufacturer primer orders from the same KK4824 premix. Verify both terminal contacts and the copied product on the indexed library reference. Use the independent reference wells for the concentration estimate.",
+      "deferred": [
+        "Molecular geometry of the preceding library-building PCR and the study-specific KAPA lot; tested contacts apply to the derived indexed representative."
+      ],
+      "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions. Exact printed reagent orders matched the cached manufacturer document.",
+      "oligo_scraper": "Ran the nominal owning bundle scraper, then checked both whole oligo orders in the original kit data sheet."
     }
   ]
 }

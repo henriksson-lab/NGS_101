@@ -126,6 +126,20 @@
       ],
       "verification": "14 local checks, 7 source oligo checks, private build/duplex lint, direct A/T paired-contact and publication hold checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached bundle and verified P5 strands against publisher Supplementary Table 1."
+    },
+    {
+      "round": "post-4920",
+      "reviewer": "checkpoint_4920_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Methods HeLa library preparation and Supplementary oligos; Roche KR0405 v9.17 pp. 1–2 and 6–7",
+      "findings": "The period guide primers fit the respective outer intervals of the printed source production primers. Both contacts are shown on an explicitly conditional duplex. The analytical and standard wells remain physically separate from the retained production stock.",
+      "deferred": [
+        "Establish exact study kit configuration and both occupied native library sites."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "pending_linked_targets": [

@@ -210,8 +210,7 @@ def protocol_graph():
                 StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (quant_aliquot, retained),
                 changes_molecule=False, source=quant_source)
     kapa_source = "KAPA Library Quantification Kit KR0405 v8.17 (January 2017), pp. 1–2, KK4854."
-    kapa_p5 = il.P5[:20]
-    kapa_p7 = il.P7[:21]
+    kapa_p5, kapa_p7 = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
     premix = graph.input("kapa_primer_premix", "KK4854 Library Quantification Primer Premix",
                          MaterialKind.MOLECULAR, source=kapa_source)
     kapa_forward = graph.product("kapa_p5", "Primer 1 in the shared KAPA premix", MaterialKind.OLIGO,

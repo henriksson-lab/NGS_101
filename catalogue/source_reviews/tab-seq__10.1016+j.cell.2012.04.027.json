@@ -87,6 +87,17 @@
       "relevance": "relevant",
       "reason": "Companion Step 25B(i) specifies this Rev A URL. The current Illumina listing supplies only Rev B. Equivalence of the revisions has not been established.",
       "discovered_from": "detailed_protocol"
+    },
+    {
+      "id": "kapa_kr0405_v614_h1_reference",
+      "role": "vendor",
+      "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_Manual_July2014.pdf",
+      "source_version": "KR0405 v6.14, July 2014, later product-family comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "TAB-seq defining Experimental Procedures and H1 preparation review; KAPA KR0405 v6.14 pp. 1–2",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -180,6 +191,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "1 focused check, build and pairing pass; graph gate passes, visible reaction sequence fails"
+    },
+    {
+      "round": "post-4920",
+      "reviewer": "checkpoint_4920_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "TAB-seq defining Experimental Procedures and H1 preparation review; KAPA KR0405 v6.14 pp. 1–2",
+      "findings": "KAPA quantification requires both P5 and P7 contacts. The initial qPCR-guided cycling and final quantification consume different analytical material. The later kit sheet cannot establish the exact converted-template contacts or kit edition for the early H1 measurement.",
+      "deferred": [
+        "Find the exact early TAB H1 kit version and physical preamplification/final qPCR primer contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "1 focused checks pass; private build passes; visible sequence blocked; publication graph passes"
     }
   ]
 }

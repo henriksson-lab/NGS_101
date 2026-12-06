@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC5042844 JATS Fast-ATAC sequencing lines 194–198; scraper",
         "finding": "Digitonin-assisted Tn5 tagmentation in blood cells inherits the original ATAC amplification chemistry; original article does not print a distinct new adapter."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "PMC5042844 manuscript PDF Fast-ATAC protocol, around lines 674–685 and JATS line 196.",
+          "finding": "The native Fast-ATAC preparation names FC-121-1030 for transposition. It calls for previously described amplification with modified primers and reports qPCR before paired-end dual-index NextSeq sequencing."
+        }
+      ]
     },
     {
       "id": "supp_figures",
@@ -328,6 +336,21 @@
         "locations": "NIHMS supplement-2 DOC text lines 1–64, Supplementary Figures 1–14 captions",
         "finding": "Figures document insert-size/QC and cell sorting or downstream comparisons; no primer list or adapter chemistry."
       }
+    },
+    {
+      "id": "nextera_insert_c",
+      "role": "linked_material",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/15029964_C_Nextera_DNA_Sample_Preparation_Insert.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "source_version": "Illumina 15029964 Rev C kit insert, FC-121-1030",
+      "pass_1": {
+        "reviewer": "bounded-vendor-assay-review-4920",
+        "date": "2026-12-06",
+        "locations": "Illumina 15029964 Rev C original manufacturer insert, p. 1, Tables 1–2.",
+        "finding": "Table 1 identifies FC-121-1030 as the 24-sample Nextera DNA Sample Preparation Kit. The separate index kit and sequencing-primer boxes do not establish which modified primer stocks the study selected."
+      }
     }
   ],
   "linked_information": {
@@ -402,5 +425,6 @@
       "verification": "4 checks including full cited primer families, page and pairing lint",
       "oligo_scraper": "8 hits across defining originals; checked cited modified primers directly in the original workbook"
     }
-  ]
+  ],
+  "checkpoint_4920_scope": "The final qPCR method class is source-stated and the FC-121-1030 transposition kit is independently identified. Exact study-specific dual-index members remain blocked. No Nextera vendor PCR or sequencing-primer recipe transfers to the reported NextSeq run."
 }

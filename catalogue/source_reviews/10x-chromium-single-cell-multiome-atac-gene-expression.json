@@ -120,6 +120,19 @@
         "Existing source and native-geometry boundaries from preceding migration remain open."
       ],
       "verification": "Local suite 6 checks pass; page build; chemistry 0 established/0 conditional/17 unresolved/0 contradictory. Combined guard 4 exact checked, 0 failed, 8 inputs without exact states; pairing 0 problems; review schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "separate GEX and ATAC analytical PCR",
+      "locations": "CG000338 Rev G reagent table 1012–1014 and Appendix 5756–5761; Roche KR0405 v8.17 pp. 1–2",
+      "findings": "Exact KK4824 kit match. Separate product aliquots use the validated pair on each endpoint. The standard curve derives from separate reference wells.",
+      "deferred": [
+        "Actual dilution and lot remain open."
+      ],
+      "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
   ],
   "checkpoint_3460": {

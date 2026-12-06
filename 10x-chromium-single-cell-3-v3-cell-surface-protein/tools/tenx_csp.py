@@ -5,7 +5,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 import sys as _sys
 from pathlib import Path as _Path
@@ -165,7 +165,7 @@ def protocol_graph():
     sizing = g.product("feature_size_qc", "Feature library aliquot for fragment-size QC",
                        MaterialKind.MOLECULAR)
     quantification = g.product("feature_quant_qc", "Separate feature library aliquot for KAPA qPCR",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=library.state)
     stock = g.product("retained_feature_stock", "Retained Cell Surface Protein library",
                       MaterialKind.LIBRARY, state=library.state)
     g.react("allocate_feature_qc", "Withdraw separate sizing and quantification aliquots",
@@ -179,18 +179,53 @@ def protocol_graph():
             StepKind.GENERIC, ((sizing, InputRole.TEMPLATE),), (measured_sizing, average_size),
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Outside the sequencing stock."))
-    quant_kit = g.input("feature_quantification_kit", "KAPA Library Quantification Kit for Illumina platforms",
-                        MaterialKind.CONDITION, source=qc_source)
-    measured_quantification = g.product("feature_quantification_assayed", "Assayed KAPA qPCR aliquot",
-                                        MaterialKind.QC)
+    kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, KK4824."
+    premix = g.input("kapa_primer_premix", "KK4824 Library Quantification Primer Premix",
+                     MaterialKind.MOLECULAR, source=kapa_source)
+    p5_sequence, p7_sequence = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+    p5 = g.product("kapa_p5", "Primer 1 in the KAPA premix", MaterialKind.OLIGO,
+                   state=Construct([Segment("KAPA Primer 1", p5_sequence)]))
+    p7 = g.product("kapa_p7", "Primer 2 in the KAPA premix", MaterialKind.OLIGO,
+                   state=Construct([Segment("KAPA Primer 2", p7_sequence)]))
+    g.react("inventory_kapa_primers", "Identify the two primer components in the supplied premix",
+            StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5, p7),
+            changes_molecule=False, source=kapa_source)
+    master_mix = g.input("feature_quantification_kit", "KK4824 Universal SYBR FAST qPCR Master Mix",
+                         MaterialKind.CATALYST, source=kapa_source)
+    amplified_qc = g.product("amplified_kapa_sample", "Amplified analytical aliquot",
+                             MaterialKind.MOLECULAR, state=quantification.state)
+    g.react("library_quantification_pcr", "Amplify the separate library aliquot for quantification",
+            StepKind.PCR, ((quantification, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                           (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
+            (amplified_qc,), geometry=PCRGeometry.exact(
+                quantification.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                PCRPrimer("KAPA Primer 2", p7_sequence),
+                statement="Both KK4824 primer components match the represented P5 and P7 ends."),
+            relations=(MolecularRelation.PCR_PRODUCT,),
+            source=qc_source)
+    standards = g.input("kapa_calibration_standards", "KK4824 DNA standards for separate reference wells",
+                        MaterialKind.MOLECULAR, source=kapa_source)
+    standard_curve = g.product("kapa_standard_curve", "Separate calibration curve",
+                               MaterialKind.CONDITION)
+    analyzed_standards = g.product("kapa_assayed_standards", "Assayed KAPA standards",
+                                   MaterialKind.QC)
+    g.react("kapa_calibration", "Obtain the standard curve from the independent reference wells",
+            StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (standard_curve, analyzed_standards),
+            changes_molecule=False, source=kapa_source)
+    g.mark_terminal(Terminal(analyzed_standards.id, Disposition.QC, "Independent reference wells."))
     concentration = g.product("feature_pool_molarity", "Estimated feature-library concentration for clustering",
                               MaterialKind.CONDITION)
-    g.react("measure_feature_concentration", "Determine clustering concentration from qPCR and the size estimate",
-            StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION),
+    measured_qc = g.product("quantification_measured_qc", "Analyzed KAPA qPCR aliquot",
+                            MaterialKind.QC)
+    g.react("measure_feature_concentration", "Determine library concentration from qPCR and the size estimate",
+            StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE),
+                               (standard_curve, InputRole.CONDITION),
                                (average_size, InputRole.CONDITION)),
-            (measured_quantification, concentration), changes_molecule=False, source=qc_source,
-            reason="Only the analytical readout is shown; the qPCR reaction chemistry is outside this view.")
-    g.mark_terminal(Terminal(measured_quantification.id, Disposition.QC, "Outside the sequencing stock."))
+            (measured_qc, concentration), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured_qc.id, Disposition.QC, "Outside the sequencing pool."))
+    g.declare_reviewed_scope(("library_quantification_pcr",), qc_source)
+    g.declare_reviewed_scope((premix.id, "inventory_kapa_primers", standards.id, "kapa_calibration"),
+                             kapa_source)
     pooling_source = "CG000185 Rev B, Sequencing, Library Pooling, p. 57."
     selected = g.product("selected_feature_contribution", "Measured feature-library contribution",
                          MaterialKind.LIBRARY, state=lib)

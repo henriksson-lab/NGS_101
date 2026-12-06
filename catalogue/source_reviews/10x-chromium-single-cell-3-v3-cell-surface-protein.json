@@ -150,6 +150,19 @@
       ],
       "verification": "2 checks, 5 guarded oligos, build and pairing",
       "oligo_scraper": "20 hits across four cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "feature-library analytical PCR",
+      "locations": "CG000185 Rev B reagent table 879 and Appendix 5767–5801; Roche KR0405 v8.17 pp. 1–2",
+      "findings": "Exact KK4824 kit match. Both analytical primers pair on the separate feature-library aliquot. Independent standards supply the concentration calculation without entering the production pool.",
+      "deferred": [
+        "Actual dilution and lot remain open."
+      ],
+      "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
   ]
 }

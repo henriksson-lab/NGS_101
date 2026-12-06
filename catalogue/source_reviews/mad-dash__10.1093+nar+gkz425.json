@@ -61,6 +61,17 @@
         "finding": "The premix provides two oligos facing inward from intact P5 and P7 ends. Quantification compares the library assay with separate standards."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0405_v917_comparison",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf",
+      "source_version": "KR0405 v9.17, September 2017",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -120,6 +131,20 @@
       ],
       "oligo_scraper": "Ran the acquired defining source bundle scraper.",
       "verification": "14 tests, private build/visible sequence, zero duplex lint and normalization input checks."
+    },
+    {
+      "round": "post-4920",
+      "reviewer": "checkpoint_4920_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining native library quantification paragraph; KAPA KR0405 v8.17 and v9.17 pp. 1–2 and 6–7",
+      "findings": "Both period revisions describe a primer premix, master mix and separate DNA standards. Both analytical contacts fit the selected intact indexed library. The published generic kit designation does not identify which reference-dye configuration was used.",
+      "deferred": [
+        "Establish exact KAPA configuration and analytical assay population; retain physical separation from adapter-dimer measurement."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "14 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {

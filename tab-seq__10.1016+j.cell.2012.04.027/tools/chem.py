@@ -217,7 +217,9 @@ def protocol_graph():
          StepKind.GENERIC, ((analytical, InputRole.ANALYTE), (qkit, InputRole.CONDITION)),
          (result, cycles), changes_molecule=False, source=H1_LIBRARY_SOURCE)
  g.mark_terminal(Terminal(result.id, Disposition.QC,
-                         'Separate qPCR measurement; exact assay geometry and assigned cycles remain open.'))
+                         'Separate cycle-selection measurement. The KAPA Illumina family guide '
+                         'requires both P5 and P7 contacts. The exact pre-amplification contacts '
+                         'on converted H1 DNA and the assigned cycles remain open.'))
  g.declare_reviewed_scope(('allocate_qpcr', 'library_qpcr_stock', 'measure_library_qpcr'),
                           H1_LIBRARY_SOURCE)
  f=g.input('forward','native whole-genome library primerA; strand unassigned',MaterialKind.OLIGO)

@@ -271,6 +271,17 @@
       "inspection_scope": "Revision history and methods for agarose dissolution and recovery. Identifies the kit-family method and October 2015 baseline, while exact study guide remains open.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0405_v614_universal",
+      "role": "vendor",
+      "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_Manual_July2014.pdf",
+      "source_version": "KR0405 v6.14, July 2014",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -379,6 +390,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "10 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4920",
+      "reviewer": "checkpoint_4920_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
+      "findings": "The period Universal sheet identifies separate primer premix and SYBR FAST stocks, both verified contact orders and independent calibration wells. The guide pair lands on one modeled intact I2 duplex, while the actual lot and occupied assay population remain open.",
+      "deferred": [
+        "Establish the exact study kit revision, actual index sample assignment and occupied assay population."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "unlinked_page_adjudication": {

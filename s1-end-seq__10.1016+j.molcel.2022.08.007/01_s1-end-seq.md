@@ -45,3 +45,5 @@ shows those steps and carries a representative duplex into sequencing.
 The exact opened termini, occupied primer sites, study cycle count and
 index remain open. The Wong and Wu references and defining supplemental
 figures still need review for scope and applicability.
+
+The [associated manuscript Key Resources](https://pmc.ncbi.nlm.nih.gov/articles/PMC9547894/) lists KAPA Library Quantification Kit KK4824 under commercial assays. The [Roche technical sheet KR0405 v9.17](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf) identifies the Universal formulation and the P5/P7 primer pair. The manuscript sequencing paragraph does not assign that kit to a specific S1-END-seq library aliquot or state where both primers land.

@@ -8,8 +8,9 @@ from page import head, info
 from protocol_model import role
 import illumina as il
 import seqprimers as sp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,AnnotationSlot,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_views import render_annotations
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
@@ -293,17 +294,25 @@ def graph_for_condition(condition='K+'):
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
             ((library,R.TEMPLATE),),(assay,stock))
     kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit', K.MOLECULAR)
-    kit_reference = ('KAPA Library Quantification Kits technical data sheet, '
-                     'Illumina Universal configuration, KK4824 comparator')
+    kit_reference = ('KAPA KR0405 v6.14, July 2014, pp. 1–2 and 5–7, '
+                     'Illumina Universal configuration KK4824')
     primer_stock = g.product('qpcr_primer_stock', 'Primer premix in the reference kit', K.MOLECULAR,
                              inferred=True)
     master_mix = g.product('qpcr_master_mix', 'SYBR FAST reaction mix in the reference kit',
                            K.MOLECULAR, inferred=True)
-    g.react('qpcr_inventory', 'INFERRED — identify primer premix and SYBR FAST mix',
-            S.GENERIC, ((kit, R.TEMPLATE),), (primer_stock, master_mix),
+    standards = g.product('qpcr_standards', 'Reference kit DNA standards for separate wells',
+                          K.MOLECULAR, inferred=True)
+    g.react('qpcr_inventory', 'INFERRED — identify primer premix, SYBR FAST mix and standards',
+            S.GENERIC, ((kit, R.TEMPLATE),), (primer_stock, master_mix, standards),
             changes_molecule=False, source=kit_reference)
-    primers = tuple(g.product('qpcr_' + end, 'Primer role in the reference premix; order unassigned',
-                              K.OLIGO, inferred=True) for end in ('forward', 'reverse'))
+    primer_orders = (PCRPrimer('KAPA Primer 1', il.P5[:20]), PCRPrimer('KAPA Primer 2', il.P7[:21]))
+    primers = []
+    for end, order in zip(('forward', 'reverse'), primer_orders):
+        oligo = Scene()
+        oligo.strand(order.name, [Segment(order.name, order.sequence, inferred=True)])
+        primers.append(g.product('qpcr_' + end, order.name + ' in the reference premix',
+                                 K.OLIGO, inferred=True, state=oligo, source=kit_reference))
+    primers = tuple(primers)
     g.react('qpcr_primer_inventory', 'INFERRED — identify the two primer roles in the premix',
             S.GENERIC, ((primer_stock, R.TEMPLATE),), primers, changes_molecule=False,
             source=kit_reference)
@@ -319,12 +328,27 @@ def graph_for_condition(condition='K+'):
     g.react('quantify_library', 'Quantify the analytical aliquot by KAPA qPCR', S.PCR,
             ((assay, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
              (qpcr_polymerase, R.CATALYST), (dye, R.STRUCTURAL)), (measured,),
-            geometry=PCRGeometry.unavailable(assay.state, reason='The study-era kit formulation '
-                                                  'and occupied study primer sites remain open.'))
+            geometry=PCRGeometry.unavailable(
+                assay.state, reason='The guide pair can contact the selected I2 example. '
+                                    'Actual kit revision and native assay population remain open.'))
+    quant_reference = PCRGeometry.exact(
+        final_library(), *primer_orders,
+        statement='Both standard qPCR primers pair on the selected intact I2 library duplex.')
+    g.annotate(DetailView('quantify_library', 'INFERRED — KAPA contacts on the selected library',
+                          quant_reference.statement, state=quant_reference.rows()))
+    standard_wells = g.product('qpcr_standard_wells', 'Separate standard-well material',
+                               K.QC, inferred=True)
+    curve = g.product('qpcr_curve', 'Reference standard curve', K.CONDITION, inferred=True)
+    g.react('qpcr_calibrate', 'INFERRED — assay kit standards in separate wells',
+            S.GENERIC, ((standards, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
+                        (qpcr_polymerase, R.CATALYST), (dye, R.STRUCTURAL)), (standard_wells, curve),
+            changes_molecule=False, source=kit_reference)
+    g.mark_terminal(Terminal(standard_wells.id, Disposition.QC, 'Outside the library stock.'))
+    g.declare_reviewed_scope(('qpcr_calibrate',), kit_reference)
     assayed = g.product('qpcr_reaction', 'Analyzed qPCR material outside the sequencing stock', K.QC)
     estimate = g.product('library_concentration', 'Library concentration estimate', K.CONDITION)
     g.react('read_qpcr', 'Record the library concentration from the qPCR assay',
-            S.GENERIC, ((measured, R.TEMPLATE),), (assayed, estimate),
+            S.GENERIC, ((measured, R.TEMPLATE), (curve, R.CONDITION)), (assayed, estimate),
             changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material from library quantification.'))
     other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
@@ -381,6 +405,7 @@ def render_page():
         "<h2>Library quantification</h2>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "quantified_aliquot", stop_steps={"sample_qpcr"})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>{plan.limitation}</p>',
         sp.section(
             plan.library,

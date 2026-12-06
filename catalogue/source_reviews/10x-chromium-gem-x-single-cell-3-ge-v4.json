@@ -295,6 +295,19 @@
       ],
       "verification": "Four focused tests and schematic build passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "KAPA kit identity and revision bounds",
+      "locations": "CG000731 Rev A §3.7 and Appendix lines 4165–4200; CG000748 Rev B planner reagent row 214; Roche KR0405 v8.17 pp. 1–2",
+      "findings": "The selected guide names the Illumina KAPA family. The invariant premix pair binds the represented library ends on independent analytical aliquots. Separate standard wells provide calibration.",
+      "deferred": [
+        "Exact kit SKU, master-mix formulation and selected run dilution remain open."
+      ],
+      "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
   ]
 }

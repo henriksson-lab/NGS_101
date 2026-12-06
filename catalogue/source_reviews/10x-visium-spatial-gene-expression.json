@@ -151,6 +151,19 @@
         "Linked tissue optimization/fixation guides not re-read"
       ],
       "verification": "9 local original-source checks pass; page builds; chemistry 2 established/5 conditional/16 unresolved/0 contradictory; source guard passes; pairing 0 problems; targeted Markdown and review schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4920",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "final-library analytical PCR",
+      "locations": "CG000239 Rev F reagent table 958–971 and Appendix 4811–4830; Roche KR0405 v8.17 pp. 1–2",
+      "findings": "Exact KK4824 kit match for final library quantification, separate from the Step 3.1 cDNA-cycle assay. Both analytical primers pair on the final library aliquot.",
+      "deferred": [
+        "Actual dilution and lot remain open."
+      ],
+      "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
   ],
   "checkpoint_3460": {

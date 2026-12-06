@@ -8,8 +8,8 @@ import seqprimers as sp
 from protocol_model import role
 from protocol_graph import Disposition,Terminal
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PrimerExtension, PCRPrimer
+from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 def seg(name,top,tag=None,**kwargs):
@@ -326,13 +326,56 @@ def protocol_graph():
      "Both symbols are printed in the published supplement; the complement of D is H, not V.",
      "Likely a labelling slip that does not change any printed base; not confirmed by the authors."))
  size_aliquot=graph.product("size_qc_aliquot","Analytical aliquot for TapeStation sizing",MaterialKind.QC)
- quant_aliquot=graph.product("quant_qc_aliquot","Analytical aliquot for KAPA concentration measurement",MaterialKind.QC)
+ quant_aliquot=graph.product("quant_qc_aliquot","Analytical aliquot for KAPA concentration measurement",
+                             MaterialKind.MOLECULAR,state=library.state)
  retained=graph.product("retained_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  graph.react("allocate_library_qc","Allocate separate size and concentration samples from the purified library",
              StepKind.SPLIT,((library,InputRole.TEMPLATE),),(size_aliquot,quant_aliquot,retained),
              changes_molecule=False)
  graph.mark_terminal(Terminal(size_aliquot.id,Disposition.QC,"High Sensitivity D1000 ScreenTape, Agilent 5067-5584."))
- graph.mark_terminal(Terminal(quant_aliquot.id,Disposition.QC,"KAPA Library Quantification Kit, Roche KK4824."))
+ kapa_source = "KAPA KR0405 v11.20 (November 2020), pp. 1–2, kit KK4824."
+ kapa_p5, kapa_p7 = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+ premix = graph.input("kapa_primer_premix", "KK4824 Library Quantification Primer Premix",
+                      MaterialKind.MOLECULAR, source=kapa_source)
+ forward = graph.product("kapa_p5", "Primer 1 in the KAPA premix", MaterialKind.OLIGO,
+                         state=Construct([Segment("KAPA Primer 1", kapa_p5)]), source=kapa_source)
+ reverse = graph.product("kapa_p7", "Primer 2 in the KAPA premix", MaterialKind.OLIGO,
+                         state=Construct([Segment("KAPA Primer 2", kapa_p7)]), source=kapa_source)
+ graph.react("describe_kapa_premix", "Identify the two oligos in the supplied primer premix",
+             StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (forward, reverse),
+             changes_molecule=False, source=kapa_source)
+ qmix = graph.input("kapa_qpcr_master_mix", "KK4824 Universal SYBR FAST qPCR Master Mix",
+                    MaterialKind.CATALYST, source=kapa_source)
+ assayed = graph.product("kapa_qpcr_product", "Amplified analytical aliquot",
+                         MaterialKind.QC, state=quant_aliquot.state)
+ assay_source = "Published Drop-BS Methods, Library quantification and sequencing"
+ graph.react("measure_kapa_qpcr", "Amplify the separate library aliquot for KAPA quantification",
+             StepKind.PCR, ((quant_aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                            (reverse, InputRole.STRUCTURAL), (qmix, InputRole.CATALYST)),
+             (assayed,), source=assay_source,
+             geometry=PCRGeometry.exact(
+                 quant_aliquot.state, PCRPrimer("KAPA Primer 1", kapa_p5), PCRPrimer("KAPA Primer 2", kapa_p7),
+                 statement="The published KK4824 primer pair binds the terminal P5 and P7 ends. "
+                           "The calibration standards are run separately."),
+             relations=(MolecularRelation.PCR_PRODUCT,))
+ standards = graph.input("kapa_standards", "KK4824 library calibration standards", MaterialKind.MOLECULAR,
+                         source=kapa_source)
+ standard_curve = graph.product("kapa_standard_curve", "Calibration curve from independent standards",
+                                MaterialKind.CONDITION)
+ reference_wells = graph.product("kapa_assayed_standards", "Assayed KAPA reference wells", MaterialKind.QC)
+ graph.react("calibrate_kapa_qpcr", "Obtain the standard curve from the separate reference wells",
+             StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (standard_curve, reference_wells),
+             changes_molecule=False, source=kapa_source)
+ graph.mark_terminal(Terminal(reference_wells.id, Disposition.QC, "Independent reference wells."))
+ measured = graph.product("kapa_measured_sample", "Analytical sample after concentration estimation",
+                          MaterialKind.QC)
+ graph.react("estimate_library_concentration", "Estimate library concentration against the standard curve",
+             StepKind.GENERIC, ((assayed, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION)),
+             (measured,), changes_molecule=False, source=assay_source)
+ graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical reactions."))
+ graph.declare_reviewed_scope((premix.id, forward.id, reverse.id, qmix.id, "describe_kapa_premix",
+                               standards.id, "calibrate_kapa_qpcr"), kapa_source)
+ graph.declare_reviewed_scope(("measure_kapa_qpcr", "estimate_library_concentration"), assay_source)
  loading_background=graph.input("loading_background","Source PhiX or other high-complexity libraries",
                                 MaterialKind.LIBRARY)
  loaded=graph.product("loaded_library","Mixed NovaSeq S4 sequencing preparation",MaterialKind.LIBRARY,

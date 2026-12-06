@@ -27,6 +27,14 @@
           "locations": "Original CG000183 Rev A PDF text lines4900–5008, Appendix pp54–55, independently read after complete v3 source-bundle oligo scraper",
           "finding": "Verified exact template-switch oligo, both cDNA amplification primers and both sample-index primers. The adapter oligo list ends CAGTCA while its ligation product ends CAGTCAC. The model now uses printed primer geometry and exposes this source discrepancy; primer omission was a repository limitation rather than confirmed absence from the guide."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Original CG000183 Rev A §2.4 cDNA QC, §3.5 cycle choice and Appendix pp. 54–55.",
+          "finding": "The guide specifies use of the carried-forward cDNA yield for the cycle recommendation. The appendix establishes the v3 primer architecture; the existing overview versus appendix Capture Sequence 1 discrepancy remains as recorded."
+        }
       ]
     },
     {
@@ -272,5 +280,12 @@
       "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
-  ]
+  ],
+  "checkpoint_4920_scope": "The Bioanalyzer measurement determines a cycle recommendation for the carried-forward cDNA aliquot using the same guide’s table. Existing source-pinned indexing geometry remains distinct from v2.",
+  "checkpoint_4920_kapa_assay": {
+    "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+    "source_version": "KAPA KR0405 v8.17, effective January 2017",
+    "locations": "Product table p. 1 and Product Description p. 2",
+    "finding": "The exact assay family is named in the guide. The reference confirms a common P5/P7 primer premix for the enumerated master mix variants. The instrument-specific master mix and catalog member are unassigned."
+  }
 }

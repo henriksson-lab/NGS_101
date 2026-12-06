@@ -3015,3 +3015,17 @@ contacts and show the analytical PCR on its own aliquot. Keep calibrators
 and production stock physically separate. Track unresolved manufacturer
 revisions and distinguish a vendor's compatibility statement from a
 study's report of the assay it performed.
+
+### Checkpoint 4940 source priorities
+
+Prioritize analytical assays with uncertain primer identity or library
+termini. Check both the study's stock name and the applicable edition of
+the manufacturer source. If only a primer target or a representative
+precursor is established, show that evidence and leave the full reaction
+open. For a verified stock and precursor, check both PCR contacts and
+track the assay output separately from the retained production material.
+A confirmed family can establish an invariant primer premix even when
+the instrument-specific master mix is unassigned. Verify invariance
+across the applicable configurations in the period manufacturer's
+document. Keep SKU-dependent contents open. Continue one lane of
+independent checks on short source lists.

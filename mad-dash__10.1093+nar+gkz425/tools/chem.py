@@ -187,15 +187,20 @@ def protocol_graph():
     g.react('quantify', 'Withdraw the analytical library aliquot',
             S.SPLIT, ((x, R.TEMPLATE),), (keep, qc), changes_molecule=False)
     kit_source = 'KAPA Library Quantification Kit for Illumina, KR0405 v8.17 pp. 2 and 5–7'
-    primer_mix = g.input('quant_primer_mix', 'KAPA quantification primer premix', K.MOLECULAR)
+    kit = g.input('quant_kit', 'KAPA Illumina quantification kit; study configuration unresolved',
+                  K.MOLECULAR, source=kit_source)
+    primer_mix = g.product('quant_primer_mix', 'Reference kit quantification primer premix', K.MOLECULAR)
+    master_mix = g.product('quant_master_mix', 'Reference kit SYBR FAST qPCR master mix', K.CATALYST,
+                           inferred=True, source=kit_source)
+    g.react('quant_kit_components', 'Identify the primer premix and master mix of the reference kit',
+            S.GENERIC, ((kit, R.TEMPLATE),), (primer_mix, master_mix),
+            changes_molecule=False, source=kit_source)
     p5 = g.product('quant_p5', 'P5-targeting quantification primer', K.OLIGO,
                    state=body('KAPA primer 1', il.P5[:20]), inferred=True, source=kit_source)
     p7 = g.product('quant_p7', 'P7-targeting quantification primer', K.OLIGO,
                    state=body('KAPA primer 2', il.P7[:21]), inferred=True, source=kit_source)
     g.react('quant_primer_components', 'Identify the two oligos in the reference premix', S.GENERIC,
             ((primer_mix, R.STRUCTURAL),), (p5, p7), changes_molecule=False, source=kit_source)
-    master_mix = g.input('quant_master_mix', 'KAPA SYBR FAST qPCR master mix', K.CATALYST,
-                         inferred=True, source=kit_source)
     spent = g.product('quant_spent', 'Analytical qPCR products and original assay material', K.QC)
     signal = g.product('quant_sample_signal', 'Sample-well qPCR measurement', K.CONDITION)
     g.react('quant_run', 'Measure the analytical aliquot by KAPA library qPCR', S.PCR,
@@ -238,7 +243,8 @@ def protocol_graph():
             changes_molecule=False)
     g.declare_reviewed_scope(('quantify', 'quant_run', 'normalize'),
                              'Published MAD-DASH Methods, library preparation and sequencing')
-    g.declare_reviewed_scope(('quant_primer_mix', 'quant_primer_components', 'quant_master_mix'),
+    g.declare_reviewed_scope(('quant_kit', 'quant_kit_components', 'quant_primer_mix',
+                              'quant_primer_components', 'quant_master_mix'),
                              kit_source)
     peers=g.input('other_libraries','Other source independently prepared matching-cohort libraries; exact batch identities unassembled',K.MOLECULAR)
     pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',K.LIBRARY)

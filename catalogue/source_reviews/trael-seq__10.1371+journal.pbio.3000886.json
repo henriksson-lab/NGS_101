@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC Cloud JATS text lines 201–249, 277–420; oligo scraper hits at 231/245/249",
         "finding": "Methods print both modified TrAEL hairpins, the 5′ adenylation, TdT A tail, truncated RNA ligase 2 KQ, Bst extension, modified E7645 adapter-2 ligation, USER release, E7335 indexed PCR and MiSeq 50/NextSeq 75 single-end runs. S1 Fig caption gives reverse-complement read geometry and links inaccessible TIFF; S2 File provides further steps."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "Published PMC8021198 Methods lines 221–225, Library preparation and Library amplification.",
+          "finding": "Agilent 5067–4626 analyzes the test PCR and the cleaned final library. Roche KK4835 separately quantifies the final library by qPCR. The test measurement informs the cycle decision for the separate main eluate."
+        }
+      ]
     },
     {
       "id": "manual_1",
@@ -435,7 +443,15 @@
         "date": "2026-10-16",
         "locations": "Original NEB manualE7645 PDF version 6.1_5/20 pp.1–4, web text lines 18–36 and 175–225; final JATS Methods lines 221–229",
         "finding": "E7645 supplies end-prep mix, ligation mix/enhancer, and Q5 mix. Oligos are separately required materials; the paper uses its own adapter 2 and modified reaction volumes. NEB default adapter geometry must not be imported."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-vendor-assay-review-4920",
+          "date": "2026-12-06",
+          "locations": "NEB E7645S/L and E7103S/L original instruction manual, printed v6.1_5/20, cover and PCR Enrichment of Adaptor-ligated DNA section.",
+          "finding": "This period product-family guide distinguishes DNA library end-preparation and the optional index mixes. The TrAEL publication provides its own order, adapter and choices."
+        }
+      ]
     },
     {
       "id": "nebnext_e7335",
@@ -518,6 +534,21 @@
         "date": "2026-10-16",
         "locations": "Author Houseley protocol page linked 2024-11 Oligo-adenylation-and-purification.doc; direct web retrieval attempted 2026-10-16",
         "finding": "Exact linked DOC returned unsupported/failed response to web tool; content not read. The original PLOS article itself prints the 5′ adenylation recipe, while later lab details remain unavailable."
+      }
+    },
+    {
+      "id": "kapa_v817_kk4835",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "KAPA KR0405 v8.17, Roche product table",
+      "pass_1": {
+        "reviewer": "bounded-vendor-assay-review-4920",
+        "date": "2026-12-06",
+        "locations": "KAPA Library Quantification Kit for Illumina Platforms KR0405 v8.17, PDF p. 1 product codes.",
+        "finding": "The vendor’s kit table matches KK4835 to 07960204001, a qPCR kit with standards and primer mix. It supports the final analytical product label without assigning the library indexing primer or a historical lot."
       }
     }
   ],
@@ -626,5 +657,6 @@
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
-  ]
+  ],
+  "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only."
 }

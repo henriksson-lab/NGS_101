@@ -24,6 +24,17 @@
       "reason": "StandardfetchreturnedPMCdownload/reCAPTCHAgate; hostcooldown respected.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_kk4824_kr0405_v917",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf",
+      "source_version": "KR0405 v9.17, September 2017, KK4824 / 07960140001",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Associated manuscript Key Resources Critical commercial assays and Sequencing libraries paragraph; Roche KR0405 v9.17 pp. 1–2",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -64,6 +75,20 @@
       },
       "oligo_scraper": "Mandatorysource-scraperrun; pointersverifiedonlyforselectedactualoriginalscope.",
       "verification": "40focusedchecks(CC18/Topo10/S1 12)pass; sourceguard3exact0fail3format-exemptstrands(2CCP5+1S1ad1)0unassembledinputs/3graphs; chemistry5narrowestablished0conditional69unresolved0contradictory. Selectedsame-originalpeercriticalreviewsclosed; notfullsource/wholegeometry/absencevalidation."
+    },
+    {
+      "round": "post-4920",
+      "reviewer": "checkpoint_4920_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Associated manuscript Key Resources Critical commercial assays and Sequencing libraries paragraph; Roche KR0405 v9.17 pp. 1–2",
+      "findings": "The resource table names KK4824 and the vendor identifies it as the Universal KAPA configuration. The sequencing paragraph does not assign a physical qPCR aliquot to the selected S1-END-seq route, and the model has no established P5/P7 contact geometry for that input.",
+      "deferred": [
+        "Locate the defining or directly cited library-specific quantification handoff and original adapter/primer orders."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_recheck": {
