@@ -436,11 +436,25 @@ def protocol_graph():
             StepKind.END_REPAIR, ((depleted, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
             (prepared,), source=end_reference)
     g.declare_reviewed_scope((end_mix.id, "dna_end_prepare"), end_reference)
+    ligation_source = "NEBNext Ultra DNA Library Prep E7370 v9.1_1/23, §2, conditional guide reference"
+    adapter = g.input("dna_adapter_contribution", "Guide-reference adapter contribution",
+                      MaterialKind.ADAPTER, source=ligation_source, inferred=True)
+    ligase = g.input("dna_ligase_contribution", "Guide-reference ligase contribution",
+                     MaterialKind.CATALYST, source=ligation_source, inferred=True)
+    ligated = g.product("dna_ligated", "Conditionally adapter-ligated DNA fragments",
+                        MaterialKind.MOLECULAR, state=prepared.state, inferred=True)
+    g.react("dna_adapter_ligation", "INFERRED — ligate adapters to prepared DNA fragments",
+            StepKind.LIGATION, ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                                (ligase, InputRole.CATALYST)), (ligated,), source=ligation_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                "The comparator guide discloses ligation. Study-specific adapter ends, pairing, "
+                "and sealed product remain unassigned."))
+    g.declare_reviewed_scope((adapter.id, ligase.id, "dna_adapter_ligation"), ligation_source)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
     g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
-        ((prepared,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
+        ((ligated,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
          (indexes,InputRole.STRUCTURAL)),(dna_library,),
-        reason="The original names the historical kit; the comparator end-preparation reaction is conditional and native adapter/index PCR remains unresolved, and no later kit revision or canonical duplex is substituted.")
+        reason="The original names the historical kit; the comparator end-preparation and ligation reactions are conditional; native adapter processing and index-PCR contacts remain unresolved, and no later kit revision or canonical duplex is substituted.")
     g.sequence(dna_library,SequencingPlan(library=DNA,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,

@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel
 from protocol_model import role
+from circular import CircularizationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 import seqprimers as sp
@@ -151,7 +152,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCRcopies do not establish disposal ofbiotin-tethered originals orblocked/ribose strands; physical recovery unassigned.'))
     amplified=wash(g,'pcr_cleanup',amplified,'Originalstep81→59–60:AgencourtXPpurification; source no barcode-ambiguity rejection')
     circle=g.product('native_circle','reportedBGIcircle; native strand/closure geometry unassigned',MaterialKind.MOLECULAR,state=native_readout_state('BGIcircle'))
-    g.react('circle','Reported circularization—nativeassembly boundary',StepKind.MAGIC,((amplified,InputRole.TEMPLATE),),(circle,),reason='Source reports circularization/DNB and citesDrmanac2010. Drmanac et al. establish replication from circles and patterned-array loading. The stLFR strand-selection and closure geometry remain unresolved; no completed readout is used as a circle template.')
+    circle_source = "Wang et al. (2019), Results, stLFR library process, PMC6499310 line 138"
+    closure = g.input('circle_ligase', 'Closure catalyst; exact identity unassigned',
+                      MaterialKind.CATALYST, source=circle_source, inferred=True)
+    g.react('circle', 'Circularize the amplified BGISEQ-500 library fraction',
+            StepKind.CIRCULARIZATION, ((amplified, InputRole.TEMPLATE), (closure, InputRole.CATALYST)),
+            (circle,), source=circle_source, geometry=CircularizationGeometry.unavailable(
+                'The source identifies single-stranded circles before DNB production. '
+                'Strand isolation, closure reagents, and the occupied ends remain unassigned.'))
+    g.declare_reviewed_scope((closure.id,), circle_source)
     priming=g.input('dnb_primers','nativeDNB priming reagents; selectedbranch-compatible species unassigned',MaterialKind.OLIGO)
     dnb_enzyme=g.input('dnb_enzyme','reportedDNB amplification enzyme; identity unassigned',MaterialKind.CATALYST)
     dnb_source = "Wang et al. (2019), Results, stLFR library process; Drmanac et al. (2010), p. 80"

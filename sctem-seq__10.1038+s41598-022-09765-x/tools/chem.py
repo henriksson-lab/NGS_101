@@ -179,13 +179,48 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
         limitation="DNA branch: paired MiSeq reads are source-stated, but acquired cycle counts and selected NEBNext primer/site assignments are not declared here. The two internal eight-base well indexes are not the outer kit indexes."))
     rna_source = ("Hunt et al. Results and Library preparation; Angermueller et al. "
-                  "2016 Online Methods, Sample collection & Single-cell sequencing")
-    rna_cdna = graph.product("rna_cdna", "Matched single-cell cDNA",
-                             MaterialKind.MOLECULAR)
-    graph.react("rna_preparation", "Make matched Smart-seq2 cDNA", StepKind.MAGIC,
-                ((rna, InputRole.TEMPLATE),), (rna_cdna,),
-                reason="The Results name Smart-seq2. The exact local RT and preamplification "
-                       "reagents and contacts remain open.", source=rna_source)
+                  "2016 Online Methods, Sample collection & Single-cell sequencing; "
+                  "Macaulay et al. 2015 G&T-seq Online Methods, mRNA isolation and amplification")
+    rt_primer = graph.input("rna_rt_primer", "Smart-seq2 oligo-dT primer contribution",
+                            MaterialKind.OLIGO, source=rna_source, inferred=True)
+    rt_enzyme = graph.input("rna_rt_enzyme", "Smart-seq2 reverse transcriptase contribution",
+                            MaterialKind.CATALYST, source=rna_source, inferred=True)
+    copied = graph.product("rna_first_cdna", "Matched first-strand cDNA reaction",
+                           MaterialKind.MOLECULAR, inferred=True)
+    graph.react("rna_reverse_transcription", "INFERRED — make matched first-strand cDNA",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (rt_enzyme, InputRole.CATALYST)), (copied,), source=rna_source)
+    tso = graph.input("rna_tso", "Smart-seq2 template-switch oligo contribution",
+                      MaterialKind.OLIGO, source=rna_source, inferred=True)
+    switched = graph.product("rna_switched_cdna", "Matched template-switched cDNA",
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react("rna_template_switch", "INFERRED — add the switched cDNA handle during RT",
+                StepKind.TEMPLATE_SWITCHING,
+                ((copied, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
+                 (rt_enzyme, InputRole.CATALYST)), (switched,), source=rna_source)
+    amp = graph.input("rna_cdna_primer", "Smart-seq2 ISPCR primer contribution",
+                      MaterialKind.OLIGO, source=rna_source, inferred=True)
+    polymerase = graph.input("rna_cdna_polymerase", "Smart-seq2 cDNA amplification polymerase",
+                             MaterialKind.CATALYST, source=rna_source, inferred=True)
+    rna_cdna = graph.product("rna_cdna", "Matched amplified single-cell cDNA",
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react("rna_preparation", "INFERRED — amplify matched Smart-seq2 cDNA", StepKind.PCR,
+                ((switched, InputRole.TEMPLATE), (amp, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (rna_cdna,), source=rna_source,
+                geometry=PCRGeometry.unavailable(switched.state, symmetric_species=True,
+                    reason="The inherited method supplies the operation and primer role. "
+                           "The selected RT and PCR oligo orders and occupied contacts remain open."))
+    cdna_beads = graph.input("rna_cdna_beads", "G&T-seq reference AMPure cleanup",
+                             MaterialKind.SELECTION, source=rna_source, inferred=True)
+    purified_cdna = graph.product("rna_purified_cdna", "Purified matched cDNA for library preparation",
+                                  MaterialKind.MOLECULAR, state=rna_cdna.state, inferred=True)
+    excluded_cdna = graph.product("rna_cdna_cleanup_waste", "Excluded cDNA cleanup fraction",
+                                  MaterialKind.WASTE)
+    graph.react("rna_cdna_cleanup", "INFERRED — recover the amplified cDNA",
+                StepKind.CLEANUP, ((rna_cdna, InputRole.TEMPLATE), (cdna_beads, InputRole.SELECTION)),
+                (purified_cdna, excluded_cdna), changes_molecule=False, source=rna_source)
+    graph.discard(excluded_cdna, "Excluded by the reference AMPure cleanup.")
     rna_final = Construct([role("Smart-seq2 transcriptome left library end"),
                            role("transcript-derived insert"),
                            role("Smart-seq2 transcriptome right library end")],
@@ -204,7 +239,7 @@ def protocol_graph() -> ProtocolGraph:
                                     role("opposite reference tag", inferred=True),
                                 )))
     graph.react("rna_xt_tagment", "INFERRED — fragment and tag matched cDNA",
-                StepKind.TAGMENTATION, ((rna_cdna, InputRole.TEMPLATE),
+                StepKind.TAGMENTATION, ((purified_cdna, InputRole.TEMPLATE),
                                        (transposase, InputRole.CATALYST), (tags, InputRole.STRUCTURAL)),
                 (tagged_cdna,), source=xt_source)
     neutralizer = graph.input("rna_xt_neutralizer", "Reference Nextera XT Neutralize Tagment Buffer",
@@ -252,8 +287,9 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Published Methods report paired-end processing on NextSeq. The insert read "
                    "cycle counts, index reads and exact primer landing remain open."))
-    graph.declare_reviewed_scope(("rna_preparation",),
-                                 rna_source)
+    graph.declare_reviewed_scope((rt_primer.id, rt_enzyme.id, "rna_reverse_transcription",
+                                  tso.id, "rna_template_switch", amp.id, polymerase.id,
+                                  "rna_preparation", cdna_beads.id, "rna_cdna_cleanup"), rna_source)
     reviewed = ["cell", "separate_modalities", "bisulfite", "bisulfite_conversion",
                 "te_forward", "te_reverse", "te_polymerase", "te_pcr", "dna_library",
                 "ampure_cleanup", "purify_pool", "allocate_qubit", "peer_well_amplicons", "pool_well_amplicons", "nebnext_indexes", "nebnext_reverse", "index_polymerase", "index_pcr",

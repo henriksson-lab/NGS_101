@@ -178,7 +178,18 @@ def protocol_graph():
         g.annotate(DetailView(b.x.id, 'INFERRED — ' + title,
                               extension.statement + ' E7335S is a published example; the study primer pair is open.',
                               state=extension.rows()))
-    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),state=reference_duplex,product='Amplified library with a selected E7335S comparator; study occupancy unassigned')
+    native_duplex = Scene.duplex(
+        [Segment('Amplified native cDNA; occupied PCR ends unresolved',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected native indexed cDNA class',
+    )
+    b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),state=native_duplex,product='Amplified native library; study primer occupancy unassigned')
+    g.annotate(DetailView(
+        b.x.id, 'INFERRED — library example using E7335S',
+        'The vendor-derived example illustrates the product if the reported example primers '
+        'were used. The study does not identify the selected primer pair.',
+        state=reference_duplex,
+    ))
     gel = g.input('gel_conditions', 'Source 6% Novex TBE gel, 180–400 bp collection window',
                   K.SELECTION)
     band = g.product('library_selected_band', 'Excised 180–400 bp DNA band',

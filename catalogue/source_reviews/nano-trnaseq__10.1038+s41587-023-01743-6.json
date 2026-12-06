@@ -138,6 +138,20 @@
         "Exact historical MinKNOW v21.06.0 configuration file and run assignment, plus original RNA002 vendor scope."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7360",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC10791586 Methods, Nano-tRNAseq library preparation and data acquisition, line 206; ONT DRS_9080_v2_revR (14 Aug 2019), Priming and loading, steps 7–12.",
+      "oligo_scraper": "Ran the bundle scraper and checked the selected commercial native tRNA branch in the defining Methods.",
+      "findings": "Allocate two portions from the same reference priming mix. Carry the flow cell through both separate priming-port additions and then to sample-port loading.",
+      "deferred": [
+        "Exact study RNA002 revision, measured loading volume and complete RMX/motor geometry remain open."
+      ],
+      "scope": "Bounded native analytical route and local fallback review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "linked_information": {

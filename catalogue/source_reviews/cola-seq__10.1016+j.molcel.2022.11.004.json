@@ -146,6 +146,18 @@
         "Exact selected reverse-primer member and VOR procedural equivalence remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "7380",
+      "reviewer": "audit_7380_native_transition",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical library reaction and actual retained material",
+      "documents": 1,
+      "locations": "PMC10448999 accepted-manuscript STAR Methods, native CoLa-seq library preparation line 230",
+      "findings": "Verified the circular cDNA enters PCR and that the gel-selected target is recovered separately before loading. Existing typed operations cover those reactions. Exact occupied contacts, significance of Table S5 PCR1 primer family and final-version equivalence remain unresolved.",
+      "deferred": [
+        "Exact occupied contacts, significance of Table S5 PCR1 primer family and final-version equivalence remain unresolved."
+      ]
     }
   ],
   "linked_information": {

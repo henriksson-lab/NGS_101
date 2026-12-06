@@ -174,16 +174,19 @@ def protocol_graph():
             ((duplex, InputRole.TEMPLATE), (qc_condition, InputRole.CONDITION)), (bulk, qc), changes_molecule=False)
     assay = g.input("enrichment_qpcr", "Positive and negative locus qPCR assay reagents",
                     MaterialKind.CONDITION, source=SOURCE)
-    enrichment = g.product("enrichment_measurement", "Measured locus comparison", MaterialKind.QC)
+    measurement_source = "Sanz et al. 2016, Experimental Procedures, PMC4955522 line 137"
+    enrichment = g.product("enrichment_measurement", "Measured comparison of control loci",
+                           MaterialKind.CONDITION)
     g.react("measure_enrichment", "Compare positive and negative loci by qPCR", StepKind.GENERIC,
             ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
-            (enrichment,), changes_molecule=False, source=SOURCE)
-    g.mark_terminal(Terminal(enrichment.id, Disposition.QC, "Locus-specific enrichment readout."))
-    g.declare_reviewed_scope((assay.id, "measure_enrichment"), SOURCE)
+            (enrichment,), changes_molecule=False, source=measurement_source)
+    g.declare_reviewed_scope((assay.id, "measure_enrichment"), measurement_source)
     sonication = g.input("sonication", "sonication to approximately 200 bp", MaterialKind.CONDITION)
     sheared = g.product("sheared_cdna", "sonicated marked cDNA", MaterialKind.MOLECULAR, state=duplex.state)
     g.react("fragment_cdna", "Sonicate cDNA before library construction", StepKind.FRAGMENTATION,
-            ((bulk, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (sheared,))
+            ((bulk, InputRole.TEMPLATE), (sonication, InputRole.CONDITION),
+             (enrichment, InputRole.CONDITION)), (sheared,), source=measurement_source,
+            reason="The source verifies enrichment before proceeding. Its acceptance threshold is open.")
     construction = g.input("construction_reagents", "2016 library-construction reagents; identities and ordering unassigned", MaterialKind.CONDITION)
     tagged = g.product("udg_input", "library-processed cDNA before UDG", MaterialKind.MOLECULAR, inferred=True)
     g.react("library_construction", "INFERRED — unresolved 2016 library-end construction", StepKind.MAGIC,

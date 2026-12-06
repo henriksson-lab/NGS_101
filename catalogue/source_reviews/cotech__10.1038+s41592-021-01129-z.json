@@ -186,6 +186,18 @@
         "Archival Protocol Exchange PDF and complete published Methods inaccessible via attempted routes",
         "Local conditions, full tagmented/RT geometry, preamplification, and exact downstream split"
       ]
+    },
+    {
+      "round": "7380",
+      "reviewer": "audit_7380_native_transition",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical library reaction and actual retained material",
+      "documents": 1,
+      "locations": "Published Supplementary Table 1, MOESM3 Custom_primers, Nextera_index and Truseq_index worksheets",
+      "findings": "Verified that the published tables list separate primer families. The table cannot assign the native RNA-enrichment versus DNA PCR contact on each actual retained substrate. Published defining Methods remain unread; the superseded preprint cannot establish current native occupancy.",
+      "deferred": [
+        "Published defining Methods remain unread; the superseded preprint cannot establish current native occupancy."
+      ]
     }
   ]
 }

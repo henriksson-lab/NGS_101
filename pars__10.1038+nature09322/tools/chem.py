@@ -172,14 +172,31 @@ def protocol_graph():
   g.react(prefix+'_pcr','Amplify actual '+label+' first-strand target18–20cycles',StepKind.PCR,((target,InputRole.TEMPLATE),(debris,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,residual),geometry=PCRGeometry.unavailable(target.state,reason='Actual postRNaseH ss cDNA enters PCR. Native adapter/RT/reverse-primer species and first-copy geometry are not reconstructed; the expected final endpoint is not the template.'))
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Product identity and recovery outside the tracked library class are unassigned.'))
   acquisition_source = "Kertesz et al. published Supplementary Information, SOLiD Sequencing, lines 137–143"
-  bead_stock = g.input(prefix+'_solid_beads', 'SOLiD emulsion PCR sequencing beads', MaterialKind.MOLECULAR)
+  bead_stock = g.input(prefix+'_solid_beads', 'SOLiD emulsion PCR sequencing beads',
+                       MaterialKind.MOLECULAR, source=acquisition_source)
+  primer_stock = g.input(prefix+'_solid_epcr_primer_stock',
+                         'Functional primer inventory for SOLiD emulsion PCR',
+                         MaterialKind.MOLECULAR, source=acquisition_source)
+  bead_primer = g.product(prefix+'_solid_bead_primer',
+                         'Priming role associated with the bead-bound product', MaterialKind.OLIGO)
+  opposing_primer = g.product(prefix+'_solid_opposing_primer',
+                             'Opposing emulsion PCR priming role', MaterialKind.OLIGO)
+  g.react(prefix+'_solid_epcr_components', 'Track the unassigned emulsion PCR primer roles',
+          StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),),
+          (bead_primer, opposing_primer), changes_molecule=False, source=acquisition_source)
+  epcr_pol = g.input(prefix+'_solid_epcr_polymerase', 'Emulsion PCR polymerase; stock unassigned',
+                     MaterialKind.CATALYST, source=acquisition_source)
   templated_beads = g.product(prefix+'_solid_templated', label+' sequence-bearing beads',
                               MaterialKind.MOLECULAR, state=lib.state, inferred=True)
   g.react(prefix+'_solid_epcr', 'Amplify the '+label+' library on sequencing beads',
-          StepKind.MAGIC, ((lib, InputRole.TEMPLATE), (bead_stock, InputRole.STRUCTURAL)),
-          (templated_beads,), source=acquisition_source,
-          reason='Published Supplementary Information identifies on-bead emulsion PCR. '
-                 'The historical bead-tether geometry, primer occupancy and recovery remain unassigned.')
+          StepKind.PCR, ((lib, InputRole.TEMPLATE), (bead_stock, InputRole.STRUCTURAL),
+                         (bead_primer, InputRole.STRUCTURAL), (opposing_primer, InputRole.STRUCTURAL),
+                         (epcr_pol, InputRole.CATALYST)), (templated_beads,), source=acquisition_source,
+          geometry=PCRGeometry.unavailable(
+              lib.state, reason='The source specifies on-bead emulsion PCR. Exact bead-tether '
+                                'geometry, primer sequences and occupancy remain unassigned.'))
+  g.declare_reviewed_scope((primer_stock.id, epcr_pol.id, prefix+'_solid_epcr_components'),
+                           acquisition_source)
   slide = g.input(prefix+'_solid_slide', 'SOLiD glass sequencing slide', MaterialKind.CONDITION)
   deposited = g.product(prefix+'_library', label+' sequencing beads deposited onto glass',
                         MaterialKind.LIBRARY, state=templated_beads.state)

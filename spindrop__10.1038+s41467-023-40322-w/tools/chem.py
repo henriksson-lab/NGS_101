@@ -160,11 +160,27 @@ def protocol_graph() -> ProtocolGraph:
                 (duplex,), source=duplex_source)
     graph.declare_reviewed_scope((second_strand_mix.id, second_strand_buffer.id,
                                   "synthesize_reference_second_strand"), duplex_source)
+    ivt_source = 'Cited Zilionis et al. Nature Protocols inDrop workflow, steps 141–143; spinDrop Methods line 293'
+    t7 = graph.input('ivt_polymerase', 'T7 RNA polymerase in inherited inDrop reference',
+                     MaterialKind.CATALYST, inferred=True, source=ivt_source)
+    rntps = graph.input('ivt_rntps', 'RNA nucleotide supply in the inherited IVT stock',
+                        MaterialKind.MOLECULAR, inferred=True, source=ivt_source)
+    ivt_products = Scene()
+    ivt_products.strand('amplified RNA', [CELL, UMI, role('RNA copied from selected cDNA')],
+                        label='INFERRED — released amplified RNA')
+    ivt_products.strand('retained cDNA', [role('Promoter-bearing ds cDNA remains in IVT mixture')],
+                        label='INFERRED — original cDNA template class')
+    transcribed = graph.product('ivt_mixture', 'Amplified RNA and template cDNA during inherited IVT',
+                                MaterialKind.MOLECULAR, state=ivt_products, inferred=True)
+    graph.react('reference_ivt', 'INFERRED inherited inDrop — transcribe amplified RNA',
+                StepKind.TRANSCRIPTION, ((duplex, InputRole.TEMPLATE), (t7, InputRole.CATALYST),
+                                         (rntps, InputRole.STRUCTURAL)), (transcribed,), source=ivt_source)
+    graph.declare_reviewed_scope((t7.id, rntps.id, 'reference_ivt'), ivt_source)
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
-    graph.react("library_unmodelled", "Inherited inDrop library preparation after reverse transcription", StepKind.MAGIC,
-                ((duplex, InputRole.TEMPLATE),), (library,),
+    graph.react("library_unmodelled", "Remaining inherited inDrop library preparation after IVT", StepKind.MAGIC,
+                ((transcribed, InputRole.TEMPLATE),), (library,),
                 reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
-                       "IVT, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
+                        "Post-IVT RNA recovery, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
     acquisition_source = "Published spinDrop Methods, Picoinjection of RT mix"
     sequencing_context = graph.input(

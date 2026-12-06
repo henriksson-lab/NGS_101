@@ -127,15 +127,23 @@ def protocol_graph():
              (binding_mix,),changes_molecule=False)
  graph.declare_reviewed_scope((binding_buffer.id, binding_ethanol.id, 'prepare_rna_column'),
                               'Published PAIso-seq Methods, PMC6876564 JATS 144')
- bound_rna=clean('clean_rna','Bind and wash the Zymo RNA Clean & Concentrator-5 column (>200 nt fraction)',binding_mix)
+ column = inp('rna_column', 'Zymo-Spin IC column', M.SELECTION)
+ bound_rna = graph.product('column_bound_rna', 'End-extended RNA retained on the loaded column',
+                           M.MOLECULAR, state=binding_mix.state)
+ flowthrough = graph.product('rna_column_flowthrough', 'Separated column load flow-through', M.WASTE)
+ graph.react('bind_rna_column', 'Capture the selected RNA fraction on the Zymo column',
+             K.AFFINITY_CAPTURE, ((binding_mix,I.TEMPLATE),(column,I.SELECTION)),
+             (bound_rna,flowthrough), changes_molecule=False, source=SOURCE)
+ graph.discard(flowthrough,'The Methods carry the column-bound fraction into washing.')
+ washed_rna = clean('clean_rna','Wash the RNA-loaded Zymo column',bound_rna)
  elution_water=inp('rna_elution_water','6–8 µL nuclease-free water',M.CONDITION)
- released=graph.product('eluted_rna','End-extended RNA in the column eluate',M.MOLECULAR,state=bound_rna.state)
+ released=graph.product('eluted_rna','End-extended RNA in the column eluate',M.MOLECULAR,state=washed_rna.state)
  spent_column=graph.product('spent_rna_column','Column after elution',M.WASTE)
- graph.react('elute_rna','Elute the washed column into nuclease-free water',K.CLEANUP,
-             ((bound_rna,I.TEMPLATE),(elution_water,I.CONDITION)),(released,spent_column),
+ graph.react('elute_rna','Elute the washed column into nuclease-free water',K.EXTRACTION,
+             ((washed_rna,I.TEMPLATE),(elution_water,I.CONDITION)),(released,spent_column),
              changes_molecule=False)
  graph.discard(spent_column,'The original carries the eluate forward.')
- graph.declare_reviewed_scope((elution_water.id,'elute_rna'),SOURCE)
+ graph.declare_reviewed_scope((column.id,'bind_rna_column',elution_water.id,'elute_rna'),SOURCE)
  rp=inp('rt_primer','TableS1RTprimer',M.OLIGO,Construct([seg('RTprimer',RT_PRIMER)]));rtase=inp('reverse_transcriptase','template-switchingRT; source sayssimilarlySmartseq2; exactpredecessorconditionsunread')
  first=prod('first','actualtail-inclusive firstssDNA plusoriginalRNA','first');graph.react('rt','Reverse-transcribe endextendedRNA withsourceRTprimer',K.REVERSE_TRANSCRIPTION,((released,I.TEMPLATE),(rp,I.STRUCTURAL),(rtase,I.CATALYST)),(first,))
  tso=inp('tso','original 2019 TSO with physical rGrG+G',M.OLIGO,tso_state())

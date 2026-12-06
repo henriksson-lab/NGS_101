@@ -105,6 +105,20 @@
   "conclusion": "Reaction order source-located; linked vendor and image supplements leave missing sequence claims blocked.",
   "bounded_checks": [
     {
+      "round": "post-7380",
+      "reviewer": "checkpoint_7380_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA-derived SOLiD libraries on sequencing beads",
+      "locations": "Kertesz et al. published Supplementary Information, SOLiD Sequencing lines 136–143; Applied Biosystems SOLiD library prep guide cms_054973 emulsion boundary lines 1466–1482",
+      "findings": "Type on-bead emulsion PCR in both observed branches. Its actual amplified library input and reagent roles are explicit, with no ordered bead primer or attachment geometry assigned.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical bead-tether geometry, physical primer roles/supply and recovery of emulsion products."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6900",
       "reviewer": "checkpoint_6900_source_reader",
       "date": "2026-12-06",

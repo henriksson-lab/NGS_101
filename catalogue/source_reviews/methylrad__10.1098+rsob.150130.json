@@ -227,13 +227,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical sequencing scope review, distinguishing acquired cycles from processing and separate run recipes.",
-      "locations": "Published Wang et al. 2015 PMC4680569, Methods \u00a7\u00a75.2\u20135.3.",
+      "locations": "Published Wang et al. 2015 PMC4680569, Methods §§5.2–5.3.",
       "findings": "Preserve the selected single-read 36-base acquisition. The computational processing removes adapters and terminal bases before reference/de novo tag analysis; add that usage without supplying a biological or technical index length.",
       "deferred": [
         "Index acquisition mask and native index primer occupancy."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "26 focused checks and public build; pairing and oligo guards"
+    },
+    {
+      "round": "7380",
+      "reviewer": "audit_7380_native_transition",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical library reaction and actual retained material",
+      "documents": 1,
+      "locations": "PMC4680569 Library preparation §5.2, line 376",
+      "findings": "Typed the gel band as physical selection and its nuclease-free-water recovery as extraction before the index-PCR allocation. First PCR still lacks exact occupied contacts for the ligation mixture.",
+      "deferred": [
+        "First PCR still lacks exact occupied contacts for the ligation mixture."
+      ]
     }
   ],
   "linked_information": {

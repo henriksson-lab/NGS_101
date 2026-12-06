@@ -126,6 +126,18 @@
         "Exact numbered stock and historical acquisition per library. Remaining reporting and source data attachments."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7380",
+      "reviewer": "audit_7380_native_transition",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical library reaction and actual retained material",
+      "documents": 1,
+      "locations": "PMC10864177 published standard ARTR Methods, library amplification line 220",
+      "findings": "Retained an unknown native duplex class through gel recovery and moved the guide-derived E7335S illustration to a separate conditional detail. Only the isolated downstream readout is in scope. The study names E7335S as an example, leaving exact native primer identities and occupancy unresolved.",
+      "deferred": [
+        "The study names E7335S as an example, leaving exact native primer identities and occupancy unresolved."
+      ]
     }
   ],
   "linked_information": {

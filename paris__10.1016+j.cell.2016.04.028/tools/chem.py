@@ -172,6 +172,18 @@ def protocol_graph():
     rna_fate=graph.product("unresolved_post_rt_rna","RNA templates/products after variant-dependent handling",MaterialKind.MOLECULAR)
     graph.react("post_rt_recovery","PostRT recovery boundary before source cDNA gel",StepKind.MAGIC,((cdna,InputRole.TEMPLATE),(handling,InputRole.CONDITION)),(recovered,rna_fate),reason="FlynnSteps43–50 capture/biotin/RNase elution depends on linker variant; PARIS inherits this range but does not assign3′linker variant. No universal capture, RNA digestion or physical discard is invented.")
     graph.mark_terminal(Terminal(rna_fate.id,Disposition.UNRESOLVED,"RNA templates or hydrolysis products remain molecular; exact variant-specific treatment/recovery not reconstructed."))
+    column_source = "Flynn et al. 2016, cited library preparation, step 51"
+    cdna_column = graph.input("pre_page_cdna_column", "Zymo DNA Clean & Concentrator-5",
+                              MaterialKind.SELECTION, source=column_source)
+    column_cdna = graph.product("column_cdna", "Column-recovered cDNA before denaturing PAGE",
+                                MaterialKind.MOLECULAR, state=recovered.state)
+    column_waste = graph.product("column_waste", "Excluded pre-PAGE column fractions",
+                                 MaterialKind.WASTE)
+    graph.react("clean_cdna_before_page", "Purify recovered cDNA before loading the gel",
+                StepKind.CLEANUP, ((recovered, InputRole.TEMPLATE), (cdna_column, InputRole.SELECTION)),
+                (column_cdna, column_waste), changes_molecule=False, source=column_source)
+    graph.discard(column_waste, "Excluded during column recovery. Exact species remain unassigned.")
+    graph.declare_reviewed_scope((cdna_column.id, "clean_cdna_before_page"), column_source)
     gel=graph.input("cdna_gel","FlynnSteps52–57 denaturingPAGE;above unextendedprimer;PARIS>40ntinserts",MaterialKind.SELECTION)
     selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=recovered.state)
     primer_waste=graph.product("free_rt_primer","unextended RT primer/excluded gel products",MaterialKind.WASTE)
@@ -184,7 +196,7 @@ def protocol_graph():
                                MaterialKind.MOLECULAR, state=recovered.state)
     graph.react("condition_cdna_for_page", "Prepare recovered cDNA in loading buffer before PAGE",
                 StepKind.THERMAL_TREATMENT,
-                ((recovered,InputRole.TEMPLATE),(loading_buffer,InputRole.CONDITION),
+                ((column_cdna,InputRole.TEMPLATE),(loading_buffer,InputRole.CONDITION),
                  (page_heat,InputRole.CONDITION)), (pretreated,), changes_molecule=False, source=page_source)
     graph.declare_reviewed_scope((loading_buffer.id,page_heat.id,"condition_cdna_for_page"),page_source)
     graph.react("cdna_size_select","Separate actual cDNA from unextended primer",StepKind.SELECTION,((pretreated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,primer_waste));graph.discard(primer_waste,"Excluded by source physical gel excision.")

@@ -75,6 +75,20 @@
   "conclusion": "The historical Illumina 2007 citation concerns the separate bulk comparator. Final VBCF library preparation specifics and GenomiPhi assignments for the selected single-nucleus route remain open. No absence is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7380",
+      "reviewer": "checkpoint_7380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mouse nuclear-profile VBCF sequencing-library service boundary",
+      "locations": "Flyamer et al. published Supplementary Methods, Single-nucleus Hi-C on mouse oocytes and zygotes pp. 2–3, text lines 58–66",
+      "findings": "The source supports actual transfer of purified sonicated DNA, service facility and size-selection interval. Within-service stage, adapter and amplification chemistry remain unresolved, so no standalone chemistry replacing the broad workup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical VBCF procedure, stage of size selection and occupied geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

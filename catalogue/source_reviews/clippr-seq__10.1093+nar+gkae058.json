@@ -199,6 +199,18 @@
         "Independent original-scope read and historically matched capture guide, Collibri SKU and complete molecule/read identities."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7380",
+      "reviewer": "audit_7380_native_transition",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical library reaction and actual retained material",
+      "documents": 1,
+      "locations": "PMC11014417 Library preparation and RNA-sequencing, line 69",
+      "findings": "Verified distinct native inputs for CLiPP and CLiPPR and identical downstream named Collibri kit and acquisition scope. Kept the kit model conditional. Exact historical kit revision and native ligation/primer registers remain unassigned.",
+      "deferred": [
+        "Exact historical kit revision and native ligation/primer registers remain unassigned."
+      ]
     }
   ],
   "linked_information": {

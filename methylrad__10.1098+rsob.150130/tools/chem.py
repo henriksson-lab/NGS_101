@@ -107,11 +107,11 @@ def protocol_graph():
         g.react(key, selected, S.SPLIT, ((x, R.TEMPLATE),), (y, r))
         g.mark_terminal(Terminal(r.id, D.UNRESOLVED, remainder))
         x = y
-    def cleanup(key, label, extra=()):
+    def cleanup(key, label, extra=(), *, kind=S.CLEANUP):
         nonlocal x
         y = g.product(key + '_retained', label + ': actual retained fraction; recovery/carryover unassigned', K.MOLECULAR, state=x.state)
         waste = g.product(key + '_waste', 'Actual separated workup fractions', K.WASTE)
-        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), condition(key + '_condition', label)) + tuple(extra), (y, waste))
+        g.react(key, label, kind, ((x, R.TEMPLATE), condition(key + '_condition', label)) + tuple(extra), (y, waste))
         g.discard(waste, 'Source workup fractions excluded without a claim of perfect molecular selection.')
         x = y
     def pcr(key, label, first, second, programme):
@@ -178,9 +178,9 @@ def protocol_graph():
     pcr('pcr1', 'First amplification source16–22cycles', 'p1', 'p2', programme + ';16–22cycles')
     split('gel_loading', 'Actual PCR product gel-loading allocation, quantity unassigned', 'Untransferred PCR1 stock')
     cleanup('gel', '8percent PAGE approximately100bp target-band excision',
-            (stock('page_reagents', 'Actual PAGE workup reagent allocation; formulation unassembled', K.SELECTION, R.SELECTION),))
+            (stock('page_reagents', 'Actual PAGE workup reagent allocation; formulation unassembled', K.SELECTION, R.SELECTION),), kind=S.SELECTION)
     cleanup('diffusion', 'Source nuclease-free-water diffusion6–12h4C',
-            (stock('diffusion_water', 'Actual nuclease-free water allocation, volume unassigned', K.MOLECULAR, R.STRUCTURAL),))
+            (stock('diffusion_water', 'Actual nuclease-free water allocation, volume unassigned', K.MOLECULAR, R.STRUCTURAL),), kind=S.EXTRACTION)
     split('index_template', 'Actual25ng gel-recovered DNA for20ul indexPCR', 'Untransferred gel-recovered DNA stock')
     pcr('index_pcr', 'Second amplification/index introduction source5–7cycles', 'p3', 'index', programme + ';5–7cycles')
     qiaquick = ('QIAGEN QIAquick Spin Handbook, April 2015, pp. 18–21, '

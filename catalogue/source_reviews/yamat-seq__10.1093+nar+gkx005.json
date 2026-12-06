@@ -98,6 +98,20 @@
   "conclusion": "The original cited Pang article and current vendor TruSeq Small RNA oligo register are now read for separate comparison and kit-family scopes. The independent checks, historical material identity and exact sample acquisition remain open.",
   "bounded_checks": [
     {
+      "round": "post-7380",
+      "reviewer": "checkpoint_7380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mature tRNA production PCR versus downstream readout",
+      "locations": "Shigematsu et al. published PMC5605243, cDNA amplification Methods line 60",
+      "findings": "The visible native path already distinguishes primer annealing, RT and 11-cycle PCR on the actual first-strand preparation. Assay-specific ancillary checks outside scope.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual RTP and production primer lot, occupied sites and molecular recovery."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

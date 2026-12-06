@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Methods lines 142\u2013153",
-        "finding": "Klenow exo\u2212 extends the native poly(A) end on a dU-interrupted template; USER removes dU sites, then Smart-seq2-like RT/TSO and PCR produce cDNA for PacBio SMRTbell."
+        "locations": "Methods lines 142–153",
+        "finding": "Klenow exo− extends the native poly(A) end on a dU-interrupted template; USER removes dU sites, then Smart-seq2-like RT/TSO and PCR produce cDNA for PacBio SMRTbell."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "PMC6876564 original JATS lines 40, 54, 142\u2013160; Methods End extension, SMRTbell library preparation and CCS processing",
-        "finding": "Original article explicitly defines 2dU BC3/Klenow exo\u2212 extension, USER cleavage, Smart-seq2-style RT/TSO, KAPA PCR, Pure PB size selection, then SMRTbell Template Prep Kit and Sequel. It does not name the exact SMRTbell kit version or hairpin ordering sequence. CCS demultiplexing matches 16-nt sample barcode plus first six TSO bases."
+        "locations": "PMC6876564 original JATS lines 40, 54, 142–160; Methods End extension, SMRTbell library preparation and CCS processing",
+        "finding": "Original article explicitly defines 2dU BC3/Klenow exo− extension, USER cleavage, Smart-seq2-style RT/TSO, KAPA PCR, Pure PB size selection, then SMRTbell Template Prep Kit and Sequel. It does not name the exact SMRTbell kit version or hairpin ordering sequence. CCS demultiplexing matches 16-nt sample barcode plus first six TSO bases."
       }
     },
     {
@@ -30,13 +30,13 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Supplementary Table 1 extracted lines 688\u2013730; scraper source hits",
+        "locations": "Supplementary Table 1 extracted lines 688–730; scraper source hits",
         "finding": "TSO has rGrG+G modification and Table 1 prints RT/PCR primer strings plus 15 dU-interrupted barcode extension oligos."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "MOESM1 Supplementary Table 1 extracted lines 688\u2013730 and continuation; original PDF",
+        "locations": "MOESM1 Supplementary Table 1 extracted lines 688–730 and continuation; original PDF",
         "finding": "Verbatim TSO AAGCAGTGGTATCAACGCAGAGTACATrGrG+G, RT primer AAGCAGTGGTATCAACGCAGAGTAC, PCR primer AAGCAGTGGTATCAACGCAGAGT, plus fifteen distinct 2dU-BC templates. The PDF line wrap splits some dU marks; source table, not scraper, controls the transcription."
       }
     },
@@ -49,13 +49,13 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "MOESM2 Reporting Summary PDF text lines 1\u201370",
+        "locations": "MOESM2 Reporting Summary PDF text lines 1–70",
         "finding": "Reporting Summary describes software, accession IDs and figure source data; no library construction oligos, reactions or PacBio adapter chemistry. Reviewed the chemistry relevance rather than excluding on filename."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original MOESM2 PDF extracted text lines 1\u201370, entire one-page Reporting Summary; bundle oligo scraper run",
+        "locations": "Original MOESM2 PDF extracted text lines 1–70, entire one-page Reporting Summary; bundle oligo scraper run",
         "finding": "Independently read the reporting form. It covers statistical reporting, PacBio CCS/minimap2/TAPIS software, accession numbers and a note that Fig. 1b/4d source-data images accompany the paper. It has no construct, adapter, primer or reaction detail; exclusion is supported."
       },
       "reason": "Reporting Summary covers analysis/software/data access, not molecular library construction."
@@ -90,7 +90,7 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original Nature Protocols article pp174\u2013176, Reagent Setup lines 763\u2013792 and Procedure lines 816\u2013919 in author-uploaded full text",
+        "locations": "Original Nature Protocols article pp174–176, Reagent Setup lines 763–792 and Procedure lines 816–919 in author-uploaded full text",
         "finding": "Original Smart-seq2 protocol prints ACAT-rGrG+G TSO, anchored oligo-dT30VN and 23-nt ISPCR, then describes SSII reverse transcription/template switching and KAPA preamplification. PAIso-seq instead prints its own RT primer without dT, its own TSO and PCR primer; inherited reaction mechanism does not imply that the Smart-seq2 oligo-dT is used in PAIso."
       },
       "pass_2": {
@@ -111,13 +111,13 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "PacBio SMRTbell Template Prep Kit 1.0 original insert, page 1 lines 0\u201339",
+        "locations": "PacBio SMRTbell Template Prep Kit 1.0 original insert, page 1 lines 0–39",
         "finding": "Official kit insert describes library preparation and lists a Blunt Adapter, ligase, exonucleases and sequencing primer. It gives no hairpin sequence; PAIso Methods does not specify kit version. The 1.0 adapter cannot be identified as the exact PAIso material on this evidence."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Official PacBio SMRTbell Template Prep Kit 1.0 insert PDF p1 lines 0\u201340; PAIso original JATS Methods line 146; also checked local Jan 2019 Express 2.0 guide 101-693-800 text lines 961\u20131020 as a different-kit comparator",
+        "locations": "Official PacBio SMRTbell Template Prep Kit 1.0 insert PDF p1 lines 0–40; PAIso original JATS Methods line 146; also checked local Jan 2019 Express 2.0 guide 101-693-800 text lines 961–1020 as a different-kit comparator",
         "finding": "The 1.0 vendor insert lists End Repair Mix, Ligase, Blunt Adapter 100-348-100 and Sequencing Primer v2 but no adapter bases or detailed ligation geometry. PAIso names SMRTbell Template Prep Kit without version; cannot identify its exact reagent from the 1.0 insert. Express 2.0 uses End-Repair/A-tailing and Overhang Adapter v3 in a large-insert workflow, showing why that later guide must not be substituted for the unnamed PAIso kit."
       }
     },
@@ -130,14 +130,14 @@
       "pass_1": {
         "reviewer": "close_imargi_nano",
         "date": "2026-10-16",
-        "locations": "Author-uploaded original full article web text Table 2 lines 912\u20131054, TSO discussion lines 1124\u20131154, Materials line 1562 and Procedure steps 29\u201330 lines 2659\u20132669; ran scraper on DOI source directory (empty because direct fetch DNS failed) and PAIso original bundle before reading",
-        "finding": "The later detailed protocol prints its own oligo table and specifically names SMRTbell template prep kit 1.0-SPv3 (PacBio 100-991-900). Its TSO is modified 5\u2032-iCiGiC...ACATrGrG+G/NH2-C3-3\u2032, whereas the 2019 defining Supplementary Table 1 prints unmodified 5\u2032 handle ...ACATrGrG+G without those blocks. This is evidence for a later version, not proof of the 2019 experiment\u2019s exact SMRTbell kit or adapter junction. The author protocol delegates SMRTbell construction to kit instructions and prints no hairpin bases."
+        "locations": "Author-uploaded original full article web text Table 2 lines 912–1054, TSO discussion lines 1124–1154, Materials line 1562 and Procedure steps 29–30 lines 2659–2669; ran scraper on DOI source directory (empty because direct fetch DNS failed) and PAIso original bundle before reading",
+        "finding": "The later detailed protocol prints its own oligo table and specifically names SMRTbell template prep kit 1.0-SPv3 (PacBio 100-991-900). Its TSO is modified 5′-iCiGiC...ACATrGrG+G/NH2-C3-3′, whereas the 2019 defining Supplementary Table 1 prints unmodified 5′ handle ...ACATrGrG+G without those blocks. This is evidence for a later version, not proof of the 2019 experiment’s exact SMRTbell kit or adapter junction. The author protocol delegates SMRTbell construction to kit instructions and prints no hairpin bases."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Independently read author-uploaded original 2022 Nature Protocols full text on ResearchGate, Table 2 web lines 912\u20131054, TSO mechanism lines 1124\u20131154, SMRTbell steps 29\u201330 lines 2659\u20132669; ran source-bundle oligo scraper first. Direct author-lab PDF attempted and returned 502.",
-        "finding": "The 2022 method explicitly prints a 5\u2032 iCiGiC and 3\u2032 /NH2-C3/ blocked TSO with rGrG+G, and specifies SMRTbell template prep kit 1.0-SPv3 for downstream library construction. These are later-version details; they do not identify the 2019 experiment\u2019s kit revision or justify assigning the later TSO modifications to its original library."
+        "locations": "Independently read author-uploaded original 2022 Nature Protocols full text on ResearchGate, Table 2 web lines 912–1054, TSO mechanism lines 1124–1154, SMRTbell steps 29–30 lines 2659–2669; ran source-bundle oligo scraper first. Direct author-lab PDF attempted and returned 502.",
+        "finding": "The 2022 method explicitly prints a 5′ iCiGiC and 3′ /NH2-C3/ blocked TSO with rGrG+G, and specifies SMRTbell template prep kit 1.0-SPv3 for downstream library construction. These are later-version details; they do not identify the 2019 experiment’s kit revision or justify assigning the later TSO modifications to its original library."
       }
     },
     {
@@ -150,13 +150,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original SupplementaryFigures1\u20137 captions91\u201399,172\u2013180,214\u2013220,304\u2013310,364\u2013370,421\u2013435,682\u2013687; Tables2\u20134 text747\u2013end; main Methods poly(A)spike-ins/PAT148\u2013158; full bundle scraper",
-        "finding": "Figure2 and Table3 define poly(A)-length calibration spike-ins, including complete mCherry control molecules and their PCR oligos; Table2 is an independent PAT validation assay, not library adapter/RT primers. Figures1/3\u20137 and Table4 report coverage, expression/tail/modification correlations and long-tail gene/read results. All are identified from original headings/captions/content. They do not supply SMRTbell hairpin or loaded sequencing-primer identities. Control oligos remain separate from Table1 library oligos; no source absence accepted."
+        "locations": "Original SupplementaryFigures1–7 captions91–99,172–180,214–220,304–310,364–370,421–435,682–687; Tables2–4 text747–end; main Methods poly(A)spike-ins/PAT148–158; full bundle scraper",
+        "finding": "Figure2 and Table3 define poly(A)-length calibration spike-ins, including complete mCherry control molecules and their PCR oligos; Table2 is an independent PAT validation assay, not library adapter/RT primers. Figures1/3–7 and Table4 report coverage, expression/tail/modification correlations and long-tail gene/read results. All are identified from original headings/captions/content. They do not supply SMRTbell hairpin or loaded sequencing-primer identities. Control oligos remain separate from Table1 library oligos; no source absence accepted."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original MOESM1 PDF text: Figure1 caption92\u201396, Figure2 spike-in sequence illustration/caption before175\u2013179, other result-figure captions218\u2013224/309\u2013312/370\u2013374/428\u2013431/691\u2013695; Tables2 PAT747ff,3 poly(A)spike-ins790ff,4 results848ff (line numbers after latest extraction). Full protocol oligo scraper first",
+        "locations": "Original MOESM1 PDF text: Figure1 caption92–96, Figure2 spike-in sequence illustration/caption before175–179, other result-figure captions218–224/309–312/370–374/428–431/691–695; Tables2 PAT747ff,3 poly(A)spike-ins790ff,4 results848ff (line numbers after latest extraction). Full protocol oligo scraper first",
         "finding": "Independent content inspection confirms full PAT control oligos and poly(A)-spike-in oligos are positively published; these must not be mistaken for the main library barcode adapters. Figure2 contains the mCherry/poly(A) control model; other figures report capture/correlation/tail results. Table4 is long-tail results, not SMRTbell construction. Ancillary material does not assign the defining experiment to the later 2.0 kit."
       }
     },
@@ -170,13 +170,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original overview pp6\u20138 kit-configuration/A-T comparison, text210\u2013300; full original comparator bundle scraper",
+        "locations": "Original overview pp6–8 kit-configuration/A-T comparison, text210–300; full original comparator bundle scraper",
         "finding": "Exact public-page comparator identifies Express2.0 kit100-938-900, T-overhang Adapterv3 and SequencingPrimerv4, with A/T versus blunt ligation comparison. This is a separate kit/workflow document, not evidence selecting the unversioned2019 PAIso kit. Generic product/support/large-insert protocol links cannot identify the study-specific kit choice."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original official Express Template Prep2.0 overview, pp6\u20138 kit configuration and A/T-versus-blunt comparison, local text210\u2013305; full comparator-bundle oligo scraper first",
+        "locations": "Original official Express Template Prep2.0 overview, pp6–8 kit configuration and A/T-versus-blunt comparison, local text210–305; full comparator-bundle oligo scraper first",
         "finding": "Official2.0 overview names kit100-938-900, Overhang Adapterv3 with T overhang and sequencingPrimerv4 diffusion-only compatibility, and explicitly contrasts A/T with blunt ligation. This is useful source evidence that kit choice changes geometry; it cannot identify the unversioned2019 PAIso kit or justify universal blunt/A-tail/hairpin bases for it."
       },
       "checkpoint_5340_stock_comparison": "The child names the incoming ds cDNA pool, then a SMRTbell Template Prep Kit without a revision. The manufacturer originals distinguish the 1.0 Blunt Adapter from the Express 2.0 Overhang SMRTbell Adapter. They support different terminal stock choices and leave the historical kit assignment undetermined."
@@ -191,13 +191,13 @@
       "pass_1": {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Original README full53lines and library structure15\u201320; trim.py argument/orientation/adapter trimming76\u2013145; GetCCSpass.pl entire file; run.pl dependency60 and analysis options; basic.pm tail/non-A routines; resultsREADME entirefile; full expanded bundle scraper",
-        "finding": "Author-linked original repository positively prints TSO\u2192cDNA\u2192poly(A)\u2192BC3 reverse-complement\u2192RT-primer reverse-complement orientation and examples; trim.py uses caller-supplied barcode/adapter with22-base match and both CCS orientations. These are post-sequencing read adapters, not SMRTbell hairpins. CCS/IsoSeq/minimap2/TAPIS/reference links concern analysis; result archives/exonBED are outputs/reference coordinates, not oligo ordering. At pinned current commit run.pl requires basic.pm20190608 but tree contains basic.pm, and README trim example has an extra sample argument while trim.py accepts four user arguments. These are located author-code packaging/CLI mismatches, not demonstrated chemical/publication-data errors; no reconstruction uses them to assign missing adapter bases."
+        "locations": "Original README full53lines and library structure15–20; trim.py argument/orientation/adapter trimming76–145; GetCCSpass.pl entire file; run.pl dependency60 and analysis options; basic.pm tail/non-A routines; resultsREADME entirefile; full expanded bundle scraper",
+        "finding": "Author-linked original repository positively prints TSO→cDNA→poly(A)→BC3 reverse-complement→RT-primer reverse-complement orientation and examples; trim.py uses caller-supplied barcode/adapter with22-base match and both CCS orientations. These are post-sequencing read adapters, not SMRTbell hairpins. CCS/IsoSeq/minimap2/TAPIS/reference links concern analysis; result archives/exonBED are outputs/reference coordinates, not oligo ordering. At pinned current commit run.pl requires basic.pm20190608 but tree contains basic.pm, and README trim example has an extra sample argument while trim.py accepts four user arguments. These are located author-code packaging/CLI mismatches, not demonstrated chemical/publication-data errors; no reconstruction uses them to assign missing adapter bases."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Pinned original author gh_README.md entire53lines, especially15\u201320/30\u201342; gh_trim.py76\u2013145; gh_run.pl60 and analysis dispatch; gh_GetCCSpass.pl entire23lines; gh_README.txt entire21lines; gh_basic.pm CCS/tail routine scope. Full expanded source-bundle oligo scraper first",
+        "locations": "Pinned original author gh_README.md entire53lines, especially15–20/30–42; gh_trim.py76–145; gh_run.pl60 and analysis dispatch; gh_GetCCSpass.pl entire23lines; gh_README.txt entire21lines; gh_basic.pm CCS/tail routine scope. Full expanded source-bundle oligo scraper first",
         "finding": "README directly prints forward TSO/cDNA/poly(A)/barcode/adapter and reverse orientation plus BC3 reverse-complement example. trim.py independently orients against both CCS strands, searches the first22barcode-adapter positions and trims the known SMART-derived arm; no SMRTbell hairpin is specified. README extra sample argument disagrees with trim.py four-user-argument contract, and run.pl requires basic.pm20190608 while the supplied member is basic.pm; these are pinned software packaging issues, recorded in notes without treating them as original reaction errors. CCS pass extraction and downstream result fields do not establish physical adapter chemistry. README also links PacificBiosciences IsoSeq3 README_v3.2 as CCS software reference; that linked-source scope remains to classify before full closure."
       }
     },
@@ -213,13 +213,13 @@
       "pass_1": {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Entire original235lines after expanded full-bundle oligo scraper: scope7\u201321, CCS55\u201366, SMARTer/NEB primer examples82\u2013102, refine117\u2013141, real example176\u2013231, embedded/internal/software-link inventory",
+        "locations": "Entire original235lines after expanded full-bundle oligo scraper: scope7–21, CCS55–66, SMARTer/NEB primer examples82–102, refine117–141, real example176–231, embedded/internal/software-link inventory",
         "finding": "Version3.2 processes polished CCS and recommends CCS4.0+. SMARTer/NEB primer examples name other source workflows, not physical SMRTbell adapters or the PAIso kit. Refine removes poly(A), so must not be inherited into PAIso native-tail measurement. Further links concern CCS/lima/trim/alignment/POA/software installation and demonstration read files. SMRTbell Designs link has no corresponding physical-adapter section in this original. This scoped exclusion does not prove universal reagent nondisclosure."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Entire original gh_README_v3.2.md235lines after fresh expanded PAIso scraper:15\u201321,55\u201366,82\u2013102,117\u2013141,176\u2013231; internal FAQ/software/example links",
+        "locations": "Entire original gh_README_v3.2.md235lines after fresh expanded PAIso scraper:15–21,55–66,82–102,117–141,176–231; internal FAQ/software/example links",
         "finding": "Independently confirms polished CCS software scope, unrelated SMARTer/NEB primer inputs and poly(A)-trimming refine branch. Linked CCS/lima/trim/minimap2/POA and demo BAMs identify software/examples rather than the defining paper's kit. The internal SMRTbell Designs FAQ link has no physical-adapter section in this historical file. No example primer is assigned to PAIso physical ends."
       }
     },
@@ -267,7 +267,7 @@
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Author-uploaded original 2022 Table 2, TSO discussion, Steps 29\u201330; local 2019 original source-bundle oligo scraper run first",
+        "locations": "Author-uploaded original 2022 Table 2, TSO discussion, Steps 29–30; local 2019 original source-bundle oligo scraper run first",
         "finding": "Independently confirmed the later modified TSO and kit 1.0-SPv3; original 2019 kit revision and attachment bases are still unresolved."
       }
     },
@@ -275,13 +275,13 @@
       {
         "reviewer": "audit_rna_contacts_closeout",
         "date": "2026-10-16",
-        "locations": "Fresh original2019 JATS142\u2013160/223\u2013229, all MOESM1 figure/table scope; exact PacBio1.0 insert and Express2overview originals; author-linked repository pinned commit ed419f406c35eb6812df10531348631892f85361",
+        "locations": "Fresh original2019 JATS142–160/223–229, all MOESM1 figure/table scope; exact PacBio1.0 insert and Express2overview originals; author-linked repository pinned commit ed419f406c35eb6812df10531348631892f85361",
         "finding": "Followed previously omitted CodeAvailability link and scoped all original supplemental content, including calibration/PAT controls. Vendor candidate comparison and later2022 kit/TSO remain separate from2019. No identified inaccessible original has been established for selecting the unspecified2019kit; that assignment and exact hairpin junction/read site are unfilled model data, not accepted source absence. New rows need independent second checks before review closure; prior original Smart-seq2 and2022-version readings are retained. Author-lab2022PDF fetch TLS failure does not negate separately read original author-uploaded fulltext."
       },
       {
         "reviewer": "audit_tenx_closeout",
         "date": "2026-10-16",
-        "locations": "Fresh full defining JATS Methods lines132\u2013194, Code/DataAvailability223\u2013229; original XML Methods ext-link and bibliography inventory CR9/43/44; entire author README; newly recovered original IsoSeq3 README_v3.2",
+        "locations": "Fresh full defining JATS Methods lines132–194, Code/DataAvailability223–229; original XML Methods ext-link and bibliography inventory CR9/43/44; entire author README; newly recovered original IsoSeq3 README_v3.2",
         "finding": "Core library construction points to own SupplementaryTable1 and Smart-seq2 CR9, already original-checked twice. Other Methods links identify genome/GTF/poly(A)-site reference coordinates; CR43 is a separate PAT validation assay, CR44 TAPIS is downstream analysis, not main PAIso library construction or its SMRTbell kit. Data/CodeAvailability point to deposited results and the now-double-read author repository. Repository CCS reference has now been recovered and independently read twice as software scope. No additional identified original defining the study-specific historical SMRTbell kit was found; unassigned kit choice and physical junction remain model questions, not proof of unavailable disclosure documents or confirmed publication absence. Final root linked-scope assessment remains pending."
       }
     ],
@@ -339,8 +339,8 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "Published Nat Commun PMC6876564 JATS Results line54 (Fig.1a design), Online Methods lines142\u2013148 (bulk and single-GV-oocyte library construction), line160 (CCS/barcode matching); article PDF text line158 (guide 3' end); Supplementary Information PDF Supplementary Table 1 text lines688\u2013745",
-      "oligo_scraper": "Scraper run on the Supplementary Information text (23 hits); TSO, RT primer, PCR primer and 2dU-BC1\u201315 checked against Table 1 rows (line-wrapped dU members rejoined); Table 2/3 PAT and spike-in primers are not library oligos.",
+      "locations": "Published Nat Commun PMC6876564 JATS Results line54 (Fig.1a design), Online Methods lines142–148 (bulk and single-GV-oocyte library construction), line160 (CCS/barcode matching); article PDF text line158 (guide 3' end); Supplementary Information PDF Supplementary Table 1 text lines688–745",
+      "oligo_scraper": "Scraper run on the Supplementary Information text (23 hits); TSO, RT primer, PCR primer and 2dU-BC1–15 checked against Table 1 rows (line-wrapped dU members rejoined); Table 2/3 PAT and spike-in primers are not library oligos.",
       "findings": "No sequence corrections. Graph now names Methods catalysts (Klenow exo- NEB with dNTP 37C 1h; USER NEB 37C 30min; KAPA HiFi HotStart ReadyMix). Replaced the USER-step discard (degradation treated as physical removal) with an explicit RNA Clean & Concentrator-5 (>200 nt) selection that discards cleaved guide fragments. Added the Pure PB 1x/0.4x two-fraction size selection with equimolar pooling before SMRTbell end preparation. Graph-owned published discrepancies: Results/PDF 5'-dUTTTTTTTdUTTTTTTT-3' vs Supp Table 1 dUTTTTTTTTdUTTTTTTTT (table used); Results 'TSO minus triple G' vs table RT primer ...GAGTAC and PCR primer ...GAGT (table used). Note updated.",
       "deferred": [
         "2022 Nature Protocols detailed protocol original (manual; curl error 60) for dU spacing and kit revision",
@@ -358,15 +358,15 @@
       "reviewer": "rna_chemical_migration",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "PublishedPMC6876564 JATS Methods144\u2013160 (bulk/singleoocyte, extension/USER/RT/PCR/sizeallocations/Sequel/CCS); originalMOESM1PDF TableS1allTSO/RT/PCR/15guideoligos andmodificationdefinitions688\u2013745. No new2022/vendor/repositoryreading.",
+      "locations": "PublishedPMC6876564 JATS Methods144–160 (bulk/singleoocyte, extension/USER/RT/PCR/sizeallocations/Sequel/CCS); originalMOESM1PDF TableS1allTSO/RT/PCR/15guideoligos andmodificationdefinitions688–745. No new2022/vendor/repositoryreading.",
       "oligo_scraper": "64hits6files; defining2019TableS1sourceoligos verified; laterprotocol/vendorcomparators remainhistoricalscope.",
-      "findings": "Local nativeoligos/graph replacebatch_ngs/protocol_extensions/longread_footprinting/Smartdefaults. KlenowdNTP extendsoriginalRNA3end withDNA (mixedRNA\u2013DNA), USERcutsDNAguide physicaldU; actualssRT/switchedSS precedesPCR. NativeRNApolyAtail length/nonA andswitchjunctionextent bounded, notfixed18As/G3copies; originalrG/LNA/dU modifications distinctfromDNAcopies. Independenttwoportions undergo1\u00d7>200bp and0.4\u00d7>2kbselections, actualequimolarcontributions pooled withunallocatedresidualfates. Unversioned2019SMRTbellkit isgenuinenativeboundary, closedcircuit usesunknownhairpinroleswithoutfixedN18/A-Tdefault. Knownprimeranneal/polymerase/Magbeadbinding preserved; \u226510CCSpasses computational. ExistingdUTspacing/TSOminusGnotices preserved.",
+      "findings": "Local nativeoligos/graph replacebatch_ngs/protocol_extensions/longread_footprinting/Smartdefaults. KlenowdNTP extendsoriginalRNA3end withDNA (mixedRNA–DNA), USERcutsDNAguide physicaldU; actualssRT/switchedSS precedesPCR. NativeRNApolyAtail length/nonA andswitchjunctionextent bounded, notfixed18As/G3copies; originalrG/LNA/dU modifications distinctfromDNAcopies. Independenttwoportions undergo1×>200bp and0.4×>2kbselections, actualequimolarcontributions pooled withunallocatedresidualfates. Unversioned2019SMRTbellkit isgenuinenativeboundary, closedcircuit usesunknownhairpinroleswithoutfixedN18/A-Tdefault. Knownprimeranneal/polymerase/Magbeadbinding preserved; ≥10CCSpasses computational. ExistingdUTspacing/TSOminusGnotices preserved.",
       "deferred": [
         "CitedSmartseq2 detailedRTconditions/nativejunctions notreread;2019ownTableS1authorityretained",
         "Unversioned2019SMRTbellvendoridentity/internalorder/hairpinends andloadedprimerbases remainunassigned",
         "ClassspecificoriginalRNA/guide/PCRresidualrecoveries open;later2022/singleoocyte15memberroute remainsdistinct"
       ],
-      "scope": "Capped sourcepass\u22643originals/10min, investigation frozenbeforeimplementation. Protocol-ownednativegraphmigration, notcompleteprotocolreview, acceptedabsence, independentsecondoriginalreading orhistoricalstatusupgrade. Existingstatuses/passes preserved.",
+      "scope": "Capped sourcepass≤3originals/10min, investigation frozenbeforeimplementation. Protocol-ownednativegraphmigration, notcompleteprotocolreview, acceptedabsence, independentsecondoriginalreading orhistoricalstatusupgrade. Existingstatuses/passes preserved.",
       "verification": "4 optionaloriginalchecks;16steps;10established17unresolved0contradictory. Fourpagesbuild;sourceguard12checked0failed0skipped5inputswithout exactstates; scopedchemistry15established72unresolved0contradictory. Pairing/schema/staticOUT/whitespace verifiedafterrecordwrite."
     },
     {
@@ -374,7 +374,7 @@
       "reviewer": "multimodal_migration",
       "date": "2026-10-18",
       "documents": 0,
-      "locations": "Read chem.py originalRNA\u2013newDNA3\u2032extension, physicaldUguide/USERfragmentfates, original2019rGrG+GTSO versuscopiednormalDNA, first/switchedSSactualPCRinput, twoindependentphysicalsize-portions/equimolarpool, unversionedSMRTbellclosedtopology.",
+      "locations": "Read chem.py originalRNA–newDNA3′extension, physicaldUguide/USERfragmentfates, original2019rGrG+GTSO versuscopiednormalDNA, first/switchedSSactualPCRinput, twoindependentphysicalsize-portions/equimolarpool, unversionedSMRTbellclosedtopology.",
       "findings": "No additional concretecritical implementation defect found. InputtoPCR isactualswitchedSS; original/copy chemicalresidues remain distinct. >200bp and>2kb sourceportions areactualallocations withunallocatedremainderfates, thenequalmolarpool. Nativehairpinwidth/ligationends/kitversion remainunassigned whileclosedtopology isrepresented.",
       "deferred": [
         "Exactunversioned2019kitnativeendprep/adapter/recoveryorder remainsbounded; later2022guide isnot experimentversionproof.",
@@ -438,6 +438,18 @@
         "Exact 2019 kit and junction remain unassigned. No material handoff inferred from software flags."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7380",
+      "reviewer": "audit_7380_native_transition",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical library reaction and actual retained material",
+      "documents": 1,
+      "locations": "PMC6876564 published PAIso-seq library construction Methods, line 144",
+      "findings": "Separated column capture, washing and recovery into the nuclease-free-water eluate that feeds reverse transcription. Exact recovery of co-carried guide fragments and downstream commercial hairpin junctions remain unresolved.",
+      "deferred": [
+        "Exact recovery of co-carried guide fragments and downstream commercial hairpin junctions remain unresolved."
+      ]
     }
   ]
 }

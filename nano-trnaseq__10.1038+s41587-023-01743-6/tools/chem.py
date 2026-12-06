@@ -319,10 +319,19 @@ def protocol_graph():
     g.react('check_flow_cell', 'Check the flow cell in MinKNOW', S.GENERIC,
             ((flow_cell, R.CONDITION),), (checked,), changes_molecule=False)
     flush = g.input('flush_mix', 'RNA002 reference priming mix: Flush Buffer with Flush Tether',
-                    K.CONDITION)
+                    K.MOLECULAR)
+    first_flush = g.product('first_flush', 'First aliquot of the reference priming mix', K.CONDITION)
+    second_flush = g.product('second_flush', 'Second aliquot of the reference priming mix', K.CONDITION)
+    g.react('allocate_flush', 'INFERRED — allocate two portions of the same priming mix',
+            S.SPLIT, ((flush, R.TEMPLATE),), (first_flush, second_flush), changes_molecule=False)
+    first_prime = g.product('flow_cell_first_prime', 'Flow cell after the first priming-port addition',
+                            K.CONDITION)
+    g.react('first_prime_flow_cell', 'INFERRED — make the first RNA002 priming-port addition',
+            S.GENERIC, ((checked, R.CONDITION), (first_flush, R.CONDITION)), (first_prime,),
+            changes_molecule=False)
     primed = g.product('flow_cell_primed', 'Primed flow cell ready for SpotON loading', K.CONDITION)
-    g.react('prime_flow_cell', 'Deliver both RNA002 priming additions through the priming port',
-            S.GENERIC, ((checked, R.CONDITION), (flush, R.CONDITION)), (primed,),
+    g.react('prime_flow_cell', 'INFERRED — complete priming through the priming port',
+            S.GENERIC, ((first_prime, R.CONDITION), (second_flush, R.CONDITION)), (primed,),
             changes_molecule=False)
     lib = g.product('native_library', 'Native RNA library loaded on the flow cell',
                     K.LIBRARY, state=x.state)
@@ -387,7 +396,7 @@ SOURCE_TARGETS=(
   ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup','loading_supplies','loading_mix','flow_cell','check_flow_cell')),
  ('ONT SQK-RNA002 DRS_9080_v2_revR (14 Aug 2019), Priming and loading the SpotON flow cell. '
   'Reference for the delegated loading procedure. The paper does not identify a revision or a measured loading volume.',
-  ('flush_mix','prime_flow_cell','load')),
+  ('flush_mix','allocate_flush','first_prime_flow_cell','prime_flow_cell','load')),
 )
 
 def _publication_coverage(g):

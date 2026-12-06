@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import SourceCoverage
 from protocol_model import closed_circle, role
+from circular import CircularizationGeometry
 from chemdraw import Scene, Segment, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
@@ -16,8 +17,8 @@ class B:
         if kind==S.MAGIC:kw.setdefault('reason','Positive source boundary; detailed occupied molecules, molecular products and conversion unassembled. Not source-absence evidence.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained source workup fraction; carryover and yield unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Excluded source workup fraction',K.WASTE)
+    def clean(self,key,label,*,state=None):
+        y=self.g.product(key+'_kept','Actual retained source workup fraction; carryover and yield unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Excluded source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source workup excludes this fraction; no perfect purification claim.');self.x=y;return y
     def aliquot(self,key,label,qc=False):
         y=self.g.product(key+'_selected','Actual selected allocation: '+label,K.MOLECULAR);r=self.g.product(key+'_remainder','Untransferred stock; amount and later fate unassigned',K.MOLECULAR)
@@ -157,17 +158,39 @@ def protocol_graph():
                                      (rt, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), source=FOOTPRINT_RT_SOURCE)
     b.x = cdna
+    cdna_parts = (role("Split-adaptor-derived regions"), role("Footprint-derived cDNA"))
+    linear_cdna = Scene()
+    linear_cdna.strand("linear cDNA", cdna_parts, mod5="P",
+                      label="Representative split-adaptor first-strand cDNA")
+    linear_cdna.strand("RNA remnants", [role("RNA digestion fragments; carryover unassigned")])
+    after_exonuclease = footprint_rt_view(extended=True)
+    after_exonuclease.strand("primer remnants", [role("Primer digestion products and residual free primer")])
+    b.op("digest_excess_primer", "Digest excess split-adaptor primer with exonuclease I",
+         S.DIGESTION, (b.stock("exonuclease_i", "E. coli exonuclease I", K.CATALYST, R.CATALYST),),
+         state=after_exonuclease, product="First-strand cDNA with primer digestion products")
+    b.op("stop_exonuclease", "Quench the exonuclease reaction with EDTA", S.QUENCHING,
+         (b.cond("exonuclease_stop", "EDTA"),), state=b.x.state, changes_molecule=False)
+    b.clean("remove_residual_primer", "Recover cDNA with AMPure XP", state=cdna.state)
+    b.op("digest_residual_rna", "Heat and treat the recovered cDNA with RNase A/T",
+         S.DIGESTION, (b.stock("rnase_at", "RNase A/T mix", K.CATALYST, R.CATALYST),),
+         state=linear_cdna, product="Closure-ready cDNA and RNA digestion remnants")
     circularized = closed_circle(
         "Source circularized footprint cDNA",
-        (role("Footprint-derived cDNA"), role("Split-adaptor-derived regions")),
+        cdna_parts,
     )
-    b.op('cdna_boundary', 'Clean up and circularize footprint cDNA before PDD',
-         inputs=(b.stock('cdna_supplies', 'Source first-strand cleanup and CircLigase II supplies'),),
-         product='Circularized SSU-footprint cDNA preparation entering PDD',
-         state=circularized,
-         reason='The defining Methods identify the covalently closed precursor. '
-                'Detailed purification, adapter layout and exact junction remain unassembled.',
+    b.op('cdna_boundary', 'Circularize single-stranded footprint cDNA', S.CIRCULARIZATION,
+         (b.stock('cdna_supplies', 'CircLigase II', K.CATALYST, R.CATALYST),
+          b.cond('circle_conditions', 'CircLigase II buffer, manganese and betaine')),
+         product='Circularized SSU-footprint cDNA and unassigned reaction remnants',
+         state=circularized, geometry=CircularizationGeometry.known(
+             'single-strand intramolecular ligation',
+             statement='The study circularizes first-strand cDNA made with a phosphorylated '
+                       'split-adaptor primer. Exact bases at the closure vary with the insert.'),
          source=NATIVE_PDD_SOURCE)
+    b.op("stop_circularization", "Stop the closure reaction with EDTA and heat", S.QUENCHING,
+         (b.cond("circle_stop", "EDTA and heat"),), state=circularized, changes_molecule=False)
+    b.clean("recover_circular_cdna", "Recover circular cDNA with AMPure XP before PDD",
+            state=circularized)
     probes=[]
     for j,(name,seq) in enumerate(PROBES.items()):probes.append(b.stock('pdd_probe_'+str(j),name+' sourceTable3 DNA PDD probe',K.OLIGO,R.STRUCTURAL,state=oligo(seq,name)))
     # Table3 records actual probe sequences but not original physical stock packaging or selected-library per-probe doses.
@@ -247,7 +270,7 @@ def selftest():
     c('RT priming takes the recovered tailed RNA',g.steps['anneal_footprint_rt_primer'].inputs[0].material,'ssu_rna_prepared')
     c('Ribosome alternative not pooled',g.terminals['ribosome_footprints'].disposition,Disposition.UNRESOLVED)
     c('All Table3 probes actual contributors',sum(i.material.startswith('pdd_probe_') for i in g.steps['pdd_hybridize'].inputs),len(PROBES))
-    c('PDD targets cDNA preparation not rawRNA',g.steps['pdd_hybridize'].inputs[0].material,'cdna_boundary_product')
+    c('PDD targets recovered circular cDNA',g.steps['pdd_hybridize'].inputs[0].material,'recover_circular_cdna_kept')
     c('No invented19–75 size selection',any(s.kind==S.SAMPLING for s in g.steps.values()),False)
     c('Loading remainder retained','loading_remainder' in g.terminals,True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nature18647_41586_2016_BFnature18647_MOESM90_ESM.xlsx'
@@ -281,7 +304,10 @@ SOURCE_TARGETS=(
   ('source','formaldehyde','fix_conditions','fix','sediment_conditions','first_sediment','footprint_rnase','footprint_digest_reaction','footprint_fractionation','footprint_fractions','cdna_supplies','cdna_boundary')),
  ("Archer et al. 2016 Methods, amplification, sequencing and read processing.",
   ('finish_supplies', 'finish', 'loading', 'load_library', 'library')),
- (NATIVE_PDD_SOURCE, ('pdd_supplies', 'pdd')),
+ (NATIVE_PDD_SOURCE, ('exonuclease_i', 'digest_excess_primer', 'exonuclease_stop', 'stop_exonuclease',
+                      'remove_residual_primer_condition', 'remove_residual_primer', 'rnase_at',
+                      'digest_residual_rna', 'circle_conditions', 'circle_stop', 'stop_circularization',
+                      'recover_circular_cdna_condition', 'recover_circular_cdna', 'pdd_supplies', 'pdd')),
  ('Archer et al. 2014 PDD Fig. 1C and Methods; TCP-seq Table 3 supplies the representative 18S-1 probe.', ('pdd_hybridize', 'pdd_hybridized')),
  (FOOTPRINT_PREP_SOURCE,
   ('footprint_extraction', 'recover_footprint_rna', 'footprint_end_repair_enzyme',

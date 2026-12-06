@@ -114,6 +114,20 @@
         "Independently verify the original Methods including two-column sequence layout and assemble exact native primer/cDNA geometry. Review cited finishing and PDD originals within scope before sampling reads."
       ],
       "verification": "Source review schema and targeted protocol test/build passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7360",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Archer 2016 defining publisher layout mirrored at Academia, Methods lines 86–96, first-strand cleanup through probe-directed degradation.",
+      "oligo_scraper": "Ran bundle scraper; checked the printed 5′ phosphate on the split-adaptor primer directly in the defining Methods.",
+      "findings": "Separate exonuclease treatment, quench, bead recovery, RNA digestion, CircLigase II single-strand closure, closure quench, and actual circular DNA recovery before PDD.",
+      "deferred": [
+        "Exact closure sequence varies with the insert. Occupied PDD sites and final indexed library geometry remain open."
+      ],
+      "scope": "Bounded native analytical route and local fallback review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "linked_information": {

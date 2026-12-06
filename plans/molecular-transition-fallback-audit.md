@@ -4317,3 +4317,11 @@ reagents before replacing the fallback. Model the reported reaction
 type and keep unknown contacts or products explicit. Use a conditional
 reference view for a contact established only on a representative
 library or in a different kit revision.
+
+### Checkpoint 7400 source priorities
+
+Check whether a broad library-preparation step combines chemical
+transformation with physical recovery. Place known reactions, washes,
+and fractions on the material path so the next step receives the
+recovered substrate. If the source names multiple platform variants,
+check whether they share a physical stock before assigning a split.

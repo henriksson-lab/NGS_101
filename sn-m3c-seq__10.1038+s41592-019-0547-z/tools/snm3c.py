@@ -94,11 +94,23 @@ def protocol_graph():
  contact=contact_product();contact_scene=Scene.duplex(list(contact),label='unconverted expected cohesive contact',unpaired=tuple(s.name+"'" for s in contact if s.is_role_token()))
  contacts=g.product('contacts','unselected in situ contact products',MaterialKind.MOLECULAR,state=contact_scene)
  g.react('ligate_contacts','Contact ligation4h room temperature; no biotin pull-down',StepKind.PROXIMITY_LIGATION,((inactive,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(contacts,))
+ qc_source = "Lee et al. associated manuscript PMC6765423, in situ 3C Methods, pp. 10–11"
+ strainer = g.input('nucleus_strainer', 'Nylon cell strainer before sorting',
+                    MaterialKind.SELECTION, source=qc_source)
+ strained = g.product('strained_contacts', 'Filtered contact-bearing preparation',
+                      MaterialKind.MOLECULAR, state=contacts.state)
+ excluded = g.product('straining_excluded', 'Material retained by the cell strainer', MaterialKind.WASTE)
+ g.react('strain_contacts', 'Filter the contact-bearing preparation before QC allocation',
+         StepKind.CLEANUP, ((contacts, InputRole.TEMPLATE), (strainer, InputRole.SELECTION)),
+         (strained, excluded), changes_molecule=False, source=qc_source)
+ g.discard(excluded, 'Excluded by straining; molecular composition unassigned.')
+ g.declare_reviewed_scope((strainer.id, 'strain_contacts'), qc_source)
  qc_amount=g.input('qc_amount','10% sample for conventional-library shallow MiSeq QC',MaterialKind.CONDITION)
  remainder=g.product('remaining_contacts','contact-bearing sample for nucleus sorting',MaterialKind.MOLECULAR,state=contacts.state)
  qc=g.product('qc_fraction','10% sample withdrawn for conventional-library preparation',MaterialKind.MOLECULAR)
  g.react('take_qc','Take source 10% conventional-library QC aliquot',StepKind.SAMPLING,
-         ((contacts,InputRole.TEMPLATE),(qc_amount,InputRole.CONDITION)),(remainder,qc))
+         ((strained,InputRole.TEMPLATE),(qc_amount,InputRole.CONDITION)),(remainder,qc),
+         changes_molecule=False, source=qc_source)
  qc_library=g.product('conventional_qc_library','Separate conventional library for shallow QC',
                       MaterialKind.MOLECULAR)
  g.react('prepare_conventional_qc','Prepare the separate conventional library',StepKind.MAGIC,

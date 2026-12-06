@@ -134,9 +134,13 @@ The authors' 2017 detailed protocol uses the oligo(dT) portion of a
 split-adaptor primer to anneal to added poly(A). SuperScript III extends
 that primer into the footprint. The schematic shows a representative
 pairing window and keeps the PCR arm and internal spacer outside it.
-The 2016 Methods print a split-adaptor primer and describe removal of excess
-primer and cDNA circularization. The full ordered strand and historical closure
-geometry have yet to be verified in the model.
+The 2016 Methods print a phosphorylated split-adaptor primer. After copying,
+exonuclease I digests excess primer and AMPure recovers cDNA. RNase A/T
+treatment precedes intramolecular CircLigase II closure. The closure
+reaction is quenched, and a second AMPure recovery supplies circular cDNA
+for PDD. The schematic leaves the exact insert-dependent closure bases open.
+[2016 Methods](https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling)
+
 [Detailed protocol, steps 87–94](https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/553b8c83-68c0-4fa5-8fa2-f767092174bc/content)
 
 The cDNA-based depletion step and its quench now show both the

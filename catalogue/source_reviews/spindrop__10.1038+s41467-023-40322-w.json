@@ -466,6 +466,20 @@
   "conclusion": "The visible workflow now includes the inferred bead primer capture end from cited Zilionis bead synthesis. Complete v3 bead and downstream library geometry, and independent absence review remain open.",
   "bounded_checks": [
     {
+      "round": "post-7380",
+      "reviewer": "checkpoint_7380_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA measurement inherited inDrop IVT operation",
+      "locations": "De Jonghe et al. published PMC10409775 Methods line 293; cited Zilionis Nature Protocols nprot.2016.154 steps 141–143, text 2097–2137",
+      "findings": "Type the inherited reference IVT after second-strand cDNA. Keep original DNA in the reaction drawing alongside released RNA. A separate unresolved boundary remains for subsequent v3 stock and workup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native v3 promoter and barcode arrangement, actual IVT retained fractions and later library contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

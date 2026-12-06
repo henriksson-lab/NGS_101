@@ -143,6 +143,20 @@
   "conclusion": "Source-qualified common-core DNA-library schematic ready under normal gate; individual-study ancestral reagent/reference applicability inferred and source/version/control/readout limits visible. No whole chemical completeness or missing-information acceptance.",
   "bounded_checks": [
     {
+      "round": "post-7380",
+      "reviewer": "checkpoint_7380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native hydrolysis, CIP-reframing and PNK substrate transfer",
+      "locations": "Gogakos et al. published PMC5564215 Methods line 124",
+      "findings": "The two named enzyme reactions already have their typed operations. The 50 µL to 20 µL handoff has an authentic missing transfer or cleanup relation. Preserve the explicitly bounded interface.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual quantity, physical transfer and any intervening recovery method."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6240",
       "reviewer": "checkpoint_6240_source_reader",
       "date": "2026-12-06",
