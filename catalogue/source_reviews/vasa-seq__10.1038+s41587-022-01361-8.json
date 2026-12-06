@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "JATS lines 270–290, 364–390, 496–512",
         "finding": "VASA distinguishes plate and drop; Table S14 identifies predecessors and Table S12 new oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Published PMC9750877, VASA-plate and VASA-drop library methods",
+          "finding": "The two preparation variants are source-distinct. Their chemistry and RT primer placement cannot be merged merely because both libraries reach the same sequencer."
+        }
+      ]
     },
     {
       "id": "table_s12",
@@ -57,7 +65,15 @@
         "date": "2026-10-15",
         "locations": "MOESM15 workbook lines 79–87",
         "finding": "Original source points to GSE176588 for plate indexes, Briggs 2018 for drop v3 bead scheme, Hashimshony 2012 for plate RTP/RA3."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Published MOESM15 Table S14, Oligonucleotides rows for VASA-plate/drop",
+          "finding": "Plate RTP/RA3 are explicitly delegated to Hashimshony 2012. The drop pair is assigned separately to the current supplement."
+        }
+      ]
     },
     {
       "id": "indrop_predecessor",
@@ -134,12 +150,17 @@
     {
       "id": "hashimshony2012",
       "role": "linked_material",
-      "locator": "Hashimshony et al. 2012 doi:10.1016/j.celrep.2012.08.003 original RTP and RA3",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc4.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "VASA Table S14 attributes plate RTP/RA3 here; source fetch found no open full text.",
+      "reason": "Exact 2012 publisher detailed methods supplement verified in the CEL-Seq source bundle. Earlier unavailable status described a separate failed full-text route.",
       "discovered_from": "table_s14",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5340",
+        "date": "2026-12-06",
+        "locations": "Original Cell Reports CEL-Seq 2012 mmc4 detailed protocol, Adapter ligation and Reverse transcription pp. 6–7",
+        "finding": "Historical plate references name the TruSeq Small RNA RA3 and RTP supplied stocks, assign their distinct processing roles and do not establish exact VASA aliquot conditions or a complete order."
+      },
       "pass_2": null
     },
     {
@@ -201,5 +222,6 @@
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "local suite and page pass; pairing pass; review schema pass; chemistry no contradictions; source guard capped at25s, incomplete"
     }
-  ]
+  ],
+  "checkpoint_5340_scope": "Read the exact directly cited institutional publisher original for the plate kit handoff. Selected VASA plate historical ordering details and Briggs bead supplement remain open."
 }

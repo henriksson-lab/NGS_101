@@ -57,7 +57,10 @@ def finish(g, x, label, limitation):
                                   limitation=limitation +
                                   ' The same flow cell undergoes three additional cleavage cycles before the '
                                   'wash, block and background image. Subsequent streptavidin binding and '
-                                  'imaging measure incorporated biotin separately from base acquisition.'))
+                                  'imaging measure incorporated biotin separately from base acquisition. '
+                                  'The cytoplasmically enriched HeLa sample GSM1316812 independently '
+                                  'identifies Genome Analyzer II and lists separate raw and normalized '
+                                  'tail-imaging intensity files.'))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 

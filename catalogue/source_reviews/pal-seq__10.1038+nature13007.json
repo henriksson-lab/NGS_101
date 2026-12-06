@@ -195,6 +195,22 @@
       "inspection_scope": "Defining version of record PAL-seq Methods and ref. 12; Nutiu et al. Online Methods sections 5–6. Resolve the actual procedural imaging citation to Nutiu et al. The predecessor registers separate fluorescence images to sequence clusters after sequencing; PAL-seq specifies its own blocking and labeled streptavidin schedule. The defining paper cites Jan et al. 3P-seq under reannotation of transcript ends, a distinct analysis role.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_hela_pal_only",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1316812",
+      "source_version": "Subtelny et al. GSM1316812 HeLa_PAL_only original depositor metadata",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_9",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5340",
+        "date": "2026-12-06",
+        "locations": "Authors’ original GEO sample GSM1316812, Library and Description fields",
+        "finding": "The cytoplasmically enriched HeLa sample independently confirms Genome Analyzer II and provides distinct raw and normalized fluorescence-intensity file descriptions. The model now connects this sample-level evidence to the already separated base acquisition and tail imaging."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -285,6 +301,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5340",
+      "reviewer": "bounded-source-review-5340",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Authors’ original GEO sample GSM1316812, Library and Description fields",
+      "findings": "The cytoplasmically enriched HeLa sample independently confirms Genome Analyzer II and provides distinct raw and normalized fluorescence-intensity file descriptions. The model now connects this sample-level evidence to the already separated base acquisition and tail imaging.",
+      "deferred": [
+        "Resolve the exact historical loading/primer geometry and the fluorescence schedule for each displayed sample scope."
+      ],
+      "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

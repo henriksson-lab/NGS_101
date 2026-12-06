@@ -148,6 +148,18 @@
       "pass_2": null,
       "source_version": "Published Figure 5 source-data workbook",
       "reason": "Figure 5 results tables, classified by workbook sheet inventory and title/header. Workbook contents remain unread for chemistry and this scope check does not establish missing disclosure."
+    },
+    {
+      "id": "pex_398_flam_v1",
+      "role": "detailed_protocol",
+      "locator": "https://protocolexchange.researchsquare.com/article/pex-398/v1",
+      "source_version": "Legnini et al. Protocol Exchange pex-398/v1, DOI 10.21203/rs.2.10045/v1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "source_2",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The DOI resolver and version-specific Protocol Exchange and PDF routes did not return a readable original."
     }
   ],
   "linked_information": {
@@ -214,6 +226,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "14 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "post-5340",
+      "reviewer": "bounded-source-review-5340",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Legnini authoritative dissertation p. 80 exact procedural locator and revision; DOI and revision PDF access attempts",
+      "findings": "Identified the author’s exact FLAM-Seq detailed protocol as Protocol Exchange pex-398/v1. The revision-specific original body did not open through the DOI, Protocol Exchange, or PDF routes. The graph lists it as a PCR and SMRTbell handoff source obligation.",
+      "deferred": [
+        "Obtain verified pex-398/v1 to assess research-study applicability of full PCR and native loaded primer/motor geometry."
+      ],
+      "verification": "all 14 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

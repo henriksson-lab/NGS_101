@@ -74,7 +74,7 @@
       "evidence": "Defining paper delegates detailed procedures to an unavailable supplement; no second independent reader has checked the source set."
     }
   ],
-  "conclusion": "First pass read the defining article online and ran the oligo scraper on the local bundle. Original supplementary procedures remain unavailable, so absence is unconfirmed.",
+  "conclusion": "The published defining article and published supplemental procedures and oligo orders are read. The exact study HiSeq 2500 cartridge revision and run primer stocks remain open. No absence claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-20",
@@ -138,6 +138,20 @@
       ],
       "verification": "Applicable protocol suite, page build, source guard and scoped chemistry passed (zero contradictions); review schema passed. Shared 1275 and source fetcher 226 checks pass. Whole-site verification is recorded in HANDOVER-REVIEW.md.",
       "documents": 1
+    },
+    {
+      "round": "2026-12-06-source-curation-5340",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Figure 1A and TAIL-seq Supplemental Experimental Procedures original mmc1 lines 1099–1118 and 1348–1365.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library molecular handoffs.",
+      "findings": "Corrected the stale statement that the supplemental procedures were unavailable. The original methods and order list support selection of native RNA 3′ ends with the biotinylated adapter, before 5′ adapter addition. The run controls are separately named additions to the completed library pool.",
+      "deferred": [
+        "Exact HiSeq 2500 sequencing-primer stock and reagent revision remain open. No absence claim accepted."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

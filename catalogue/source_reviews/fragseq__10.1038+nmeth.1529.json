@@ -91,7 +91,8 @@
         "finding": "The guide supplies the RT workflow and physical PCR primer family. The physical kit primers differ from the study's computational filters, as disclosed on the schematic."
       },
       "pass_2": null,
-      "discovered_from": "online_methods"
+      "discovered_from": "online_methods",
+      "local_cache": "FragSeq bundle cms_054973.pdf, MD5 99c0ab5680e13627dfd0890dd5ddad69; same exact registered supplier URL and original as PARS."
     }
   ],
   "linked_information": {
@@ -113,11 +114,25 @@
     {
       "claim": "Exact SOLiD ligation adapters and sequencing-primer sites are unresolved",
       "disposition": "blocked",
-      "evidence": "Filter FASTA recovers adapter/barcode recognition strings; kit guide explicitly linked by original Methods is inaccessible."
+      "evidence": "The exact kit guide is cached and its common P1 order and P2 family are verified. The guide and separate computational filter FASTA do not resolve complete native ligation adapters, the selected lot or the actual sequencing primer sites."
     }
   ],
   "conclusion": "The original article, online methods, and historical ABI guide PN 4399434 Rev C have independent source reviews. The exact complete historical adaptor strands and mixture identity remain unresolved.",
   "bounded_checks": [
+    {
+      "round": "2026-12-06-molecular-transition-post-5320",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Original ABI SOLiD Small RNA Expression Kit guide PN 4399434 Rev C, Appendix A p. 21, extracted lines 1581–1595; registered source and checksum from the matching PARS bundle.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of an exact source-oligo check or run handoff. No public reads sampled.",
+      "findings": "Verify P1 in the exact manufacturer PDF and register that checksum-matched PDF in FragSeq's own external source bundle. All three reactions now pass the source-oligo check with the existing primer order.",
+      "deferred": [
+        "The full ligation oligos, study kit lot and exact sequencing cycles remain open."
+      ],
+      "verification": "3 focused checks, build and duplex lint pass; 6 source oligos, zero failures"
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",

@@ -31,6 +31,36 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Current official E7490/E7530 protocol 1.2.1\u20131.2.25; matched named kit and bead-binding operations against published SI step 1 (15 \u00b5L, one wash, modified elution). Current guide publication revision unconfirmed; its operative equivalence to the 2015 instructions was not established."
+    },
+    {
+      "id": "neb_e7490_v50_historical_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://paperzz.com/doc/8994433/manual-nebnext-poly-a--mrna-magnetic-isolation-module-neb",
+      "reason": "Genuine manufacturer manual mirrored with visible version and date. Later than the defining study; valid as a product comparator only.",
+      "pass_1": {
+        "reviewer": "checkpoint 5340 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Cover and steps 18–35",
+        "finding": "Genuine manufacturer manual mirrored with visible version and date. Later than the defining study; valid as a product comparator only."
+      },
+      "source_version": "5.0, November 2016"
+    },
+    {
+      "id": "neb_e7490_revision_history",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://intl.neb.com/-/media/nebus/files/manuals/manuale7490.pdf?rev=65815d685ed5414f8fb4059485193f02",
+      "reason": "Manufacturer revision history dates the bead allocation/mixing change to version 2.0 in July 2015.",
+      "pass_1": {
+        "reviewer": "checkpoint 5340 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Printed p. 9, revision history",
+        "finding": "Manufacturer revision history dates the bead allocation/mixing change to version 2.0 in July 2015."
+      },
+      "source_version": "11.0, February 2024"
     }
   ],
   "bounded_checks": [
@@ -78,6 +108,20 @@
         "Native PCR contacts, index orientation and sequencing-primer landing"
       ],
       "verification": "26 checks, standard public build, workflow dependencies, visible sequence gate, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5340",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining supplemental protocol step 1 (lines 45–55). NEB E7490S/L printed v5.0 (11/16) steps 18–35 and v11.0 (2/24) revision history.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library molecular handoffs.",
+      "findings": "NEB's actual revision history distinguishes pre-July 2015 and later input allocation and mixing. The verified 2016 manual supports thermal release and rebinding to the same beads as a contextual comparator. LM-Seq’s local bead allocation, initial wash modification and final elution override take precedence.",
+      "deferred": [
+        "Exact pre-v2 E7490 source original is still needed for historical wash and mixing details. The 2016 manual cannot authenticate the 2015 study revision."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Official CHTD_500 Rev AV 24 July 2026 local HTML historical kits lines 1040–1074 and common adapter/reagent table lines 2074–2130",
         "finding": "SQK-DCS109 is described as PCR-free: RT/strand switching, RNase removal, second-strand cDNA, end repair/dA tailing and dT adapter ligation. Common adapter rows do not establish kit-specific adapter/motor full sequence."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Original ONT Chemistry Technical Document, distinct historical Direct cDNA SQK-DCS109 and current adapter sections",
+          "finding": "The historical kit produces motor-associated DNA for acquisition. The modern kit chemistry and pore configuration cannot be inferred for the historical kit solely from the adapter name."
+        }
+      ]
     },
     {
       "id": "original_kit_protocol",
@@ -54,7 +62,12 @@
         "locations": ".txt lines 164-345 (version, primers, materials), 600-720 (RT, RNA degradation, second strand), 912, 964-994 (end prep)",
         "finding": "Names Maxima H Minus RT, RNase Cocktail, LongAmp Taq, NEBNext Ultra II End Prep and user-supplied VN/SSP/PR2 primers for SQK-LSK114; no DCS109 linkage; not used in the model."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5340",
+        "date": "2026-12-06",
+        "locations": "Cached original ONT DCS_9187_v114_revK_24Feb2026, Overview and Equipment and consumables",
+        "finding": "The exact successor page describes user-provided VN/SSP/PR2 and separate second-strand synthesis for SQK-LSK114. This successor does not establish historical SQK-DCS109 stock identity."
+      }
     },
     {
       "id": "begik_dcs109_vnp",
@@ -167,5 +180,6 @@
       "reason": "No component-specific source has been established for all packaged oligos and the motor adapter."
     }
   ],
-  "checkpoint_5160_scope": "Modeled both actual independent QC allocations, including the formerly unassigned remainder of the loading split. Native chemistry remains PCR-free and motor-based."
+  "checkpoint_5160_scope": "Modeled both actual independent QC allocations, including the formerly unassigned remainder of the loading split. Native chemistry remains PCR-free and motor-based.",
+  "checkpoint_5340_scope": "Complete the second scoped comparison to the exact successor as a separate kit. Preserve historical DCS109 oligo and lot limits."
 }

@@ -3225,3 +3225,12 @@ order, including blocked termini, with the exact source table. Keep the
 reference conditional when a study reagent is unresolved. Use the
 disabled lane to resolve explicit source-access or reaction-level
 publication blockers.
+
+### Checkpoint 5360 source priorities
+
+Prioritize physical pool membership, retained material and acquisition
+boundaries where the source provides separate library routes. For a
+source-oligo mismatch, check the exact registered document and cache
+identity before modifying the molecule. Focus the disabled lane with
+specific original PDFs or unresolved reaction checks that can be tested
+against the publication gate.

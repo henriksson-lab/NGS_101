@@ -325,7 +325,11 @@ def protocol_graph():
         limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '
                    'CCS applies a minimum of three passes. Exact SMRTbell and priming geometry '
                    'and N10 identifier assignment remain open.'))
-    g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical exact kit, substrate and sequencing geometry',
+        'The authors identify detailed Protocol Exchange revision pex-398/v1 '
+        '(DOI 10.21203/rs.2.10045/v1). The original body remains a source obligation '
+        'for the PCR and SMRTbell handoffs.'))
     return g
 
 

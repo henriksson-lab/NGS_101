@@ -20,7 +20,15 @@
         "locations": "Fresh mandatory full-bundle scraper, actual v00 text 595–615, 1002–1090, 1160–1255, 1544–1678, 1775–1885, 2099–2135",
         "finding": "Independently confirms two captures/fragmentation during second elution; SMM RNA removal/dUTP/blunt cDNA, AMPure, A/T ligation/STL, two ligation AMPures, PPC 15-cycle PCR and final AMPure. Components separately list CD/UD/single families. Bounded original reading, not whole linked-scope closure."
       },
-      "scope": "Fresh reading is bounded to listed sections. Optional supporting documents and platform-specific system guides remain separately inventoried; no whole-manual linked-scope closure."
+      "scope": "Fresh reading is bounded to listed sections. Optional supporting documents and platform-specific system guides remain separately inventoried; no whole-manual linked-scope closure.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Original Illumina 1000000040498-00, Check Libraries and Normalize and Pool Libraries",
+          "finding": "The workflow assesses library quantity and size before normalization. Analytical qPCR and the production-normalization branch have independent physical samples."
+        }
+      ]
     },
     {
       "id": "adapter_guide",
@@ -76,6 +84,12 @@
         "date": "2026-12-06",
         "locations": "Consumables pp. 6–7; dilution and assay recipe pp. 9–12; analysis extracted lines 633–650.",
         "finding": "Separate control-template standard curve and independently diluted library aliquots are measured to calculate the library concentration used in later loading preparation."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5340",
+        "date": "2026-12-06",
+        "locations": "Original Illumina 11322363 Rev C February 2011, Dilute Libraries and Aliquot to 48-Well Plate pp. 11–14",
+        "finding": "The vendor quantification reference separately dilutes withdrawn unknowns in Tween 20 and assays them in separate wells from diluted control standards. The production library does not enter the analytical dilution."
       }
     }
   ],
@@ -267,5 +281,6 @@
       ],
       "verification": "10 focused tests, public build and zero chemistry contradictions."
     }
-  ]
+  ],
+  "checkpoint_5340_scope": "Show the reference analytical sample dilution on its own branch. Normalization uses the estimate, with selected run platform and member open."
 }

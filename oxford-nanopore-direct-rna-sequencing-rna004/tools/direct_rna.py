@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment
 from nanopore_library import motor_library, motor_sequencing_plan, role
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 from protocol_model import molecule, role as molecular_role
 
 TITLE = "Oxford Nanopore Direct RNA Sequencing — SQK-RNA004"
@@ -109,6 +109,24 @@ def protocol_graph():
             ((ligated, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
             (library, waste), changes_molecule=False)
     g.discard(waste, "free RLA and ligation components removed in the WSB washes")
+    quant_source = "ONT DRS_9195_v4_revL, §3 final library quantification"
+    quant_sample = g.product("library_quant_sample", "1 µL RNA–cDNA library aliquot for Qubit",
+                             MaterialKind.QC, state=library.state)
+    retained = g.product("retained_library", "12 µL adapted RNA library retained for loading",
+                         MaterialKind.LIBRARY, state=library.state)
+    g.react("allocate_library_quantification", "Withdraw a Qubit aliquot from the 13 µL final eluate",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (quant_sample, retained),
+            source=quant_source, changes_molecule=False)
+    assay = g.input("library_quant_assay", "Qubit dsDNA HS analytical assay",
+                    MaterialKind.CONDITION, source=quant_source)
+    measured = g.product("library_quantified_sample", "Assayed RNA–cDNA library aliquot",
+                         MaterialKind.QC)
+    g.react("measure_library", "Measure the adapted RNA library on a separate aliquot",
+            StepKind.GENERIC, ((quant_sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+            (measured,), source=quant_source, changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical sample."))
+    g.declare_reviewed_scope(("allocate_library_quantification", assay.id, "measure_library"),
+                             quant_source)
     loading_source = "ONT DRS_9195_v4_revL, §4 Priming and loading the MinION/GridION Flow Cell"
     sequencing_buffer = g.input("sequencing_buffer", "Sequencing Buffer",
                                 MaterialKind.CONDITION, source=loading_source)
@@ -117,7 +135,7 @@ def protocol_graph():
     loading_mix = g.product("loading_mix", "Native RNA library in loading solution",
                             MaterialKind.MOLECULAR, state=library.state)
     g.react("mix_for_loading", "Prepare the RNA library with Sequencing Buffer and Library Solution",
-            StepKind.GENERIC, ((library, InputRole.TEMPLATE),
+            StepKind.GENERIC, ((retained, InputRole.TEMPLATE),
                                (sequencing_buffer, InputRole.CONDITION),
                                (library_solution, InputRole.CONDITION)),
             (loading_mix,), source=loading_source, changes_molecule=False)

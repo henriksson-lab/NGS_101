@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Official ONT SQK-RNA004 DRS_9195_v4_revL_29June2026 online guide https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna004 lines 181-218, 315-348, 414-469, 499-536",
         "finding": "RTA is ligated to RNA with T4 DNA ligase, then Induro RT generates stabilizing cDNA. RLA is ligated to the hybrid in a second T4 DNA ligase step. Guide lists RTA/RLA as supplied reagents and gives no base-level synthesis in these sections."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Original ONT DRS_9195_v4_revL_29June2026, end of \u00a73 Final library quantification and \u00a74 MinION/GridION loading table",
+          "finding": "The guide retains 13 \u00b5L final eluate, sends 1 \u00b5L to an analytical Qubit dsDNA HS assay and loads the other 12 \u00b5L in the MinION/GridION library mix. The native RNA remains the acquired strand."
+        }
+      ]
     },
     {
       "id": "garalde2018",
@@ -64,7 +72,12 @@
         "locations": "ONT DSS_9197_v4_revK_29June2026, Introduction and \u00a72 \u201cDesigning oligos for a targeted reverse transcription adapter.\u201d",
         "finding": "Explicitly identifies supplied RTA in standard kit as poly(A)-directed. The two printed oligos identify the custom replacement recipe only."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5340",
+        "date": "2026-12-06",
+        "locations": "Original ONT DSS_9197_v4_revK_29June2026, Overview and Standard versus sequence-specific adapter distinction",
+        "finding": "The alternative guide identifies the standard commercial RTA as poly(A)-directed. Its separate user-supplied reagents do not assign commercial stock structures."
+      }
     },
     {
       "id": "ont_chemistry_technical",
@@ -134,5 +147,6 @@
       "scope": "Official RNA004 reagent evidence for standard kit library preparation. No source-absence finding or public-read analysis.",
       "verification": "The standard build, common suite (98 checks), direct visible-sequence gate, pairing lint and source-review schema passed."
     }
-  ]
+  ],
+  "checkpoint_5340_scope": "Separate the analytical aliquot and remaining immediate-load library in the selected native standard method. No custom target shape used."
 }

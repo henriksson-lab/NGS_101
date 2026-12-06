@@ -69,6 +69,21 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "DOI 10.21203/rs.3.pex-2646/v1, posted 24 May 2024, title page and D.5 release, purification and concentration pp. 14–15. Cited directly by defining main. Two releases and their pooling before RNase and cleanup."
+    },
+    {
+      "id": "pacbio_101791800_v02_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf",
+      "reason": "The same-kit amplicon comparator supports the existing terminal library-class representation. Its own multiplex PCR is separate from the study handoff.",
+      "pass_1": {
+        "reviewer": "checkpoint 5340 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "pp. 1–3, Fig. 2 and Table 1",
+        "finding": "The same-kit amplicon comparator supports the existing terminal library-class representation. Its own multiplex PCR is separate from the study handoff."
+      },
+      "source_version": "101-791-800 v02 April 2020"
     }
   ],
   "linked_information": {
@@ -112,6 +127,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 8/8 published-transcription checks pass; page builds; pairing 0 problems; chemistry 5 established/0 conditional/13 unresolved/0 contradictory; source guard 8 exact checked, 0 failed, 0 inputs without exact states; Markdown built; audit --check pass"
+    },
+    {
+      "round": "2026-12-06-source-curation-5340",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC11211341 Methods lines 252–258. PacBio 101-791-800 v02 (Apr 2020) Fig. 2 and Table 1. ONT SQK-LSK109 GDE_9063_v109_revAQ_11Mar2026 cover and scope.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library molecular handoffs.",
+      "findings": "Registered the exact PacBio comparator already used by the graph. The defining study separates the cDNA aliquots for each platform. The PacBio guide supports the generic post-amplification terminal library workflow for the named kit; barcoded PCR belongs to its example. The current LSK109 gDNA revision does not disambiguate the study's historical cDNA kit assignment.",
+      "deferred": [
+        "Original routable ONT SQK-LSK108 and SQK-LSK109 cDNA revision and stock assignment; independent scope check on the PacBio comparator."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

@@ -137,7 +137,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3680_source_reader",
         "date": "2026-12-06",
-        "locations": "Cover and \u00a73.B, Index PCR Primer Sequences",
+        "locations": "Cover and §3.B, Index PCR Primer Sequences",
         "finding": "The common order has two invariant arms and a six-base variable tract reverse complementary to the acquired index. No study-specific member is assigned."
       },
       "pass_2": null
@@ -168,6 +168,22 @@
       "source_version": "Original Protocol Exchange protocol 1889, exact link printed in PAT-seq Supplementary Methods Step 6",
       "inspection_scope": "Defined Supplementary Methods Step 6 Urea-PAGE, printed reagent link, and direct archived protocol URL attempt. Scope the printed 1889 referral to the urea-PAGE reagent workup. The checked legacy route did not serve the original. The defining supplement provides positive support for the local gel procedure, without establishing shared stock or product assumptions from its delegated recipe.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "swaminathan_2019_chapter_comparator",
+      "role": "detailed_protocol",
+      "locator": "https://link.springer.com/protocol/10.1007/978-1-4939-9736-7_9",
+      "source_version": "Swaminathan et al. Methods in Molecular Biology 2049, DOI 10.1007/978-1-4939-9736-7_9; abstract only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_7",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5340",
+        "date": "2026-12-06",
+        "locations": "2015 Supplementary Methods Step 6 and 2019 Swaminathan et al. chapter abstract and bibliography",
+        "finding": "The independently identifiable 2019 yeast protocol is a later method version. The 2015 Step 6 link addresses a separate gel reagent source and cannot be identified as the later chapter. Exact vendor-dependent acquisition and primer assignment remain scoped to the 2015 route."
+      },
       "pass_2": null
     }
   ],
@@ -273,6 +289,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5340",
+      "reviewer": "bounded-source-review-5340",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "2015 Supplementary Methods Step 6 and 2019 Swaminathan et al. chapter abstract and bibliography",
+      "findings": "The independently identifiable 2019 yeast protocol is a later method version. The 2015 Step 6 link addresses a separate gel reagent source and cannot be identified as the later chapter. Exact vendor-dependent acquisition and primer assignment remain scoped to the 2015 route.",
+      "deferred": [
+        "Recover legacy Protocol Exchange 1889 reagent page or verify the exact original order and read mask from another authentic source."
+      ],
+      "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

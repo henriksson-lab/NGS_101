@@ -221,13 +221,20 @@ def protocol_graph():
     react("allocate_qc", "Withdraw separate aliquots for quantification and sizing", StepKind.SPLIT,
           ((cleaned, InputRole.TEMPLATE),), (quant_sample, size_sample, retained), changes_molecule=False)
     qpcr_source = "Illumina Sequencing Library qPCR Quantification Guide 11322363 Rev. C, pp. 6 and 9–12"
+    diluent = reagent("qpcr_sample_diluent", "Tween 20 analytical library diluent",
+                       MaterialKind.CONDITION)
+    diluted = product("diluted_qpcr_sample", "Diluted library aliquot for qPCR",
+                      drawing=quant_sample.state, kind=MaterialKind.QC)
+    react("dilute_qpcr_sample", "Dilute the withdrawn library sample for the reference assay",
+          StepKind.GENERIC, ((quant_sample, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
+          (diluted,), changes_molecule=False, source=qpcr_source)
     qpcr = reagent("qpcr_assay", "Separate qPCR assay with a control-template standard curve",
                    MaterialKind.CONDITION)
     measured = product("measured_library_aliquot", "Measured analytical qPCR sample", kind=MaterialKind.QC)
     concentration = product("library_concentration", "Library concentration calculated from qPCR",
                             kind=MaterialKind.CONDITION)
     react("measure_concentration", "Determine concentration from analytical qPCR", StepKind.GENERIC,
-          ((quant_sample, InputRole.TEMPLATE), (qpcr, InputRole.CONDITION)),
+          ((diluted, InputRole.TEMPLATE), (qpcr, InputRole.CONDITION)),
           (measured, concentration), changes_molecule=False, source=qpcr_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate quantification sample."))
     chip = reagent("sizing_chip", "Agilent Bioanalyzer DNA 1000 chip", MaterialKind.CONDITION)

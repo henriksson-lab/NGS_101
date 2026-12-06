@@ -319,6 +319,22 @@
       "inspection_scope": "Published Materials and Methods native HeLa preparations and original Table S4-A sample/platform columns. Assign source-listed HeLa_1 and HeLa_2 labels to the separate HiSeq X Ten and NovaSeq result groups. Repeated labels across instruments leave physical tube relationships unassigned. The workbook is readout evidence rather than a source of native GnomeGen adapter orders.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "geo_hela_nextseq_1",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2522818",
+      "source_version": "GSM2522818 HeLa_PolyA_seq_1, GSE84287",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_12",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5340",
+        "date": "2026-12-06",
+        "locations": "Published Poly(A)-seq Methods and original GEO GSM2522818 extraction and library metadata",
+        "finding": "The exact sample record supports the already modeled HeLa NextSeq branch. It cannot transfer historical kit components or sample-cycle masks to the later HiSeq X Ten or NovaSeq branches. The Methods identify GnomeGen K02420-L on the separate later scope."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -427,6 +443,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "8 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5340",
+      "reviewer": "bounded-source-review-5340",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Poly(A)-seq Methods and original GEO GSM2522818 extraction and library metadata",
+      "findings": "The exact sample record supports the already modeled HeLa NextSeq branch. It cannot transfer historical kit components or sample-cycle masks to the later HiSeq X Ten or NovaSeq branches. The Methods identify GnomeGen K02420-L on the separate later scope.",
+      "deferred": [
+        "Acquire exact historical GnomeGen instructions and reagent orders. Resolve physical oligo contacts and the independent NovaSeq sample allocation."
+      ],
+      "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

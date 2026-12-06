@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC3185437 JATS cDNA synthesis lines 54–56, library preparation lines 58–64, cited predecessor refs 8–9; full source-bundle oligo scraper run before read (0 hits).",
         "finding": "Independent original read: Ovation path uses random-hexamer/poly-T chimeric first-strand primers, RNA-templated second strand, RNase H-driven SPIA primer extension and displacement. The resulting cDNA is separately blunt-end repaired, dA-tailed for Illumina, ligated to platform-specific bar-coded adapters from unspecified NEB kits, then amplified 15 cycles. No exact SPIA or NEB kit primer/index bases are printed in these sections."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Published PMC3185437, cDNA synthesis and Library preparation for cDNA, lines 52–62",
+          "finding": "The historical paper names the Ovation family without a revision. Double-stranded amplified cDNA goes into a separate source-selected DNA library preparation. The study distinguishes three physical shearing inputs."
+        }
+      ]
     },
     {
       "id": "paper_pdf",
@@ -45,10 +53,15 @@
       "id": "supplement",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3185437.1/supp_gkr547_Sup_Mat_Transcriptome_analysis_R2_SPI_clean.docx",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC Cloud route returned invalid Office data; original supplementary material not inspected.",
-      "pass_1": null,
+      "reason": "Exact PMC Cloud response is a legacy OLE2 Word document despite the served .docx suffix. Manifest-validated copy and text conversion inspected.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5340",
+        "date": "2026-12-06",
+        "locations": "Manifest-matched PMC3185437 supplementary OLE2 document, Supplementary Figure 1 and accompanying figure inventory",
+        "finding": "Original supplement is available and reports comparisons of sequencing/mapping outcomes. The parts inspected do not establish native primer names, exact reagent stock or a new chemical handoff."
+      },
       "pass_2": null
     },
     {
@@ -64,7 +77,12 @@
         "locations": "§§ IV.D–F printed pp. 12–14: ds cDNA purification, SPIA and final purification",
         "finding": "Dry beads convey cDNA into SPIA mix. Amplified cDNA is transferred after magnetic clearing; no study-specific revision or final cleanup choice is assigned."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5340",
+        "date": "2026-12-06",
+        "locations": "Tecan original Ovation RNA-Seq V2 7102 guide, introduction and Appendix, pp. 5, 21 and 26 of PDF",
+        "finding": "The V2 original describes amplified double-stranded cDNA as an outgoing product for subsequent library construction and offers different post-SPIA purification choices. This provides a family reference without assigning the earlier paper format."
+      },
       "source_version": "M01206 v9; manufacturer guide, exact 2011 applicability unverified"
     },
     {
@@ -228,5 +246,6 @@
       ],
       "verification": "Protocol selftest, normal public build, duplex lint, sequence gate, direct flow assertions, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open."
 }

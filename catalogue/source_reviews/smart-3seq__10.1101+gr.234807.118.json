@@ -71,6 +71,20 @@
         "locations": "Argument defaults and records handling, lines 48–58 and 68–87.",
         "finding": "The pinned original corroborates extraction of the five-base UMI, removal of the adjacent three-base overhang, and alignment sequence export."
       }
+    },
+    {
+      "id": "nextseq_500_fc4042005_manufacturer",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://support.illumina.com/sequencing/sequencing_instruments/nextseq-500/kit_contents.html",
+      "reason": "Manufacturer register identifies the named SKU and cartridge provision. Does not assign the actual run-specific sequence-primer oligo.",
+      "pass_1": {
+        "reviewer": "checkpoint 5340 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Kit Requirements, lines 1071–1078",
+        "finding": "Manufacturer register identifies the named SKU and cartridge provision. Does not assign the actual run-specific sequence-primer oligo."
+      }
     }
   ],
   "bounded_checks": [
@@ -127,6 +141,20 @@
         "Actual selected index member, whole sequencing-primer landing and exact study qPCR stock."
       ],
       "verification": "12 focused checks, public build and zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-06-source-curation-5340",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6836736 Library characterization and sequencing and Data preprocessing lines 140–146. Illumina NextSeq 500 Reagent Kits, Kit Requirements lines 1071–1078.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library molecular handoffs.",
+      "findings": "Matched the defining acquisition SKU FC-404-2005 to official NextSeq reagent documentation. It supplies onboard sequencing primers, distinct from the Quail qPCR branch and the separately pooled PhiX control. The paper's six acquired P7 index bases and the computational UMI removal remain separate statements.",
+      "deferred": [
+        "Run-specific loaded oligo member and index assignment plus an independent scope read."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

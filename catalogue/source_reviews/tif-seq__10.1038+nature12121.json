@@ -156,7 +156,7 @@
       "pass_1": {
         "reviewer": "round20_RNA_source_reader",
         "date": "2026-10-29",
-        "locations": "Overview23446\u201323545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed. Final Fig1caption originalp1/source180\u2013183 intermolecular wording checked separately from detailedintramolecular path; ordinary AM/final pool-orderdifference explicit.",
+        "locations": "Overview23446–23545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed. Final Fig1caption originalp1/source180–183 intermolecular wording checked separately from detailedintramolecular path; ordinary AM/final pool-orderdifference explicit.",
         "finding": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled."
       },
       "pass_2": null,
@@ -318,7 +318,7 @@
       "pass_1": {
         "reviewer": "round20_RNA_source_reader",
         "date": "2026-10-29",
-        "locations": "Methods217\u2013290 selected preparation/acquisition; no final-main-version equivalence.",
+        "locations": "Methods217–290 selected preparation/acquisition; no final-main-version equivalence.",
         "finding": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled."
       },
       "pass_2": null,
@@ -335,7 +335,7 @@
       "pass_1": {
         "reviewer": "round20_RNA_source_reader",
         "date": "2026-10-29",
-        "locations": "Selected overview23518\u201323599 and TableS2 originalp39; sourcefirstorientationonly; laterpublisherselectedtable/overviewchecked.",
+        "locations": "Selected overview23518–23599 and TableS2 originalp39; sourcefirstorientationonly; laterpublisherselectedtable/overviewchecked.",
         "finding": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled."
       },
       "pass_2": null,
@@ -413,6 +413,22 @@
       "inspection_scope": "Published TIF-seq Supplementary Information p. 28 and refs. 37–38; Lefrançois et al. Figure 1 and barcoded library design. Correct the multiplexing citation in the prior action item to Supplementary Information ref. 37. The cited yeast ChIP study put an inline four-base library identifier at the start of the read. The TIF-seq supplement cites this design while describing its own barcoded forked adapters, so the exact ChIP barcode orders and read layout remain outside the TIF route.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "inv_egel_2pct_official_asset",
+      "role": "vendor",
+      "locator": "https://assets.fishersci.com/TFS-Assets/LSG/manuals/egel_sizeselect_qrc.pdf",
+      "source_version": "Invitrogen MAN0006812, published 11 April 2012, official Thermo Fisher asset",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "inv_egel_2pct_2012",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5340",
+        "date": "2026-12-06",
+        "locations": "Publisher-format nature12121 Methods p. 6; Invitrogen official E-Gel SizeSelect MAN0006812 Quick Reference p. 1",
+        "finding": "Verified the official asset for the exact April 2012 guide already scoped by the selected yeast library graph. It confirms separate loading and collection wells for the stated 2% gel. The guide does not establish the trial’s individual library input or exact recovery."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -444,11 +460,11 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Capped10min/3originals source investigation, publishedfirst; associatedmanuscript main explicitly versionqualified where final originalnotobtained. Later implementation consistency work does not claim additional source investigation.",
-      "locations": "Selected overview23518\u201323599 and TableS2 originalp39; sourcefirstorientationonly; laterpublisherselectedtable/overviewchecked.; Methods217\u2013290 selected preparation/acquisition; no final-main-version equivalence.; Overview23446\u201323545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed.",
+      "locations": "Selected overview23518–23599 and TableS2 originalp39; sourcefirstorientationonly; laterpublisherselectedtable/overviewchecked.; Methods217–290 selected preparation/acquisition; no final-main-version equivalence.; Overview23446–23545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed.",
       "findings": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled.",
       "deferred": [
-        "https://doi.org/10.1038/nature12121 \u2014 Published final main original not inspected; selected AM main retains explicit version qualification.",
-        "TIF-seq oligo-capping predecessor and exact study adapter orders following the inspected Supplementary Information ref. 37 (Lefrançois et al.) \u2014 Direct cited method originals deferred; no inherited full chemistry."
+        "https://doi.org/10.1038/nature12121 — Published final main original not inspected; selected AM main retains explicit version qualification.",
+        "TIF-seq oligo-capping predecessor and exact study adapter orders following the inspected Supplementary Information ref. 37 (Lefrançois et al.) — Direct cited method originals deferred; no inherited full chemistry."
       ],
       "oligo_scraper": "Mandatorywholebundle scraper; adoptedmodifiedoligosverifiedintext and renderedoriginals. Noemptyhitabsence claim.",
       "verification": "31localchecks TIF10/FLAM11/PAL10pass. Sourceguard10exactchecked0failed1independentlyapproved iso_tso-onlytextmatchingexemption/9unassembledinputs across3graphs. Chemistry77steps/81unresolved0contradictory; scoped partial declarations only."
@@ -480,6 +496,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5340",
+      "reviewer": "bounded-source-review-5340",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Publisher-format nature12121 Methods p. 6; Invitrogen official E-Gel SizeSelect MAN0006812 Quick Reference p. 1",
+      "findings": "Verified the official asset for the exact April 2012 guide already scoped by the selected yeast library graph. It confirms separate loading and collection wells for the stated 2% gel. The guide does not establish the trial’s individual library input or exact recovery.",
+      "deferred": [
+        "Resolve the occupied forked-adapter primer contacts and complete study-specific index/read allocation."
+      ],
+      "verification": "all 10 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

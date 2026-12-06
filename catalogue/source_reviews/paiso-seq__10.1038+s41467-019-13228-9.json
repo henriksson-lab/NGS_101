@@ -178,7 +178,8 @@
         "date": "2026-10-16",
         "locations": "Original official Express Template Prep2.0 overview, pp6\u20138 kit configuration and A/T-versus-blunt comparison, local text210\u2013305; full comparator-bundle oligo scraper first",
         "finding": "Official2.0 overview names kit100-938-900, Overhang Adapterv3 with T overhang and sequencingPrimerv4 diffusion-only compatibility, and explicitly contrasts A/T with blunt ligation. This is useful source evidence that kit choice changes geometry; it cannot identify the unversioned2019 PAIso kit or justify universal blunt/A-tail/hairpin bases for it."
-      }
+      },
+      "checkpoint_5340_stock_comparison": "The child names the incoming ds cDNA pool, then a SMRTbell Template Prep Kit without a revision. The manufacturer originals distinguish the 1.0 Blunt Adapter from the Express 2.0 Overhang SMRTbell Adapter. They support different terminal stock choices and leave the historical kit assignment undetermined."
     },
     {
       "id": "author_analysis_repository",
@@ -393,6 +394,20 @@
       "findings": "Two independent readings confirmed the cited PAT procedure belongs to an orthogonal targeted validation output. Neither PAT nor its references supplies a molecular or computational step to the primary PacBio PAIso library. Completed the source review for that library scope.",
       "deferred": [
         "The exact 2019 SMRTbell kit and hairpin junction remain open model questions."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5340",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC6876564 lines 144–148; PacBio SMRTbell Template Prep Kit 1.0 PN 100-222-300 stock table; official Express 2.0 insert stock table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library molecular handoffs.",
+      "findings": "The child names the incoming ds cDNA pool, then a SMRTbell Template Prep Kit without a revision. The manufacturer originals distinguish the 1.0 Blunt Adapter from the Express 2.0 Overhang SMRTbell Adapter. They support different terminal stock choices and leave the historical kit assignment undetermined.",
+      "deferred": [
+        "Actual historical study part number and sealed junction remain open model questions. Existing principal source-review scope remains reviewed."
       ],
       "verification": "Source review schema validated."
     }

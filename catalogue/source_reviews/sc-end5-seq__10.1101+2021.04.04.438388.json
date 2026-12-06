@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "bioRxiv v2 extracted Methods lines 1395-1445",
         "finding": "Preprint prints template-switch oligo, sc-end5-dT RT primer AAGCAGTGGTATCAACGCAGAGTAC–T(30)–VN, and sc-end5-rand RT primer AAGCAGTGGTATCAACGCAGAGTACNNNNNN; it delegates cDNA primer mix and downstream processing to initial 10x 5-prime kit."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Defining preprint v2, sc-end5 library preparation, lines 1413–1441",
+          "finding": "Printed RT oligo(dT) and random primer are study-specific supplies for two branches, both using the stated initial Chromium 5′ kit. Recovered cDNA amplification cycles differ by branch."
+        }
+      ]
     },
     {
       "id": "chromium_5prime",
@@ -48,7 +56,15 @@
         "date": "2026-10-16",
         "locations": "Original CG000086 Rev K PDF cover lines 1–42, GEX overview lines 1315–1395, bead oligo/RT product lines 6846–6910 and Read 2 adapter/index-PCR lines 7070–7240. Cross-checked sc-end5 preprint Methods lines 1409–1437; ran scrape_primers on both local source bundles and followed hits to original lines.",
         "finding": "Rev K covers PN-1000006 and PN-1000014 5-prime Library & Gel Bead Kits and prints R1–CB16–UMI10–TTTCTTATATrGrGrG bead oligo, RT product and Read 2 adapter. It is a later same-kit architecture comparator; sc-end5 names initial kit but no revision or selected i7 member, so exact historical kit revision and sample assignment remain unresolved."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5340",
+          "date": "2026-12-06",
+          "locations": "Original 10x CG000086 Rev K initial-family Gene Expression appendix and cDNA amplification section",
+          "finding": "Later official guide supplies same-family bead and downstream library provenance, while the study supplies different RT inputs and does not pin the guide edition or index well."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -139,5 +155,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer."
 }

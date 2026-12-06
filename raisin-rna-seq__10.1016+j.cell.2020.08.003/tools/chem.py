@@ -147,9 +147,19 @@ def protocol_graph():
                MaterialKind.MOLECULAR)
  lib=g.product('library','Pool of uniquely barcoded RAISIN or nucleus libraries from 384 wells',
                MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- g.react('pool_wells','Combine uniquely barcoded libraries from 384 wells',StepKind.GENERIC,
-         ((well,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+ acquisition_source = "Drokhlyansky et al., plate-based RAISIN RNA-seq, PMC8358727 JATS lines 1067–1072."
+ g.react('pool_wells','Combine uniquely barcoded libraries from 384 wells',StepKind.POOL,
+         ((well,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(lib,),
+         changes_molecule=False,source=acquisition_source)
+ run = g.input('plate_nextseq', 'Illumina NextSeq 500, reagent kit FC-404-2005',
+               MaterialKind.CONDITION, source=acquisition_source)
+ submitted = g.product('submitted_pool', 'Plate RAISIN library pool submitted for sequencing',
+                       MaterialKind.LIBRARY,state=lib.state)
+ g.react('submit_pool', 'Submit the pooled 384-well library to the NextSeq 500',
+         StepKind.GENERIC,((lib,InputRole.TEMPLATE),(run,InputRole.CONDITION)),
+         (submitted,), changes_molecule=False,source=acquisition_source)
+ g.declare_reviewed_scope((run.id, 'submit_pool', submitted.id), acquisition_source)
+ g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','other_indexed_wells','pool_wells','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)
