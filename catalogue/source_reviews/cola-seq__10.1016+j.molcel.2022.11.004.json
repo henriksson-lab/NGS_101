@@ -179,5 +179,10 @@
     "accepted_candidate": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10448999/bin/NIHMS1854138-supplement-7.xlsx",
     "publisher_record": "https://www.sciencedirect.com/science/article/pii/S1097276522010668",
     "notes": "The accepted record lists numbered XLSX attachments 6 through 9 without assigning them Table S4/S5 identities. Attachments 6, 7 and 8 returned a browser challenge, and 9 was inaccessible through the retrieval tool. The publisher article metadata was located but its supplement list and workbook were inaccessible through the retrieval tool. Table identity and content remain unverified. The preprint workbook was not used as a substitute."
+  },
+  "checkpoint_6080_material_check": {
+    "source_scope": "Accepted NIH manuscript PMC10448999 STAR Methods, Chromatin RNA isolation and quality assessment lines 216–222, Library construction line 230.",
+    "assessment": "Confirmed separate QC draws from the three fractions, with only chromatin-associated RNA continuing in the selected library. The physical library contribution remains separate from computational read filtering.",
+    "open": "Allocation amounts by cohort and quantitative losses remain unassigned."
   }
 }

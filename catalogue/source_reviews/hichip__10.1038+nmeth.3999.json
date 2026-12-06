@@ -212,5 +212,10 @@
       "verification": "local import/construction suite passes (0 explicit checks); page builds; pairing0 problems; chemistry0 established/0 conditional/12 unresolved/0 contradictory with release_dna MAGIC warning; source guard2 exact checked,loaded_nextera_adapter unrepresented; Markdown built/checked; review schema pass"
     }
   ],
-  "checkpoint_5400_scope": "Native contact-library scope. Attached the measured input estimate to the actual tagmentation step."
+  "checkpoint_5400_scope": "Native contact-library scope. Attached the measured input estimate to the actual tagmentation step.",
+  "checkpoint_6080": {
+    "source": "Published Mumbach et al. Methods, Tn5 tagmentation of Post-ChIP DNA and HiChIP library size selection, PMC5501173 lines 97–111.",
+    "finding": "The PAGE-selected stock now shows separate quantitation and acquisition fates. The two 75-base genomic reads are assigned and the physical single i7 index remains visible as a reference.",
+    "remaining": "Per-library qPCR/Bioanalyzer choice, QC amount and actual index acquisition remain unassigned. The alternative AMPure route is outside this schematic."
+  }
 }

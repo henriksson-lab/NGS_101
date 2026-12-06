@@ -3664,3 +3664,13 @@ actually enters the sequencing pool and the fate of the other branches.
 Separate physical sample or stock splits from software filters.
 Preserve known molecular states on the retained path and use source run
 metadata only for the matching preparation.
+
+### Checkpoint 6100 source priorities
+
+Review library decisions driven by a measurement, including cycle
+selection, input-volume adjustment and library acceptance. Show the
+analytical aliquot separately from the retained production stock, and
+connect the result to the production decision when the paper makes
+that dependency explicit. Preserve the unknown assay reagent identities
+and the actual downstream cycle or volume assignment when the source
+does not specify them.

@@ -253,17 +253,31 @@ def protocol_graph():
     graph.declare_reviewed_scope((magnet.id,"transfer_post_pcr","page_prep_column","concentrate_for_page"),
                                  "Mumbach et al. Methods, HiChIP library size selection, PAGE branch")
     gel = graph.input("size_gel", "6% PAGE, selected 300–700 bp interval", MaterialKind.SELECTION)
-    selected = graph.product("sequencing_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    selected = graph.product("page_selected_library", "Recovered PAGE-selected library stock",
+                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     offsize = graph.product("offsize", "products outside the recovered PAGE interval", MaterialKind.WASTE)
     graph.react("size_selection", "Recover 300–700 bp libraries by the published PAGE branch",
                 StepKind.SELECTION, ((concentrated, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (selected, offsize))
     graph.discard(offsize, "outside the recovered gel interval; alternative two-sided AMPure branch not selected")
-    graph.sequence(selected, SequencingPlan(
+    qc_source = "Mumbach et al., Published Methods, HiChIP library size selection"
+    final_qc = graph.product("final_library_qc", "Portion for final library quantitation",
+                            MaterialKind.QC, state=selected.state)
+    final_library = graph.product("sequencing_library", FINAL_LIBRARY.name,
+                                  MaterialKind.LIBRARY, state=selected.state)
+    graph.react("allocate_final_qc", "Distinguish final library quantitation from the sequenced stock",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (final_qc, final_library),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(final_qc.id, Disposition.QC,
+        "The source quantifies size-selected libraries by qPCR against Illumina primers, Bioanalyzer, or both. "
+        "Assay allocation and per-library choice remain unassigned."))
+    graph.declare_reviewed_scope(("allocate_final_qc",), qc_source)
+    graph.sequence(final_library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=(sp.NEXTERA["I1"].role,),
         read_lengths={"Read 1": 75, "Read 2": 75},
-        limitation="Published primer table supports a single eight-base i7; acquired index cycle count is not assigned here."))
+        limitation="Published primer table supports a single eight-base i7. The actual index acquisition remains unassigned."))
     graph.declare_reviewed_scope((
         "cells", "formaldehyde", "crosslink", "mboi", "digest", "biotin_datp",
         "fill_polymerase", "fill_ends", "proximity_ligase", "proximity_ligation",

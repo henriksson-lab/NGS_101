@@ -162,5 +162,10 @@
       ],
       "verification": "The page built, four local self-checks passed, the sequence gate passed, and pairing lint found zero violations."
     }
-  ]
+  ],
+  "checkpoint_6080_material_check": {
+    "source_scope": "Defining PMC3847781 Methods, Single-cell reduced-representation bisulfite sequencing, line 105.",
+    "assessment": "Added Fragment Analyzer sizing and standard-curve qPCR as separate analytical operations. The reserved production library stays outside both assays.",
+    "open": "Assay input volumes and qPCR chemistry are unassigned."
+  }
 }

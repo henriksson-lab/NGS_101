@@ -426,5 +426,10 @@
       "verification": "all 7 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_6080": {
+    "source": "Published PMC11588347 Library preparation and data generation, extracted lines 189–195.",
+    "finding": "The ten-tube bead allocation precedes reversal. The representative tube contributes its own reversal liquid and rinse to one column then its own PCR and gel path.",
+    "remaining": "Any later physical pool and the run assignment of the other nine libraries remain open. The shown sequencing path consumes the retained library after separate concentration and size assessments."
+  }
 }

@@ -404,6 +404,12 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_final_qc", aliquot.id, retained.id,
                                   qubit.id, "quantify_library", measured.id, instrument.id,
                                   "load_library", loaded.id), source)
+    graph.annotate(Highlight(
+        "final_qc_aliquot", "Independent control libraries",
+        "The 2016 Supplemental Experimental Procedures prepare the DMSO and "
+        "non-biotin psoralen controls separately. Their size-selected RNA bypasses "
+        "streptavidin enrichment before ligation and library preparation. They are "
+        "comparators distinct from the captured production eluate and its Qubit aliquot."))
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase",
                      "library_pcr", "library_library"))

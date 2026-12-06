@@ -184,6 +184,20 @@
         "Defining full local Methods, actual analytical reagent lots and complete library/read geometry."
       ],
       "verification": "5 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+      "locations": "Exact Protocol Exchange v1 low-input steps 44–46 and 53–55, source PDF pp. 9–10",
+      "findings": "Anchor the actual IVT RNA withdrawal to step 45 and the inferred final DNA withdrawal to the Qubit assessment after gel recovery.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Native VN and IVT endpoint geometry, final QC volume and assigned sequencing footprints remain open; disabled gate retained."
+      ],
+      "verification": "Private suite and preview; direct graph check"
     }
   ],
   "independent_implementation_recheck": {

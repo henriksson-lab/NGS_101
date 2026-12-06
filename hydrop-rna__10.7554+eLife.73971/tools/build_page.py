@@ -31,7 +31,12 @@ def oligos() -> str:
 
 
 def construction() -> str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(H.protocol_graph(),cls="long")
+    return ('<h2>Library construction</h2>\n'
+            + info('The published HyDrop-RNA Methods carry forward the final AMPure eluate '
+                   'for sequencing. The later author protocol, HyDrop-RNA v1.0, version 5, '
+                   'section 7.7, describes Qubit and Bioanalyzer QC on that library. '
+                   'The study-specific QC allocations and measurements remain unknown.')
+            + protocol_graph_panels(H.protocol_graph(), cls="long"))
 
 
 def sequencing() -> str:

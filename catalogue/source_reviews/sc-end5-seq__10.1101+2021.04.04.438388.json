@@ -183,6 +183,20 @@
         "Exact initial guide revision and historical library stock/primer assignment."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native material retention, pooling, and analytical allocations.",
+      "locations": "Author-posted bioRxiv preprint V.2, 10.1101/2021.04.04.438388, summarized sequencing methods and selected six analytical iPSC/DMFB libraries.",
+      "findings": "Separate Bioanalyzer size profiling and KAPA concentration measurement apply to the finished libraries. Different i7 members identify independently prepared libraries. Existing splits preserve the production material independently of analytical samples. Later pooling of CTSS files is computational.",
+      "deferred": [
+        "QC volumes, measurements, and complete physical lane pool assignments."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks and build; pairing lint and source schema"
     }
   ],
   "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer."

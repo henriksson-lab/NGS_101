@@ -297,11 +297,12 @@ def protocol_graph():
                        kind=MaterialKind.LIBRARY, state=final)
     qc_source = "10x CG00026 Rev B §4.11, Post Library Construction Quantification."
     kapa_source = "Roche KR0405 v8.17 (January 2017), pp. 1–2 and 6–7, KK4824."
-    sample = graph.product("kapa_library_sample", "Diluted library aliquot for KAPA qPCR",
-                           MaterialKind.MOLECULAR, state=final)
+    sample = graph.product(
+        "kapa_library_sample", "Dilutions prepared from a 1 µL completed-library aliquot",
+        MaterialKind.MOLECULAR, state=final, source=qc_source)
     retained = graph.product("library", "Indexed library retained for sequencing",
                              MaterialKind.LIBRARY, state=final)
-    graph.react("allocate_kapa_sample", "Set aside a separate aliquot of the completed library",
+    graph.react("allocate_kapa_sample", "Set aside 1 µL of the completed library for the dilution series",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sample, retained),
                 changes_molecule=False, source=qc_source)
     premix = graph.input("kapa_primer_premix", "KK4824 Library Quantification Primer Premix",

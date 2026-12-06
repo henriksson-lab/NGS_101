@@ -144,8 +144,10 @@ def protocol_graph():
     rt_input = graph.product("rt_input", "Purified IVT RNA retained for final reverse transcription",
                              MaterialKind.MOLECULAR, state=transcript, inferred=True)
     qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS", MaterialKind.QC)
-    graph.react("allocate_ivt_qc", "Separate the RNA quantification aliquot from the next RT input",
-                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc))
+    graph.react("allocate_ivt_qc", "Withdraw 1 µL of IVT RNA before the next RT",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc),
+                changes_molecule=False,
+                source="Protocol Exchange LACE-seq v1, low-input steps 44–46")
     rna_assay = graph.input("qubit_rna_hs", "Qubit RNA HS assay, Q32852", MaterialKind.CONDITION)
     measured_rna = graph.product("ivt_rna_measured", "Measured IVT RNA concentration", MaterialKind.QC)
     graph.react("measure_ivt_rna", "Quantify the separate IVT RNA aliquot", StepKind.GENERIC,
@@ -201,7 +203,9 @@ def protocol_graph():
     library_qc = graph.product("library_qc", "Qubit dsDNA HS analytical sample", MaterialKind.QC)
     graph.react("sample_final_qc", "Sample the recovered library for Qubit dsDNA HS",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (loading, library_qc),
-                changes_molecule=False)
+                changes_molecule=False,
+                source="Protocol Exchange LACE-seq v1, low-input steps 53–55, "
+                       "QC withdrawal inferred with volume unassigned")
     dna_assay = graph.input("qubit_dsdna_hs", "Qubit dsDNA HS assay, Q32851", MaterialKind.CONDITION)
     measured_dna = graph.product("library_dna_measured", "Measured library DNA concentration", MaterialKind.QC)
     graph.react("measure_library_dna", "Quantify the separate library DNA aliquot", StepKind.GENERIC,

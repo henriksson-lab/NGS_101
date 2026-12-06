@@ -122,5 +122,10 @@
     "findings": "Verified selectedH3K4me3T0EdU pulse, actualS2referencechromatin beforeChIP, BSA-preblocked bead capture, ChIPDNA purification/indexedligation before physicaltimecoursepool and200ngclick, actualbiotinTEGazide/Cu mixture, T1capture/onbeadPCR and postPCRsupernatant cleanup. Whole indexedadapter geometry remains unassembled while sourceknown substrate3A is drawn. DirectbiotindUTP/noS2control and parentalChIP routes remain separately qualified; no chemicalEdU-to-T or UMI inference. No critical implementation defect found.",
     "verification": "11focused checks independently rerunPASS. OriginalSIfigures independently viewed. No full molecular/source/absence audit."
   },
-  "checkpoint_4880_scope": "The representative Bioanalyzer panel does not establish a measurement-derived loading condition. Historical KAPA/Pentabase identities and independent passes on the defining article and published supplement remain open."
+  "checkpoint_4880_scope": "The representative Bioanalyzer panel does not establish a measurement-derived loading condition. Historical KAPA/Pentabase identities and independent passes on the defining article and published supplement remain open.",
+  "checkpoint_6080_material_check": {
+    "source_scope": "Defining PMC6202308 STAR Methods, ChOR-seq protocols and Data Sequencing and Processing lines 393–399. Selected analytical library only.",
+    "assessment": "Confirmed that qChOR pools independently indexed timepoints before capture and retains the PCR supernatant after magnetic separation. The distinct chromatin-first biotin-dUTP route does not supply these steps.",
+    "open": "Bead carryover, exact Pentabase assignments and sample-to-acquisition mapping remain open."
+  }
 }

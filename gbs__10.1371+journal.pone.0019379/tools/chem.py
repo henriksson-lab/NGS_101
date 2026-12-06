@@ -186,11 +186,14 @@ def protocol_graph():
                 (nts,R.STRUCTURAL),(other,R.STRUCTURAL)), (copied,), geometry=copy_contacts)
     copied=recover('pcr_cleanup',copied,'Source PCRcleanup,30µl final elution;no fragment-size excision')
     copied=qc('experion',copied,'Source1µl Experion assay;dimer-size assessment is not molecular size selection')
-    loaded=g.product('loading','Source selected library contribution from post-QA stock; loadingvolume unassigned',K.MOLECULAR)
-    rest=g.product('loading_remainder','Untransferred library stock; presence/volume/fateunassigned',K.MOLECULAR)
-    g.react('loading_allocate','Select actualsequencing contribution; no whole29ul loading assertion',S.SPLIT,((copied,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No manufacturer loading volume or residual amount inferred.'))
-    lib=g.product('library','Source accepted GBS library;heterotypic/homotypic and residual species not perfectly partitioned',K.LIBRARY)
-    g.react('assessment','Source acceptance/reconstruction decision if excessive dimers;not physical fragment removal',S.GENERIC,((loaded,R.TEMPLATE),),(lib,),changes_molecule=False)
+    accepted=g.product('accepted_stock','Accepted GBS stock; composition and residual species unassigned',K.LIBRARY)
+    g.react('assessment','Accept the library for sequencing or reconstruct a new library if excess dimers are detected',
+            S.GENERIC,((copied,R.TEMPLATE),),(accepted,),changes_molecule=False)
+    lib=g.product('library','Selected sequencing contribution from accepted GBS stock; volume unassigned',K.LIBRARY)
+    rest=g.product('loading_remainder','Untransferred library stock; presence, volume and fate unassigned',K.LIBRARY)
+    g.react('loading_allocate','Select the sequencing contribution from accepted library stock',
+            S.SPLIT,((accepted,R.TEMPLATE),),(lib,rest),changes_molecule=False)
+    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No manufacturer loading volume or residual amount inferred.'))
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))
@@ -225,7 +228,8 @@ def selftest():
     c('Ligation consumes the same already-adapter-bearing mixture',{x.role for x in g.steps['ligate'].inputs if x.material=='digest'},{R.TEMPLATE,R.STRUCTURAL})
     c('Experion aliquot is QC rather than production',g.terminals['experion_assay'].disposition,Disposition.QC)
     c('Ligation ATP and enzyme derive from same actual added solution',tuple(g.producer_of(k).id for k in ('ligase','ligation_atp')),('ligation_components','ligation_components'))
-    c('Source loading leaves QA material outside acquisition',g.steps['loading_allocate'].inputs[0].material,'experion')
+    c('Library acceptance uses the non-assayed stock',g.steps['assessment'].inputs[0].material,'experion')
+    c('Library acceptance precedes loading',g.steps['loading_allocate'].inputs[0].material,'accepted_stock')
     fill = g.steps['fill_recessed_ends']
     amplify = g.steps['amplify']
     c('End filling starts with the native nicked PCR aliquot', fill.inputs[0].material, 'pcr_aliquot')

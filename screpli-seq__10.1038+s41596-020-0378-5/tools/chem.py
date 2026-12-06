@@ -260,8 +260,22 @@ def protocol_graph():
         g.mark_terminal(Terminal(qc.id,Disposition.QC,
                                 "Step 78 lists MultiNA or TapeStation for sizing and Qubit, PicoGreen, "
                                 "TapeStation or real-time PCR for concentration. Sample volumes are unspecified."))
-        reviewed.append(library.id)
-        g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)"),read_lengths={"Read 1":80},limitation="Published HiSeq1500 80bp single-read example;Step79 recommends>80bp. This graph selects source NEXTflex–48 single-index variant; native primer sites, index width/member and index cycle count remain unassigned. Separate cell libraries are pooled(~40cells/lane); full pool membership/volumes are unexpanded. Read trimming and G1 normalization are computational, not molecular disposal."))
+        peers = inp("pool_peers", "Other independently indexed cell libraries; lane assignment open",
+                    M.LIBRARY)
+        pool = prod("sequencing_pool", "Representative sequencing pool containing this cell library",
+                    "pcr", kind=M.LIBRARY)
+        react("pool_for_sequencing", "Combine selected cell libraries for sequencing",
+              K.POOL, ((library,I.TEMPLATE),(peers,I.TEMPLATE)), (pool,), changes_molecule=False)
+        reviewed.extend((library.id, pool.id))
+        g.sequence(pool, SequencingPlan(
+            acquired_roles=("Read 1","Index 1 (i7)"), read_lengths={"Read 1":80},
+            limitation="Published HiSeq 1500 single-read example uses 80 bases; "
+            "Step 79 recommends longer reads. "
+            "The depicted indexed cell library enters a representative pool. The source "
+            "describes approximately 40 cell libraries per lane, with actual membership "
+            "and joint assignment of the S-phase and G1 examples open. Index cycles "
+            "and native primer sites remain unassigned. Demultiplexing, read trimming "
+            "and G1 normalization are downstream computational steps."))
     branch("s_phase",s,"S-phase cell")
     branch("g1",g1,"G1 control")
     g.declare_reviewed_scope(reviewed,AUTHORITY)

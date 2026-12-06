@@ -147,19 +147,38 @@ def protocol_graph():
     reviewed.extend(("thiol_biotin", "biotinylation_condition", "biotinylate",
                      "streptavidin", "enrich"))
 
-    dtt = graph.input("dtt", "DTT reductive elution", MaterialKind.CONDITION)
-    released = graph.product("released_rna", "released label-containing RNA", MaterialKind.MOLECULAR,
-                             state=molecule("released RNA", (role("RNA containing incorporated 4sU sites"),)))
-    beads_removed = graph.product("capture_beads_removed", "streptavidin support separated from eluate", MaterialKind.WASTE)
-    graph.react("release", "Reduce the HPDP linkage and elute RNA with DTT", StepKind.CHEMICAL_CONVERSION,
-                ((enriched, InputRole.TEMPLATE), (dtt, InputRole.CONDITION)), (released, beads_removed))
-    graph.discard(beads_removed, "is separated from the collected source DTT eluates")
+    release_source = "Published sf4sU-Seq Supplementary Methods pp. 18–19 and 22."
+    dtt = graph.input("dtt", "DTT reductive elution", MaterialKind.CONDITION,
+                      source=release_source)
+    released_state = molecule("released RNA", (role("RNA containing incorporated 4sU sites"),))
+    first = graph.product("first_capture_eluate", "RNA released in the first DTT eluate",
+                          MaterialKind.MOLECULAR, state=released_state)
+    support = graph.product("capture_support_after_first", "Column retained for the second elution",
+                            MaterialKind.MOLECULAR, state=enriched.state)
+    graph.react("first_release", "Collect the first reductive RNA eluate",
+                StepKind.CHEMICAL_CONVERSION, ((enriched, InputRole.TEMPLATE),
+                                               (dtt, InputRole.CONDITION)), (first, support),
+                source=release_source)
+    second = graph.product("second_capture_eluate", "RNA released in the second DTT eluate",
+                           MaterialKind.MOLECULAR, state=released_state)
+    beads_removed = graph.product("capture_beads_removed", "Support separated from both eluates",
+                                  MaterialKind.WASTE)
+    graph.react("release", "Collect the second reductive RNA eluate from the same column",
+                StepKind.CHEMICAL_CONVERSION, ((support, InputRole.TEMPLATE),
+                                               (dtt, InputRole.CONDITION)), (second, beads_removed),
+                source=release_source)
+    graph.discard(beads_removed, "Separated from the collected DTT eluates.")
+    released = graph.product("released_rna", "Collected label-containing RNA eluates",
+                             MaterialKind.MOLECULAR, state=released_state)
+    graph.react("collect_capture_eluates", "Collect both eluates for immediate RNA purification",
+                StepKind.POOL, ((first, InputRole.TEMPLATE), (second, InputRole.TEMPLATE)),
+                (released,), changes_molecule=False, source=release_source)
     recovered = _recover(graph, "post_capture", released, "miRNeasy column binding/washes before on-column DNase", label="column-bound RNA")
     dnase = graph.input("capture_dnase_enzyme", "on-column DNase I in source miRNeasy recovery", MaterialKind.CATALYST)
     cleaned = graph.product("cleaned_thio_rna", "DNA-digested recovered thio-RNA", MaterialKind.MOLECULAR, state=recovered.state)
     graph.react("capture_dnase", "Digest DNA on the source recovery column", StepKind.DIGESTION,
                 ((recovered, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (cleaned,))
-    reviewed.extend(("dtt", "release", "post_capture", "post_capture_condition", "capture_dnase", "capture_dnase_enzyme"))
+    reviewed.extend(("dtt", "first_release", "release", "collect_capture_eluates", "post_capture", "post_capture_condition", "capture_dnase", "capture_dnase_enzyme"))
     cleaned = _recover(graph, "column_elution", cleaned, "Elute RNA after miRNeasy on-column DNA digestion")
     reviewed.extend(("column_elution", "column_elution_condition"))
 
@@ -181,11 +200,21 @@ def protocol_graph():
 
     gel_recovered = _recover(graph, "gel_recovery", selected, "Dialyse RNA from excised gel and precipitate with isopropanol")
     reviewed.extend(("gel_recovery", "gel_recovery_condition"))
+    gel_qc_source = "Published sf4sU-Seq Supplementary Methods p. 22."
+    qc_rna = graph.product("size_selected_qc", "Bioanalyzer RNA Pico QC material",
+                           MaterialKind.QC, state=gel_recovered.state)
+    retained_rna = graph.product("size_selected_retained", "Size-selected RNA retained for decapping",
+                                 MaterialKind.MOLECULAR, state=gel_recovered.state)
+    graph.react("allocate_size_qc", "Check RNA quality and size distribution on an RNA Pico chip",
+                StepKind.SPLIT, ((gel_recovered, InputRole.TEMPLATE),), (retained_rna, qc_rna),
+                changes_molecule=False, source=gel_qc_source)
+    graph.mark_terminal(Terminal(qc_rna.id, Disposition.QC, "Source assay amount is unassigned."))
+    reviewed.append("allocate_size_qc")
     rpph = graph.input("rpph", "RNA 5-prime pyrophosphohydrolase", MaterialKind.CATALYST)
     decapped = graph.product("decapped_rna", "RppH-treated short-RNA pool; compatible 5′-phosphate class represented",
                             MaterialKind.MOLECULAR, state=selected_rna, chemical_state=selected_rna)
     graph.react("decap", "Remove the RNA 5-prime cap with RppH", StepKind.DEPHOSPHORYLATION,
-                ((gel_recovered, InputRole.TEMPLATE), (rpph, InputRole.CATALYST)), (decapped,))
+                ((retained_rna, InputRole.TEMPLATE), (rpph, InputRole.CATALYST)), (decapped,))
     reviewed.extend(("rpph", "decap"))
 
     decap_stop = graph.input("decap_stop", "EDTA and heat inactivation after RppH", MaterialKind.CONDITION)

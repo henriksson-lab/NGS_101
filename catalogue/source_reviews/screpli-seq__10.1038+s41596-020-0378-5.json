@@ -333,6 +333,20 @@
       ],
       "verification": "all 8 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+      "locations": "Miura published protocol PDF Library preparation and sequencing lines 855–864 and Procedure Step 79",
+      "findings": "Draw the indexed cell-library contributions entering representative lane pools and retain independent G1 and S-phase analytical provenance.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact joint assignment of specific G1 and S-phase libraries and actual lane membership remain open."
+      ],
+      "verification": "Suite and preview; endpoint, visible sequence and pairing checks"
     }
   ]
 }

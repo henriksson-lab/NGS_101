@@ -53,6 +53,20 @@
         "Whole occupied chromatin, inherited/delegated details outside bulk PCR, and comment scope remain separate review targets"
       ],
       "oligo_scraper": "Bundle scrape ran and reported 31 hits in 3 source representations. Published Table S2 identity supports the single-cell scope only."
+    },
+    {
+      "round": "post-6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+      "locations": "Published PMC11670102 Library amplification line 294, downstream of purified native DNA only",
+      "findings": "Attach the published five-cycle withdrawal and separate 20-cycle analytical qPCR explicitly to the relevant graph steps.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact analytical recipe, occupied primer sites and actual selected production cycle count remain unassigned; disabled gate retained."
+      ],
+      "verification": "Private suite and preview; direct graph check"
     }
   ],
   "linked_information": {

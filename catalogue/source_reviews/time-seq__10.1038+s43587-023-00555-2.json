@@ -329,5 +329,10 @@
       "scope": "Bounded molecular transition review of the displayed amplification path.",
       "verification": "3 checks, build and pairing passed; source guard 6 checked, 0 failed"
     }
-  ]
+  ],
+  "checkpoint_6080_material_check": {
+    "source_scope": "Published TIME-seq library preparation Methods, PMC11332592 line 201, post-PCR cleanup, assessment and final pooling. Native downstream analytical library only.",
+    "assessment": "Added the documented TapeStation operation on the withdrawn aliquot. The retained library stock joins other independent indexed pools for sequencing.",
+    "open": "Individual contribution amounts and ScreenTape selection by pool remain unassigned."
+  }
 }

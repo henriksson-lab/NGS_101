@@ -153,6 +153,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(original_preparation_graph(), "original_kit_input_kept")),
         '<h2>2016 detailed procedure</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        info(graph.sequencing["library"].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 
@@ -308,7 +309,10 @@ def protocol_graph():
     g.react('library_identity', 'Submit the retained library for Illumina sequencing',
             S.GENERIC, ((retained,R.TEMPLATE),), (lib,), changes_molecule=False,
             source=procedure + ' step 72')
-    g.sequence(lib, SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
+    g.sequence(lib, SequencingPlan(limitation='The 2016 procedure sends the recovered library to '
+        'Illumina after quality assessment and gives no run mask. Its separate biochemical '
+        'validation uses total RNA. The defining 2015 experiment reports HiSeq 2000 and '
+        'computational adapter trimming separately.'))
     g.declare_reviewed_scope(('allocate_library_qc',), procedure + ' step 72')
     procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
     g.declare_reviewed_scope(('total_rna','rna_page_condition','rna_page','elute_initial_rna_condition',

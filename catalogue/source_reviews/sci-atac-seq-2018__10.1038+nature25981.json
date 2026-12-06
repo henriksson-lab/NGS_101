@@ -300,6 +300,20 @@
         "Actual 2018 NPM stock assignment and programmed NextSeq index cycles remain open model inputs."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native material retention, pooling, and analytical allocations.",
+      "locations": "Cusanovich et al. Nature 2018 replication, manuscript PMC5866720, Collection of sci-ATAC-seq data and Read alignment.",
+      "findings": "The paper pools the PCR wells, splits material among four cleanup columns, recombines their eluates, then performs bead cleanup. BioAnalyzer measures concentration and quality before source time-point libraries contribute equimolar material. Keep the separately curated computational sorting outside physical pooling.",
+      "deferred": [
+        "Per-well or column recovery proportions and actual analytical aliquot amounts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks and build; pairing lint and source schema"
     }
   ],
   "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open."

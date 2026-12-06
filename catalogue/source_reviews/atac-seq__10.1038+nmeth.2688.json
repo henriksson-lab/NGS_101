@@ -200,6 +200,20 @@
       ],
       "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
       "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
+    },
+    {
+      "round": "6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native material retention, pooling, and analytical allocations.",
+      "locations": "Buenrostro et al. 2013 associated PMC3959825 Online Methods, PCR and library QC/quantitation.",
+      "findings": "The early analytical qPCR determines the number of cycles used on the retained amplified stock. The separate final qPCR quantifies cleaned library prior to sequencing. Source explicitly omits size selection. Existing graph distinguishes the analytical DNA, cycle decision and sequencing material.",
+      "deferred": [
+        "Exact final assay aliquot and concentration values."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Graph builds through page wrapper and pairing lint; wrapper self-test runs zero checks"
     }
   ],
   "checkpoint_4920_scope": "The article gives custom library PCR oligos and a final qPCR quantification method class. The exact lot, manufacturer guide edition in use and final quantification reagent remain open. The 2016 Nextera manual and manufacturer insert are scoped separately from the study.",

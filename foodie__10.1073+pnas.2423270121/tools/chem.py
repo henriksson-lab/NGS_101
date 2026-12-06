@@ -156,8 +156,10 @@ def protocol_graph():
         state=trueprep_reference_contacts(),
     ))
     production=g.product('remaining_pcr','Actualremainingpreamplifiedreactionafteraliquotsampling; volumeunassigned',K.MOLECULAR,state=x.state);qc=g.product('qpcr_aliquot','ActualcollectedqPCRaliquot; volumeunassigned',K.MOLECULAR,state=x.state)
-    g.react('qpcr_split', 'Withdraw an analytical aliquot after the initial amplification',
-            S.SPLIT, ((x, R.TEMPLATE),), (production, qc), changes_molecule=False)
+    cycle_source = 'Published FOODIE Library amplification, PMC11670102 JATS line 294.'
+    g.react('qpcr_split', 'Withdraw an analytical aliquot after five production cycles',
+            S.SPLIT, ((x, R.TEMPLATE),), (production, qc),
+            changes_molecule=False, source=cycle_source)
     qf = g.input('qpcr_forward', 'Analytical qPCR forward-primer contribution', K.OLIGO)
     qr = g.input('qpcr_reverse', 'Analytical qPCR reverse-primer contribution', K.OLIGO)
     qmix = g.input('qpcr_mix', 'Analytical qPCR polymerase contribution', K.CATALYST)
@@ -170,8 +172,9 @@ def protocol_graph():
                                  'Exact analytical primer orders and product geometry remain open.'))
     assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
     cycles = g.product('additional_cycles', 'Additional cycle count selected by qPCR', K.CONDITION)
-    g.react('assess_qpcr', 'Use the qPCR result to set the remaining production cycles',
-            S.GENERIC, ((qout, R.TEMPLATE),), (assay, cycles), changes_molecule=False)
+    g.react('assess_qpcr', 'Use the 20-cycle analytical qPCR to set remaining production cycles',
+            S.GENERIC, ((qout, R.TEMPLATE),), (assay, cycles),
+            changes_molecule=False, source=cycle_source)
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical fraction from the separate qPCR.'))
     x = production
     template=g.product('remaining_template','Templatecomponentofsamereactionremainder',K.MOLECULAR,state=production.state);ce=g.product('remaining_enzymes','Co-retainedQ5U/Bst3catalysts fromsamereaction, activityunassigned',K.CATALYST);cn=g.product('remaining_nts','Co-retainednucleotidesfromsamereaction, amountsunassigned',K.MOLECULAR);cb=g.product('remaining_buffer','Co-retainedconditioncomponentofsamereaction',K.CONDITION)

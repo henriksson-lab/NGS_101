@@ -201,5 +201,10 @@
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This pass makes no sequence edits."
     }
-  ]
+  ],
+  "checkpoint_6080_material_check": {
+    "source_scope": "Defining Robertson et al. nmeth1068 version-of-record PDF, Methods, Illumina library construction and sequencing; historical Illumina 11257047 guide as an enzymatic comparator only.",
+    "assessment": "Confirmed QC consumes the analytical aliquot and cluster generation uses retained stock. Kept the article’s two PCR preparations distinct.",
+    "open": "The published acquisition does not assign the material to the 10- or 15-cycle preparation."
+  }
 }

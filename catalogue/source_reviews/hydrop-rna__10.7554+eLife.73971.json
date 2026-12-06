@@ -123,6 +123,20 @@
       ],
       "scope": "One transcriptome preamplification boundary; no library-ligation version inference, public reads or accepted absence claim.",
       "verification": "Local suite (no assertions), six direct graph and chemistry checks, notes/page build, pairing lint and source-review schema check."
+    },
+    {
+      "round": "6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped review of native material retention, pooling, and analytical allocations.",
+      "locations": "Published eLife v5 Methods, library preparation; cited protocol alias resolves to December 2023 export dm6gpwqjjlzp/v5, \u00a7\u00a77.6\u20137.7.",
+      "findings": "The paper carries the final bead-cleanup eluate to sequencing. Add a visible source-qualified comparison with the later author export that enumerates Qubit and Bioanalyzer on that library. The export does not establish exact study aliquots or measurements.",
+      "deferred": [
+        "Exact study-era protocol revision and final QC allocation volumes/results."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Graph builds through page wrapper and pairing lint; wrapper self-test runs zero checks"
     }
   ]
 }

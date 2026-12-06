@@ -213,6 +213,20 @@
         "2015 pnas.1510077112.sapp.pdf returned inaccessible and exact historical kit primer assignments, first copies and acquisition remain open. Verifier pending."
       ],
       "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+    },
+    {
+      "round": "post-6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+      "locations": "2016 associated protocol PMC4852555 Steps 70–72 and section following Step 72; 2015 VOR Methods/Bioinformatics lines 323–327",
+      "findings": "Expose the separate total-RNA biochemical validation and distinguish source acquisition from later computational adapter trimming.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact 2015 supplement and selected kit primer/read geometry; disabled gate retained."
+      ],
+      "verification": "Private suite and preview; direct graph check"
     }
   ],
   "implementation_review": {

@@ -339,6 +339,20 @@
       ],
       "scope": "Narrow independent code-only class-continuity review; no missing-information acceptance or source status change.",
       "verification": "Scoped chemistry scSPLAT2established3conditional12unresolved and SPLASH6conditional20unresolved;0contradictory. Review-schema checked."
+    },
+    {
+      "round": "post-6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+      "locations": "Published 2016 Supplemental Experimental Procedures Preparation of control libraries, mmc7 text lines 5112–5117",
+      "findings": "Record that the independent controls bypass streptavidin and use size-selected input. They remain distinct from the captured production eluate and its Qubit aliquot.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact control-to-sequencing pool memberships and native acquisition assignments remain open."
+      ],
+      "verification": "Suite and preview; visible sequence and pairing checks"
     }
   ],
   "checkpoint_5460_scope": "Native downstream library only. Modeled independent Qubit aliquot and retained sequencing library. Updated defining original disposition based on verified publisher CDN article copy."

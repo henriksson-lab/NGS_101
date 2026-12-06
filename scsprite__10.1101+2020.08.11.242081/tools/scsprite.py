@@ -333,13 +333,22 @@ def protocol_graph():
              ((six_tagged, InputRole.TEMPLATE), (final_wash, InputRole.CONDITION)),
              (washed_six_tagged, tag_waste), source=PUBLISHED + ", Spatial barcoding.")
  graph.discard(tag_waste, "Removed while the tagged complexes remain on beads.")
- reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight (ten tubes)",
+ recovery_source = PUBLISHED + ", Library preparation."
+ reversal_input = graph.product("selected_reversal_tube", "Representative tube from the ten-tube bead allocation",
+                                MaterialKind.MOLECULAR, state=washed_six_tagged.state)
+ peers = graph.product("other_reversal_tubes", "Nine parallel bead tubes",
+                       MaterialKind.MOLECULAR, state=washed_six_tagged.state)
+ graph.react("allocate_reversal_tubes", "Split the beads across ten reversal tubes",
+             StepKind.SPLIT, ((washed_six_tagged, InputRole.TEMPLATE),), (reversal_input, peers),
+             changes_molecule=False, source=recovery_source)
+ graph.mark_terminal(Terminal(peers.id, Disposition.UNRESOLVED,
+                             "The peer tubes are processed independently. Any pooling before acquisition is unassigned."))
+ reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight",
                       MaterialKind.CONDITION)
  released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR,state=six_tag_view)
  graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
              StepKind.DEPROTEINIZATION,
-             ((washed_six_tagged,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
- recovery_source = PUBLISHED + ", Library preparation."
+             ((reversal_input,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
  aqueous = graph.product("reversal_liquid", "DNA-bearing reversal liquid from one representative tube",
                          MaterialKind.MOLECULAR, state=released.state)
  bead_residue = graph.product("reversal_beads", "Beads retained for the water rinse",

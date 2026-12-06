@@ -326,6 +326,20 @@
         "Exact native commercial indexing primers and first-cycle geometry remain open. The accepted absence claim covers the gel-bead oligo, separate from the KAPA analytical primers."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native material retention, pooling, and analytical allocations.",
+      "locations": "10x original CG00026 Rev B \u00a7\u00a73.5 and 4.11, mirrored vendor PDF.",
+      "findings": "Post-amplification Bioanalyzer testing is separate from completed-library KAPA quantification. Section 4.11 withdraws a 1 \u00b5L completed-library aliquot to prepare dilutions. Encode that aliquot quantity and retain the independent assay-standard wells and untouched sequencing aliquot.",
+      "deferred": [
+        "Exact recorded dilution and Bioanalyzer results for any study library."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Wrapper test and build; pairing lint and source schema"
     }
   ]
 }

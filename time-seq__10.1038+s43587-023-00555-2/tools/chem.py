@@ -362,7 +362,13 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=cleaned_pcr.state)
     graph.react("allocate_pool_qc", "Reserve material for TapeStation size and yield checks", StepKind.SPLIT,
                 ((cleaned_pcr, InputRole.TEMPLATE),), (assay, retained), changes_molecule=False)
-    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical material for size and yield assessment."))
+    tapestation = graph.input("tapestation", "Agilent TapeStation with D1000 or High Sensitivity D1000 ScreenTape",
+                              MaterialKind.CONDITION)
+    measured = graph.product("tapestation_measured", "Assayed size and yield aliquot", MaterialKind.QC)
+    graph.react("measure_pool_qc", "Measure library fragment size and yield",
+                StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (tapestation, InputRole.CONDITION)),
+                (measured,), changes_molecule=False)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Assayed material stays outside the sequencing pool."))
     peers = graph.input("other_checked_pools", "Other independently indexed and checked pools",
                         MaterialKind.MOLECULAR)
     final = graph.product("sequencing_library", "Combined TIME-seq sequencing pools",
@@ -380,7 +386,7 @@ def protocol_graph():
         "repair_column", "repair_cleanup", "hyb_blockers", "hyb_conditions",
         "biotin_rna_baits", "bait_hybridization", "capture_beads", "target_capture",
         "bisulfite", "bisulfite_conversion", "n501_primer", "n701_primer",
-        "pcr_polymerase", "indexed_pcr", "spri_beads", "pcr_cleanup", "allocate_pool_qc", "other_checked_pools",
+        "pcr_polymerase", "indexed_pcr", "spri_beads", "pcr_cleanup", "allocate_pool_qc", "tapestation", "measure_pool_qc", "other_checked_pools",
         "combine_pools", "sequencing_library",
     ))
     graph.declare_reviewed_scope(reviewed, source)

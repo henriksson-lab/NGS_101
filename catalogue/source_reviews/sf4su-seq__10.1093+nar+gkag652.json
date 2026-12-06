@@ -422,6 +422,20 @@
       ],
       "verification": "all 9 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical capture, pooling and QC. No public reads sampled.",
+      "locations": "Published PMC13309788 Supplementary Methods pp. 18–19 and 22–23",
+      "findings": "Draw both retained DTT eluates from one support and keep the size-selected RNA Pico QC material outside the retained decapping input.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact QC amount and molecular distribution between the two eluates remain unassigned."
+      ],
+      "verification": "Suite and preview; retained material and visible sequence checks"
     }
   ]
 }

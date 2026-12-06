@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "round16_coordinator",
         "date": "2026-10-29",
-        "locations": "Published mainMethods79\u2013109/Fig1/2captions,Discussion195\u2013203",
+        "locations": "Published mainMethods79–109/Fig1/2captions,Discussion195–203",
         "finding": "Positive source preparation/component facts;no whole-source absence conclusion."
       },
       "pass_2": null
@@ -68,7 +68,7 @@
       "scope": "Source Bentley2008 sequencing predecessor;historical acquired primer/flowcell behavior not reconstructed"
     },
     {
-      "locator": "Source historical Qiagen/NEB/Illumina product guides,main96\u2013109",
+      "locator": "Source historical Qiagen/NEB/Illumina product guides,main96–109",
       "scope": "Exact historical versions/chemistry deferred,no fabricated revision"
     }
   ],
@@ -85,7 +85,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "At most10minutes/three originals source investigation;no recursive chase",
-      "locations": "Published mainMethods79\u2013109/Fig1/2captions,Discussion195\u2013203;PublishedTextS1 optimization/titration sections;kept separate from selected main multiplex route;PublishedTableS1 complete96barcode list;selectedCTCCmember,not an assigned study well",
+      "locations": "Published mainMethods79–109/Fig1/2captions,Discussion195–203;PublishedTextS1 optimization/titration sections;kept separate from selected main multiplex route;PublishedTableS1 complete96barcode list;selectedCTCCmember,not an assigned study well",
       "findings": "Unphosphorylated source adapters leave nicks;selected new copies preserve end classes,physical aliquots/QC kept separate;no source-derived yield prediction.",
       "deferred": [
         "Historical source-cited sequencing/product originals",
@@ -99,7 +99,7 @@
       "reviewer": "coordinator",
       "date": "2026-10-30",
       "documents": 1,
-      "locations": "Published main PMC3087801 JATS Methods/Fig2 97\u2013109; Discussion195\u2013199",
+      "locations": "Published main PMC3087801 JATS Methods/Fig2 97–109; Discussion195–199",
       "findings": "Actual ligation/PCR supplies expose copresent enzyme/nucleotide/buffer functions; source primer dose25pmol. Loading fraction separated from retained29ul after1ul Experion. SE86 acquisition declared, original nicked/end/readout hold preserved.",
       "deferred": [
         "Historical sequencing/product originals and whole nicked-library/read-primer geometry"
@@ -112,7 +112,12 @@
   "implementation_review": {
     "reviewer": "independent_dna_reader",
     "date": "2026-10-29",
-    "locations": "Published main83/96\u2013109/195\u2013203,TextS1,TableS1",
+    "locations": "Published main83/96–109/195–203,TextS1,TableS1",
     "finding": "Whole component equations/CTCC/CAG membership/common strands/PCRA/B independently verified;source unphosphorylated/nicked/copy/order/fate/QC distinctions consistent.11checks pass;not absence audit."
+  },
+  "checkpoint_6080_material_check": {
+    "source_scope": "Defining PLOS ONE PMC3087801 Methods lines 103–109 and flow-cell read processing line 113.",
+    "assessment": "Moved acceptance of non-assayed production stock before loading allocation. Rebuilding a dimer-rich library is a separate preparation; the Experion assay does not remove dimers from the accepted stock.",
+    "open": "Historical flow-cell handoff and full molecular readout remain open."
   }
 }

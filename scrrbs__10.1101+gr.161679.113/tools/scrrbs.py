@@ -239,9 +239,19 @@ def protocol_graph():
     g.react("allocate_final_qc", "Withdraw material for sizing and quantification",
             K.SPLIT, ((library, I.TEMPLATE),), (size_qc, quant_qc, retained),
             changes_molecule=False)
-    g.mark_terminal(Terminal(size_qc.id, Disposition.QC, "Used for Fragment Analyzer sizing."))
-    g.mark_terminal(Terminal(quant_qc.id, Disposition.QC, "Used for standard-curve qPCR."))
+    sizing = g.input("fragment_analyzer", "Fragment Analyzer", M.CONDITION)
+    sized = g.product("fragment_analyzer_assayed", "Assayed sizing material", M.QC)
+    g.react("measure_library_size", "Measure library size distribution", K.GENERIC,
+            ((size_qc, I.TEMPLATE), (sizing, I.CONDITION)), (sized,), changes_molecule=False)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, "Used for Fragment Analyzer sizing."))
+    quantification = g.input("library_qpcr_assay", "Agilent standard-curve qPCR assay", M.CONDITION)
+    quantified = g.product("library_qpcr_assayed", "Assayed quantification material", M.QC)
+    g.react("measure_library_quantity", "Quantify the library by standard-curve qPCR", K.GENERIC,
+            ((quant_qc, I.TEMPLATE), (quantification, I.CONDITION)), (quantified,),
+            changes_molecule=False,
+            reason="Assay-level boundary only. The qPCR products and reaction chemistry are unassigned.")
+    g.mark_terminal(Terminal(quantified.id, Disposition.QC, "Used for standard-curve qPCR."))
     g.sequence(retained,SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                                       read_uses={"Read 1": "include", "Read 2": "include"}, limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned."))
-    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","a_tail","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","library"),AUTHORITY)
+    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","a_tail","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","fragment_analyzer","measure_library_size","library_qpcr_assay","measure_library_quantity","library"),AUTHORITY)
     return g.require_publishable()

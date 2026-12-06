@@ -406,8 +406,17 @@ def protocol_graph() -> ProtocolGraph:
     g.react("allocate_pool_quantification", "Reserve material for library quantification", StepKind.SPLIT,
             ((size_selected, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False,
             source=finishing_source)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC,
-                             "The sequencing Methods name qPCR and TapeStation. The single-cell supplement also allows fluorometry for the cleaned library. Aliquot volumes are unspecified."))
+    quantification = g.input(
+        "pool_quantification_method", "qPCR and TapeStation quantification reported in the sequencing Methods",
+        MaterialKind.CONDITION, source=finishing_source)
+    measurement = g.product("pool_quantification_result", "Analytical pool measurement",
+                            MaterialKind.QC)
+    g.react("measure_pool", "Measure the aliquot reserved for library quantification", StepKind.GENERIC,
+            ((qc, InputRole.TEMPLATE), (quantification, InputRole.CONDITION)), (measurement,),
+            changes_molecule=False, source=finishing_source)
+    g.mark_terminal(Terminal(measurement.id, Disposition.QC,
+                             "The single-cell supplement also allows fluorometry for cleaned eluate. "
+                             "Aliquot volumes and assay assignments are unspecified."))
     g.sequence(retained, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))
@@ -456,6 +465,10 @@ def render_page() -> str:
              "number used for each preparation is unresolved."),
         info("The article single-cell Methods describe 9ul PBS per sorting well; the detailed protocol specifies 10ul Zymo lysis buffer with proteinase K and fragmented lambda DNA. This graph follows the detailed single-cell well preparation, without asserting that these descriptions are equivalent. Enzyme digestion precedes physical SPRI recovery; four-plex reactions are pooled with beads before washing/elution. The source specifies 17 index-PCR cycles and two final 0.8x SPRI purifications."),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(g, cls="long"),
+        info("A separate analytical aliquot represents qPCR and TapeStation quantification "
+             "of the size-selected pool. The main Methods report those assays, and the "
+             "single-cell protocol also permits fluorometry on a cleaned eluate. Production "
+             "sequencing uses the independently retained pool."),
         '<h2>Published oligos</h2>', '<ul>' + oligo_html + '</ul>',
         '<p>The source prints four P5L random-primer members, eight P5L PCR members and '
         'twelve P7L PCR members. The displayed three are representative published members, '

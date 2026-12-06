@@ -300,6 +300,20 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6080",
+      "reviewer": "checkpoint_6080_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped review of native material retention, pooling, and analytical allocations.",
+      "locations": "Published Single cell Methyl-HiC and Sequencing of DNA libraries; linked single-cell protocol steps 16\u201317.",
+      "findings": "Reviewed post-index physical pooling and size selection. Add a separate measurement step to the reserved QC aliquot, citing qPCR/TapeStation in the article. The single-cell details allow fluorometry on a cleaned eluate. No size thresholds transferred from the separate bulk procedure.",
+      "deferred": [
+        "Single-cell pooled selection bounds and actual assay aliquot and modality per pool."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks and build; pairing lint and source schema"
     }
   ]
 }
