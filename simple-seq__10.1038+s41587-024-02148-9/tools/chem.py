@@ -199,7 +199,7 @@ def barcode_supplies(g,key,label):
 # independently of graph traversal. This is preparation scope, not an absence audit.
 BIO_SCOPE=('cells','fixative','fix_conditions','fix','glycine','quench','cell_wash_conditions','cell_wash','nib','nib_conditions','isolate','nuclei_wash_conditions','nuclei_wash','sds','sds_conditions','deplete','triton','triton_conditions','quench_sds','nuclei_pellet_conditions','nuclei_pellet')
 BARCODE_SCOPE=('tn5_oligos','tn5_oligo_components','tn5_top','tn5_bottom','tn5_anneal_conditions','tn5_anneal','tn5_enzyme','tn5_load_conditions','tn5_load','tn5_allocate','other_tn5','tag_components','tag_enzyme','tag_representative_adapter','tag_other_adapters','tag_other_material','tag_conditions','tag_array','edta','stop_tag','pool_tag','post_tag_filter_conditions','post_tag_filter','post_tag_pellet_conditions','post_tag_pellet','post_tag_resuspend','post_tag_buffer','ligation1_supplies','ligation1_components','ligation1_oligos','ligation1_linker','ligation1_ligase','ligation1_bsa','ligation1_buffer','ligation1_conditions','barcode1','block1','block1_components','block1_oligo','block1_buffer','block1_conditions','block_round1','pool1_conditions','pool1','ligation2_supplies','ligation2_components','ligation2_oligos','ligation2_linker','ligation2_ligase','ligation2_bsa','ligation2_buffer','ligation2_conditions','barcode2','termination','termination_components','termination_oligo','termination_edta','stop_barcode','nuclei_count_conditions','nuclei_count','sublibrary','lysis_supplies','lysis_protease','lysis_conditions','lyse','dna_clean_conditions','dna_clean')
-FINISH_SCOPE=('denature1_conditions','denature1','exoi','exoi_conditions','exoi1','exo_clean_conditions','exo_clean','denature2_conditions','denature2','bridge_adapter','bridge_ligase','bridge_peg','bridge_conditions','bridge_ligate','bridge_clean_conditions','bridge_clean','spike','add_spike','preoxidation_beads_conditions','preoxidation_beads','p6_conditions','p6','naoh','denature_chemical_conditions','denature_chemical','ruthenate','oxidation_conditions','oxidize_hmc','oxide_p6_conditions','oxide_p6','malononitrile','malono_conditions','label_hmc','indicator_primer','extension_nt','robust','extension_conditions','record_hmc','exoi2_enzyme','exoi2_conditions','exoi2','extension_clean_conditions','extension_clean','tet_enzyme','tet_cosubstrates','tet_conditions','oxidize_mc','protease','protease_conditions','proteolyse','tet_clean_conditions','tet_clean','borane','borane_conditions','reduce_mc','borane_clean_conditions','borane_clean','pcr_supplies','pcr_components','pcr_forward','pcr_reverse','pcr_enzyme','pcr_nt','pcr_other','pcr_conditions','index_pcr','final_clean_conditions','final_clean','loading','readiness','library')
+FINISH_SCOPE=('denature1_conditions','denature1','exoi','exoi_conditions','exoi1','exo_clean_conditions','exo_clean','denature2_conditions','denature2','bridge_adapter','bridge_ligase','bridge_peg','bridge_conditions','bridge_ligate','bridge_clean_conditions','bridge_clean','spike','add_spike','preoxidation_beads_conditions','preoxidation_beads','p6_conditions','p6','naoh','denature_chemical_conditions','denature_chemical','ruthenate','oxidation_conditions','oxidize_hmc','oxide_p6_conditions','oxide_p6','malononitrile','malono_conditions','label_hmc','indicator_primer','extension_nt','robust','extension_conditions','record_hmc','exoi2_enzyme','exoi2_conditions','exoi2','extension_clean_conditions','extension_clean','tet_enzyme','tet_cosubstrates','tet_conditions','oxidize_mc','protease','protease_conditions','proteolyse','tet_clean_conditions','tet_clean','borane','borane_conditions','reduce_mc','borane_clean_conditions','borane_clean','pcr_supplies','assemble_pcr_mix','pcr_components','pcr_forward','pcr_reverse','pcr_enzyme','pcr_nt','pcr_other','pcr_conditions','index_pcr','final_clean_conditions','final_clean','loading','readiness','library')
 
 def protocol_graph():
  b=B();g=b.g
@@ -296,17 +296,25 @@ def protocol_graph():
  b.op('reduce_mc','Sourcepic-borane70C4h',S.CHEMICAL_CONVERSION,(b.stock('borane','Actual12.5ul3.26Mpic-borane/DMSO+2.5ul3MsodiumacetatepH5.2'),b.cond('borane_conditions','Source10ulDNA/70C4h')),state=converted_view,chemical={'source_relation':'Source original-strand5mC-derived products and primed5caC indicator treatment; no direct literal DNA C-to-T substitution or predicted quantitative completeness'})
  b.clean('borane_clean','SourceZymoOligoCleanConcentrator OR P30; actual choiceunassigned')
  # Known actual commercial master mix: its copresent functions, not fresh separate doses.
- supplies = g.input('pcr_supplies', 'KAPA U+ HiFi Master Mix', K.MOLECULAR)
- f = g.input('pcr_forward', 'Separately added Universal primer',
+ supplies = g.input('pcr_supplies', '25 µL of 2× KAPA U+ HiFi Master Mix', K.MOLECULAR)
+ f = g.input('pcr_forward', '2.5 µL of 10 µM Universal primer',
              K.OLIGO, state=single(UNIVERSAL, 'Universal'))
- r = g.input('pcr_reverse', 'Separately added Index primer; selected index unassigned',
+ r = g.input('pcr_reverse', '2.5 µL of 10 µM Index primer; selected index unassigned',
              K.OLIGO, state=index_primer())
+ mix = g.product('pcr_reaction_mix', 'Prepared PCR amplification mix with both primers', K.MOLECULAR)
+ g.react('assemble_pcr_mix', 'Prepare the indexing PCR amplification mix', S.GENERIC,
+         ((supplies, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL)), (mix,),
+         changes_molecule=False)
+ mixed_f = g.product('pcr_mixed_forward', 'Universal primer in the amplification mix',
+                     K.OLIGO, state=f.state)
+ mixed_r = g.product('pcr_mixed_reverse', 'Indexed primer in the amplification mix',
+                     K.OLIGO, state=r.state)
  enzyme = g.product('pcr_enzyme', 'Master mix polymerase component', K.CATALYST)
  nt = g.product('pcr_nt', 'Master mix nucleotide components', K.MOLECULAR)
  other = g.product('pcr_other', 'Other master mix components', K.MOLECULAR)
  g.react('pcr_components', 'Identify the co-present master mix components', S.GENERIC,
-         ((supplies, R.TEMPLATE),), (enzyme, nt, other), changes_molecule=False)
- b.op('index_pcr','Source4–6cycles finalindexPCR',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
+         ((mix, R.TEMPLATE),), (mixed_f, mixed_r, enzyme, nt, other), changes_molecule=False)
+ b.op('index_pcr','Source4–6cycles finalindexPCR',S.PCR,((mixed_f,R.STRUCTURAL),(mixed_r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
  b.clean('final_clean','Source1.8xAMPure,20ulwater')
  b.select('loading','Actual selected library contribution toMGISEQ2000 orNovaSeq; loadingvolume/pooling scheduleunassigned')
  library=g.product('library','Actual source selected PCR-DNA sequencing library; whole occupied constructs unassembled',K.LIBRARY,chemical_state={'source_processing_umi':feature('simple.umi','umi','random',note='Published processing defines first10basesRead2 asUMI; physicalinstallation/wholemember/primerlanding unassembled, notasserted specificallytoR02inthisselectedinventory')})
@@ -329,7 +337,7 @@ def selftest():
  c('hmC recorder follows malononitrile',g.steps['record_hmc'].inputs[0].material,'label_hmc_product')
  c('5mC treatment follows indicator copy/ExoIcleanup',g.steps['oxidize_mc'].inputs[0].material,'extension_clean_kept')
  c('known linker carried fromactualbarcode supplies',g.steps['barcode1'].inputs[2].material,'ligation1_linker')
- c('Final PCR receives the separately added Universal primer',g.steps['index_pcr'].inputs[1].material,'pcr_forward')
+ c('Final PCR receives the Universal primer from the prepared amplification mix',g.steps['index_pcr'].inputs[1].material,'pcr_mixed_forward')
  c('loading leaves untransferred finalDNA stock',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
  c('wholePCRgeometry remains explicitunavailable',g.steps['index_pcr'].geometry.availability,'unavailable')
  from checks import Source,have

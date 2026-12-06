@@ -22,13 +22,33 @@ def cleanup(g,key,x,label,*,state=None):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def pcr(g, key, template, label, primers, *, mix_ul, water_ul):
+ source = 'Published Seq-Scope-X Methods, proteome analysis, AT-PCR and AT-Indexing-PCR'
+ primer_ports = tuple((g.input(f'{key}_p{i}', name, K.OLIGO, state=state), R.STRUCTURAL)
+                      for i, (name, state) in enumerate(primers))
+ mix = g.input(key + '_mix', f'{mix_ul} µL of 2× KAPA HiFi HotStart ReadyMix',
+               K.MOLECULAR, source=source)
+ enzyme = g.product(key + '_enzyme', 'Polymerase in the allocated ReadyMix', K.CATALYST)
+ other = g.product(key + '_components', 'Other components of that same ReadyMix', K.MOLECULAR)
+ g.react(key + '_inventory', 'Identify the co-present ReadyMix components', S.GENERIC,
+         ((mix, R.TEMPLATE),), (enzyme, other), changes_molecule=False, source=source)
+ water = g.input(key + '_water', f'{water_ul} µL separately added ultrapure water',
+                 K.MOLECULAR, source=source)
+ product = g.product(key + '_product', 'New DNA copies and co-carried reaction material',
+                     K.MOLECULAR, state=unknown('Amplified DNA and reaction companions'))
+ g.react(key, label, S.PCR,
+         ((template, R.TEMPLATE), *primer_ports, (enzyme, R.CATALYST),
+          (other, R.STRUCTURAL), (water, R.STRUCTURAL)), (product,),
+         geometry=PCRGeometry.unavailable(template.state,
+             reason='The transferred preparation enters PCR. Complete native occupied sites and products remain open.'),
+         source=source)
+ return product
+
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -208,11 +228,12 @@ def graph_for_assay(assay):
                'exact primer stocks and product geometry remain open')
   return finish(g,x,'SourceRNA spatialcDNA library;exact2024array/primer/run/indexgeometry remainsunassembled. The cited RNA route starts with reverse transcription on the recovered chip and omits the cited Proteinase K tissue digestion step. Earlier clearing belongs to the expansion gel. SpatialcoordinateHDMI andmoleculeidentifiers needactual2024sourceconstruct;noassumedbarcodelengths.')
  x=op(g,'adt_copy',x,'SourceRTenzymeDNA-polymeraseactivity extendsADTDNAprimerfrompolyAtail usingCHIPDNAtemplate encodingoligodT/HDMI/TR1;notRNA reverse-transcriptionorordinarybeadprimerdirection',S.EXTENSION,'SourcealreadydeclaredSeqScopeRTenzyme/buffer;actualhistoricalidentity/geometryunassembled')
- x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease')
- x=pcr(g,'at_pcr',x,'Source200ulATPCR:100ul2xKAPA+1uleachprinted100mMPSprimers+40ulprimarylibrary+58ulwater;95C3min;15x95C30s/60C1min/72C1min;72C2min',(('SourceRPEPCRF',psprimer('F',AT_F_WRITTEN)),('SourceSR2RPEPCRR',psprimer('R',AT_R_WRITTEN))))
+ x=cleanup(g,'adt_elute',x,'Source2x30ul0.1NNaOH5minelutions(total60ul),neutralize30ul3MKOAcpH5.5;OligoCleanConcentrator40uleluent. Sourcearrayretainedphysicalfractionnotperfecttargetrelease',
+           state=unknown('Recovered primary antibody-tag DNA with native ends unresolved'))
+ x=pcr(g,'at_pcr',x,'Source200ulATPCR:100ul2xKAPA+1uleachprinted100mMPSprimers+40ulprimarylibrary+58ulwater;95C3min;15x95C30s/60C1min/72C1min;72C2min',(('SourceRPEPCRF',psprimer('F',AT_F_WRITTEN)),('SourceSR2RPEPCRR',psprimer('R',AT_R_WRITTEN))), mix_ul=100, water_ul=58)
  x=cleanup(g,'at_clean',x,'Source1.8xAMPure,30ulelution')
  used,rest=split(g,'index_aliquot',x,('Source3ulATPCRproduct toindexPCR','Untransferred27ulATPCRstock;subsequentfateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual3of30ultransferdoesnotconsumewholeATstock.'))
- x=pcr(g,'index_pcr',used,'Source40ulindexPCR:20ul2xKAPA/4uleachprinted10mMP5TR1andP7SR1/3ulproduct/9ulwater;source6–8cyclesbasedonconcentration,exactchosenbranchunassigned',(('SourceP5TR1PSprimer',index_primer('P5TR1')),('SourceP7SR1PSprimer',index_primer('P7SR1'))))
+ x=pcr(g,'index_pcr',used,'Source40ulindexPCR:20ul2xKAPA/4uleachprinted10mMP5TR1andP7SR1/3ulproduct/9ulwater;source6–8cyclesbasedonconcentration,exactchosenbranchunassigned',(('SourceP5TR1PSprimer',index_primer('P5TR1')),('SourceP7SR1PSprimer',index_primer('P7SR1'))), mix_ul=20, water_ul=9)
  x=cleanup(g,'index_clean',x,'Source1xAMPure30uleluate andagarose250bpband/ZymocleanGelDNARecovery')
  return finish(g,x,'SourceTotalSeqAproteinreadoutIlluminaNovaSeqX;dual10ntsampleindexprimerssourcepatterns,actualindexmembers/cyclemaskunassigned. Nativeprotein isreadthroughADTDNA;customoYoTR2oligos/primersremainseparatevariant,notinterchangedwithTotalSeqASR2. Printed100mM/10mMprimerstocksnotnormalizedbyguess. Primarycopydirectionandfullreadgeometryunassembled.')
 def protocol_graph():return graph_for_assay('rna')

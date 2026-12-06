@@ -135,18 +135,39 @@ def protocol_graph():
 
  purified = recover_beads('purify_second_strand', 'Purify double-stranded cDNA before library PCR',
                           duplex, name='purified_duplex')
- forward = g.input('library_forward', 'QuantSeq forward amplification primer', MaterialKind.OLIGO)
- reverse = g.input('library_reverse', 'QuantSeq i7-indexing PCR primer', MaterialKind.OLIGO)
- pcr_enzyme = g.input('library_pcr_enzyme', 'QuantSeq library PCR enzyme stock', MaterialKind.CATALYST)
+ pcr_source = 'Lexogen QuantSeq 015UG009V0220, §5.2 steps 25–27, kit-family reference.'
+ pcr_stock = g.input('library_pcr_stock', 'QuantSeq PCR Mix tube', MaterialKind.MOLECULAR,
+                     inferred=True, source=pcr_source)
+ e3_stock = g.input('library_e3_stock', 'QuantSeq Enzyme Mix 3 tube', MaterialKind.MOLECULAR,
+                    inferred=True, source=pcr_source)
+ premix = g.product('library_pcr_premix', 'Prepared QuantSeq PCR/E3 premix',
+                    MaterialKind.MOLECULAR, inferred=True)
+ g.react('prepare_library_pcr_mix', 'INFERRED — combine PCR Mix and Enzyme Mix 3',
+         StepKind.GENERIC, ((pcr_stock,InputRole.TEMPLATE),(e3_stock,InputRole.STRUCTURAL)),
+         (premix,), changes_molecule=False, source=pcr_source)
+ forward = g.product('library_forward', 'Forward amplification role in the reference preparation',
+                     MaterialKind.OLIGO, inferred=True)
+ pcr_enzyme = g.product('library_pcr_enzyme', 'Polymerase in the prepared QuantSeq mix',
+                        MaterialKind.CATALYST, inferred=True)
+ components = g.product('library_pcr_components', 'Other co-present premix components',
+                        MaterialKind.MOLECULAR, inferred=True)
+ g.react('library_pcr_mix_inventory', 'INFERRED — identify PCR premix contributions',
+         StepKind.GENERIC, ((premix,InputRole.TEMPLATE),), (forward,pcr_enzyme,components),
+         changes_molecule=False, source=pcr_source)
+ reverse = g.input('library_reverse', 'Separately dispensed QuantSeq i7-indexing primer',
+                   MaterialKind.OLIGO, inferred=True, source=pcr_source)
  amplified = g.product('amplified_library', 'Indexed QuantSeq PCR products', MaterialKind.MOLECULAR,
                         state=FINAL_LIBRARY)
  g.react('index_library', 'Amplify the cDNA library and add the i7 index',
          StepKind.PCR, ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                        (reverse,InputRole.STRUCTURAL),(pcr_enzyme,InputRole.CATALYST)),
+                        (reverse,InputRole.STRUCTURAL),(pcr_enzyme,InputRole.CATALYST),
+                        (components,InputRole.STRUCTURAL)),
          (amplified,), geometry=PCRGeometry.unavailable(
              purified.state, reason='The guide gives the amplification role. Study primer orders, '
                                     'i5 configuration and occupied contacts remain unresolved.'),
-         source=reagent_source)
+         source=pcr_source)
+ g.declare_reviewed_scope(('library_pcr_stock','library_e3_stock','prepare_library_pcr_mix',
+                           'library_pcr_mix_inventory'), pcr_source)
  library = recover_beads('purify_library', 'Purify indexed QuantSeq PCR products',
                          amplified, name='library', kind=MaterialKind.LIBRARY)
  g.declare_reviewed_scope((

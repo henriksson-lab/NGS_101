@@ -83,16 +83,24 @@ def graph_for_control(control='tbia',target='rnase_p'):
     for stage,cycles in ((1,25),(2,10)):
         if stage==2:x=op(g,'dilute',x,'Source dilute firstPCR to0.5ng/µl',S.GENERIC,reagent='source dilution conditions',changes_molecule=False)
         used=g.product('pcr'+str(stage)+'_aliquot','Source'+('12µl of50µlRTreaction' if stage==1 else '1ng dilutedfirstPCRproduct')+' assignedtoPCR',K.MOLECULAR,state=x.state)
-        remaining=g.product('pcr'+str(stage)+'_remaining','Source unallocated reaction preparation; exactlaterfateunassembled',K.MOLECULAR)
+        remaining=g.product('pcr'+str(stage)+'_remaining','Source unallocated reaction preparation; exactlaterfateunassembled',K.MOLECULAR,state=x.state)
         g.react('allocate'+str(stage),'Source aliquot PCRinput; preserve physicalremainder',S.SPLIT,((x,R.TEMPLATE),),(used,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual unallocatedsource preparation retained; not assumedconsumed/discarded.'));x=used
         f=g.input('pcr'+str(stage)+'_f','Source'+str(stage)+' forward primer'+(' withIllumina adapter' if stage==1 else ' adapter-binding primer; study order unassigned'),K.OLIGO)
         r=g.input('pcr'+str(stage)+'_r','Source'+str(stage)+' reverse primer'+(' withIllumina adapter' if stage==1 else ' adapter-binding primer; study order unassigned'),K.OLIGO)
         nts=g.input('pcr'+str(stage)+'_nt','Actual PCR nucleotide functional class; composition/dose unreviewed, no RT or dUTP recipe inherited',K.MOLECULAR)
         buffer=g.input('pcr'+str(stage)+'_buffer','Actual PCR buffer functional class; composition/packaging unreviewed',K.CONDITION)
         cat=g.input('q5_'+str(stage),'Source Q5HotStartDNApolymerase',K.CATALYST)
-        pcr_state = (first_pcr_product() if stage == 1 else
-                     oligo_scene('PCR product mixture', '[amplified cDNA and residual templates; ends unresolved]',
-                                 placeholder=True))
+        if stage == 1:
+            pcr_state = first_pcr_product()
+        else:
+            body = x.state.strands['top'].segs[1]
+            pcr_state = Scene.duplex([
+                Segment('Unassigned indexed library arm A', 'N' * 8, placeholder=True),
+                body,
+                Segment('Unassigned indexed library arm B', 'N' * 8, placeholder=True),
+            ], label='Selected indexed amplicon class')
+            pcr_state.strand('other', [Segment('Other reaction species',
+                '[templates and PCR companions]', placeholder=True)])
         amp=g.product('pcr'+str(stage)+'_mix','Amplified cDNA population plus original templates and PCR remnants',
                       K.LIBRARY if stage==2 else K.MOLECULAR, state=pcr_state)
         g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))

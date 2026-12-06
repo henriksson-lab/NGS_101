@@ -238,8 +238,16 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     StepKind.GENERIC, ((libraryamp_stock, InputRole.TEMPLATE),),
                     (libraryamp_forward, libraryamp_reverse), changes_molecule=False,
                     source=PICO_AUTHORITY)
-        libraryamp_pol = graph.input("libraryamp_polymerase", "Pico LibraryAmp Master Mix",
-                                     MaterialKind.CATALYST, source=PICO_AUTHORITY)
+        libraryamp_mix = graph.input("libraryamp_polymerase", "Pico LibraryAmp Master Mix",
+                                     MaterialKind.MOLECULAR, source=PICO_AUTHORITY)
+        libraryamp_pol = graph.product("libraryamp_enzyme", "Polymerase in LibraryAmp Master Mix",
+                                       MaterialKind.CATALYST, inferred=True)
+        other_mix = graph.product("libraryamp_other_mix", "Other components of the same LibraryAmp Master Mix",
+                                  MaterialKind.MOLECULAR, inferred=True)
+        graph.react("libraryamp_mix_inventory", "Identify co-present LibraryAmp Master Mix contributions",
+                    StepKind.GENERIC, ((libraryamp_mix, InputRole.TEMPLATE),),
+                    (libraryamp_pol, other_mix), changes_molecule=False, source=PICO_AUTHORITY)
+        graph.declare_reviewed_scope(("libraryamp_mix_inventory",), PICO_AUTHORITY)
         libraryamp_state = Scene.duplex([
             seg("LibraryAmp left end", "XXX...XXX", placeholder=True),
             seg("Converted DNA copy", "XXX...XXX", placeholder=True),
@@ -250,7 +258,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         graph.react("libraryamp", "First amplification with the LibraryAmp primer mix (10 cycles)",
                     StepKind.PCR, ((prepared, InputRole.TEMPLATE), (libraryamp_forward, InputRole.STRUCTURAL),
                                   (libraryamp_reverse, InputRole.STRUCTURAL),
-                                  (libraryamp_pol, InputRole.CATALYST)), (preamp,),
+                                  (libraryamp_pol, InputRole.CATALYST), (other_mix, InputRole.STRUCTURAL)), (preamp,),
                     geometry=PCRGeometry.unavailable(prepared.state,
                         reason="The guide places priming regions at both ends of this product. "
                                "Their ordered bodies and binding sites remain open."),

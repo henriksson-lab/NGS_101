@@ -97,13 +97,14 @@ def lookup_extension_view(*, extended=True):
     return scene
 
 
-def lookup_p7_contact():
+def lookup_p7_contact(lookup_template):
     """Reference contact conditional on copying through the NexterapolyA handle."""
     primer = lookup_p7_scene().strands["primer"].segs
     footprint = primer[-1]
-    if not NEXTERAPOLYA.startswith(footprint.top):
+    copied_handle = lookup_template.strands["lookup extension"].segs[0]
+    if not copied_handle.top.startswith(footprint.top):
         raise ValueError("lookup P7 3′ arm must match the installed NexterapolyA prefix")
-    site = Segment("Complementary copied Nextera handle", revcomp(NEXTERAPOLYA[:len(footprint.top)]),
+    site = Segment("Complementary copied Nextera handle", revcomp(copied_handle.top[:len(footprint.top)]),
                    inferred=True)
     view = Scene()
     view.strand("reference copy", (site,), label="Site on a conditional complementary strand",
@@ -189,6 +190,7 @@ def protocol_graph():
     b.split('lookup4','Source4ulextensionreactionselectedforPCR',[('selected','Source4ulPCRtemplate',None),('rest','Untransferredextensionreactionstock',Disposition.UNRESOLVED)])
     p7=g.input('lookup_p7','SourceTableS2P7primer1; selectedexemplar/actualwellpositionunassigned',K.OLIGO,state=lookup_p7_scene());p5=g.input('lookup_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,state=oligo_scene(UNIVERSAL,mod3='PSatfinal2internucleotidebonds'))
     stock=g.input('lookup_pcr_stock','Source8ulKAPAreadyPCRmix; componentamountsunassembled',K.MOLECULAR);cat=g.product('lookup_pcr_cat','KAPAcatalystcomponent',K.CATALYST);nt=g.product('lookup_pcr_nt','NucleotidesofsamePCRmix',K.MOLECULAR);g.react('lookup_pcr_components','OnepreparedsourcePCRmix, notnewNTaddition',S.GENERIC,((stock,R.TEMPLATE),),(cat,nt),changes_molecule=False)
+    lookup_input = b.x
     lookup_product = Scene()
     lookup_product.strand('selected barcode lookup class', bead_identifiers(),
                           label='Representative lookup DNA identifier window')
@@ -202,7 +204,7 @@ def protocol_graph():
         state=g.materials[g.steps['lookup_extend'].outputs[0]].state))
     g.annotate(DetailView('lookup_pcr', 'INFERRED — P7 contact on a copied NexterapolyA tract',
         'Contact requires copying the matching tract. Primer 1 is a stock example and the assigned well remains open.',
-        state=lookup_p7_contact()))
+        state=lookup_p7_contact(lookup_input.state)))
     b.split('lookup_pcr5','Source5ulperPCRforpool',[('selected','Source5ulPCRproductforpool',None),('rest','UntransferredselectedwellPCRstock',Disposition.UNRESOLVED)])
     selected_lookup=b.x
     otherpool=g.product('other_lookup127_aliquots','127separatelyindexedlookupPCR5ulaliquots; atthisoutputstillseparate',K.MOLECULAR);otherrest=g.product('other_lookup127_remainders','UntransferredDNA/extension/PCRstocksforother127separatewells',K.MOLECULAR)

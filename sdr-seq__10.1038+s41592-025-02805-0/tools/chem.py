@@ -109,10 +109,17 @@ def protocol_graph():
  i5=inp('index_i5','V2Nextera_R1N_S502 representative8ntfamily',M.OLIGO,ss('i5',[Segment('P5',P5),Segment('sourcei5example','CTCTCTAT',feature=I5),Segment('R1Narm',R1N_INDEX_ARM)]))
  di7=inp('dna_i7','V2Nextera_R2N_N701 representative8ntfamily',M.OLIGO,ss('dnai7',[Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2Narm',R2N_INDEX_ARM)]))
  ri7=inp('rna_i7','V2Illumina_R2_N701; selectR2 pertext/Table2, notdetailedRNA tableR2N',M.OLIGO,ss('rnai7',[Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2arm',R2)]))
- mix=inp('library_polymerase','MissionBioLibraryPCRMM2×;source10cycles98/62/72°C',M.CATALYST)
+ index_source = 'Cited SDR-seq protocols.io v1, step 10.1, pp. 16–17'
  for name,input_,reverse,stage,lens in [('dna',dna,di7,'dnaindexed',{'Read 1':161,'Read 2':161,'Index 1 (i7)':8,'Index 2 (i5)':8}),('rna',rna,ri7,'rnaindexed',{'Read 1':76,'Read 2':46,'Index 1 (i7)':8,'Index 2 (i5)':8})]:
+  mix=g.input(name+'_index_mix','25 µL Mission Bio Library PCR MM (2×) for this indexing reaction',
+              M.MOLECULAR,source=index_source)
+  enzyme=g.product(name+'_index_enzyme','Polymerase in the allocated master mix',M.CATALYST)
+  other=g.product(name+'_index_components','Other co-present components of the allocated mix',M.MOLECULAR)
+  g.react(name+'_index_inventory','Identify contributions in the allocated master mix',K.GENERIC,
+          ((mix,I.TEMPLATE),),(enzyme,other),changes_molecule=False,source=index_source)
+  g.declare_reviewed_scope((mix.id,name+'_index_inventory'),index_source)
   output=g.product(name+'_indexed',name+'preferentialindexedcopies withpossibleotherclasses',M.MOLECULAR,state=mixture(stage))
-  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(i5,I.STRUCTURAL),(reverse,I.STRUCTURAL),(mix,I.CATALYST)),(output,),geometry=PCRGeometry.unavailable(input_.state,reason='Actualrecoveredmixture; primerchoice supplies preferentialamplification, no modalitypurificationclaim.'))
+  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(i5,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=PCRGeometry.unavailable(input_.state,reason='Actualrecoveredmixture; primerchoice supplies preferentialamplification, no modalitypurificationclaim.'))
   output=clean(name+'_cleanup','Clean up the indexed library (Tapestri v2 guide, step 7.7)',output)
   analytical=g.product(name+'_qc_sample','Analytical aliquot of the cleaned '+name+' library',M.QC)
   retained=g.product(name+'_qc_stock','Cleaned '+name+' library retained after QC sampling',M.MOLECULAR,state=output.state)
@@ -132,4 +139,4 @@ def protocol_graph():
                                  read_length_basis='recommended', read_uses=uses, limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('fixed_cells','rt_primer','rt_enzyme','rt_conditions','rt','other_rt_wells','pool_rt','rt_wash_selection','rt_wash','device','encapsulate','proteinase_k','lyse_digest','gdna_forward','rna_forward','gdna_reverse','rna_reverse','bead','droplet_polymerase','fusion_conditions','fuse','uv_condition','uv','droplet_pcr','breaker','break_emulsion','recover_amplicons_selection','recover_amplicons','split_rule','split_index_inputs','index_i5','dna_i7','rna_i7','library_polymerase','dna_index_pcr','rna_index_pcr','dna_cleanup_selection','dna_cleanup','rna_cleanup_selection','rna_cleanup','dna_retain','rna_retain','dna_library','rna_library')
+REVIEWED=('fixed_cells','rt_primer','rt_enzyme','rt_conditions','rt','other_rt_wells','pool_rt','rt_wash_selection','rt_wash','device','encapsulate','proteinase_k','lyse_digest','gdna_forward','rna_forward','gdna_reverse','rna_reverse','bead','droplet_polymerase','fusion_conditions','fuse','uv_condition','uv','droplet_pcr','breaker','break_emulsion','recover_amplicons_selection','recover_amplicons','split_rule','split_index_inputs','index_i5','dna_i7','rna_i7','dna_index_pcr','rna_index_pcr','dna_cleanup_selection','dna_cleanup','rna_cleanup_selection','rna_cleanup','dna_retain','rna_retain','dna_library','rna_library')

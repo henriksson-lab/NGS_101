@@ -5395,3 +5395,9 @@ Follow the selected eluate through initial extension and into cycling.
 Show the primer and enzyme supplies that stay in the well. Where a source
 uses different stock preparation on separate assay branches, retain that
 difference in the graph.
+
+### Checkpoint 9640 identify the prepared PCR mix and separately dispensed oligos
+
+Check the stock labels and preparation order in the study and its cited kit
+guide. Represent co-present components in the prepared mixture, and keep
+separately added indexed primers and study-specific spike-ins traceable.

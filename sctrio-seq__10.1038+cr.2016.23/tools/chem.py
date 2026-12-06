@@ -402,8 +402,12 @@ def protocol_graph():
   f=g.input(key+"_forward","native scRRBS forward primer; sequence unassigned",MaterialKind.OLIGO)
   r=g.input(key+"_reverse","native scRRBS reverse primer; relation between rounds unassigned",MaterialKind.OLIGO)
   enzyme_port=g.input(key+"_polymerase",enzyme,MaterialKind.CATALYST)
+  program_scope = "Guo et al. scRRBS, PMC3847781 Methods line 105; DNA-branch reference"
+  program = g.input(key+"_program", f"Reference {cycles}-cycle program in a 50 µL reaction",
+                    MaterialKind.CONDITION, source=program_scope)
+  g.declare_reviewed_scope((program.id,), program_scope)
   product=g.product(key,"amplified nuclear/lambda DNA; copiedU yieldsA/T",MaterialKind.MOLECULAR,state=dna_population("PCR-copied DNA; converted-site A/T",carrier=True))
-  g.react(key+"_pcr",str(cycles)+"cycle "+enzyme+" amplification",StepKind.PCR,((current,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme_port,InputRole.CATALYST)),(product,),geometry=PCRGeometry.unavailable(current.state,reason="Actual preceding converted/nativePCR mixture; primer strands and inter-round transfer/cleanup remain unassigned."))
+  g.react(key+"_pcr",str(cycles)+"cycle "+enzyme+" amplification",StepKind.PCR,((current,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme_port,InputRole.CATALYST),(program,InputRole.CONDITION)),(product,),geometry=PCRGeometry.unavailable(current.state,reason="Actual preceding converted/nativePCR mixture; primer strands and inter-round transfer/cleanup remain unassigned."))
   current=product
  page=g.input("page","12%nativeTBE PAGE200–500bp",MaterialKind.SELECTION)
  dna=g.product("dna_library",DNA.name,MaterialKind.LIBRARY,state=DNA)

@@ -171,9 +171,22 @@ def protocol_graph():
             changes_molecule=False, source=xt_guide)
     xf=g.input('xt_forward','native XT forward indexing primer; selected species unassigned',MaterialKind.OLIGO)
     xr=g.input('xt_reverse','native XT reverse indexing primer; selected species unassigned',MaterialKind.OLIGO)
-    xp=g.input('xt_polymerase','XT PCR polymerase/cycle choice unassigned',MaterialKind.CATALYST)
+    xp = g.input('xt_polymerase', 'Nextera XT PCR Master Mix reference',
+                 MaterialKind.MOLECULAR, source=xt_guide, inferred=True)
+    enzyme = g.product('xt_pcr_enzyme', 'Polymerase in the same XT Master Mix',
+                       MaterialKind.CATALYST, inferred=True)
+    other_mix = g.product('xt_pcr_components', 'Other components of the same XT Master Mix',
+                          MaterialKind.MOLECULAR, inferred=True)
+    g.react('xt_pcr_inventory', 'INFERRED — identify PCR Master Mix contributions',
+            StepKind.GENERIC, ((xp, InputRole.TEMPLATE),), (enzyme, other_mix),
+            changes_molecule=False, source=xt_guide)
+    g.declare_reviewed_scope(('xt_pcr_inventory',), xt_guide)
     rna_lib=g.product('rna_library','scM&T RNA library',MaterialKind.LIBRARY,state=RNA,inferred=True)
-    g.react('rna_index_pcr','Complete source XT RNA library',StepKind.PCR,((quenched,InputRole.TEMPLATE),(xf,InputRole.STRUCTURAL),(xr,InputRole.STRUCTURAL),(xp,InputRole.CATALYST)),(rna_lib,),geometry=PCRGeometry.unavailable(quenched.state,reason='Actual transferred/gapped native input retained. No final XT duplex, default index width or kit primer geometry supplies the precursor.'))
+    g.react('rna_index_pcr','Complete source XT RNA library',StepKind.PCR,
+            ((quenched,InputRole.TEMPLATE),(xf,InputRole.STRUCTURAL),(xr,InputRole.STRUCTURAL),
+             (enzyme,InputRole.CATALYST),(other_mix,InputRole.STRUCTURAL)),(rna_lib,),
+            geometry=PCRGeometry.unavailable(quenched.state,reason='The neutralized tagged material '
+                'enters PCR. Native primer identities, gap-fill products and cycling remain open.'))
     rna_lib = cleanup(g, 'rna_xt_cleanup', rna_lib,
                       'INFERRED — AMPure XP PCR Clean-Up, ' + xt_guide, library=True)
     rna_run_source = "Angermueller et al. (2016), Online Methods, Sample collection & Single-cell sequencing"

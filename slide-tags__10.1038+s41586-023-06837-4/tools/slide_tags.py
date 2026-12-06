@@ -364,10 +364,34 @@ def protocol_graph():
  spike=g.input("multi_spike","spatialtagspikeGTGACTGGAGTTCAGACGT:1µl0.329µM atstep4.1",MaterialKind.OLIGO,state=Construct([Segment("STAGspike","GTGACTGGAGTTCAGACGT")],name="MultiomeSTAGspike"))
  # CG000338 Rev F §4.1 lists two native stocks. The published snATAC/snRNA
  # Methods add the separately supplied spike during that preparation step.
- pre=g.input("multi_preamp_primers","Native Pre-Amp Primers PN 2000271 (CG000338 Rev F §4.1)",MaterialKind.OLIGO)
- premix=g.input("multi_preamp_mix","Native Pre-Amp Mix PN 2000270 or 2000274 (CG000338 Rev F §4.1)",MaterialKind.CATALYST)
+ pre=g.input("multi_preamp_primers","Pre-Amp Primers PN 2000271 (CG000338 Rev F §4.1)",MaterialKind.MOLECULAR)
+ premix=g.input("multi_preamp_mix","Pre-Amp Mix PN 2000270 or 2000274 (CG000338 Rev F §4.1)",MaterialKind.MOLECULAR)
+ preamp_source = "Russell et al., Multiome library preparation; CG000338 Rev F §§4.1–4.2"
+ prepared=g.product("multi_preamp_prepared","Prepared pre-amplification reaction mix",
+                    MaterialKind.MOLECULAR)
+ g.react("multi_preamp_prepare","Combine the guide pre-amplification stocks with the study spike",
+         StepKind.GENERIC,((premix,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),
+                           (spike,InputRole.STRUCTURAL)),(prepared,),
+         changes_molecule=False,source=preamp_source)
+ kit_primers=g.product("multi_preamp_kit_primer_roles","Kit primer contributions in the prepared mix",
+                       MaterialKind.OLIGO)
+ tag_spike=g.product("multi_preamp_spike_in_mix","Study spike primer in the prepared mix",
+                     MaterialKind.OLIGO,state=spike.state)
+ enzyme=g.product("multi_preamp_polymerase","Polymerase in the prepared mix",MaterialKind.CATALYST)
+ components=g.product("multi_preamp_other_components","Other components in the prepared mix",
+                      MaterialKind.MOLECULAR)
+ g.react("multi_preamp_inventory","Identify co-present pre-amplification mix contributions",
+         StepKind.GENERIC,((prepared,InputRole.TEMPLATE),),(kit_primers,tag_spike,enzyme,components),
+         changes_molecule=False,source=preamp_source)
+ g.declare_reviewed_scope(("multi_preamp_prepare","multi_preamp_inventory"),preamp_source)
  amplified=g.product("multi_preamplified","mixedcDNA+ATAC+spatialcopy preampmaterial",MaterialKind.MOLECULAR,state=mixed("multi","preamp"))
- g.react("multi_preamp","Supplement the mixed pre-amplification reaction in §4.1, then run seven cycles in §4.2",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),(spike,InputRole.STRUCTURAL),(premix,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(recovered.state,reason="The recovered GEM material is mixed. The native primer sequences, the Multiome tag-copy precursor and the first-cycle primer contacts remain unassigned."))
+ g.react("multi_preamp","Pre-amplify the recovered GEM material for seven cycles",
+         StepKind.PCR,((recovered,InputRole.TEMPLATE),(kit_primers,InputRole.STRUCTURAL),
+                       (tag_spike,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
+                       (components,InputRole.STRUCTURAL)),(amplified,),
+         geometry=PCRGeometry.unavailable(recovered.state,reason="The recovered GEM material is mixed. "
+             "The native primer sequences, Multiome tag-copy precursor and first-cycle contacts "
+             "remain unassigned."),source=preamp_source)
  spri=g.input("multi_spri160","CG338§4.3 160µlSPRI; recover160µleluate",MaterialKind.SELECTION)
  recovery_source = "Russell et al. published multiomic library preparation and CG000338 Rev F §4.3"
  pellet = g.product("multi_preamp_pellet", "Retained preamplified cDNA and ATAC material on beads",

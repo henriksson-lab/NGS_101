@@ -324,8 +324,25 @@ def protocol_graph():
                                                    placeholder=True, inferred=True, feature=feature("e7300_family_index", "sample_index", "unknown")),
                                            Segment("SR reverse annealing arm", PCR_REVERSE_3P, inferred=True))),
                           source=KIT_SOURCE, inferred=True)
-    pcr_polymerase = graph.input("library_pcr_polymerase", "library PCR polymerase",
-                                 MaterialKind.CATALYST)
+    pcr_mix = graph.input("library_pcr_mix", "Guide LongAmp Taq 2× Master Mix",
+                          MaterialKind.MOLECULAR, source=KIT_SOURCE, inferred=True)
+    pcr_polymerase = graph.product("library_pcr_polymerase", "Polymerase in the guide master mix",
+                                   MaterialKind.CATALYST, inferred=True)
+    components = graph.product("library_pcr_components", "Other components of that same master mix",
+                               MaterialKind.MOLECULAR, inferred=True)
+    graph.react("library_pcr_inventory", "INFERRED — identify guide master mix contributions",
+                StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),), (pcr_polymerase, components),
+                changes_molecule=False, source=KIT_SOURCE)
+    water = graph.input("library_pcr_water", "Guide nuclease-free water addition",
+                        MaterialKind.MOLECULAR, source=KIT_SOURCE, inferred=True)
+    sr_forward = graph.product("sr_forward", "Free SR primer co-carried in the PCR well",
+                               MaterialKind.OLIGO, state=forward.state, inferred=True)
+    sr_reverse = graph.product("sr_reverse", "Index primer co-carried in the PCR well",
+                               MaterialKind.OLIGO, state=reverse.state, inferred=True)
+    sr_enzyme = graph.product("sr_enzyme", "Polymerase co-carried in the PCR well",
+                              MaterialKind.CATALYST, inferred=True)
+    sr_mix = graph.product("sr_mix", "Other co-carried master mix components and water",
+                           MaterialKind.MOLECULAR, inferred=True)
     sr_footprint = len(PCR_FORWARD) - len(il.P5)
     sr_extension = PrimerExtension(
         cdna_reference, forward.state, sr_footprint,
@@ -337,8 +354,9 @@ def protocol_graph():
                                state=sr_scene, chemical_state=sr_copy, inferred=True)
     graph.react("sr_pcr_extension", "INFERRED within kit PCR — SR primer copies first-strand cDNA",
                 StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                                     (pcr_polymerase, InputRole.CATALYST)),
-                (sr_product,), geometry=sr_extension)
+                                     (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
+                                     (components, InputRole.STRUCTURAL), (water, InputRole.STRUCTURAL)),
+                (sr_product, sr_forward, sr_reverse, sr_enzyme, sr_mix), geometry=sr_extension)
     indexed_docking = PrimerExtension(
         sr_copy, reverse.state, len(RT_PRIMER),
         statement="The common 3′ end of the guide's indexed primer anneals to the copied RT-primer region.")
@@ -361,19 +379,30 @@ def protocol_graph():
         "indexed_first_duplex", "Conditional founding PCR duplex with one unpaired index tail",
         MaterialKind.MOLECULAR, state=founding_duplex,
         chemical_state=indexed_copy, inferred=True)
+    indexed_forward = graph.product("indexed_forward", "SR primer remaining for cycling",
+                                    MaterialKind.OLIGO, state=forward.state, inferred=True)
+    indexed_reverse = graph.product("indexed_reverse", "Indexed primer remaining for cycling",
+                                    MaterialKind.OLIGO, state=reverse.state, inferred=True)
+    indexed_enzyme = graph.product("indexed_enzyme", "Polymerase remaining for cycling",
+                                   MaterialKind.CATALYST, inferred=True)
+    indexed_mix = graph.product("indexed_mix", "Other reaction components remaining for cycling",
+                                MaterialKind.MOLECULAR, inferred=True)
     graph.react(
         "indexed_pcr_extension", "INFERRED within the same kit PCR — copy the SR-primer strand",
         StepKind.EXTENSION,
-        ((sr_product, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
-         (pcr_polymerase, InputRole.CATALYST)),
-        (indexed_product,), geometry=indexed_docking)
+        ((sr_product, InputRole.TEMPLATE), (sr_reverse, InputRole.STRUCTURAL),
+         (sr_forward, InputRole.STRUCTURAL), (sr_enzyme, InputRole.CATALYST),
+         (sr_mix, InputRole.STRUCTURAL)),
+        (indexed_product, indexed_forward, indexed_reverse, indexed_enzyme, indexed_mix),
+        geometry=indexed_docking)
 
     amplified = graph.product("library_amplified", "indexed library preparation after PCR",
                               MaterialKind.MOLECULAR, state=SPEC.FINAL_LIBRARY)
     dimer = graph.product("adapter_dimer", "source-observed adapter-dimer product class", MaterialKind.MOLECULAR, state=molecule("adapter dimer", (role("adapter-derived short DNA product"),)))
     graph.react("library_pcr", "INFERRED kit reference — continue library amplification", StepKind.PCR,
-                ((indexed_product, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
+                ((indexed_product, InputRole.TEMPLATE), (indexed_forward, InputRole.STRUCTURAL),
+                 (indexed_reverse, InputRole.STRUCTURAL), (indexed_enzyme, InputRole.CATALYST),
+                 (indexed_mix, InputRole.STRUCTURAL)),
                 (amplified, dimer), geometry=PCRGeometry.unavailable(
                     founding_duplex, reason="The founding reference retains the unpaired indexed tail. "
                     "The published Methods identify the NEBNext Small RNA Library kit family without specifying an index stock or guide revision. The manual-supported front-primer contact is conditional on the modeled founding duplex. Actual later-cycle occupancy remains open."))
@@ -398,7 +427,8 @@ def protocol_graph():
             for run in archive_runs
         ),
     ))
-    reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_polymerase",
+    reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_mix",
+                     "library_pcr_inventory", "library_pcr_water", "library_pcr_polymerase",
                      "sr_pcr_extension", "indexed_pcr_extension", "library_pcr", "library_amplified",
                      "allocate_library_qc", "library_quality_check", "library_library", "adapter_dimer"))
     graph.annotate(Highlight("library_pcr", "Source-observed adapter dimers",

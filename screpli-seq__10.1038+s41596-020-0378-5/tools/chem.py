@@ -256,9 +256,23 @@ def protocol_graph():
 
         qf, qr = tpc_components(diagnostic_mix, "diagnostic_tpc_components", "_diagnostic")
         pf, pr = tpc_components(production_mix, "tpc_mix_components", "")
-        qmix=inp("qpcr_mix","KK2702 HiFi HotStart real-time PCR master mix; standards 1–4 measured in separate wells",M.CATALYST)
+        diagnostic_water = inp("qpcr_water", "3.15 µL water added separately to the diagnostic PCR", M.CONDITION,
+                               source=AUTHORITY + "; Procedure Step 66")
+        def mix_components(stock_id, label, scope):
+            stock = inp(stock_id, label, M.MOLECULAR, source=scope)
+            enzyme = prod(stock_id + "_polymerase", "Polymerase contribution in this stock", kind=M.CATALYST)
+            other = prod(stock_id + "_other", "Other co-present contributions in this stock")
+            react(stock_id + "_inventory", "Identify components supplied together",
+                  K.GENERIC, ((stock, I.TEMPLATE),), (enzyme, other),
+                  changes_molecule=False, source=scope)
+            return enzyme, other
+        qenzyme, qother = mix_components("qpcr_mix", "KK2702 HiFi HotStart real-time PCR master mix",
+                                         AUTHORITY + "; Procedure Steps 66–68")
         qc=prod("qpcr_product","Amplified analytical aliquot with its fluorescence trace","pcr",kind=M.QC)
-        react("qpcr","Amplify the diagnostic aliquot and record the fluorescence trace",K.PCR,((q,I.TEMPLATE),(qf,I.STRUCTURAL),(qr,I.STRUCTURAL),(qmix,I.CATALYST)),(qc,),geometry=PCRGeometry.unavailable(q.state,reason="Actual1.5µl native ligated aliquot; The catalogue windows establish regional footprints only; complete native first-cycle geometry remains unassigned."))
+        react("qpcr","Amplify the diagnostic aliquot and record the fluorescence trace",K.PCR,
+              ((q,I.TEMPLATE),(qf,I.STRUCTURAL),(qr,I.STRUCTURAL),(qenzyme,I.CATALYST),
+               (qother,I.STRUCTURAL),(diagnostic_water,I.CONDITION)),(qc,),
+              geometry=PCRGeometry.unavailable(q.state,reason="Source catalogue footprints do not establish native first-cycle geometry."))
         cycle_choice = prod("production_cycle_choice", "Production cycle count from standard 2 and the source minimum",
                             kind=M.CONDITION)
         assayed = prod("diagnostic_assayed", "Assayed diagnostic DNA", "pcr", kind=M.QC)
@@ -271,9 +285,15 @@ def protocol_graph():
             g.annotate(DetailView(bulk.id, "INFERRED — "+primer+" footprint on a NEXTflex window",
                                   "This regional pairing leaves whole first-cycle geometry open.",
                                   state=nextflex_tpc_footprint(primer)))
-        mix=inp("pcr_mix","KAPA HiFi HotStart ReadyMix KK2602 7.5µl;98°C2min, n×(98°C15s/60°C30s/72°C30s), 72°C1min; n=5–7, source datasets5or6 (Steps70–71)",M.CATALYST)
+        enzyme, mix_other = mix_components("pcr_mix", "7.5 µL KAPA HiFi HotStart ReadyMix KK2602",
+                                           AUTHORITY + "; Procedure Steps 70–71")
+        program = inp("production_pcr_program", "Production cycling conditions from Procedure Step 71",
+                      M.CONDITION, source=AUTHORITY + "; Procedure Step 71")
         amplified=prod("pcr_product","TPC-initiated library daughters and possible carried originals","pcr")
-        react("library_pcr","Amplify separate bulk-library aliquot with TPC1/TPC2",K.PCR,((bulk,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(mix,I.CATALYST),(cycle_choice,I.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(bulk.state,reason="Actual7µl native ligated aliquot; Catalogue-derived regional footprints do not establish complete native first-cycle product ends."))
+        react("library_pcr","Amplify separate bulk-library aliquot with TPC1/TPC2",K.PCR,
+              ((bulk,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(enzyme,I.CATALYST),
+               (mix_other,I.STRUCTURAL),(program,I.CONDITION),(cycle_choice,I.CONDITION)),(amplified,),
+              geometry=PCRGeometry.unavailable(bulk.state,reason="Catalogue-derived footprints do not establish native first-cycle product ends."))
         x=cleanup("post_pcr_cleanup",amplified,"0.9×AMPure XP;repeat if adaptor dimers remain;Steps72–78","pcr")
         library=prod("library","individual indexed library retained for pooled sequencing","pcr",kind=M.LIBRARY)
         qc=prod("final_library_qc","Material for library size and concentration checks",kind=M.QC)

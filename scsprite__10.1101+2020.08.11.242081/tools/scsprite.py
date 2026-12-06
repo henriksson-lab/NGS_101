@@ -414,8 +414,16 @@ def protocol_graph():
  graph.react("column_cleanup","Purify DNA on Zymo columns",StepKind.CLEANUP,
              ((combined,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(purified,column_waste))
  graph.discard(column_waste,"removed by the spin column")
- forward=graph.input("pcr_forward","indexed Illumina primer (sequence not assembled)",MaterialKind.OLIGO)
- reverse=graph.input("pcr_reverse","indexed Illumina primer partner (sequence not assembled)",MaterialKind.OLIGO)
+ primer_source = PUBLISHED + ", Library preparation, PMC11588347 line 189"
+ primer_mix = graph.input("indexed_primer_mix", "Indexed Illumina primers supplied to this tube",
+                          MaterialKind.MOLECULAR, source=primer_source)
+ forward = graph.product("pcr_forward", "Indexed Illumina forward primer role", MaterialKind.OLIGO)
+ reverse = graph.product("pcr_reverse", "Indexed Illumina reverse primer role", MaterialKind.OLIGO)
+ graph.react("indexed_primer_inventory", "Identify the two supplied index primer roles",
+             StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (forward, reverse),
+             changes_molecule=False, source=primer_source)
+ water = graph.input("pcr_added_water", "0.3 µL water added separately to the PCR",
+                     MaterialKind.CONDITION, source=primer_source)
  mix=graph.input("q5_master_mix","Q5 Hot Start High-Fidelity 2× Master Mix M0493S",
                  MaterialKind.MOLECULAR)
  polymerase=graph.product("polymerase","Polymerase in the Q5 stock",MaterialKind.CATALYST)
@@ -428,7 +436,7 @@ def protocol_graph():
  graph.react("library_pcr","Amplify the six-tag library in the 14-cycle real-time PCR",StepKind.PCR,
              ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
               (polymerase,InputRole.CATALYST),(nucleotides,InputRole.STRUCTURAL),
-              (buffer,InputRole.CONDITION),(dye,InputRole.STRUCTURAL)),(amplified,),
+              (buffer,InputRole.CONDITION),(dye,InputRole.STRUCTURAL),(water,InputRole.CONDITION)),(amplified,),
              geometry=PCRGeometry.unavailable(
                  purified.state,reason="The study names indexed Illumina primers. The companion view shows "
                                        "a historical primer contact on the inherited DPM reference. The actual "

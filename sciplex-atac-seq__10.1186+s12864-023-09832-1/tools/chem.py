@@ -177,11 +177,32 @@ def protocol_graph():
  unresolved(unused,'Outside the selected well; collection and disposal remain unassigned.')
  x=op('reverse_crosslinks','Reverse crosslinks at 65 °C using the preloaded buffer',
       K.DEPROTEINIZATION,selected,selected.state,((proteinase,I.CATALYST),(well_buffer,I.CONDITION)))
- f=inp('pcr_p5','indexedNexteraP5PCRprimer;nativeorderedstrandunassigned',M.OLIGO);r=inp('pcr_p7','indexedNexteraP7PCRprimer;nativeorderedstrandunassigned',M.OLIGO);pcrmix=inp('pcr_mix','NEBNextHighFidelity2X+sourceTween20',M.CATALYST)
- initial=inp('initial_hold','72C5min beforecycling')
+ f = inp('pcr_p5', 'Indexed P5 primer for this well', M.OLIGO)
+ r = inp('pcr_p7', 'Indexed P7 primer for this well', M.OLIGO)
+ pcrmix = inp('pcr_mix', 'NEBNext High-Fidelity 2× PCR Master Mix', M.MOLECULAR)
+ initial_enzyme = g.product('pcr_initial_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
+ initial_components = g.product('pcr_initial_components', 'Other components of the same Master Mix', M.MOLECULAR)
+ g.react('pcr_mix_inventory', 'Identify co-present PCR Master Mix contributions', K.GENERIC,
+         ((pcrmix, I.TEMPLATE),), (initial_enzyme, initial_components),
+         changes_molecule=False, source=SOURCE)
+ water = inp('pcr_water', 'Water added to the PCR mix', M.MOLECULAR)
+ bsa = inp('pcr_bsa', 'BSA added to the PCR mix', M.MOLECULAR)
+ initial = inp('initial_hold', '72 °C for 5 minutes before cycling')
  hash_copy = hash_capture_copy_reference()
  initial_input = x
- x=op('initial_extension','Source72Cinitialextension withPCRprimers/mix',K.EXTENSION,x,x.state,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pcrmix,I.CATALYST),(initial,I.CONDITION)))
+ x = g.product('initial_extension_out', 'Post-extension preparation in the same PCR well',
+               M.MOLECULAR, state=initial_input.state)
+ f_in_well = g.product('p5_in_well', 'Indexed P5 primer available in the well', M.OLIGO)
+ r_in_well = g.product('p7_in_well', 'Indexed P7 primer available in the well', M.OLIGO)
+ enzyme = g.product('pcr_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
+ other_components = g.product('pcr_components', 'Other PCR mix components in the well', M.MOLECULAR)
+ g.react('initial_extension', 'Hold the assembled PCR at 72 °C before cycling', K.EXTENSION,
+         ((initial_input, I.TEMPLATE), (f, I.STRUCTURAL), (r, I.STRUCTURAL),
+          (initial_enzyme, I.CATALYST), (initial_components, I.STRUCTURAL),
+          (water, I.STRUCTURAL), (bsa, I.STRUCTURAL),
+          (initial, I.CONDITION)), (x, f_in_well, r_in_well, enzyme, other_components),
+         source=SOURCE)
+ g.declare_reviewed_scope((water.id, bsa.id, "pcr_mix_inventory"), SOURCE)
  copy_view = oligo_state('Conditional ordinary DNA copy, terminal window only',
                          [replace(part, inferred=True) for part in hash_copy.product()])
  g.annotate(DetailView(initial_input.id, 'INFERRED — S7-initiated copy of the hash-capture terminal window',
@@ -215,7 +236,8 @@ def protocol_graph():
  original = g.product('pcr_originals', 'Original capture, hash and genomic DNA classes',
                       M.MOLECULAR, state=x.state)
  g.react('pcr', 'Amplify both library classes for 22 cycles, then perform the final extension', K.PCR,
-         ((x, I.TEMPLATE), (f, I.STRUCTURAL), (r, I.STRUCTURAL), (pcrmix, I.CATALYST)),
+         ((x, I.TEMPLATE), (f_in_well, I.STRUCTURAL), (r_in_well, I.STRUCTURAL),
+          (enzyme, I.CATALYST), (other_components, I.STRUCTURAL)),
          (product, original), geometry=PCRGeometry.unavailable(
              x.state, reason='The initial extension receives mixed gapped genomic DNA and extended hashes. '
              'Formation of complete first copies and the full physical indexed primer contacts '
