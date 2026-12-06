@@ -1,5 +1,6 @@
 """Source-owned ChRO-seq route; leChRO and adapter variants are explicit boundaries."""
 from copy import deepcopy
+from dataclasses import replace
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment
@@ -216,9 +217,12 @@ def protocol_graph():
     third = _capture_release(graph, "third", ligated5)
     rt_primer = graph.input("rt_primer", "study adapter-complementary RT primer", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "reverse transcription reagent, source 18080-044", MaterialKind.CATALYST)
+    recovered_rna = third.state.strands["ligated RNA"]
+    _, nascent, vra3 = recovered_rna.segs
+    vra3_dna_notation = replace(vra3, top=vra3.top.replace("U", "T"))
     cdna_view = molecule("INFERRED — Jurkat cDNA region", (
         role("RT primer 5′ region; exact primer unresolved"),
-        Segment("VRA3-complementary interval", revcomp(VRA3), inferred=True),
+        Segment("VRA3-complementary interval", revcomp(vra3_dna_notation.top), inferred=True),
         role("nascent-RNA-derived cDNA"),
         role("study 5′ adapter-derived region"),
     ))
@@ -266,13 +270,13 @@ def protocol_graph():
     vra5 = revcomp(TRUSEQ_SMALL_RNA_RA3)
     rna_reference = Construct((
         Segment("TruSeq VRA5 bases", vra5, inferred=True),
-        role("nascent RNA"),
-        Segment("VRA3 bases", VRA3.replace("U", "T"), inferred=True),
+        nascent,
+        vra3_dna_notation,
     ), name="Kwak TruSeq RNA sequence in DNA notation")
     rt_reference = PrimerExtension(
         rna_reference, rp1, len(rp1_contact),
         "The TruSeq option uses RP1 in RT and carries excess primer into PCR.",
-        template_mod3="inverted dT")
+        template_mod3=recovered_rna.mod3)
     rpi_contact = Construct((
         Segment("RPI family 3′ annealing region", vra5, inferred=True),
     ), name="Kwak TruSeq RPI family 3′ contact")
@@ -291,14 +295,14 @@ def protocol_graph():
     ), name="Cited GX2 reference")
     gx_rna = Construct((
         Segment("Cited GX 5′ adapter", "CTGAACAAGCAGAAGACGGCATACGA", inferred=True),
-        role("nascent RNA"),
-        Segment("VRA3 bases", VRA3.replace("U", "T"), inferred=True),
+        nascent,
+        vra3_dna_notation,
     ), name="Kwak GX RNA in DNA notation")
     gx2_reference = PrimerExtension(
         gx_rna, gx2, len(rp1_contact),
         "The cited GX option uses GX2 for reverse transcription and carries excess GX2 into PCR. "
         "The supplement names GX1 as its other primer. Jurkat sample records leave the option open.",
-        template_mod3="inverted dT")
+        template_mod3=recovered_rna.mod3)
     graph.annotate(DetailView(
         "reverse_transcribe", "INFERRED — RT contact in the cited GX option",
         gx2_reference.statement, state=gx2_reference.rows()))

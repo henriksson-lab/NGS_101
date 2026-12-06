@@ -229,14 +229,28 @@ def protocol_graph():
  g.discard(w3,'Physical cleanup fraction.')
  measured=g.product('measured_pool','Recovered column pool retained for sequencing',
                     MaterialKind.LIBRARY,state=POST_PCR_STATE)
- qc=g.product('qubit_qc','Qubit dsDNA BR concentration assay sample',MaterialKind.QC)
- g.react('quantify_pool','Sample the column pool for Qubit quantification',StepKind.SPLIT,
-         ((clean3,InputRole.TEMPLATE),),(measured,qc),changes_molecule=False)
- g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical sample outside the sequencing pool.'))
- siblings=g.input('other_measured_pools','Other measured column pools',MaterialKind.MOLECULAR)
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE)
- g.react('pool_sequencing','Normalize column pools and combine for sequencing',StepKind.POOL,
-         ((measured,InputRole.TEMPLATE),(siblings,InputRole.TEMPLATE)),(library,))
+ normalization_source = 'Lee et al. 2019 library Methods and Luo et al. 2018 Supplementary Methods step 26'
+ qc = g.product('qubit_qc', 'Analytical column-pool aliquot', MaterialKind.QC,
+                state=clean3.state)
+ g.react('quantify_pool', 'Sample the recovered column pool for quantification', StepKind.SPLIT,
+         ((clean3, InputRole.TEMPLATE),), (measured, qc), changes_molecule=False,
+         source=normalization_source)
+ assay = g.input('qubit_assay', 'Qubit dsDNA BR Assay Kit', MaterialKind.CONDITION,
+                 source=normalization_source)
+ assayed = g.product('assayed_pool_sample', 'Measured analytical aliquot', MaterialKind.QC)
+ concentration = g.product('measured_pool_concentration', 'Measured column-pool concentration',
+                           MaterialKind.CONDITION)
+ g.react('measure_pool_concentration', 'Measure the column-pool concentration',
+         StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+         (assayed, concentration), changes_molecule=False, source=normalization_source)
+ g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
+ siblings = g.input('other_measured_pools', 'Other measured column pools', MaterialKind.MOLECULAR)
+ library = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=measured.state)
+ g.react('pool_sequencing', 'Normalize column pools by measured concentration and combine for sequencing',
+         StepKind.POOL, ((measured, InputRole.TEMPLATE), (siblings, InputRole.TEMPLATE),
+                         (concentration, InputRole.CONDITION)), (library,),
+         source=normalization_source)
+ g.declare_reviewed_scope((assay.id, 'measure_pool_concentration'), normalization_source)
  g.sequence(library, SequencingPlan(
      library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
      read_lengths={'Read 1': 150, 'Read 2': 150},

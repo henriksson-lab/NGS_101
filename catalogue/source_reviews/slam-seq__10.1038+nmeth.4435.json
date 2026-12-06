@@ -173,6 +173,20 @@
   "conclusion": "The 2017 Protocol Exchange original establishes FWD catalog 015. The 2018 vendor trial manual supports the poly(A)/oligo(dT) pairing window used in the workflow. The exact 2017 manual revision, kit oligos, study index allocation and separate protocol tables remain open. No public sequencing reads analyzed and no absence claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-6760",
+      "reviewer": "checkpoint_6760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native QuantSeq recovered cDNA and sequenced library",
+      "locations": "Associated published PMC5712218 Methods RNA library line 138",
+      "findings": "Keep the declared DNA state through each QuantSeq bead recovery and make the plan use the actual recovered library state.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact kit oligo orders and applicable acquisition cycles per selected library remain open."
+      ],
+      "verification": "1 scoped check and built preview."
+    },
+    {
       "round": "post-6260",
       "reviewer": "checkpoint_6260_source_reader",
       "date": "2026-12-06",

@@ -261,12 +261,20 @@ def protocol_graph() -> ProtocolGraph:
                            "Study primer members and exact amplicon ends remain unresolved."))
     cleaned = _purify(graph, "library_cleanup", amplified, "1.8× XP bead cleanup")
     gel = graph.input("library_gel", "8% TBE gel, recover 165–250-bp products (2023 setting)", MaterialKind.SELECTION, source=M23)
-    library = graph.product("library_library", "GLORI modified-eCLIP library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    library = graph.product("library_library", "GLORI modified-eCLIP library", MaterialKind.LIBRARY, state=cleaned.state)
     off = graph.product("library_gel_excluded", "PCR products outside 165–250-bp band", MaterialKind.WASTE)
     graph.react("library_size_select", "Gel select the 2023 165–250-bp library", StepKind.SELECTION,
                 ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (library, off), changes_molecule=False)
     graph.discard(off, "excluded when the 165–250-bp gel band is excised")
-    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
+    acquisition = graph.input("hiseq_xten", "Illumina HiSeq X Ten", MaterialKind.CONDITION,
+                              source=M23)
+    submitted = graph.product("submitted_library", "Gel-selected modified-eCLIP sequencing input",
+                              MaterialKind.LIBRARY, state=library.state, source=M23)
+    graph.react("submit_library", "Sequence the selected modified-eCLIP library on HiSeq X Ten",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (acquisition, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=M23)
+    graph.declare_reviewed_scope((acquisition.id, "submit_library", submitted.id), M23)
+    graph.sequence(submitted, SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
                     read_uses={"Read 1": "not_used", "Read 2": "extract_then_include"}, limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("input", "fragment_condition", "fragment", "protect_g_condition", "protect_g",
         "deaminate_condition", "deaminate", "conversion_precipitation_condition", "conversion_precipitation",

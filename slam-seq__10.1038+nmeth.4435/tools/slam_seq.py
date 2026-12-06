@@ -114,9 +114,9 @@ def protocol_graph():
                               (second_primer,InputRole.STRUCTURAL),(second_polymerase,InputRole.CATALYST)),
          (duplex,), source=reagent_source)
 
- def recover_beads(key, label, material, *, name, kind=MaterialKind.MOLECULAR, state=None):
+ def recover_beads(key, label, material, *, name, kind=MaterialKind.MOLECULAR):
   beads = g.input(key + '_beads', 'QuantSeq magnetic bead purification', MaterialKind.SELECTION)
-  kept = g.product(name, label, kind, state=state)
+  kept = g.product(name, label, kind, state=material.state)
   waste = g.product(key + '_waste', 'Separated magnetic bead purification fractions', MaterialKind.WASTE)
   g.react(key, label, StepKind.CLEANUP, ((material,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
           (kept,waste), source=reagent_source)
@@ -138,14 +138,14 @@ def protocol_graph():
                                     'i5 configuration and occupied contacts remain unresolved.'),
          source=reagent_source)
  library = recover_beads('purify_library', 'Purify indexed QuantSeq PCR products',
-                         amplified, name='library', kind=MaterialKind.LIBRARY, state=amplified.state)
+                         amplified, name='library', kind=MaterialKind.LIBRARY)
  g.declare_reviewed_scope((
      'rna_removal', 'remove_template_rna', 'random_second_strand_primer', 'second_strand_polymerase',
      'make_second_strand', 'purify_second_strand_beads', 'purify_second_strand',
      'library_forward', 'library_reverse', 'library_pcr_enzyme', 'index_library',
      'purify_library_beads', 'purify_library', 'library',
  ), reagent_source)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+ g.sequence(library,SequencingPlan(library=library.state, acquired_roles=('Read 1',),
                                    read_uses={'Read 1': 'include'},
                                    limitation='HiSeq 2500 single-read mode: SR50 in the general series and '
                                               'SR100 for Fig. 3 transcriptional-output libraries. Exact native '

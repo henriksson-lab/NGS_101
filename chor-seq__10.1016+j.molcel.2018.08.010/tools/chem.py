@@ -75,7 +75,7 @@ REVIEWED_SCOPE = (
         "final_ampure", "final_ampure_condition",
     )),
     ("Methods 399: library loading and single-end sequencing", (
-        "load_aliquot", "load", "library",
+        "load_aliquot", "sequencing_instrument", "load", "library",
     )),
 )
 
@@ -246,7 +246,13 @@ def protocol_graph():
     b.x = sup
     b.clean('final_ampure','Purify the retained PCR supernatant',state=b.x.state)
     b.split('load_aliquot','Allocate a portion of the cleaned library for sequencing','qChOR loading aliquot','Remaining cleaned library stock')
-    lib=g.product('library','Indexed qChOR H3K4me3 library',K.LIBRARY,state=b.x.state);g.react('load','Allocate the library for single-end sequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    instrument = g.input('sequencing_instrument', 'HiSeq 4000 or NextSeq 500; assignment unreported',
+                         K.CONDITION, source=AUTHORITY + ' Methods 399')
+    lib = g.product('library', 'Indexed qChOR H3K4me3 library at single-end acquisition',
+                    K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit the recovered indexed library for single-end sequencing', S.GENERIC,
+            ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,), changes_molecule=False,
+            source=AUTHORITY + ' Methods 399')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         limitation='The published route acquired single-end inserts at 50 bp on HiSeq 4000 '

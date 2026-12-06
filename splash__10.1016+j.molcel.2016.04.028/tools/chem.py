@@ -380,7 +380,18 @@ def protocol_graph():
                     "irradiate at UV 254 nm for 5 min on ice, supporting the model "
                     "choice; the 265 nm legend value remains unexplained."))
     graph.annotate(Highlight('linked_rna_size','Defining2016 route and later2017 reference','The model selects2016 linkedRNA110–130nt, cDNA200–220nt and Q5 9–12PCR. Later2017JoVE uses110–140nt,200–240nt and Phusion/testPCR. These are version-scoped choices; ordinary later method changes do not establish errors in either publication.'))
-    library=recover(graph,'final_size',library,'3%GTGNusieve agarose:200–300bp PCR products; QIAGEN gel extraction, defining2016')
+    final_gel = graph.input("final_agarose_gel", "3% NuSieve GTG agarose gel",
+                            MaterialKind.SELECTION, source=source)
+    excised = graph.product("excised_final_band", "Excised 200–300 bp interval with indexed DNA",
+                            MaterialKind.MOLECULAR, state=library.state)
+    rest = graph.product("unselected_final_bands", "Agarose outside the selected interval", MaterialKind.WASTE)
+    graph.react("excise_final_band", "Resolve final PCR products and retain the target gel interval",
+                StepKind.SELECTION, ((library, InputRole.TEMPLATE), (final_gel, InputRole.SELECTION)),
+                (excised, rest), changes_molecule=False, source=source)
+    graph.discard(rest, "Unselected gel remains outside the sequencing stock.")
+    graph.declare_reviewed_scope((final_gel.id, "excise_final_band"), source)
+    library = recover(graph, 'final_size', excised, 'Recover the excised products with QIAGEN gel extraction',
+                      state=excised.state)
     aliquot = graph.product("final_qc_aliquot", "Library aliquot for Qubit DNA HS quantification",
                             MaterialKind.QC, state=library.state)
     retained = graph.product("retained_library", "Gel-purified SPLASH library retained for acquisition",

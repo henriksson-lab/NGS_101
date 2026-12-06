@@ -90,6 +90,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6760",
+      "reviewer": "checkpoint_6760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native selected DNA after indexing and workup",
+      "locations": "Published Cell Reports Methods p. e3, publisher-layout PDF lines 2236–2240",
+      "findings": "Carry the selected indexed DNA duplex through cleanup and allocation to the named NextSeq 500.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Cycle mask and full historical kit orders remain open."
+      ],
+      "verification": "20 scoped checks and built preview."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

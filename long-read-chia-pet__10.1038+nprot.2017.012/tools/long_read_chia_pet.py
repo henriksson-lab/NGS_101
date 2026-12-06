@@ -323,17 +323,15 @@ def protocol_graph():
                 StepKind.CLEANUP, ((intermediate, InputRole.TEMPLATE), (bw, InputRole.CONDITION)),
                 (washed, bw_waste))
     graph.discard(bw_waste, "Separated before resuspending the PCR precursor.")
-    selected_beads = graph.product("pcr_beads", "One of three 10 µL PCR template aliquots",
-                                   MaterialKind.MOLECULAR, state=washed.state)
-    remaining = graph.product("parallel_pcr_beads", "Beads for the other two PCR reactions",
-                              MaterialKind.MOLECULAR, state=washed.state)
-    graph.react("allocate_pcr_beads", "Allocate a representative PCR template aliquot",
-                StepKind.SPLIT, ((washed, InputRole.TEMPLATE),), (selected_beads, remaining))
-    graph.mark_terminal(Terminal(
-        remaining.id, Disposition.UNRESOLVED,
-        "Source step 67 takes the remaining two 10 µL aliquots into parallel PCRs. "
-        "Their paths are outside this representative reaction.",
-    ))
+    pcr_tubes = ("", "_tube2", "_tube3")
+    beads_by_tube = tuple(
+        graph.product("pcr_beads" + suffix, f"10 µL bead aliquot for PCR tube {tube}",
+                      MaterialKind.MOLECULAR, state=washed.state)
+        for tube, suffix in enumerate(pcr_tubes, start=1)
+    )
+    graph.react("allocate_pcr_beads", "Divide the washed beads among three PCR tubes",
+                StepKind.SPLIT, ((washed, InputRole.TEMPLATE),), beads_by_tube,
+                changes_molecule=False, source=SOURCE + " Procedure step 67")
     indexing_source = SOURCE + " Step 67 and Illumina Nextera DNA 15027987 v01 pp. 13–14, 25"
     ppc = graph.input("ppc_primers", "Nextera PCR Primer Cocktail (PPC); strands unassigned",
                       MaterialKind.OLIGO, source=indexing_source)
@@ -344,23 +342,28 @@ def protocol_graph():
     polymerase = graph.input("pcr_polymerase", "Nextera PCR Master Mix (NPM)",
                              MaterialKind.CATALYST, source=indexing_source)
     filled = filled_contact()
-    fill_product = graph.product("filled_contact", filled.name, MaterialKind.MOLECULAR,
-                                 state=filled, inferred=True)
-    graph.react("fill_contact", "INFERRED within PCR — copy the opposed ends during the initial 72 °C hold",
-                StepKind.EXTENSION, ((selected_beads, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
-                (fill_product,))
     primer_sites = PCRGeometry.exact(
         filled, PCRPrimer("i5 primer shared S5 arm", nx.S5, len(nx.S5)),
         PCRPrimer("i7 primer shared S7 arm", nx.S7, len(nx.S7)),
         statement="Canonical Nextera 3′ arms face inward after fill-in. This view does not assign "
                   "the full historical primer tails, PPC composition, or barcode member.")
-    library = graph.product("sequencing_library", FINAL_LIBRARY.name,
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "INFERRED reference product — index-amplify filled contacts on beads (usually ≤13 cycles)",
-                StepKind.PCR,
-                ((fill_product, InputRole.TEMPLATE), (ppc,InputRole.STRUCTURAL), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=primer_sites)
+    libraries = []
+    for tube, (suffix, selected_beads) in enumerate(zip(pcr_tubes, beads_by_tube), start=1):
+        fill_product = graph.product("filled_contact" + suffix, filled.name, MaterialKind.MOLECULAR,
+                                     state=filled, inferred=True)
+        graph.react("fill_contact" + suffix, f"INFERRED within PCR — fill the opposed ends in tube {tube}",
+                    StepKind.EXTENSION, ((selected_beads, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
+                    (fill_product,), source=indexing_source)
+        library = graph.product("sequencing_library" + suffix, f"Indexed contact library from tube {tube}",
+                                MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+        graph.react("library_pcr" + suffix, f"INFERRED reference product — index-amplify filled contacts in tube {tube}",
+                    StepKind.PCR,
+                    ((fill_product, InputRole.TEMPLATE), (ppc,InputRole.STRUCTURAL), (forward, InputRole.STRUCTURAL),
+                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (library,), geometry=primer_sites, source=indexing_source)
+        graph.declare_reviewed_scope(("fill_contact" + suffix, "library_pcr" + suffix),
+                                     indexing_source)
+        libraries.append(library)
     graph.annotate(SourceDiscrepancy(
         "library_pcr", "Index numbering in the original Step 67 reagent table",
         (SourceClaim("Li et al. Procedure step 67 table", "Labels both the i7 and i5 primers Index 1"),
@@ -371,12 +374,10 @@ def protocol_graph():
         "The historical index kit size, selected well and exact sequencing index acquisition remain open."))
 
     cleanup_source = SOURCE + " Procedure step 69 and Box 3, steps 2–8"
-    others = graph.input("parallel_contact_pcr", "Products from the other two PCR tubes",
-                         MaterialKind.MOLECULAR, source=cleanup_source)
     combined = graph.product("pooled_contact_pcr", "Combined products of the three PCR tubes",
-                             MaterialKind.MOLECULAR, state=library.state)
+                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("pool_contact_pcr", "Combine the three PCR products for bead cleanup", StepKind.POOL,
-                ((library,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(combined,),
+                tuple((library, InputRole.TEMPLATE) for library in libraries), (combined,),
                 changes_molecule=False, source=cleanup_source)
     cleanup=graph.input("post_pcr_cleanup","AMPure XP, 80% ethanol washes and Buffer EB elution",
                         MaterialKind.SELECTION, source=cleanup_source)
@@ -386,7 +387,7 @@ def protocol_graph():
                 ((combined,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(cleaned,cleanup_waste),
                 source=cleanup_source)
     graph.discard(cleanup_waste,"Physically excluded during source bead cleanup.")
-    graph.declare_reviewed_scope(("parallel_contact_pcr","pool_contact_pcr"),cleanup_source)
+    graph.declare_reviewed_scope(("pool_contact_pcr",), cleanup_source)
     size=graph.input("blue_pippin","Steps70–71:2%agarose BluePippin,300–600bp",MaterialKind.SELECTION)
     selected=graph.product("selected_library","300–600bp long-read ChIA-PET library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     offsize=graph.product("off_size","non-selected gel fractions",MaterialKind.WASTE)
@@ -413,6 +414,6 @@ def protocol_graph():
         "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
         "post_tn5_cleanup", "purify_tagmented", "tagment_qc_volume", "allocate_tagment_qc", "capture_bridge", "capture_wash_buffer", "wash_ssc",
         "capture_final_wash_buffer", "wash_bw", "allocate_pcr_beads", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
-        "fill_contact", "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library", "allocate_final_qc",
+        "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library", "allocate_final_qc",
         "final_bioanalyzer_qc", "final_qubit_qc", "library_after_qc"), SOURCE)
     return graph.require_publishable()

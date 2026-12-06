@@ -103,6 +103,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6760",
+      "reviewer": "checkpoint_6760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native Tetrahymena RNA loading evidence",
+      "locations": "Published Extended Data Fig. 4 caption and published Table 3 Tetrahymena oligo rows",
+      "findings": "Originals distinguish native RNA acquisition from signal processing and identify the replacement adapter as an ordered component. Occupied RNA–motor geometry remains open, so the existing loading state remains unchanged.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact RTA docking register, motor junction and loaded terminal contact remain open."
+      ],
+      "verification": "13 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-38",
       "reviewer": "targeted_owner_round38",
       "date": "2026-10-30",

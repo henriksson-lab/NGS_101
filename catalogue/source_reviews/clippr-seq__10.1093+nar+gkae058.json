@@ -100,6 +100,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6760",
+      "reviewer": "checkpoint_6760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native selected library and independent quality-check aliquot",
+      "locations": "Published PMC11014417 Methods Next generation sequencing experiment line 69",
+      "findings": "Retain the assessed DNA state on the QC branch and attach the stated NextSeq 550 to each selected loading allocation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact terminal oligo orders and selected index read plan remain open."
+      ],
+      "verification": "22 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-43",
       "reviewer": "multi_owner_round43",
       "date": "2026-10-30",

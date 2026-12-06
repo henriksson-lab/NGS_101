@@ -258,7 +258,7 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=instrument_source)
         g.declare_reviewed_scope((platform.id, prefix + '_load_library', loaded.id), instrument_source)
         g.sequence(loaded, SequencingPlan(
-            library=final,
+            library=loaded.state,
             acquired_roles=('Read 1',),
             read_uses={'Read 1': read_use},
             limitation='The original sample-linked submission reports single-end Genome Analyzer II acquisition. '

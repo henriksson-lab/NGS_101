@@ -210,7 +210,18 @@ def add_library(graph, prefix, preparation):
                               'adapter arm. The study index, adapter and binding site remain open. '
                               + reference_source, state=contact))
     library = recover_input('_library', amplified, 'Human library, directional reference conditional', K.LIBRARY)
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = 'Wang et al. 2020, Supplementary Table 1, human HEK293T runs'
+    hiseq = graph.input(prefix + '_hiseq_xten', 'Illumina HiSeq X Ten',
+                        K.CONDITION, source=acquisition_source)
+    submitted = graph.product(prefix + '_submitted_library',
+                              'Recovered human library submitted for sequencing',
+                              K.LIBRARY, state=library.state, source=acquisition_source)
+    graph.react(prefix + '_submit_library', 'Submit the recovered human library stock',
+                S.GENERIC, ((library, R.TEMPLATE), (hiseq, R.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((hiseq.id, prefix + '_submit_library', submitted.id),
+                                 acquisition_source)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Published Table 1, human HiSeq X Ten runs. Physical read-primer sites '
                    'and sample index geometry remain open.'))
@@ -236,9 +247,9 @@ def render_page():
              'depositor-specific directional workflow as a conditional reference. The actual kit '
              'catalog number, historical revision, and second-strand labeling remain open.'),
         '<h2>Matched input</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_submitted_library')),
         '<h2>Affinity-enriched RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'enriched_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'enriched_submitted_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

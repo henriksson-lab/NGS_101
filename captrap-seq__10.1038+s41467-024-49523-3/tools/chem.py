@@ -402,7 +402,14 @@ def protocol_graph():
                 "The duplex is the LA-PCR output entering the delegated kit workflow. "
                 "Historical kit end preparation, physical adapter ends and sealed positions remain open."),
             source=ont_source)
-    g.sequence(library, SequencingPlan(
+    ont_instrument = g.input("ont_instrument", "MinION with R9.4 flow cell",
+                             MaterialKind.CONDITION, source=source)
+    loaded_ont = g.product("loaded_ont_library", "Adapter-ligated cDNA loaded on MinION",
+                           MaterialKind.LIBRARY, state=library.state, inferred=True)
+    g.react("load_ont", "Load the ONT library on the MinION R9.4 flow cell",
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (ont_instrument, InputRole.CONDITION)),
+            (loaded_ont,), changes_molecule=False, source=source)
+    g.sequence(loaded_ont, SequencingPlan(
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
         limitation="The ONT aliquot of the shared enriched cDNA is separately adapter-ligated "
                    "and run on MinION R9.4. The separate PacBio aliquot enters SMRTbell preparation. "
@@ -432,11 +439,22 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "The comparator supports hairpin ligation in the named kit family. "
                 "The actual CAPTRAP adapter strands, end state and sealed nicks remain open."))
-    g.sequence(smrtbell, SequencingPlan(acquired_roles=("Polymerase read",),
+    pacbio_instrument = g.input("pacbio_instrument", "Sequel I or Sequel II",
+                                MaterialKind.CONDITION, source=source)
+    loaded_pacbio = g.product("loaded_pacbio_library", "SMRTbell cDNA loaded for PacBio acquisition",
+                              MaterialKind.LIBRARY, state=smrtbell.state, inferred=True)
+    g.react("load_pacbio", "Load the PacBio library for Sequel acquisition",
+            StepKind.GENERIC,
+            ((smrtbell, InputRole.TEMPLATE), (pacbio_instrument, InputRole.CONDITION)),
+            (loaded_pacbio,), changes_molecule=False, source=source)
+    g.sequence(loaded_pacbio, SequencingPlan(acquired_roles=("Polymerase read",),
         read_uses={"Polymerase read": "include"},
         limitation="Sequel I or II polymerase observations support cDNA read analysis. "
                    "Exact loaded primer, polymerase, loading geometry and read lengths remain open."))
-    g.declare_reviewed_scope(("allocate_platforms",), source)
+    g.declare_reviewed_scope(
+        ("allocate_platforms", "ont_instrument", "load_ont", "loaded_ont_library",
+         "pacbio_instrument", "load_pacbio", "loaded_pacbio_library"), source,
+    )
     g.declare_reviewed_scope(("pacbio_end_prep", "prepare_pacbio_ends", "pacbio_hairpins",
                               "pacbio_ligase", "ligate_pacbio", "pacbio_library"), pacbio_source)
     g.declare_reviewed_scope((

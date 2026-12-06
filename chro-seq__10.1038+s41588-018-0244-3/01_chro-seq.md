@@ -213,3 +213,8 @@ The 5′ adapter ligation now presents the recovered phosphorylated
 RNA with its existing VRA3 junction and 3′ block. The drawing marks
 the 5′ contact without dropping the previously ligated 3′ adapter.
 The exact study 5′ adapter order remains unassigned.
+
+The two conditional primer panels carry forward the nascent RNA and
+3′ VRA3 regions from the depicted third capture. Each substitutes its
+own candidate 5′ adapter and retains the 3′ blocking group. The chosen
+Jurkat adapter and primer option remain open.

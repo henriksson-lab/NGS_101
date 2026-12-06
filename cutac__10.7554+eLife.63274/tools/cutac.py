@@ -252,12 +252,21 @@ def protocol_graph():
                 StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(pool_beads,InputRole.SELECTION)),
                 (cleaned,excluded),changes_molecule=False,source=finishing_source)
     graph.discard(excluded,"Outside the recovered sequencing pool.")
+    dilution_source = "Henikoff et al. 2020, eLife 63274 v2, Results, at-home library workup"
+    dilution = graph.input("submission_diluent", "Diluent for sequencing-core submission; composition unassigned",
+                           MaterialKind.CONDITION, source=dilution_source)
+    diluted = graph.product("diluted_pool", "Recovered sequencing pool after submission dilution",
+                            MaterialKind.LIBRARY, state=cleaned.state, inferred=cleaned.inferred)
+    graph.react("dilute_pool", "Dilute the recovered pool as described for at-home submission",
+                StepKind.GENERIC, ((cleaned, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=dilution_source)
+    graph.declare_reviewed_scope((dilution.id, "dilute_pool"), dilution_source)
     platform = graph.input("hiseq_2500", "Illumina HiSeq 2500, 2-lane Turbo flow cell",
                            MaterialKind.CONDITION,source=finishing_source)
     loaded = graph.product("loaded_pool", "Recovered CUTAC pool presented for sequencing",
                            MaterialKind.LIBRARY,state=cleaned.state,inferred=cleaned.inferred)
     graph.react("load_pool", "Present the recovered pool for sequencing",
-                StepKind.GENERIC,((cleaned,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),
+                StepKind.GENERIC,((diluted,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),
                 (loaded,),changes_molecule=False,source=finishing_source)
     graph.declare_reviewed_scope((other.id,"pool_libraries",pool_beads.id,"recover_pool",
                                   platform.id,"load_pool",loaded.id),finishing_source)

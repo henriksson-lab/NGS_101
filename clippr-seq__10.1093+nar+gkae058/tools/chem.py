@@ -30,7 +30,12 @@ class T:
   self.x=r if qc else y;return y
  def library(self,k,label,platform,reads):
   y=self.g.product(k+'_library',label+'; whole library ends and primer landing unassigned',K.LIBRARY,state=self.x.state)
-  self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
+  source = 'Published PMC11014417, library preparation Methods line 69'
+  instrument = self.g.input(k + '_sequencer', platform, K.CONDITION, source=source)
+  self.g.react(k + '_loading', 'Submit this retained library allocation for sequencing',
+               S.GENERIC, ((self.x, R.TEMPLATE), (instrument, R.CONDITION)),
+               (y,), changes_molecule=False, source=source)
+  self.g.declare_reviewed_scope((instrument.id, k + '_loading'), source)
   self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads),read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
 
 AUTHORITY='Published OUP/NAR2024 PDF Methods77–122/Resultsmethodologyp4/actualFig1p5; associatedSIrolemap p1 andTableS8rawXML validationroles. AMXMLidentityheaderonly excluded; conservative4identity exposure/capexception recorded. No vendor/predecessor recipe inheritance.'
@@ -119,7 +124,8 @@ def _finish(g,x,prefix,ng):
  b.x = retained
  analyzer = g.input(prefix + '_library_analyzer', 'Agilent TapeStation 4200 with DNA ScreenTape',
                     K.CONDITION, source=qc_source)
- measured = g.product(prefix + '_library_qc_measured', 'Assessed library aliquot', K.QC)
+ measured = g.product(prefix + '_library_qc_measured', 'Assessed library aliquot',
+                      K.QC, state=aliquot.state)
  g.react(prefix + '_measure_library', 'Assess the cDNA library on the TapeStation',
          S.GENERIC, ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (measured,),
          changes_molecule=False, source=qc_source)

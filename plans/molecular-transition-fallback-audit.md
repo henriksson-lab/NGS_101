@@ -4008,3 +4008,14 @@ into its consuming reaction. For legacy commercial kits, compare the
 study's named stock and procedural exceptions with the dated guide.
 Record the concrete unresolved reaction or source rather than assigning
 a complete product from a reference sequence alone.
+
+### Checkpoint 6780 source priorities
+
+Trace pooled inputs back to their allocations. When an original gives a
+fixed number of aliquots from a modeled stock, check whether each consumed
+product is connected to that stock through its own treatment. For pools
+of independently collected samples or variable numbers of wells, keep
+the representative route and identify the provenance and limits of the
+other inputs. Start with Microwell-seq and Hybrid Bag-seq, whose graphs
+declare separate tube products near a pooling operation. Check the
+original workup before deciding whether either is a disconnected branch.

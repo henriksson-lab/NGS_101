@@ -434,6 +434,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6760",
+      "reviewer": "checkpoint_6760_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Independently loaded native 5′ and 3′ libraries",
+      "locations": "Associated published PMC3435875 Results lines 38 and 44 and original GEO GSM463298/GSM463301 sample records",
+      "findings": "Derive each reference acquisition plan from its actual retained loading state. Five-prime route retains its additional reference cleanup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study historical primer orders and acquired cycle mask remain open."
+      ],
+      "verification": "14 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

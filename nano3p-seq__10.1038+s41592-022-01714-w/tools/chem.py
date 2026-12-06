@@ -91,17 +91,19 @@ def protocol_graph():
     waste=g.product('motor_cleanup_waste','WSB/supernatant and unbound adapter material',MaterialKind.WASTE)
     g.react('motor_cleanup_step','Purify AMX-ligated targets before loading',StepKind.CLEANUP,((ligated,InputRole.TEMPLATE),(post,InputRole.SELECTION)),(lib,waste),changes_molecule=False);g.discard(waste,'source physical postligation bead/WSB wash removal')
     loading_source = "Published Nano3P-seq Methods, Nano3P-Seq library preparation"
-    load_mix = g.input('sequencing_buffer_and_beads', 'Sequencing buffer and loading beads',
-                       MaterialKind.CONDITION, source=loading_source)
+    sequencing_buffer = g.input('sequencing_buffer', 'Sequencing buffer',
+                                MaterialKind.CONDITION, source=loading_source)
+    loading_beads = g.input('loading_beads', 'Flow-cell loading beads',
+                            MaterialKind.CONDITION, source=loading_source)
     flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 flow cell on MinION for the selected article route',
                         MaterialKind.CONDITION, source=loading_source)
     loaded = g.product('loaded_library', 'AMX-ligated cDNA preparation at the flow cell',
                        MaterialKind.LIBRARY, state=lib.state, inferred=True)
     g.react('load_library','Mix with sequencing buffer and beads and load the primed flow cell',
-            StepKind.GENERIC, ((lib,InputRole.TEMPLATE),(load_mix,InputRole.CONDITION),
-                               (flow_cell,InputRole.CONDITION)), (loaded,), changes_molecule=False,
+            StepKind.GENERIC, ((lib,InputRole.TEMPLATE),(sequencing_buffer,InputRole.CONDITION),
+                               (loading_beads,InputRole.CONDITION),(flow_cell,InputRole.CONDITION)), (loaded,), changes_molecule=False,
             source=loading_source)
-    g.declare_reviewed_scope(('sequencing_buffer_and_beads','primed_flow_cell','load_library', loaded.id),
+    g.declare_reviewed_scope((sequencing_buffer.id, loading_beads.id, 'primed_flow_cell', 'load_library', loaded.id),
                               loading_source)
     g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Nanopore strand',),
                                      limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))

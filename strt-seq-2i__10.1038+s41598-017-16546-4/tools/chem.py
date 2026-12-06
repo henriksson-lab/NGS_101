@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE.parents[1] / "strt-seq__10.1101+gr.110882.110" / "tools
 import strt as S
 import illumina as il
 from seqprimers import read_spec
-from chemdraw import Construct, Scene, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
@@ -249,7 +249,25 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
                 (assessment,), changes_molecule=False)
     graph.mark_terminal(Terminal(assessment.id, Disposition.QC, "Published pre-sequencing assessment."))
-    graph.sequence(retained, SequencingPlan(
+    acquisition_source = source + " Table 1 and High-throughput sequencing"
+    instrument = graph.input("hiseq_sequencing", "HiSeq 2000 or 2500 with nominal single-end 50-cycle kit",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    read1_order = Construct([
+        Segment("DI-Read1-Seq upstream flank", "ATGATACGGCGACCACCGAGATCTACAC"),
+        Segment("Printed six-base degenerate interval", "N" * 6, placeholder=True),
+        Segment("DI-Read1-Seq downstream flank", "CTACACGACGCTCTTCCGATCT"),
+    ])
+    read1_primer = graph.input("di_read1_seq", "DI-Read1-Seq, published Table 1 pattern",
+                              MaterialKind.OLIGO, state=read1_order, source=acquisition_source)
+    loaded = graph.product("sequencing_stock_on_instrument", "Retained size-selected library at acquisition",
+                           MaterialKind.LIBRARY, state=retained.state, inferred=retained.inferred)
+    graph.react("submit_sequencing_stock", "Submit the retained STRT-seq-2i library with the named Read 1 primer",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (read1_primer, InputRole.STRUCTURAL),
+                                   (instrument, InputRole.CONDITION)), (loaded,), changes_molecule=False,
+                source=acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, read1_primer.id, "submit_sequencing_stock", loaded.id),
+                                 acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=S.TWO_I_INDEX_PRIMERS,
         acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS),
         read_lengths={"Index 1 (i7)":8,"Index 2 (i5)":5},

@@ -228,11 +228,13 @@ def protocol_graph():
     graph.react("recover_library", "Recover the selected DNA from the PAGE band",
                 StepKind.EXTRACTION, ((band, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
                 (selected,), source=SOURCE)
-    assay = graph.product("bioanalyzer_aliquot", "Agilent High Sensitivity DNA aliquot", MaterialKind.QC)
+    assay = graph.product("bioanalyzer_aliquot", "Agilent High Sensitivity DNA aliquot",
+                          MaterialKind.QC, state=selected.state)
     library = graph.product("retained_library", "Library stock after the Bioanalyzer allocation",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=selected.state, source=SOURCE)
     graph.react("allocate_qc", "Allocate a separate Bioanalyzer aliquot", StepKind.SPLIT,
-                ((selected, InputRole.TEMPLATE),), (assay, library))
+                ((selected, InputRole.TEMPLATE),), (assay, library),
+                changes_molecule=False, source=SOURCE)
     bioanalyzer = graph.input("bioanalyzer_assay", "Agilent 2100 Bioanalyzer High Sensitivity DNA assay",
                               MaterialKind.CONDITION, source=SOURCE)
     measured = graph.product("bioanalyzer_result", "Measured size profile of the library aliquot",
@@ -242,7 +244,14 @@ def protocol_graph():
                 (measured,), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical library fraction."))
     graph.declare_reviewed_scope((bioanalyzer.id, "measure_library_size"), SOURCE)
-    graph.sequence(library, SequencingPlan(
+    submitted = graph.product("footprint_sequencing_input", "Selected footprint library for sequencing",
+                              MaterialKind.LIBRARY, state=library.state, source=SOURCE)
+    graph.react("submit_footprint_library", "Submit the retained footprint library for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE),), (submitted,),
+                changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope(("allocate_qc", library.id, "submit_footprint_library", submitted.id),
+                                 SOURCE)
+    graph.sequence(submitted, SequencingPlan(
         acquisition="unspecified", limitation="The footprint library was sequenced. "
         "Exact read length, index acquisition and primer placements remain open.",
     ))
@@ -268,7 +277,7 @@ def render_page():
         info("Private preview of the mammalian footprint recovery path. Inferred library "
              "stages reflect the shared Ingolia and ARTseq procedure. They do not assign "
              "the study linker, exact reaction stocks, or any separate wet depletion."),
-        workflow_panel(workflow_from_protocol_graph(graph, "retained_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "footprint_sequencing_input")),
         "<h2>Conditional linker reference</h2>",
         panel(ingolia_linker_reference().rows(), caption="INFERRED — product using the cited "
               "Ingolia Linker 1 option. Ligation consumes the 5′ activation group and retains "

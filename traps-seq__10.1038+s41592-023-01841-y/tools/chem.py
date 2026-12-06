@@ -94,8 +94,19 @@ def protocol_graph():
         limitation='The Reporting Summary specifies a shared HiSeq X pool for cDNA and sample hashtags. '
                    'Library-specific adapter, primer and run geometry remain open.',
     ))
+    miseq = g.input('miseq_v3', 'MiSeq with the Reagent Kit v3 and customized primers',
+                    K.CONDITION, source=run_source)
+    g.declare_reviewed_scope((miseq.id,), run_source)
     for library in (surface, cytokine):
-        g.sequence(library, SequencingPlan(
+        loaded = g.product(library.id + '_miseq', 'Protein library class at MiSeq acquisition',
+                           K.LIBRARY, state=library.state, source=run_source)
+        submission = 'submit_' + library.id
+        g.react(submission, 'Present the retained protein library class for MiSeq sequencing',
+                S.GENERIC, ((library, R.TEMPLATE), (miseq, R.CONDITION)), (loaded,),
+                changes_molecule=False, source=run_source,
+                reason='The Reporting Summary assigns the platform without resolving protein-library pooling.')
+        g.declare_reviewed_scope((submission, loaded.id), run_source)
+        g.sequence(loaded, SequencingPlan(
             acquisition='unspecified',
             limitation='The Reporting Summary assigns protein libraries to MiSeq Reagent Kit v3 '
                        'with custom sequencing primers. Illumina MiSeq guide 15041638 v01 '
@@ -216,7 +227,7 @@ def render_page():
     graph = protocol_graph()
     return (head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)
             +'<p><a href="01_traps.html">Research notes</a></p>'
-            +workflow_panel(workflow_from_protocol_graph(graph,'cytokine_library'))
+            +workflow_panel(workflow_from_protocol_graph(graph,'cytokine_library_miseq'))
             +render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+'</main>')
 def selftest():
     from checks import Check
@@ -237,7 +248,7 @@ def selftest():
       tuple(port.material for port in g.steps['pool_cdna_and_hashtag'].inputs if port.role == R.TEMPLATE),
       ("mrna_library", "hto_library"))
     c("Protein library acquisition stays separate from the HiSeq pool",
-      tuple(g.sequencing), ("hiseq_pool", "surface_library", "cytokine_library"))
+      tuple(g.sequencing), ("hiseq_pool", "surface_library_miseq", "cytokine_library_miseq"))
     c('Mainunreadpreventsfinishedpublication',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41592-023-01841-y_41592_2023_1841_MOESM1_ESM.pdf.txt'
     if p.exists():

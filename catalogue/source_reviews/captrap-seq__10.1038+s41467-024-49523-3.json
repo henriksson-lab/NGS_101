@@ -126,6 +126,20 @@
   "conclusion": "Published defining article reviewed. Historical ONT kit end preparation and terminal adapter remain open pending applicable kit originals and independent review.",
   "bounded_checks": [
     {
+      "round": "post-6760",
+      "reviewer": "checkpoint_6760_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Independent native long-read sequencing allocations",
+      "locations": "Published PMC11211341 Methods cDNA sequencing lines 254–260",
+      "findings": "Make separately prepared ONT and PacBio cDNA libraries enter their reported instrument-bound endpoints. No extra size-selection step was introduced.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact adapter assembly, loading primers and sequencer assignments per individual library remain open."
+      ],
+      "verification": "8 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

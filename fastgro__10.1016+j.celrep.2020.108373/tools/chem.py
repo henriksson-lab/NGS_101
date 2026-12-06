@@ -22,7 +22,11 @@ class B:
         y=self.g.product(key+'_kept','Actual retained source workup fraction; carryover and yield unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Excluded source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source workup excludes this fraction; no perfect purification claim.');self.x=y;return y
     def aliquot(self,key,label,qc=False,measure_later=False):
-        y=self.g.product(key+'_selected','Actual selected allocation: '+label,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder','Untransferred stock; amount and later fate unassigned',K.MOLECULAR)
+        y = self.g.product(key + '_selected', 'Actual selected allocation: ' + label,
+                           K.QC if qc else K.MOLECULAR, state=self.x.state)
+        r = self.g.product(key + '_remainder',
+                           'Untransferred stock; amount and later fate unassigned',
+                           K.MOLECULAR, state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:
             if not measure_later:
@@ -31,7 +35,15 @@ class B:
         else:self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock retained as unresolved, no invented discard.'));self.x=y
         return self.x
     def finish(self,label,limitation):
-        y=self.g.product('library',label,K.LIBRARY);self.g.react('load_library','Selected loading allocation, whole product unassembled',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=limitation));return y
+        y = self.g.product('library', label, K.LIBRARY, state=self.x.state)
+        sequencer = self.g.input('nextseq500', 'Illumina NextSeq 500', K.CONDITION,
+                                 source=AUTHORITY)
+        self.g.react('load_library', 'Submit the retained library allocation for sequencing',
+                     S.GENERIC, ((self.x, R.TEMPLATE), (sequencer, R.CONDITION)),
+                     (y,), changes_molecule=False, source=AUTHORITY)
+        self.g.declare_reviewed_scope((sequencer.id,), AUTHORITY)
+        self.g.sequence(y, SequencingPlan(limitation=limitation))
+        return y
 
 def oligo(seq,name):
     sc=Scene();sc.strand('DNA',[Segment(name,seq)]);return sc
@@ -195,7 +207,13 @@ def protocol_graph():
     reverse = g.product('kit_reverse_primer', 'Reverse indexing primer contribution', K.OLIGO)
     g.react('kit_primer_components', 'Identify the two indexing primer roles in the selected mixture',
             S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    indexed_duplex = Scene.duplex(
+        [Segment('Indexed amplification product with unassembled ends and insert',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected indexed DNA duplex',
+    )
     b.op('library_finish', 'INFERRED — enrich and index the recovered library precursor', S.PCR,
+         state=indexed_duplex,
          inputs=((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  b.stock('kit_q5', 'Ultra II Q5 Master Mix', K.CATALYST, R.CATALYST)),
          product='Indexed library and remaining PCR reagents',

@@ -99,3 +99,11 @@ and leaves the final bead residue outside the transferred eluate.
 [Defining protocol, Steps 39–42](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)
 
 The three parallel PCR products are pooled before AMPure XP cleanup, as specified by Box 3. The displayed S5/S7 PCR contact represents one reaction before that pool. [Procedure steps 67–69 and Box 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)
+
+## Parallel library PCRs
+
+Steps 66–69 divide the recovered bead suspension among three PCR tubes.
+Each tube follows the same inferred fill-in and indexing model. Box 3,
+step 2 combines all three products before bead cleanup. The pool in the
+schematic takes the products of those reactions directly.
+[Defining procedure](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)

@@ -271,11 +271,21 @@ def protocol_graph():
                 (selected_library,short),changes_molecule=False)
     graph.discard(short,"Left outside the excised gel interval.")
     library = graph.product("library", "LIGR-seq sequencing library", MaterialKind.LIBRARY,state=selected_library.state)
-    assay = graph.product("final_bioanalyzer", "Bioanalyzer library size verification", MaterialKind.QC)
+    assay = graph.product("final_bioanalyzer", "Library aliquot for size verification", MaterialKind.MOLECULAR)
     graph.react("allocate_final_qc", "Separate a final library size-check aliquot",
                 StepKind.SPLIT,((selected_library,InputRole.TEMPLATE),),(library,assay),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(assay.id,Disposition.QC,"Source Bioanalyzer size check; amount unassigned."))
+    analyzer = graph.input("bioanalyzer_assay", "Bioanalyzer library size assay",
+                           MaterialKind.CONDITION, source=source)
+    verified = graph.product("size_verification", "Observed library size distribution", MaterialKind.QC)
+    graph.react("verify_library_size", "Check the separate size-verification sample",
+                StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (verified,), changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(verified.id, Disposition.QC, "Source Bioanalyzer size check; amount unassigned."))
+    graph.declare_reviewed_scope((analyzer.id, "verify_library_size"), source)
+    graph.annotate(Highlight("allocate_final_qc", "Independent Bioanalyzer size check",
+                             "The published procedure checks a sample from the recovered PAGE eluate. "
+                             "The retained library independently proceeds to sequencing."))
 
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES, limitation=SEQUENCING))
     graph.annotate(SourceDiscrepancy("cleanup_rt", "SPRI size wording and final PAGE window",

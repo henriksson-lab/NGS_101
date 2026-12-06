@@ -196,9 +196,21 @@ def protocol_graph():
         'the total. Exact indexing oligos and their contacts remain unresolved.'))
     clean('pcr_clean','Source0.7xAMPure/elute30ulTE')
     qc('final_quant','SourceQubitpostPCRquantification')
-    others=g.input('other_libraries','Sourceotherindependentlypreparedsamplelibraries; poolmembers/massesunassigned',K.LIBRARY,primary=True);pool=g.product('pool','Physicalsourcesequencingpool',K.MOLECULAR);g.react('pool_samples','Sourcepooling',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));x=pool
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
+    run_source = 'Published PMC8993124 Methods, line 138, SMM-seq library preparation'
+    others = g.input('other_libraries', 'Other independently prepared sample libraries',
+                     K.LIBRARY, primary=True)
+    pool = g.product('pool', 'Pooled sample libraries after quantification', K.LIBRARY,
+                     source=run_source)
+    g.react('pool_samples', 'Pool the quantified sample libraries', S.POOL,
+            ((x, R.TEMPLATE), (others, R.TEMPLATE)), (pool,), source=run_source)
+    novaseq = g.input('novaseq', 'Illumina NovaSeq', K.CONDITION, source=run_source)
+    library = g.product('library', 'Library pool submitted to NovaSeq', K.LIBRARY,
+                        state=pool.state, source=run_source)
+    g.react('loading', 'Submit the pooled libraries for NovaSeq acquisition', S.GENERIC,
+            ((pool, R.TEMPLATE), (novaseq, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((novaseq.id, 'pool_samples', pool.id, 'loading', library.id),
+                             run_source)
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
