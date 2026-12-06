@@ -24,7 +24,7 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.QC if disposition==Disposition.QC else K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.QC if disposition==Disposition.QC else K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 PAGE_FILE = 'chip-dip.html'
@@ -169,9 +169,9 @@ def protocol_graph():
         b.x.state, antibody_scene(), tags), state=tagged_dna())
     b.split('library_aliquot','Resuspend1mlPKbuffer; source selected.05–4percent bead aliquot','Actual chosen bead aliquot; unique library-index pair later','Actual remaining barcoded bead stock/other aliquots, no duplicated fullstock')
     b.op('deproteinize', 'Digest proteins in the selected aliquot', S.DEPROTEINIZATION,
-         (b.stock('pk', 'Source Proteinase K'),))
+         (b.stock('pk', 'Source Proteinase K'),), state=b.x.state)
     b.op('reverse_crosslinks', 'Reverse crosslinks by overnight incubation', S.CHEMICAL_CONVERSION,
-         (b.cond('reversal_conditions', 'Source 65 °C incubation'),))
+         (b.cond('reversal_conditions', 'Source 65 °C incubation'),), state=b.x.state)
     binding_buffer = g.input('dna_binding_buffer', 'Six sample volumes of D4014 DNA Binding Buffer',
                              K.CONDITION, source=ZYMOSPIN)
     column = g.input('dna_spin_column', 'Source Zymo-Spin IC column', K.SELECTION, source=ZYMOSPIN)

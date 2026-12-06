@@ -42,6 +42,12 @@
           "date": "2026-12-06",
           "locations": "Published article.xml.txt Sequencing library preparation line 135",
           "finding": "The defining study reports 2 × 75-base HiSeq 2500/4000 acquisition for native i-BLESS and input DNA. The named historical kit and computation do not uniquely assign physical index reads."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5820",
+          "date": "2026-12-06",
+          "locations": "Published article lines 131 and 135, library handoff",
+          "finding": "The native insert amplification and XhoI-treated preparation precede the named ThruPLEX kit. Native tagged insert geometry is separately represented from the conditional kit reference."
         }
       ]
     },
@@ -338,5 +344,6 @@
       "verification": "Eight checks, page build and pairing lint passed."
     }
   ],
-  "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes."
+  "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes.",
+  "checkpoint_5820_scope": "Verified visible separate XhoI insert and kit-repair states without promoting a conditional library to exact molecular geometry."
 }

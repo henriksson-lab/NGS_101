@@ -25,17 +25,22 @@ class RedState:
  stage:str
  carryover:str=''
  def __post_init__(self):
-  if self.stage not in {'input','reduced','red_bisulfite','bs_bisulfite'}:raise ValueError('unknownredBSchemicalstage')
+  if self.stage not in {'input','reduced','red_bisulfite','bs_bisulfite','red_pcr','bs_pcr'}:raise ValueError('unknownredBSchemicalstage')
  def rows(self):
-  values={'input':INITIAL,'reduced':('C','5mC','5hmC','5hmC'),'red_bisulfite':('U','5mC','CMS','CMS'),'bs_bisulfite':('U','5mC','CMS','U')}[self.stage]
+  values = {
+      'input': INITIAL, 'reduced': ('C', '5mC', '5hmC', '5hmC'),
+      'red_bisulfite': ('U', '5mC', 'CMS', 'CMS'), 'bs_bisulfite': ('U', '5mC', 'CMS', 'U'),
+      'red_pcr': ('T', 'C', 'C', 'C'), 'bs_pcr': ('T', 'C', 'C', 'T'),
+  }[self.stage]
   sc=Scene()
   for n,(old,new) in enumerate(zip(INITIAL,values)):
    sc.strand(str(n), [role('adapter-bearing end, sequence unassigned', inferred=True),
                       role('genomic flank'),
-                      Segment('physical base '+new, 'U' if new=='U' else 'C'),
+                      Segment('physical base '+new, new if new in {'U', 'T'} else 'C',
+                              inferred=self.stage.endswith('_pcr')),
                       role('genomic flank'),
                       role('opposite adapter-bearing end, sequence unassigned', inferred=True)],
-             label=old+' starting-base class')
+             label=('INFERRED copy from ' if self.stage.endswith('_pcr') else '') + old + ' starting-base class')
    sc.note(str(n),'Physicalproduct:'+new+(';reported'+('T' if new=='U' else 'C') if 'bisulfite' in self.stage else '')+';source idealizedpath,notquantitativeyield')
   if self.carryover:sc.note('0','Separatepreparationcomponents:'+self.carryover+';notcovalentlypartofDNA.')
   return sc.rows()
@@ -238,8 +243,8 @@ def protocol_graph():
         react('primer_inventory', 'Identify the Illumina primer-mix contributions', S.GENERIC,
               ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
         water = stock('water', '10 µL PCR water')
-        amplicons = product('amplified', f'Amplified {arm} library', state=FINAL_LIBRARY)
-        react('pcr', f'Amplify {arm} library with KAPA HiFi Uracil+, 12 cycles', S.PCR,
+        amplicons = product('amplified', f'Amplified {arm} library', state=RedState(prefix + '_pcr'))
+        react('pcr', f'INFERRED local copies — amplify {arm} library with KAPA HiFi Uracil+, 12 cycles', S.PCR,
               ((template, R.TEMPLATE), (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
                (buffer, R.CONDITION), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                (water, R.CONDITION)), (amplicons,),

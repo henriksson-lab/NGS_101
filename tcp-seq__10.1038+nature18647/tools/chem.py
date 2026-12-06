@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import SourceCoverage
+from protocol_model import closed_circle, role
 from chemdraw import Scene, Segment, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
@@ -156,11 +157,17 @@ def protocol_graph():
                                      (rt, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), source=FOOTPRINT_RT_SOURCE)
     b.x = cdna
-    b.op('cdna_boundary', 'Prepare footprint-library cDNA before PDD',
-         inputs=(b.stock('cdna_supplies', 'Source cDNA cleanup and closure supplies; exact study assignment unverified'),),
-         product='Source SSU-footprint cDNA library entering PDD; occupied molecules and adapter ends unassigned',
-         reason='The conditional first-strand view leaves original primer order, full primer-removal '
-                'workup and closure geometry open.')
+    circularized = closed_circle(
+        "Source circularized footprint cDNA",
+        (role("Footprint-derived cDNA"), role("Split-adaptor-derived regions")),
+    )
+    b.op('cdna_boundary', 'Clean up and circularize footprint cDNA before PDD',
+         inputs=(b.stock('cdna_supplies', 'Source first-strand cleanup and CircLigase II supplies'),),
+         product='Circularized SSU-footprint cDNA preparation entering PDD',
+         state=circularized,
+         reason='The defining Methods identify the covalently closed precursor. '
+                'Detailed purification, adapter layout and exact junction remain unassembled.',
+         source=NATIVE_PDD_SOURCE)
     probes=[]
     for j,(name,seq) in enumerate(PROBES.items()):probes.append(b.stock('pdd_probe_'+str(j),name+' sourceTable3 DNA PDD probe',K.OLIGO,R.STRUCTURAL,state=oligo(seq,name)))
     # Table3 records actual probe sequences but not original physical stock packaging or selected-library per-probe doses.
@@ -192,8 +199,13 @@ def protocol_graph():
             ((b.x, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=NATIVE_PDD_SOURCE)
     extraction = g.input('pdd_extraction', 'Phenol–chloroform extraction',
                          K.CONDITION)
+    retained_view = Scene()
+    retained_view.strand("retained cDNA", [
+        Segment("Footprint-derived cDNA with unresolved adapter regions", "[retained cDNA]", placeholder=True),
+    ], label="Regional view of the surviving cDNA class")
+    retained_view.note("retained cDNA", "Residual contaminants and adapter or circle geometry remain unassigned.")
     aqueous = g.product('pdd_aqueous', 'Transferred cDNA-containing aqueous fraction',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=retained_view)
     residual = g.product('pdd_extraction_residual', 'Untransferred mixture after extraction',
                          K.MOLECULAR)
     g.react('pdd_recover_aqueous', 'extract and transfer the cDNA-containing phase',
@@ -204,7 +216,7 @@ def protocol_graph():
     filtration = g.input('pdd_filtration', 'Micro Bio-Spin P-6 gel filtration before PCR',
                          K.CONDITION)
     recovered = g.product('pdd_recovered', 'Gel-filtered cDNA preparation entering library finish',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=aqueous.state)
     other = g.product('pdd_filtration_residual', 'Material outside the collected filtrate',
                       K.MOLECULAR)
     g.react('pdd_gel_filter', 'recover the gel-filtered cDNA preparation',

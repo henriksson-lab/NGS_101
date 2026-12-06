@@ -15,7 +15,7 @@ PAGE_FILE='kas-seq.html'
 TITLE='KAS-seq — reversible guanine tagging and DNA enrichment'
 NOTES='01_kas-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-020-0797-9">Wu et al. (2020)</a>, publisher Supplementary Protocol sections1–3; associated accepted manuscript PMC7205578; <a href="https://doi.org/10.1038/s41592-020-0881-1">Author Correction</a>.'
-SWIFT_GUIDE = 'Swift Accel-NGS Methyl-Seq DNA Library Kit 30024, version 2.0, pp. 4, 10–13.'
+SWIFT_GUIDE = 'Swift Accel-NGS Methyl-Seq DNA Library Kit 30024, version 2.0, pp. 2, 4, 10–13.'
 SUMMARY='N3-kethoxal tags accessible guanines in single-stranded DNA. Azide–DBCO coupling adds biotin for streptavidin enrichment. Bulk sonication/Swift library preparation and low-input tagmentation/on-bead PCR remain distinct branches.'
 CAVEAT=('INFERRED — the displayed guanine represents a possible accessible site, not an assigned genomic coordinate or complete labeling. '
 'Only fragment enrichment is mapped; the sequencing read does not directly identify the adduct position. '
@@ -339,10 +339,19 @@ def walkthrough(g,branch):
   add('7 · Heat-elute enriched DNA; heat the input in parallel','bulk_enriched_heated',
       'INFERRED — genomic DNA released after reversible tag removal',
       'Resuspend retained beads in 15 µl water, heat 95°C for 10 min, magnetically separate and transfer the supernatant. Heat the separately saved input under the same conditions; immediately ice both. Residual beads and untransferred stocks are retained separately in the reaction graph. This heat-elution step belongs to the bulk branch.')
-  add('8 · INFERRED — complete Swift 30024 library arms in indexing PCR','bulk_enriched_swift_pcr_cleanup_dna',
-      'INFERRED — common P5-side arm of the published human bulk library',
-      'The Swift v2.0 guide shows Adaptase tailing and truncated-adapter attachment, extension, opposite-strand adapter ligation, then indexing PCR. Its LT and HT outcomes share the displayed P5-side arm. The published KAS protocol specifies 7–8 PCR cycles for input and 12–14 for enriched DNA. Kit revision, index set, full primer sites and occupancy remain unassigned.')
-  add('9 · Sequence input and enriched libraries separately','bulk_enriched_swift_pcr_cleanup_dna',
+  add('8 · INFERRED — attach the first truncated adaptor', 'bulk_enriched_swift_adapted',
+      'Guide reference for Adaptase tailing and adaptor attachment',
+      'The Swift 30024 guide supplies the order of the reference steps. The historical adaptor stock and exact occupied end remain unresolved.')
+  add('9 · INFERRED — copy the adapted strand', 'bulk_enriched_swift_extended',
+      'Guide reference for the extended duplex interior',
+      'The adapted strand templates an opposite DNA strand. The complete extension-start site and adaptor junction remain open.')
+  add('10 · INFERRED — ligate the opposite adaptor', 'bulk_enriched_swift_ligated',
+      'Guide reference for the second truncated adaptor',
+      'The guide places this ligation after extension and before indexing PCR. Exact adaptor sequences and the covalent junction remain open.')
+  add('11 · INFERRED — amplify and recover the indexed bulk library', 'bulk_enriched_swift_pcr_cleanup_dna',
+      'Guide reference for the common P5-side arm',
+      'The published KAS protocol specifies 7–8 cycles for input and 12–14 for enriched material. The guide supports the conditional common arm without establishing the selected index stock or complete library sequence.')
+  add('12 · Sequence input and enriched libraries separately','bulk_enriched_swift_pcr_cleanup_dna',
       'Genomic sequence of enriched fragments, not direct adduct calls',
       'The published protocol specifies single-end Illumina sequencing, aiming at 30 million reads per sample. The associated manuscript specifies NextSeq500 single-end80 bp; that qualified context is not inherited by the low-input branch. Actual loaded run primers/index masks remain unassembled. Extending aligned reads to 150 bp during analysis does not mean 150 sequenced bases.')
  else:

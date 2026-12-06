@@ -228,8 +228,17 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, reason='Remaining aliquot is outside selected library route.'))
     transposome = g.input('transposome', 'Nextera loaded adapters; native strands unassigned', MaterialKind.ADAPTER)
     tn5 = g.input('tn5', 'Nextera Tn5', MaterialKind.CATALYST)
-    tagged_state = duplex([role('transferred native end A'), role('tagmented cDNA body'),
-                          role('transferred native end B; gap topology unassigned')], 'actual tagmented cDNA precursor')
+    tagged_state = Scene()
+    tagged_state.strand('tagmented cDNA', (
+        role('Transferred adapter region'),
+        Segment('Retained cDNA interval', 'N' * 24, placeholder=True),
+        role('Opposite adapter region'),
+    ), label='Representative Nextera-tagged cDNA before library amplification')
+    tagged_state.anneal('cDNA complement', (
+        Segment('Paired cDNA interval', 'N' * 24, placeholder=True),
+    ), to='tagmented cDNA', pair=('Paired cDNA interval', 'Retained cDNA interval'))
+    tagged_state.note('tagmented cDNA', 'Only the paired interval of the original cDNA is shown. '
+                      'The study does not assign the transferred strand sequences, junctions or gap geometry.')
     tagged = g.product('tagged', 'Nextera-tagged cDNA before library PCR', MaterialKind.MOLECULAR,
                        state=tagged_state)
     g.react('tagment', 'Tagment selected cDNA with Nextera', StepKind.TAGMENTATION,

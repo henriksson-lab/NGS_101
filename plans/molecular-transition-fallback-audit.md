@@ -3505,3 +3505,15 @@ its procedural references. Bring a source-qualified intermediate into
 its reaction when the model supports it. Keep conditional comparison
 panels separate from the actual step and record any unresolved source
 or model dependency.
+
+### Checkpoint 5840 source priorities
+
+A static scan found 15 documented pages that render a separate
+walkthrough and a full graph section. The 5820 NJU-seq and SNU-Seq
+repairs needed changes in both paths before the new states were visible
+on the page. Start with mNET-seq, iCLIP, HydraPsiSeq, and HydEn-seq.
+Compare their visible steps with the corresponding graph inputs and
+outputs. Reuse graph states in the visible view where the paths match.
+Retain an explicit comparison when the walkthrough depicts a different
+source-qualified branch. Check that grouping preserves branch order,
+material continuity, and visible sequence.

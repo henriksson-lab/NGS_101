@@ -258,13 +258,13 @@ def protocol_graph():
                                        (rt_buffer, R.CONDITION)), (copied,), source=barcoding_source)
     breaker = g.input('emulsion_breaker', 'Perfluorooctanol followed by HFE-7500', K.CONDITION)
     broken = g.product('broken_emulsion', 'Broken post-RT emulsion before frozen storage and thaw',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=copied.state)
     g.react('break_emulsion', 'Break the post-RT emulsion', S.GENERIC,
             ((copied, R.TEMPLATE), (continuous, R.TEMPLATE), (breaker, R.CONDITION)),
             (broken,), changes_molecule=False)
     centrifugation = g.input('post_rt_centrifugation', 'Thaw and centrifuge to pellet cell debris', K.CONDITION)
     aqueous = g.product('post_rt_aqueous', 'Recovered upper aqueous layer containing both library precursors',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=broken.state)
     oil_waste = g.product('post_rt_oil', 'Bottom fluorinated oil layer', K.WASTE)
     debris = g.product('post_rt_debris', 'Sedimented cell debris', K.WASTE)
     g.react('recover_aqueous', 'Recover the upper aqueous layer after thaw and centrifugation',

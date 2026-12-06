@@ -180,10 +180,15 @@ def protocol_graph():
          product='Reference adapter-ligated duplex with a representative junction', state=joined,
          geometry=AdapterLigationGeometry.unavailable('The study adapter revision and whole occupied junctions remain open.', tailed),
          source=finish_source)
+    opened_view = Scene.duplex((
+        Segment("Opened adapter arm", "X" * 12, placeholder=True, inferred=True),
+        Segment("Directional cDNA fragment", "X" * 12, placeholder=True, inferred=True),
+        Segment("Opposite opened adapter arm", "X" * 12, placeholder=True, inferred=True),
+    ), label="INFERRED — USER-treated cDNA; adapter-arm topology remains regional")
     b.op('kit_user', 'INFERRED — open the ligated hairpins with USER', S.DIGESTION,
          inputs=(b.stock('kit_user_enzyme', 'USER Enzyme', K.CATALYST, R.CATALYST),),
          product='Adapter-bearing cDNA after USER treatment with local ligation junctions retained',
-         state=joined, source=finish_source)
+         state=opened_view, source=finish_source)
     b.clean('kit_ligation_cleanup', 'INFERRED — recover the USER-treated PCR precursor')
     index_stock = g.input('kit_index_stock', 'Selected indexing primer mixture from the listed oligo families', K.MOLECULAR)
     forward = g.product('kit_forward_primer', 'Forward indexing primer contribution', K.OLIGO)
@@ -317,7 +322,7 @@ def molecular_class(kind):
     return sc.rows()
 
 
-def molecular_walkthrough():
+def molecular_walkthrough(graph):
     w=Workflow(MolecularState('INFERRED — engaged transcription complexes in source cells',tuple(molecular_class('engaged'))),track_graph=False)
     def step(title,kind,note):w.react(title,molecular_class(kind),name=title,note=note)
     step('1 · Isolate nuclei while preserving engaged transcription complexes','engaged',
@@ -343,7 +348,12 @@ def molecular_walkthrough():
     w.react('10 · INFERRED — ligate the NEBNext hairpin adapter', joined.rows(),
             name='INFERRED — regional cDNA–adapter junctions',
             note='The listed oligo-kit family supplies a dT-ended hairpin. The diagram shows the fixed stem and compatible dA/dT junctions. The distal loops, exact kit revision, and sample index member remain open.')
-    step('11 · Open hairpins, amplify the indexed library and sequence on NextSeq500','library',
+    opened = graph.materials['kit_ligation_cleanup_kept']
+    w.react('11 · INFERRED — open the hairpins and recover the PCR precursor', opened.state.rows(),
+            name='INFERRED — USER-treated directional cDNA',
+            note='The named kit workflow treats the ligated library with USER and retains the recovered '
+                 'adapter-bearing cDNA for subsequent PCR. Native adapter-arm sequences remain open.')
+    step('12 · Amplify the indexed library and sequence on NextSeq500','library',
          'The NEB kit documents USER loop opening and indexing PCR after ligation. No exact index value, completed amplicon, run cycles or primer landing is assigned. Loading and untransferred library stock remain separate physical fates.')
     return w
 
@@ -401,7 +411,7 @@ def render_page():
            +'<p>The complete graph below retains unresolved molecular transitions, QC allocations, discarded capture fractions and untransferred stock remainders.</p>')
     return assemble_page(g,[head('fastGRO — nuclear run-on and reversible RNA capture'),overview,
         '<h2>Step by step: extend RNA, label its thiols, capture and release</h2><p>INFERRED — these molecular-class drawings show source-supported changes and retained components. Unknown biological sequences, occupied transcription bubbles and modified-base coordinates remain bracketed; the terminal library is a role-level class, not a validated whole construct.</p>',
-        workflow_panel(molecular_walkthrough(),caption='Standard HPDP-biotin route; prepared RNA spike, not nuclei spike'),audit,
+        workflow_panel(molecular_walkthrough(g),caption='Standard HPDP-biotin route; prepared RNA spike, not nuclei spike'),audit,
         '<details><summary>Complete preparation, allocations and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_fastgro.html">Research note and source comparison</a></p></div>'])
 
 if __name__=='__main__':selftest()

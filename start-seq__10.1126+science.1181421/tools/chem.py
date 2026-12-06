@@ -148,7 +148,13 @@ def protocol_graph():
               ((linked3,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(clean,gel_waste))
         g.discard(gel_waste,'The source explicitly gel-purifies after 3-prime ligation; exact excluded species and complete removal are unassigned.')
         ap=reagent('alkaline_phosphatase','alkaline phosphatase',MaterialKind.CATALYST)
-        dephos=product('dephosphorylated','phosphatase-treated linked RNA')
+        cap_view = Scene()
+        cap_view.strand("cap retained", [insert, linker3], mod5="5′ cap",
+                        label="INFERRED — capped 3′-linked RNA prior to TAP")
+        cap_view.junction("cap retained", insert.name, linker3.name, "3′ linker junction")
+        cap_view.note("cap retained", "This class retains its cap through phosphatase. "
+                      "The uncapped population and its proportions remain unassigned.")
+        dephos=product('dephosphorylated','phosphatase-treated linked RNA',scene=cap_view)
         react('dephosphorylate','Treat with alkaline phosphatase',StepKind.DEPHOSPHORYLATION,
               ((clean,InputRole.TEMPLATE),(ap,InputRole.CATALYST)),(dephos,))
         tap=reagent('tap','tobacco acid pyrophosphatase',MaterialKind.CATALYST)

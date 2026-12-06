@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC5823944 JATS lines 54–74 and 136–137",
         "finding": "GpC methyltransferase M.CviPI precedes RNA/DNA partition; RNA uses bead capture and Smart-seq2; DNA uses scBS route with repeated 6NF priming, Exo I, second strand and PE1.0/iTAG PCR."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5820",
+          "date": "2026-12-06",
+          "locations": "Published PMC5823944 Library preparation line 136, after Exonuclease I and first SPRI",
+          "finding": "The selected second synthesis begins from physically recovered first-stage material. The paper names 6NF on each pass but the positive evidence does not establish complete native 6NF bases or the selected primer contact."
+        }
+      ]
     },
     {
       "id": "supp_methods",
@@ -478,5 +486,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5820_scope": "Checked the existing distinct first-copy, ExoI, recovered precursor and second-copy panels. No additional base interval promoted from precedent."
 }

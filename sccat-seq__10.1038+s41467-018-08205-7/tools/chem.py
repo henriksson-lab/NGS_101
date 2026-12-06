@@ -226,12 +226,13 @@ def protocol_graph():
         reviewed.extend((qubit.id,prefix + "_measure_qubit"))
         other = g.input(prefix + "_pool_companions", "Other contributions to the reported pool; membership open",
                         MaterialKind.MOLECULAR)
-        pool = g.product(prefix + "_pool", "Pooled input containing the selected library", MaterialKind.MOLECULAR)
+        pool = g.product(prefix + "_pool", "Pooled input containing the selected library",
+                         MaterialKind.MOLECULAR, state=measured.state)
         g.react(prefix + "_pool_libraries", "Trace the selected library into the sequencing pool",
                 StepKind.POOL, ((measured, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
                 (pool,), source=SOURCE_METHODS)
         aliquot = g.product(prefix + "_circle_aliquot", "2 pmol pooled input for circularization",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=pool.state)
         remainder = g.product(prefix + "_pool_remainder", "Pooled stock outside the circularization allocation, if any",
                               MaterialKind.MOLECULAR)
         g.react(prefix + "_allocate_circle_input","Select the pooled circularization input",
@@ -251,8 +252,16 @@ def protocol_graph():
                               "its order and the actual study junction remain open."),
                 source=reference)
         polymerase = g.input(prefix + "_dnb_polymerase", "DNB polymerase", MaterialKind.CATALYST)
+        concatemer = Scene()
+        concatemer.strand("DNB copy", (
+            role("Library unit"),
+            role("Repeated library unit"),
+            role("Further repeats; count unassigned"),
+        ), label="Representative single-stranded rolling-circle product")
+        concatemer.note("DNB copy", "Ordered repeats derive from the same circle. "
+                        "Adapter sequences and occupied sequencing sites remain unassigned.")
         library = g.product(prefix + "_library", label + " BGISEQ-500 DNA nanoballs",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=concatemer)
         g.react(prefix + "_dnb", "Generate DNA nanoballs by rolling-circle replication",
                 StepKind.EXTENSION, ((circular, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
                 (library,), source=reference)

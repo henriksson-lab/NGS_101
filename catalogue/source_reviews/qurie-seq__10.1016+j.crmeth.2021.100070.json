@@ -8,7 +8,13 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/qurie-seq__10.1016+j.crmeth.2021.100070/j.crmeth.2021.100070_PMC9017125.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Results overview104; STAR Methods281\u2013327: antibody labeling, BJAB fixation/permeabilization/staining, bead/RT microfluidics, post-RT recovery and RNA/protein preparation. Other experiment/analysis branches not comprehensively reviewed."
+      "inspection_scope": "Results overview104; STAR Methods281\u2013327: antibody labeling, BJAB fixation/permeabilization/staining, bead/RT microfluidics, post-RT recovery and RNA/protein preparation. Other experiment/analysis branches not comprehensively reviewed.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5820",
+        "date": "2026-12-06",
+        "locations": "Published PMC9017125 Size separation of mRNA and protein libraries lines 317\u2013319",
+        "finding": "The recovered aqueous layer contains both copied classes before ExoI and size selection. Breaking the emulsion and separating oil and debris does not add a new DNA sequence."
+      }
     },
     {
       "id": "mmc1",
@@ -153,5 +159,6 @@
   ],
   "conclusion": "Eligible for a source-qualified public page of the selected preparation with explicit stock/fate scope and unresolved molecular geometry. Representation published_instance does not establish sequence-exact study molecules, assay performance or full source audit. No absence claim accepted.",
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_5820_scope": "Carried the existing regional post-RT molecular views through the broken emulsion and actual recovered aqueous preparation."
 }

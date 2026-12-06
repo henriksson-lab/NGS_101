@@ -68,8 +68,14 @@ def _finish(g,x,prefix,ng):
          S.HYBRIDIZATION, ((b.x, R.TEMPLATE), (adapter, R.STRUCTURAL)),
          (hybrid, carried_adapters), source=vendor)
  b.x = hybrid
+ ligated_rna = Scene()
+ ligated_rna.strand('adapter-bearing RNA', [
+     role('Helper-adaptor contribution; order open', inferred=True),
+     role('Fragmented native RNA', inferred=True),
+ ], label='INFERRED guide reference: ligated RNA before first-strand copying')
  b.op(prefix + '_helper_ligation', 'INFERRED — ligate helper adapters to the RNA ends',
-      ((carried_adapters, R.STRUCTURAL), (ligase, R.CATALYST)), kind=S.LIGATION, source=vendor,
+      ((carried_adapters, R.STRUCTURAL), (ligase, R.CATALYST)), kind=S.LIGATION,
+      source=vendor, state=ligated_rna,
       geometry=AdapterLigationGeometry.unavailable(
           'Guide shows directional end attachment. Actual stock and occupied junctions remain open.',
           unknown_scene()))

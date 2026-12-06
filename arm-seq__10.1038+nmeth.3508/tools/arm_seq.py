@@ -177,7 +177,14 @@ def protocol_graph():
         fwd = g.input(prefix + "kit_forward", "NEBNext SR PCR forward primer, 2015 stock unassigned", MaterialKind.OLIGO)
         idx = g.input(prefix + "kit_index", "NEBNext index PCR primer, selected member unassigned", MaterialKind.OLIGO)
         pol = g.input(prefix + "kit_polymerase", "NEBNext kit library PCR polymerase", MaterialKind.CATALYST)
-        dna = g.product(prefix + "kit_library", "Adapter-derived indexed DNA library", MaterialKind.LIBRARY)
+        library_view = Scene.duplex((
+            Segment("PCR-derived outer library arm and index", "X" * 12, placeholder=True, inferred=True),
+            RT_PRIMER,
+            Segment("RNA-derived insert", "X" * 12, placeholder=True, inferred=True),
+            Segment("Opposite primer-derived library end", "X" * 12, placeholder=True, inferred=True),
+        ), label="INFERRED — regional indexed cDNA; historical terminal arms unassigned")
+        dna = g.product(prefix + "kit_library", "Adapter-derived indexed DNA library",
+                        MaterialKind.LIBRARY, state=library_view, inferred=True)
         g.react(prefix + "kit_prepare", "Amplify and index the adapter-derived cDNA library", StepKind.PCR,
                 ((heated, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (idx, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (dna,), geometry=PCRGeometry.unavailable(
@@ -189,7 +196,7 @@ def protocol_graph():
         ladder = g.input(prefix + "gel_ladder", "50 bp E-Gel ladder in its own marker lane",
                          MaterialKind.MOLECULAR)
         band = g.product(prefix + "egel_kept", "DNA in the collection-well size window",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=dna.state, inferred=True)
         gel_waste = g.product(prefix + "egel_waste", "Other gel regions and the marker lane",
                               MaterialKind.WASTE)
         g.react(prefix + "egel", "Run the gel to select library DNA corresponding to 18–120 nt RNA inserts",

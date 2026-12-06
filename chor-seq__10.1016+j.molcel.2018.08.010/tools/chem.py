@@ -79,7 +79,7 @@ REVIEWED_SCOPE = (
     )),
 )
 
-def indexed_fragment(index, *, clicked=False, copied=False):
+def indexed_fragment(index, *, clicked=False, copied=False, captured=False):
     """Regional library view with symbolic arms and an unplaced sample index."""
     label = "PCR copy of selected library DNA" if copied else "Representative indexed DNA fragment"
     insert = Segment("insert", "[genomic DNA copy]" if copied else "XXXXXXXX",
@@ -104,6 +104,9 @@ def indexed_fragment(index, *, clicked=False, copied=False):
     if clicked:
         s.note("indexed DNA", "A representative EdU residue carries the biotin click label. "
                "Its position within the genomic insert remains unassigned.")
+    if captured:
+        s.note("indexed DNA", "Biotin links the representative DNA to a streptavidin T1 bead. "
+               "The residue position and contact geometry remain unresolved.")
     return s
 
 def source_a_end():
@@ -188,7 +191,7 @@ def protocol_graph():
     b.x = selected
     b.op('postclick_resuspend', 'Resuspend the size-selected DNA in TE', S.GENERIC,
          (b.cond('postclick_te', 'TE buffer'),), product='Size-selected DNA in TE', state=selected.state)
-    on_bead = b.x.state
+    on_bead = indexed_fragment(index, clicked=True, captured=True)
     bead_stock = g.input('t1_bead_stock', 'MyOne streptavidin T1 bead stock', K.MOLECULAR)
     washed_stock = g.product('t1_prewash_kept', 'Washed T1 beads', K.MOLECULAR)
     prewash_waste = g.product('t1_prewash_waste', 'Separated T1 bead prewash fractions', K.WASTE)

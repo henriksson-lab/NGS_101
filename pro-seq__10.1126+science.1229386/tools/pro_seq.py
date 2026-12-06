@@ -308,10 +308,17 @@ def protocol_graph():
                        state=_pre_pcr_scene(rt_copy), chemical_state=rt_copy)
     excess_rp1 = graph.product("excess_rp1", "Unincorporated RP1 in the RT reaction",
                                MaterialKind.OLIGO, state=rp1.state)
-    graph.react("reverse_transcribe","Reverse-transcribe from RP1 annealed to VRA3",
+    primed = graph.product("rp1_bound_rna", "Dual-adapter RNA with RP1 at VRA3",
+                           MaterialKind.MOLECULAR, state=_rt_scene())
+    bound_rp1 = graph.product("bound_rp1", "RP1 carried on VRA3 in the same RT preparation",
+                              MaterialKind.OLIGO, state=rp1.state)
+    graph.react("anneal_rp1", "Anneal the supplied RP1 to VRA3 in the reverse-transcription preparation",
+                StepKind.HYBRIDIZATION, ((third, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL)),
+                (primed, bound_rp1, excess_rp1))
+    graph.react("reverse_transcribe", "Reverse-transcribe the primed RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((third,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST)),(cdna,excess_rp1))
+                ((primed, InputRole.TEMPLATE), (bound_rp1, InputRole.STRUCTURAL),
+                 (rt, InputRole.CATALYST)), (cdna,))
     rpi=graph.input("rpi","later 2016 RPI-n comparator; original selected oligo unassigned",MaterialKind.OLIGO, state=Construct([Segment("RPI 2016 comparator",RPI,placeholder=True,inferred=True)]))
     pcr_polymerase=graph.input("pcr_polymerase","Phusion polymerase (original 2013 SOM)",
                                MaterialKind.CATALYST)
@@ -391,7 +398,7 @@ def protocol_graph():
         "nascent_rna","biotin_ntp","engaged_polymerase","run_on","vra3",
         "ligase3","ligate_vra3","streptavidin","capture","tap","decap_five_prime","repair_ethanol","recover_tap","repair_kinase",
         "repair_five_prime","recover_kinase","vra5","ligase5","ligate_vra5","rp1",
-        "reverse_transcriptase","reverse_transcribe","rpi","pcr_polymerase",
+        "reverse_transcriptase","anneal_rp1","rp1_bound_rna","bound_rp1","reverse_transcribe","rpi","pcr_polymerase",
         "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr","assess_trial","cycle_decision",
         "library_pcr","library", "rna_extraction","extract_runon","hydrolysis_reagent","fragment_rna",
         "neutralization_reagent","neutralize_rna","p30_column","desalt_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library",

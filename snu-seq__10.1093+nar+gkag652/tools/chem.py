@@ -69,16 +69,23 @@ TOPOLOGY_PANELS=(("INFERRED — FWD guide Read 1 entry reference",
                              intro="Conditional 2021 FWD guide assignment. Read 1 starts from the random second-strand side towards poly(A); variable inserts prevent a fabricated fixed-coordinate endpoint.")),)
 
 
-def quantseq_capture_window():
+def quantseq_capture_window(*, extended=False):
     """Illustrative pairing window with the actual tail and primer lengths left open."""
     sc = Scene()
     sc.strand('PAP RNA', [role('RNA body and preceding tail'),
                           Segment('poly(A) window','A' * 8, inferred=True)],
               label='INFERRED — terminal window of an artificial poly(A) tail')
-    sc.anneal('kit RT primer', [role('kit 5′ primer handle', inferred=True),
-                               Segment('oligo(dT) window','T' * 8,inferred=True)],
+    primer = [role('kit 5′ primer handle', inferred=True),
+              Segment('oligo(dT) window','T' * 8,inferred=True)]
+    unpaired = ['kit 5′ primer handle']
+    if extended:
+        primer.append(role('RNA-derived first-strand extension', inferred=True))
+        unpaired.append('RNA-derived first-strand extension')
+    sc.anneal('kit RT primer', primer,
               to='PAP RNA', pair=('oligo(dT) window','poly(A) window'),
-              unpaired=('kit 5′ primer handle',), label='oligo(dT) contact; total primer length unassigned')
+              unpaired=tuple(unpaired),
+              label=('INFERRED — first cDNA with retained RNA template' if extended
+                     else 'oligo(dT) contact; total primer length unassigned'))
     return sc
 
 
@@ -185,7 +192,8 @@ def protocol_graph():
             react(prefix+'_'+name,label,kind,inputs,outputs,**kw)
         primer=add('dt_primer',first_label+'; actual ordered reagent unassigned',MaterialKind.OLIGO)
         rt=add('rt_enzyme','dated guide RT enzyme mix E1',MaterialKind.CATALYST)
-        first=product('first_strand','oligo(dT)-primed first-strand cDNA/RNA mixture',state=state('first strand','kit first-strand handle','oligo(dT)-primed variable source cDNA'))
+        first=product('first_strand','oligo(dT)-primed first-strand cDNA/RNA mixture',
+                      state=quantseq_capture_window(extended=True))
         step('rt','Reverse-transcribe from the artificial poly(A) tail',StepKind.REVERSE_TRANSCRIPTION,
              ((substrate,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
         g.annotate(DetailView(prefix+'_rt','INFERRED — oligo(dT) capture window',
@@ -282,13 +290,6 @@ def labelled_rna_reference(*,biotin=False,tailed=False):
     return sc
 
 
-def first_strand_reference():
-    sc=Scene();sc.strand('cdna',[role('FWD first-strand handle / polyT primer',inferred=True),
-        role('RNA-complementary cDNA',inferred=True)],label='INFERRED — conditional FWD first-strand class')
-    sc.strand('template',[role('PAP-tailed source RNA',inferred=True)],label='Copresent RNA template; whole hybrid unassembled')
-    return sc
-
-
 def second_strand_reference():
     parts=[role('FWD Read1-side random-primer arm',inferred=True),
            role('RNA-derived DNA interval',inferred=True),role('polyA/first-strand opposite-arm junction',inferred=True)]
@@ -315,7 +316,7 @@ def walkthrough():
     add('5 · Add an artificial polyA tail with bacterial PAP',labelled_rna_reference(tailed=True),
         'INFERRED — native RNA3′boundary retained before an unassigned-length tail',
         '150ng enriched RNA,E.coli PAP37°C45min withATP. The template does not need to have a native polyA tail already. PAP extends eligible RNA3′ends; it does not relocate the native endpoint or create a fixed known tail length. Recover with equal-volume isopropanol, one-tenth-volume sodium acetate and0.5µl GlycoBlue; resuspend11–22µl water. Optional rRNA depletion/no-bPAP/no4sU/size-fractionated routes are separate variants.')
-    add('6 · Conditional FWD oligo(dT) first-strand synthesis',first_strand_reference(),
+    add('6 · Conditional FWD oligo(dT) first-strand synthesis',quantseq_capture_window(extended=True),
         'INFERRED — dated2021 FWD guide assignment, actual study primer polymer unassigned',
         'Source study uses QuantSeq IonTorrent orFWD-for-Illumina with maximum5µl RNA input. This continuation illustrates the dated2021 FWD guide, not a verified physical split between platforms. Its oligo(dT) primer binds the added polyA region and supplies the opposite/read2-side handle. Actual primer ordering and copied tail length remain unassigned; no arbitraryT-length or complete biological binding site is fabricated.')
     add('7 · Remove RNA; random-prime the second DNA strand',second_strand_reference(),

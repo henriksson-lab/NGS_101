@@ -305,8 +305,13 @@ def seq_graph():
             changes_molecule=False, source=VENDOR)
     adapter_view = Scene()
     adapter_view.strand("adapter", [role("NEBNext adapter; historical member unresolved")])
+    ligated_view = Scene.duplex((
+        Segment("Ligated adapter with USER-sensitive hairpin", "X" * 12, placeholder=True, inferred=True),
+        *end_insert.segments,
+        Segment("Opposite ligated adapter with USER-sensitive hairpin", "X" * 12, placeholder=True, inferred=True),
+    ), label="INFERRED — retained ligation product before USER; adapter ends shown regionally")
     ligated = g.product("kit_ligated", "Conditional adapter-ligated directional cDNA",
-                        K.MOLECULAR, inferred=True, source=VENDOR)
+                        K.MOLECULAR, state=ligated_view, inferred=True, source=VENDOR)
     g.react("kit_ligate", "INFERRED — ligate NEBNext adapters to end-prepared cDNA",
             S.LIGATION, ((ready, R.TEMPLATE), (diluted, R.STRUCTURAL),
                          (ligation_mix, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),

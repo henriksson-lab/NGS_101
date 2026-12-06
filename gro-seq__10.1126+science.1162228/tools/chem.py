@@ -175,7 +175,12 @@ def protocol_graph():
                 ((redigested, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (quenched,))
     first = _capture_elute(graph, "first", quenched)
     tap = graph.input("tap", "tobacco acid pyrophosphatase", MaterialKind.CATALYST)
-    decapped = graph.product("decapped", "decapped RNA pool", MaterialKind.MOLECULAR, state=first.state)
+    decapped_view = Scene()
+    decapped_view.strand("formerly capped RNA", [RNA_INSERT], mod5="P",
+                         label="INFERRED — RNA end after TAP decapping")
+    decapped_view.note("formerly capped RNA", "5′ monophosphate represents the decapped class. "
+                       "The 3′ end remains unresolved until repair.")
+    decapped = graph.product("decapped", "decapped RNA pool", MaterialKind.MOLECULAR, state=decapped_view)
     graph.react("decap", "Remove remaining 5′ caps with TAP", StepKind.DIGESTION,
                 ((first, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (decapped,))
     pnk_low = graph.input("pnk_low", "PNK under source low-pH conditions", MaterialKind.CATALYST)

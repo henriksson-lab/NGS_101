@@ -56,7 +56,18 @@ def target_scene(*,protected=False,background=False,digested=False,released_prot
 
 
 def library_scene():
-    sc=Scene();sc.strand('library',[role('native target with historical LSK109 adapter/motor; whole junction unassembled',inferred=True)],label='Source native nanopore-library class')
+    sc = Scene()
+    sc.strand('library', [
+        role('LSK109 adapter region', inferred=True),
+        Segment('Selected native target interval', 'N' * 24, placeholder=True),
+        role('Opposite adapted end', inferred=True),
+    ], label='INFERRED — representative native adapted fragment')
+    sc.anneal('insert complement', [
+        Segment('Paired target interval', 'N' * 24, placeholder=True),
+    ], to='library', pair=('Paired target interval', 'Selected native target interval'),
+       label='Paired native insert interval')
+    sc.note('library', 'Figure 1E shows motor-associated adapters. Exact terminal pairing, '
+            'strand occupancy and genomic interval length remain unresolved.')
     return sc
 
 
@@ -135,7 +146,8 @@ def protocol_graph():
     )
     ligase = g.input('ligase', 'Quick T4 ligase E6057', K.CATALYST)
     ligation_buffer = g.input('ligation_buffer', 'LSK109 Ligation Buffer and water', K.CONDITION)
-    ligated = g.product('ligated', 'LSK109-adapted target plus remaining reaction material', K.MOLECULAR)
+    adapted_view = library_scene()
+    ligated = g.product('ligated', 'LSK109-adapted target plus remaining reaction material', K.MOLECULAR, state=adapted_view, inferred=True)
     geometry = AdapterLigationGeometry('unavailable', 'unavailable', (dA_tailed_scene(DA_TARGET),),
         'INFERRED genomic context — source-known dA-tailed substrate reference only; whole LSK109 adapter and occupied junction remain unassembled. Historical kit guide is deferred, not confirmed to omit geometry.')
     g.react('ligation', 'Ligate adapters for 10 min at room temperature', S.LIGATION,
@@ -143,18 +155,18 @@ def protocol_graph():
              (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
             (ligated,), geometry=geometry)
     beads = g.input('beads', '0.3× AMPure XP, two 200 µL Short Fragment Buffer washes; Elution Buffer', K.SELECTION)
-    library = g.product('library', 'Native CaBagE eluate16.6uL; possible residual off-targets', K.LIBRARY)
+    library = g.product('library', 'Native CaBagE eluate16.6uL; possible residual off-targets', K.LIBRARY, state=adapted_view, inferred=True)
     waste = g.product('cleanup_waste', 'Unretained background products, free adapters and reaction reagents', K.WASTE)
     g.react('cleanup', 'Bead recovery, SFB washes and elution', S.CLEANUP,
             ((ligated,R.TEMPLATE),(debris,R.TEMPLATE),(protein_remnant,R.TEMPLATE),(beads,R.SELECTION)), (library,waste))
     g.discard(waste, 'Removed only at the bead cleanup; no pre-cleanup physical separation is declared')
-    retained = g.product('retained_library', 'Source15.8uL library retained for loading', K.LIBRARY)
+    retained = g.product('retained_library', 'Source15.8uL library retained for loading', K.LIBRARY, state=adapted_view, inferred=True)
     remainder = g.product('eluate_remainder', 'Untransferred0.8uL eluate; subtraction-derived amount', K.LIBRARY)
     g.react('select_library', 'Retain15.8uL of16.6uL eluate', S.SPLIT, ((library,R.TEMPLATE),),(retained,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Source16.6uL elution/15.8uL retained; remainder fate not specified by selected scope.'))
     load_supply = g.input('load_supply', 'Actual source loading mixture:26uLSequencingBuffer,9.5uLLoadingBeads,0.5uLSequencingTether; packaging/whole molecular composition unassembled', K.MOLECULAR)
     priming = g.input('flowcell_priming', 'SourceR9.4.1 QC>800pores;800uLFlushBuffer then70uLeachSequencingBuffer/water/FlushBuffer priming; no upstream nCATS import', K.CONDITION)
-    loaded = g.product('loaded_library', 'Selected native library with source loading supplies', K.LIBRARY)
+    loaded = g.product('loaded_library', 'Selected native library with source loading supplies', K.LIBRARY, state=adapted_view, inferred=True)
     g.react('prepare_loading', 'Mix the retained native library with the loading supplies', S.GENERIC,
             ((retained,R.TEMPLATE),(load_supply,R.STRUCTURAL),(priming,R.CONDITION)),(loaded,),changes_molecule=False)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Sequencing output',),

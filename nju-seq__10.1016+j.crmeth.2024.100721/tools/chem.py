@@ -43,6 +43,13 @@ def sr_primer_contact():
     )
 
 
+def sr_cdna_reference():
+    view = Scene()
+    view.strand('first cDNA', sr_primer_contact().template.segments,
+                label='INFERRED — kit-reference copy of the 5′ adaptor and RNA interval')
+    return view
+
+
 def small_rna_library(g, arm, rna):
     """Source-matched kit mechanism on one prepared RNA population."""
     prefix = arm + '_'
@@ -90,10 +97,10 @@ def small_rna_library(g, arm, rna):
             reason='Primer annealing masks excess 3′ adaptor in the same tube. Occupancy remains open.')
     joined_five = ligate('sr_ligate_five', blocked, '5', '3')
     rt = reagent('sr_rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST, R.CATALYST)
-    view = Scene()
-    view.strand('first cDNA', [role('cDNA copied from adaptor-bearing RNA')])
-    cdna = g.product(prefix + 'sr_cdna', 'RNA-derived cDNA before indexing', K.MOLECULAR, state=view)
-    react('sr_reverse_transcribe', joined_five, 'Copy the adaptor-bearing RNA to cDNA',
+    view = sr_cdna_reference()
+    cdna = g.product(prefix + 'sr_cdna', 'RNA-derived cDNA before indexing',
+                     K.MOLECULAR, state=view, inferred=True)
+    react('sr_reverse_transcribe', joined_five, 'INFERRED — copy the adaptor-bearing RNA to cDNA',
           S.REVERSE_TRANSCRIPTION, ((retained_primer, R.STRUCTURAL), rt), cdna)
     primers = tuple(reagent('sr_pcr_' + end, 'Kit PCR primer, ' + end + ' end',
                             K.OLIGO, R.STRUCTURAL) for end in ('first','indexed'))
@@ -254,13 +261,18 @@ def walkthrough():
     add('7 · RNA cleanup, then post-digestion 5′phosphorylation','phosphorylated',
         'INFERRED — recovered RNA end classes receive 5′phosphate',
         'RNA Clean & Concentrator5 recovery precedes the PNK reaction:39 µl RNA,5 µl10× T4PNK buffer,5 µl10 mM ATP and1 µl T4PNK3′phosphatase-minus. This step supplies5′phosphate; it does not establish or repair the earlier tail-ligation/MgR entry state and does not remove all3′phosphate ends.')
-    add('8 · Construct separate small-RNA DNA libraries','library',
+    w.react('8 · Ligate small-RNA adaptors and reverse-transcribe', sr_cdna_reference().rows(),
+            name='INFERRED — local vendor-reference first-strand cDNA',
+            note='The two preparations each use the named E7580 kit. This local reference shows '
+                 'a copied 5′ adaptor interval after eligible RNA is reverse-transcribed. '
+                 'The study lot and native occupied ends remain unassigned.')
+    add('9 · Amplify and index the separate small-RNA DNA libraries','library',
         'INFERRED — actual kit output classes; whole library polymers unresolved',
         'The Key Resources Table identifies the NEBNext Multiplex Small RNA Library Prep Set for Illumina as E7580. The 2018 NEB reference guide places 3′ adaptor ligation before SR RT primer annealing and 5′ adaptor ligation. Reverse transcription and indexing PCR follow. The E7580 guide calls for ATP-free RNA input. The paper adds ATP during PNK and leaves ATP removal before the kit unassigned. Exact oligos and occupied ends remain open.')
-    add('9 · Recover the TR and NC libraries separately from 6% PAGE','library',
+    add('10 · Recover the TR and NC libraries separately from 6% PAGE','library',
         'INFERRED — gel-recovered library classes remain separate',
         'The source specifies fragments smaller than 50 nt without resolving whether this is insert or whole-library size. The recovered material proceeds to sequencing separately from the spent gel.')
-    add('10 · Submit the recovered TR and NC library preparations','library',
+    add('11 · Submit the recovered TR and NC library preparations','library',
         'INFERRED — DNA libraries reach the reported Illumina X-Ten readout',
         'Actual read lengths, index masks, loaded primers and physical run grouping are unassigned. DNA read endpoints support RNA-end analysis; the Nm+1 accumulated endpoint is distinct from the Nm residue itself. Comparing TR and NC does not by itself prove a methylation fraction, perfect specificity or one unique library molecule.')
     return w

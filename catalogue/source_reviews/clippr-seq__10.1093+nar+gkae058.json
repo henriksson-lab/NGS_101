@@ -39,7 +39,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "DistinctUKPMCEMS194846AMfirstidentityheaderONLYreadlateafterthreeoriginals; noAMchemistryadopted, nofullfinal/AMequivalence. Conservativefourthidentityexposure/capoverrunrecorded.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5820",
+        "date": "2026-12-06",
+        "locations": "Associated main native RNA library preparation line 69",
+        "finding": "The independent captured RNA fractions enter separate library preparations with the named Collibri kit."
+      },
       "pass_2": null
     },
     {
@@ -68,6 +73,12 @@
         "date": "2026-12-06",
         "locations": "Defining PMC11014417 Methods lines 63–73 and reference 20 (396–403). Panda and Gorospe 2018 Bio-protocol 2775, validation scope and Figure 3. Thermo Fisher MAN0017583, Fig. 2 workflow.",
         "finding": "The cited predecessor is scoped to the RNase R treatment of the treated split. Its downstream divergent-primer RT-PCR is a validation readout. The named Collibri workflow is a separate library-prep dependency, and the publication reports single-end NextSeq 550 acquisition and bcl2fastq adapter trimming."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5820",
+        "date": "2026-12-06",
+        "locations": "Manufacturer original, technology overview figure and text p. 14",
+        "finding": "The ligated RNA state precedes RT. The helper is an RNA/DNA oligo with degenerate and defined regions, without exact occupied native RNA geometry inferred from the overview."
       }
     },
     {
@@ -208,5 +219,6 @@
     "changes": "Actualanalyticalallocations typedQC; literalcuratorwrittentargetlists assignedpublishedscope; existing source/wholemolecule/kit limitations retained; concisepublicoverview/readsetup andcollapsedfullWorkflowSection. No source-defaultfill or gateweakening.",
     "verification": "21focusedPASS; graphpublication_problems=[]; localpagebuild/sourceguard/chemistry/lint checks completed; no contradiction.",
     "source_counter_scope": "One alreadyselectedpublishedoriginal reread; no acquisition/sourceexpansion."
-  }
+  },
+  "checkpoint_5820_scope": "Added the guide-qualified ligated RNA intermediate to both visible library branches."
 }

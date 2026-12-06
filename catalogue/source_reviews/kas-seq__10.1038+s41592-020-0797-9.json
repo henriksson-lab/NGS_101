@@ -26,6 +26,12 @@
         "date": "2026-10-28",
         "locations": "Local s41592-020-0797-9_41592_2020_797_MOESM1_ESM.pdf.txt; md5 85ebf543a30f87a62ceff2cad42edfde; complete Supplementary Protocol sections1,2,3, extracted lines28-159.",
         "finding": "Selected preparation authority. Bulk2ug click, RNase15min, sonication150-350bp,5/100 input, streptavidin/heat, sourceSwift30024 with7-8 versus12-14PCR cycles. Low inputD4074, RNase5min, Tn5 enzyme15027865/buffer15027866,5/55 input, on-bead i5/i7 PCR and MinElute. Full extracted prose; no missing image-based sequence table presumed."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5820",
+        "date": "2026-12-06",
+        "locations": "Published MOESM1 bulk protocol steps 11\u201314",
+        "finding": "The original selects the Swift 30024 kit after heat-based recovery and assigns bulk input and enrichment amplification separately."
       }
     },
     {
@@ -96,6 +102,20 @@
       "availability": "unread",
       "relevance": "relevant",
       "reason": "Methods cite its Supplementary Information for preparative reagent synthesis and characterization. No synthesis details transferred in checkpoint 4600."
+    },
+    {
+      "id": "swift_30024_v2",
+      "role": "vendor",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf",
+      "relevance": "relevant",
+      "availability": "read",
+      "source_version": "Swift Accel-NGS Methyl-Seq 30024 manual version 2.0, dated historical comparator",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5820",
+        "date": "2026-12-06",
+        "locations": "Original Swift v2.0, workflow p. 2 and reagent kit contents",
+        "finding": "The guide distinguishes Adaptase attachment, extension, opposite-strand ligation and indexing PCR. Named study kit family does not identify native genomic fragment occupancy or study index members."
+      }
     }
   ],
   "linked_information": {
@@ -177,5 +197,6 @@
     "scope": "Same selected publishedMOESM1SupplementaryProtocolsections1/3lines28\u2013159 reread;1existing chemistryoriginal. Prioracceptedmain/correction scopes retained without neworiginal orfinal-versionequivalence. No newkit/vendor/preprint source.",
     "changes": "Known molecular reagents/stocktransfers/remainders/preparedQ5components/bulkresidualbeads madeexplicit; source-versiondifferences/unknownkitpolymers retained. Literalcuratorsourceinventoryextended onlyforreviewedtargetIDs.",
     "verification": "17focusedPASS; normalpublicationgatepasses; sourceguard0exact0failed3wholeexternaloligosunassembled; chemistry41steps43unresolved0contradictory. Pagecomplete/literalh1h2/inferredGcaption/bases/preamble andpairing/localhrefchecked."
-  }
+  },
+  "checkpoint_5820_scope": "Exposed three intermediate guide-reference stages in the visible bulk walkthrough and kept the conditional labels."
 }
