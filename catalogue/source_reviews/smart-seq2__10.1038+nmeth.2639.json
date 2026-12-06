@@ -5,10 +5,10 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "Picelli et al Nature Methods 2013 doi:10.1038/nmeth.2639",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nmeth.2639; cached publisher nmeth.2639.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "get_sources.py DOI route marks original full text manual; unavailable locally.",
+      "reason": "Published Online Methods library preparation and Read alignments, extracted lines 677–745.",
       "pass_1": null,
       "pass_2": null
     },
@@ -91,10 +91,10 @@
     {
       "id": "nprot_companion",
       "role": "linked_material",
-      "locator": "Picelli et al Nature Protocols 2014 doi:10.1038/nprot.2014.006",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nprot.2014.006; cached publisher nprot.2014.006.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "DOI route manual, no original companion protocol text fetched.",
+      "reason": "Steps 12–16 and downstream tagmentation. The XT protocol is a later comparator, distinct from the 2013 branch.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -111,12 +111,12 @@
       "discovered_from": "paper"
     },
     {
-      "id": "nextera_xt",
+      "id": "nextera_dna_insert",
       "role": "linked_material",
-      "locator": "Illumina Nextera XT kit/index guide used downstream",
-      "availability": "unavailable",
+      "locator": "Illumina 15029964 Rev C Nextera DNA Sample Preparation Insert; cached illumina_15029964_C_Nextera_DNA_Sample_Preparation_Insert.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "No source-checked selected well-specific i5/i7 index pair; kit documentation not read in this pass.",
+      "reason": "The defining article uses standard Nextera DNA, so the standard kit insert was read. Its dual-index discussion is applicable at the kit-family level. Exact loaded sequencing primer oligos and index pair remain unassigned.",
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "paper"
@@ -231,6 +231,19 @@
       ],
       "verification": "4 checks, 1 source oligo, build and pairing",
       "oligo_scraper": "45 hits across eight cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical library handoff and instrument check",
+      "locations": "Picelli et al. 2013 nmeth.2639.pdf Online Methods lines 677–695 and Read alignments lines 741 onward; Picelli et al. 2014 nprot.2014.006.pdf Steps 12–16 and downstream tagmentation; Illumina 15029964 Rev C Nextera DNA insert pp. 1–3.",
+      "findings": "Reconciled the 2013 paper with the scoped manufacturer guide. The 2013 article names the standard Nextera DNA Sample Preparation Kit, whereas the 2014 companion uses XT. Only the original 2013 protocol supplies the submitted 10 pmol HiSeq 2000 portion. A selected index pair and exact instrument primer kit remain unassigned.",
+      "documents": 3,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Historical SMARTer kit original and exact instrument primer kit and acquired cycles"
+      ]
     }
   ]
 }

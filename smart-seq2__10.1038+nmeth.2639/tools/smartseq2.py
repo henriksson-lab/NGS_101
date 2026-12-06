@@ -350,9 +350,18 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.LIBRARY, state=final)
     graph.react("pool_libraries", "Pool the separately indexed libraries", StepKind.POOL,
                 ((normalized, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (library,))
+    loaded = graph.product("hiseq_submission", "Reported 10 pmol HiSeq 2000 submission",
+                           MaterialKind.LIBRARY, state=library.state)
+    reserve = graph.product("pool_reserve", "Remaining pooled stock, if any", MaterialKind.LIBRARY,
+                            state=library.state)
+    graph.react("allocate_hiseq_submission", "Select the reported 10 pmol from the pool",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (loaded, reserve),
+                changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "The article gives the submitted amount. Any residual stock is unassigned."))
     # Online Methods "Read alignments": Nextera dual indexes (i7+i5), HiSeq 2000,
     # "43bp reads after demultiplexing"; index cycle counts are not printed.
-    graph.sequence(library, SequencingPlan(
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=primers,
         acquired_roles=tuple(p.role for p in primers),
         limitation="The article reports 43-base reads after demultiplexing, and the deposit "
@@ -369,6 +378,7 @@ def protocol_graph() -> ProtocolGraph:
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
         "final_beads", "final_cleanup", "cleaned_library", "allocate_final_qc", "quantified_library", "normalization",
         "other_normalized_libraries", "pool_libraries", "library",
+        "allocate_hiseq_submission", "hiseq_submission", "pool_reserve",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     graph.declare_reviewed_scope((
@@ -479,7 +489,7 @@ def oligo_section() -> OligoSection:
 
 
 def final_section(graph: ProtocolGraph) -> str:
-    con = graph.sequencing["library"].library
+    con = graph.sequencing["hiseq_submission"].library
     duplex = Scene.duplex(con.segments)
     duplex.strands["top"].label = duplex.strands["bottom"].label = ""
     rows = duplex.rows() + annotation_rows(con, prefix_width=4)
@@ -527,7 +537,7 @@ def render_page() -> str:
                                  WorkflowSection("Step-by-step library generation"),
                                  final_section(graph), AnnotationSlot.AFTER_WORKFLOW,
                                  PrimerBindingSection(
-                                     "library", "Library sequencing",
+                                     "hiseq_submission", "Library sequencing",
                                      "Sequencing primers: SMART-seq2",
                                      """Read 1 and both index reads use the stock Nextera
             sequencing primers (43-base reads after demultiplexing with i7+i5 indexes, Online Methods; acquired cycle counts unspecified). Primer positions and the first bases read are shown below.""",

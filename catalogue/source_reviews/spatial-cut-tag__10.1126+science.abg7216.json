@@ -255,6 +255,20 @@
       ],
       "scope": "Bounded repair of the two published 2022 barcode-ligation displays, without a complete review or an accepted missing-information claim.",
       "verification": "Six focused checks, public build and ready-state diagrams, pairing lint, source guard and source-review schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check defining library finishing against the later source version.",
+      "locations": "Deng et al. 2022 defining Science Supplementary Materials DOCX lines 928–932; Farzad et al. 2024 published Nature Protocols PMC13651751, spatial-CUT&Tag anticipated results and Bioanalyzer figure.",
+      "findings": "The defining original names the final analytical Bioanalyzer chip and paired HiSeq 4000 acquisition. The later published protocol is a separate comparator. Gated duplicate links do not replace the available Science methods.",
+      "deferred": [
+        "Historical processing repository and gated 2024 supplemental variants remain unresolved; native study stock pooling remains open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "checkpoint_3460": {

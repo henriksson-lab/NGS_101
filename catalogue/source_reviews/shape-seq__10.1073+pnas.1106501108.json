@@ -130,12 +130,12 @@
       "id": "kozarewa_quail2008",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nmeth.1270",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Kozarewa supplement ref. 2 links Quail et al. 2008 for qPCR quantification and possibly standard Illumina chemistry. Its original has not yet been inspected in this SHAPE audit; it is not used to transcribe the SHAPE adapter.",
-      "discovered_from": "kozarewa2009_supplement"
+      "discovered_from": "kozarewa2009_supplement",
+      "inspection_scope": "Quail et al. 2008 DOI 10.1038/nmeth.1270, published-layout PDF mirrored in USPTO Ex. 2053, §§Electrophoresis and Quantitative PCR pp. 1008–1010. Context for library QC only; no substrate or recipe inherited into SHAPE."
     }
   ],
   "linked_information": {
@@ -209,6 +209,20 @@
       ],
       "scope": "Independent critical implementation review only; documents0; not anoriginalsource reading or acceptance ofmissinginformation. Existing source-absence status/checklists unchanged.",
       "verification": "Afterauthorfix: construction/page suite pass; chemistry0contradictions13unresolved withmodifiedRNArecoveryMAGICwarning; sourceguard1checked0failed3unrepresented; pairing0problemduplexes; source-review schema pass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Verify the native nonpathogen RNA analytical handoff and original context.",
+      "locations": "Lucks et al. 2011 PNAS SI, library preparation/GAIIx sequencing lines 60–64; Quail et al. 2008 published Nature Methods pp. 1008–1010, original text of Electrophoresis and Quantitative PCR; Mortimer and Weeks 2009 access routes.",
+      "findings": "The SHAPE SI directly supplies Bioanalyzer size assessment and GAIIx paired 50 cycles. Quail describes size and sequence-dependent quantification as distinct methods and cites its own supplements; this does not add SHAPE PCR chemistry or sample allocation. The cited Mortimer manuscript/PDF routes did not expose full text.",
+      "deferred": [
+        "Exact Mortimer RT original still unavailable; referenced Bentley original and actual library PCR oligo orders remain open. Scope limited to native nonpathogen RNA and library handoff."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

@@ -8,7 +8,7 @@ Defining paper: Cheng et al., *Nature Communications* (2023), [doi:10.1038/s4146
 - 🟢 The paper also describes a separate Raji/hybridoma compatibility experiment using TotalSeq-C streptavidin (BioLegend 405271) and anti-IgG1 (406636) with the Chromium 5′ v2 kit. Those reagents and that kit should not be conflated with the main 3′ v3.1 anti-PE readout.
 - 🟢 Supplementary Table 2 (MOESM1; rendered PDF table, `SEC-seq` rows) names the main-experiment reagents: PE Mouse Anti-Human IgG (BD 555787, clone G18-145) and TotalSeq™-B0911 anti-phycoerythrin (PE) Antibody (BioLegend 408113, clone PE001). The nanovial capture coat is streptavidin plus biotinylated goat anti-human IgG Fc (Southern Biotech 2014-08) and biotinylated anti-CD27 or anti-CD45; the same anti-IgG is the 25 µg/mL blocking antibody added to cells before loading (Methods "coating", "cell loading").
 - 🟢 Front-end order (Methods "cell loading", "incubation", "SEC-seq human ASCs"): load cells 1 h on ice, strain away unbound cells, incubate 30 min at 37 °C to accumulate secretion, stain PE anti-IgG then barcoded anti-PE, sort SYTOX Green-negative cell-loaded nanovials on a Nanocellect WOLF (collected independent of secretion amount, Supplementary Fig. 8a), load 2,500–10,000 per Chip G lane.
-- 🟡 The 15-base TotalSeq-B0911 barcode is not printed in the inspected article or supplement; the BioLegend product documentation is a deferred original, so the feature barcode stays symbolic. The vendor guide below supplies the capture and library families; it does not establish the selected index members.
+- 🟢 BioLegend’s barcode table lists the fixed 15-base TotalSeq-B0911 anti-PE barcode under catalog 408113 and a 2020 product date. The rev. 2 product datasheet prints the same barcode and its 10-base and 9-base degenerate flanks. The constructed cDNA carries its reverse complement. [BioLegend barcode table](https://fo-biolegend-sbx1.mydwsite.com/en-ie/totalseq/barcode-lookup/totalseq-b-antibodies)
 - 🟡 Raw reads are listed under GEO `GSE229042` and BioProject `PRJNA953084`. A feature-barcode consensus from those reads could help identify a used barcode after comparison with a vendor reference, but would not establish the complete antibody-conjugated oligo or its chemical modifications.
 
 ## Source-specific library correction
@@ -17,7 +17,7 @@ Defining paper: Cheng et al., *Nature Communications* (2023), [doi:10.1038/s4146
 The official CG000317 Rev E Appendix (pp. 71–72) prints the dual-index 3′ v3.1
 GEX and cell-surface-protein feature products. The gene-expression library uses
 TruSeq Read 1. The feature library uses Nextera Read 1 followed by the cell
-barcode, UMI, Capture Sequence 1, an N9 flank, N15 feature barcode, N10 flank
+barcode, UMI, Capture Sequence 1, an N9 flank, the copied 15-base feature barcode, an N10 flank
 and the TruSeq Read 2 arm. Both products have ten-base i5 and i7 indexes.
 The source-known canonical arms and complete guide product order are checked
 against the downloaded original in the protocol self-test.
@@ -28,7 +28,7 @@ tract in the secretion-tag branch. Those were repository modelling errors;
 they are corrected from the defining Methods and cited vendor-guide family.
 The published paper and vendor guide are not in conflict on these points.
 
-The selected barcode/index bases and exact guide revision used in the
+The selected sample-index bases and exact guide revision used in the
 experiment remain unassigned. Rev E provides the displayed family geometry.
 The separate Raji/hybridoma validation uses 5′ v2 and TotalSeq-C; its chemistry
 has not been imported into the main human ASC model. Capture of two analytes
@@ -67,6 +67,6 @@ Re-read the published JATS Methods (coating, loading, incubation, staining,
 mixed-species and human ASC paragraphs) and MOESM1 Supplementary Table 2 and
 Fig. 8 caption. The graph now separates loading/strainer wash, 37 °C secretion
 accumulation, two-antibody staining and the SYTOX Green live-nanovial sort, and
-names TotalSeq-B0911 anti-PE. Still deferred: BioLegend 408113 barcode sheet,
+names TotalSeq-B0911 anti-PE. At the time, the deferred sources were the BioLegend 408113 barcode sheet,
 the author analysis repository, the 5′ v2 guide for the validation branch, and
 the 80:20 pool (described in prose, not drawn as a graph pool).

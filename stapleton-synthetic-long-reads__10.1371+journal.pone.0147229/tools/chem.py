@@ -316,7 +316,14 @@ def variant_graph(variant):
         pair = library_allocations('pair', pair, 'Agarose gel electrophoresis and Agilent Bioanalyzer')
         mixed=g.product('run_pool','Physical sequencing pool with1–5% pairing-library molecules',K.LIBRARY)
         g.react('run_pooling','Mix pairing and main libraries at source1–5% pairing abundance',S.POOL,((main,R.TEMPLATE),(pair,R.TEMPLATE)),(mixed,));main=mixed
-    g.sequence(main,SequencingPlan(acquisition='unspecified',limitation=LIMIT+' Source MiSeq/NextSeq/HiSeq standardprimer mixtures;exact final physical priming/read-plan geometry unresolved. E.coliMG1655Results150×150 example belongs to single-tubevariant;not silently assigned to generic two-tuberoute. Computational barcode-pairing does not physically join original genomes.'))
+    limitation = (LIMIT + ' The paper reports standard MiSeq, NextSeq and HiSeq primer mixtures. '
+                  'Exact platform assignment, occupied contacts and read cycles remain open here. '
+                  'The reported MG1655 150 × 150 acquisition applies to its single-tube example.')
+    if not variant.startswith('rna'):
+        limitation += (' For the genomic sample, the read-processing Methods describe trimming, '
+                       'merging overlapping mates, sorting the reads by molecule barcode and '
+                       'assembling each barcode group independently.')
+    g.sequence(main, SequencingPlan(acquisition='unspecified', limitation=limitation))
     g.declare_reviewed_scope(COMMON_TARGETS, SOURCE)
     g.declare_reviewed_scope(RNA_TARGETS if variant.startswith('rna') else DNA_TARGETS, SOURCE)
     if pair is not None:

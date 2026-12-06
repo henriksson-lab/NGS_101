@@ -9,7 +9,7 @@ import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 from endprep import repair_and_dA_tail, dA_tailed_scene
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 TITLE="SEC-seq — secretion-linked single-cell RNA sequencing"
@@ -17,13 +17,15 @@ NOTES="01_sec-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/s41467-023-39367-8">Cheng et al., <i>Nature Communications</i> (2023)</a>.'
 SUMMARY="A cell is held in an antibody-coated nanovial that captures its secreted protein. An oligo-barcoded detection antibody and the cell transcriptome are then read together with 10x Chromium."
 GUIDE = "10x CG000317, Appendix pp71–72 (Rev E): https://www.10xgenomics.com/support/user-guides/chromium-next-gem-single-cell-3-reagent-kits-v31-dual-index-with-feature-barcode-technology-for-cell-surface-protein-user-guide"
+BIOLEGEND_BARCODE_URL = "https://fo-biolegend-sbx1.mydwsite.com/en-ie/totalseq/barcode-lookup/totalseq-b-antibodies"
+ANTI_PE_BARCODE = "TGACCAGTTCCGCAT"
 CAVEAT = ("This schematic represents the main human ASC experiment: Chromium 3′ v3.1 with "
           "CG000317 and 28/10/10/90 sequencing. The paper’s mixed-species validation uses a "
           "distinct 5′ v2/TotalSeq-C branch. The <a href='https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000317_ChromiumNextGEMSingleCell3_v3.1_CellSurfaceProtein_RevE.pdf'>public CG000317 Rev E guide</a> supplies the dual-index "
           "GEX and Capture Sequence 1 feature architectures shown here. Supplementary Table 2 names the "
           "secretion tag as TotalSeq-B0911 anti-PE (BioLegend 408113, clone PE001) after PE anti-IgG "
-          "(BD 555787); its 15-base barcode is not printed in the inspected originals. The exact guide "
-          "revision, anti-PE barcode bases and selected sample-index pair remain unassigned in this model.")
+          "(BD 555787). The <a href='" + BIOLEGEND_BARCODE_URL + "'>BioLegend barcode table</a> "
+          "supplies the fixed B0911 feature barcode. The exact guide revision and selected sample-index pair remain unassigned.")
 CAVEAT += (" <strong>Apparent vendor-guide inconsistency:</strong> CG000317 Rev E p.72 prints "
            "the TT forward primer and GEX product with the 29-base P5-side prefix "
            "AATGATACGGCGACCACCGAGATCTACAC before the i5 index; "
@@ -116,8 +118,8 @@ def secretion_precursor():
                       *_identity_segments("secretion"),
                       Segment("Capture Sequence 1", CAPTURE_SEQ1),
                       Segment("feature upstream N9", "N" * 9, placeholder=True, length_bp=9),
-                      Segment("TotalSeq-B0911 anti-PE barcode", "N" * 15, "cbc", placeholder=True,
-                              feature=feature("sec_antibody", "feature_barcode", "unknown")),
+                      Segment("Copied TotalSeq-B0911 anti-PE barcode", revcomp(ANTI_PE_BARCODE), "cbc",
+                              feature=feature("sec_antibody", "feature_barcode", "fixed")),
                       Segment("feature downstream N10", "N" * 10, placeholder=True, length_bp=10),
                       Segment("TruSeq Read 2 arm", revcomp(il.TRUSEQ_READ2), "r2")),
                      name="CG000317 secretion feature PCR precursor")
@@ -201,7 +203,23 @@ def _indexed_branch(graph, prefix, template, precursor, final, primers, reviewed
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=geometry)
-    graph.sequence(library, SequencingPlan(final, primers, ROLES,
+    qc_source = SOURCE + " (SEC-seq human ASCs sample preparation and sequencing)"
+    aliquot = graph.product(prefix + "_qc_aliquot", "Analytical library contribution for TapeStation",
+                            MaterialKind.QC, state=library.state)
+    retained = graph.product(prefix + "_pool_contribution", "Production contribution from " + heading,
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react(prefix + "_allocate_qc", "Separate the analytical aliquot before pool preparation",
+                StepKind.SPLIT, ((library,InputRole.TEMPLATE),), (retained,aliquot),
+                changes_molecule=False, source=qc_source)
+    instrument = graph.input(prefix + "_tapestation", "Agilent TapeStation",
+                             MaterialKind.CONDITION, source=qc_source)
+    measured = graph.product(prefix + "_measured_library", "Measured analytical material", MaterialKind.QC)
+    graph.react(prefix + "_assess_library", "Assess the analytical aliquot by TapeStation",
+                StepKind.GENERIC, ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id,Disposition.QC,"Analytical material outside the sequencing contribution."))
+    graph.declare_reviewed_scope((prefix+"_allocate_qc",instrument.id,prefix+"_assess_library",retained.id),qc_source)
+    graph.sequence(retained, SequencingPlan(final, primers, ROLES,
                    read_lengths=READ_LENGTHS[heading], read_uses=READ_USES[heading]))
     reviewed.extend((forward.id, reverse.id, polymerase.id, prefix + "_pcr", library.id))
 
@@ -210,7 +228,7 @@ def oligos():
         "CG000317 GEX bead-primer family — 5′-" + GEX_BEAD_HANDLE + "-N16-N12-" + "T" * 30 + "VN-3′",
         "CG000317 feature bead-primer family — 5′-" + FEATURE_AMPLIFICATION_HANDLE[5:] + "-N16-N12-" + CAPTURE_SEQ1 + "-3′",
         "CG000317 template-switch oligo — 5′-" + TSO + "rGrGrG-3′",
-        "The N15 secretion-antibody barcode and selected ten-base i5/i7 members remain symbolic; these are guide families, not complete ordering sequences for the TotalSeq-B0911 anti-PE conjugate (BioLegend 408113).",
+        "TotalSeq-B0911 anti-PE feature barcode (BioLegend 408113) — 5′-" + ANTI_PE_BARCODE + "-3′. Random flanks and selected sample-index members remain symbolic.",
     )
 
 def sections(): return [
@@ -233,7 +251,7 @@ def protocol_graph():
  captured=g.product("captured","cell-loaded nanovials retaining secreted IgG",MaterialKind.MOLECULAR,state=molecule("loaded nanovial",(role("cell"),role("captured secretion"),role("poly(A) RNA"))))
  g.react("capture","Incubate at 37 °C so secreted IgG accumulates on the nanovial anti-IgG",StepKind.THERMAL_TREATMENT,((loaded,InputRole.TEMPLATE),(incubation,InputRole.CONDITION)),(captured,))
  primary_ab=g.input("pe_anti_igg","PE mouse anti-human IgG (BD 555787, clone G18-145)",MaterialKind.SELECTION,source=SOURCE+" Supplementary Table 2")
- detection=g.input("detection_antibody","TotalSeq-B0911 anti-PE antibody (BioLegend 408113, clone PE001)",MaterialKind.SELECTION,source=SOURCE+" Supplementary Table 2 (barcode bases not printed in the inspected originals)")
+ detection=g.input("detection_antibody","TotalSeq-B0911 anti-PE antibody (BioLegend 408113, clone PE001)",MaterialKind.SELECTION,source=SOURCE+" Supplementary Table 2 and BioLegend catalog 408113 barcode table")
  labelled=g.product("labelled","nanovials bearing sequenceable secretion tags",MaterialKind.MOLECULAR,state=molecule("labelled nanovial",(role("cell"),role("poly(A) RNA"),role("secretion antibody tag"))))
  unbound=g.product("unbound","unbound PE and oligo-barcoded antibodies",MaterialKind.WASTE)
  g.react("label","Stain captured IgG with PE anti-IgG and the oligo-barcoded anti-PE antibody",StepKind.BINDING,((captured,InputRole.TEMPLATE),(primary_ab,InputRole.SELECTION),(detection,InputRole.SELECTION)),(labelled,unbound)); g.discard(unbound,"removed by the two post-staining washes (general staining Methods)")

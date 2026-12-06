@@ -132,10 +132,27 @@ def protocol_graph():
     g.react('pool', 'Pool reamplified libraries', S.POOL,
             ((reamplified, R.TEMPLATE), (other, R.TEMPLATE)), (pooled,))
     qc = g.product('pool_qc', 'Pooled DNA allocated to ddPCR quantification', K.QC)
-    loading = g.product('sequencing_pool', 'Pooled library retained for sequencing', K.LIBRARY)
+    run_source = 'Published PMC4778327 High-throughput sequencing, line 211; HeLa library route'
+    retained = g.product('retained_pool', 'Pooled library retained for sequencing', K.LIBRARY,
+                         state=pooled.state)
     g.react('allocate_pool_qc', 'Allocate pooled library for ddPCR and sequencing', S.SPLIT,
-            ((pooled, R.TEMPLATE),), (qc, loading))
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical ddPCR allocation.'))
+            ((pooled, R.TEMPLATE),), (qc, retained), changes_molecule=False, source=run_source)
+    assay = g.input('ddpcr_library_kit', 'Bio-Rad ddPCR Library Quantification Kit',
+                   K.CONDITION, source=run_source)
+    measured = g.product('ddpcr_concentration', 'Analytical estimate of library concentration',
+                         K.CONDITION)
+    spent = g.product('ddpcr_spent', 'Analyzed ddPCR material', K.QC)
+    g.react('measure_pool_qc', 'Measure library concentration from the separate ddPCR aliquot',
+            S.GENERIC, ((qc, R.TEMPLATE), (assay, R.CONDITION)), (spent, measured),
+            changes_molecule=False, source=run_source)
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Analytical ddPCR material.'))
+    device = g.input('hiseq_4000', 'Illumina HiSeq 4000', K.CONDITION, source=run_source)
+    loading = g.product('sequencing_pool', 'Pooled library submitted for paired acquisition',
+                        K.LIBRARY, state=retained.state)
+    g.react('submit_pool', 'Submit the quantified HeLa library pool to the HiSeq 4000',
+            S.GENERIC, ((retained, R.TEMPLATE), (measured, R.CONDITION), (device, R.CONDITION)),
+            (loading,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((assay.id, 'measure_pool_qc', device.id, 'submit_pool'), run_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 135, 'Read 2': 135},
         limitation='HiSeq 4000 paired-end sequencing. Exact run-primer contacts and index acquisition remain unresolved.',

@@ -309,7 +309,16 @@ def protocol_graph():
                     statement="The guide-derived conditional strand class has both sites after "
                               "these two representative copies."),
                 relations=(MolecularRelation.PCR_PRODUCT,))
-    graph.sequence(library, SequencingPlan(
+    finishing_source = "NTT-seq defining manuscript, Sequencing, PMC10272075 JATS line 144"
+    platform = graph.input("nextseq_550", "Illumina NextSeq 550 with custom primers",
+                           MaterialKind.CONDITION, source=finishing_source)
+    loaded_library = graph.product("loaded_library", "Indexed NTT library presented for acquisition",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_library", "Present the library for the selected custom-primer run",
+                StepKind.GENERIC, ((library,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),
+                (loaded_library,), changes_molecule=False, source=finishing_source)
+    graph.declare_reviewed_scope((platform.id,"load_library",loaded_library.id), finishing_source)
+    graph.sequence(loaded_library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
     graph.declare_reviewed_scope((

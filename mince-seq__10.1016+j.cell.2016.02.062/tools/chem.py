@@ -246,11 +246,13 @@ def protocol_graph():
         sequencing_source = 'Published MINCE-seq Supplementary Information, Sequencing'
         clustered = g.product(branch+'_hiseq_clusters', 'Recovered '+branch+' library submitted for HiSeq 2500 cluster generation',
                               K.LIBRARY, state=library.state, inferred=True, source=sequencing_source)
+        sequencer = g.input(branch + '_hiseq_2500', 'Illumina HiSeq 2500',
+                            K.CONDITION, source=sequencing_source)
         g.react(branch+'_cluster', 'Submit the recovered '+branch+' library for cluster generation',
-                S.GENERIC, ((library,R.TEMPLATE),), (clustered,), changes_molecule=False,
-                source=sequencing_source,
+                S.GENERIC, ((library, R.TEMPLATE), (sequencer, R.CONDITION)), (clustered,),
+                changes_molecule=False, source=sequencing_source,
                 reason='The source reports cluster generation. Individual cluster chemistry remains unassigned.')
-        g.declare_reviewed_scope((branch+'_cluster', clustered.id), sequencing_source)
+        g.declare_reviewed_scope((sequencer.id, branch+'_cluster', clustered.id), sequencing_source)
         g.sequence(clustered, SequencingPlan(
             acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
             limitation='Published Supplement and GEO report HiSeq 2500 paired-end 25 cycles. '

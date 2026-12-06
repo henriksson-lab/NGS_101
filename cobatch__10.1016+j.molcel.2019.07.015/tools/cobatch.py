@@ -201,13 +201,21 @@ def protocol_graph():
               (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
              geometry=geometry,
              source=PUBLISHED)
- column=graph.input("tiangen_column","combine all wells and purify on a TIANGEN DNA purification column (50 µl elution)",
+ peers = graph.input("other_second_plate_wells", "Other amplified, independently indexed wells",
+                     MaterialKind.MOLECULAR, source=METHODS_S1)
+ raw_pool = graph.product("unpurified_second_plate_pool", "Combined second-plate PCR reactions",
+                          MaterialKind.MOLECULAR, state=amplified.state)
+ graph.react("pool_second_plate", "Combine second-plate PCR products before column purification",
+             StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+             (raw_pool,), changes_molecule=False, source=METHODS_S1)
+ graph.declare_reviewed_scope((peers.id, "pool_second_plate"), METHODS_S1)
+ column=graph.input("tiangen_column","TIANGEN DNA purification column (50 µl elution)",
                     MaterialKind.SELECTION,source=METHODS_S1)
  pooled=graph.product("pooled_library",FINAL_LIBRARY.name+" (pooled, column-purified)",MaterialKind.MOLECULAR,
                       state=FINAL_LIBRARY)
  column_waste=graph.product("column_waste","PCR-reaction components not retained by the column",MaterialKind.WASTE)
- graph.react("pool_purify","Combine the second-plate PCR wells and column-purify",StepKind.CLEANUP,
-             ((amplified,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(pooled,column_waste),
+ graph.react("pool_purify","Column-purify the pooled second-plate PCR products",StepKind.CLEANUP,
+             ((raw_pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(pooled,column_waste),
              changes_molecule=False,source=METHODS_S1)
  graph.discard(column_waste,"discarded in the column flow-through and washes")
  cleanup=graph.input("ampure_initial","1× AMPure XP cleanup",MaterialKind.SELECTION,source=METHODS_S1)

@@ -276,8 +276,16 @@ def protocol_graph():
  g.mark_terminal(Terminal(assay_result.id, Disposition.QC, 'The qPCR assay remains separate from the library.'))
  g.declare_reviewed_scope(('post_pcr_gel_stock', 'select_pcr_gel_fraction', 'purify_pcr_library', 'allocate_final_qpcr',
                            'final_qpcr_kit', 'measure_final_qpcr', 'sequencing_library'), H1_DEPOSIT)
- g.sequence(final, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
-                                  limitation=SEQUENCING_UNAVAILABLE))
+ instrument = g.input('h1_hiseq', 'Illumina HiSeq 2000', MaterialKind.CONDITION,
+                      source=H1_DEPOSIT)
+ submitted = g.product('h1_submission', 'Paired-end H1 TAB-seq library submitted to HiSeq',
+                       MaterialKind.LIBRARY, state=final.state)
+ g.react('submit_h1_library', 'Submit the retained H1 library to the HiSeq',
+         StepKind.GENERIC, ((final, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+         (submitted,), changes_molecule=False, source=H1_DEPOSIT)
+ g.declare_reviewed_scope((instrument.id, 'submit_h1_library', submitted.id), H1_DEPOSIT)
+ g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+                                      limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 

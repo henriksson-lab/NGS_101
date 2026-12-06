@@ -9,7 +9,7 @@ from chil_chem import AD1_NOMX as CHIL_AD1_NOMX
 from chil_chem import AD2_INDEX as CHIL_AD2_INDEX
 from chil_chem import CHIL_V1_FW, CHIL_V1_RV, MEDSB_FW, MEDSB_RV, READ2_N11
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import DetailView, InputRole
+from protocol_graph import DetailView, Disposition, Highlight, InputRole, Terminal
 from protocol_graph import MaterialKind
 from protocol_graph import ProtocolGraph
 from protocol_graph import SequencingPlan
@@ -325,13 +325,27 @@ def _local_graph(d, final, primers):
         graph.discard(bead_waste, "Physical supernatant and ethanol washes.")
         ampure_scope.extend((ampure.id, step_id))
         cleaned = eluate
+    qc_source = proc + "62, Evaluation of the ChIL library"
+    gel_qc = graph.product("preselection_gel_qc", "1 µL analytical library sample for agarose gel",
+                           MaterialKind.QC, state=cleaned.state)
+    qc_stock = graph.product("preselection_stock", "Library stock retained before recovery of the sequencing size fraction",
+                             MaterialKind.MOLECULAR, state=cleaned.state)
+    graph.react("allocate_preselection_qc", "Reserve a library sample for the analytical gel before size selection",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (gel_qc, qc_stock),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(gel_qc.id, Disposition.QC, "Analytical gel; optional individual quantification also described."))
+    graph.declare_reviewed_scope(("allocate_preselection_qc",), qc_source)
+    graph.annotate(Highlight("allocate_preselection_qc", "Published QC and the Figure 2c correction",
+        "The protocol recommends individual Bioanalyzer and fluorometric measurements before optional "
+        "library pooling. The 2023 correction replaces a mispaired control image in Figure 2c; "
+        "the notice leaves these library evaluation steps intact."))
     egel = graph.input("egel", "2% E-Gel Size Select II, recover 250–350 bp",
                        MaterialKind.SELECTION, source=proc + "72")
     fraction = graph.product("egel_selected_fraction", "Recovered 250–350 bp E-Gel fraction",
                              MaterialKind.MOLECULAR, state=final)
     off_size = graph.product("off_size", "Fragments outside 250–350 bp", MaterialKind.WASTE)
     graph.react("size_selection", "Collect the 250–350 bp fraction from the E-Gel",
-                StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (egel, InputRole.SELECTION)),
+                StepKind.SELECTION, ((qc_stock, InputRole.TEMPLATE), (egel, InputRole.SELECTION)),
                 (fraction, off_size), changes_molecule=False, source=proc + "72")
     graph.discard(off_size, "Outside the selected gel interval.")
     column = graph.input("size_selection_minelute", "MinElute column with PB binding, PE wash and EB elution",

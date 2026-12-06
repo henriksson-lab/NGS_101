@@ -144,6 +144,20 @@
       ],
       "oligo_scraper": "Repeated full-bundle scraper /tmp/unlinked9-dash-scraper.log; printed T7-template source paragraph independently read.",
       "documents": 1
+    },
+    {
+      "round": "post-4640",
+      "reviewer": "checkpoint_4640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the physical handoff and acquisition boundary in the private route.",
+      "locations": "Published PMC4778327 HeLa input Methods line 191 and High-throughput sequencing line 211",
+      "findings": "Trace Bio-Rad ddPCR on a separate pooled-library aliquot to the HiSeq 4000 submission of retained human-library stock. Preserve source PE135 acquisition.",
+      "deferred": [
+        "Historical HeLa-specific Ovation/Nextera molecular input, native adapter and index or read primer contacts"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "7 focused checks pass; graph remains blocked and no repository-local renderer exists"
     }
   ],
   "blocking_condition": "Required unreviewed_full_input_geometry retained: complete NuGEN/Nextera input, printed available guide-transcription producer and historical indexing/read geometry remain unassembled. Actual main Methods197 has guide-template/IVT information; source access is not the sole blocker. Remaining controls/stocks/QC/pooling scope needs local repair; directly cited input/scaffold/assembly originals remain unreviewed."

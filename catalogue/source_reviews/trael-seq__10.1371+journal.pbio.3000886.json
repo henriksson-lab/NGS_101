@@ -462,7 +462,7 @@
       "role": "linked_material",
       "locator": "https://www.babraham.ac.uk/sites/default/files/2022-03/TrAEL-seq.doc",
       "availability": "unavailable",
-      "reason": "Author lab webpage links this updated but now obsolete DOC; web retrieval reported unsupported application/msword and local network has no DNS. The original document remains unread.",
+      "reason": "2026 lab index still links July 2022 obsolete original-derived DOC. Direct rendered link is not accessible; no validated copy of the exact revision in this bundle.",
       "relevance": "relevant",
       "discovered_from": "paper",
       "pass_1": {
@@ -611,6 +611,20 @@
         "Physical retained end groups and species recovery",
         "Historical End Prep variation and exact PCR first-cycle recognition"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Separate final analytical QC and verify the source protocol revisions.",
+      "locations": "Kara et al. 2021 PMC8021198 Methods lines 223–225 and S2 File locally converted s009.doc.txt line 216; original Houseley lab protocols index and links.",
+      "findings": "The original detailed S2 File specifies separate analytical Bioanalyzer and KAPA measurements, and the paper names two single-end platforms. The lab index identifies the July 2022 original-derived update and the July 2026 replacement as distinct versions; links to the Word documents do not expose contents in the reviewed routes.",
+      "deferred": [
+        "Exact contents of the revised author procedures and remaining historical run/primer assignments; exact ratio and amount remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

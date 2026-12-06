@@ -170,7 +170,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original chemistry-bearing predecessor for NTT optional surface-tag branch not cached in this protocol review; must inspect original and supplements before accepting absence."
+      "reason": "Publisher link and direct PMC text access did not expose full methods in this environment; indexed PMC9378363 methods excerpts describe optional tag recovery, no substitution into the selected chromatin route."
     },
     {
       "id": "totalseq_a_panel",
@@ -276,6 +276,20 @@
       ],
       "oligo_scraper": "Ran the full protocol bundle and checked the original procedural sections.",
       "verification": "5 focused checks, source guard, page build, pairing lint, schema and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check scope of the optional surface-protein predecessor and selected sequencing handoff.",
+      "locations": "NTT-seq defining associated manuscript PMC10272075 Sequencing line 144; Zhang et al. 2022 scCUT&Tag-pro, DOI 10.1038/s41587-022-01250-0, indexed PMC9378363 methods text for tag recovery and separate library production.",
+      "findings": "The selected NTT library enters a NextSeq 550 custom run using the current source-positive settings. The cited predecessor concerns additional protein-tag material and does not establish a different chromatin-library handoff. The directly opened publisher and PMC routes did not expose a complete original.",
+      "deferred": [
+        "Full source and supplements for the optional tags branch, exact CUT&Tag cited revision and antibody barcode panel remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

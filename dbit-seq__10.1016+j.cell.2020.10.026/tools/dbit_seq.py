@@ -360,6 +360,20 @@ def protocol_graph():
     graph.react("cdna_cleanup","2021 implementation: purify cDNA with0.8×beads",StepKind.CLEANUP,
         ((amplicon,InputRole.TEMPLATE),(clean_beads,InputRole.SELECTION)),(clean,clean_waste),changes_molecule=False,source=detailed)
     graph.discard(clean_waste,"2021 steps49–53 physically discard supernatant/ethanol; not substituted for2020 Cell0.6×modality split")
+    from protocol_graph import Disposition, Terminal
+
+    def allocate_size_qc(key, library, title):
+        sample = graph.product(key + "_sample", "Bioanalyzer analytical sample",
+                               MaterialKind.QC, state=library.state)
+        retained = graph.product(key + "_retained", title, library.kind, state=library.state)
+        graph.react(key, "Allocate a separate Bioanalyzer sample and retain the preparation",
+                    StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sample, retained),
+                    changes_molecule=False, source=detailed)
+        graph.mark_terminal(Terminal(sample.id, Disposition.QC, "Size and concentration analysis."))
+        graph.declare_reviewed_scope((key, retained.id), detailed)
+        return retained
+
+    clean = allocate_size_qc("cdna_size_qc", clean, "Purified cDNA retained for tagmentation")
     transposome=graph.input("transposome","Nextera XT Amplicon Tagment Mix;0.75–1ng,55°C5min; NT buffer5minRT",MaterialKind.ADAPTER,source=detailed)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagged","tagmented cDNA population; native ends unassigned",MaterialKind.MOLECULAR,
@@ -367,7 +381,6 @@ def protocol_graph():
     off=graph.product("tagment_other","candidate fragments lacking the B handle",MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment the amplified cDNA",StepKind.TAGMENTATION,
         ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off),source=detailed)
-    from protocol_graph import Disposition,Terminal
     graph.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,"Lack of exponential amplification is not physical removal; recovery through later cleanup unassigned."))
     ip5=graph.input("i5_primer","2021 P5 fixed i5 TAGATCGC",MaterialKind.OLIGO,
                     state=Construct([Segment("P5", il.P5, "p5"),
@@ -390,7 +403,8 @@ def protocol_graph():
     graph.react("index_cleanup","Purify indexed library with0.7×KAPA Pure",StepKind.CLEANUP,
         ((raw,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(final,final_waste),changes_molecule=False,source=detailed)
     graph.discard(final_waste,"2021step66 follows physical supernatant/wash removals")
-    graph.sequence(final,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
+    read_stock = allocate_size_qc("indexed_size_qc", final, "Indexed library retained for sequencing")
+    graph.sequence(read_stock,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
         limitation="Geometry-only2021 TableS2 endpoint reference; acquired reads/cycles unassigned. Published2020PE100/100 remains a separate historical narrative, not a run declaration for this later implementation. Exact2020oligo-table identity unresolved."))
     graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","copy_tso_end","copy_b_end","preamp_on_beads","magnet","remove_dynabeads","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)
     return graph.require_publishable()

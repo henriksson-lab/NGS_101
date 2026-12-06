@@ -105,6 +105,20 @@
       ],
       "oligo_scraper": "/tmp/stapleton-checkpoint-oligos.txt, 43 candidates in four files. Key S13 order strings traced in original materials.",
       "verification": "24 focused checks, private build and pairing lint pass. All three current graphs retain the required unassembled_source publication issue."
+    },
+    {
+      "round": "post-4640",
+      "reviewer": "checkpoint_4640_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PMC4720449 Results line 114 and Methods Assembly of synthetic long reads lines 211–212 for the native genomic route",
+      "findings": "Specify that trimming, overlapping-mate merging, barcode grouping and independent group assembly are downstream analyses. Keep the 150 by 150 MG1655 example scoped to the single-tube route.",
+      "deferred": [
+        "Exact study adapter occupancy, run assignment, sample cycles, and procedural predecessors for other routes"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "24 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "linked_information": {

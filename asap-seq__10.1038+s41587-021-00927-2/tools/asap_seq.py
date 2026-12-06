@@ -15,7 +15,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, Terminal,
+from protocol_graph import (Highlight, Disposition, InputRole, MaterialKind, ProtocolGraph, Terminal,
                             SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
@@ -296,6 +296,12 @@ def protocol_graph():
     g.react("pool_tags", "Combine the short-tag eluate with the reserved silane aliquot",
             StepKind.POOL, ((recovered_tags, InputRole.TEMPLATE), (set_aside, InputRole.TEMPLATE)),
             (adt,))
+    g.annotate(Highlight("pool_tags", "Source options for the tag indexing input",
+        "The selected source route combines the set-aside SILANE eluate and the "
+        "short-tag SPRI eluate. The study also reports using either fraction alone. "
+        "The TotalSeq-A vendor describes a distinct poly(A)-bearing reagent format; "
+        "the selected study's antibody members and full purchased oligo modifications "
+        "remain defined only where the study supports them."))
     reviewed = ["cells", "antibodies", "stain", "fixative", "fix", "lysis", "permeabilize", "transposome", "tn5",
                 "tagment", "droplets", "partition", "bridge", "bead_primer", "gem_polymerase", "gem_barcoding",
                 "silane", "silane_cleanup", "silane_split", "spri", "spri_split",

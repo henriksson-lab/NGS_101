@@ -118,9 +118,15 @@
       "id": "antibody_vendor",
       "role": "vendor",
       "locator": "BioLegend TotalSeq-A/B product oligo specifications linked by paper's reagent names",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Conjugate architecture has not been checked against original vendor specifications."
+      "pass_1": {
+        "reviewer": "checkpoint_4640_source_review",
+        "date": "2026-12-06",
+        "locations": "BioLegend TotalSeq reagent-format product documentation, TotalSeq-A and TotalSeq-B descriptions; paired with defining PMC8763625 Methods lines 232–242.",
+        "finding": "Vendor documentation distinguishes reagent-format capture roles. Study Methods governs the bridge and identifies alternate tag allocations. Historical individual antibody lots and whole study oligo geometry remain unassigned."
+      },
+      "original": "https://fo-biolegend-sbx1.mydwsite.com/de-de/totalseq/single-cell-rna/formats"
     },
     {
       "id": "tenx_cg000209_reva",

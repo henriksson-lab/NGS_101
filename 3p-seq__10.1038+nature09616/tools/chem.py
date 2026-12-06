@@ -462,8 +462,10 @@ def protocol_graph():
         limitation='Selected original C. elegans L2 wild-type run SRR070087 '
                    '(GSE24924, SRX029176): a single 36-base application read on the Illumina '
                    'Genome Analyzer II. Read 1 traverses the RNA-derived insert from the RNA '
-                   '3′ end toward the 5′ end. Exact primer landing, cycle schedule and '
-                   'applicability to other runs remain open.',
+                   '3′ end toward the 5′ end. The article reverse-complements these reads '
+                   'before genomic alignment and tests 3′-terminal adenylates when selecting '
+                   'candidate poly(A)-position tags. Exact primer landing, cycle schedule '
+                   'and applicability to other runs remain open.',
     ))
     g.add_source_item(SourceItem(
         'pending', 'Remaining library PCR and sequencing contact geometry',

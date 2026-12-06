@@ -16,7 +16,15 @@
         "reviewer": "maintainer (hand download); identity checked by root",
         "route": "https://doi.org/10.1038/nmeth1068 (institutional network)",
         "result": "Valid 17-page article PDF (Nature Methods 4:651-657)."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4640_source_review",
+          "date": "2026-12-06",
+          "locations": "Robertson et al. 2007 published PDF Methods, Illumina library construction and sequencing pp. 656–657, final paragraph.",
+          "finding": "The selected eluate contributes a DNA 1000/NanoDrop analytical sample before cluster generation. The paper does not distinguish which of the two cycling programs supplied the sequencing run."
+        }
+      ]
     },
     {
       "id": "supp_methods",
@@ -76,7 +84,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Specific adapter sequence document not obtained or inspected; 2007 guide names parts but does not print bases.",
+      "reason": "Specific adapter sequence document not obtained or inspected; 2007 guide names parts but does not print bases. Checkpoint 4640 read the later 1000000002694 v22 Genomic DNA section. Its 2025 scope and unpinned original kit assignment leave the historical order open.",
       "discovered_from": "illumina_archived"
     },
     {

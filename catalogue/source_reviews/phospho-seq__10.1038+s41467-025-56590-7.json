@@ -328,7 +328,7 @@
       "role": "linked_material",
       "discovered_from": "published",
       "locator": "https://phospho-seq.com/post/protocol_3/PhosphoseqMulti_Protocol.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "audit_a_h",
@@ -337,7 +337,7 @@
         "finding": "Published authors directly link this step-by-step procedure. The article provides summary steps, but the linked full guide must be read before asserting missing details."
       },
       "pass_2": null,
-      "reason": "Web rendering fails (author host timeout/404), and local source fetch is pending; no verified PDF text."
+      "inspection_scope": "Printed John Blair 11/06/2023 author PDF, indexed PDF view https://phospho-seq.com/post/protocol_3/PhosphoseqMulti_Protocol.pdf#page=1 . Checked Adjustments to 10X scMultiome protocol and Sequencing, text lines 191–252. Separate variant; its allocations and custom recipe do not modify selected ATAC-only library."
     }
   ],
   "linked_information": {
@@ -428,6 +428,20 @@
       ],
       "verification": "Three visible sequence steps; page build, both local checks and pairing lint pass.",
       "reviewer": "protocol-curation"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Review the exact author Multiome companion and source-defined selected ATAC QC.",
+      "locations": "Published Phospho-seq PMC11794950 JATS line 255 and Multiome section; John Blair author PhosphoseqMulti_Protocol.pdf, printed 11/06/2023, Adjustments and Sequencing pp. 6–7.",
+      "findings": "The cited Multiome PDF rendered through its indexed PDF view, confirming modality-specific QC, handling and run alternatives. The selected ATAC-only library branches use QC from the published ATAC sequencing methods, not Multiome-specific reagents or run changes.",
+      "deferred": [
+        "Exact ATAC detailed author PDF, historical physical landing sites and physical co-pool assignment remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

@@ -283,10 +283,19 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc, library),
                 source=METHODS, changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Bioanalyzer High-Sensitivity DNA assay"))
-    graph.sequence(library, SequencingPlan(
+    primer_source = METHODS + "; Bio-Rad guide 10000106678 Ver E, Sequencing Guidelines (catalog identity)"
+    read1 = graph.input("custom_read1_primer", "Bio-Rad ATAC Sequencing Primer 16005986",
+                        MaterialKind.OLIGO, source=primer_source)
+    acquisition = graph.product("loaded_library", "Selected library and custom Read 1 primer at acquisition",
+                                MaterialKind.LIBRARY, inferred=True, source=METHODS)
+    graph.react("present_custom_read1", "Present the selected library with its custom Read 1 primer",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (read1, InputRole.STRUCTURAL)),
+                (acquisition,), changes_molecule=False, source=METHODS)
+    graph.declare_reviewed_scope((read1.id, "present_custom_read1", acquisition.id), primer_source)
+    graph.sequence(acquisition, SequencingPlan(
         limitation="The article reports read roles and cycles; the custom Read-1 and complete bead/P5 primer bases remain unresolved from the checked article, Supplementary Table 6 and Bio-Rad guide.",
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 118, "Index 1 (i7)": 8, "Read 2": 40},
         read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"}))
-    return library
+    return acquisition

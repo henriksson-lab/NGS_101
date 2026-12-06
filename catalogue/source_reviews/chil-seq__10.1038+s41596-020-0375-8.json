@@ -6,9 +6,15 @@
       "id": "original",
       "role": "defining",
       "locator": "https://doi.org/10.1038/s41596-020-0375-8",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Full Nature Protocols article was not fetched; publisher page alone is insufficient for full Methods."
+      "pass_1": {
+        "reviewer": "checkpoint_4640_source_review",
+        "date": "2026-12-06",
+        "locations": "Original local publisher PDF, Handa et al. Nature Protocols 2020, pp. 3353–3354 steps 50–62 and 73–84.",
+        "finding": "Step 62 calls for a separate analytical gel sample before optional pool and size selection. The protocol is the authority for the selected 51-cycle demonstration."
+      },
+      "original": "https://doi.org/10.1038/s41596-020-0375-8"
     },
     {
       "id": "supp_methods",
@@ -113,18 +119,28 @@
       "id": "original_chil",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41556-018-0248-3",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cited predecessor not yet independently read."
+      "pass_1": {
+        "reviewer": "checkpoint_4640_source_review",
+        "date": "2026-12-06",
+        "locations": "Original published 2018 PDF, library sequencing Methods at lines around 2672 and publisher supplement QC overview.",
+        "finding": "The earlier experiment acquired 50-base single reads. The 2020 selected protocol describes 51 cycles; predecessor read lengths remain scoped to their work."
+      }
     },
     {
       "id": "author_correction",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/s41596-023-00940-6",
       "discovered_from": "supp_methods",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "2024 correction of Fig. 2c image; no oligo correction reported in indexed text; original correction still needs direct check."
+      "pass_1": {
+        "reviewer": "checkpoint_4640_source_review",
+        "date": "2026-12-06",
+        "locations": "Local publisher correction HTML, exact DOI s41596-023-00940-6, notice body line 671.",
+        "finding": "The notice replaces a mismatched merged microscopy control image in Figure 2c; analytical library QC, oligo and sequencing methods are unchanged by this notice."
+      }
     }
   ],
   "linked_information": {

@@ -345,7 +345,18 @@ def protocol_graph():
         "enzymatic reactions; it does not name the guide.",
         "Whether the authors also performed the guide's post-ligation gel is not stated; the "
         "article does not say which of the 10- and 15-cycle products was sequenced."))
-    graph.sequence(library, SequencingPlan(
+    qc_source = ARTICLE + "; Methods, Illumina library construction and sequencing"
+    quality_sample = graph.product("analytical_library_sample", "Aliquot for DNA 1000 and NanoDrop analytical measurements",
+                                   MaterialKind.QC, state=library.state)
+    retained_for_cluster = graph.product("cluster_stock", "Purified library available for cluster generation",
+                                         MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_library_qc", "Allocate analytical material before cluster generation",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (quality_sample, retained_for_cluster),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(quality_sample.id, Disposition.QC,
+                                 "Published Agilent DNA 1000 and NanoDrop quality measurements."))
+    graph.declare_reviewed_scope(("allocate_library_qc", retained_for_cluster.id), qc_source)
+    graph.sequence(retained_for_cluster, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1",), read_lengths={"Read 1": FINAL_READ_LENGTH},
         limitation="The representative connection uses the 10-cycle branch. The article does not "

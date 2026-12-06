@@ -166,6 +166,20 @@
       ],
       "scope": "Source and variant triage only. The same-inventor patent helps locate study-specific chemistry and does not resolve source inheritance or establish missing information.",
       "verification": "Mandatory bundle scraper run. Source-review schema and local protocol suite checked."
+    },
+    {
+      "round": "post-4640",
+      "reviewer": "checkpoint_4640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC3589129 genome-wide Methods and original GEO GSE36173 GSM882246, Extracted molecule, Extraction protocol and Instrument model",
+      "findings": "Explicitly trace the native H1 retained library to the HiSeq 2000 paired-end submission while preserving the apparent archive mean separately from the physical cycle allocation.",
+      "deferred": [
+        "Cell Extended Experimental Procedures and study-era methylated adapter orders, run cycles, index settings and occupied primer sites"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "1 focused check, build and pairing pass; graph gate passes, visible reaction sequence fails"
     }
   ]
 }

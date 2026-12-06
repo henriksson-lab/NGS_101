@@ -54,8 +54,13 @@ class B:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
-    def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
+    def finish(self, key, label, plan, run_inputs, source):
+        library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
+        self.g.react(key + '_load', 'Submit the barcoded pool for sequencing', S.GENERIC,
+                     ((self.x, R.TEMPLATE), *run_inputs), (library,),
+                     changes_molecule=False, source=source)
+        self.g.sequence(library, SequencingPlan(acquisition='unspecified', limitation=plan))
+        return library
 
 def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
     import re
@@ -219,7 +224,17 @@ def protocol_graph():
     others=g.input('other_barcoded_libraries','Actualotherqualifiedbarcodedlibraryaliquots; wholeindependentpreparations/stockfatesunassembled',K.MOLECULAR)
     pool=g.product('barcoded_pool','Actualsourceequal-amountbarcodedlibrarypool',K.MOLECULAR);g.react('pool','Sourceequalamountqualifiedbarcodedsamplespooled',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.aliquot('loading','Source3–5pMHiSeqloadingallocation, volumeunassigned')
-    library = b.finish('library','QTIselectedculturedcellbarcodedlibrarypool','Published HiSeq/custom32nt sequencing primer '+READ_PRIMER+'; wholeprimerlanding/physicalrunmaskunassembled. Processing25–35ntreads/Psite12ntoffset is computational, notcompletephysicalreadgeometry or proofexactinitiationselectivity.')
+    run_source = 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9'
+    device = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=run_source)
+    primer = g.input('hiseq_read_primer', 'Printed custom QTI-seq read primer', K.OLIGO,
+                     state=Construct([Segment('Custom read primer', READ_PRIMER)]), source=run_source)
+    library = b.finish(
+        'library', 'QTI-seq barcoded pool submitted to HiSeq',
+        'The source specifies the custom read primer. Complete occupied contacts and cycle mask '
+        'remain open. The 25–35-base filter and 12-base P-site offset are post-acquisition.',
+        ((device, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
+    )
+    g.declare_reviewed_scope((device.id, primer.id), run_source)
     g.annotate(DetailView(
         library.id, 'INFERRED — conditional custom HiSeq primer contact',
         'The reported read primer matches a representative qNTI201 extension through the retained '

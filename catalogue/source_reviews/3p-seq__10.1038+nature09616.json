@@ -421,6 +421,20 @@
       ],
       "verification": "9 local checks, private build/duplex lint, focused retained-state/adjacent-copy assertions and source review validator/diff check. Source guard 8 checked, 3 existing missing-text failures for the unchanged Bartel finishing RT/PCR primers.",
       "oligo_scraper": "Scanned cached bundle. No new ordered oligo; the adapter-derived cDNA bases are computed from the existing transcribed sequence."
+    },
+    {
+      "round": "post-4640",
+      "reviewer": "checkpoint_4640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published 3P-seq Methods in associated PMC3057491 lines 86–90 and Bartel lab November 2010 3P-Seq protocol p. 2",
+      "findings": "Distinguish the physical 3′-to-5′ RNA-relative read direction from reverse complementation before alignment and computational selection of polyadenylation-site tags.",
+      "deferred": [
+        "Native occupied Illumina gDNA primer and validated final pool geometry across runs, exact PCR occupancy and remaining kit details"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "9 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "implementation_review": {

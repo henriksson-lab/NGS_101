@@ -180,6 +180,8 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, pcr_waste))
     graph.discard(pcr_waste, 'The physically separated PCR cleanup fractions are excluded.')
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, acquired_roles=("Read 1", "Read 2"),
+        limitation=SEQUENCING_ENDING + " " + SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

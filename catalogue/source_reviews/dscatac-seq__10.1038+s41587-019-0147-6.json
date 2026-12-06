@@ -138,7 +138,15 @@
         "date": "2026-10-16",
         "locations": "Original Lareau 2019 JATS lines 155–172, local Bio-Rad guide 10000106678 Version 1.0.1 revision history lines 48–110 and sequencing lines 3324–3337/3440–3460, official Japanese Bio-Rad guide M12173L pp. 5, 33–34 (web PDF lines 114–118, 995–1035), Bio-Rad reagent SDS ATAC Sequencing Primer 16005986 p. 84 (web lines 2521–2526); source-bundle oligo scraper run before article reading",
         "finding": "Original paper requires a kit-supplied custom R1 primer. Manufacturer guide identifies it as 16005986, 50 µM; Japanese guide independently names same catalog and 118/8/40 read layout. Reagent SDS identifies 16005986 but supplies chemical safety composition, not nucleotide bases. No checked original prints the primer sequence."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4640_source_review",
+          "date": "2026-12-06",
+          "locations": "Published Lareau article and current local Bio-Rad 10000106678 Version 1.0.1/Ver E Sequencing Guidelines, pp. 53–54.",
+          "finding": "The kit-supplied custom primer appears as an actual acquisition input. Ver E provides catalog identity 16005986 and confirms its use; exact nucleotide sequence and 2018 Rev A remain unresolved."
+        }
+      ]
     },
     {
       "id": "scrna_bead_mirror",

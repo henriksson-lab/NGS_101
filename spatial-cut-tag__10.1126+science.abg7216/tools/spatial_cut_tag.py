@@ -366,9 +366,25 @@ def protocol_graph() -> ProtocolGraph:
     g.react("sample_library_qc", "Allocate library material for Bioanalyzer size and concentration QC",
             StepKind.SAMPLING, ((lib, InputRole.TEMPLATE), (qc_allocation, InputRole.CONDITION)),
             (retained, qc), changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC,
-        "The published supplement reports Bioanalyzer High Sensitivity Chip analysis before sequencing."))
-    g.sequence(retained, SequencingPlan(
+    finishing_source = "Deng et al. 2022, Science Supplementary Materials, library QC and sequencing"
+    chip = g.input("bioanalyzer_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                   MaterialKind.CONDITION, source=finishing_source)
+    measured = g.product("measured_library_qc", "Analytical library size and concentration",
+                         MaterialKind.QC, state=qc.state)
+    g.react("measure_library_qc", "Measure size distribution and concentration on the Bioanalyzer",
+            StepKind.GENERIC, ((qc, InputRole.TEMPLATE),(chip, InputRole.CONDITION)), (measured,),
+            changes_molecule=False, source=finishing_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical material."))
+    instrument = g.input("hiseq_4000", "Illumina HiSeq 4000",
+                         MaterialKind.CONDITION, source=finishing_source)
+    loaded = g.product("loaded_library", "Retained spatial library presented for acquisition",
+                       MaterialKind.LIBRARY, state=retained.state)
+    g.react("load_library", "Present the retained indexed library for sequencing",
+            StepKind.GENERIC, ((retained, InputRole.TEMPLATE),(instrument, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=finishing_source)
+    g.declare_reviewed_scope((chip.id,"measure_library_qc",instrument.id,"load_library",loaded.id),
+                             finishing_source)
+    g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="Illumina HiSeq 4000 PE150 with the source custom Read 1 primer. "

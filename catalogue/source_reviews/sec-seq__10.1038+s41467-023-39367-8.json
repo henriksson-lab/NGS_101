@@ -168,19 +168,20 @@
     {
       "id": "biolegend_anti_pe",
       "role": "vendor",
-      "locator": "BioLegend barcoded anti-PE secondary used in main human ASC branch",
-      "availability": "unavailable",
+      "locator": "BioLegend TotalSeq-B catalog barcode table https://fo-biolegend-sbx1.mydwsite.com/en-ie/totalseq/barcode-lookup/totalseq-b-antibodies and BioLegend 408113 revision 2 PDF (2024-09-16) read via rendered browser view.",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Paper does not identify ordered oligo barcode/chemistry; source-specific vendor catalogue/guide not checked."
+      "inspection_scope": "Local validated totalseq-b-antibodies.html.txt lines 4878–4885 catalog 408113, 0911, clone PE001, 15-base barcode and 10/28/2020 date. Product datasheet pp.1–2 independently specifies the same barcode and adjacent degenerate flanks. No lot-specific chemistry claimed."
     },
     {
       "id": "author_code",
       "role": "linked_material",
       "locator": "https://github.com/Rene2718/SEC-seq_plasma-cell_nanovial",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
       "reason": "Original JATS line 326 links author analysis code; not reviewed for barcode references.",
-      "discovered_from": "cheng2023"
+      "discovered_from": "cheng2023",
+      "inspection_scope": "The linked GitHub repository now opens. README and root inventory identify analysis notebooks; individual notebooks and publication revision remain unread."
     },
     {
       "id": "tenx_feature_rev_e",
@@ -270,6 +271,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 5/5 pass; page builds; pairing 0 problems; chemistry 0 contradictory (2 established/3 conditional/15 unresolved); source guard 0 exact checked, 11 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4640",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Check the source-defined antibody barcode and its cDNA orientation; separate analytical TapeStation material.",
+      "locations": "Cheng et al. 2023 defining published human ASC Methods and existing Table 2 catalog identification; BioLegend product 408113 lookup row and rev. 2 product-sheet pp.1–2. Author code inventory was checked only for source triage.",
+      "findings": "Catalog 408113 (TotalSeq-B0911, clone PE001) has a dated 2020 vendor lookup entry matching the fixed order in the 2024 datasheet. The secretion cDNA carries its reverse complement, and the typed feature spans Read 2 cycles 11–25. Each TapeStation analytic portion is modeled independently of its production contribution.",
+      "deferred": [
+        "Full vendor PDF download returns HTTP 403 but the original date-stamped barcode row is present locally. Historical study-specific sample indices and whole co-pool graph remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

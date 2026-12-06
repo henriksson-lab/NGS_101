@@ -206,12 +206,25 @@ def protocol_graph():
                            M.LIBRARY, state=x.state)
     g.react('allocate_library_qc', 'Allocate an analytical library sample for Bioanalyzer QC',
             K.SPLIT, ((x, I.TEMPLATE),), (assay, sequencing))
-    g.mark_terminal(Terminal(
-        assay.id, Disposition.QC,
-        'The source compares characteristic peaks from 9- and 12-cycle PCR libraries. '
-        'Analytical sample volumes are unassigned.',
-    ))
-    g.sequence(sequencing, SequencingPlan(
+    finishing_source = "Lucks et al. 2011, Supplementary Information, library preparation and sequencing"
+    bioanalyzer = g.input('bioanalyzer_2100','Agilent Bioanalyzer 2100', M.CONDITION,
+                          source=finishing_source)
+    measured = g.product('measured_library_qc','Measured analytical library size profile',M.QC,
+                         state=assay.state)
+    g.react('measure_library_qc','Measure the analytical library size profile',K.GENERIC,
+            ((assay,I.TEMPLATE),(bioanalyzer,I.CONDITION)),(measured,),
+            changes_molecule=False,source=finishing_source)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical material outside the production library.'))
+    platform = g.input('analyzer_iix','Illumina Genome Analyzer IIx',M.CONDITION,
+                       source=finishing_source)
+    loaded = g.product('loaded_library','Retained SHAPE library presented for sequencing',
+                       M.LIBRARY,state=sequencing.state)
+    g.react('load_library','Present the retained library for paired-end acquisition',K.GENERIC,
+            ((sequencing,I.TEMPLATE),(platform,I.CONDITION)),(loaded,),
+            changes_molecule=False,source=finishing_source)
+    g.declare_reviewed_scope((bioanalyzer.id,'measure_library_qc',platform.id,'load_library',loaded.id),
+                             finishing_source)
+    g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LENGTHS,
         limitation='Component/read-site reference from published adapter arms. '

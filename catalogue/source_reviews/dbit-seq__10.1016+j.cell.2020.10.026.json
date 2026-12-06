@@ -146,9 +146,15 @@
       "id": "nextera_xt_guide",
       "role": "vendor",
       "locator": "Contemporaneous Illumina Nextera XT kit guide invoked for post-PCR tagmentation by the 2020 and 2021 methods",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The kit's version-specific loaded-end and index options have not yet been independently checked for this DBiT implementation."
+      "pass_1": {
+        "reviewer": "checkpoint_4640_source_review",
+        "date": "2026-12-06",
+        "locations": "Original Illumina Nextera XT DNA Sample Preparation Guide 15031942 Rev C, workflow pp. 3–4, tagmentation and later index-PCR sections; 2021 PMC8132129 steps 59, 60–65, 66–67.",
+        "finding": "The guide independently supports the distinction between adapter installation by tagmentation and indexes by PCR. Its read and QC recipes are not substituted for the DBiT implementation. The later DBiT protocol explicitly reports Bioanalyzer before tagmentation and after final bead cleanup."
+      },
+      "inspection_scope": "Compared historical vendor guide with the selected 2021 protocol; the exact study kit printing still remains open."
     },
     {
       "id": "totalseq_vendor",

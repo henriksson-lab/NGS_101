@@ -58,14 +58,19 @@
       "id": "cut_tag_predecessor",
       "role": "predecessor",
       "locator": "Kaya-Okur et al. CUT&Tag 2019 doi:10.1038/s41467-019-09982-5; local PMC6488672 original and MOESM1-4",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The CoBATCH preprint cites PA-Tn5/CUT&Tag predecessors; their exact adapter use has not been independently cross-mapped in this pass.",
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
         "locations": "Local original CUT&Tag PMC6488672 JATS Methods lines 126–156, plus local MOESM1 heading",
         "finding": "Cited CUT&Tag predecessor uses pA-Tn5 and preannealed Tn5MEDS-A/B, describes bench-top and single-cell libraries; it does not override CoBATCH-specific author oligo table."
+      },
+      "pass_1": {
+        "reviewer": "checkpoint_4640_source_review",
+        "date": "2026-12-06",
+        "locations": "Published CUT&Tag original PMC6488672, Methods DNA sequencing and data processing and Single-cell CUT&Tag, lines 146–156; CoBATCH published Methods S1, mmc6 pp. 3–4 steps 23–27.",
+        "finding": "CUT&Tag supplies method context for tethered enzyme and separate library routes. The explicit all-well pooling before column cleanup is a CoBATCH-specific instruction; earlier TapeStation and sequencing choices do not establish this branch."
       }
     },
     {

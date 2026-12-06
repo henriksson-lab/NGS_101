@@ -307,6 +307,28 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.unavailable(
                     atac.state, reason="ATAC library proceeds 'normally as written' in the "
                                          "10x scATAC v1.1 kit; exact study primer assignment remains open."))
+    qc_source = "Published Phospho-seq, Sequencing and alignment, PMC11794950 JATS line 255"
+    bioanalyzer = graph.input("final_bioanalyzer", "Bioanalyzer High Sensitivity DNA chip",
+                              MaterialKind.CONDITION, source=qc_source)
+
+    def retain_production_library(library, key):
+        analytical = graph.product(key + "_qc_aliquot", "Analytical library aliquot",
+                                   MaterialKind.QC, state=library.state)
+        retained = graph.product(key + "_production", "Retained " + library.label,
+                                 MaterialKind.LIBRARY, state=library.state)
+        graph.react(key + "_allocate_qc", "Reserve a separate library aliquot for quantification",
+                    StepKind.SPLIT, ((library,InputRole.TEMPLATE),), (retained,analytical),
+                    changes_molecule=False, source=qc_source)
+        result = graph.product(key + "_qc_result", "Measured library aliquot", MaterialKind.QC)
+        graph.react(key + "_measure_qc", "Quantify the analytical library aliquot",
+                    StepKind.GENERIC, ((analytical,InputRole.TEMPLATE),(bioanalyzer,InputRole.CONDITION)),
+                    (result,), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(result.id,Disposition.QC,"Separate analytical material."))
+        graph.declare_reviewed_scope((key+"_allocate_qc",key+"_measure_qc",retained.id),qc_source)
+        return retained
+
+    graph.declare_reviewed_scope((bioanalyzer.id,),qc_source)
+    atac_lib = retain_production_library(atac_lib, "atac")
     graph.sequence(atac_lib, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
                                             acquired_roles=ACQUIRED_ROLES,
                                             read_lengths=READ_LENGTHS))
@@ -357,6 +379,7 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(key + "_cleanup", "1.6× SPRI; elute 20 µl EB", StepKind.CLEANUP,
                     ((amp, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (lib, waste))
         graph.discard(waste, "left in the SPRI supernatant")
+        lib = retain_production_library(lib, key)
         graph.sequence(lib, SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
                                            acquired_roles=ACQUIRED_ROLES,
                                            read_lengths=READ_LENGTHS))

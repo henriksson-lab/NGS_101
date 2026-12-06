@@ -2882,3 +2882,11 @@ modeled handoff or a documented fate. Pooling, loading and analytical QC
 should preserve the identity of the contributing libraries. Look for an
 explicit instrument, read layout or source-supported primer contact before
 filling an acquisition gap. Keep unmatched historical kit versions open.
+
+### Checkpoint 4660 source priorities
+
+Prioritize source reviews that still report unavailable originals already
+present in a DOI-matched cache. Check the original's identity and relevant
+section before updating the record. Distinguish the paper's actual kit and
+run from later vendor comparators. Where a preview's terminal changes, check
+the rendered readout entry point as well as the graph and focused tests.

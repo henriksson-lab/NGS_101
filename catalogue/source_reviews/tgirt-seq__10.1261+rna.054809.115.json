@@ -422,6 +422,19 @@
       ],
       "verification": "Five source checks, four guarded oligos, built page and pairing",
       "oligo_scraper": "20 hits across five cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical library handoff and instrument check",
+      "locations": "Qin et al. PMC4691826 JATS Table 1 discussion line 87 and Materials and Methods line 193; PMC Cloud original Supplemental Figure S1 whole oligo rows.",
+      "findings": "Both mates are source-declared for the original plasma libraries. The plan retains the reported paired-end instrument/length options without assigning one configuration to all samples. Supplemental Figure S1 establishes library PCR adapters, while loaded instrument primer assignments remain unverified.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Published legends/Tables DOCX, historical ligase activation recommendation and selected instrument/index geometry"
+      ]
     }
   ]
 }
