@@ -52,9 +52,16 @@
       "role": "linked_material",
       "locator": "https://doi.org/10.1126/science.1117389",
       "relevance": "relevant",
-      "availability": "unread",
+      "availability": "read",
       "discovered_from": "main",
-      "inspection_scope": "Direct citation 21 for nonamer sequencing approach. Potential scope is optical read design and reagent ancestry only."
+      "inspection_scope": "Direct citation 21 for nonamer sequencing approach. Potential scope is optical read design and reagent ancestry only.",
+      "reason": "Verified cited precedent within sequencing readout scope only.",
+      "pass_1": {
+        "reviewer": "checkpoint 5460 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC8191787 in situ sequencing and processing lines 237–255 and ref. 21; published workbook Tables S9 and S10; Shendure DOI 10.1126/science.1117389 pp. 1729–1730, acquisition paragraphs and Fig. 2.",
+        "finding": "Recovered the exact cited nonamer readout precedent. In the native BOLORAMIS experiment, the sample-bound barcode remains the query while the sequencing oligos are introduced per imaging round. Reference-list matching and cell segmentation are downstream image analysis. The 2005 article supplies a readout principle within this scope."
+      }
     }
   ],
   "bounded_checks": [
@@ -103,6 +110,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-06-source-curation-5460",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC8191787 in situ sequencing and processing lines 237–255 and ref. 21; published workbook Tables S9 and S10; Shendure DOI 10.1126/science.1117389 pp. 1729–1730, acquisition paragraphs and Fig. 2.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA readout provenance and exclusion boundaries.",
+      "findings": "Recovered the exact cited nonamer readout precedent. In the native BOLORAMIS experiment, the sample-bound barcode remains the query while the sequencing oligos are introduced per imaging round. Reference-list matching and cell segmentation are downstream image analysis. The 2005 article supplies a readout principle within this scope.",
+      "deferred": [
+        "Independent original-scope read of the precedent and any applicable cited historical acquisition figure attachment."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

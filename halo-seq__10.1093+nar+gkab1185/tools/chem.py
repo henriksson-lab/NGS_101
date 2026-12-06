@@ -344,7 +344,9 @@ def add_library(g, current, *, prefix, stock_description):
         limitation='Published NovaSeq paired-end acquisition. Input and pulldown remain '
                    'distinct for the enrichment comparison. ' + run_example +
                    ' reports 302 bases per deposited spot on average. Exact acquisition '
-                   'cycles, loading and primer/index geometry remain open.'))
+                   'cycles, loading and primer/index geometry remain open. The follow-up '
+                   'Current Protocols example gives KK8541 as one possible kit and '
+                   'does not identify the original study kit or adapter and index stocks.'))
 
 def render_page():
     from page import head, info

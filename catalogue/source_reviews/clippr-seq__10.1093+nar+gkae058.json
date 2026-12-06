@@ -69,6 +69,22 @@
         "locations": "Defining PMC11014417 Methods lines 63–73 and reference 20 (396–403). Panda and Gorospe 2018 Bio-protocol 2775, validation scope and Figure 3. Thermo Fisher MAN0017583, Fig. 2 workflow.",
         "finding": "The cited predecessor is scoped to the RNase R treatment of the treated split. Its downstream divergent-primer RT-PCR is a validation readout. The named Collibri workflow is a separate library-prep dependency, and the publication reports single-end NextSeq 550 acquisition and bcl2fastq adapter trimming."
       }
+    },
+    {
+      "id": "neb_polya_e7490_family",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://intl.neb.com/-/media/nebus/files/manuals/manuale7490.pdf?rev=65815d685ed5414f8fb4059485193f02",
+      "discovered_from": "published_pdf",
+      "source_version": "E7490S/L manual v11.0, February 2024",
+      "reason": "Identifies the named native poly(A) capture module product family. Exact edition used and study lot stay open.",
+      "pass_1": {
+        "reviewer": "checkpoint 5460 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining native published Methods Pulldown of poly(A) RNA, library preparation and preprocessing (PMC11014417 lines 59–73); official NEB E7490S/L printed manual v11.0, capture description and reagent list.",
+        "finding": "Registered the exact contemporary manufacturer family for the named native poly(A) input enrichment. Physical bead capture and RNase R treatment of its designated aliquot occur before sequencing. The downstream alignment-based analysis and adapter trimming operate on data. The modern vendor manual cannot select the original preparation's revision or exact stock lot."
+      }
     }
   ],
   "bounded_checks": [
@@ -142,6 +158,20 @@
       "findings": "The cited predecessor is scoped to the RNase R treatment of the treated split. Its downstream divergent-primer RT-PCR is a validation readout. The named Collibri workflow is a separate library-prep dependency, and the publication reports single-end NextSeq 550 acquisition and bcl2fastq adapter trimming.",
       "deferred": [
         "Historical selected Collibri SKU/indexes and exactly which guide options applied, and independent scope check of both linked originals."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5460",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining native published PDF Methods text lines 104–128 and matched PMC11014417 author-manuscript Methods lines 59–73; official NEB E7490S/L printed manual v11.0, capture description and reagent list.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA readout provenance and exclusion boundaries.",
+      "findings": "Registered the exact contemporary manufacturer family for the named native poly(A) input enrichment. Physical bead capture and RNase R treatment of its designated aliquot occur before sequencing. The downstream alignment-based analysis and adapter trimming operate on data. The modern vendor manual cannot select the original preparation's revision or exact stock lot.",
+      "deferred": [
+        "Independent original-scope read and historically matched capture guide, Collibri SKU and complete molecule/read identities."
       ],
       "verification": "Source review schema validated."
     }

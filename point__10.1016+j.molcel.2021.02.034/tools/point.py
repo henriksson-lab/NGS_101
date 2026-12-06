@@ -395,7 +395,7 @@ def seq_graph():
             S.GENERIC,((aliquot,R.TEMPLATE),(platform,R.CONDITION)),(load,),
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope((platform.id,"load_library"),acquisition_source)
-    g.sequence(load,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='POINT-seq NovaSeq 6000 paired-end reads. Run cycles, index members and exact primer landing remain open.'))
+    g.sequence(load,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='POINT-seq NovaSeq 6000 paired-end reads. Run cycles, index members and exact primer landing remain open. After acquisition, the reported Trim Galore paired-end processing trims adapter sequence and low-quality ends (Phred 20) and removes reads below 10 nt.'))
     g.declare_reviewed_scope(("kit_end_buffer", "kit_adapter_diluent", "kit_adapter_dilution"), VENDOR)
     g.declare_reviewed_scope(SEQ_SCOPE,SOURCE)
     g.declare_reviewed_scope(("pcr_cleanup_beads", "pcr_cleanup"), cleanup_source)

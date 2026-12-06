@@ -482,7 +482,9 @@ def protocol_graph():
                    'HiSeq 2500. The associated Methods use positions 3–6 as the experimental '
                    'barcode and positions 1–2 and 7–9 as the random barcode. These are inline '
                    'read coordinates. Exact instrument assignment for that accession, '
-                   'read mask and separate index layout remain open.'))
+                   'read mask and separate index layout remain open. In the associated Methods, '
+                   'hybrid arms are identified on either side of internal Adapter B '
+                   'after trimming one acquired read.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
         'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',

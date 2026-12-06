@@ -15,7 +15,12 @@
         "locations": "JATS59–79,101–103,179–189,201–205,365–367",
         "finding": "4SU/365nm recovery and mutation readout; original Methods explicitly inherits library preparation from Hafner2008. Read length contexts differ, not assigned as universal cycles."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5460",
+        "date": "2026-12-06",
+        "locations": "Published article PMC2861495 associated author manuscript, Experimental Procedures PAR-CLIP, line 205",
+        "finding": "Recovered cellular RNA is passed to the specifically cited Hafner 2008 cDNA library procedure and Solexa acquisition."
+      }
     },
     {
       "id": "library_predecessor",
@@ -30,7 +35,12 @@
         "locations": "Overview1143–1163; Solexa1352–1399; ligations1402–1463; RT/hydrolysis/PCR1470–1504",
         "finding": "Original Solexa table prints preadenylated blocked DNA3prime adapter, RNA5prime adapter and historicalPCR primers. Defining PAR-CLIP supplement remains needed for source-specific variants."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5460",
+        "date": "2026-12-06",
+        "locations": "Hafner 2008 PMC2847350 associated author manuscript, Solexa adapter table lines 1352–1399 and finishing steps 27–28, lines 1500–1512",
+        "finding": "Published historical linker chemistry and preparative PCR workup support a scoped reference for the inherited library. No claim that the 2010 samples selected the same adapter members or gel interval."
+      }
     },
     {
       "id": "gated_source_0",
@@ -195,5 +205,6 @@
       ],
       "verification": "17 checks, public build, zero duplex lint issues, notes build, and source review validation."
     }
-  ]
+  ],
+  "checkpoint_5460_scope": "Native analytical RNA readout only. Defining supplement access and actual adapter members and run layout remain open."
 }

@@ -16,7 +16,12 @@
         "locations": "Title/abstract1121, rationale1127\u20131129, Fig1caption1137, Results1142\u20131151, Methods1218\u20131220, ref2",
         "finding": "Limited actually inspected source scope; protocol-owned partial model/notes only. Remaining sections/linked originals unreviewed; no absence conclusion."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5460",
+        "date": "2026-12-06",
+        "locations": "Published PNAS DOI-matched Edinburgh institutional publisher PDF text lines 89\u2013109 and 1324\u20131347",
+        "finding": "The paper records yeast native-RNA linker and cDNA-stage logic and 50-nt Solexa reads, with detailed material specifications delegated. Do not assign an unrelated secondary structure validation PCR primer or its sequence to the sequencing library."
+      }
     },
     {
       "id": "blocked_0",
@@ -64,6 +69,21 @@
         "locations": "Granneman et al. Figure 1C; Results on Rrp9 and deep sequencing; Discussion of crosslink lesions, printed p. 9618",
         "finding": "The directly cited yeast CRAC original recovers linker-flanked RNA by proteinase K before RT and allows residual crosslink-derived peptide. CLASH explicitly delegates the yeast snoRNP CRAC preparation. Exact CLASH gel, protease and linker conditions remain open pending the defining supplement."
       },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5460",
+        "date": "2026-12-06",
+        "locations": "Published PMC2688437 Results, deep sequencing lines 1169\u20131173, and Materials and Methods lines 1209\u20131211",
+        "finding": "CRAC explicitly distinguishes Solexa-compatible linkers from other linkers and delegates oligo identities to SI Text and Table S5. Main article does not establish exact polymer identities for the selected CLASH branch."
+      }
+    },
+    {
+      "id": "crac_deep_sequencing_si",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/0901997106_0901997106SI.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Exact cited predecessor supporting information includes deep-sequencing scope and oligo table. Repository source manifest reports HTTP 404. PMC and the direct publisher route failed on recheck.",
+      "pass_1": null,
       "pass_2": null
     }
   ],
@@ -80,12 +100,12 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://doi.org/10.1073/pnas.0901997106",
-      "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2688437/bin/0901997106_0901997106SI.pdf",
+      "scope": "Cited CRAC predecessor supporting procedures and Table S5 Solexa oligos; the predecessor main article has been checked."
     }
   ],
   "open_questions": [
-    "SI Materials/Methods and cited CRAC predecessor needed for exact ligase, RNA ends/adapters, PCR and read geometry. Direct RNA joining only; no RT-switch inheritance."
+    "Defining CLASH SI Materials and Methods and cited CRAC SI Text and Table S5 still needed for exact native RNA linker conditions, PCR and readout geometry."
   ],
   "conclusion": "Bounded source/model hold. No missing-information claim accepted; direct SI/CRAC originals remain unresolved targets.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
@@ -127,5 +147,6 @@
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
-  "blocking_condition": "Actualunreviewed_chemistry item plus absentsequencingterminal and two unreviewedligation-condition/ligase inputs remain. Definingmain1218\u20131220 explicitlydelegateslibrary to CRAC2009 ref2(10.1073/pnas.0901997106) andSImethods. RealSI PDF/dataXLS/index havepriorrecordedPMCdownload gates; no freshrequest and no missinginformationclaim. Exactenzyme/ends/adapters/RT/PCR/sourceproducer scope cannot be assigned from highlevelmain alone."
+  "blocking_condition": "Actualunreviewed_chemistry item plus absentsequencingterminal and two unreviewedligation-condition/ligase inputs remain. Definingmain1218\u20131220 explicitlydelegateslibrary to CRAC2009 ref2(10.1073/pnas.0901997106) andSImethods. RealSI PDF/dataXLS/index havepriorrecordedPMCdownload gates; no freshrequest and no missinginformationclaim. Exactenzyme/ends/adapters/RT/PCR/sourceproducer scope cannot be assigned from highlevelmain alone.",
+  "checkpoint_5460_scope": "Selected downstream native yeast RNA analytical route. The defining SI attachment remains behind PMC browser verification, the alternative direct publisher route failed, and the CRAC SI original remains unavailable. Retained disabled status."
 }

@@ -308,6 +308,20 @@
         "Exact 2015 sample-to-oligo assignments. GSE63753 sample and corresponding run metadata are a concrete unresolved source lead."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5460",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC4487409 lines 170–189. Published original MOESM79 analysis ZIP README lines 1–17 and 24–33 and Perl source lines 38–71.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA readout provenance and exclusion boundaries.",
+      "findings": "The published script explicitly creates the paired-end analysis barcode by copying the forward read's barcode metadata and reverse-complementing it for the reverse mate. This computational tag and the duplicate exclusion do not establish a second physically acquired barcode or identify each 2015 ligation/RT oligo.",
+      "deferred": [
+        "Exact 2015 sample-to-oligo assignments and run acquisition metadata stay open."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "pending_linked_targets": [

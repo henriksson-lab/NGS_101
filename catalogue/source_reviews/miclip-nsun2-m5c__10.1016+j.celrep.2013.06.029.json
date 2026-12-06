@@ -132,6 +132,20 @@
       ],
       "verification": "all 14 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5460",
+      "reviewer": "bounded-source-review-5460",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Experimental Procedures, Bioinformatics Analyses",
+      "findings": "The paper uses barcodes for duplicate handling, removes adapters and barcodes before alignment and derives tRNA stop positions computationally. This identifies the source read interpretation without resolving the RT-primer order or physical landing.",
+      "deferred": [
+        "2013 study RT oligo order, BamHI-parent geometry, occupied loading primers and cycle mask."
+      ],
+      "verification": "all 14 checks passed; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

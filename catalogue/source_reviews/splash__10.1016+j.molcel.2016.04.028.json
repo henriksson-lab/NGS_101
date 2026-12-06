@@ -5,12 +5,17 @@
     {
       "id": "aw_2016",
       "role": "defining",
-      "locator": "Aw et al. 2016 Molecular Cell article DOI 10.1016/j.molcel.2016.04.028",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276516301046-mmc7.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5460",
+        "date": "2026-12-06",
+        "locations": "Published Molecular Cell article embedded in Elsevier PII S1097276516301046 mmc7, lines 2177–2179, Experimental Procedures",
+        "finding": "Final size-selected DNA is quantified by Qubit DNA HS before NextSeq acquisition. The quantified aliquot is separate from the retained sequencing stock."
+      },
       "pass_2": null,
-      "reason": "Original Cell PDF and ScienceDirect article return403; OpenAlex locations list only Cell PDF, and author A-star page is JS verification gated. Supplement recovered separately; main article remains uninspected."
+      "reason": "The defining Molecular Cell article is included as the first part of the publisher-hosted mmc7 PDF; direct article landing-page fetch remained restricted."
     },
     {
       "id": "aw_2016_supplement",
@@ -30,7 +35,15 @@
         "locations": "Original mmc1 p3 FigS2F rendered independently; text2715–2743 printed adapter/RTprimer and2330–2334 library caption; independent full source-bundle oligo scraper",
         "finding": "Original schematic explicitly marks the first-strand cDNA5primeP before circularization, and caption specifies circle thenPCR and2x150 reads. Printed17ntadapter and long2xiSp18 RTprimer agree with laterJoVE transcriptions. Corrects repository claims that2016supplement/RT5primegroup were unavailable; does not prove the modelled circle-to-read transition."
       },
-      "discovered_from": "aw_2016"
+      "discovered_from": "aw_2016",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "Published mmc1 Figure S2F–G legend lines 2331–2334",
+          "finding": "The native RNA-derived cDNA library enters paired-end Illumina acquisition; figure caption specifies layout independently of the Qubit measurement."
+        }
+      ]
     },
     {
       "id": "aw_2017_jove_pdf",
@@ -327,5 +340,6 @@
       "scope": "Narrow independent code-only class-continuity review; no missing-information acceptance or source status change.",
       "verification": "Scoped chemistry scSPLAT2established3conditional12unresolved and SPLASH6conditional20unresolved;0contradictory. Review-schema checked."
     }
-  ]
+  ],
+  "checkpoint_5460_scope": "Native downstream library only. Modeled independent Qubit aliquot and retained sequencing library. Updated defining original disposition based on verified publisher CDN article copy."
 }

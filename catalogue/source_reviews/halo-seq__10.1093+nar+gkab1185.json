@@ -239,6 +239,22 @@
         "finding": "The paired H2B input GSM5251730 and H2B pulldown GSM5251734 map to SRR14267817 and SRR14267821, respectively. Their 302 mean bases per deposited spot do not identify cycles."
       },
       "pass_2": null
+    },
+    {
+      "id": "current_protocols_library_and_processing",
+      "role": "detailed_protocol",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9097300.1/PMC9097300.1.xml",
+      "source_version": "Authors’ 2022 Current Protocols follow-up, associated manuscript PMC9097300.1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_6",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5460",
+        "date": "2026-12-06",
+        "locations": "Published NAR Methods, RNA sequencing; authors’ 2022 Current Protocols, Basic Protocols 6–7",
+        "finding": "The study describes rRNA-depleted libraries using RNA HyperPrep. The follow-up gives KK8541 as an example and treats depletion or poly(A) enrichment as selectable. Its trimming examples describe expected read ends and do not assign study stock or full physical primer orders."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -314,6 +330,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "13 focused checks, build and pairing pass; visible-sequence and graph gates remain blocked"
+    },
+    {
+      "round": "post-5460",
+      "reviewer": "bounded-source-review-5460",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published NAR Methods, RNA sequencing; authors’ 2022 Current Protocols, Basic Protocols 6–7",
+      "findings": "The study describes rRNA-depleted libraries using RNA HyperPrep. The follow-up gives KK8541 as an example and treats depletion or poly(A) enrichment as selectable. Its trimming examples describe expected read ends and do not assign study stock or full physical primer orders.",
+      "deferred": [
+        "Historical study depletion module, exact kit and occupied adapter/index contacts."
+      ],
+      "verification": "all 13 checks passed; visible sequence gate fails; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "unlinked_page_adjudication": {

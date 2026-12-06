@@ -14,6 +14,12 @@
         "date": "2026-10-17",
         "locations": "Methods 'Construction of RIC-seq libraries' lines 2067-2195; 'RIC-seq data processing' 2372-2380",
         "finding": "Prints pCp-biotin/T4 RNA ligase, FastAP, PNK and proximity-ligation conditions; adapters named only as 'Illumina Y-shaped adaptors (2 pmol)' with no bases; paired-end at Novogene, no read length printed in these sections."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5460 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining published Nature 2020 Methods PDF library preparation 2173–2191 and data processing 2371–2391.",
+        "finding": "Named Y-adaptor ligation and physical gel selection precede computational trimming, rRNA filters and mapped alignment selection."
       }
     },
     {
@@ -278,12 +284,18 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/ric-seq__10.1038+s41586-020-2249-1/s41596-021-00524-2.pdf.txt (https://doi.org/10.1038/s41596-021-00524-2)",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher PDF hand-placed 2026-10-17 (printed DOI verified); one bounded pass only.",
+      "reason": "Publisher PDF identity verified by printed DOI and independently read for its own preparation scope.",
       "pass_1": {
         "reviewer": "deferred_followup_03",
         "date": "2026-10-17",
         "locations": "Overview lines 355-365; Table 1 lines 510-534; Adapter preparation 1547-1580; Step 174 lines 2770-2771",
         "finding": "Table 1 prints PEI adapter A (/5Phos/) and B, PE 1.0 and 6-N index primer, identical to the 2024 PMC11245969 table; HiSeq X Ten paired-end mode, no read length; applicability to 2020 libraries not stated."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5460 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Cao 2021 original printed Table 1, text 508–533, and adapter preparation 1547–1580.",
+        "finding": "The versioned workflow names specific PEI adapter orders, and the original 2020 preparation's named adapter class alone does not establish exact stock equivalence."
       }
     },
     {
@@ -324,7 +336,7 @@
       "evidence": "2020 index primers are verified; precise adapter attribution remains blocked by full original and 2021 protocol."
     }
   ],
-  "conclusion": "2020 Methods and the 2021 protocol are now read once; 2020 index primers verified; 2020 Y-adaptor bases are not printed in the inspected Methods and 2021 PEI adapter applicability to 2020 is unestablished; no second independent pass yet.",
+  "conclusion": "The 2020 defining methods and the 2021 follow-up each now have two located source checks. The 2020 Y-adaptor order and applicability of the 2021 PEI adapter to the earlier experiment remain unresolved; no absence is accepted.",
   "source_recovery_followup": {
     "reviewer": "audit_rna_contacts_closeout",
     "date": "2026-10-16",
@@ -410,6 +422,20 @@
       ],
       "scope": "Independent implementation review, not a second original-source/absence audit. No accepted missing-information claim.",
       "verification": "Read-only critical review; author focused suites/pages/chemistry/sourceguard/pairing reported separately."
+    },
+    {
+      "round": "2026-12-06-source-curation-5460",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining published Nature 2020 Methods PDF lines 2173–2191 and 2371–2391; Cao 2021 original Table 1 and adapter preparation lines 508–533 and 1547–1580; published 2020 Supplementary Table 9 MOESM12 index table lines 250–262.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA readout provenance and exclusion boundaries.",
+      "findings": "Independently checked that defining library preparation names a physical Y-adaptor ligation and distinct gel selection. The published index table assigns PCR stock roles. Read trimming, rRNA mapping and removal of low-quality and spliced alignments are computational. Cao's separately dated recipe supplies explicitly ordered adapters for its own workflow and cannot fill the historical 2020 stock gap.",
+      "deferred": [
+        "Exact 2020 Y-adaptor order, terminal assignment and complete acquisition settings. No source-absence assertion accepted."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

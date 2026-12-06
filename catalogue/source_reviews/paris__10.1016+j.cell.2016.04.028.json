@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original 2016 JATS lines 74–78 and 144",
         "finding": "Original defines AMT crosslink, RNase digestion, 2D gel duplex purification, ligation, photoreversal and barcoded-adapter library order, then explicitly defers library detail to Extended Experimental Procedures."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "Published PMC5029792 Methods lines 142–148, overview of RNA duplex mapping",
+          "finding": "Photoreversed, proximity-joined RNA enters the library adapter step; defining source delegates detailed procedure to its supplement and does not assign a generic fixed run length."
+        }
+      ]
     },
     {
       "id": "lu_2016_supplement",
@@ -90,7 +98,15 @@
         "date": "2026-10-16",
         "locations": "2018 author PDF newline lines 152–185 and 639–706",
         "finding": "Original PDF independently prints modified oligos and detailed adapter ligation, RT, cDNA circularization and qPCR library steps. These are later-version evidence, not proof of exact 2016 reagent identities."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "Author Methods in Molecular Biology protocol PDF §3.6 steps 19–21, lines 737–746",
+          "finding": "The later protocol checks final library by Bioanalyzer, permits optional pre-sequencing barcode pooling, and describes a typical single-end run using P6_Custom_seqPrimer. Typical later settings do not assign study-specific 2016 sequencing geometry."
+        }
+      ]
     },
     {
       "id": "icshape_predecessor",
@@ -455,5 +471,6 @@
       "scope": "Independent implementation review, not a second original-source/absence audit. No accepted missing-information claim.",
       "verification": "Read-only critical review; author focused suites/pages/chemistry/sourceguard/pairing reported separately."
     }
-  ]
+  ],
+  "checkpoint_5460_scope": "Native RNA-derived library only. Kept later optional pooling and acquisition instructions scoped to the author method edition."
 }

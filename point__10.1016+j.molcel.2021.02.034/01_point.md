@@ -124,3 +124,9 @@ The conditional E7760S synthesis views now carry the same representative
 first cDNA strand from an RNA–DNA hybrid into the DNA duplex. The guide
 supplies dUTP for the complementary DNA strand. The model leaves random
 primer occupancy and individual dU positions unassigned.
+
+After acquisition, the STAR Methods section on short-read analysis reports
+paired-end Trim Galore processing, with adapter trimming, Phred 20 end
+trimming and removal of reads shorter than 10 nt. These filters operate
+on sequenced reads. The bead cleanup and small-RNA loss occur earlier
+during physical library preparation.

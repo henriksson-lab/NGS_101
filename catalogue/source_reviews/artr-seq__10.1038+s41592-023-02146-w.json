@@ -15,7 +15,12 @@
         "locations": "Published PMC10864177 JATS standard ARTR-seq Methods lines 208–220, particularly imaging and recovery immediately before cDNA enrichment.",
         "finding": "Leica SP8 generates confocal images and ImageJ is used for line intensity measurements. The same imaged cells proceed to proteinase K treatment. This measurement is independent of the retained cells, and a threshold for proceeding is unassigned."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint 5460 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC10864177 Methods lines 212–220 and 234–246. Native standard preparation and separate low-input primary data processing.",
+        "finding": "The native standard preparation carries separately sourced random RT priming and a cDNA-side UMI. Low-input demultiplexing via Read 2 belongs to an optional barcoded preparation. Adapter trimming, rRNA alignment exclusion and UMI collapse operate on reads. The E7335 product still provides an illustrative final PCR stock only."
+      }
     },
     {
       "id": "si1",
@@ -105,6 +110,20 @@
       "findings": "Followed the named example stock E7335S to the manufacturer inventory. Universal and numbered index primers are supplied alongside other kit reagents. The study names E7335S as an example for PCR and does not thereby adopt the supplied adapter or USER enzyme, or assign a numbered index to a study library. The low-input Read 2 barcode handling is a separate scope.",
       "deferred": [
         "Historical per-library index stock, manuscript-linked reporting form and remaining direct readout-source scope."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5460",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC10864177 lines 212–220 and 234–246; official NEB E7335S/L Index Primers Set 1 supplier page, description and included index count.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA readout provenance and exclusion boundaries.",
+      "findings": "The native standard preparation carries separately sourced random RT priming and a cDNA-side UMI. Low-input demultiplexing via Read 2 belongs to an optional barcoded preparation. Adapter trimming, rRNA alignment exclusion and UMI collapse operate on reads. The E7335 product still provides an illustrative final PCR stock only.",
+      "deferred": [
+        "Exact numbered stock and historical acquisition per library. Remaining reporting and source data attachments."
       ],
       "verification": "Source review schema validated."
     }

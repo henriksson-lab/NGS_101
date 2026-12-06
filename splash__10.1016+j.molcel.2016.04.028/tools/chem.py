@@ -381,19 +381,29 @@ def protocol_graph():
                     "choice; the 265 nm legend value remains unexplained."))
     graph.annotate(Highlight('linked_rna_size','Defining2016 route and later2017 reference','The model selects2016 linkedRNA110–130nt, cDNA200–220nt and Q5 9–12PCR. Later2017JoVE uses110–140nt,200–240nt and Phusion/testPCR. These are version-scoped choices; ordinary later method changes do not establish errors in either publication.'))
     library=recover(graph,'final_size',library,'3%GTGNusieve agarose:200–300bp PCR products; QIAGEN gel extraction, defining2016')
-    qubit = graph.input("final_qc", "Qubit DNA HS assay", MaterialKind.CONDITION, source=source)
-    quantified = graph.product("quantified_library", "Gel-purified SPLASH library after quantification",
-                               MaterialKind.LIBRARY, state=library.state)
-    graph.react("quantify_library", "Quantify the gel-purified library before acquisition",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
-                (quantified,), changes_molecule=False, source=source)
+    aliquot = graph.product("final_qc_aliquot", "Library aliquot for Qubit DNA HS quantification",
+                            MaterialKind.QC, state=library.state)
+    retained = graph.product("retained_library", "Gel-purified SPLASH library retained for acquisition",
+                             MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_final_qc", "Withdraw a Qubit sample and retain the sequencing library",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, retained),
+                changes_molecule=False, source=source)
+    qubit = graph.input("qubit_assay", "Qubit DNA HS assay", MaterialKind.CONDITION, source=source)
+    measured = graph.product("measured_aliquot", "Library aliquot after Qubit DNA HS quantification",
+                             MaterialKind.QC, state=aliquot.state)
+    graph.react("quantify_library", "Measure the withdrawn library sample by Qubit",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Used for Qubit DNA HS quantification."))
     instrument = graph.input("nextseq", "Illumina NextSeq 500", MaterialKind.CONDITION, source=source)
     loaded = graph.product("loaded_library", "Gel-purified SPLASH library presented for acquisition",
-                           MaterialKind.LIBRARY, state=quantified.state)
+                           MaterialKind.LIBRARY, state=retained.state)
     graph.react("load_library", "Present the gel-purified library for paired-end acquisition",
-                StepKind.GENERIC, ((quantified, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=source)
-    graph.declare_reviewed_scope((qubit.id, "quantify_library", quantified.id, instrument.id, "load_library", loaded.id), source)
+    graph.declare_reviewed_scope(("allocate_final_qc", aliquot.id, retained.id,
+                                  qubit.id, "quantify_library", measured.id, instrument.id,
+                                  "load_library", loaded.id), source)
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase",
                      "library_pcr", "library_library"))

@@ -24,7 +24,15 @@
         "finding": "The selected HeLa hnRNP C route separates experiment barcode from UMI. One 54 nt GA2 lane takes three replicate libraries. The methods direct the reader to the Supplementary Methods for the chemistry."
       },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
-      "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
+      "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "Published PMC3000544 Methods, high-throughput sequencing and mapping lines 111–115",
+          "finding": "Three native hnRNP C replicate libraries were acquired on one GA2 lane with the source run length."
+        }
+      ]
     },
     {
       "id": "publisher_supplement",
@@ -46,7 +54,15 @@
         "finding": "Checked order from selected RNA fraction and RT oligo to circle, BamHI reopening, PCR and G-25 recovery. The 54 nt run is specified separately from physical primer geometry."
       },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
-      "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
+      "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "Nature publisher Supplementary Methods, MOESM21 PDF text lines 2164–2179",
+          "finding": "PCR products pass through G-25 recovery and then share the acquisition lane. The experiment barcode and random barcode are introduced during cDNA synthesis and combined computationally in the stated replicate assignment policy."
+        }
+      ]
     },
     {
       "id": "manuscript_supplement",
@@ -197,5 +213,6 @@
       "locator": "https://doi.org/10.1038/nsmb.1545",
       "question": "Reference 12, Yeo 2009. Delimit its CLIP background citation and separate computational FDR reference from library construction."
     }
-  ]
+  ],
+  "checkpoint_5460_scope": "Retained the pooled lane as a physical handoff and preserved analytical replicate assignment separately."
 }

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Coauthor original with supplement newline lines 798–852, 1085–1132",
         "finding": "Supplement gives AMT, S1 digestion, CircLigase, RNase R, photoreversal and SMARTer kit library steps. Later oligo list concerns validation assays; it does not spell kit N6/SMART oligos or selected indexed PCR primer."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "Published article and supplement in coauthor-hosted Sterne-Weiler_MolCell_2016 PDF, Library Preparation and Analysis, text lines 838–858",
+          "finding": "The paper uses a generic SMARTer library name and modification-specific SPRI and selective PAGE. Bioanalyzer verifies the purified library; single-end barcode trimming is computational."
+        }
+      ]
     },
     {
       "id": "clontech_components",
@@ -38,7 +46,15 @@
         "date": "2026-10-16",
         "locations": "2013 Product Components List lines 1–20 and 66–93",
         "finding": "This is two-page component inventory, not a User Manual. It names SMARTer components and Illumina Indexing Primer Set, points to separate full manual and gives no base sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5460",
+          "date": "2026-12-06",
+          "locations": "2013 Clontech product component list 634836–634839, Description and Package Contents lines 1–25",
+          "finding": "This original describes an Illumina indexing primer set in a SMARTer Stranded kit family. It cannot identify the exact tested kit or member because the paper gives the family name only."
+        }
+      ]
     },
     {
       "id": "clontech_manual_2014",
@@ -145,7 +161,9 @@
       "scope": "Bounded repair of visible indexing PCR for the human 293T route.",
       "locations": "Defining Methods, original Clontech 050714 manual pp. 6–8, and Takara SMARTer FAQ 17.",
       "findings": "Shows the inferred universal forward PCR primer and its carried amplicon sequence. The Illumina component reference corroborates the exact body.",
-      "deferred": ["Exact switch oligo, selected index, and checked first-cycle binding geometry."],
+      "deferred": [
+        "Exact switch oligo, selected index, and checked first-cycle binding geometry."
+      ],
       "verification": "Normal page build, graph validation, visible-sequence gate, and pairing lint passed."
     },
     {
@@ -196,5 +214,6 @@
       "date": "2026-10-18",
       "scope": "Capped source-qualified ownership/native graph migration only. Independent implementation corrections incorporated; no complete reaction validation or accepted missing-information claim."
     }
-  ]
+  ],
+  "checkpoint_5460_scope": "Native RNA library scope. Preserved source distinction between beads, PAGE and final Bioanalyzer and retained open historical kit identity."
 }

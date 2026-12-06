@@ -177,7 +177,9 @@ def protocol_graph():
         acquisition='unspecified',
         limitation='The published Reporting Summary specifies alternation of library indexes '
                    'between biological replicates. The selected index orders, acquisition roles, '
-                   'read cycles and priming sites remain unresolved.'))
+                   'read cycles and priming sites remain unresolved. Supplementary Figure 20 '
+                   'compares RT enzymes for the qPCR branch. The sequencing abundance '
+                   'comparison in Figure 21 does not specify the production RT selection.'))
     g.add_source_item(SourceItem(
         'replicate_indexes', 'Published Reporting Summary, Research design: Randomization',
         'Library indexes were alternated between biological replicates. '

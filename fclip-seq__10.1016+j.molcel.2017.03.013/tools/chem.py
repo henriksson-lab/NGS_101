@@ -251,7 +251,8 @@ def protocol_graph():
         read_lengths={"Read 1": 151, "Read 2": 151},
         limitation="Matched GSM2459873 / SRR5179103 records two 151-base archived reads on "
                    "HiSeq 2500. Physical library ends, acquisition mask and sequencing-primer "
-                   "placement remain open. The drawn duplex follows the selected fully copied descendant.",
+                   "placement remain open. GEO documents trimming and joining the paired reads before "
+                   "alignment. The drawn duplex follows the selected fully copied descendant.",
     ))
     graph.declare_reviewed_scope(
         ("size_selected_rna", "three_prime_adapter", "truncated_kq", "attach_three_prime",

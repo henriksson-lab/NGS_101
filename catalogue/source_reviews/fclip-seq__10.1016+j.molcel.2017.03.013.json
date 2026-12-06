@@ -56,6 +56,22 @@
         "finding": "The exact 2017 Table S5 publisher original separately lists RNA-adapter orders, RT primer, and two indexed 3′ PCR variants for fCLIP. Inventoried the original already driving the private model. The abstract of the authors’ later Methods paper agrees on the broad downstream scope but cannot assign the actual 2017 index-to-sample mapping or complete reaction steps."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_autoradiography_v5",
+      "role": "linked_material",
+      "locator": "https://data.mendeley.com/datasets/74kw2kwjz6/5",
+      "source_version": "Author data deposit version 5, doi:10.17632/74kw2kwjz6.5",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5460",
+        "date": "2026-12-06",
+        "locations": "GSE93651, GSM2459873 Data processing; author Mendeley Data v5 description",
+        "finding": "The sample archive describes trimming followed by computational merging of both reads before alignment. The author deposit contains autoradiography and defers the method to STAR Methods. It does not disclose the physical primer register."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -114,6 +130,20 @@
         "Full 2017 STAR Methods and exact library acquisition primer and index read assignment."
       ],
       "verification": "all 8 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5460",
+      "reviewer": "bounded-source-review-5460",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "GSE93651, GSM2459873 Data processing; author Mendeley Data v5 description",
+      "findings": "The sample archive describes trimming followed by computational merging of both reads before alignment. The author deposit contains autoradiography and defers the method to STAR Methods. It does not disclose the physical primer register.",
+      "deferred": [
+        "Retrieve full published STAR Methods and verify original occupied sequencing and index contacts."
+      ],
+      "verification": "all 8 checks passed; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],

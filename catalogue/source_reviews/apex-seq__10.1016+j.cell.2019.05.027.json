@@ -304,6 +304,20 @@
       ],
       "oligo_scraper": "Ran on external bundle. Validation and superseded-preprint oligos were not treated as source NGS reagents.",
       "verification": "Six tests, private page build, visible reaction sequence, pairing lint and source-review checker. No completion marker."
+    },
+    {
+      "round": "post-5460",
+      "reviewer": "bounded-source-review-5460",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Author-hosted final Cell article, STAR Methods: Key Resources Table and Sequencing and RNA-seq library preparation",
+      "findings": "The final article preserves the difference between TruSeq v2 stock in the Key Resources Table and Stranded mRNA in the preparation instructions. The standard poly(A)-selected readout is distinct from the mitochondrial total-RNA preparation that omits that selection.",
+      "deferred": [
+        "Find study-specific stock/cycle documentation assigning the adapters, indexes and historical kit to the selected library."
+      ],
+      "verification": "all 6 checks passed; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "conditional_stranded_finishing_review": {

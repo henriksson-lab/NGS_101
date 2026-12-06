@@ -136,6 +136,21 @@
         "locations": "2025 Springer MOESM3 XLSX workbook.xml Table 2 and sheet1 first three rows, read via ZIP/XML",
         "finding": "Supplementary Table 2 is a complete mouse transcriptome list of primer and padlock hybridization regions, with gene, Id, primer, Tm and padlock columns. It is later-family content, not 2018 original panel."
       }
+    },
+    {
+      "id": "starmap_author_analysis_release",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://github.com/weallen/STARmap",
+      "discovered_from": "wang_article",
+      "reason": "Exact defining paper cited in the author software README. Read scope is release metadata and top-level analysis inventory; no panel orders sourced.",
+      "pass_1": {
+        "reviewer": "checkpoint 5460 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Original PMC6339868 lines 75–83, 101–105, 131–135 and Fig. 1 caption; linked author STARmap release README and top-level inventory lines 159–184.",
+        "finding": "The original separates a target barcode carried by the amplicon from transient reading and fluorescence probes used to produce an image. Error-rejected amplicons in the analysis are image-derived observations. The author software repository identifies its analysis scope; its README and inventory cannot substitute for full panel synthesis order tables."
+      }
     }
   ],
   "linked_information": {
@@ -170,7 +185,9 @@
       "scope": "Bounded repair of visible in situ readout for the original thin mammalian tissue route.",
       "locations": "Defining supplementary PDF pp. 31–32, rendered Figure S3A, and original inventor reference to the panel workbook.",
       "findings": "Shows the published cycle-4 example as a SEDAL ligation preceding microscope acquisition. The representative local sequence does not assign the full probe orders.",
-      "deferred": ["Original Tables S1 and S2 and complete panel oligo assignments."],
+      "deferred": [
+        "Original Tables S1 and S2 and complete panel oligo assignments."
+      ],
       "verification": "Normal page build, both local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -189,6 +206,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2 checks pass; page builds; pairing 0 problems; chemistry 0 established/2 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 1 symbolic probe input without exact state; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-06-source-curation-5460",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Original PMC6339868 lines 75–83, 101–105, 131–135 and Fig. 1 caption; linked author STARmap release README and top-level inventory lines 159–184.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA readout provenance and exclusion boundaries.",
+      "findings": "The original separates a target barcode carried by the amplicon from transient reading and fluorescence probes used to produce an image. Error-rejected amplicons in the analysis are image-derived observations. The author software repository identifies its analysis scope; its README and inventory cannot substitute for full panel synthesis order tables.",
+      "deferred": [
+        "Original Tables S1/S2, source-positive full orders and independent check of linked software scope."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

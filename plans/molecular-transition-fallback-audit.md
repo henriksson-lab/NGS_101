@@ -3279,3 +3279,18 @@ which oligos are introduced at each stage, which remain carried from a
 previous stage, and whether the source describes physical removal or a
 computational exclusion. Check citations for concrete gaps before
 revisiting public read evidence.
+
+### Checkpoint 5480 source priorities
+
+All 839 current catalogue entries have an audit ledger visit. The source
+register has 22 reviewed records and one accepted missing-information
+record, with 471 in progress and 344 blocked. COMRADES is the remaining
+identity-only entry without a source record. A visit and a closed source
+review measure different outcomes.
+
+Prioritize open reviews with an identified, accessible original and a
+specific question that determines the next model edit or clears a
+publication gate. For each such case, record which operation the
+original supports and whether it applies to the preparation shown.
+When the exact source remains inaccessible, carry forward its locator
+and access result so later passes can target that dependency.

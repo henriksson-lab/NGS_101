@@ -459,8 +459,10 @@ def protocol_graph():
             StepKind.GENERIC,((retained,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(loaded,),
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(("allocate_final_qc",platform.id,"load_library",loaded.id),acquisition_source)
-    g.sequence(loaded, SequencingPlan(library=final, primers=tuple(primers),acquired_roles=("Read 1",),
-        unplaced_reads=(sp.read_spec("Read 2", "unassigned", "Source-positive paired biological read; primer unassigned", "include"),),limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(loaded, SequencingPlan(
+        library=final, primers=tuple(primers), acquired_roles=("Read 1",),
+        read_uses={"Read 1": READ_USES["Read 1"]}, unplaced_reads=(READ_SPECS[1],),
+        limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy(
         "rt_primer", "RT-primer random-base count differs",
         (SourceClaim("Methods 'Reverse transcription' (PMC4931010 JATS line 175)",
