@@ -6,7 +6,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from protocol_model import role
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -150,9 +151,18 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     stopped_wells = []
+    pool_view = Scene()
     for key, well in (("a", well_a), ("b", well_b)):
+        tagged_view = Scene()
+        for arm, placeholder in (("p5", "A"), ("p7", "B")):
+            region = (barcode(arm + " barcode", None, placeholder),
+                      role("Transferred end and adjacent genomic sequence; gap unresolved"))
+            strand_name = "well " + key + " " + arm + " end"
+            strand_label = "Well " + key.upper() + " " + arm + " end class; member unassigned"
+            tagged_view.strand(strand_name, region, label=strand_label)
+            pool_view.strand(strand_name, region, label=strand_label)
         tagged_well = graph.product("tagged_" + key, "Tagged nuclei and co-present DNA classes in well " + key.upper(),
-                                    MaterialKind.MOLECULAR)
+                                    MaterialKind.MOLECULAR, state=tagged_view)
         graph.react("tagment_" + key, "Tagment accessible chromatin in indexed well " + key.upper(),
                     StepKind.TAGMENTATION,
                     ((well, InputRole.TEMPLATE), (transposomes, InputRole.STRUCTURAL),
@@ -160,18 +170,18 @@ def protocol_graph() -> ProtocolGraph:
         edta = graph.input("edta_stop_" + key, "EDTA stop aliquot for well " + key.upper(),
                            MaterialKind.CONDITION)
         stopped = graph.product("stopped_" + key, "Stopped tagmentation mixture in well " + key.upper(),
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=tagged_well.state)
         graph.react("quench_" + key, "Stop tagmentation with EDTA before pooling", StepKind.QUENCHING,
                     ((tagged_well, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,))
         stopped_wells.append(stopped)
-    pooled=graph.product("pooled_nuclei","pooled round-1-indexed nuclei",MaterialKind.MOLECULAR)
+    pooled=graph.product("pooled_nuclei","pooled round-1-indexed nuclei",MaterialKind.MOLECULAR,state=pool_view)
     graph.react("pool","Pool stopped indexed tagmentation wells",StepKind.POOL,
                 tuple((well, InputRole.TEMPLATE) for well in stopped_wells),(pooled,))
     pcr_source = source + "; Combinatorial ATAC-seq Methods, post-sort recovery and PCR"
     i7 = graph.input("i7_primer", "Second-round i7 primer supplied in the sort buffer",
                      MaterialKind.OLIGO, state=Construct(p7_index_primer()))
     sorter=graph.input("pcr_well_sort","sort 25 nuclei per PCR well, combinatorial second indexing",MaterialKind.SELECTION)
-    wells=graph.product("pcr_wells","25 round-1-indexed nuclei per PCR well",MaterialKind.MOLECULAR)
+    wells=graph.product("pcr_wells","25 round-1-indexed nuclei per PCR well",MaterialKind.MOLECULAR,state=pooled.state)
     excluded=graph.product("excluded_events","events excluded by the sorting gate",MaterialKind.WASTE)
     sorted_i7 = graph.product("sort_well_i7","i7 primer present in the destination well",
                               MaterialKind.OLIGO,state=i7.state)

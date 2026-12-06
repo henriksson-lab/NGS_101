@@ -380,3 +380,11 @@ reported WTA SPRI recoveries. Buffer NT then neutralizes the whole
 tagmentation mixture before the 12-cycle library PCR. The model
 checks that the representative product derived from the typed
 primers carries the cell barcode, UMI and unassigned N700 index.
+
+
+The author Master Protocol pools products from separate bead-WTA
+reactions before the first SPRI purification. The pooled preparation
+retains the selected barcoded WTA duplex and receives the other
+amplified tubes as separate molecular contributions. The selected
+WTA tube carries its SMART primer and KAPA mix from the first-copy
+view into the continuation cycles.

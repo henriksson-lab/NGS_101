@@ -11,6 +11,7 @@ from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, 
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
 from topology import HairpinTopology
+from protocol_model import role
 
 UMI_FEATURE = feature("umi", "umi", "random")
 LIGATION_BARCODE = feature("cell_barcode_ligation", "cell_barcode", "combinatorial",
@@ -381,14 +382,18 @@ def protocol_graph() -> ProtocolGraph:
                              geometry.statement,state=geometry))
     peers = graph.input("other_pcr_wells", "Other independently indexed PCR well products",
                         MaterialKind.MOLECULAR)
+    pool_view = Scene.duplex(amplified.state.segments, label="Representative selected indexed duplex")
+    pool_view.strand("other wells", [
+        role("Other indexed libraries; independent molecules, exact well members unassigned"),
+    ], label="Separate library contributions")
     pooled = graph.product("pcr_pool", "Pool of the indexed PCR well products",
-                           MaterialKind.MOLECULAR, state=amplified.state)
+                           MaterialKind.MOLECULAR, state=pool_view)
     graph.react("pool_pcr_wells", "Pool the separately indexed PCR products", StepKind.POOL,
                 ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False)
     final_beads=graph.input("ampure_final","0.8 volumes AMPure XP",
                             MaterialKind.SELECTION)
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=pooled.state)
     final_sup=graph.product("pcr_supernatant","0.8x AMPure supernatant and washes",
                             MaterialKind.WASTE)
     graph.react("final_cleanup","Purify the indexed pool with 0.8× AMPure",StepKind.CLEANUP,

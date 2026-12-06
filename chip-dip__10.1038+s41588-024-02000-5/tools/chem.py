@@ -84,7 +84,7 @@ def protocol_graph():
     b=B('ChIP-DIP selected equal-bead pool and joint DNA/antibody barcode readout',AUTHORITY,'Actual prepared FA-crosslinked sonicated chromatin lysate; upstream fixation/nuclear factory outside selected boundary');g=b.g;chromatin=b.x
     oligo=g.input('antibody_id_oligo','Actual SI1 example modified antibody-ID oligo, study antibody assignment unassembled',K.OLIGO,state=antibody_scene(),chemical_state={'source_ordering':ANTIBODY_ORDERING,'umi_meaning':'Antibody oligo deduplication only, not genomic DNA dedup','barcode_meaning':'9nt antibody identity, no sample-target assignment invented'})
     b.x=oligo;b.op('oligo_streptavidin','Source20ul10uMoligo+75ulPBS+5ul1mgmlstreptavidin,30minRT',S.BINDING,(b.stock('streptavidin','Actual5ulstreptavidin',K.MOLECULAR,R.STRUCTURAL),),state=oligo.state);oligocomplex=b.x
-    b.op('oligo_dilute','909nMstreptavidinmolecule-basedstock diluted1:4 to227nM; fresh1:40 gives5.675nM',S.GENERIC,(b.cond('oligo_dilution','SourcePBS; coupling uses14ul5.675nM'),));b.split('coupling_oligo_aliquot','Actual14ul from freshly diluted5.675nM stock','Actual14ul coupling input','Actual untransferred oligo-streptavidin stock; not fresh duplicate');oligocomplex=b.x
+    b.op('oligo_dilute','909nMstreptavidinmolecule-basedstock diluted1:4 to227nM; fresh1:40 gives5.675nM',S.GENERIC,(b.cond('oligo_dilution','SourcePBS; coupling uses14ul5.675nM'),),state=b.x.state);b.split('coupling_oligo_aliquot','Actual14ul from freshly diluted5.675nM stock','Actual14ul coupling input','Actual untransferred oligo-streptavidin stock; not fresh duplicate');oligocomplex=b.x
     bead=g.input('protein_g_beads','Actual ProteinG Dynabeads molecular stock1ml, storagebuffer retained',K.MOLECULAR)
     beads=g.product('separated_beads','Actual original ProteinG beads after storagebuffer separation',K.MOLECULAR);saved=g.product('saved_storage_buffer','Actual original ProteinG storagebuffer saved for later resuspension; composition unassembled',K.MOLECULAR)
     g.react('save_storage_buffer','Physically retain original ProteinG storagebuffer before PBSt washes',S.SPLIT,((bead,R.TEMPLATE),),(beads,saved));b.x=beads
@@ -94,8 +94,8 @@ def protocol_graph():
     b.op('nhs_quench','Add500ul1MTris7.4,30minRT',S.QUENCHING,(b.cond('tris','Actual500ul1MTris7.4'),));b.clean('biotin_wash','2x1mlPBSt; wash fractions distinct from saved original storagebuffer')
     b.op('storage_resuspend','Resuspend biotinylated beads using actual saved original storagebuffer',S.GENERIC,((saved,R.STRUCTURAL),))
     b.split('selected_beads','Select10ulbeads for one antibody; other factory stock retained','Actual10ulbeads in200ulbindingbuffer','Other preparedbiotinylated beads outside selected factory')
-    b.op('couple_oligo','14ul5.675nM oligo-streptavidin30minRT1200rpm',S.BINDING,((oligocomplex,R.STRUCTURAL),b.cond('coupling_buffer','.5xPBSt/5mMTris8/.5mMEDTA/1MNaCl')))
-    b.clean('oligo_bead_wash','2xM2/2xPBSt; resuspend200ulPBSt')
+    b.op('couple_oligo','14ul5.675nM oligo-streptavidin30minRT1200rpm',S.BINDING,((oligocomplex,R.STRUCTURAL),b.cond('coupling_buffer','.5xPBSt/5mMTris8/.5mMEDTA/1MNaCl')),state=oligocomplex.state)
+    b.clean('oligo_bead_wash','2xM2/2xPBSt; resuspend200ulPBSt',state=b.x.state)
     qc_source = 'Published Supplementary Note 1, Estimating number of oligos per bead, lines 455–462'
     production = g.product('oligo_qc_selected', 'Production oligo-coupled beads',
                            K.MOLECULAR, state=b.x.state)
@@ -115,13 +115,13 @@ def protocol_graph():
                    'unused analytical fraction are unassembled.')
     g.mark_terminal(Terminal(qc_result.id, Disposition.QC, 'Separate analytical result.'))
     g.declare_reviewed_scope((analyzer.id, 'measure_oligo_qc'), qc_source)
-    b.op('antibody_couple','2.5ugantibody overnight4C,30sshakingevery15min',S.BINDING,(b.stock('antibody','Actual2.5ug selected antibody; identity-to-exampleoligo assignment unassembled',K.MOLECULAR,R.STRUCTURAL),))
-    b.clean('antibody_wash','2xPBSt')
-    b.op('block_sites','Source200ulPBSt+4mMbiotin+2.5ugHumanIgGFc15minRT',S.BINDING,(b.stock('block_biotin','Actualfreebiotin',K.MOLECULAR,R.STRUCTURAL),b.stock('block_fc','ActualHumanIgGFc',K.MOLECULAR,R.STRUCTURAL)))
-    b.clean('block_wash','2x200ulPBSt+2mMbiotin; remove finalsupernatant')
+    b.op('antibody_couple','2.5ugantibody overnight4C,30sshakingevery15min',S.BINDING,(b.stock('antibody','Actual2.5ug selected antibody; identity-to-exampleoligo assignment unassembled',K.MOLECULAR,R.STRUCTURAL),),state=b.x.state)
+    b.clean('antibody_wash','2xPBSt',state=b.x.state)
+    b.op('block_sites','Source200ulPBSt+4mMbiotin+2.5ugHumanIgGFc15minRT',S.BINDING,(b.stock('block_biotin','Actualfreebiotin',K.MOLECULAR,R.STRUCTURAL),b.stock('block_fc','ActualHumanIgGFc',K.MOLECULAR,R.STRUCTURAL)),state=b.x.state)
+    b.clean('block_wash','2x200ulPBSt+2mMbiotin; remove finalsupernatant',state=b.x.state)
     selected=b.x;others=g.input('other_antibody_beads','Actual distinct oligo/antibody-conjugated bead factories; whole per-antibody preparations outside selected boundary',K.MOLECULAR)
-    pool=g.product('bead_pool','Actual equal-amount antibody/ID conjugate pool;10ul per antibody before representativeQC allocations, exact postQC quotas unassembled',K.MOLECULAR)
-    g.react('pool_beads','Source selected equal-bead pooling; titrated alternative not merged',S.POOL,((selected,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
+    pool=g.product('bead_pool','Equal-amount bead pool; one representative antibody-ID is shown',K.MOLECULAR,state=selected.state)
+    g.react('pool_beads','Source selected equal-bead pooling; titrated alternative not merged',S.POOL,((selected,R.TEMPLATE),(others,R.TEMPLATE)),(pool,),changes_molecule=False)
     b.x=chromatin;b.op('pooled_ip','Source labeled beadpool added lysate1hRT',S.BINDING,((pool,R.STRUCTURAL),b.stock('ip_biotin_fc','ActualPBSt+10mMbiotin+1xPIC+2.5ugHumanIgGFc per10ulbeads',K.MOLECULAR,R.STRUCTURAL)))
     b.clean('ip_washes','2xIPwashI150mMNaCl/2xII500mMNaCl/2xM2; retain physical antibody/bead/oligo/chromatin complexes')
     insert = Segment("bead-associated genomic DNA", "XXXX", placeholder=True)

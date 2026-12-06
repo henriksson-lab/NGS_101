@@ -28,4 +28,11 @@ if have(check, original, label="original oligo table"):
     check("source-printed modified TSO", "".join(s.top for s in S.tso_oligo()) in compact)
     check("source-printed S3 randomer", "".join(s.top for s in S.randomer()) in compact)
     check("source-printed custom Read 1", S.CUSTOM_R1 in compact)
+graph = S.protocol_graph()
+pool = graph.steps["pool_wta_products"]
+check("The two SPRI recoveries start from independently amplified WTA products",
+      ([port.material for port in pool.inputs],
+       graph.steps["wta_spri_1"].inputs[0].material,
+       graph.materials["pooled_wta_cdna"].state is graph.materials["amplified_cdna"].state),
+      (["amplified_cdna", "parallel_wta_products"], "pooled_wta_cdna", True))
 check.report()

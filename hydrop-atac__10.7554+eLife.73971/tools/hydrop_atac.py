@@ -5,7 +5,8 @@ import illumina as il
 import nextera as nx
 import rt
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from protocol_model import molecule, role
+from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, feature, revcomp
 from assembly_geometry import dna_window
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,MolecularRelation,ProtocolGraph,SequencingPlan,StepKind)
@@ -396,15 +397,19 @@ def protocol_graph() -> ProtocolGraph:
     contribution = graph.product("selected_pool_aliquot", "Selected contribution from the retained library",
                                  MaterialKind.LIBRARY, state=final)
     reserve = graph.product("pooling_remainder", "Remaining retained library outside this pool, if any",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=retained.state)
     graph.react("allocate_pool_aliquot", "Allocate a library contribution for the pooled option",
                 StepKind.SPLIT, ((retained, InputRole.TEMPLATE),), (contribution, reserve),
                 changes_molecule=False, source=pooling_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of the remainder are unassigned."))
+    peer_state = molecule("Independent HyDrop-ATAC libraries",
+                          (role("Separate molecules with different i5 sample indexes"),))
     other_libraries = graph.input("other_hydrop_libraries", "Separate HyDrop-ATAC libraries with distinct i5 indexes",
-                                  MaterialKind.LIBRARY, source=pooling_source)
+                                  MaterialKind.LIBRARY, source=pooling_source, state=peer_state)
+    selected_rows = duplex_rows(contribution.state, label="Selected HyDrop-ATAC duplex",
+                               unpaired=tuple(p.name + "'" for p in contribution.state if p.is_role_token()))
     pool = graph.product("sequencing_pool", "Illustrated pooled HyDrop-ATAC sequencing preparation",
-                         MaterialKind.LIBRARY, state=final)
+                         MaterialKind.LIBRARY, state=(*selected_rows, *peer_state.rows()))
     graph.react("pool_libraries", "Pool samples by distinct i5 indexes", StepKind.POOL,
                 ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False, source=pooling_source)

@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,complement_segments,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Row, Scene,Segment,complement_segments,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -21,9 +21,9 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED,*,state=None):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=state)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state if state is None else state)
         remainder_kind = K.QC if disposition == Disposition.QC else K.MOLECULAR
-        r=self.g.product(key+'_remainder',remainder,remainder_kind)
+        r=self.g.product(key+'_remainder',remainder,remainder_kind,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 AUTHORITY = ('Associated author manuscript PMC4707994 main 70–86 and 134–170; '
@@ -252,16 +252,27 @@ def protocol_graph():
                               K.MOLECULAR, R.STRUCTURAL),
                       b.cond('ligation_buffer', 'Source 1× kit buffer, 30 mM EGTA and 5 mM sodium butyrate')),
          geometry=geometry, state=adapter_scene(sealed=True))
-    sample=b.op('sample_dilute','Add80ul dilutionbuffer +5mMbutyrate',S.GENERIC,(b.cond('sample_dilution','50mMTris8/150mMNaCl/1percentTriton/50mMEGTA/50mMEDTA/.1percentdeoxycholate'),))
+    tagged_chromatin = b.x.state
+    sample=b.op('sample_dilute','Add80ul dilutionbuffer +5mMbutyrate',S.GENERIC,(b.cond('sample_dilution','50mMTris8/150mMNaCl/1percentTriton/50mMEGTA/50mMEDTA/.1percentdeoxycholate'),), state=tagged_chromatin)
     carrier=g.input('carrier_cells','Actual independent unlabeled carrier cells up to400000 perChIP',K.BIOLOGICAL);b.x=carrier
     b.op('carrier_digest','Carrier lysed/digested concurrently at selected MNase condition',S.FRAGMENTATION,(b.stock('carrier_mnase','Actual separately allocated MNase'),b.cond('carrier_lysis','Source same lysis/ice20min/37C10min')))
     b.op('carrier_no_adapter','Carrier receives40ulwater/30mMEGTA/5mMbutyrate, NO T7adapter',S.GENERIC,(b.cond('carrier_stop','Source carrier water/EGTA/butyrate; no ligase/adapters claimed'),))
     carrier=b.op('carrier_dilute','Carrier receives80ul dilutionbuffer',S.GENERIC,(b.cond('carrier_dilution','Source same dilutionbuffer+5mMbutyrate'),))
     other=g.input('other_indexed','Other actually indexed chromatin samples from SAME low-MNase pool; their upstream factories outside selected boundary',K.MOLECULAR)
-    pooled=g.product('chromatin_pool','Actual source low-MNase indexed chromatin plus unlabeled carrier pool; high-MNase pool remains separate',K.MOLECULAR)
-    g.react('pool_samples','Pool source low-MNase indexed samples then add carrier',S.POOL,((sample,R.TEMPLATE),(other,R.TEMPLATE),(carrier,R.TEMPLATE)),(pooled,))
-    names=('h3','h3k4me3','h3k27ac','h3k27me3');parts=tuple(g.product(n+'_chromatin','Actual pooled chromatin assay allocation '+n,K.MOLECULAR) for n in names)
-    g.react('split_assays','Split actual common pool for four ChIPs; proportions unassigned',S.SPLIT,((pooled,R.TEMPLATE),),parts)
+    chromatin_pool_rows = (
+        *sample.state.rows(),
+        Row(chunks=[('Independent low-MNase chromatin samples with other T7 sample barcodes', None, False)]),
+        Row(chunks=[('Independent carrier chromatin lacking a T7 barcode', None, False)]),
+    )
+    pooled=g.product('chromatin_pool','Actual source low-MNase indexed chromatin plus unlabeled carrier pool; high-MNase pool remains separate',
+                     K.MOLECULAR, state=chromatin_pool_rows)
+    g.react('pool_samples','Pool source low-MNase indexed samples then add carrier',S.POOL,
+            ((sample,R.TEMPLATE),(other,R.TEMPLATE),(carrier,R.TEMPLATE)),(pooled,),changes_molecule=False)
+    names=('h3','h3k4me3','h3k27ac','h3k27me3')
+    parts=tuple(g.product(n+'_chromatin','Actual pooled chromatin assay allocation '+n,
+                          K.MOLECULAR,state=pooled.state) for n in names)
+    g.react('split_assays','Split actual common pool for four ChIPs; proportions unassigned',S.SPLIT,
+            ((pooled,R.TEMPLATE),),parts,changes_molecule=False)
     libraries=[]
     for name,start,ab in zip(names,parts,('5ulAbcam1791','1ulMillipore07-473','2ulActiveMotif39133','5ulMillipore07-449')):
         b.x=start;b.op(name+'_ab','Source '+ab+' overnight4C',S.BINDING,(b.stock(name+'_abstock','Actual antibody '+ab,K.MOLECULAR,R.STRUCTURAL),b.cond(name+'_abcond','Rotate overnight4C')))
@@ -400,10 +411,16 @@ def protocol_graph():
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
         ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
         retained_pcr1 = b.x.state
+        assay_index = pcr2_reverse.strands['reverse'].segs[1]
         amplified_pcr2 = Scene.duplex([
-            Segment('PCR2 product with unresolved complete adapter and index sequence',
-                    'XXXXXXXX', placeholder=True),
-        ], label='Selected indexed duplex after PCR2')
+            Segment('T7-derived sample barcode', 'N' * 6, placeholder=True,
+                    inferred=True, feature=SAMPLE_INDEX_1),
+            Segment('Unassigned intervening PCR2 DNA', 'N' * 24, placeholder=True),
+            Segment('Assay index-derived interval', 'N' * len(assay_index.top), placeholder=True,
+                    inferred=True, feature=assay_index.feature),
+        ], label='INFERRED — retained barcode intervals of the ' + name + ' PCR2 class')
+        amplified_pcr2.note('top', 'Both identifier roles are source-reported. '
+                                   'The exact member, outer ends and intervening span remain unresolved.')
         b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
             *pcr_mix_ports[2],
             b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
@@ -458,8 +475,10 @@ def protocol_graph():
         g.declare_reviewed_scope((name + '_qc', instrument.id, name + '_measure_qc'), qc_source)
         b.x = retained
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
-    final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)
-    g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,tuple((x,R.TEMPLATE)for x in libraries),(final,))
+    final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',
+                    K.LIBRARY,state=tuple(row for library in libraries for row in library.state.rows()))
+    g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,
+            tuple((library,R.TEMPLATE) for library in libraries),(final,),changes_molecule=False)
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_uses={
             'Read 1': 'First six bases identify the T7-adapter sample barcode and are trimmed '

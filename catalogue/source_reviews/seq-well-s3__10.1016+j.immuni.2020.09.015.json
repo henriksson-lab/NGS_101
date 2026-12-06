@@ -542,6 +542,19 @@
         "Exact NextSeq 15057456-01, author procedural video contents, named analysis children and per-sample run/index metadata."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "8640",
+      "reviewer": "checkpoint_8640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Per-bead WTA tube contents and independent product pooling before purification",
+      "locations": "Hughes et al. 2020 STAR Methods PCR Amplification, and Seq-Well S3 author Master Protocol June 2019 p. 21 Purification of PCR products",
+      "findings": "The source describes separate bead-WTA reactions and the author workflow pools their products before SPRI. The graph carries the SMART primer and KAPA reaction stock from the selected first copy into WTA cycling and pools the selected barcoded duplex with independently amplified peer reactions.",
+      "deferred": [
+        "Exact other pool members, sample assignments and unreported relative contributions."
+      ],
+      "verification": "Original source review, graph lineage regression checks, page builds and pairing lint."
     }
   ],
   "pending_linked_targets": [

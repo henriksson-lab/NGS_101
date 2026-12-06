@@ -151,8 +151,17 @@ def protocol_graph():
  g.react('tagment','Indexedtransposition ofgenomicDNA',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,other));unresolved(other,'Transposition is not physical disposal; unconverted/offproduct recovery unassigned.')
  stop=inp('stop_mix','EDTA/spermidine;37C15min')
  x=op('stop','Stop transposition',K.QUENCHING,tagged,tagged.state,((stop,I.CONDITION),))
- otherwells=inp('firstwell_peers','independently indexed/captured first-roundwell populations',M.MOLECULAR,x.state)
- x=op('pool_firstwell','Pool the first-round wells',K.POOL,x,x.state,
+ peer_view = Scene()
+ peer_view.strand('other indexed fragments', [role('Distinct N5 and N7 combinations; members unassigned')],
+                  label='Genomic DNA from other first-round wells')
+ peer_view.strand('other hash-derived molecules', [role('Independent first-well-tagged hash products')],
+                  label='Separate sample-hash and capture-product populations')
+ otherwells=inp('firstwell_peers','independently indexed/captured first-roundwell populations',
+                M.MOLECULAR,peer_view)
+ pool_view = state(hashed=True,captured=True,extended=True,tagged=True)
+ pool_view.strand('additional wells', [role('Independently indexed genomic and hash molecules')],
+                  label='Contributions from other first-round wells')
+ x=op('pool_firstwell','Pool the first-round wells',K.POOL,x,pool_view,
       ((otherwells,I.TEMPLATE),),changes_molecule=False)
  dapi=inp('sort_dapi','DAPI dye for fluorescence-based sorting',M.MOLECULAR)
  x=op('stain_for_sort','Add DAPI to the pooled nuclei before sorting',K.BINDING,x,x.state,

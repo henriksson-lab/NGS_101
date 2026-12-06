@@ -1,13 +1,14 @@
 """Private source-qualified RELACS barcoded nuclei and ChIP preparation."""
 from pathlib import Path
 from dataclasses import replace
+from copy import deepcopy
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from hairpin import Hairpin
-from protocol_model import closed_circle
+from protocol_model import closed_circle, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -264,12 +265,12 @@ def protocol_graph():
     op('barcode_ligate','INFERRED — representative doubly sealed hairpin product; source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,state=closed,geometry=AdapterLigationGeometry.known('cohesive',retained.state,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; population occupancy and alternate ligation products remain open.'))
     op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.QUENCHING,state=closed)
     other=g.input('other_barcoded_nuclei','Otheractualindependentlybarcoded/inhibitednucleicontributions; samplecount/barcodes/quantitiesunassigned; upstreampreparationoutside singledetailedbranch',K.MOLECULAR)
-    pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
-    pellet1=g.product('pellet_first','Actual5000g10min20Cnucleipellet',K.MOLECULAR);super1=g.product('super_first','ActualfirstsupernatantRETAINEDforrescue',K.MOLECULAR)
+    pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR,state=x.state);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
+    pellet1=g.product('pellet_first','Actual5000g10min20Cnucleipellet',K.MOLECULAR,state=pool.state);super1=g.product('super_first','ActualfirstsupernatantRETAINEDforrescue',K.MOLECULAR)
     g.react('first_spin','Source5000g10min20C; retainpelletANDsupernatantforrescue',S.SPLIT,((x,R.TEMPLATE),),(pellet1,super1))
     pellet2=g.product('pellet_rescue','Actual11000g5min20CrescuepelletfromFIRSTsupernatant',K.MOLECULAR);super2=g.product('super_final','Actualpostrescuefinalsupernatant; fateunassigned',K.MOLECULAR)
     g.react('rescue_spin','Re-spinactualfirstsupernatantat11000g5min20C',S.SPLIT,((super1,R.TEMPLATE),),(pellet2,super2));g.mark_terminal(Terminal(super2.id,Disposition.UNRESOLVED,'Postrescuesupernatantnotautomaticallyreturnedtochromatin'))
-    pellets=g.product('combined_pellets','Actualcombinedfirst+rescuednucleipellets',K.MOLECULAR);g.react('combine_pellets','PoolBOTHactualpellets',S.POOL,((pellet1,R.TEMPLATE),(pellet2,R.TEMPLATE)),(pellets,));x=pellets
+    pellets=g.product('combined_pellets','Actualcombinedfirst+rescuednucleipellets',K.MOLECULAR,state=pellet1.state);g.react('combine_pellets','PoolBOTHactualpellets',S.POOL,((pellet1,R.TEMPLATE),(pellet2,R.TEMPLATE)),(pellets,));x=pellets
     release_source = "Published PMC6281648 Methods, Nuclei pooling and chromatin release, line 173"
     buffer = g.input('shear_buffer', 'Shearing buffer for resuspending the combined pellets',
                      K.CONDITION, source=release_source)
@@ -325,10 +326,10 @@ def protocol_graph():
         ('universal',K.OLIGO,R.STRUCTURAL,'ActualuniversalPCRprimer; wholeordernotassembledinselectedpass'),('indexed',K.OLIGO,R.STRUCTURAL,'ActualindexedChIPPCRprimer; wholebody/indexidentityunassigned')],prepared=False)
     opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(restriction_fragment),inferred=True)
     carried=[];carryports=[]
-    for m,role in pc+primers:
+    for m,port_role in pc+primers:
         c=g.product('carried_'+m.id, 'Same physical component carried through the USER incubation: '+m.label,
                     m.kind, state=m.state, source=m.source)
-        carried.append(c);carryports.append((c,role))
+        carried.append(c);carryports.append((c,port_role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
     indexed_reference, universal_reference = pcr_primer_references(x.state)
     index_daughter = indexed_reference.product('Representative Bar1 indexed daughter')
@@ -397,10 +398,30 @@ def protocol_graph():
     alloc('pool_allocation','Actualmolar-normalizedlibrarycontribution; amountunassigned')
     others=g.input('other_finished_libraries','Other normalized library contributions; count, identities and amounts unassigned',K.MOLECULAR)
     phix=g.input('phix','Actual10percentPhiXspike-inlibrary; wholemoleculesunassembled',K.LIBRARY)
-    final=g.product('library_pool','ActualnormalizedRELACSlibrarypoolwith10percentPhiX',K.MOLECULAR);g.react('final_pool','Poolactualnormalizedcontributionsand10percentPhiX',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE),(phix,R.TEMPLATE)),(final,));x=final
-    op('denature','Sourcedenaturation/instrumentloadingprep; exactIlluminarecipeunassembled',ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),kind=S.GENERIC)
+    pool_view = deepcopy(x.state)
+    pool_view.strand('other libraries', [role('Other normalized RELACS libraries')],
+                     label='Independent indexed sample molecules')
+    pool_view.strand('PhiX', [role('PhiX spike-in library')],
+                     label='Separate sequencing control molecules')
+    final=g.product('library_pool','ActualnormalizedRELACSlibrarypoolwith10percentPhiX',
+                    K.MOLECULAR,state=pool_view)
+    g.react('final_pool','Pool normalized contributions and PhiX',S.POOL,
+            ((x,R.TEMPLATE),(others,R.TEMPLATE),(phix,R.TEMPLATE)),(final,),
+            changes_molecule=False)
+    x=final
+    denatured_view = Scene()
+    for name in ('top', 'bottom'):
+        denatured_view.strand(name, x.state.strands[name].segs,
+                              label='Representative separated RELACS library strand')
+    for name in ('other libraries', 'PhiX'):
+        denatured_view.strand(name, x.state.strands[name].segs,
+                              label='Independent library population after denaturation')
+    op('denature','Denature pooled libraries for loading',
+       ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),
+       kind=S.THERMAL_TREATMENT,state=denatured_view,
+       product='Denatured pool with representative indexed sample molecules and PhiX')
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
-    library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY)
+    library = g.product('library', 'RELACS H3K27ac sequencing library', K.LIBRARY, state=x.state)
     archive_url = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR6761485'
     hiseq = g.input('matched_hiseq', 'Illumina HiSeq 2000, matched HepG2 H3K27ac archive',
                     K.CONDITION, source=archive_url)

@@ -4978,3 +4978,13 @@ production template and reagent contributions through the graph.
 Represent a distinct fresh supply where the original specifies one.
 When a PCR emits an amplicon and carried oligos, identify its product
 explicitly so the chemistry checker can validate the intended output.
+
+### Checkpoint 8640 separate molecules in a pooled preparation
+
+Extend the staged-reaction pass to protocols that pool wells, beads or
+independently indexed libraries before cleanup or further amplification.
+Check whether the graph keeps the selected molecule, its barcode and
+the separately supplied peer populations through the handoff. Keep
+the same retained molecule where the operation only groups
+or allocates material. Show a new joined strand only where the source
+specifies a molecular joining reaction.

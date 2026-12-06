@@ -304,6 +304,21 @@ def graph_for(protocol: str):
     first=graph.product("round1_cdna","round-1 barcoded first-strand cDNA",
                         MaterialKind.MOLECULAR,state=barcoded_first_strand(protocol,1),
                         source=source+(" Supplementary Table S12" if protocol=="SPLiT-seq" else ""))
+    allocation_scope = []
+    original = protocol == "SPLiT-seq"
+    split_source = "Rosenberg et al. 2018, main text and Fig. 1A, split-pool barcoding"
+    if original:
+        selected_well = graph.product("round1_selected_well", "Cells allocated to the selected RT well",
+                                      MaterialKind.BIOLOGICAL, state=cells.state)
+        other_wells = graph.product("round1_other_wells", "Cells allocated to other RT wells",
+                                    MaterialKind.BIOLOGICAL, state=cells.state)
+        graph.react("distribute_round1", "Distribute fixed cells into the round-1 plate",
+                    StepKind.SPLIT, ((cells, InputRole.TEMPLATE),),
+                    (selected_well, other_wells), source=split_source, changes_molecule=False)
+        graph.mark_terminal(Terminal(other_wells.id, Disposition.UNRESOLVED,
+                                     "This branch follows one RT well; other wells run separately."))
+        cells = selected_well
+        allocation_scope.append("distribute_round1")
     graph.react("reverse_transcribe","Install barcode 1 during in-cell reverse transcription",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((cells,InputRole.TEMPLATE),(rt_oligo,InputRole.STRUCTURAL),
@@ -311,6 +326,31 @@ def graph_for(protocol: str):
     ligase=graph.input("dna_ligase","DNA ligase",MaterialKind.CATALYST)
     current=first
     for n,adapter_parts in ((2,round2()),(3,round3())):
+        if original:
+            prior_round = n - 1
+            peers = graph.input(f"other_round{prior_round}_products",
+                                f"Barcoded cells from the other round-{prior_round} wells",
+                                MaterialKind.MOLECULAR, source=split_source)
+            pooled = graph.product(f"round{prior_round}_pool",
+                                   f"Pool with the separate round-{prior_round} cDNAs",
+                                   MaterialKind.MOLECULAR, state=current.state)
+            pool_step = f"pool_round{prior_round}"
+            graph.react(pool_step, f"Pool the cells after barcoding round {prior_round}",
+                        StepKind.POOL, ((current, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                        (pooled,), source=split_source, changes_molecule=False)
+            selected = graph.product(f"round{n}_selected_well",
+                                     f"Selected round-{n} well carrying the prior barcodes",
+                                     MaterialKind.MOLECULAR, state=pooled.state)
+            rest = graph.product(f"round{n}_other_wells", f"Other round-{n} wells",
+                                 MaterialKind.MOLECULAR, state=pooled.state)
+            split_step = f"distribute_round{n}"
+            graph.react(split_step, f"Redistribute the cell pool into the round-{n} plate",
+                        StepKind.SPLIT, ((pooled, InputRole.TEMPLATE),), (selected, rest),
+                        source=split_source, changes_molecule=False)
+            graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                         "Other wells receive distinct barcode stocks in parallel."))
+            current = selected
+            allocation_scope.extend((peers.id, pool_step, split_step))
         adapter=graph.input(f"round{n}_adapter",f"round-{n} split-pool barcode adapter",
                             MaterialKind.ADAPTER,state=tuple(adapter_parts),
                             source=source+(" Supplementary Table S12" if protocol=="SPLiT-seq" else ""))
@@ -340,8 +380,7 @@ def graph_for(protocol: str):
                      (splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
                     (product,),geometry=geometry)
         current=product
-    allocation_scope = ()
-    if protocol == "SPLiT-seq":
+    if original:
         other_wells = graph.input("other_round3_wells", "Barcoded cells or nuclei from the other round-3 wells",
                                   MaterialKind.MOLECULAR, primary=True)
         pooled = graph.product("round3_pool", "Pooled cells or nuclei after three barcoding rounds",
@@ -358,11 +397,11 @@ def graph_for(protocol: str):
         graph.mark_terminal(Terminal(others.id, Disposition.UNRESOLVED,
                                      "Separate sublibraries sit outside the selected preparation."))
         current = selected
-        allocation_scope = ("other_round3_wells", "pool_round3", "split_sublibraries")
+        allocation_scope.extend(("other_round3_wells", "pool_round3", "split_sublibraries"))
     beads=graph.input("streptavidin","streptavidin capture beads",MaterialKind.SELECTION)
     captured=graph.product("captured_cdna","captured round-3-biotinylated cDNA",
                            MaterialKind.MOLECULAR,
-                           state=barcoded_first_strand(protocol,3))
+                           state=current.state)
     uncaptured=graph.product("uncaptured","uncaptured cellular material",MaterialKind.WASTE)
     graph.react("capture","Capture biotinylated barcoded cDNA",StepKind.AFFINITY_CAPTURE,
                 ((current,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
@@ -372,7 +411,6 @@ def graph_for(protocol: str):
     tso=graph.input("tso","template-switch oligo",MaterialKind.OLIGO,
                     state=Construct([_s("BC_0127",TSO_BODY+"GGG")]),
                     source=source+(" Supplementary Table S12; 3' rGrG+G" if protocol=="SPLiT-seq" else " Supplementary Table S3; 3' rGrG+G"))
-    original = protocol == "SPLiT-seq"
     native_switched = switched_split_strand() if original else None
     switched=graph.product("switched_cdna","template-switched three-barcode cDNA",
                            MaterialKind.MOLECULAR, inferred=original,

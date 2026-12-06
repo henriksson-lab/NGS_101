@@ -154,6 +154,19 @@
         "Gated original methods supplement leaves exact timing and conditions open",
         "Final tagmentation and PCR geometry; alternative original RT-hexamer route"
       ]
+    },
+    {
+      "round": "8640",
+      "reviewer": "checkpoint_8640_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Physical pooling and redistribution between the three barcode rounds",
+      "locations": "Rosenberg et al. 2018 main text Fig. 1A and PMC7643870 JATS line 70; published oligo Table S12",
+      "findings": "The original splits fixed cells into the first RT plate and pools and redistributes barcoded cells before each of two ligations. The graph now routes the existing barcoded strand through both pool and plate-split nodes. Peer wells remain independent input populations. Capture takes the existing selected three-barcode product.",
+      "deferred": [
+        "Exact unavailable defining methods supplement conditions and occupied distal library PCR geometry."
+      ],
+      "verification": "Original source review, graph lineage regression checks, page builds and pairing lint."
     }
   ],
   "checkpoint_5220_scope": "Keep round 1 sample and full combinatorial cell identifiers distinct. Published exact methods supplement stays blocked and preprint information remains scoped."

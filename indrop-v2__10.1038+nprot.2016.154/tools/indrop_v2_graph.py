@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -10,7 +11,7 @@ sys.path[:0] = [str(HERE.parents[1] / "indrop-v1__10.1016+j.cell.2015.04.044" / 
 
 import illumina as il
 import indrop as I
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -490,13 +491,31 @@ def protocol_graph() -> ProtocolGraph:
         "None for the bases; the sentence is read as a naming slip."))
     acquisition_source = "Zilionis et al. 2017, Table 1 and Steps 165–166."
     configuration, kit, read1, index, read2 = TABLE1_CYCLES[1]
-    peers = graph.input("other_indexed_libraries", "Other independently indexed inDrop v2 libraries",
-                        MaterialKind.LIBRARY, source=acquisition_source)
+    pool_source = "Zilionis et al. 2017, steps 160 and 165 and Supplementary Table 2."
+    peer_state = Scene()
+    sample_index = next(part for part in library.state if part.name == "i7 read")
+    p7_end = next(part for part in library.state if part.name == "P7'")
+    for member, read_index in ((6, "GCCAAT"), (12, "CTTGTA")):
+        interval = Construct([
+            Segment(f"Index {member} sequenced word", read_index, feature=sample_index.feature),
+            p7_end,
+        ])
+        peer_state.strand(f"Index {member}", list(interval),
+                          label=f"Index {member} window of an independent library")
+    peers = graph.input("other_indexed_libraries", "Separately indexed inDrop libraries, including required members 6 and 12",
+                        MaterialKind.LIBRARY, state=peer_state, source=pool_source)
+    index_1 = revcomp(PE1_INDEX1[len(il.P7):-len(I.PE1[:16])])
+    selected = Construct([
+        replace(part, top=index_1, placeholder=False) if part is sample_index else part
+        for part in library.state
+    ])
+    selected_rows = duplex_rows(selected, label="Selected inDrop index 1 library duplex",
+                               unpaired=tuple(p.name + "'" for p in selected if p.is_role_token()))
     pooled = graph.product("multiplexed_nextseq_pool", f"Indexed library pool for {configuration}",
-                           MaterialKind.LIBRARY, state=library.state)
+                           MaterialKind.LIBRARY, state=(*selected_rows, *peer_state.rows()))
     graph.react("pool_sequencing_libraries", f"Pool separately indexed libraries for {kit}",
                 StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
-                (pooled,), changes_molecule=False, source=acquisition_source)
+                (pooled,), changes_molecule=False, source=pool_source)
     graph.declare_reviewed_scope(("other_indexed_libraries", "pool_sequencing_libraries",
                                   "multiplexed_nextseq_pool"), acquisition_source)
     graph.sequence(pooled, SequencingPlan(

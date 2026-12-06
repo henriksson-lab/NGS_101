@@ -321,8 +321,14 @@ def protocol_graph() -> ProtocolGraph:
                             source=source + " Supplementary Data, SeqShort_BC1 HI/LO")
     y_ligase = graph.input("y_ligase", "T4 DNA ligase for Y-adaptor ligation",
                            MaterialKind.CATALYST)
+    final = final_library()
+    tagged_region = final.slice("BC2 A1", "BC2 end B")
+    tagged_contact = Scene.duplex(
+        tagged_region.segments,
+        label="INFERRED — regional BC1/BC2 contact; outer Y-adapter arms unresolved",
+    )
     adapter_ligated = graph.product("adapter_ligated", "BC2-tagged contact DNA",
-                                    MaterialKind.MOLECULAR)
+                                    MaterialKind.MOLECULAR, state=tagged_contact, inferred=True)
     round2_end = indexed_end_geometry(2)
     a1_y = y_adapter_geometry()
     graph.react("ligate_y_adapter", "Ligate second-round indexed Y adaptors",
@@ -349,8 +355,8 @@ def protocol_graph() -> ProtocolGraph:
     pull_down_source = source + " Supplementary Protocol §§12.1–12.16"
     pool2_condition = graph.input("pool2_condition", "EB for rinsing the second-round wells",
                                   MaterialKind.CONDITION)
-    pooled2 = graph.product("pooled_round2", "Twelve column pools of dual-barcoded contact DNA",
-                            MaterialKind.MOLECULAR)
+    pooled2 = graph.product("pooled_round2", "Twelve separate column pools, representative BC1/BC2 contact shown",
+                            MaterialKind.MOLECULAR, state=adapter_ligated.state)
     graph.react("pool_round2", "Combine second-round wells by column and retain the EB rinses",
                 StepKind.POOL,
                 ((adapter_ligated, InputRole.TEMPLATE),
@@ -359,8 +365,8 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=pull_down_source)
     precipitant = graph.input("column_precipitant", "Sodium acetate, GlycoBlue and isopropanol",
                               MaterialKind.CONDITION)
-    pellet = graph.product("column_pellet", "DNA pellet from one column pool",
-                           MaterialKind.MOLECULAR)
+    pellet = graph.product("column_pellet", "DNA pellet from the representative column pool",
+                           MaterialKind.MOLECULAR, state=pooled2.state)
     other_pellets = graph.product("other_column_pellets", "DNA pellets from the other eleven column pools",
                                   MaterialKind.MOLECULAR)
     column_waste = graph.product("column_supernatants", "Removed precipitation supernatants",
@@ -371,7 +377,7 @@ def protocol_graph() -> ProtocolGraph:
                 (pellet, other_pellets, column_waste), changes_molecule=False, source=pull_down_source)
     graph.discard(column_waste, "Removed while the column pellets are recovered.")
     combined = graph.product("combined_column_pellets", "Twelve DNA pellets combined in EB",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=pellet.state)
     graph.react("combine_column_pellets", "Combine the resuspended pellets and tube rinses",
                 StepKind.POOL,
                 ((pellet, InputRole.TEMPLATE), (other_pellets, InputRole.TEMPLATE),
@@ -380,7 +386,7 @@ def protocol_graph() -> ProtocolGraph:
     pre_capture_beads = graph.input("pre_capture_ampure", "AMPure beads with PEG-8000",
                                     MaterialKind.SELECTION)
     pre_capture = graph.product("pre_capture_dna", "AMPure-recovered DNA resuspended in water",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=combined.state)
     pre_capture_waste = graph.product("pre_capture_waste", "Removed binding liquid and ethanol washes",
                                       MaterialKind.WASTE)
     graph.react("clean_before_capture", "Clean the combined DNA on AMPure beads",
@@ -390,13 +396,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(pre_capture_waste, "Removed before the streptavidin binding step.")
     beads = graph.input("streptavidin", "M-280 streptavidin beads in B&W buffer",
                         MaterialKind.SELECTION)
-    captured_view = Scene()
-    captured_view.strand("captured contact DNA", [
-        Segment("junction-bearing DNA", "[biotin-enriched contact fragment; native ends unresolved]",
-                placeholder=True),
-    ])
     bound = graph.product("capture_bead_fraction", "DNA retained on the streptavidin beads",
-                          MaterialKind.MOLECULAR, state=captured_view)
+                          MaterialKind.MOLECULAR, state=pre_capture.state)
     rejected = graph.product("uncaptured", "Separated streptavidin binding supernatant",
                              MaterialKind.WASTE)
     graph.react("capture", "Capture biotinylated bridge junctions",
@@ -407,7 +408,7 @@ def protocol_graph() -> ProtocolGraph:
     wash = graph.input("capture_wash_buffer", "B&W buffer with Tween-20, followed by EB",
                        MaterialKind.CONDITION)
     captured = graph.product("captured", "Washed streptavidin beads resuspended in EB for PCR",
-                             MaterialKind.MOLECULAR, state=captured_view)
+                             MaterialKind.MOLECULAR, state=bound.state)
     capture_waste = graph.product("capture_wash_waste", "Separated streptavidin wash liquids",
                                   MaterialKind.WASTE)
     graph.react("wash_capture", "Wash the captured DNA and resuspend the beads in EB",
@@ -425,7 +426,6 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "KAPA Hi-Fi library-PCR master mix",
                              MaterialKind.CATALYST)
-    final = final_library()
     pcr_source = source + " Supplementary Protocol §§12.16 and 13.1–13.3"
     aliquots = tuple(graph.product(f"library_pcr_input_{n}", f"Bead suspension aliquot for tube {n}",
                                    MaterialKind.MOLECULAR, state=captured.state)

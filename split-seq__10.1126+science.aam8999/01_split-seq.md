@@ -420,3 +420,11 @@ remain open. The publisher's Methods supplement was inaccessible
 in this pass, so post-PCR recovery and QC cannot be assigned from it.
 [GEO GSM3017262](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3017262) ·
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3722699)
+
+
+The defining split-pool workflow redistributes fixed cells after
+each of the first two barcode rounds. The graph follows one barcoded
+cDNA through each pool into a selected well for the next ligation.
+Other wells contribute independent molecular populations. The same
+three-barcode product proceeds through the sublibrary allocation and
+biotin capture.

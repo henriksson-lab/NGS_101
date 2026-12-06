@@ -401,16 +401,18 @@ def protocol_graph():
                 PCRPrimer("N7xxx", P7_PRIMER, anneal_nt=len(nx.S7)),
                 statement="Nextra_S5_short and N7xxx face inward on the ATAC product; the RNA pair from the previous step keeps amplifying in the same well."))
 
+    pool_source = "Published ISSAAC-seq Supplementary Protocol 2, steps 53–59."
+    peer_rows = (Row(chunks=[("Independent prelibraries from other wells on this plate, each with its own i7 index.", None, False)]),)
     peers = g.input("other_preamp_wells", "Prelibraries from other wells on the same plate",
-                    MaterialKind.MOLECULAR)
+                    MaterialKind.MOLECULAR, state=peer_rows, source=pool_source)
     plate_pool = g.product("plate_pool", "Combined prelibraries from one 384-well plate",
-                           MaterialKind.MOLECULAR, state=pre.state)
+                           MaterialKind.MOLECULAR, state=(*pre.state, *peer_rows))
     g.react("pool", "Pool prelibraries from one plate", StepKind.POOL,
             ((pre, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (plate_pool,),
-            changes_molecule=False)
+            changes_molecule=False, source=pool_source)
     column = g.input("prelibrary_column", "Zymo DNA Clean & Concentrator", MaterialKind.SELECTION)
     pooled = g.product("pooled", "Column-recovered prelibraries and co-carried material",
-                       MaterialKind.MOLECULAR, state=pre.state)
+                       MaterialKind.MOLECULAR, state=plate_pool.state)
     column_waste = g.product("column_waste", "Zymo column flow-through and washes",
                              MaterialKind.WASTE)
     g.react("recover_plate_pool", "Recover the pooled prelibraries on the Zymo column",
@@ -419,13 +421,13 @@ def protocol_graph():
     g.discard(column_waste, "Column flow-through and washes.")
     exoi_post = g.input("exoi_post", "Thermolabile Exonuclease I", MaterialKind.CATALYST)
     digested = g.product("primers_digested", "Prelibraries and products of residual primer digestion",
-                         MaterialKind.MOLECULAR, state=pre.state)
+                         MaterialKind.MOLECULAR, state=pooled.state)
     g.react("remove_primers", "Digest residual pre-PCR primers with Exonuclease I",
             StepKind.DIGESTION,
             ((pooled, InputRole.TEMPLATE), (exoi_post, InputRole.CATALYST)), (digested,))
     beads = g.input("prelibrary_beads", "1.2× VAHTS DNA clean beads", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "Prelibraries recovered after primer digestion and bead cleanup",
-                        MaterialKind.MOLECULAR, state=pre.state)
+                        MaterialKind.MOLECULAR, state=digested.state)
     primer_waste = g.product("primer_waste", "Bead-cleanup supernatant and washes",
                              MaterialKind.WASTE)
     g.react("recover_digested", "Recover the treated prelibraries by bead cleanup",
@@ -455,7 +457,7 @@ def protocol_graph():
     final_input = g.product("final_pcr_input", "15 µl shared i7-barcoded PCR input",
                             MaterialKind.MOLECULAR, state=cleaned.state)
     residual = g.product("remaining_preamplicons", "Untransferred part of the purified pre-library",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=cleaned.state)
     g.react("final_pcr_allocation", "Take the source aliquot into the common final PCR",
             StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (final_input, residual))
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, "Fate of the untransferred portion is unassigned."))

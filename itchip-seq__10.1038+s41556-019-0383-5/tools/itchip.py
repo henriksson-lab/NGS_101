@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, duplex_rows, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -220,8 +220,15 @@ def protocol_graph() -> ProtocolGraph:
                        source=sequencing_source)
     balance_control = graph.input("base_diversity_stock", "Study-prepared base-diversity library with randomized connector regions",
                                   MaterialKind.LIBRARY, source=sequencing_source)
+    selected_rows = duplex_rows(
+        sequencing_stock.state, label="Selected itChIP library duplex",
+        unpaired=tuple(p.name + "'" for p in sequencing_stock.state if p.is_role_token()))
+    control_rows = (
+        Row(chunks=[("Independent PhiX sequencing control library", None, False)]),
+        Row(chunks=[("Independent base-diversity control library with randomized connector", None, False)]),
+    )
     loaded = graph.product("lane_stock", "Custom Nextera sequencing pool with both control libraries",
-                           MaterialKind.LIBRARY, state=sequencing_stock.state)
+                           MaterialKind.LIBRARY, state=(*selected_rows, *control_rows))
     graph.react("pool_with_controls", "Add the PhiX and base-diversity control libraries for sequencing",
                 StepKind.POOL, ((sequencing_stock, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
                                 (balance_control, InputRole.TEMPLATE)),

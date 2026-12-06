@@ -269,22 +269,37 @@ def protocol_graph() -> ProtocolGraph:
                               chemical_state=first_wta_strand, inferred=True)
     # The retained pool contains both strands and possibly other classes. PrimerExtension
     # tracks just the selected strand, while the full native duplex remains visible.
+    wta_source = "Hughes et al. 2020, STAR Methods PCR Amplification"
+    carried_smart = graph.product("wta_carried_smart", "SMART primer in the same WTA reaction",
+                                  MaterialKind.OLIGO, state=smart.state, source=wta_source)
+    carried_polymerase = graph.product("wta_carried_polymerase", "KAPA mix in the same WTA reaction",
+                                        MaterialKind.CATALYST, source=wta_source)
     graph.react("wta_founder", "INFERRED within WTA — SMART primer copies the Klenow strand",
                 StepKind.EXTENSION, ((recovered,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
-                                     (preamp_pol,InputRole.CATALYST)),(first_wta,),geometry=smart_copy)
+                                     (preamp_pol,InputRole.CATALYST)),
+                (first_wta, carried_smart, carried_polymerase),geometry=smart_copy)
     amplified=graph.product("amplified_cdna","amplified S3 WTA cDNA",
                             MaterialKind.MOLECULAR,state=Scene.duplex(list(first_wta_strand)),
                             chemical_state=first_wta_strand)
     graph.react("preamp","Amplify the completed cDNA duplex (4 cycles plus 9–12 additional cycles total)",
                 StepKind.PCR,
-                ((first_wta,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
-                 (preamp_pol,InputRole.CATALYST)),(amplified,),
+                ((first_wta,InputRole.TEMPLATE),(carried_smart,InputRole.STRUCTURAL),
+                 (carried_polymerase,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.symmetric(
                     first_wta_strand,PCRPrimer("SMART PCR primer",rt.SMART_HANDLE),
                     statement="The Key Resources Table prints the SMART primer. The "
                               "representative WTA copy supplies both opposing sites."))
-    wta_input = amplified
-    wta_source = "Hughes et al. 2020, STAR Methods PCR Amplification"
+    wta_pool_source = author_protocol + " (p. 21, Purification of PCR products)"
+    peers = graph.input("parallel_wta_products", "WTA products from the other bead-PCR tubes",
+                        MaterialKind.MOLECULAR, source=wta_pool_source)
+    pooled_wta = graph.product("pooled_wta_cdna", "Pooled products from separate bead-WTA reactions",
+                               MaterialKind.MOLECULAR, state=amplified.state,
+                               chemical_state=amplified.chemical_state)
+    graph.react("pool_wta_products", "Pool independent bead-WTA products before SPRI",
+                StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled_wta,), changes_molecule=False, source=wta_pool_source)
+    graph.declare_reviewed_scope((peers.id, "pool_wta_products", pooled_wta.id), wta_pool_source)
+    wta_input = pooled_wta
     for round_number, ratio in ((1, "0.6×"), (2, "0.8×")):
         key = f"wta_spri_{round_number}"
         beads = graph.input(key + "_beads", f"AMPure beads at {ratio}", MaterialKind.SELECTION)

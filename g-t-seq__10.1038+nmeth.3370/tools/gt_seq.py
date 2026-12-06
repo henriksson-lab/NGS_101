@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -292,10 +292,13 @@ def protocol_graph():
             "_xt_neutralize", "_xt_i5", "_xt_i7", "_xt_pcr_mix", "_xt_pcr",
             "_xt_cleanup_beads", "_xt_cleanup", "_library",
         )), source + "; " + guide)
+        peer_state = molecule("Independent indexed library populations",
+                              (role("Other ordered sample indexes and library composition unassigned"),))
         peers = g.input(prefix + "_pool_peers", "Other indexed samples in the represented pool",
-                        MaterialKind.MOLECULAR, source=source)
+                        MaterialKind.MOLECULAR, source=source, state=peer_state)
+        selected_rows = library.state.rows()
         pool = g.product(prefix + "_pool", "Multiplexed pool containing the selected " + prefix + " library",
-                         MaterialKind.LIBRARY, state=library.state)
+                         MaterialKind.LIBRARY, state=(*selected_rows, *peer_state.rows()))
         g.react(prefix + "_pool_samples", "Pool individually barcoded libraries for sequencing",
                 StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False, source=source)
