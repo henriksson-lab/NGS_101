@@ -219,11 +219,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s004.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published PLOS Supplementary Table S4",
+      "reason": "Platform-specific HeLa sample labels and processed spike-in counts confirm the observations described in the Results, with no physical primer or historical-kit declaration.",
+      "pass_1": {
+        "reviewer": "checkpoint_7600_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published PLOS S4 workbook, S4-A and S4-B",
+        "finding": "Platform-specific HeLa sample labels and processed spike-in counts confirm the observations described in the Results, with no physical primer or historical-kit declaration."
+      },
       "pass_2": null
     },
     {
@@ -383,6 +388,20 @@
   ],
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
+    {
+      "round": "post-7600",
+      "reviewer": "checkpoint_7600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA-sequencing stock reused across two platforms",
+      "locations": "Yu et al. published PMC7297374 Results lines 310–316 and exact Supplementary Table S4-A/B workbook",
+      "findings": "Explicitly preserves possible prepared stock beyond both acquisitions. The workbook confirms same HeLa sample labels by platform and contains matched processed counts, while the article states reuse of library preparations.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact volume and original whole-library geometry after GnomeGen and SMARTer handoff remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-7220",
       "reviewer": "checkpoint_7220_source_reader",

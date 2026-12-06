@@ -306,6 +306,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-7600",
+      "reviewer": "checkpoint_7600_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native RNA-derived library only; final-source publication gate",
+      "locations": "Sugimoto et al. accepted PMC4376666 Methods lines 170–206 and published MOESM45–46 extracted figure titles; publisher VOR access rechecked",
+      "findings": "The manuscript identifies separate 196-cycle hiCLIP and 50-cycle companion assays. Figure extraction supplied scope pointers but no new procedural original.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact final Methods inaccessible through checked publisher path. Underlying figure artwork, remaining purification, and native first-cycle and readout assignments remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7140",
       "reviewer": "checkpoint_7140_source_reader",
       "date": "2026-12-06",

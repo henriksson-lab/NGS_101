@@ -273,7 +273,7 @@ def protocol_graph():
             ((x,R.TEMPLATE),(enzyme,R.CATALYST),(conditions,R.CONDITION)), (digested,),
             source=t1_source,
             reason='The defining method delegates the partial digest. Exact PAL-seq enzyme loading and native fragment distribution remain open.')
-    g.declare_reviewed_scope((conditions.id,),t1_source)
+    g.declare_reviewed_scope((enzyme.id, conditions.id, 't1'), t1_source)
     x = digested
     x = clean(g, 'rna_organic_extraction', x,
               'Recover the aqueous RNA fraction after phenol–chloroform extraction')
@@ -338,6 +338,15 @@ def protocol_graph():
                   K.MOLECULAR, state=denatured.state)
     g.react('neutralize', 'Neutralize with HT1 before loading the flow cell', S.QUENCHING,
             ((denatured, R.TEMPLATE), (ht1, R.CONDITION)), (x,), source=SOURCE)
+    g.declare_reviewed_scope((
+        'capture_adapter', 'splint', 'capture_ligation_reagent', 'capture_ligation',
+        'rna_organic_extraction', 'rna_organic_extraction_condition',
+        'rna_precipitation', 'rna_precipitation_condition', 'rna_gel', 'rna_gel_condition',
+        'beads', 'capture', 'pnk_reagent', 'pnk', 'left_adapter', 'left_ligation_reagent',
+        'left_ligation', 'rt_primer', 'anneal_rt_primer', 'rt_reagent', 'rt',
+        'hydrolysis_reagent', 'hydrolysis', 'cdna_gel', 'cdna_gel_condition',
+        'denature_alkali', 'denature', 'denature_ht1', 'neutralize',
+    ), SOURCE + '; published Methods, PAL-seq library preparation before cBot loading')
     loading = g.input('flowcell_loading_conditions', 'Source typical loading concentration 1.0–1.2 pM',
                       K.CONDITION, source=SOURCE)
     loaded = g.product('loaded_cbot_flowcell', 'Flow cell receiving the neutralized cDNA preparation',

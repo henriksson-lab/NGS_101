@@ -29,12 +29,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_41586_2014_BFnature13007_MOESM10_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature13007/MediaObjects/41586_2014_BFnature13007_MOESM10_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7600",
+        "date": "2026-12-06",
+        "locations": "MOESM10 single slide, panels a–c and printed DOI",
+        "finding": "Plots show miR-155 perturbation effects on translation, abundance and poly(A) tails in embryos. They report downstream assay results."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Publisher original PowerPoint matched by printed title and DOI",
+      "reason": "Rendered original contains assay-result plots. No applicable library-preparation geometry is specified on the slide."
     },
     {
       "id": "source_4",
@@ -88,12 +93,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_41586_2014_BFnature13007_MOESM9_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature13007/MediaObjects/41586_2014_BFnature13007_MOESM9_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7600",
+        "date": "2026-12-06",
+        "locations": "MOESM9 single slide, panels a–b and printed DOI",
+        "finding": "Plots show polysome profiles and tail-length associations. They report downstream assay results."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Publisher original PowerPoint matched by printed title and DOI",
+      "reason": "Rendered original contains assay-result plots. No applicable library-preparation geometry is specified on the slide."
     },
     {
       "id": "source_8",
@@ -420,6 +430,20 @@
         "Exact native flow-cell primer placement and historical operative cluster/channel calibration provenance."
       ],
       "verification": "11 local checks passed; source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7580",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Publisher MOESM9 and MOESM10 original slides, all panels; publisher version of record PAL-seq Methods lines 1495–1516",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Disabled native analytical library source inventory and publication checks",
+      "findings": "Recorded both slides as downstream assay results. Mapped the source-described first library preparation through HT1 neutralization to the relevant graph inputs and operations.",
+      "deferred": [
+        "The physical library interface and historical flow-cell primer and substrate geometry still block publication."
+      ],
+      "verification": "Eleven cached checks passed, eight empty-source checks with one expected skipped group, schematic and pairing passed. Three graph publication issues remain."
     }
   ],
   "implementation_review": {

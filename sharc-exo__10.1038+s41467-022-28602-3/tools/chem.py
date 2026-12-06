@@ -265,7 +265,15 @@ def graph_for_branch(branch='vivo',trim=True):
                    state=linear_view)
     x = clean(g, 'dna_cleanup', washed, 'INFERRED — elute retained cDNA before circularization',
               state=linear_view)
-    cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST);y=g.product('circles','Circular cDNA population with unclosed material and reaction companions', K.MOLECULAR, state=circle)
+    cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST)
+    circularized_state = circle
+    if branch == 'vivo':
+        possible_linear = Scene()
+        possible_linear.strand('Linear cDNA', list(circle.linear),
+                               label='Possible unclosed first strand remaining in the same mixture')
+        circularized_state = (*circle.rows(), *possible_linear.rows())
+    y = g.product('circles','Circular cDNA population with unclosed material and reaction companions',
+                  K.MOLECULAR, state=circularized_state, chemical_state=circle)
     circle_mn=g.input('circle_mn','Actual1ul50mMMnCl2 contribution',K.MOLECULAR)
     circle_buffer=g.input('circle_buffer','Actual10xCircLigaseIIbuffer contribution; volume unassigned',K.CONDITION)
     g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_mn,R.STRUCTURAL),(circle_buffer,R.CONDITION)),(y,),geometry=CircularizationGeometry.known(
@@ -275,7 +283,7 @@ def graph_for_branch(branch='vivo',trim=True):
                   'backbone details and exact junction bases remain open.'))
     heat_stop = g.input('circle_heat_stop', 'Source heat-stop conditions', K.CONDITION)
     stopped = g.product('stopped_circles', 'Heat-stopped circularization mixture carrying circular cDNA into PCR',
-                        K.MOLECULAR, state=y.state)
+                        K.MOLECULAR, state=y.state, chemical_state=y.chemical_state)
     g.react('stop_circularization', 'Heat-stop circularization at 80 °C for 10 min', S.THERMAL_TREATMENT,
             ((y, R.TEMPLATE), (heat_stop, R.CONDITION)), (stopped,), changes_molecule=False)
     supplies=g.input('pcr_supplies','Actual source PCR supply inventory; stockcount,packaging,precursorrecipe unreviewed',K.MOLECULAR)

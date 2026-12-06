@@ -148,7 +148,7 @@ def protocol_graph():
 
     primer = graph.input("rt_primer", RT_PRIMER.name, MaterialKind.OLIGO, state=RT_PRIMER, source=SOURCE)
     rt = graph.input("rt", "Reverse transcriptase from the named SMARTer kit", MaterialKind.CATALYST)
-    switch_order = Construct([SWITCH_HANDLE, Segment("Undisclosed switching end", "N" * 6,
+    switch_order = Construct([SWITCH_HANDLE, Segment("Undisclosed switching end in PT4097-1", "N" * 5,
                                                     placeholder=True)],
                              name="Inferred SMARTer II A reference")
     switch = graph.input("switch_oligo", switch_order.name, MaterialKind.OLIGO,
@@ -156,8 +156,14 @@ def protocol_graph():
     extension = PrimerExtension(ligated, RT_PRIMER, len(LINKER),
                                 "The exact primer 3′ footprint covers the linker body.", template_mod3="NH2")
     copied = extension.product("Primer-derived first-strand DNA, before modelling the switch")
+    def rt_preparation(copied_strand):
+        mixture = strand(copied_strand)
+        mixture.strand("retained linker-bearing RNA", ligated.segments,
+                       label="Co-carried RNA after copying. Hybrid register and release remain unassigned.")
+        return mixture
+
     cdna = graph.product("first_strand", copied.name, MaterialKind.MOLECULAR,
-                         state=strand(copied), chemical_state=copied)
+                         state=rt_preparation(copied), chemical_state=copied)
     graph.react("rt_copy", "Extend the linker-bound primer during reverse transcription", StepKind.EXTENSION,
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
                 (cdna,), geometry=extension)
@@ -166,7 +172,7 @@ def protocol_graph():
         Segment("Copied SMARTer reference handle", revcomp(SWITCH_HANDLE.top), inferred=True),
     ], name="Inferred switched first-strand cDNA")
     switched_cdna = graph.product("switched_cdna", switched.name, MaterialKind.MOLECULAR,
-                                  state=strand(switched), chemical_state=switched, inferred=True)
+                                  state=rt_preparation(switched), chemical_state=switched, inferred=True)
     # This stage references the catalyst already present during RT.
     graph.react("switch_copy", "INFERRED — template-switch and copy the SMARTer handle within the same RT reaction",
                 StepKind.TEMPLATE_SWITCHING,
@@ -189,7 +195,8 @@ def protocol_graph():
     contact = PrimerExtension(
         switched, reference_primer, len(SMART_HANDLE),
         "The 23-base comparator pairs to the copied SMARTer handle. "
-        "The two preceding template bases lie outside this contact.")
+        "The two preceding template bases lie outside this contact. The named-kit "
+        "PT4097-1 guide confirms the common handle but does not print the complete PCR primer.")
     graph.annotate(DetailView(
         production.id, "INFERRED — PCR primer on the copied switch handle",
         contact.statement + " The sequence comes from the earlier Super SMART manual "

@@ -209,7 +209,16 @@ def protocol_graph():
     polymerase = g.input('pcr_polymerase', 'Advantage 2 Polymerase Mix', K.CATALYST, source=pcr_source)
     dntps = g.input('pcr_dntps', 'Separate dNTP mix', K.MOLECULAR, source=pcr_source)
     water = g.input('pcr_water', 'Water added to the study PCR mix', K.CONDITION, source=pcr_source)
-    retained_rt1 = x.state.strands['cdna'].segs[:-2]
+    pcr_template = g.product('pcr_template', 'Diluted first-strand cDNA contribution',
+                             K.MOLECULAR, state=x.state)
+    reserve = g.product('cdna_outside_pcr', 'Any recovered cDNA outside this PCR contribution',
+                        K.MOLECULAR, state=x.state)
+    g.react('allocate_pcr', 'Select the study PCR contribution from recovered cDNA',
+            S.SPLIT, ((x, R.TEMPLATE),), (pcr_template, reserve),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'The source does not assign remaining stock, a dilution factor, or its water allocation.'))
+    retained_rt1 = pcr_template.state.strands['cdna'].segs[:-2]
     copied = Scene.duplex(
         [*retained_rt1, Segment('Unassigned copied cDNA interval', 'N' * 24, placeholder=True)],
         label='INFERRED — copied RT1-side interval of the amplified library')
@@ -217,15 +226,15 @@ def protocol_graph():
     amplified = g.product('pcr_product', 'Amplified dsDNA, original RNA and DNA, oligos and reagents',
                           K.MOLECULAR, state=copied, inferred=True)
     g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
-            ((x, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
+            ((pcr_template, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
              (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
              (water, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                x.state,
+                pcr_template.state,
                 reason='The study recipe names its primer stocks. The Univ. RV alias and '
                        'occupied native sites on full-length products remain unresolved.'),
             source=pcr_source)
-    g.declare_reviewed_scope(('pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
+    g.declare_reviewed_scope(('allocate_pcr', 'pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
                               'pcr_polymerase', 'pcr_dntps', water.id), pcr_source)
     g.annotate(Highlight(
         'pcr', 'Conditional PCR cycle-selection comparison',

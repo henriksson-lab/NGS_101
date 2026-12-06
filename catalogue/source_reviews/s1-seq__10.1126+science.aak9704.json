@@ -108,6 +108,18 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "10 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "7600",
+      "reviewer": "audit_7600_native_publication_sources",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source publication hold and molecular handoff",
+      "documents": 1,
+      "locations": "Science PMC5234563 associated manuscript, Fig. 1A caption at line 440",
+      "findings": "Preserved the first-biotin-adapter-bearing genomic fraction after plug extraction and before shearing. The defining 2017 supplementary procedures and Tables S1–2 remain unread. Local adapter sequences and exact acquisition remain unknown.",
+      "deferred": [
+        "The defining 2017 supplementary procedures and Tables S1–2 remain unread. Local adapter sequences and exact acquisition remain unknown."
+      ]
     }
   ]
 }

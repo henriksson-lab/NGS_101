@@ -377,7 +377,20 @@ def protocol_graph():
         ligated_scene = ligated_footprint_scene() if five_prime else three_prime_ligation_product()
         out = replace(out, state=ligated_scene)
         g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=geometry)
-        if key == 'ligate3':
+        if five_prime:
+            guide = 'Published MOESM3 steps 95–98, 5′ ligation gel'
+            gel_selection = g.input('ligation5_gel_selection',
+                                    'Denaturing gel for the 5′ ligation product', K.SELECTION, source=guide)
+            band = g.product('ligation5_selected_band', 'Excised dual-adapter RNA band',
+                             K.MOLECULAR, state=out.state)
+            excluded = g.product('ligation5_gel_reject', 'Material outside the collected 5′ ligation band', K.WASTE)
+            g.react('select_ligation5_band', 'Excise the 5′ ligation band before extraction',
+                    S.SELECTION, ((out,R.TEMPLATE),(gel_selection,R.SELECTION)), (band,excluded),
+                    source=guide)
+            g.discard(excluded, 'Gel material outside the collected dual-adapter band.')
+            g.declare_reviewed_scope((gel_selection.id,'select_ligation5_band'),guide)
+            out = band
+        else:
             guide = 'Published MOESM3 steps 88–91, 3′ ligation gel'
             gel_selection = g.input('ligation3_gel_selection',
                                     'Denaturing gel and ligated 19/35-nt size-marker reference',

@@ -244,8 +244,21 @@ def graph_for_control(control='dms'):
     p=g.input('rt_primer','Source5phosphateDNAprimer withtwoC18nodes; specificBrar2012component cited',K.OLIGO,state=rt_primer().scene(),chemical_state=rt_primer());rt=g.input('ssii','SourceSuperScriptII50°C',K.CATALYST)
     mix=RTMixture(rt_primer().extend());y=g.product('rt_mix','Actual RTmixture retaining RNA and spacer-containing cDNA class',K.MOLECULAR,state=mix.scene(),chemical_state=mix)
     g.react('rt','Source reverse transcription',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(p,R.STRUCTURAL),(rt,R.CATALYST)),(y,))
-    x=op(g,'hydrolyze',y,'Source100mMNaOH98°C20minRNAhydrolysis',S.CHEMICAL_CONVERSION,reagent='Actual source NaOH molecular contribution',molecular=True,product='C18cDNA plusRNAhydrolysisproducts/reagents, not physical removal untilprecipitation/gel')
     source = 'Published Mod-seq Methods, reverse transcription and size selection, JATS line 112.'
+    naoh = g.input('rna_hydrolysis_naoh', 'Sodium hydroxide for RNA hydrolysis', K.CONDITION,
+                   source=source)
+    heat = g.input('rna_hydrolysis_heat', 'Published thermal incubation for RNA hydrolysis',
+                   K.CONDITION, source=source)
+    post_hydrolysis = mix.dna.scene()
+    post_hydrolysis.strand('hydrolysis_products', [
+        Segment('RNA hydrolysis products', '[RNA-derived fragments; exact composition unassigned]',
+                placeholder=True)])
+    x = g.product('hydrolyze_product', 'Spacer-bearing cDNA and RNA hydrolysis products',
+                  K.MOLECULAR, state=post_hydrolysis, chemical_state=mix.dna)
+    g.react('hydrolyze', 'Hydrolyse RNA templates before cDNA precipitation',
+            S.CHEMICAL_CONVERSION, ((y, R.TEMPLATE), (naoh, R.CONDITION), (heat, R.CONDITION)),
+            (x,), source=source)
+    g.declare_reviewed_scope(('hydrolyze', naoh.id, heat.id), source)
     x = clean(g, 'cdna_precipitate', x, 'Ethanol-precipitate cDNA and resuspend in 10 µL TE',
               drawing=mix.dna.scene())
     gel = g.input('cdna_size_gel', '8% denaturing urea gel', K.SELECTION, source=source)
@@ -345,7 +358,7 @@ def graph_for_control(control='dms'):
     g.declare_reviewed_scope(('allocate_library_qc','tapestation','assess_library_qc','other_libraries',
                               'pool_libraries','hiseq','load_pool'),acquisition_source)
     g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='Published Methods identifies HiSeq 2000; acquired cycles and primer geometry remain open. The computational 5′ adapter filter is separate from physical subtraction. '+CORRECTION))
-    g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture','hydrolyze_reagent','hydrolyze_conditions','hydrolyze'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
+    g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
     g.add_source_item(SourceItem('pending','ActualSupplementalFiles, historical vendors and the cited Lau original','MainSupplementalMaterial named; EuropePMCzipcontainsfigurealiasesonly. Correctionfile retrievalfailed; exactprimarypublishercorrectiontext inspectedonline. Noabsenceclaim.'))
     return g
 

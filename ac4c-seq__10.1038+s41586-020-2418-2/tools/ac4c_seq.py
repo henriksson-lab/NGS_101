@@ -119,7 +119,9 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     g.react('rna_ligation','Source3′RNA adapter ligation',S.LIGATION,((repaired,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.unavailable(
         'The selected RNA acceptor has a 3′ hydroxyl. The original adapter order, activation '
         'and occupied junction remain unresolved.', acceptor));scope+=['rna_adapter','t4_ligase','rna_ligation']
-    primer=g.input('rt_primer','RT-priming reagent of cited strand-specific protocol; original sequence/version unreviewed',K.OLIGO)
+    primer = g.input('rt_primer', 'Inferred RT primer contribution; original order and version unresolved',
+                     K.OLIGO, inferred=True, source=RNATAG)
+    g.declare_reviewed_scope((primer.id,), RNATAG)
     rt=g.input('tgirt','TGIRT-III',K.CATALYST)
     supplies=g.input('rt_supplies','Actual TGIRT copying aggregate supplies; nucleotide/buffer amounts and stock packaging unreviewed',K.MOLECULAR)
     nts=g.product('rt_nts','Copresent DNA nucleotide functional class for actual copying; no additional dose',K.MOLECULAR)
@@ -140,12 +142,12 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     ], label='Possible RNA fragments remain in the reaction')
     cdna = g.product('ss_cdna', 'Single-stranded cDNA-containing preparation after RNA degradation',
                      K.MOLECULAR, state=separated, chemical_state=copied, inferred=True)
-    degradation = g.input('rna_degradation_mix', 'RNA degradation supply; source mechanism unassigned',
-                       K.CONDITION, inferred=True)
+    degradation = g.input('rna_degradation_mix', 'Inferred RNA degradation condition; native chemistry unresolved',
+                          K.CONDITION, inferred=True, source=RNATAG)
     g.react('release_cdna', 'INFERRED — degrade the RNA in the first-strand preparation',
             S.CHEMICAL_CONVERSION, ((hybrid, R.TEMPLATE), (degradation, R.CONDITION)), (cdna,),
             source=RNATAG)
-    g.declare_reviewed_scope(('release_cdna',), RNATAG)
+    g.declare_reviewed_scope((degradation.id, 'release_cdna'), RNATAG)
     g.annotate(DetailView('release_cdna', 'INFERRED — cited RAP RNA workup',
                           ENGREITZ + ' specifies alkali hydrolysis, neutralization and bead '
                           'cleanup after synthesis. This defines the reference ordering. The '

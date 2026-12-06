@@ -165,8 +165,15 @@ def graph_for_mode(mode='single_cell_mnase'):
     pnk = g.input('dephosphorylate_reagent', 'Added T4 polynucleotide kinase', K.CATALYST)
     programme = g.input('dephosphorylation_conditions', 'Source kit reaction and extended incubation',
                         K.CONDITION)
+    repaired_view = Scene()
+    repaired_view.strand('selected RNA fragment', [
+        Segment('End-repaired RNA footprint', '[variable footprint RNA]', placeholder=True)
+    ], label='Selected RPF class with a 3′ hydroxyl', mod3='OH')
+    repaired_view.strand('possible companions', [
+        Segment('Other RNA and blocked marker DNA', '[other RNA and marker DNA]', placeholder=True)
+    ], label='Separate possible co-carried molecules; terminal chemistry and recovery vary by class')
     x = g.product('dephosphorylate_product', 'Selected dephosphorylated RPF classes '
-                  'with 3′ hydroxyls, plus possible companions', K.MOLECULAR)
+                  'with 3′ hydroxyls, plus possible companions', K.MOLECULAR, state=repaired_view)
     g.react('dephosphorylate', 'Dephosphorylate the collected RNA with the kit reagent and T4 PNK',
             S.DEPHOSPHORYLATION, ((kept, R.TEMPLATE), (dr, R.STRUCTURAL),
                                   (pnk, R.CATALYST), (programme, R.CONDITION)), (x,),

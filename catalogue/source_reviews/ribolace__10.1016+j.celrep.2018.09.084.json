@@ -200,6 +200,18 @@
       "deferred": [
         "Table S2 source identity/content and exact native footprint acquisition remain unverified. Publisher CDN attachment probes returned access errors."
       ]
+    },
+    {
+      "round": "7600",
+      "reviewer": "audit_7600_native_publication_sources",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source publication hold and molecular handoff",
+      "documents": 1,
+      "locations": "Cell Reports S2211124718315444 published PDF, STAR Methods p. e4 native footprint library and PAGE/Bioanalyzer readout",
+      "findings": "Confirmed the approximately 175 nt footprint-library PAGE band enters a distinct Bioanalyzer characterization. Adjacent whole-transcriptome run and TruSeq kit claims do not apply to this stream. Study-specific Table S2 primer and index assignments and actual footprint acquisition remain open.",
+      "deferred": [
+        "Study-specific Table S2 primer and index assignments and actual footprint acquisition remain open."
+      ]
     }
   ]
 }

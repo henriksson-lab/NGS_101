@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "smarter_634926_pt4097_reference",
+      "role": "vendor",
+      "locator": "https://device.report/m/a31c6ba7a96ab077eba4b41a0262e1f3916ee91163d872c2d24aa1c9c8722247.pdf",
+      "source_version": "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7600_native_library",
+        "date": "2026-12-06",
+        "locations": "List of Components and Figure 1, pp. 3 and 5",
+        "finding": "The named kit prints a shared handle and five unspecified SMARTer II A terminal positions. The study substitutes a linker-specific first-strand primer. The guide does not establish study lot, exact switch end, full PCR primer, or applicability of the separate PacBio optimization checklist."
+      },
+      "pass_2": null
+    },
+    {
       "id": "read_1",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/flep-seq__10.1038+s41477-020-0688-1/s41477-020-0688-1_41477_2020_688_MOESM1_ESM.pdf.txt",

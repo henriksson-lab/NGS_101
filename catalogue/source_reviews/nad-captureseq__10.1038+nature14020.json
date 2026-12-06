@@ -117,11 +117,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM23_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM23_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published source-data workbook",
+      "reason": "The source provides biochemical comparator statistics for Extended Data Fig. 6. It supplies no eligible stand-alone production, adapter, or acquisition specification for the native K-12 sequencing library.",
+      "pass_1": {
+        "reviewer": "checkpoint_7600_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM23, Tabelle1 source-statistics headings",
+        "finding": "The source provides biochemical comparator statistics for Extended Data Fig. 6. It supplies no eligible stand-alone production, adapter, or acquisition specification for the native K-12 sequencing library."
+      },
       "pass_2": null
     },
     {
@@ -259,6 +264,20 @@
   ],
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Private first-adaptor/RT graph; central NAD preparation and the sequencing endpoint remain blocked.",
   "bounded_checks": [
+    {
+      "round": "post-7600",
+      "reviewer": "checkpoint_7600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native E. coli K-12 downstream library selection only",
+      "locations": "Cahová et al. published MOESM26 content and strand-specific sheet headings lines 1–12; MOESM23 source-statistics sheet headings",
+      "findings": "Verified Dataset 2 names the K-12 120–160 bp PCR-product class with separate control and sample subsets. Supplemental statistics and processed counts do not identify the native library molecular construction.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final procedural original and actual library adapter/index architecture remain open. Other assay branches and experimental comparators are outside this review."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-7140",
       "reviewer": "checkpoint_7140_source_reader",

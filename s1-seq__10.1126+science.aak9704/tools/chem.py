@@ -50,14 +50,14 @@ def pcr_substrate():
               label='Genomic duplex portion')
     return sc
 
-def first_tagged_fragment():
-    """Regional first-adapter view of a selected fragment after shearing."""
+def first_tagged_fragment(label='Representative first-adapter-bearing fragment'):
+    """Regional first-adapter view for the retained DNA before or after shearing."""
     sc = Scene()
     adapter = Segment('first adapter region', '[first adapter]', placeholder=True)
     genomic = Segment('paired genomic region', 'N' * 24, placeholder=True)
     complement = Segment('paired genomic complement', 'n' * 24, placeholder=True)
     sc.strand('tagged fragment', [adapter, genomic], mod5='biotin',
-              label='Representative first-adapter-bearing fragment')
+              label=label)
     sc.anneal('genomic complement', [complement], to='tagged fragment',
               pair=(complement.name, genomic.name), label='Paired genomic interval')
     sc.note('genomic complement', 'Only the genomic pairing is specified. The adapter duplex, '
@@ -90,7 +90,8 @@ def protocol_graph():
     g.react('first_ligation','Sourcein-plugbiotinadapterligationBEFOREsonication',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
     extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
                          'reagents and conditions unassigned', K.CONDITION)
-    x = g.product('extract_product', 'Recovered DNA preparation before sonication', K.MOLECULAR)
+    x = g.product('extract_product', 'Recovered DNA preparation before sonication',
+                  K.MOLECULAR, state=first_tagged_fragment('Labeled genomic DNA before shearing'))
     nonretained = g.product('plug_nonretained', 'Material outside the recovered DNA preparation; '
                             'composition and physical form unassigned', K.MOLECULAR)
     g.react('extract', 'Extract DNA from the agarose plugs before shearing', S.EXTRACTION,

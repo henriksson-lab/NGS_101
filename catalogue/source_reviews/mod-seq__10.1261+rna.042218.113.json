@@ -274,6 +274,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "7600",
+      "reviewer": "audit_7600_native_publication_sources",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source publication hold and molecular handoff",
+      "documents": 1,
+      "locations": "RNA PMC3988572 Methods JATS lines 112–116, native RNA library preparation",
+      "findings": "Preserved spacer-bearing cDNA and represented RNA hydrolysate separately before cDNA precipitation. Source recovery is distinct from the chemical conversion. Exact first-copy endpoints, sample index assignment and relevant original historical vendor/procedure obligations remain open.",
+      "deferred": [
+        "Exact first-copy endpoints, sample index assignment and relevant original historical vendor/procedure obligations remain open."
+      ]
     }
   ],
   "checkpoint_5700_scope": "Native laboratory yeast scope. Preserved original sequencing limits and distinguished the measurement from the pool material."

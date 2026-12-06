@@ -499,6 +499,20 @@
       ],
       "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
       "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7580",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Associated PMC8130014 ac4C-seq library Methods lines 226–228; Shishkin et al. PMC4712044 Online Methods line 87, cited ref. 39",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Disabled native analytical library source inventory and publication checks",
+      "findings": "Explicitly qualified the unknown RT-priming contribution and inferred post-copy RNA degradation condition with the cited procedural source. Preserved TGIRT-III as the source-named enzyme.",
+      "deferred": [
+        "The original publisher supplement and the selected HeLa adapter, workup and read geometry remain open. No reads sampled."
+      ],
+      "verification": "Seven focused tests and private build passed. Zero pairing errors. One graph source-inventory obligation still blocks publication."
     }
   ],
   "unlinked_page_adjudication": {

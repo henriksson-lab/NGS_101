@@ -392,6 +392,18 @@
         "Legacy Protocol Exchange 1889 source, historical ScriptSeq member, mixed rT notation and native PCR contacts remain open."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "7600",
+      "reviewer": "audit_7600_native_publication_sources",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source publication hold and molecular handoff",
+      "documents": 2,
+      "locations": "RNA PMC4509939 Methods library preparation and deposited Supplemental Methods Steps 6–7",
+      "findings": "Checked selected cDNA recovery, total PCR input and source-defined pooling decision. The visible contacts remain conditional because the full mature cDNA endpoint is unassigned. The legacy Protocol Exchange 1889 gel reference remains inaccessible, and the stock index member and full occupied contact remain unassigned.",
+      "deferred": [
+        "The legacy Protocol Exchange 1889 gel reference remains inaccessible, and the stock index member and full occupied contact remain unassigned."
+      ]
     }
   ],
   "implementation_review": {

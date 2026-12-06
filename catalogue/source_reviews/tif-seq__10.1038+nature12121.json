@@ -309,12 +309,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_data_4.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary data 4.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7600_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published MOESM99 Supplementary Data 4 header and rows 1–12",
+        "finding": "Contains per-gene p-value, read-number, and adjusted-p-value results; no library preparation, stock or run geometry."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Published Springer supplementary data archive",
+      "reason": "Contains per-gene p-value, read-number, and adjusted-p-value results; no library preparation, stock or run geometry."
     },
     {
       "id": "source_23",
@@ -493,6 +498,20 @@
   ],
   "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
   "bounded_checks": [
+    {
+      "round": "post-7600",
+      "reviewer": "checkpoint_7600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native yeast junction library after capture",
+      "locations": "Pelechano et al. PMC3705217 author manuscript Library Preparation pp. 6–7 text lines 326–346; published MOESM99 Supplementary Data 4 header and rows; VOR link rechecked",
+      "findings": "The manuscript corroborates a magnetic-bead substitution followed by the Phusion and 300 bp recovery path. Supplementary Data 4 is a gene-statistics table and supplies no observed adapter or primer assembly.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact final Methods applicability, historical Illumina library stock and native termini remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-7080",
       "reviewer": "checkpoint_7080_source_reader",

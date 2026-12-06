@@ -321,6 +321,20 @@
   "conclusion": "Notes-only capped first source/implementation pass. No full chemical/readout/source completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
     {
+      "round": "post-7600",
+      "reviewer": "checkpoint_7600_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native immunoprecipitate RNA and kit handoff",
+      "locations": "Dominissini et al. accepted PMC4842015 m1A-seq Methods line 160 and published MOESM113–114 extracted figure titles; publisher VOR access rechecked",
+      "findings": "Confirmed library analysis panels do not provide a usable procedural comparison in the extracted text. Accepted Methods establish the named kit family and companion acquisition setting only.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact publisher Methods, early release geometry and selected historical kit/order remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7140",
       "reviewer": "checkpoint_7140_source_reader",
       "date": "2026-12-06",

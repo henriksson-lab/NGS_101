@@ -301,6 +301,18 @@
         "The pex-398/v1 body remains inaccessible. Exact historical primer assignments, selected cycles and complete SMRTbell geometry remain open."
       ],
       "verification": "Private suite and graph gates, source review validator; no renderer"
+    },
+    {
+      "round": "7600",
+      "reviewer": "audit_7600_native_publication_sources",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source publication hold and molecular handoff",
+      "documents": 1,
+      "locations": "Nature Methods published MOESM3, cDNA synthesis steps 5–9 and amplification steps 1–2",
+      "findings": "Added an explicit selected contribution of the diluted first-strand cDNA ahead of PCR. Kept conditional contact views separate from the selected input. Historical Protocol Exchange pex-398/v1, the RV alias, exact dilution and complete native SMRTbell geometry remain open.",
+      "deferred": [
+        "Historical Protocol Exchange pex-398/v1, the RV alias, exact dilution and complete native SMRTbell geometry remain open."
+      ]
     }
   ],
   "implementation_review": {

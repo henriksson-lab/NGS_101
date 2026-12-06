@@ -157,11 +157,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RNAstructure_analysis.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RNAstructure_analysis.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7600_source_reader",
+        "date": "2026-12-06",
+        "locations": "Supplementary Software RNAstructure script lines 1–22",
+        "finding": "Reads recovered coordinate tables and classified hits to export sequence intervals for folding analysis. This file is downstream of library preparation and contains no procedural handoff."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Reads recovered coordinate tables and classified hits to export sequence intervals for folding analysis. This file is downstream of library preparation and contains no procedural handoff.",
+      "source_version": "Published Supplementary Software MOESM361"
     },
     {
       "id": "source_13",
@@ -339,6 +345,20 @@
   ],
   "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
   "bounded_checks": [
+    {
+      "round": "post-7600",
+      "reviewer": "checkpoint_7600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native rG4 acquisition and delegated prep gate",
+      "locations": "Kwok et al. published MOESM361 Supplementary Software RNAstructure script lines 1–22",
+      "findings": "Verified script reads processed condition coordinates and feature tables to export sequences for folding analysis. It is downstream of library preparation and supplies no eligible reagent or precursor evidence.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical kit editions and study-specific stocks/indices remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-7140",
       "reviewer": "checkpoint_7140_source_reader",

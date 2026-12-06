@@ -201,13 +201,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining PMC4707994 library amplification JATS line 168 and published Supplemental Information Table S2, PDF lines 406\u2013421.",
+      "locations": "Defining PMC4707994 library amplification JATS line 168 and published Supplemental Information Table S2, PDF lines 406–421.",
       "findings": "Derive both conditional PCR2 contacts from the actual retained PCR1 reference view passed through SPRI and allocation, rather than recreating a separate precursor for the primer views.",
       "deferred": [
         "Actual full-length PCR1 species and assay index occupancy."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "13 focused checks, private build and contact verification"
+    },
+    {
+      "round": "7600",
+      "reviewer": "audit_7600_native_publication_sources",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source publication hold and molecular handoff",
+      "documents": 1,
+      "locations": "Molecular Cell PMC4707994 Methods §§5–7, eluted RNA, SPRI-recovered cDNA and 2–40 ng allocation into PCR2",
+      "findings": "Confirmed separate recovered PCR1 cDNA, SPRI-recovered first PCR products and selected PCR2 stock. The paper describes typical and maximum cycles without an exact study assignment. Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open.",
+      "deferred": [
+        "Actual complete PCR1 molecules, index occupancy and per-assay cycle count remain open."
+      ]
     }
   ],
   "linked_information": {

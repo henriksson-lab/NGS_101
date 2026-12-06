@@ -4409,3 +4409,18 @@ delegated sources before public-read analysis. Recheck the visible
 reaction sequence, endpoint, and site inclusion before changing status.
 Record when the available document addresses a different route or leaves
 the publication hold open.
+
+### Checkpoint 7620 source priorities
+
+Of 333 disabled entries, 234 have a private graph and preview renderer
+that ran in an empty-source build. Of those, 171 show a concrete
+sequence in a visible reaction. Sixty-nine have visible sequence and
+one reported graph publication issue. The other 99 have no declared
+preview builder. A single issue can cover several missing sources or
+reaction assignments.
+
+Use the remaining graph issues and the source checklist to choose
+repairs. Prioritize a specific open requirement with a credible
+original over a broad source hold, and finish the affected molecular
+handoff before testing publication eligibility. Keep graph-only entries
+in the repair inventory.

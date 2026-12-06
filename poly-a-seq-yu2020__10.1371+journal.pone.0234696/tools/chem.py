@@ -339,11 +339,16 @@ def protocol_graph_for(mode='nextseq'):
             aliquots.append(g.product(instrument_mode + '_aliquot',
                                       'Prepared library allocated to ' + instrument,
                                       K.LIBRARY, state=x.state))
+        remainder = g.product('unallocated_library_stock',
+                              'Any prepared library outside the two acquisition allocations',
+                              K.LIBRARY,state=x.state)
         graph_source = 'Yu et al. 2020, Methods lines 97–99 and Results line 314, PMC7297374'
         g.react('allocate_acquisitions', 'Allocate the same prepared library set to both runs',
-                S.SPLIT, ((x, R.TEMPLATE),), tuple(aliquots), changes_molecule=False,
+                S.SPLIT, ((x, R.TEMPLATE),), (*aliquots,remainder), changes_molecule=False,
                 source=graph_source,
                 reason='The source identifies reuse of the library set. Withdrawn volumes and any stock remainder are unassigned.')
+        g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                  'No amount or downstream fate is assigned to any unallocated stock.'))
         g.declare_reviewed_scope(('allocate_acquisitions',), graph_source)
         for instrument_mode, aliquot in zip(('hiseq', 'novaseq'), aliquots):
             add_acquisition(g, aliquot, instrument_mode, library_id=instrument_mode + '_library')
@@ -443,7 +448,7 @@ def selftest():
       (tuple(b.steps['allocate_acquisitions'].outputs),
        b.steps['hiseq_load'].inputs[0].material,
        b.steps['novaseq_load'].inputs[0].material),
-      (('hiseq_aliquot', 'novaseq_aliquot'), 'hiseq_aliquot', 'novaseq_aliquot'))
+      (('hiseq_aliquot', 'novaseq_aliquot', 'unallocated_library_stock'), 'hiseq_aliquot', 'novaseq_aliquot'))
     c('Laterrouteavoidseighteencycleinheritance','pcr'in b.steps,False)
     c('NextSeqcDNApurifiedbeforePCR',a.steps['pcr'].inputs[0].material,'cdna_clean_kept')
     c('PhysicalnonretainedRNAremoved',a.terminals['poly_removed'].disposition,Disposition.DISCARD)

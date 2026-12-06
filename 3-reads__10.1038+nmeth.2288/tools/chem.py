@@ -277,8 +277,14 @@ def graph_for_direction(direction='reverse'):
             ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, wash_waste), source=capture_source)
     g.discard(wash_waste, 'The low-salt wash is physically separated from the beads.')
     x=op(g,'rnase_h',washed,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
-    released=g.product('released','SourcecollectedelutedRNAfraction',K.MOLECULAR);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))
-    x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH')
+    release = Scene()
+    release.strand('tail-retaining RNA', [role('native terminal RNA fragment'),
+                   role('residual non-genomic adenosines; exact count unassigned')],
+                   label='Representative released class with an informative residual tail')
+    release.strand('RNA without an informative tail', [role('other released RNA fragments')],
+                   label='Separate released population; fragment end identities and frequencies unassigned')
+    released=g.product('released','Collected RNA eluate after RNase H',K.MOLECULAR,state=release);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))
+    x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH',state=released.state)
     rna = Segment('RNA fragment', '[RNA fragment]', placeholder=True, inferred=True)
     x=op(g,'pnk',x,'SourceT4kinase5endphosphorylation',S.END_REPAIR,reagent='SourceT4kinase',catalyst=True,product='5phosphorylatedRNAclassesplusenzymaticremnants;notadjacentRNAseqSAP3enddephosphorylation',
          state=phosphorylated_fragment(rna))

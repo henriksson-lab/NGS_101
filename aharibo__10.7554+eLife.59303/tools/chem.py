@@ -8,6 +8,7 @@ from illumina import P5, P7_RC
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from protocol_views import render_annotations
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name,text):
@@ -291,15 +292,32 @@ def stranded_library(g, rna):
     guide = 'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), Figures 1 and 3 and §V'
     n6 = g.input('smart_scn6', 'SMART scN6 first-strand primer', K.OLIGO, source=guide)
     rt = g.input('smartscribe', 'SMARTScribe reverse transcriptase', K.CATALYST, source=guide)
-    first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template', K.MOLECULAR)
-    g.react('stranded_rt', 'Random-prime first-strand synthesis', S.REVERSE_TRANSCRIPTION,
-            ((rna,R.TEMPLATE), (n6,R.STRUCTURAL), (rt,R.CATALYST)), (first,), source=guide)
-    tso = g.input('smart_sctso', 'SMART scTSO', K.OLIGO, source=guide)
-    switched = g.product('stranded_switched', 'Template-switched cDNA preparation', K.MOLECULAR,
-                         state=scene('first-strand cDNA', '[first copy with kit priming handles]'))
-    g.react('stranded_switch', 'Copy the SMART handle during first-strand synthesis',
-            S.TEMPLATE_SWITCHING, ((first,R.TEMPLATE), (tso,R.STRUCTURAL), (rt,R.CATALYST)),
-            (switched,), source=guide)
+    tso = g.input('smart_sctso', 'Template-switching contribution of the SMART scTSO Mix',
+                  K.OLIGO, source=guide)
+    first_view = Scene()
+    first_view.strand('cDNA', (role('scN6-derived end'), role('first copied RNA interval')),
+                      label='Random-primed first-strand product class')
+    first_view.strand('source RNA', (role('source RNA retained in the RT preparation'),),
+                      label='RNA and cDNA pairing register unassigned')
+    first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template',
+                      K.MOLECULAR, state=first_view)
+    carried_tso = g.product('stranded_carried_sctso', 'TSO in the same first-strand reaction', K.OLIGO)
+    g.react('stranded_rt', 'Random-prime first-strand synthesis with the TSO already present',
+            S.REVERSE_TRANSCRIPTION,
+            ((rna,R.TEMPLATE), (n6,R.STRUCTURAL), (tso,R.STRUCTURAL), (rt,R.CATALYST)),
+            (first,carried_tso), source=guide)
+    switched_view = Scene()
+    switched_view.strand('cDNA', (*first_view.strands['cDNA'].segs,
+                         role('copied SMART adapter region; exact ends unassigned')),
+                         label='Selected template-switched cDNA class')
+    switched_view.strand('source RNA', first_view.strands['source RNA'].segs)
+    switched = g.product('stranded_switched', 'Template-switched cDNA preparation',
+                         K.MOLECULAR, state=switched_view)
+    g.react('stranded_switch', 'Copy the SMART handle in the same first-strand reaction',
+            S.TEMPLATE_SWITCHING, ((first,R.TEMPLATE), (carried_tso,R.STRUCTURAL), (rt,R.CATALYST)),
+            (switched,), source=guide,
+            reason='Both guide options add scTSO Mix and SMARTScribe together before RT. '
+                   'The study does not select a fragmentation option or exact ordered TSO.')
     polymerase = g.input('stranded_seqamp', 'SeqAmp DNA polymerase', K.CATALYST, source=guide)
 
     def amplify(key, template, label, primers, state, output_id, *, enzyme=polymerase, extras=()):
