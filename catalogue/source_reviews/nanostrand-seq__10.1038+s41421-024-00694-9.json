@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published main76/172–194; selectedGM12878 and modifications/strandtagging/ONT finish.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5600",
+        "date": "2026-12-06",
+        "locations": "Published PMC11231365 Methods final paragraph, line 194",
+        "finding": "The single-cell amplicons are cleaned and measured by Qubit before equal-amount pooling. Representative Bioanalyzer sizing follows two long-fragment selections and the publication identifies the LSK109 adapter for later library construction."
+      },
       "pass_2": null
     },
     {
@@ -135,7 +140,8 @@
   "independent_implementation_review": {
     "reviewer": "independent_targeted26_reader",
     "date": "2026-10-30",
-    "scope": "Published main172\u2013194 and original wholeTableS1 workbook context: Primer/Sequence headers, all40barcode rows, neighboring ordering templates, allsheet identities/labels and auxiliary parts. Final stock fix checked against previously read main176; no independent SIfigure-caption or full absence-audit claim.",
-    "finding": "Apparent40identicalTableS1codes versus main188/190distinct24ntcode requirements independently confirmed; intended codes remain open, no accepted absence. MainME3NH2 retained; p-only table is annotation omission, not demonstrated contradictory chemistry. Fixed loaded-stock provenance: actual ME/S5anneal\u2192Tn5load\u21921:5000dilution\u2192selected1ul plus explicitremainder\u2192non-transforming same-stock enzyme/adaptercomponents consumed atTAG. No new free ME/S5 or enzyme addition at nucleus; branch precedes cell handling. All19 focused checks independently rerun pass. Selected critical implementation closure only."
-  }
+    "scope": "Published main172–194 and original wholeTableS1 workbook context: Primer/Sequence headers, all40barcode rows, neighboring ordering templates, allsheet identities/labels and auxiliary parts. Final stock fix checked against previously read main176; no independent SIfigure-caption or full absence-audit claim.",
+    "finding": "Apparent40identicalTableS1codes versus main188/190distinct24ntcode requirements independently confirmed; intended codes remain open, no accepted absence. MainME3NH2 retained; p-only table is annotation omission, not demonstrated contradictory chemistry. Fixed loaded-stock provenance: actual ME/S5anneal→Tn5load→1:5000dilution→selected1ul plus explicitremainder→non-transforming same-stock enzyme/adaptercomponents consumed atTAG. No new free ME/S5 or enzyme addition at nucleus; branch precedes cell handling. All19 focused checks independently rerun pass. Selected critical implementation closure only."
+  },
+  "checkpoint_5600_scope": "Modeled a separately measured aliquot and routed its result to pooling. Native PromethION adapter and exact loading geometry remain open."
 }

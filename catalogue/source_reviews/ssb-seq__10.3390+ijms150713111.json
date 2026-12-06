@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Publishedmain54\u201372/94\u2013120:2.1\u20132.3/3.1\u20133.3/3.5/3.7; sameoriginalPDFp3Figure1a.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5600",
+        "date": "2026-12-06",
+        "locations": "Published PMC4139894 sections 3.5\u20133.7 and Figure 1",
+        "finding": "The common finish applies to SSB selected genomic preparation after its distinct enrichment. The published 36-base alignment interval does not uniquely establish the historical run mask, and the supplier is identified without an exact sequencing-manual version."
+      },
       "pass_2": null
     },
     {
@@ -55,5 +60,6 @@
     "scope": "Same publishedPMC4139894main54\u201372/94\u2013120 andactualFigure1aPDFp3. CoordinatorPubMedidentity original not re-opened; combined2originalcounter unchanged. Narrow implementation/source-limit recheck only, not pass2 or full linked-source/absenceaudit.",
     "finding": "DIG/dideoxy-terminatedPolInicktranslation precedes physicalshear; actual antibody\u2192ProteinGcapture/wash/PKrelease order retained. Source500ugaliquot/QC, two distinctPKextraction additions, ENDRepairactualNT/ATP\u21923Aprimerend\u2192historicaladapter\u2192gel/PCR/gel/loadingstocks match. WholeFw/Rv exactoriginals checked including23ntRvterminalC; source20minMethods versus5minFig5 remains qualified. Local3A belongs to substrate; unknownhistoricaladapter end not silently replaced. Narrow concentration-label fix removes unsourced each for printed200uMdATP/dGTP/dCTPand117uMddATP/ddGTP/ddCTP, leavingper-base/total conventionunassigned. No blocking issue in selected DIG branch; DSBroute unmerged.",
     "verification": "10focusedPASS after label clarification."
-  }
+  },
+  "checkpoint_5600_scope": "Native human analytical library and acquisition scope only. The common library finish does not resolve actual adapter identity or support assignment of a specific manufacturer manual."
 }

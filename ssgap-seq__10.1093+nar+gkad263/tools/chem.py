@@ -131,7 +131,9 @@ def protocol_graph():
         read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Published MiniSeq paired-end acquisition. The vendor xGen model places synthetic '
                    'Adaptase tail sequence at the start of raw Read 2. Historical indexes, exact '
-                   'primer contacts and the local trimming interval remain open.'))
+                   'primer contacts and the molecular identity of discarded sequence remain open. The study '
+                   'reports downstream CLC trimming of 25 nt from the 5′ end and 20 nt from the 3′ end '
+                   'before length filtering. Those are processing offsets, not adapter boundaries.'))
     g.add_source_item(SourceItem('source_differences','Main200–300bp vsSI300–500bp; main1ul10ugulRNaseA vsSI.2mgml.','Sourcevariantsretained; historicalkitgeometry/proteinbranchdetailsunassembled. Noabsenceaudit.'));return g
 
 def selftest():

@@ -28,12 +28,11 @@
       "id": "encode_lecuyer_sample_protocol_2018",
       "role": "linked_material",
       "locator": "https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/@@download/attachment/Cell%20Fractionation%20and%20RNA%20Seq%20Protocol_ENCODE_Lecuyer%20Lab_2018_Official.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "publisher_article",
-      "reason": "Defining preview cites ENCSR885DVH. The public experiment and document records identify this 2018 Lécuyer lab preparation attachment. Standard source fetch returned HTTP 405; chemistry contents and historical applicability are unread.",
-      "pass_1": null,
-      "pass_2": null
+      "source_version": "Released ENCODE 2018 Lécuyer lab sample preparation and characterization protocol, attachment MD5 462002c1b612d8eb2e814a4a42f4b279",
+      "inspection_scope": "Original PDF p. 2 Overview and Fig. 1, plus p. 10 references. The 2018 ENCODE preparation profiles four fractions and names poly(A) enrichment or rRNA depletion with an Illumina TruSeq Stranded kit. The document cites the exact 2017 Methods paper. The inspected section does not assign that earlier preparation a kit variant or provide base-resolved library steps."
     },
     {
       "id": "bouvrette_2018_companion_pmc5733575",

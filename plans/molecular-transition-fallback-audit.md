@@ -3351,3 +3351,13 @@ separately from source review. For a disabled entry with a partial model,
 verify the publication blocker directly and name the next original
 needed to address it. Preserve the distinction between instrument setup,
 library preparation and post-acquisition processing.
+
+### Checkpoint 5620 source priorities
+
+Prioritize source-only entries whose new original supports a concrete
+library route and disabled models whose next repair has a named
+supplement or guide. A publisher proof with the printed DOI can establish
+the acquisition and individual operations it specifies. Check separately
+for omitted attachments and resolve the exact kit scope before making
+base-level claims. Record the version and recovery route in the source
+manifest.

@@ -159,8 +159,26 @@ def protocol_graph():
     g.annotate(DetailView('pcr', 'INFERRED — one primer at both amplicon ends',
                           repeat_sites.statement, state=repeat_sites.rows()))
     clean('pcr_clean', 'Recover amplified DNA with 0.8× AMPure XP beads', state=x.state)
-    qc('quant','Separate source QubitdsDNAHS analytical aliquot')
-    others=g.input('other_cell_amplicons','Other separately prepared source cells with distinct first/secondbarcodepairs',K.MOLECULAR,primary=True);pool=g.product('pool_product','Source equalamount pooled cellamplicons',K.MOLECULAR);g.react('pool','Source equalamount physical pooling',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));x=pool
+    aliquot = g.product('quant_aliquot', 'Analytical amplicon aliquot', K.QC, state=x.state)
+    retained = g.product('quant_retained', 'Purified amplicons retained for pooling',
+                         K.MOLECULAR, state=x.state)
+    g.react('quant', 'Take a separate sample for Qubit quantification', S.SPLIT,
+            ((x, R.TEMPLATE),), (aliquot, retained))
+    qubit = g.input('quant_reagent', 'Qubit dsDNA HS assay (Q32851)', K.CONDITION)
+    measured = g.product('quant_measured', 'Measured analytical aliquot', K.QC)
+    estimate = g.product('quant_estimate', 'DNA quantity informing equal-amount pooling', K.CONDITION)
+    g.react('quant_measure', 'Measure purified amplicon quantity', S.GENERIC,
+            ((aliquot, R.TEMPLATE), (qubit, R.CONDITION)), (measured, estimate),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical aliquot.'))
+    others = g.input('other_cell_amplicons', 'Other separately prepared cell amplicons with distinct barcode pairs',
+                     K.MOLECULAR, primary=True)
+    pool = g.product('pool_product', 'Equal-amount pooled cell amplicons', K.MOLECULAR)
+    g.react('pool', 'Pool purified cell amplicons in equal amounts', S.POOL,
+            ((retained, R.TEMPLATE), (others, R.TEMPLATE), (estimate, R.CONDITION)), (pool,))
+    g.declare_reviewed_scope(('quant', qubit.id, 'quant_measure', 'pool'),
+                             AUTHORITY + ' Methods 194, amplification, quantification and pooling.')
+    x = pool
     clean('long_clean1','Source0.7xAMPure first long-fragment selection')
     clean('long_clean2','Source0.7xAMPure second long-fragment selection')
     qc('size_qc','Separate source representative Bioanalyzer sizeQC; not recoveryinto production')

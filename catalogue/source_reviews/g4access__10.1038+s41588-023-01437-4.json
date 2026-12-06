@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_peer_review_reply",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-023-01437-4/MediaObjects/41588_2023_1437_MOESM2_ESM.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplement MOESM2",
+      "pass_2": null,
+      "reason": "Inspected scope is a comparative result or review record, without procedural inheritance.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5600",
+        "date": "2026-12-06",
+        "locations": "Published MOESM2 reviewer comments and author response on subnucleosome size selection",
+        "finding": "The peer-review file concerns interpretation of the sequenced fragment class and its relationship to subnucleosomal protection. It leaves the physical ligation stock and index sequence open."
+      }
+    },
+    {
       "id": "published_main_preview",
       "role": "defining",
       "locator": "https://www.nature.com/articles/s41588-023-01437-4",
@@ -125,6 +141,20 @@
       ],
       "verification": "all 4 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5600",
+      "reviewer": "bounded-source-review-5600",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published MOESM2 reviewer comments and author response on subnucleosome size selection",
+      "findings": "The peer-review file concerns interpretation of the sequenced fragment class and its relationship to subnucleosomal protection. It leaves the physical ligation stock and index sequence open.",
+      "deferred": [
+        "Study-specific Raji adapter, primer and index source, and private renderer."
+      ],
+      "verification": "all 4 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

@@ -32,3 +32,13 @@ author GitHub repository describes downstream analysis and supplies no
 procedural substitute. No workflow or sequences were assigned from these
 sources. [Author-hosted preprint v1](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/2025.10.27.684659v1.full.pdf)
 [Author analysis repository](https://github.com/jjxia955/Spatial-Prox-seq)
+
+## Publisher proof recovered
+
+The author-hosted Cell proof confirms that the post-amplification bead
+cleanup separates mRNA-derived cDNA on the beads from proximity-library
+material in the supernatant. The RNA branch follows the Visium library
+route and uses a NextSeq 2000 P3 kit. The reported RNA run has 28 cycles
+for Read 1, 10 for i7, 10 for i5, and 90 for Read 2. The separate proximity
+run uses a NextSeq 550 and custom sequencing primers. The exact Visium
+guide revision and separate oligo tables still need review. [Cell publisher proof](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Spatial%20proximity%20sequencing%20maps%20developmental%20dynamics%20in%20the%20germinal%20center.pdf)

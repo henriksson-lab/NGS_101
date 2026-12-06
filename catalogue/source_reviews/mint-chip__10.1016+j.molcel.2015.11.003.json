@@ -152,6 +152,20 @@
       ],
       "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5600",
+      "reviewer": "bounded-source-review-5600",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published mmc1 Table S3, table title and target/amplicon columns",
+      "findings": "Table S3 identifies separate genomic mutation-validation PCR targets. Those primers are distinct from the library orders in Table S2 and cannot supply missing library contacts.",
+      "deferred": [
+        "Assign study-specific library primer pairs and read/index landing to a selected preparation."
+      ],
+      "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

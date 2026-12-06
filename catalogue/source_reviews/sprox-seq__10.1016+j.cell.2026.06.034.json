@@ -55,6 +55,15 @@
         "finding": "Pre-amplification and separate index/adapter PCR demonstrated in plate-based Prox-seq only; local method requires Sprox-seq supplement."
       },
       "pass_2": null
+    },
+    {
+      "id": "cell_publisher_proof_author_copy",
+      "role": "defining",
+      "locator": "https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Spatial%20proximity%20sequencing%20maps%20developmental%20dynamics%20in%20the%20germinal%20center.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Author-hosted Cell publisher proof, printed DOI 10.1016/j.cell.2026.06.034",
+      "inspection_scope": "STAR Methods, Visium preparation and Next generation sequencing. A bead cleanup separates amplified mRNA-derived cDNA in the bead fraction from proximity-library material in the supernatant. The RNA library uses a NextSeq 2000 P3 kit with 28/10/10/90 cycles. The distinct proximity library has its own NextSeq 550 and custom sequencing primer stocks. Exact Visium guide revision and original oligo tables remain unverified."
     }
   ],
   "bounded_checks": [

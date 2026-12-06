@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published2014main3.4DSB/3.5library/3.1sourceconditions/Fig1b/5caption/3.7; actualPDFp9literal200mL/FwRv verified.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5600",
+        "date": "2026-12-06",
+        "locations": "Published PMC4139894 sections 3.5\u20133.7 and Figure 1",
+        "finding": "The common finish applies to DSB selected genomic preparation after its distinct enrichment. The published 36-base alignment interval does not uniquely establish the historical run mask, and the supplier is identified without an exact sequencing-manual version."
+      },
       "pass_2": null
     }
   ],
@@ -44,5 +49,6 @@
     "scope": "Same published 2014 PMC4139894 original: main3.4, common3.5, exposure3.1/Fig5 and3.7; independently viewed actual PDFp9 for literal units and whole primers. One combined original, no later chapter.",
     "findings": "Verified TdT/dCTP/biotin-dUTP before physical sonication, streptavidin capture/washes/release before S1 and source common library preparation. Independent negative-label stock remains separate from production reads. Whole FW22/RV23, known local substrate3A, literal200mL and Methods20min versus Fig5caption5min are retained without repair or exact-end claims. No critical defect found.",
     "verification": "12 focused checks independently rerun PASS. Selected implementation review only; no complete reaction/source review or missing-information absence audit."
-  }
+  },
+  "checkpoint_5600_scope": "Native human analytical library and acquisition scope only. The common library finish does not resolve actual adapter identity or support assignment of a specific manufacturer manual."
 }

@@ -91,6 +91,20 @@
       ],
       "verification": "all 12 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5600",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Arango et al. associated PMC9361928 text 231 native library section; exact 2022 correction PMC9365200 text 33–42; final Elsevier route checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The exact correction changes modelled cryo-EM distance labels and does not update the cited library kit or downstream reagent scope. The available manuscript remains a separately identified version; the final article’s full Methods did not open.",
+      "deferred": [
+        "Publisher Version of Record Methods and exact underlying library/reagent assignment across manuscript catalog references."
+      ],
+      "verification": "12 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

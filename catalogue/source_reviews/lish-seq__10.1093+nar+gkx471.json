@@ -65,6 +65,20 @@
       ],
       "verification": "all 17 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5600",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Credle et al. published PMC5737328 Methods LISH sequencing library lines 105–110; published original supplement Additional Fig. 4 and Table S3 as already rendered, with original text rechecked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Native human Illumina branch has an independently withdrawn preamp aliquot, indexed product pooling and two column purification passes. The source 50-cycle acquisition precedes computational clipping of terminal bases; these do not resolve the published out-primer orientation discrepancy.",
+      "deferred": [
+        "Actual original productive orientation and complete occupied preamp/index contacts on the selected human reporter."
+      ],
+      "verification": "17 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

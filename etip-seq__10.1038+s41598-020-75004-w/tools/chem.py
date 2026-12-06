@@ -168,6 +168,10 @@ def preparation_graph(branch='b'):
                  geometry=PCRGeometry.unavailable(
                      b.x.state, reason='The study reports ten cycles. Exact adapter members, '
                                        'primer orders and native contacts remain unresolved.'))
+            b.cleanup(prefix+'_pcr_cleanup',
+                      'INFERRED — retain the amplified TruSeq LT library after AMPure XP cleanup',
+                      ports=(b.inp(prefix+'_pcr_cleanup_beads', 'TruSeq LT guide AMPure XP beads'),),
+                      state=b.x.state)
         else:
             insert = Construct((
                 Segment('first captured DNA arm', 'N' * 12, placeholder=True),

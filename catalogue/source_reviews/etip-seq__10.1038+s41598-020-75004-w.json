@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "illumina_truseq_lt_rev_c",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "15026486 Rev. C, July 2012",
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5600",
+        "date": "2026-12-06",
+        "locations": "Published Methods eTIPa, and Illumina 15026486 Rev. C LT workflow, Clean Up PCR",
+        "finding": "Rev. C supplies the post-PCR AMPure XP cleanup for the named kit workflow, now independently depicted before the eTIPa QC aliquot. Study kit edition and bead ratio are open; eTIPb remains a separate preparation."
+      }
+    },
+    {
       "id": "published_main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7596052.1/PMC7596052.1.xml",
@@ -109,6 +124,20 @@
       ],
       "verification": "all 26 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5600",
+      "reviewer": "bounded-source-review-5600",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published Methods eTIPa, and Illumina 15026486 Rev. C LT workflow, Clean Up PCR",
+      "findings": "Rev. C supplies the post-PCR AMPure XP cleanup for the named kit workflow, now independently depicted before the eTIPa QC aliquot. Study kit edition and bead ratio are open; eTIPb remains a separate preparation.",
+      "deferred": [
+        "Exact study LT set, oligo and index assignments, eTIPb stock, and private renderer."
+      ],
+      "verification": "all 26 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

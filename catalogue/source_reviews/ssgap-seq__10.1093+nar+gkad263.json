@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published2023OA main59–85: actualcrosslink/IP/non-denaturingbisulfite BEFOREreversecrosslink/Adaptase16PCR/PE150.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5600",
+        "date": "2026-12-06",
+        "locations": "Published PMC10287960 Illumina library preparation and genome sequencing, line 85, and read analysis, line 93",
+        "finding": "The 150-base paired-end reads are raw acquisition spans. The stated asymmetric end trimming and subsequent length filter are downstream processing and cannot define the historical adapter spans."
+      },
       "pass_2": null
     },
     {
@@ -109,5 +114,6 @@
     "scope": "Same two selected originals: published nar_gkad263_PMC10287960.xml Methods59–85 and nar_gkad263_supp_gkad263_supplemental_file.pdf FigS1workflow47–97. Narrow implementation recheck only; combined two-original count unchanged, no new original/linked-source/absence audit.",
     "finding": "Selected chickenantiRecA branch matches crosslink→clarifiedlysate250ulaliquot→antibody/PrecipHen→two sequential250uleluates+pool→crosslinkedchromatin bufferexchange→NONdenaturingbisulfite/desulphonation/workup BEFORE RNaseA/PK/reversecrosslink. Published main200–300bp versus SI300–500bp and main10ugRNaseAaddition versus SI.2mg/ml remain qualified, not silently reconciled. Actual10of20ul libraryinput/remainder, historicalAdaptase no extra bisulfite, samePCRstock catalyst/NT/primercomponents, analytical QC/loading remainders preserved. No blocking critical issue in selected scope.",
     "verification": "12 focused checks pass."
-  }
+  },
+  "checkpoint_5600_scope": "Recorded exact downstream trimming offsets in the acquisition limitation. Historical xGen ordering, attachment and index geometry still open."
 }

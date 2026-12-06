@@ -214,7 +214,7 @@ def protocol_graph():
     pf=source_oligo(b,'pcr_f','pcr_f');pr=source_oligo(b,'pcr_r','pcr_r')
     reference = conditional_library()
     schematic = Scene.duplex(list(reference),label=reference.name)
-    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
+    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products, possible free-CHO-derived amplicons, and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
     cleanup_source = 'Published MSR-seq Library amplification, PMC9072684 JATS line 199'
     libstock = g.product('off_bead_dna', 'Zymo-cleaned off-bead PCR product',
                          K.MOLECULAR, state=schematic)
@@ -236,7 +236,9 @@ def protocol_graph():
     marker = g.input('gel_conditions', '10% native TBE gel and dsDNA size markers', K.SELECTION)
     g.react('gel', 'Resolve PCR products and excise the desired band', S.SELECTION,
             ((b.x, R.TEMPLATE), (marker, R.SELECTION)), (band, rest))
-    g.discard(rest, 'Nonselected regions excluded during gel excision')
+    g.discard(rest, 'Nonselected regions are excluded during gel excision. The paper '
+              'identifies this cut as a way to remove free-CHO-derived PCR products; '
+              'carryover into the selected band is unassigned.')
     b.x = band
     b.clean('gel_extract', 'Crush the selected gel band and extract overnight in '
             '500 mM sodium acetate, pH 5.0')

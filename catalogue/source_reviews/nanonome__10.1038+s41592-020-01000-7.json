@@ -28,6 +28,12 @@
         "date": "2026-10-29",
         "locations": "Associated manuscript NIHMS1638772; main71/Methods139–145",
         "finding": "Native GpC labeling, nuclear handling, extraction,10kbLSK-SQK108 library preparation and native acquisition. FinalVOR method applicability not established."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5600",
+        "date": "2026-12-06",
+        "locations": "Associated PMC7704922 Nanopore sequencing Methods lines 143–145",
+        "finding": "The selected approximately 10 kb library uses the historical kit, but study Methods explicitly substitute named end repair and ligase. The alternative 20 kb size-selected samples are outside the route and do not establish loading or finishing chemistry."
       }
     },
     {
@@ -178,5 +184,6 @@
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
-  "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion."
+  "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",
+  "checkpoint_5600_scope": "Checked study-local sequencing finish and limits of historical kit inheritance. Exact native motor-adapter geometry remains open."
 }

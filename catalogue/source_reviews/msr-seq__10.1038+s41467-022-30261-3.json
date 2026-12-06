@@ -101,6 +101,20 @@
       ],
       "verification": "all 15 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5600",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Watkins et al. published PMC9072684 JATS text line 65 (free-CHO artifact), PCR and TBE-PAGE extraction lines 197–203.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Documented possible free capture-hairpin-derived amplicons in the PCR workup and the source’s physical gel-excision mechanism for reducing them. The selected band’s residual carryover remains unassigned.",
+      "deferred": [
+        "Exact first-cycle product population and sample-specific acquisition/primer landing."
+      ],
+      "verification": "15 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

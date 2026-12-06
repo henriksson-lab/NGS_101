@@ -3,6 +3,16 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_supplement_nihms1515729",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6475595.1/NIHMS1515729-supplement-1.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Published supplement linked from PMC6475595",
+      "pass_2": null,
+      "reason": "JATS links this original. The recorded PMC route and exact PMC Cloud path did not provide the PDF in this pass."
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6475595.1/PMC6475595.1.xml",
@@ -120,6 +130,20 @@
       ],
       "verification": "all 16 checks passed; private build passes; visible sequence blocked; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5600",
+      "reviewer": "bounded-source-review-5600",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published PMC6475595 Library preparation and sequencing; JATS supplement link NIHMS1515729-supplement-1.pdf",
+      "findings": "The exact linked supplement route remained inaccessible through PMC Cloud browser retrieval. The methods identify TruSeq adapters and free-adapter removal but leave the selected adapter stock/index unresolved.",
+      "deferred": [
+        "Recover exact supplementary original and assign the selected TruSeq adapter, index and occupied primer sites."
+      ],
+      "verification": "all 16 checks passed; visible sequence gate fails; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

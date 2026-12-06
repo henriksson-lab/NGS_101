@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "hepg2_supp_data_1_qc",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6281648.1/42003_2018_219_MOESM3_ESM.html",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplement MOESM3",
+      "pass_2": null,
+      "reason": "Inspected scope is a comparative result or review record, without procedural inheritance.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5600",
+        "date": "2026-12-06",
+        "locations": "Published Description of Supplementary Data 1 and MOESM3, paired-end alignment metric headings",
+        "finding": "The published HepG2 supplement reports alignment and filtering QC across 20 barcodes. These are processed results and do not assign an adapter index or whole primer to the selected barcode route."
+      }
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6281648.1/PMC6281648.1.xml",
@@ -101,6 +117,20 @@
       ],
       "verification": "all 58 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5600",
+      "reviewer": "bounded-source-review-5600",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published Description of Supplementary Data 1 and MOESM3, paired-end alignment metric headings",
+      "findings": "The published HepG2 supplement reports alignment and filtering QC across 20 barcodes. These are processed results and do not assign an adapter index or whole primer to the selected barcode route.",
+      "deferred": [
+        "Full selected processed precursor, PCR primer orders and native acquired index."
+      ],
+      "verification": "all 58 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

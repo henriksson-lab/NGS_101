@@ -59,6 +59,21 @@
         "finding": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved."
       },
       "pass_2": null
+    },
+    {
+      "id": "cg000204_revd_native_gex_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000204_ChromiumNextGEMSingleCell3_v3.1_Rev_D.pdf",
+      "source_version": "10x CG000204 Rev D official manufacturer GEX guide",
+      "reason": "Same family comparator for the large-RNA finishing workflow; study revision and index edition remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint 5600 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining NAR PMC12276002 Methods 78–89; period manufacturer 10x CG000204 Rev D original GEX library construction, pp. 37–44, particularly §3.1–3.2 and §3.5.",
+        "finding": "Added the original v3.1 GEX manufacturer comparator. Its post-fragmentation double size selection and single-index guide identify their own distinct operations. They cannot resolve the study-specific large-RNA construction or override the paper’s pre-fragmentation split and study-specific index oligos."
+      }
     }
   ],
   "bounded_checks": [
@@ -116,6 +131,20 @@
       ],
       "verification": "all 22 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5600",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining NAR PMC12276002 Methods 78–89; period manufacturer 10x CG000204 Rev D original GEX library construction, pp. 37–44, particularly §3.1–3.2 and §3.5.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Added the original v3.1 GEX manufacturer comparator. Its post-fragmentation double size selection and single-index guide identify their own distinct operations. They cannot resolve the study-specific large-RNA construction or override the paper’s pre-fragmentation split and study-specific index oligos.",
+      "deferred": [
+        "Exact study guide revision, native large-RNA indexed contacts and physical stock assignments."
+      ],
+      "verification": "22 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

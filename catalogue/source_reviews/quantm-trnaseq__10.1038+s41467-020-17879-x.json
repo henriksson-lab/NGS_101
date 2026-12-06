@@ -157,6 +157,20 @@
       ],
       "verification": "all 18 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5600",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Pinkard et al. published PMC7428014 JATS QuantM-tRNA-seq preparation and read processing, lines 187–193; exact Protocol Exchange pex-1031/v1 PDF availability checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The final qPCR allocation and multiplexed pool are physical. The leading 2-base trim and adapter/CCA pattern removal are software operations after single-end acquisition. These cannot define the actual analytical qPCR primer stock or the full native amplification geometry.",
+      "deferred": [
+        "Exact detailed Protocol Exchange version body, analytical qPCR stock and complete native product/primer contacts."
+      ],
+      "verification": "18 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

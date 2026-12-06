@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "AssociatedauthorMSPMC8995386 Methods128\u2013144/limitations102;publishedfinalandSI/vendororiginals unreviewed. Oneoriginal;preprint excluded.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5600",
+        "date": "2026-12-06",
+        "locations": "Associated PMC8995386 MNase cleavage and library preparation, lines 140\u2013144 and Table 1 locator",
+        "finding": "Both SQK-LSK109 and SQK-LSK110 are named across the study. The methods state local end-prep, tailing and elution exceptions and name the MinION flow cell, but do not assign a kit revision or kit instance to each run."
+      },
       "pass_2": null
     },
     {
@@ -69,5 +74,6 @@
     "date": "2026-10-30",
     "scope": "AssociatedAM102/128\u2013144; no claimed final-version equivalence. Selectedcriticalimplementationreview only; not full linked-source orabsenceaudit.",
     "finding": "Source cell-associatedMNase/physicalRNA-PK/extraction/LSK boundaries consistent. Zymolyase corrected from nuclease digestion to permeabilization with explicit catalyst and buffer roles;8checks pass. No further consequential selected-scope defect."
-  }
+  },
+  "checkpoint_5600_scope": "Exact linked Supplement SI1 remains unavailable via the checked PMC route. Mixed named kits cannot supply a single specific molecular finish."
 }

@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "bonev_2017_comparison_track",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41467-023-41265-y/MediaObjects/41467_2023_41265_MOESM9_ESM.txt",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplement MOESM9",
+      "pass_2": null,
+      "reason": "Inspected scope is a comparative result or review record, without procedural inheritance.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5600",
+        "date": "2026-12-06",
+        "locations": "Published MOESM9, bedGraph header and initial coordinate rows",
+        "finding": "The track identifies Bonev 2017 mESC insulation scores as a comparative dataset. It provides reference-coordinate evidence without assigning the Nano-C study RNA002 stock or library contacts."
+      }
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10497529.1/PMC10497529.1.xml",
@@ -179,6 +195,20 @@
       ],
       "verification": "all 25 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5600",
+      "reviewer": "bounded-source-review-5600",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream endogenous chromatin library readout.",
+      "locations": "Published MOESM9, bedGraph header and initial coordinate rows",
+      "findings": "The track identifies Bonev 2017 mESC insulation scores as a comparative dataset. It provides reference-coordinate evidence without assigning the Nano-C study RNA002 stock or library contacts.",
+      "deferred": [
+        "Study RNA002 revision and occupied sequencing contacts."
+      ],
+      "verification": "all 25 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {
