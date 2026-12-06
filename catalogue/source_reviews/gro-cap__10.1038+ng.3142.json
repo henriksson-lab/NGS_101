@@ -720,6 +720,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7020",
+      "reviewer": "checkpoint_7020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RA3 source-unit attribution",
+      "locations": "Core et al. published PMC4254663 Methods lines 536–542 and explicitly inherited Kruesi et al. 2013 eLife Methods pp. 22–23, text 1176–1178",
+      "findings": "Verified explicit procedural inheritance and the microlitre units printed in the original. The existing note records the deposited metadata mismatch as apparent transcription and leaves quantities unassigned in the graph.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical reagent orders and original GRO-cap primer/index acquisition remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6380",
       "reviewer": "checkpoint_6380_source_reader",
       "date": "2026-12-06",

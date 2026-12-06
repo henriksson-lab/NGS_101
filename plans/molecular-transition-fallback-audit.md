@@ -4144,3 +4144,14 @@ paper gives a specific workup that differs from a cited vendor
 procedure, follow the study workup and preserve the recovered
 molecule into its documented next step. Keep unassigned base regions
 symbolic and record which evidence would resolve each open claim.
+
+### Checkpoint 7040 source priorities
+
+Review protocols that assert one PCR primer contact while leaving the
+other end unresolved. Start with the actual retained template. Trace it
+through cleanup or sampling, check that the displayed footprint stays
+on the same strand, and record the cited method or stock that would
+establish the opposite site. Where a reference view supplies the only
+footprint, keep that view conditional. Compare the reaction panel with
+the graph so another displayed population cannot be mistaken for the
+template. Preserve publication holds when the native route is open.

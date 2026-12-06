@@ -460,6 +460,20 @@
   "conclusion": "Second independent checks now cover the 10x Multiome guides, scRCAT predecessor and its linked publisher attachments, author README/run_star.sh, and the published scRICA supplements. The recovered Research Square v1 preprint adds detailed circle/RCA and TSS/TES methods, and points to a separate primer workbook and Extended Data figures whose links remain inaccessible. Its PDF now has two independent reads. The preprint-linked Smart-seq3 and earlier scRCAT repository roots now have independent source-scope checks; the scRCAT nested code remains inaccessible and its read-layout implications unresolved. Published low-throughput N6 versus high-throughput N16 is already corrected on the page; author TES processing examples remain internally inconsistent. Relevant unavailable preprint attachments keep all residual missing-information claims blocked.",
   "bounded_checks": [
     {
+      "round": "post-7020",
+      "reviewer": "checkpoint_7020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native low-throughput barcode discrepancy",
+      "locations": "Jiang et al. published Supplementary Data 2 oligo row and footnote, and Supplementary Figure 3",
+      "findings": "Verified the six-symbol oligo and the figure support the modeled low-throughput six-base cell window. The contradictory footnote stays visible and does not change the separate high-throughput window.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual barcode members and the origin of the footnote discrepancy remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

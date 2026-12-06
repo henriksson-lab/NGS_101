@@ -344,7 +344,7 @@ def protocol_graph() -> ProtocolGraph:
     finishing_source = source + " (Library enrichment PCR and cleanup)"
     def bead_cleanup(key, label, material, ratio):
         beads = graph.input(key+"_beads", ratio+" AMPure XP", MaterialKind.SELECTION)
-        eluate = graph.product(key+"_eluate", label, MaterialKind.LIBRARY, state=final)
+        eluate = graph.product(key+"_eluate", label, MaterialKind.LIBRARY, state=material.state)
         waste = graph.product(key+"_waste", "Unretained bead cleanup material", MaterialKind.WASTE)
         graph.react(key, label, StepKind.CLEANUP,
                     ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
@@ -366,16 +366,27 @@ def protocol_graph() -> ProtocolGraph:
     lengths={"Read 1":21,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78}
     qc_source = "Published scifi-RNA-seq Methods, post-PCR library QC and Sequencing sections."
     concentration_sample = graph.product("final_concentration_sample", "Library aliquot for Qubit HS",
-                                          MaterialKind.QC)
+                                          MaterialKind.MOLECULAR, state=final_pool.state)
     sizing_sample = graph.product("final_sizing_sample", "Library aliquot for Bioanalyzer High Sensitivity DNA",
-                                   MaterialKind.QC)
+                                   MaterialKind.MOLECULAR, state=final_pool.state)
     retained = graph.product("retained_sequencing_pool", "Common-P7 library retained after QC sampling",
                              MaterialKind.LIBRARY, state=final_pool.state)
     graph.react("allocate_final_qc", "Sample the final pool for concentration and sizing",
                 StepKind.SPLIT, ((final_pool, InputRole.TEMPLATE),), (concentration_sample, sizing_sample, retained),
                 changes_molecule=False, source=qc_source)
-    for sample in (concentration_sample, sizing_sample):
-        graph.mark_terminal(Terminal(sample.id, Disposition.QC, "Independent analytical material."))
+    for key, sample, method, label in (
+        ("qubit", concentration_sample, "Qubit HS DNA assay", "Library concentration"),
+        ("bioanalyzer", sizing_sample, "Bioanalyzer High Sensitivity DNA chip, 1.5 ng library",
+         "Library size profile"),
+    ):
+        assay = graph.input("final_" + key, method, MaterialKind.CONDITION, source=qc_source)
+        result = graph.product(key + "_assay_result", label, MaterialKind.QC)
+        measure = "measure_" + key
+        graph.react(measure, "Measure " + label.lower(), StepKind.GENERIC,
+                    ((sample, InputRole.ANALYTE), (assay, InputRole.CONDITION)), (result,),
+                    changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical material."))
+        graph.declare_reviewed_scope((assay.id, measure), qc_source)
     dilution = graph.input("novaseq_dilution", "Published EB/Tween-20 dilution for NovaSeq 6000",
                            MaterialKind.CONDITION, source=qc_source)
     loaded = graph.product("novaseq_pool", "Diluted scifi-RNA-seq pool presented for acquisition",

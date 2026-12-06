@@ -154,6 +154,20 @@
   "conclusion": "Two readers inspected the article, component list and manual transcripts, but the paper only names a generic SMARTer kit. Original vendor PDF and exact kit generation/selected index remain unverified; both missing claims stay blocked.",
   "bounded_checks": [
     {
+      "round": "post-7020",
+      "reviewer": "checkpoint_7020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mammalian late SPRI and PAGE handoff",
+      "locations": "Sterne-Weiler et al., published Supplemental Experimental Procedures, Library Preparation extracted lines 847–855",
+      "findings": "The ambiguous SPRI size statement and the explicit later PAGE threshold describe separate operations, so show the available evidence without calling their numbers conflicting. Insert physical gel elution before analytical withdrawal and sequencing.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The retained-versus-excluded meaning of the SPRI below-100-bp wording and full native end geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

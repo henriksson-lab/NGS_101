@@ -54,6 +54,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7020",
+      "reviewer": "checkpoint_7020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native recovered library after post-PCR purification and TapeStation withdrawal",
+      "locations": "RIMS-seq defining article PMC8565308 Materials and Methods, lines 114–120",
+      "findings": "Connect the retained post-cleanup library after independent size-analysis allocation to the documented paired-end instrument. The study-selected workup is explicit; the vendor contact remains conditional.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-selected E7337A-related stock assignment, original primer orders and acquisition cycles remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-25",
       "reviewer": "coordinator_round25",
       "date": "2026-10-30",

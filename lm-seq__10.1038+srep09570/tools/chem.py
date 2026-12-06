@@ -35,7 +35,7 @@ REVIEWED_SCOPE = (
     'lc056', 'index_primer', 'failsafe_premix', 'premix_components', 'pcr',
     'failsafe', 'pcr_water', 'pcr_clean', 'pcr_clean_buffer', 'pcr_transfer',
     'single_qc', 'other_indexed_libraries', 'pool', 'pool_clean', 'pool_clean_buffer',
-    'pool_transfer', 'pool_qc', 'loading', 'library', 'hiseq2500', 'load',
+    'pool_transfer', 'pool_qc', 'library', 'hiseq2500', 'load',
 )
 RT_TAIL = revcomp(TRUSEQ_SMALL_RNA_RA3)
 INDEX_EXTENSION = 'GTGACTGGAGTT'
@@ -301,15 +301,15 @@ def protocol_graph():
         ('concentration', 'Qubit dsDNA HS', 'Pooled DNA concentration'),
         ('size_profile', 'an Agilent BioAnalyzer High Sensitivity DNA chip', 'Pooled library size profile'),
     ))
-    transfer('loading', 'Actual sequencer-loading fraction of pooled stock; volume unassigned')
-    lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled', K.LIBRARY)
+    lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled',
+                    K.LIBRARY, state=x.state)
     sequencer = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION)
     g.react('load', 'Submit the indexed pool for single-end acquisition', S.GENERIC,
             ((x,R.TEMPLATE),(sequencer,R.CONDITION)), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1'),
         read_lengths={'Read 1': 51, 'Index 1': 10},
-        limitation='HiSeq 2500. Exact sequencing-primer landings and acquired index orientation remain open.',
+        limitation='HiSeq 2500. The loading amount, exact sequencing-primer landings and acquired index orientation remain open.',
     ))
     g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
     g.add_source_item(SourceItem('ligation_direction', 'Published ligation-direction discrepancy', AUTHORITY))
@@ -395,7 +395,8 @@ def selftest():
       [g.terminals[key].disposition for key in ('pool_qc_concentration_measurement',
                                                 'pool_qc_size_profile_measurement')],
       [Disposition.QC, Disposition.QC])
-    c('Loading remainder not discarded', g.terminals['loading_remainder'].disposition, Disposition.UNRESOLVED)
+    c('Only the documented retained pool feeds sequencing',
+      g.steps['load'].inputs[0].material, 'pool_qc_stock')
     first, second = representative_copies()
     c('LC056 footprint excludes the appended donor ddC',
       first.site(), (len(first.template) - len(donor.sequence), len(first.template) - 1))

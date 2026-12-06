@@ -65,6 +65,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7020",
+      "reviewer": "checkpoint_7020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native <48-library pool workup and HiSeq handoff",
+      "locations": "Hou et al. published PMC4381617 Methods line 91 and Supplemental Protocol steps 4e and 5–8, text 194–212",
+      "findings": "Carry the retained pooled QC sibling directly to loading. The original specifies the post-cleanup pool transfer and says nothing about a separate loading withdrawal or reserve.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Loading amount and exact sequencing-primer landings/index orientation remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-35",
       "reviewer": "round35_lm_implementation_worker",
       "date": "2026-10-30",

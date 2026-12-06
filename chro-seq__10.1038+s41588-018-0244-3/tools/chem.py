@@ -260,10 +260,11 @@ def protocol_graph():
                 source=source + "; " + Q5_REFERENCE)
     graph.declare_reviewed_scope(("pcr_dntps", "pcr_buffer"), Q5_REFERENCE)
     graph.annotate(Highlight("library_pcr", "Manufacturer PCR reference in the published article",
-                            "The Methods name NEB M0491L for cDNA amplification and refer to an unspecified "
-                            "Illumina manufacturer protocol for library preparation. The current NEB product "
-                            "description supports blunt PCR ends. Study cycling, primer orders and any "
-                            "additional Illumina preparation steps remain open."))
+                            "The published Methods specify NEB M0491L and refer to NEB for cDNA "
+                            "amplification. They name Illumina for NextSeq 500 sequencing. The accepted "
+                            "manuscript refers to an unspecified Illumina library protocol. This schematic "
+                            "follows the published Methods and uses current NEB guidance for blunt PCR ends. "
+                            "Study cycling, primer orders and the historical NEB revision remain open."))
     rp1_contact = TRUSEQ_SMALL_RNA_RA5[:21]
     rp1 = Construct((Segment("RP1", P5 + rp1_contact, inferred=True),),
                     name="Kwak TruSeq RP1 reference")

@@ -200,7 +200,13 @@ def protocol_graph():
     qc('kapa','SourceKAPAlibraryquantificationQC')
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    mate_use = 'Clip to 80 bases before divergent-pair alignment.'
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={'Read 1': mate_use, 'Read 2': mate_use},
+        limitation=READOUT,
+    ))
     g.declare_reviewed_scope((
         'input', 'shear_stock', 'shear', 'shear_clean_condition', 'shear_clean',
         'repair_stock', 'repair', 'repair_clean_condition', 'repair_clean', 'dna_quant',

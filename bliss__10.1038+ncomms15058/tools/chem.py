@@ -312,12 +312,22 @@ def _local_graph(d, final, primers):
                 ((pcr, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, pcr_waste), source=protex)
     graph.discard(pcr_waste, "supernatant and washes discarded")
-    qubit = graph.product("qubit_sample", "Qubit dsDNA High Sensitivity aliquot", MaterialKind.QC)
+    qubit = graph.product("qubit_sample", "Qubit dsDNA High Sensitivity aliquot",
+                          MaterialKind.MOLECULAR, state=library.state)
     retained = graph.product("retained_library", "BLISS library stock retained for sequencing",
                              MaterialKind.LIBRARY, state=final)
     graph.react("allocate_qubit", "Separate the Qubit library quantification aliquot", StepKind.SPLIT,
                 ((library, InputRole.TEMPLATE),), (retained, qubit), changes_molecule=False, source=protex)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Protocol Exchange v1 Qubit dsDNA HS check."))
+    assay = graph.input("qubit_ds_dna_hs", "Qubit dsDNA High Sensitivity Assay Kit",
+                        MaterialKind.CONDITION, source=PCR_ORIGINAL)
+    measured = graph.product("qubit_measured", "Assayed aliquot and concentration result",
+                             MaterialKind.QC)
+    graph.react("measure_library_concentration", "Measure concentration on the allocated aliquot",
+                StepKind.GENERIC, ((qubit, InputRole.ANALYTE), (assay, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=PCR_ORIGINAL)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC,
+                                 "Measurement leaves the production library in a separate tube."))
+    graph.declare_reviewed_scope((assay.id, "measure_library_concentration"), PCR_ORIGINAL)
     graph.sequence(retained, SequencingPlan(library=final, acquisition="unspecified", limitation=d.sequencing))
     graph.annotate(SourceDiscrepancy(
         "break_adapter", "Two classic adapters print the same sample barcode",

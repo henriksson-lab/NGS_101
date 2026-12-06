@@ -290,7 +290,7 @@ def protocol_graph():
     band = graph.product("gel_band", "Excised cDNA band larger than 90 nucleotides",
                          MaterialKind.MOLECULAR,state=amplified.state)
     gel_removed = graph.product("gel_removed", "Material outside selected gel fraction", MaterialKind.WASTE)
-    graph.react("size_select", "Excise the library size range from native PAGE", StepKind.SELECTION,
+    graph.react("size_select", "Excise cDNA longer than 90 nucleotides from native PAGE", StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, gel_removed))
     graph.discard(gel_removed, "Outside the source-selected gel fraction.")
     recovery = graph.input("gel_recovery_condition",
@@ -324,7 +324,7 @@ def protocol_graph():
     graph.annotate(Highlight("size_select", "Reported library length",
                             "Original SOM overview p.10: after amplification and PAGE purification the library averages "
                             "about 100 bases (~190-base product minus ~90 bases of adapter), with a pre-amplification "
-                            "complexity of 1x10^9 molecules estimated by re-amplification of a known aliquot. Those "
+                            "complexity of 1x10^9 molecules estimated by re-amplification of a known aliquot. "
                             "The measurements use separate analytical contributions from the recovered stock."))
     graph.annotate(Highlight("library", "Physical library versus computational read filtering",
                             "Original reads were 33 bases. Iterative 3′ trimming to 29 and rRNA alignment removal occur after sequencing; they do not discard molecules during this preparation.", slot=AnnotationSlot.SEQUENCING))

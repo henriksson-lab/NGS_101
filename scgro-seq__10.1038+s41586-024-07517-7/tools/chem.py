@@ -220,7 +220,20 @@ def protocol_graph():
                                  dash_source)
     library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=native_state('indexed'))
     graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='Actual mixed post-DASH population; first-cycle/fullnativeprimer geometry unassigned.'))
-    graph.sequence(library, SequencingPlan(read_lengths={'Read 1': 64, 'Read 2': 43, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8}, acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'), limitation=SEQUENCING_ENDING))
-    graph.annotate(SourceDiscrepancy('library_pcr', 'Cycle programs printed for the two PCRs', (SourceClaim("Methods, 'RT through the triazole link and pre-amplification'", 'The purified cDNA was PCR amplified for 6 cycles (Supplementary Table 8).'), SourceClaim('Supplementary Tables 8 and 9', 'Both tables print the same 6-cycle 98 °C/60 °C/72 °C program, and the printed rows carry the anneal and extension times in separate lines.')), 'The model states 6 cycles for the pre-amplification and labels the final PCR as the two-step program of Supplementary Table 9 without asserting a different cycle count.', "The Methods call the final program 'two-step' while Table 9 reproduces the pre-amplification table, so Table9 explicitlyprints6cycles; wholeprogramdescribedastwo-step inMethods.", 'ThisgraphusesTable9sixcycles; additionaluninspectedconditionsarenotassigned.'))
+    graph.sequence(library, SequencingPlan(
+        read_lengths={'Read 1': 64, 'Read 2': 43, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8},
+        acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
+        read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include',
+                   'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'},
+        limitation=SEQUENCING_ENDING))
+    graph.annotate(SourceDiscrepancy(
+        'library_pcr', 'Final library PCR wording and program',
+        (SourceClaim('Published Methods, PCR amplification and NGS',
+                     'Describes the final PCR as a two-step program and refers to Supplementary Table 9.'),
+         SourceClaim('Published Supplementary Table 9',
+                     'Prints six cycles and lists annealing and extension separately.')),
+        'Use the explicit six cycles in Table 9 for the final PCR.',
+        'Table 8 documents the earlier preamplification separately.',
+        'The source does not explain the final program’s two-step wording.'))
     graph.declare_reviewed_scope(REVIEWED, source)
     return graph.require_publishable()

@@ -489,10 +489,11 @@ def protocol_graph():
             S.GENERIC, ((sequenced, R.TEMPLATE), (hiseq, R.CONDITION)), (submitted,),
             changes_molecule=False, source=amplification_source)
     g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), amplification_source)
+    mate_use = 'Remove adapter and primer tracts, then align the remaining fragment.'
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
-        read_uses={'Read 1': 'include', 'Read 2': 'include'},
+        read_uses={'Read 1': mate_use, 'Read 2': mate_use},
         limitation='The published library preparation states 101 bases per mate. For the selected '
                    'K562 replicate SRX520273, all three deposited runs report 202 bases per paired '
                    'spot on average. The published mapping method assigns demultiplexing and '

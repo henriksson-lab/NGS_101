@@ -395,7 +395,7 @@ def full_mrna_graph():
     final_beads = g.input('final_cleanup_beads', '0.9× AMPure XP for indexed PCR cleanup',
                           K.SELECTION, source=finishing_source)
     lib = g.product('library_handoff_product', 'Indexed ds-cDNA recovered from final AMPure cleanup',
-                    K.LIBRARY, state=ds.state)
+                    K.LIBRARY, state=held.state)
     excluded = g.product('final_cleanup_removed', 'Excluded AMPure cleanup fractions', K.WASTE)
     g.react('final_cleanup', 'Recover the indexed mRNA library using 0.9× AMPure XP',
             S.CLEANUP, ((held, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),

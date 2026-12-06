@@ -348,6 +348,20 @@
   "conclusion": "Two independent readers inspected the defining article, publisher supplements, original DASH article/guide table, Zhou ref. 52 original, and Click-Code-Seq supporting information. Zhou supports 3′ spacer C3 as a nonextendable terminator but tested 3′ phosphate in its own experiments; the Click-Code-Seq supplement describes a related click/triazole method with its own oligos. Miller–Kool and the Click-Code-Seq main articles remain inaccessible. No missing-information claim is accepted; scGRO review remains in progress and blocked on relevant originals.",
   "bounded_checks": [
     {
+      "round": "post-7020",
+      "reviewer": "checkpoint_7020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native downstream read-use metadata and final library PCR source wording",
+      "locations": "Published PMC11222150 Methods lines 239–248 and published Supplemental Tables 8–9",
+      "findings": "Use the final-PCR table as the explicit cycle-count authority and distinguish its separate anneal/extension rows from the main-text two-step wording. Encode actual acquired read uses without moving trim or barcode extraction into the instrument layout.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The reason for two-step wording and exact occupied primer geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6900",
       "reviewer": "checkpoint_6900_source_reader",
       "date": "2026-12-06",

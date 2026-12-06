@@ -8,7 +8,7 @@ import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, DetailView, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
-                            SourceDiscrepancy, StepKind)
+                            SourceDiscrepancy, StepKind, Disposition, Terminal)
 from protocol_model import molecule, role
 from extended_protocols import Definition, UMI
 
@@ -125,7 +125,7 @@ FINAL_LIBRARY = final_library()
 SEQ_PRIMERS = (sp.NEXTERA["R1"], sp.TRUSEQ["I1"],
                sp.NEXTERA["I2"], sp.TRUSEQ["R2"])
 FINAL_CAPTION = DEFINITION.endpoint
-SEQUENCING_INTRO = ("The first index acquisition is an eight-cycle UMI read, output "
+SEQUENCING_INTRO = ("The first index acquisition reads the eight-base UMI, output "
                    "as FASTQ R2 after the author changes RunInfo.xml to non-indexed. "
                    "The second index acquisition reads the Ad1 i5 sample index. "
                    "Biological Read 1 and Read 2 are FASTQ R1 and R3, respectively. "
@@ -332,7 +332,29 @@ def protocol_graph() -> ProtocolGraph:
                 ((gel_lib, InputRole.TEMPLATE), (elution, InputRole.SELECTION)),
                 (library, gel_waste))
     graph.discard(gel_waste, "filter and gel debris are discarded")
-    graph.sequence(library, SequencingPlan(limitation=d.endpoint))
+    acquisition_source = source + "; Methods, cDNA amplification and library preparation"
+    qc_aliquot = graph.product("tapestation_sample", "2 µL recovered library for TapeStation",
+                               MaterialKind.MOLECULAR, state=library.state)
+    sequencing_stock = graph.product("nextseq_library", "Recovered Butt-seq library for NextSeq 500",
+                                     MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_gel_recovered_library", "Separate the analytical aliquot from sequencing stock",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc_aliquot, sequencing_stock),
+                changes_molecule=False, source=acquisition_source)
+    tape = graph.input("d1000_tape", "TapeStation 4200 D1000 tape", MaterialKind.CONDITION,
+                       source=acquisition_source)
+    profile = graph.product("tapestation_profile", "Measured library peak near 170 nt", MaterialKind.QC)
+    graph.react("measure_tapestation", "Measure the selected peak on the analytical aliquot",
+                StepKind.GENERIC, ((qc_aliquot, InputRole.ANALYTE), (tape, InputRole.CONDITION)),
+                (profile,), changes_molecule=False, source=acquisition_source)
+    graph.mark_terminal(Terminal(profile.id, Disposition.QC, "TapeStation aliquot is separate from sequencing."))
+    graph.declare_reviewed_scope(("allocate_gel_recovered_library", tape.id,
+                                  "measure_tapestation", sequencing_stock.id), acquisition_source)
+    graph.sequence(sequencing_stock, SequencingPlan(
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_lengths=READ_LENGTHS, read_length_basis="minimum",
+        read_uses={"Index 1 (i7)": "extract", "Index 2 (i5)": "demultiplex"},
+        limitation=d.endpoint + " Methods specify at least eight bases per index read."
+    ))
     graph.annotate(SourceDiscrepancy(
         "sequencing_library", "First Read 2 base depends on an unreported run primer",
         (SourceClaim("Yu and Rosbash 2023, Results paragraph beginning 'To analyze transcriptional dynamics'",

@@ -78,7 +78,20 @@ def pcr(g,key,x,label,primers):
      'Exact historical primer pairing and the sample-specific index remain unresolved.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ source = 'Published RIMS-seq library preparation, PMC8565308 Methods line 120'
+ instrument = g.input('illumina_instrument', 'Illumina paired-end sequencing instrument',
+                      K.CONDITION, source=source)
+ lib = g.product('library', 'Post-cleanup library from the retained production stock',
+                 K.LIBRARY, state=x.state)
+ g.react('library_identity', 'Present the retained library for paired-end Illumina sequencing',
+         S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+         changes_molecule=False, source=source)
+ g.declare_reviewed_scope((instrument.id, 'library_identity'), source)
+ g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation))
+ g.add_source_item(SourceItem('pending',
+                              'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
+                              'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+ return g
 
 SOURCE='Published RIMS-seq main PMC8565308 Methods114–120/Results188–212 and publishedSI Supplementarytext1/FigS1caption. Selected historical unmethylated-adapter RIMS route; bisulfite/methylated-adapter/Q5U comparison is separate. Exact kit revision and molecular/read geometry unassembled.'
 def protocol_graph():

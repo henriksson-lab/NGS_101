@@ -505,10 +505,18 @@ def protocol_graph():
         g.product("rna_library", "RNA-derived library class in the shared eluate", MaterialKind.LIBRARY, state=RNA),
     )
     acquisition_source = "Xu et al., published Methods, Sequencing, and Supplementary Protocol 2"
+    platform = g.input("plate_sequencer", "Illumina NextSeq 500 or NovaSeq 6000",
+                       MaterialKind.CONDITION, source=acquisition_source)
+    acquired = g.product("plate_library_at_acquisition", "Shared plate library presented for sequencing",
+                         MaterialKind.LIBRARY, state=pooled.state)
+    g.react("submit_plate_library", "Submit the shared plate eluate for sequencing",
+            StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+            (acquired,), changes_molecule=False, source=acquisition_source)
     g.react("represent_plate_readouts", "Identify the two molecular classes in the same plate library",
-            StepKind.GENERIC, ((pooled, InputRole.TEMPLATE),), libraries,
+            StepKind.GENERIC, ((acquired, InputRole.TEMPLATE),), libraries,
             changes_molecule=False, source=acquisition_source)
-    g.declare_reviewed_scope(("represent_plate_readouts",), acquisition_source)
+    g.declare_reviewed_scope((platform.id, "submit_plate_library", "represent_plate_readouts"),
+                             acquisition_source)
     for library, final, primers, readout in zip(
             libraries, (ATAC, RNA), (ATAC_PRIMERS, RNA_PRIMERS), ("Plate ATAC library", "Plate RNA library"),
             strict=True):

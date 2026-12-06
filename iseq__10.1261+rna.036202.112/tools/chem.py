@@ -252,6 +252,9 @@ def protocol_graph():
         g.react(prefix + '_allocate_lanes', 'Allocate this prepared library to its two reported lanes',
                 K.SPLIT, ((output, R.TEMPLATE),), allocations,
                 source=AUTHORITY, changes_molecule=False)
+        mate_use = ('Align as a pair, require complete 65-base alignments, then extract the pair’s 3′ nucleotide.'
+                    if prefix == 'i' else
+                    'Align as a pair. Fully aligned pairs support background and coverage comparisons.')
         for lane, allocation in enumerate(allocations, 1):
             endpoint = prefix if lane == 1 else prefix + '_lane_2'
             loading = g.product(endpoint + '_sequencing',
@@ -262,6 +265,7 @@ def protocol_graph():
                     source=AUTHORITY, changes_molecule=False)
             g.sequence(loading, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LAYOUT,
+                read_uses={'Read 1': mate_use, 'Read 2': mate_use},
                 limitation='The published Methods report two lanes for each independently prepared '
                            'library. Each lane uses paired 65-nt reads. Index acquisition and '
                            'instrument primer contacts remain open.'))

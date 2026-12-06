@@ -412,7 +412,7 @@ def protocol_graph():
                              K.MOLECULAR)
     g.react('pcr_clean', 'Elute the amplified library and magnetically retain the beads',
             S.EXTRACTION, ((retained,R.TEMPLATE),(te,R.CONDITION)),
-            (recovered,bead_residue), source=cleanup_source)
+            (recovered,bead_residue), source=cleanup_source, changes_molecule=False)
     g.mark_terminal(Terminal(bead_residue.id,Disposition.UNRESOLVED,
                              'Spent beads remain outside the selected library.'))
     g.declare_reviewed_scope((
@@ -449,7 +449,8 @@ def protocol_graph():
          SourceClaim('Main Data Preprocessing', 'Removal of a random hexamer.')),
         'The physical adapter retains the printed N10 fragment barcode.',
         'Both the written adapter and the decamer description support its physical length.',
-        'Which bases were removed during preprocessing remains open.'))
+        'The preprocessing text does not assign the removed hexamer to a defined interval '
+        'within the physical decamer. The model leaves per-mate barcode extraction open.'))
     g.add_source_item(SourceItem('temperature_scope', 'Published RT temperature wording', AUTHORITY))
     g.cover_source_item(SourceCoverage('temperature_scope', 'modelled', 'rt'))
     g.annotate(SourceDiscrepancy(

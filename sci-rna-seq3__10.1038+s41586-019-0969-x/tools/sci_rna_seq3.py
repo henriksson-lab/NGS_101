@@ -396,8 +396,10 @@ def protocol_graph() -> ProtocolGraph:
                 (library,final_sup))
     graph.discard(final_sup,"supernatant and washes removed from the beads")
     qc_source = "Cao et al. 2019, Methods, post-PCR library recovery and sequencing"
-    qubit = graph.product("library_qubit", "Qubit concentration sample", MaterialKind.QC)
-    page_sample = graph.product("library_page", "TBE-PAGE visualization sample", MaterialKind.QC)
+    qubit = graph.product("library_qubit", "Qubit concentration sample",
+                          MaterialKind.QC, state=library.state)
+    page_sample = graph.product("library_page", "TBE-PAGE visualization sample",
+                                MaterialKind.QC, state=library.state)
     retained = graph.product("retained_library", "Purified library retained for sequencing",
                              MaterialKind.LIBRARY, state=library.state)
     graph.react("allocate_final_qc", "Withdraw separate aliquots for concentration and gel QC",
@@ -427,9 +429,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
-        limitation="Raw acquired cycles precede the published adapter clipping and alignment.",
-        read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
-                   "Index 2 (i5)":"demultiplex","Read 2":"include"}))
+        limitation="Published Methods report raw instrument cycles. Adapter clipping with Trim Galore "
+                   "precedes alignment. Duplicate removal uses the read-2 end coordinate with "
+                   "the UMI, RT index and ligation index.",
+        read_uses={"Read 1":"extract", "Index 1 (i7)":"demultiplex",
+                   "Index 2 (i5)":"demultiplex", "Read 2":"include"}))
     graph.annotate(SourceDiscrepancy(
         "hairpin_adapter","Internal hairpin modification",
         (SourceClaim("2019 Methods ligation paragraph (PMC6434952 JATS line 180)","/dideoxyU/"),

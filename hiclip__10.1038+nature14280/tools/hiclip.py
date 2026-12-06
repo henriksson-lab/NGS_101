@@ -494,10 +494,20 @@ def protocol_graph():
     rejected = g.product('reference_post_pcr_excluded', 'Material outside the recovered fraction', K.WASTE)
     g.react('reference_post_pcr_cleanup', 'INFERRED — recover the retained PCR stock by AMPure cleanup',
             S.CLEANUP, ((stock, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
-            source=recovery_source)
+            source=recovery_source, changes_molecule=False)
     g.discard(rejected, 'Excluded by the later-protocol cleanup.')
     g.declare_reviewed_scope(('allocate_post_pcr_qc', beads.id, 'reference_post_pcr_cleanup',
                               recovered.id), recovery_source)
+    g.annotate(SourceDiscrepancy(
+        recovered.id, 'Instrument metadata for the hiCLIP readout differs',
+        (SourceClaim('2015 accepted manuscript, High-throughput DNA sequencing',
+                     'MiSeq with reagent kit v2 MS-102-2002, run for 196 cycles.'),
+         SourceClaim('ArrayExpress E-MTAB-2937, study-level instrument metadata',
+                     'HiSeq 2500.')),
+        'Keep the reported single-read layout and the manuscript’s 196-cycle setting.',
+        'The manuscript gives a hiCLIP-specific setting. The archive instrument label is study-level.',
+        'The exact instrument assignment for the selected accession remains open.',
+    ))
     g.sequence(recovered, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
         read_uses={'Read 1': 'Extract inline identifiers, then trim and locate hybrid arms '

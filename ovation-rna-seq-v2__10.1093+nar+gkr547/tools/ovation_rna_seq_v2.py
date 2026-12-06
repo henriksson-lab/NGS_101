@@ -263,7 +263,16 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                        "Ovation library uses NEB preparation reagents. The study's named "
                        "TruSeq kit covers its comparison libraries. Exact historical "
                        "primer stock and native adapter contacts remain unresolved."))
-    g.sequence(library, SequencingPlan(
+    sequencing_source = source + " Materials and methods, Sequencing (PMC3185437 JATS line 64)"
+    other = g.input("other_ovation_libraries", "Other Ovation-system cDNA libraries from the same series",
+                    MaterialKind.LIBRARY, source=sequencing_source)
+    pooled = g.product("ovation_pool", "Ovation library pool for Genome Analyzer IIx",
+                       MaterialKind.LIBRARY, state=library.state)
+    g.react("pool_ovation_libraries", "Pool Ovation libraries at the reported equal concentrations",
+            StepKind.POOL, ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
+            (pooled,), changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((other.id, "pool_ovation_libraries", pooled.id), sequencing_source)
+    g.sequence(pooled, SequencingPlan(
         OVATION_LIBRARY, OVATION_PRIMERS,
         ("Read 1", "Read 2"),
         {"Read 1": 50, "Read 2": 50},

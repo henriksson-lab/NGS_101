@@ -15,7 +15,7 @@ from illumina import TRUSEQ_P5_FULL
 from chemdraw import Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Disposition, Highlight, Terminal, SourceClaim, SourceDiscrepancy)
+                            StepKind, Disposition, Highlight, Terminal)
 from protocol_model import molecule, role
 
 RANDOM_BARCODE = feature("ligr.random_barcode", "inline_barcode", "random",
@@ -263,13 +263,21 @@ def protocol_graph():
     graph.discard(pcr_waste,"Excluded physical fractions. The source wording leaves size-specific recovery unresolved.")
     gel = graph.input("page_select", "6% TBE PAGE; excise products above 200 nt",
                       MaterialKind.SELECTION)
-    selected_library = graph.product("page_library", "Recovered PAGE-selected LIGR-seq DNA",
-                                     MaterialKind.MOLECULAR,state=cleaned_pcr.state)
+    page_band = graph.product("page_band", "Excised PAGE band above 200 nt",
+                              MaterialKind.MOLECULAR, state=cleaned_pcr.state)
     short = graph.product("short_products", "Gel material outside the collected interval", MaterialKind.WASTE)
     graph.react("size_select", "INFERRED ends — select the PAGE interval above 200 nt", StepKind.SELECTION,
-                ((cleaned_pcr,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
-                (selected_library,short),changes_molecule=False)
-    graph.discard(short,"Left outside the excised gel interval.")
+                ((cleaned_pcr, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (page_band, short), changes_molecule=False)
+    graph.discard(short, "Left outside the excised gel interval.")
+    eluent = graph.input("page_elution_water", "Water for overnight gel elution at 10 °C",
+                         MaterialKind.CONDITION, source=source)
+    selected_library = graph.product("page_library", "Recovered PAGE-selected LIGR-seq DNA",
+                                     MaterialKind.MOLECULAR, state=page_band.state)
+    graph.react("elute_page_band", "Elute the selected DNA from the excised gel band",
+                StepKind.EXTRACTION, ((page_band, InputRole.TEMPLATE), (eluent, InputRole.CONDITION)),
+                (selected_library,), changes_molecule=False, source=source)
+    graph.declare_reviewed_scope((eluent.id, "elute_page_band"), source)
     library = graph.product("library", "LIGR-seq sequencing library", MaterialKind.LIBRARY,state=selected_library.state)
     assay = graph.product("final_bioanalyzer", "Library aliquot for size verification", MaterialKind.MOLECULAR)
     graph.react("allocate_final_qc", "Separate a final library size-check aliquot",
@@ -288,12 +296,12 @@ def protocol_graph():
                              "The retained library independently proceeds to sequencing."))
 
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES, limitation=SEQUENCING))
-    graph.annotate(SourceDiscrepancy("cleanup_rt", "SPRI size wording and final PAGE window",
-        (SourceClaim("Supplemental Experimental Procedures, Library Preparation, lines846–850", "1:2 sample:beads to obtain fragments <100 bp"),
-         SourceClaim("Same section, lines851–853", "products above 200 nt excised from 6% TBE PAGE")),
-        "Use the printed 1:2 bead ratio without assigning a SPRI size cutoff; retain the explicit final PAGE threshold above200nt.",
-        "Both statements appear in the same published library-preparation paragraph; the model keeps their different scopes visible.",
-        "The retained-versus-excluded meaning of the <100bp wording is unresolved; it is not silently corrected."))
+    graph.annotate(Highlight(
+        "cleanup_rt", "SPRI recovery and final PAGE are separate operations",
+        "Published Supplemental Experimental Procedures, Library Preparation, lines 847–854 give "
+        "a 1:2 SPRI ratio and an ambiguous below-100-bp statement for the RT/PCR workups. The later "
+        "PAGE operation explicitly excises products above 200 nt. Its window does not resolve "
+        "which SPRI fraction the below-100-bp wording describes."))
     graph.annotate(Highlight(
         "second_strand", "Source wording and vendor switching description",
         "The 2016 modified method calls this second-strand synthesis from a universal primer. "
