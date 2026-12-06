@@ -12,11 +12,19 @@ if have(c,s,label="2012CEL-seq primer transcription"):
  # #1 is a source-listed concrete member, independently fixing the model's placeholder window.
  ordered="".join("CATCACGC" if p.name=="cell barcode" else p.top for p in P.rt_parts())
  c("original primer1 including spacer/promoter/RA5/barcode/T24V",ordered in text,True)
-scene = P.ivt_state()
+graph = P.protocol_graph()
+ivt = graph.steps["ivt"]
+incoming = graph.materials[ivt.inputs[0].material].state
+scene = graph.materials[ivt.outputs[0]].state
 rna = scene.strands["aRNA"]
 coding = scene.strands["original promoter DNA"]
 copied = "".join(segment.top for segment in rna.segs if not segment.is_role_token())
 coding_interval = coding.text()[rna.col - coding.col:rna.col - coding.col + len(copied)]
 c("released IVT RNA is displayed over the copied DNA interval",
   (copied, rna.partner), (coding_interval.replace("T", "U"), None))
+c("the retained DNA in the IVT product carries the incoming cassette",
+  coding.segs, incoming.strands["T7 DNA template"].segs)
+c("ERCC template DNA is carried through independently of new ERCC RNA",
+  (scene.strands["ERCC template population"].segs, scene.strands["ERCC aRNA"].partner),
+  (incoming.strands["ERCC duplexes"].segs, None))
 c.report(exit_on_fail=True)
