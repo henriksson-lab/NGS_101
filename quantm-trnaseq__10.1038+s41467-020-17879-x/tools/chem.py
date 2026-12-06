@@ -248,15 +248,15 @@ def protocol_graph():
     retained_rt_parts = b.x.chemical_state.linear.segments[:4]
     contact = PCRStrandContact('circle', pf.id, pf.chemical_state, len(forward_contact))
     geometry = StrandPCRGeometry(b.x.chemical_state, (contact,), pcr_contact_scope)
-    g.annotate(DetailView(b.x.id, 'INFERRED — indexed primer on the conditional first copy',
-                          'A selected DNA copy crosses the closure junction and reaches the opposite RT-derived arm.',
-                          state=indexed_pcr_contact(retained_rt_parts)))
     library_view = Scene.duplex([
         Segment('unassigned indexed library end', 'X' * 8, placeholder=True, inferred=True),
         Segment('copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
         Segment('unassigned copied DNA interval', 'X' * 20, placeholder=True, inferred=True),
     ], label='INFERRED — indexed PCR duplex carrying the local RT-derived contact')
     b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=geometry,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
+    g.annotate(DetailView('pcr', 'INFERRED — indexed primer on the conditional first copy',
+                          'A selected DNA copy crosses the closure junction and reaches the opposite RT-derived arm.',
+                          state=indexed_pcr_contact(retained_rt_parts)))
     gel = g.input('agarose_gel', '2% agarose gel with ethidium bromide', K.SELECTION)
     slices = g.product('agarose_product', 'Excised 100–250 bp amplified-library region',
                        K.MOLECULAR, state=b.x.state)

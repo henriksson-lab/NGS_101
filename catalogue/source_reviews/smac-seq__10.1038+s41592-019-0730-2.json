@@ -134,6 +134,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Graph/self-test and product-state verification"
+    },
+    {
+      "scope": "Native human downstream nanopore adapter scope",
+      "locations": "Defining PMC7968351 Methods, Nanopore sequencing line 168; same-kit period control document, adapter ligation p. 3; Jain et al. 2018 doi:10.1038/nbt.4060, published Methods excerpt, Library preparation (SQK-LSK108 1D ligation genomic DNA)",
+      "findings": "The kit identity is tied to the native whole-genome input. A contemporary human genomic application corroborates the kit component roles but leaves its sequences and this study’s occupied contacts open. The selected graph and visible-sequence hold are appropriate.",
+      "deferred": [
+        "Version-matched genomic vendor guide and source-supported native adapter strand sequence."
+      ],
+      "documents": 3,
+      "round": "checkpoint-9100",
+      "reviewer": "checkpoint-9100-root",
+      "date": "2026-12-06"
     }
   ],
   "independent_implementation_review": {

@@ -170,7 +170,7 @@ def protocol_graph():
     graph.add_source_item(SourceItem("nextera_xt", "Tagmentation, neutralization, and indexing geometry",
                                      "Published Methods lines 2569–2579 identify Amplicon Tagment Mix and "
                                      "forward/reverse Nextera XT indexing primers. The exact study-era "
-                                     "guide revision, index set and occupied sequence contacts remain open."))
+                                     "guide revision, index set and occupied sequence contacts remain open. The gene-specific primer orders in Supplementary Table 3 belong to the separate targeted library preparation."))
     return graph
 
 

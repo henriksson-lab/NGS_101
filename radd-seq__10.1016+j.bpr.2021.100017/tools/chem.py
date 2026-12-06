@@ -281,7 +281,7 @@ def protocol_graph():
         "nano_amplify", "INFERRED — P5 reference on the first extension",
         "The canonical P5 reference pairs to the universal-adapter region in the "
         "computed first copy. These panels establish compatibility in this example. "
-        "The kit's PCR Primer Cocktail compositions and study contacts remain open.",
+        "The kit's PCR Primer Cocktail compositions and study contacts remain open. The LT adapter example is a vendor comparator and cannot assign sequence to the selected RADD library.",
         state=second_reference,
     ))
     candidate = second_reference.product("Two-ended LT adapter 1 reference copy")

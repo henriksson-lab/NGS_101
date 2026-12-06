@@ -118,10 +118,13 @@ def protocol_graph():
                              a_copy.statement, state=a_copy.rows()))
     supernatant = graph.product("pre_pcr_supernatant", "Soluble pre-PCR products moved to a fresh tube",
                                 MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
-    bead_residue = graph.product("pre_pcr_bead_residue", "Original streptavidin bead fraction",
+    bead_residue = graph.product("pre_pcr_bead_residue",
+                                 "Original streptavidin beads with possible retained RNA and cDNA",
                                  MaterialKind.MOLECULAR)
+    pre_pcr_source = "LACE-seq linked Protocol Exchange v1, steps 32–34"
     graph.react("remove_streptavidin", "Recover the pre-PCR liquid above the immobilized streptavidin beads",
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (supernatant, bead_residue))
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (supernatant, bead_residue),
+                changes_molecule=False, source=pre_pcr_source)
     graph.mark_terminal(Terminal(bead_residue.id, Disposition.UNRESOLVED,
                                  "Pre-PCR liquid is transferred; the later fate of the original beads is unstated."))
 

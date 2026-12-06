@@ -5191,3 +5191,12 @@ individual page and inspect its graph and original-source obligations.
 Prioritize cases where an available original can resolve the blocking
 handoff or sequencing endpoint. A visible sequence is one requirement.
 Evaluate the remaining publication checks before restoring a listing.
+
+### Checkpoint 9100 resolve missing sequences in visible reactions
+
+Review disabled previews with no three consecutive known bases in a
+visible strand. Check exact orders and study-specific reference sequences
+against the original methods. Place a supported interval in the reaction
+where its material participates, then rebuild and check the visible
+sequence gate. Track separate blockers for publication and preserve
+the disabled status until they are resolved.

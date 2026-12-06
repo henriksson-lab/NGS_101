@@ -46,12 +46,12 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label, *, recovered_state=None):
+def clean(g, key, x, label, *, recovered_state=None, source=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
     kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR,
                      state=x.state if recovered_state is None else recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
-    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
+    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste), source=source)
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
 def assess_rna_integrity(g, rna):
@@ -250,7 +250,9 @@ def branch(g, key, x):
         g.annotate(DetailView('pcr_' + key, f'INFERRED — Tube {key.upper()} {label}',
                               extension.statement + ' Occupancy in the actual pool remains unresolved.',
                               state=extension.rows()))
-    return clean(g, 'pcr_clean_' + key, x, 'Source AMPure XP recovery before aliquot pooling')
+    return clean(g, 'pcr_clean_' + key, x,
+                 'Recover the corresponding tube-specific cDNA amplicon with AMPure XP',
+                 source='Associated TIF-seq manuscript PMC3705217, JATS lines 258–267')
 
 def protocol_graph():
     g = ProtocolGraph('TIF-seq — selected original2013 path, AM main qualified', authority=SOURCE, representation='published_instance')

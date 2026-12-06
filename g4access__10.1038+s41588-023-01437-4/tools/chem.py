@@ -196,7 +196,7 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
         "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
-        "index acquisition and the preparation up to the purified MNase digest remain open."))
+        "index acquisition and the preparation up to the purified MNase digest remain open. The sequences in Supplementary Table S2 correspond to synthesis experiments, with no established assignment to the selected Raji library fragments."))
     return graph
 
 

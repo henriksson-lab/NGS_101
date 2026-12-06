@@ -285,8 +285,18 @@ def protocol_graph():
     x = clean(g, 'rna_organic_extraction', x,
               'Recover the aqueous RNA fraction after phenol–chloroform extraction')
     x = clean(g, 'rna_precipitation', x, 'Precipitate and recover the extracted RNA with ethanol')
-    x = clean(g, 'rna_gel', x, 'Recover the 104–750 nt interval from denaturing PAGE',
-              recovered_state=capture_product())
+    gel_source = 'Published PAL-seq Methods, PMC4086860 JATS lines 434–442'
+    gel = g.input('rna_gel_condition', 'Denaturing PAGE for the reported 104–750 nt range',
+                  K.SELECTION, source=gel_source)
+    selected_rna = g.product('rna_gel_kept', 'Recovered RNA fragments with ligated capture adapter',
+                             K.MOLECULAR, state=capture_product())
+    excluded = g.product('rna_gel_removed', 'Excluded gel regions and residual unreacted capture adapter',
+                         K.WASTE, state=adapter.state)
+    g.react('rna_gel', 'Separate the ligated RNA fragments from unreacted adapter',
+            S.SELECTION, ((x,R.TEMPLATE),(gel,R.SELECTION)), (selected_rna,excluded),
+            changes_molecule=False, source=gel_source)
+    g.discard(excluded, 'The free adapter shown is one source-described component of the excluded fraction.')
+    x = selected_rna
     beads=g.input('beads','StreptavidinM280beads',K.SELECTION);bound=g.product('bound','BiotinboundRNA/DNA/beadcomplexesandcarryover',K.MOLECULAR,state=capture_product(bound=True));other=g.product('unbound','Separatedcaptureunboundfraction',K.WASTE)
     g.react('capture','SourceM280capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.discard(other,'Physicalcaptureselection; notperfectpolyAclassification')
     pnk = g.input('pnk_reagent', '3′-phosphatase-deficient T4 PNK', K.CATALYST)

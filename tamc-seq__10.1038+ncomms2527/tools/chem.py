@@ -3,9 +3,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
+from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
 
 def scene(label):
@@ -48,6 +49,30 @@ def chip_library_fragment(*, ligated=False, tailed=True):
         sc.overhang('fragment', 'top 3′ dA', polarity='3-prime')
         sc.overhang('complement', 'bottom 3′ dA', polarity='3-prime')
     return sc
+
+LEGACY_ADAPTER_SOURCE = (
+    "Illumina Preparing Samples for ChIP Sequencing of DNA, 11257047 Rev. A, adenylation and ligation sections; "
+    "Illumina Oligonucleotide Sequences for Genomic DNA, document 1000000002694 v22."
+)
+
+
+def legacy_adapter_contact():
+    # The vendor's legacy listing shares this strand with the canonical Read 1 arm.
+    stem = TRUSEQ_READ1[-13:-1]
+    adapter = Scene()
+    adapter.strand("reference oligo", [
+        Segment("Read 1 arm", TRUSEQ_READ1[:-13], inferred=True),
+        Segment("paired stem", stem, inferred=True),
+        Segment("3′ dT", TRUSEQ_READ1[-1], inferred=True),
+    ], label="INFERRED legacy Genomic DNA adapter strand")
+    adapter.anneal("reference stem partner", [
+        Segment("stem partner", revcomp(stem), inferred=True),
+    ], to="reference oligo", pair=("stem partner", "paired stem"),
+        label="Local 5′ interval of the phosphorylated partner", mod5="p")
+    adapter.ligation_end("reference oligo", "3′ dT", kind="cohesive",
+                         polarity="3-prime", owner="adapter", text="3′ dT")
+    return adapter
+
 
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
@@ -138,18 +163,19 @@ def protocol_graph():
     x=op(g,'library_endrepair',x,'Source25ngenrichedDNAhistoricalIlluminagenomicChIPlibraryendprep',S.END_REPAIR,reagent='SourcehistoricalIlluminaendprepenzymesunreviewed',catalyst=True,
          state=chip_library_fragment(tailed=False))
     x=op(g,'atail',x,'Sourceadenylation',S.TAILING,reagent='SourcehistoricalIlluminaadenylationenzymesunreviewed',catalyst=True,state=chip_library_fragment())
-    end_reference = reported_adapter_end(
-        'Historical genomic DNA adapter', kind='cohesive', polarity='3-prime',
-        terminal_sequence='T', inferred=True, substrate_scenes=(x.state,),
-        statement='The source adenylates the DNA and ligates a historical Illumina genomic '
-                  'adapter mix. The compatible dT is an inferred contact; exact stock '
-                  'strands and occupied junctions remain open.')
-    adapter = g.input('adapter','Historical Illumina genomic DNA adapter mix',K.ADAPTER,
-                      state=end_reference.scenes[0],inferred=True)
+    adapter_state = legacy_adapter_contact()
+    end_reference = AdapterLigationGeometry.known(
+        "cohesive", adapter_state, x.state,
+        statement="The defining article names the Illumina Genomic DNA adapter mix. "
+                  "The vendor's legacy listing supplies the strand and local partner interval. "
+                  "The historical study stock assignment and native seals remain inferred.",
+    )
+    adapter = g.input('adapter', 'Legacy Illumina Genomic DNA adapter reference', K.ADAPTER,
+                      state=adapter_state, inferred=True, source=LEGACY_ADAPTER_SOURCE)
     ligase = g.input('ligase','Source historical Illumina ligase',K.CATALYST)
     ligated = g.product('ligated','Adapter-ligated enriched DNA with remaining ligation components',
                        K.MOLECULAR,state=chip_library_fragment(ligated=True))
-    g.react('ligate','Ligate the genomic adapter to the adenylated DNA',S.LIGATION,
+    g.react('ligate','INFERRED — ligate the legacy genomic adapter to the adenylated DNA',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
             geometry=end_reference)
     x=cleanup(g,'size',ligated,'Source2%agarose~200–350bpfragmentgelpurification')
@@ -199,15 +225,16 @@ def render_page():
         '<p><a href="01_tamc_seq.html">Research notes</a></p>',
         info(
             'Private downstream preview from the isolated affinity-enriched genomic DNA. INFERRED — the '
-            'guide-supported opposing overhangs show the end class. The historical adapter strands and '
-            'native seals remain open.'
+            'legacy Illumina Genomic DNA oligo listing supplies the conditional adapter interval. '
+            'The exact historical stock and native seals remain open.'
         ),
         workflow_panel(workflow), '</main>',
     ))
 
 
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
     c=Check();original=SelectedLabelMap('ACCGC',((1,'5mC'),(2,'5hmC')));blocked=original.block_existing_hmc();tag=blocked.oxidize_and_trap_selected().click_selected();released=tag.reduce_selected()
     c('preexisting5hmCstaysordinaryglucoseblocked',dict(tag.marks)[2],'5gmC')
     c('affinitytagreportsoriginal5mCclass',dict(tag.marks)[1],'SSbiotin-label')
@@ -222,5 +249,18 @@ def selftest():
     c('Coupled trap includes both source enzyme contributions',tuple(i.material for i in g.steps['oxidize_trap'].inputs[2:4]),('trap_tet','trap_gt'))
     c('Source PhiX is a physical loading control, not a covalent genomic extension',g.steps['phix_pool'].kind,S.POOL)
     c('Original historical source scope remains uncovered','pending' in g.source_coverage,False)
-    c('unassembledhistoricalgeometrypreventspromotion',bool(g.publication_problems()),True);c.report()
+    c('unassembledhistoricalgeometrypreventspromotion',bool(g.publication_problems()),True)
+    vendor = Source(sources_root() / Path(__file__).resolve().parents[1].name / 'illumina_OligoSeqsgDNA.htm.txt',
+                    'Illumina Genomic DNA oligos, document 1000000002694 v22')
+    if have(c, vendor):
+        listed = vendor.path.read_text().split('5′ P-', 1)[1]
+        phosphorylated = listed.splitlines()[0].strip()
+        adapter_strand = listed.split('5′ ', 1)[1].splitlines()[0].strip()
+        state = g.materials['adapter'].state
+        c('Legacy reference strand matches the listed adapter',
+          ''.join(part.top for part in state.strands['reference oligo'].segs), adapter_strand)
+        stem_partner = state.strands['reference stem partner'].segs[0].top
+        c('Reference partner matches the published phosphorylated 5′ end',
+          stem_partner, phosphorylated[:len(stem_partner)])
+    c.report()
 if __name__=='__main__':selftest()

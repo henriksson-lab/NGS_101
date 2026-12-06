@@ -118,6 +118,18 @@
         "Historical ChIP library adapter, primer and occupied cluster geometry remain open. No private renderer added."
       ],
       "verification": "Twelve focused tests passed with and without cached sources. Graph chemistry check found zero contradictions."
+    },
+    {
+      "scope": "Selected enriched genomic library adapter ligation, conditional old Illumina reagent",
+      "locations": "Defining published manuscript Methods Library preparation line 152; Illumina document 11257047 Rev A adenylation/ligation and official legacy Genomic DNA table 1000000002694 v22",
+      "findings": "The study names the historical Genomic DNA Oligo Mix. The period procedure gives an overhang class and the legacy oligo table supplies the strand and local partner interval. Draw the conditional ordered bases at their ligation reaction.",
+      "deferred": [
+        "Exact study lot, PCR oligo orders and occupied contacts, and remaining applicable C1 capture original."
+      ],
+      "documents": 3,
+      "round": "checkpoint-9100",
+      "reviewer": "checkpoint-9100-root",
+      "date": "2026-12-06"
     }
   ]
 }

@@ -381,12 +381,14 @@ def protocol_graph():
         'primer can bind a later copy of the Bio-EE interval. The study first-strand '
         'extent and selected index remain unassigned.',
         state=conditional_pcr_contacts()))
-    aliquot = g.product('agarose_aliquot', '10% of amplified product for the agarose assay', K.QC)
+    aliquot = g.product('agarose_aliquot', '10% of amplified product for the agarose assay',
+                        K.QC, state=amplicon, inferred=True)
     retained = g.product('agarose_kept', 'Production stock after removing the agarose aliquot', K.MOLECULAR, state=amplicon, inferred=True)
     g.react('agarose', 'Withdraw the analytical agarose aliquot',
             S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
     gel = g.input('agarose_assay_gel', 'High-resolution 2% agarose gel', K.CONDITION)
-    measured = g.product('agarose_spent', 'Analyzed agarose aliquot', K.QC)
+    measured = g.product('agarose_spent', 'Analyzed agarose aliquot', K.QC,
+                         state=aliquot.state, inferred=True)
     intensity = g.product('agarose_intensity', 'Relative band intensity for pooling', K.CONDITION)
     g.react('measure_agarose', 'Use the analytical band intensity to guide pooling',
             S.GENERIC, ((aliquot, R.TEMPLATE), (gel, R.CONDITION)), (measured, intensity),

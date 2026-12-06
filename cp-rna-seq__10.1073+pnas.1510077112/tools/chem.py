@@ -272,9 +272,9 @@ def protocol_graph():
                    'reference sequences only establish conditional contacts on a complete RTP-derived '
                    'copy and its daughter. The exact 2015 library kit orders, occupied sites '
                    'and selected index member remain open.')
-    for target, title, extension in ((cdna.id, 'RP1 contact on first-strand DNA', first),
-                                     ('pcr', 'RPIX contact after a selected first copy', next_contact)):
-        g.annotate(DetailView(target,'INFERRED — '+title,extension.statement+
+    for title, extension in (('RP1 contact on first-strand DNA', first),
+                             ('RPIX contact after a selected first copy', next_contact)):
+        g.annotate(DetailView('pcr','INFERRED — '+title,extension.statement+
                               ' Study-specific primer occupancy and index member remain open.',
                               state=extension.rows()))
     page = g.input('native_page_condition', 'Native 8% PAGE, target band guided by negative-control lane',

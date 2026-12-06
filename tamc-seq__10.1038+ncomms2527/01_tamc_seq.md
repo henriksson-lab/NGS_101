@@ -56,3 +56,8 @@ The 5′→3′ validation strands are `GCGCA[5hmC]GCAGGC` and `ATGCCTG[5mC]GTGC
 ### Single-read acquisition and computational tag extension
 
 Published Methods, sequencing and read processing, specifies one 51-base HiScan read per fragment. Unique nonduplicate mouse mm9 alignments are extended in the direction of the read to 200 bases for counting in genomic bins. The 200-base span is a computational analysis interval, distinct from the physically acquired read. [Associated manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3679896/)
+
+
+## Conditional legacy genomic adapter
+
+The defining library Methods name the historical Illumina Genomic DNA adapter mix. The ChIP sample preparation guide describes a single 3′ dT overhang. The ligation reaction illustrates the legacy genomic adapter strand and the local paired interval of its partner. Assignment of those oligos to the study stock and the native seals remains inferred. [Illumina legacy Genomic DNA oligo listing](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
