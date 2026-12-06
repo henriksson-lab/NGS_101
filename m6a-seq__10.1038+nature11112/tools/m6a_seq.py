@@ -282,7 +282,11 @@ def protocol_graph():
   graph.react(prefix + "_load_library", "Allocate the prepared library for GAIIx acquisition",
               StepKind.GENERIC, ((library, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
               (loaded,), changes_molecule=False, source=SOURCE)
-  graph.sequence(loaded, SequencingPlan(limitation=SEQUENCING_ENDING))
+  graph.sequence(loaded, SequencingPlan(
+      acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
+      read_uses={'Read 1': 'Map the acquired interval, then extend the alignment for coverage analysis'},
+      limitation=SEQUENCING_ENDING,
+  ))
   graph.declare_reviewed_scope((loading.id, prefix + "_load_library", loaded.id), SOURCE)
   graph.declare_reviewed_scope((library.id,), KIT_FINISH_SOURCE)
  graph.declare_reviewed_scope(reviewed,SOURCE)

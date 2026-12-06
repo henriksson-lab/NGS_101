@@ -82,7 +82,7 @@ READ_SPECS = (
 READ_SPECS_NOTE = 'The defining experiment reports single-end152; the conditional outer shell does not establish actual index acquisition.'
 SEQUENCING_INTRO = ("The source names a NEBNext USER-opened TruSeq-compatible library. "
                     "Its exact kit revision and index member are unverified; the paper reports "
-                    "single-end 152-base sequencing. Actual index acquisition and its cycle count remain unassigned.")
+                    "single-end 152-base sequencing. One read crosses the bridge, and analysis separates its RNA and DNA portions. Actual index acquisition and its cycle count remain unassigned.")
 SEQUENCING_UNAVAILABLE = ("No second biological read was collected in the defining experiment, "
                           "actual index acquisition/cycles remain unassigned, and the vendor hairpin adapter's exact bases are not asserted here.")
 

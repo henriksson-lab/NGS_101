@@ -226,6 +226,21 @@
       "reason": "Exact ordinary index-side oligo selection and kit-revision details should be checked against vendor original; linked author protocol establishes custom GATE-side primer but vendor guide is not yet separately read.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "nextera_xt_rev_e_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support",
+      "source_version": "15031942 Rev. E January 2015",
+      "reason": "Verified manual for the named kit family. Actual study revision and local i5 override remain separate.",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published PMC9636025 native library Methods lines 244–246, author protocol indexing step 2c, and exact-family Illumina Rev. E tagmentation/indexed-PCR and cleanup sections.",
+        "finding": "The source specifies chemical tagmentation stop before the asymmetric indexing PCR and physical AMPure cleanup after PCR. The graph now preserves the stopped mixture and no longer treats nonproductive primer orientation as material removed during tagmentation. The later cleanup has an explicitly unidentified non-retained fraction."
+      }
     }
   ],
   "linked_information": {
@@ -244,7 +259,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Independent pass confirms source-printed library oligos, parser read order and the Nextera kit-list discrepancy. Vendor XT manual remains unavailable; no missing claim accepted.",
+  "conclusion": "The source-printed oligos, parser and recognized kit discrepancy remain scoped. The original vendor-family Rev. E comparator is read. The study-specific revision and full tagmented precursor geometry remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -277,6 +292,20 @@
         "Transcript-specific interval, junction length and branch yields are unassigned.",
         "Post-tagmentation precursor and indexing PCR population are outside this bounded pass."
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5500",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published PMC9636025 native library Methods lines 244–246, author protocol indexing step 2c, and exact-family Illumina Rev. E tagmentation/indexed-PCR and cleanup sections.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+      "findings": "The source specifies chemical tagmentation stop before the asymmetric indexing PCR and physical AMPure cleanup after PCR. The graph now preserves the stopped mixture and no longer treats nonproductive primer orientation as material removed during tagmentation. The later cleanup has an explicitly unidentified non-retained fraction.",
+      "deferred": [
+        "Exact study guide revision and complete occupied PCR geometry remain open. Seven targeted checks and schematic build passed."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5440_scope": "Native RNA-derived library only. Kept local tagmentation loading separate from any assumption about a whole reagent kit or chosen index pair."

@@ -20,7 +20,11 @@ SAMPLE=feature('imargi.sample','sample_index','unknown',note='source six-base in
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
 READ_SPECS=tuple(sp.read_spec(r,100 if r.startswith('Read') else 'unassigned','RNA-derived end' if r=='Read 1' else 'GenomicDNA end; sourceAluI CT prefix' if r=='Read 2' else 'Index acquisition unassigned; physicali7 family6nt', 'include' if r.startswith('Read') else 'undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
-SEQUENCING_ENDING='PNAS PE100 HiSeq4000. Index acquisition unassigned; two linker NN bases are ligation bias, not a UMI.'
+SEQUENCING_ENDING = (
+    'PNAS PE100 HiSeq 4000. Analysis removes the first two random linker bases from '
+    'RNA-derived Read 1 and checks genomic Read 2 for the expected CT prefix. '
+    'The index acquisition remains unassigned.'
+)
 def primer(name,seq):
  sc=Scene();sc.strand(name,[Segment(name,seq[:-1]),Segment('terminalT',seq[-1])],label='sourcePCR DNA oligo');sc.junction(name,name,'terminalT',text='source terminalC–T phosphorothioate bond');return sc
 
@@ -347,7 +351,7 @@ def protocol_graph():
     graph.react('minelute_gel', 'Recover size-selected DNA with MinElute Gel Extraction',
                 StepKind.CLEANUP, ((gel_slice, InputRole.TEMPLATE),), (library, gel_waste))
     graph.discard(gel_waste, 'Nonretained gel extraction fractions.')
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(), read_lengths={'Read 1': 100, 'Read 2': 100}, acquired_roles=('Read 1', 'Read 2'), read_uses={'Read 1': 'include', 'Read 2': 'include'},limitation='Native full endpoint/loaded sequencing-primer geometry unassigned; source PE100 explicit.'))
+    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(), read_lengths={'Read 1': 100, 'Read 2': 100}, acquired_roles=('Read 1', 'Read 2'), read_uses={'Read 1': 'include', 'Read 2': 'include'},limitation=SEQUENCING_ENDING + ' The occupied library ends and sequencing-primer sites remain open.'))
     synthesis = tuple(f"{branch}_{stage}{suffix}"
                       for branch in ("pilot", "production")
                       for stage in ("index_first", "universal_copy", "index_complete")

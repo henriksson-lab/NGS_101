@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "article PDF lines 350-373, 390-425, 430-435, references 555-567",
         "finding": "Methods identify Ad-1x as CEL-Seq-derived and Ad-2 as MALBAC-derived, print P1/P2/P3, then route RNA to reference 13 and DNA to NEBNext Ultra. This is two distinct predecessor links; article does not identify a chosen DNA index."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5500",
+          "date": "2026-12-06",
+          "locations": "Published study PMC4374170, DNA sequencing Online Methods, JATS line 76",
+          "finding": "A separate pre-depletion Bioanalyzer assay verifies sheared DNA. The retained DNA goes to the Ad-2 depletion workup and the resulting material to the NEBNext Ultra kit with cell-specific index primers."
+        }
+      ]
     },
     {
       "id": "supp",
@@ -83,6 +91,20 @@
       "relevance": "relevant",
       "reason": "Version-matched vendor guide not yet acquired.",
       "pass_2": null
+    },
+    {
+      "id": "nebnext_e7370_v91",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf",
+      "relevance": "relevant",
+      "reason": "Cached original and exact printed revision verified in the NICE-seq source manifest.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5500",
+        "date": "2026-12-06",
+        "locations": "Original NEB manual E7370L v9.1_1/23 sections 1–2 and adapter note, text lines 99–193",
+        "finding": "Current family manual distinguishes end preparation, adaptor and index inputs; the original sample-era recipe and index placement remain open."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -189,5 +211,6 @@
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
-  ]
+  ],
+  "checkpoint_5500_scope": "Native genome readout. Modeled Bioanalyzer as an explicit assay and retained the independent production template. Scoped later E7370 guide separately from the study-era original."
 }

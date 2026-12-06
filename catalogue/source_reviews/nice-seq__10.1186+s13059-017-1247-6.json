@@ -321,6 +321,20 @@
         "Exact study adapter stock, USER timing and distal adapter state remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-5500",
+      "reviewer": "bounded-source-review-5500",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Defining Methods, NicE-seq library construction; NEB E7370L January 2023 manual, kit contents and revision history",
+      "findings": "The paper names E7370S at adapter ligation and at library PCR. The later manual distinguishes the underlying library preparation set from separately supplied oligos and documents differences in kits and procedures across revisions. It cannot assign the earlier study-specific ligating and PCR stocks.",
+      "deferred": [
+        "Exact contemporary E7370S and separately supplied oligo order, USER timing and distal adapter state."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

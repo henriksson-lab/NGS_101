@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC11189511 JATS lines 150-160",
         "finding": "Original methods distinguish whole-genome LSK-110, R9 AMII adapter, R10 NA adapter, and 5-prime phosphorylated capture oligo/seqTether ligation. Line 159 links current author Telometer protocol."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5500",
+          "date": "2026-12-06",
+          "locations": "Published PMC11189511 Methods, lines 150–160, native DNA preparation and telomere-capture readout",
+          "finding": "The base WGS protocol cites LSK110, but the selected native telomere-capture branch uses AMII and separately scopes pre-ligation Qubit to multiplexing. Whole-volume simplex routing remains distinct."
+        }
+      ]
     },
     {
       "id": "capture_table",
@@ -67,6 +75,20 @@
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Validated existing manifest entry gh_TelometerLibraryPrep.docx at https://raw.githubusercontent.com/santiago-es/Telometer/main/TelometerLibraryPrep.docx. Printed 04/2025 title, consumables, barcode/tether table, final Qubit and R10 PromethION/MinION sections. Later comparator kept separate from defining R9 assay."
+    },
+    {
+      "id": "ont_lsk110_revy_comparator",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/",
+      "relevance": "relevant",
+      "reason": "Current direct vendor original explicitly identified by printed revision, not the historical sample-specific manual.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5500",
+        "date": "2026-12-06",
+        "locations": "ONT direct original Ligation sequencing gDNA, GDE_9108_v110_revY_11Mar2026, equipment table and §5",
+        "finding": "Revised stock is listed as AMX-F. The current web guide is not evidence that the historical study used AMX-F or that AMX-F identifies AMII or NA."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -169,5 +191,6 @@
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
-  ]
+  ],
+  "checkpoint_5500_scope": "Native R9 human telomere measurement only. Retained actual AMII source and the unresolved historical guide; only registered latest LSK110 as a comparison."
 }

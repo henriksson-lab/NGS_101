@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Author-uploaded original seven-page PDF, https://www.researchgate.net/profile/Mubeen-Goolam/publication/275525502_GT-seq_Parallel_sequencing_of_single-cell_genomes_and_transcriptomes/links/5757e80f08ae5c65490724bc/G-T-seq-Parallel-sequencing-of-single-cell-genomes-and-transcriptomes.pdf, web-extracted lines 554-605 and 612-623",
         "finding": "Independently read original Online Methods: biotin-TEG-AAGCAGTGGTATCAACGCAGAGTAC-T30VN capture, TSO ending AGTACrGrG+G, ISPCR, on-bead RT/PCR, genomic branch MDA or PicoPLEX, followed by Nextera XT. The 2016 TSO has an extra AT before rGrG+G. Web PDF readable though local curl route remains manual."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5500",
+          "date": "2026-12-06",
+          "locations": "Author manuscript original Zenodo 895966, genomic DNA and library prep, text lines 347–362",
+          "finding": "Genomic DNA elutes directly into GenomiPhi V2 for MDA or PicoPlex for the distinct WGA branch. Both amplified DNA and amplified cDNA are mass-selected inputs to individually indexed Nextera XT libraries."
+        }
+      ]
     },
     {
       "id": "supp_figures",
@@ -174,6 +182,20 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "The 2015 vendor reagent specifications have not yet been checked; the original paper treats the two WGA kits as alternative branches."
+    },
+    {
+      "id": "genomiphi_v2_2006",
+      "role": "vendor",
+      "locator": "https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=8be9fef4f9d01619df492a7ac53c5e0205e200b9&prid=original&vid=8be9fef4f9d01619df492a7ac53c5e0205e200b9",
+      "relevance": "relevant",
+      "reason": "Printed vendor original from distributor mirror; scoped to the named MDA branch.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5500",
+        "date": "2026-12-06",
+        "locations": "Original GE 25-6600-30WP Rev B (2006), kit principle pp. 5–6 and General Protocol §5.2",
+        "finding": "Confirms random priming and strand-displacement polymerase roles for the named kit family. Does not assign the alternative PicoPlex components or study lot."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -299,5 +321,6 @@
         "Historical kit and run assignments, exact index members, independent Picelli reading"
       ]
     }
-  ]
+  ],
+  "checkpoint_5500_scope": "Native G&T-seq MDA readout only. Confirmed historic named GenomiPhi V2 comparator while exact study stock and the separate PicoPlex documentation remain unresolved."
 }

@@ -191,6 +191,22 @@
       "discovered_from": "neb_e7335_manual",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "study_processing_read_orientation",
+      "role": "linked_material",
+      "locator": "https://github.com/Zhong-Lab-UCSD/iMARGI_methods",
+      "source_version": "Paper-linked iMARGI_methods repository, current README sections 2.2 and 3",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5500",
+        "date": "2026-12-06",
+        "locations": "Official E7335 series revision history; defining-paper linked iMARGI_methods README sections 2.2 and 3",
+        "finding": "The linked read processing defines R1 as the RNA-derived read and trims its two random bases. R2 is the genomic end and the pipeline tests its CT prefix. The 2024 NEB manual records changes to its index table across revisions and cannot recover the selected historical stock."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -320,6 +336,20 @@
         "Study modification and index assignments"
       ],
       "verification": "Eight checks, standard public build, flow and sequence assertions, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "post-5500",
+      "reviewer": "bounded-source-review-5500",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Official E7335 series revision history; defining-paper linked iMARGI_methods README sections 2.2 and 3",
+      "findings": "The linked read processing defines R1 as the RNA-derived read and trims its two random bases. R2 is the genomic end and the pipeline tests its CT prefix. The 2024 NEB manual records changes to its index table across revisions and cannot recover the selected historical stock.",
+      "deferred": [
+        "Exact E7335 study revision, selected index member and full occupied sequencing primer sites."
+      ],
+      "verification": "all 8 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

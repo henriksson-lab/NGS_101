@@ -69,7 +69,7 @@ CAVEAT = ("<b>Published article/deposit differences.</b> The article Methods spe
 FINAL_CAPTION = 'Role-level endpoint: copied genomic DNA between unassigned native library ends. Internally biotinylated bead-bound originals remain distinct from PCR daughters. Fragment boundaries arise during later random sonication and end preparation. Exact adapter arms, index architecture and primer sites are not assigned by this model; the study-specific oligo identity remains an open source question.'
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
-SEQUENCING_ENDING = 'The article processes paired-end NicE-seq reads. Its explicit 75-bp NextSeq statement describes the separate ATAC-seq comparison branch. Exact NicE-seq run cycles and study-specific oligos remain under source review; no index width, number of index reads or base-level primer binding site is selected here.'
+SEQUENCING_ENDING = 'The article processes paired-end NicE-seq reads. Its explicit 75-bp NextSeq statement describes the separate ATAC-seq comparison branch. E7370S is the named library-preparation set. The manufacturer supplied the adapter and indexing oligos separately. Exact NicE-seq run cycles and study-specific oligos remain under source review; no index width, number of index reads or base-level primer binding site is selected here.'
 SEQUENCING_UNAVAILABLE = ''
 def oligos():
     return ()

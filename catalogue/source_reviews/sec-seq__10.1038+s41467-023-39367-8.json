@@ -160,10 +160,11 @@
     {
       "id": "tenx_5v2",
       "role": "vendor",
-      "locator": "10x Chromium Single Cell 5′ v2 guide used only for mixed-species validation",
-      "availability": "unavailable",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1673041140/support-documents/CG000330_ChromiumNextGEMSingleCell5_v2_CellSurfaceProtein_UserGuide_RevF.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Alternative validation branch vendor guide not independently checked."
+      "source_version": "CG000330 Rev F, vendor reference for the named kit family; study revision unassigned",
+      "inspection_scope": "Original guide cover and Sequencing Library Structures. The 5′ v2 gene-expression and feature libraries have the same Read 1 site family but different Read 2 sites. The defining article specifies 5′ v2 plus Feature Barcode for the mixed-species validation branch and names the NovaSeq S2 100-cycle kit, without assigning guide revision or exact acquisition cycles. This reference does not transfer to the human plasma-cell 3′ v3.1 production branch."
     },
     {
       "id": "biolegend_anti_pe",

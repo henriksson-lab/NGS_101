@@ -364,7 +364,15 @@ def protocol_graph():
     g.react("sheared_dna_assay_allocation", "Reserve a Bioanalyzer High Sensitivity DNA sample",
             StepKind.SPLIT, ((sheared_clean, InputRole.TEMPLATE),), (sheared_qc, sheared_bulk),
             changes_molecule=False, source=dna_methods)
-    g.mark_terminal(Terminal(sheared_qc.id, Disposition.QC, "Source reported mean fragment size of approximately 300 bp."))
+    bioanalyzer = g.input("sheared_dna_bioanalyzer", "Agilent Bioanalyzer High Sensitivity DNA chip",
+                          MaterialKind.CONDITION, source=dna_methods)
+    sized = g.product("sheared_dna_size_profile", "Analytical profile of the sheared DNA sample",
+                      MaterialKind.QC)
+    g.react("measure_sheared_dna", "Verify the size distribution of the withdrawn DNA sample",
+            StepKind.GENERIC, ((sheared_qc, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+            (sized,), changes_molecule=False, source=dna_methods)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, "Source reported mean fragment size of approximately 300 bp."))
+    g.declare_reviewed_scope((bioanalyzer.id, "measure_sheared_dna"), dna_methods)
     streptavidin = g.input("streptavidin", "MyOne Streptavidin C1 beads in binding/wash buffer",
                           MaterialKind.SELECTION)
     supernatant = g.product("first_depletion_supernatant", "Saved first magnetic supernatant",

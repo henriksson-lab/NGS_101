@@ -88,21 +88,31 @@
     {
       "id": "kurn_spia",
       "role": "predecessor",
-      "locator": "Kurn et al., Clin Chem 2005 DOI 10.1373/clinchem.2005.053694",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1373/clinchem.2005.053694",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original paper explicitly cites this SPIA chemistry predecessor (ref. 8); source not cached.",
-      "pass_1": null,
+      "reason": "Exact cited original read for native RNA amplification and output class.",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
+        "finding": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks."
+      },
       "pass_2": null
     },
     {
       "id": "dafforn_spia",
       "role": "predecessor",
-      "locator": "Dafforn et al., Biotechniques 2004 DOI 10.2144/04375PF01",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.2144/04375PF01",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original paper cites this linear mRNA amplification predecessor (ref. 9); source not cached.",
-      "pass_1": null,
+      "reason": "Exact cited original read for native RNA amplification and output class.",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
+        "finding": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks."
+      },
       "pass_2": null
     },
     {
@@ -245,6 +255,20 @@
         "Native staged oligo orders, adapter contacts and PCR/read geometry"
       ],
       "verification": "Protocol selftest, normal public build, duplex lint, sequence gate, direct flow assertions, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5500",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining Tariq PMC3185437 lines 26 and 56–64; Kurn 2005 original Clin Chem figures and description lines 248–291; Dafforn 2004 original BioTechniques Fig. 1/Results.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+      "findings": "Recovered both cited Ribo-SPIA predecessors. They identify linear production of single-stranded amplification copies as a distinct stage. Tariq separately describes its double-stranded input for downstream library preparation and pools the Ovation libraries separately from enrichment-method libraries. Neither original supplies the exact historic kit revision or NEB finishing stocks.",
+      "deferred": [
+        "Independent checks of both cited originals, exact versioned Ovation double-strand handoff and NEB platform library recipe."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open."

@@ -41,11 +41,19 @@
     {
       "id": "nextera_xt_rev_e",
       "role": "vendor",
-      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/nextera-xt-library-prep-guide-15031942-e.pdf",
-      "availability": "unavailable",
+      "locator": "https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support",
+      "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Cited exact Rev E guide identity established through VOR reference 13.",
-      "reason": "Known vendor route inaccessible in the bounded pass. No different document revision was applied."
+      "reason": "Exact cited printed revision, read through the manufacturer original's indexed facsimile text.",
+      "prior_locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/nextera-xt-library-prep-guide-15031942-e.pdf",
+      "source_version": "15031942 Rev. E January 2015",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published institutional VOR text lines 489–498 and references 13–14 at lines 975–978. Exact original Illumina 15031942 Rev. E mirror pp. 8–16 and component tables pp. 33–35.",
+        "finding": "Recovered the exact cited January 2015 Rev. E body from the verified manufacturer facsimile text. The study native RNA/cDNA route explicitly places SMART-derived cDNA amplification and cleanup before the selected half-volume Nextera XT operations. The guide confirms the corresponding stock classes already represented in the private model."
+      }
     }
   ],
   "bounded_checks": [
@@ -92,6 +100,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle and verified the source SMART-handle random-hexamer order in the published Methods.",
       "verification": "Seven protocol checks, private page build, pairing lint, visible reaction sequence, source-oligo guard and source-review checker. No finished marker."
+    },
+    {
+      "round": "2026-12-06-source-curation-5500",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published institutional VOR text lines 489–498 and references 13–14 at lines 975–978. Exact original Illumina 15031942 Rev. E mirror pp. 8–16 and component tables pp. 33–35.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+      "findings": "Recovered the exact cited January 2015 Rev. E body from the verified manufacturer facsimile text. The study native RNA/cDNA route explicitly places SMART-derived cDNA amplification and cleanup before the selected half-volume Nextera XT operations. The guide confirms the corresponding stock classes already represented in the private model.",
+      "deferred": [
+        "Independent original-scope read and exact historical SMART reaction/oligo and selected sequencing index geometry."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {
@@ -109,7 +131,7 @@
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
-  "conclusion": "Private preview repaired. Published ESI recovered and confirms sequencing bounds. Historical Nextera XT Rev E remains required; no public promotion.",
+  "conclusion": "The published ESI and exact cited Nextera XT Rev. E are now located and read. Independent review and exact precursor and library readout geometry remain open. The private preview remains available.",
   "checkpoint_3560": {
     "source": "Published Lab Chip article institutional qt4120h56x PDF Experimental workflow text lines 232–242 and named Nextera XT Rev E post-PCR cleanup.",
     "finding": "The physical post-PCR recovered stocks now feed both acquisition declarations directly. Unsupported additional loading splits are removed; the native SMART first-copy PCR gate remains.",

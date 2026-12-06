@@ -78,7 +78,13 @@
       "locator": "https://www.science.org/doi/suppl/10.1126/science.aaz1646/suppl_file/aaz1646_stergachis_sm.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher HTTP 403 to the fetcher; hand-downloaded by the maintainer 2026-10-17 (aaz1646_stergachis_sm.pdf, 22 pages, md5 50e5730597e6a21b038d35a110572f3d; printed DOI/title/authors checked) and read in bounded pass deferred-followup-03 (not an independent pass)."
+      "reason": "Publisher HTTP 403 to the fetcher; hand-downloaded by the maintainer 2026-10-17 (aaz1646_stergachis_sm.pdf, 22 pages, md5 50e5730597e6a21b038d35a110572f3d; printed DOI/title/authors checked) and read in bounded pass deferred-followup-03 (not an independent pass).",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5500",
+        "date": "2026-12-06",
+        "locations": "Published Science supplement aaz1646_stergachis_sm, library preparation text lines 212–226",
+        "finding": "Fragment Analyzer checks purified DNA before shearing. The paper names Sequel II System 2.0 and a K562 System 1.0 alternative and separately identifies the untreated S2 Sequel Sequencing Kit 3.0. These sequencing identifiers do not identify the selected library-preparation stock."
+      }
     }
   ],
   "linked_information": {
@@ -220,5 +226,6 @@
       "scope": "Code-only independent implementation review of existing owner sourcepass; no originals opened or source breadth expanded. Historical status and absence gates unchanged.",
       "verification": "Re-read corrected code; all3chemistry audits65steps/71unresolved/0contradictory; renderedpages pairing0. Owner reports source suites3/1/3, builds, sourceguard7exact/0failed/3unassigned and schema pass."
     }
-  ]
+  ],
+  "checkpoint_5500_scope": "Native analytical marked-DNA readout only. Preserved historical platform and sample distinctions without assigning an exact PacBio template-prep manual."
 }

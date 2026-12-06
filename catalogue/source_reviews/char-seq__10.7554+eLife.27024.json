@@ -246,6 +246,20 @@
         "Actual index acquisition/cycles and selected physical index member remain source follow-ups."
       ],
       "scope": "Display correction only, not new original-source review or missing-information acceptance."
+    },
+    {
+      "round": "post-5500",
+      "reviewer": "bounded-source-review-5500",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Published eLife Results and Sequencing; authors’ 2020 detailed ChAR study Library preparation and Sequencing",
+      "findings": "The defining study uses one 152-base NextSeq read across the bridge, with RNA and DNA fragments obtained by computational splitting. The later authors’ method names an Ultra II route and presents paired end as an option. It cannot identify the original kit revision.",
+      "deferred": [
+        "Exact study NEBNext hairpin/index stock and acquisition layout, including selected index member."
+      ],
+      "verification": "all 4 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_4960_scope": "Source-backed final Bioanalyzer and PhiX qPCR are explicit in the graph. Exact 2018 kit generation and all native PCR contacts remain open. PhiX qPCR is an assay condition. The 2018 text does not assign physical calibration-stock allocation."

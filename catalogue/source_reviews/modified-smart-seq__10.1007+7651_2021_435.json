@@ -43,18 +43,31 @@
     {
       "id": "illumina_tde1",
       "role": "vendor",
-      "locator": "Illumina Tagment DNA TDE1 kit 20034197 named in Zheng PDF Note 10",
-      "availability": "unavailable",
+      "locator": "https://support.illumina.com.cn/bulletins/2020/04/introducing-the-illumina-tagment-dna-tde1-enzyme-and-buffer-kits.html",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact transposome oligos and kit chemistry not independently read."
+      "reason": "Exact product SKU identities verified in original launch bulletin. Item does not disclose loaded oligo identities.",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Zheng published chapter Notes 10–11 text pp. 255–256 and library PCR instructions. Original Illumina TDE1 release bulletin and Nextera XT guide 15031942 Rev. C indexed PCR stock table.",
+        "finding": "The exact optional 20034197 stock is a standalone TDE1/TD bundle. The chapter's Nextera XT-type plate-index primer is a separate structural contribution. The original XT vendor guide confirms the corresponding indexed primer family role; it does not identify loaded adapters in any of the chapter's alternative tagmentation options."
+      }
     },
     {
       "id": "nextera_xt",
       "role": "vendor",
-      "locator": "Illumina Nextera XT Index PCR Primer named Zheng PDF Note 11",
-      "availability": "unavailable",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Index family from vendor source not independently checked."
+      "reason": "Exact standard index primer family stock labels located, distinct from the optional tagmentation supplier choice.",
+      "source_version": "15031942 Rev. C vendor comparator",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Zheng published chapter Notes 10–11 text pp. 255–256 and library PCR instructions. Original Illumina TDE1 release bulletin and Nextera XT guide 15031942 Rev. C indexed PCR stock table.",
+        "finding": "The exact optional 20034197 stock is a standalone TDE1/TD bundle. The chapter's Nextera XT-type plate-index primer is a separate structural contribution. The original XT vendor guide confirms the corresponding indexed primer family role; it does not identify loaded adapters in any of the chapter's alternative tagmentation options."
+      }
     }
   ],
   "linked_information": {
@@ -79,7 +92,7 @@
       "evidence": "Zheng Table 1 prints custom primers, Table 2 well barcode members, and Table 3 Nextera plate index members; vendor TDE1 reagent internals and selected sample-to-index assignments still need source check."
     }
   ],
-  "conclusion": "All custom RT/TSO/cDNA primers are printed; commercial TDE1/Nextera source versions remain open.",
+  "conclusion": "The named optional Illumina TDE1 bundle and the standard Nextera XT indexed-PCR reagent roles are supported by vendor sources. Historical loaded adapter orders and actual study stock choices remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-13",
@@ -111,6 +124,20 @@
         "Exact switching register, native loaded adapter mixture and off-product fates."
       ],
       "verification": "Three oligo checks, graph/page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-source-curation-5500",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Zheng published chapter Notes 10–11 text pp. 255–256 and library PCR instructions. Original Illumina TDE1 release bulletin and Nextera XT guide 15031942 Rev. C indexed PCR stock table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+      "findings": "The exact optional 20034197 stock is a standalone TDE1/TD bundle. The chapter's Nextera XT-type plate-index primer is a separate structural contribution. The original XT vendor guide confirms the corresponding indexed primer family role; it does not identify loaded adapters in any of the chapter's alternative tagmentation options.",
+      "deferred": [
+        "Exact transposome adapters and productive original contacts across the alternative supplied stock preparations."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

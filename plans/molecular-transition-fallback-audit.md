@@ -3303,3 +3303,12 @@ read handling. For unresolved library geometry, target papers, original
 supplementary oligo tables, and historical kit instructions that assign
 physical stocks and contacts. Check visible sequence and graph eligibility
 independently when a disabled entry has a private preview.
+
+### Checkpoint 5520 source priorities
+
+Prioritize stage-specific library repairs where the named kit or cited
+predecessor can establish the incoming substrate and one or both primer
+contacts. When a guide documents a different branch or remains a version
+comparator, record that fact with its exact revision. Preserve unresolved
+study-specific sequence assignments. Use the reviewed originals to check
+which analytical aliquots leave the production route before loading.

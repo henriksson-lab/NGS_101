@@ -184,6 +184,21 @@
         "locations": "Original Illumina TruSeq Small RNA table lines 180-198",
         "finding": "Vendor table explicitly prints RP1 full sequence and RPI-n family with six-base index window, resolving blanket absence."
       }
+    },
+    {
+      "id": "truseq_small_rna_15004197_rev_a",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://genome.med.harvard.edu/documents/illumina/TruSeq_SmallRNA_SamplePrep_Guide_15004197_A.pdf",
+      "source_version": "15004197 Rev. A November 2010",
+      "reason": "Historical supplier source for RP1 and selected numbered RPIX stock roles; this revision is a comparator.",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC4848782 Methods and published CEL-Seq2 detailed protocol; Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev. A, printed pp. 10 and 23.",
+        "finding": "Historical kit family original confirms RP1 as the common PCR stock and a distinct selected RPIX index tube. The complete generic small-RNA workflow has its own preceding attachment/RT steps. CEL-Seq2 uses its own preparation through the indexed library handoff."
+      }
     }
   ],
   "linked_information": {
@@ -317,6 +332,20 @@
         "Native sample-specific assay choices and selected index remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5500",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC4848782 Methods and published CEL-Seq2 detailed protocol; Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev. A, printed pp. 10 and 23.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+      "findings": "Historical kit family original confirms RP1 as the common PCR stock and a distinct selected RPIX index tube. The complete generic small-RNA workflow has its own preceding attachment/RT steps. CEL-Seq2 uses its own preparation through the indexed library handoff.",
+      "deferred": [
+        "Exact 2016 study-era SKU/revision and per-library RPIX assignments. This is the native RNA substitute for the BAsE-Seq assignment."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3480": {

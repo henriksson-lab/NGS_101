@@ -102,6 +102,22 @@
         "locations": "Official NEBNext Multiplex Oligos manual version 8.0_6/24 lines 1-6; Index 1 primer lines 165-176; Universal primer lines 283-293; scraper on original manual",
         "finding": "Current official E7335/E7500/E7710/E7730 manual prints Index 1 CGTGAT and Universal primer matching LAST Table S3 NEBNext1 and Universal bases and terminal phosphorothioate. Its June 2024 revision postdates the 2023 paper; exact kit and version used by authors are still unestablished."
       }
+    },
+    {
+      "id": "illumina_nextseq_v25_options",
+      "role": "vendor",
+      "locator": "https://supportassets.illumina.com/products/by-type/sequencing-kits/cluster-gen-sequencing-reagents/nextseq-series-kits-v2-5.html",
+      "source_version": "Illumina NextSeq 500/550 Kits v2.5 product specifications and ordering table",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5500",
+        "date": "2026-12-06",
+        "locations": "Defining Methods, Sequencing; Illumina NextSeq 500/550 v2.5 Ordering information",
+        "finding": "The Methods give a NextSeq 550 High Output v2.5 cartridge family and read lengths. The vendor lists multiple High Output v2.5 capacities. The used kit capacity and sample index setup cannot be derived from the two biological read allocations."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -191,6 +207,20 @@
       ],
       "scope": "Bounded repair of the source-backed direct IVT precursor. PCR-stage ambiguity, barcode collision and incomplete source-review status are preserved.",
       "verification": "Eleven focused checks, page build, pairing lint, source guard and source-review schema checked."
+    },
+    {
+      "round": "post-5500",
+      "reviewer": "bounded-source-review-5500",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Defining Methods, Sequencing; Illumina NextSeq 500/550 v2.5 Ordering information",
+      "findings": "The Methods give a NextSeq 550 High Output v2.5 cartridge family and read lengths. The vendor lists multiple High Output v2.5 capacities. The used kit capacity and sample index setup cannot be derived from the two biological read allocations.",
+      "deferred": [
+        "Exact study cartridge capacity, actual NEBNext primer kit/revision/index and later PCR-stage assignment."
+      ],
+      "verification": "all 11 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

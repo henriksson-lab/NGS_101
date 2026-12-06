@@ -112,13 +112,24 @@
     {
       "id": "neb_e7335",
       "role": "vendor",
-      "locator": "NEB NEBNext Multiplex Oligos for Illumina (Index Primers Set 1), cat. no. E7335L, product manual/oligo sequence document (revision used by Shen 2019 not stated)",
-      "availability": "unavailable",
+      "locator": "NEB NEBNext Multiplex Oligos for Illumina (Index Primers Set 1), E7335L, original study revision unassigned; manufacturer reference https://www.neb.com/en/products/e7335-nebnext-multiplex-oligos-for-illumina-index-primers-set-1",
+      "availability": "available",
       "relevance": "relevant",
       "discovered_from": "original",
-      "reason": "Named by the defining article (Materials line 758; Steps 28, 42, 124, 129) as the adaptor, USER enzyme and primer source; not in the source bundle and not fetched in this capped pass. Kit revision used in 2019 is not stated, so the matching revision must be identified before transfer.",
+      "reason": "The defining paper names E7335L or an equivalent unmethylated adapter. The currently available v8.0 (6/24) manual is a reference for the named kit; the study revision and actual index remain unresolved.",
+      "inspection_scope": "Rechecked the original manufacturer v8.0 manual pp. 1, 4–5 and Revision History. The adapter, USER and Set 1 primers are separate kit components. The history lists v5.0 (4/18) as an earlier revision but does not establish that the study used it. This supports the diagram’s explicitly conditional named-kit route.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7335_period_reference",
+      "role": "vendor",
+      "locator": "https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "source_version": "NEB E7335S/L manufacturer instruction manual v3.1 (April 2016), mirrored original",
+      "inspection_scope": "Components and printed p. 7 universal PCR primer. This earlier Set 1 manual supports the same universal primer base order and explicitly marks the terminal phosphorothioate bond. The study does not assign this revision or a sample index. The earlier reference and the modern manual are separate originals."
     },
     {
       "id": "diagenode_magmedip",

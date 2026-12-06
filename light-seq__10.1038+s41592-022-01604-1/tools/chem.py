@@ -285,25 +285,29 @@ def _graph(spec):
     tagged = graph.product("tagged", "tagmented Light-Seq amplicons",
                            MaterialKind.MOLECULAR, state=molecule("variable Nextera XT tagmentation products", (
                                role("GATE-end fragment"), role("variable tagmented boundary"))))
-    tn5_waste = graph.product("tn5_waste", "unusable tagmentation products",
-                              MaterialKind.WASTE)
     graph.react("tagment", "Tagment the Light-Seq amplicon", StepKind.TAGMENTATION,
                 ((amplicon, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, tn5_waste))
-    graph.discard(tn5_waste, "lacks the GATE-to-Nextera orientation selected by PCR")
+                 (tn5, InputRole.CATALYST)), (tagged,))
+    stop = graph.input("nt_buffer", "Nextera XT NT tagmentation stop buffer",
+                       MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized", "Neutralized tagmentation mixture",
+                                MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("quench_tagmentation", "Stop tagmentation before adding indexing primers",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+                (neutralized,), changes_molecule=False)
     s5 = graph.input("s5_gate", "S5XX.GATE custom primer (S502.GATE drawn)", MaterialKind.OLIGO,
                      state=_printed("S502.GATE", S502_GATE), source=OLIGO_TABLE)
     n7 = graph.input("n7_primer", "N7XX Nextera primer (Next.N701 drawn)", MaterialKind.OLIGO,
                      state=_printed("Next.N701", N701), source=OLIGO_TABLE)
     index_polymerase = graph.input("index_polymerase", "Nextera XT NPM PCR master mix (12 cycles)",
                                    MaterialKind.CATALYST)
-    library = graph.product("library", "indexed asymmetric Light-Seq library",
-                            MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
+    indexed = graph.product("indexed", "Indexed Light-Seq PCR mixture",
+                            MaterialKind.MOLECULAR, state=spec.FINAL_LIBRARY)
     graph.react("index_pcr", "Select GATE-to-Nextera fragments by indexed PCR",
                 StepKind.PCR,
-                ((tagged, InputRole.TEMPLATE), (s5, InputRole.STRUCTURAL),
+                ((neutralized, InputRole.TEMPLATE), (s5, InputRole.STRUCTURAL),
                  (n7, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
+                (indexed,), geometry=PCRGeometry.unavailable(
                     spec.FINAL_LIBRARY,
                     reason="The completed construct has checked sequencing sites; the pre-PCR tagmented population contains multiple orientations."))
     graph.annotate(SourceDiscrepancy(
@@ -324,6 +328,18 @@ def _graph(spec):
         "The graph uses Nextera XT FC-131-1096.",
         "The tagmentation procedure and the defining article agree on XT and its ATM/NPM reagents.",
         "Whether the resource-list entry describes an alternate kit version remains unresolved."))
+    beads = graph.input("indexed_cleanup_beads", "0.9× AMPure XP cleanup",
+                        MaterialKind.SELECTION)
+    library = graph.product("library", "Cleaned indexed asymmetric Light-Seq library",
+                            MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
+    cleanup_rejected = graph.product("cleanup_rejected", "Non-retained AMPure fraction",
+                                     MaterialKind.WASTE)
+    graph.react("indexed_cleanup", "Clean the indexed PCR mixture before sequencing",
+                StepKind.SELECTION, ((indexed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (library, cleanup_rejected), changes_molecule=False,
+                reason="The recovered library contains the represented PCR product. "
+                       "The composition of the other cleanup fractions remains unassigned.")
+    graph.discard(cleanup_rejected, "Physical cleanup fraction; molecular composition unassigned.")
     graph.sequence(library, SequencingPlan(library=spec.FINAL_LIBRARY,
                                            primers=tuple(spec.SEQ_PRIMERS)))
     graph.declare_reviewed_scope([
@@ -331,7 +347,8 @@ def _graph(spec):
         "tdt", "tail", "barcode", "uv_mask", "photocrosslink", "rnase_h",
         "remove_rna", "gatc_20t", "bst", "stitch", "gate_primer", "gatc_primer",
         "pcr_polymerase", "gate_extension", "gatc_extension", "amplify", "tn5_adapter", "tn5", "tagment",
-        "s5_gate", "n7_primer", "index_polymerase", "index_pcr", "library"], source)
+        "nt_buffer", "quench_tagmentation", "s5_gate", "n7_primer", "index_polymerase",
+        "index_pcr", "indexed_cleanup_beads", "indexed_cleanup", "library"], source)
     return graph.require_publishable()
 
 

@@ -62,18 +62,30 @@
     {
       "id": "li_predecessor",
       "role": "predecessor",
-      "locator": "https://doi.org/10.1016/j.celrep.2011.10.002",
-      "availability": "unavailable",
+      "locator": "https://www.academia.edu/31615805/Global_Analysis_of_RNA_Secondary_Structure_in_Two_Metazoans",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cited Cell Reports predecessor (ref 29) remains unavailable: Europe PMC 2026-10-17 shows PMID 22832108 with no PMCID; publisher page only."
+      "source_version": "Li et al. Cell Reports 1, 69–82 (2012), doi:10.1016/j.celrep.2011.10.002, mirrored printed article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5500",
+        "date": "2026-12-06",
+        "locations": "Experimental Procedures, dsRNA-seq, ssRNA-seq, and smRNA-seq Library Preparation, pp. 78–80",
+        "finding": "The native metazoan study identifies Small RNA Sample Prep v1.5 and delegates additional details to its Supplemental Experimental Procedures. These main methods support family attribution. The extended procedures remain unread."
+      }
     },
     {
       "id": "illumina_smallrna_v15",
       "role": "vendor",
-      "locator": "Illumina Small RNA Sample Prep Kit v1.5 historical guide",
-      "availability": "unavailable",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Historical kit guide not yet located; Zheng predecessor explicitly names this kit."
+      "source_version": "Illumina Small RNA v1.5 Sample Preparation Guide, 15002615 Rev. E, September 2010",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5500",
+        "date": "2026-12-06",
+        "locations": "Introduction, kit contents, and amplification, pp. 3, 8–10 and 16",
+        "finding": "The vendor provides a distinct v1.5 3′ adapter and specifies single-read acquisition using small RNA sequencing primer 1001375. This establishes the reference kit configuration. The defining study does not identify its chosen primer stock or kit lot."
+      }
     },
     {
       "id": "pip_s1",
@@ -201,12 +213,17 @@
     {
       "id": "cpmb21_protocol",
       "role": "detailed_protocol",
-      "locator": "https://doi.org/10.1002/cpmb.21 (Current Protocols in Molecular Biology PIP-seq protocol listed in ref/MANIFEST.md)",
-      "availability": "unavailable",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5762119.1/PMC5762119.1.xml",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Not in the cached source bundle; not fetched within the bounded 2026-10-17 pass.",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded-source-review-5500",
+        "date": "2026-12-06",
+        "locations": "Basic Protocol 3, library preparation materials and order, including adapter labeling and size selection",
+        "finding": "The later protocol documents a modified workflow. Its locally named adapter stocks and size selections cannot establish the exact historical 2014 route."
+      },
+      "pass_2": null,
+      "source_version": "Later Current Protocols doi:10.1002/cpmb.21, associated original PMC5762119.1"
     }
   ],
   "linked_information": {
@@ -241,7 +258,9 @@
       "scope": "Bounded repair of visible library reactions in the published human PIP-seq route.",
       "locations": "Defining Methods, cited Li 2012 Experimental Procedures and Zheng 2010 Methods and Text S1, with Illumina Small RNA v1.5 guide 15002615 Rev E and sequence catalog as vendor corroboration.",
       "findings": "Shows inferred v1.5 3′ and 5′ adapter ligation, reverse transcription, and PCR in the delegated workflow.",
-      "deferred": ["Study-specific end conditioning, size selection, and full Li extended methods."],
+      "deferred": [
+        "Study-specific end conditioning, size selection, and full Li extended methods."
+      ],
       "verification": "Normal page build, all three checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -262,6 +281,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1/1 pass (publishable); page builds; pairing 0 problems; chemistry 0 established/0 conditional/25 unresolved/0 contradictory with four libprep MAGIC warnings; source guard 0 exact checked, 0 failed, no exact oligo inputs; Markdown built; review schema checked"
+    },
+    {
+      "round": "post-5500",
+      "reviewer": "bounded-source-review-5500",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Illumina v1.5 guide 15002615 Rev. E pp. 3, 8–10 and 16; Li et al. 2012 Experimental Procedures; later Current Protocols Basic Protocol 3",
+      "findings": "Li’s paper confirms v1.5 for the delegated library. Illumina Rev. E assigns the v1.5 library a single-read flow cell and sequencing primer stock 1001375. The later PIP-seq procedure is a modified library route and does not establish that the 2014 study used this exact sequencing primer stock.",
+      "deferred": [
+        "Li Extended Experimental Procedures original, local PIP-seq end handling and exact study loading primer/index mask."
+      ],
+      "verification": "all 3 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

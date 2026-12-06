@@ -55,8 +55,10 @@ SEQUENCING_INTRO = ''
 SEQUENCING_ENDING = ('Each library was sequenced on an Illumina HiSeq2000 using the standard '
                      f'protocol for {READ_LENGTH}-bp single-read sequencing. The paper does not state whether libraries were '
                      'indexed or how they were assigned to lanes.')
-SEQUENCING_UNAVAILABLE = ('The inherited v1.5 sequence model supplies an adapter context. '
-                          'The defining paper does not separately identify run-specific oligo orders.')
+SEQUENCING_UNAVAILABLE = ('The conditional v1.5 sequence model supplies an adapter context. '
+                          'Illumina guide 15002615 Rev. E names the small RNA sequencing '
+                          'primer 1001375 for its single-read flow cell. The 2014 study '
+                          'does not assign that exact stock or its index and lane layout.')
 READ_SPECS = (sp.read_spec('Read 1', READ_LENGTH,
                            'RNase-protected fragment (strand-specific); Additional file 1 reports raw, trimmed and mapped reads',
                            'include'),)

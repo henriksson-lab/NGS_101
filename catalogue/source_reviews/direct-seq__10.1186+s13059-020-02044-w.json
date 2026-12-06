@@ -171,7 +171,22 @@
       "locator": "Fluidigm C1 / Takara SMART-seq v4 protocols named at JATS lines 70 and 84",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Alternative C1 library branch shell not yet independently checked."
+      "reason": "Built-in native mRNA documentation register identifies protocol 100-7168. The listed manufacturer body still redirects to an unavailable endpoint; the plain SMART-Seq v4 guide is a narrower vendor comparator."
+    },
+    {
+      "id": "smartseq_v4_native_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf",
+      "source_version": "January 2016 manufacturer revision",
+      "reason": "General original kit manual read within independent native mRNA cDNA scope only; no verified study-specific C1 revision.",
+      "pass_1": {
+        "reviewer": "checkpoint 5500 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC7278172 native mRNA platform attribution only, lines 70 and 84; original Fluidigm product support listing document 100-7168; vendor SMART-Seq v4 manual 012516 cover and native cDNA stage.",
+        "finding": "Independent standard native mRNA platform references establish the C1 document family and SMART-Seq v4 cDNA kit class. The vendor support link currently exposes no historical C1 procedure body, and the general SMART-Seq manual is only a comparator for native mRNA."
+      }
     }
   ],
   "linked_information": {
@@ -253,6 +268,20 @@
         "Full native first-enrichment PCR geometry remains undeclared; exact second-PCR binding does not establish the complete upstream manufacturer route."
       ],
       "verification": "Suite8pass; pagebuild; chemistry1established/6conditional/13unresolved/0contradictory; sourceguard3exact/0failed/1previously reviewed vendor scaffold exemption/0unassigned; pairing0; targetedMarkdown and reviewschema checked."
+    },
+    {
+      "round": "2026-12-06-source-curation-5500",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC7278172 native mRNA platform attribution only, lines 70 and 84; original Fluidigm product support listing document 100-7168; vendor SMART-Seq v4 manual 012516 cover and native cDNA stage.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library handoffs.",
+      "findings": "Independent standard native mRNA platform references establish the C1 document family and SMART-Seq v4 cDNA kit class. The vendor support link currently exposes no historical C1 procedure body, and the general SMART-Seq manual is only a comparator for native mRNA.",
+      "deferred": [
+        "Exact historical C1 native mRNA procedure body and kit SKU/revision remain unknown. Scope is native readout documentation only."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

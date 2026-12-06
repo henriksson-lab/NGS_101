@@ -38,6 +38,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC9834059 Methods, Nano3P-seq library preparation lines 241–247",
           "finding": "Study-specific TGIRT and CompA modify the cited direct-cDNA protocol prior to AMX ligation. Cleaned cDNA in elution buffer enters primed R9.4.1 with sequencing buffer and loading beads. MinION and Flongle are named platform alternatives."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5500",
+          "date": "2026-12-06",
+          "locations": "Published PMC9834059 Methods, native RNA library preparation line 243",
+          "finding": "The defining route names DCB_9091_v109_revC_04Feb2019 and defines its own cleaned cDNA and AMX handoff. Exact published Methods and supplemental settings stay separate."
         }
       ]
     },
@@ -64,7 +70,12 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "nano3p_original",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5500",
+        "date": "2026-12-06",
+        "locations": "Published Nature Methods MOESM1 Supplementary Protocol, text lines 774–809",
+        "finding": "This detailed variant separates a Qubit sample from the cleaned eluate before continued MinION loading. Variant-specific loading does not identify the historical SQK-DCS109 AMX assembly or replace the defining Methods branch."
+      },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
@@ -216,5 +227,6 @@
       "verification": "Six focused checks, build, pairing lint and source schema passed."
     }
   ],
-  "checkpoint_5420_scope": "Selected native cDNA analytical route. Exact explicitly cited DCB_9091_v109_revC_04Feb2019 has not been recovered; later revision or commercial kit identity alone does not close it."
+  "checkpoint_5420_scope": "Selected native cDNA analytical route. Exact explicitly cited DCB_9091_v109_revC_04Feb2019 has not been recovered; later revision or commercial kit identity alone does not close it.",
+  "checkpoint_5500_scope": "Native RNA-derived cDNA readout. Exact revC vendor original remains open following exact-revision search; recorded supplement-only QC explicitly in the evidence record."
 }

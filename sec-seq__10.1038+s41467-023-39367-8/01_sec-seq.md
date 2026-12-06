@@ -77,3 +77,11 @@ labelled Gene Expression or Antibody Capture using the matrix feature-type
 field. This separation happens after sequencing. The physical library
 preparation and acquisition settings come from the published Methods and
 the cited 10x guide. [Archived analysis release](https://zenodo.org/records/7964141)
+
+The mixed-species validation used Chromium Next GEM Single Cell 5′ v2
+with Feature Barcode and a NovaSeq S2 100-cycle kit. The 10x CG000330
+Rev F reference shows that the 5′ v2 gene-expression and feature
+libraries use different Read 2 primer families. The study names the run
+kit and leaves the exact read-cycle assignment and guide revision open.
+The human plasma-cell production schematic follows its separately cited
+3′ v3.1 guide. [10x 5′ v2 reference](https://cdn.10xgenomics.com/image/upload/v1673041140/support-documents/CG000330_ChromiumNextGEMSingleCell5_v2_CellSurfaceProtein_UserGuide_RevF.pdf)
