@@ -43,7 +43,9 @@ def finish(g, x, limitation):
         read_uses={'Read 1': 'Trim adapters and filter low-quality sequence before mature tRNA alignment'},
         limitation=limitation))
     g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
-                                 'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+                                 'Supplementary Table 1 lists cleavage observations for Ctrl, HAC and '
+                                 'DM-HAC replicates. The selected native library still needs the '
+                                 'study-era kit and actual adapter and sequencing primer assignments.'))
     return g
 
 SOURCE='Published HAC-seq main PMC7969016 Methods65/77/81/85,Results95/103/Fig2caption107 and originalFig2p6. Source three groups not collapsed. WorkbookTableS1 opening is cleavage-ratio data, not an operational primer table; SI DOCXcaption only. Whole kit/end/read geometry unassembled.'

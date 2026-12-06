@@ -12,6 +12,21 @@
       "reason": "Actual exact published-main URL returned HTTP403; full source not received."
     },
     {
+      "id": "author_publisher_proof",
+      "role": "defining",
+      "locator": "https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Spatial%20proximity%20sequencing%20maps%20developmental%20dynamics%20in%20the%20germinal%20center.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Author-hosted Cell publisher proof with printed DOI. STAR Methods oligonucleotides, Visium workflow, and next-generation sequencing.",
+      "pass_1": {
+        "reviewer": "molecular-audit-8320",
+        "date": "2026-12-06",
+        "locations": "Proof text lines 1847–1949",
+        "finding": "The proof identifies Table S3 for the PLA oligomers and Table S9 for amplification and custom read primers. It records distinct RNA and proximity read cycles. The tested issue-version mmc2 XLSX candidate returned HTTP 404 before any workbook identity could be established."
+      },
+      "pass_2": null
+    },
+    {
       "id": "geo-d1-rna",
       "role": "supplement",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9156297",

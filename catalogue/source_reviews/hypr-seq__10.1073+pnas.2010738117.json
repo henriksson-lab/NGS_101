@@ -143,6 +143,20 @@
         "Exact Dataset S3 attachment and verified protocols.io v1 body remain inaccessible. Native occupied reporter assembly and index acquisition remain open."
       ],
       "verification": "Private suite and graph gates, source review validator; no renderer"
+    },
+    {
+      "round": "post-8320",
+      "reviewer": "checkpoint_8320_source_reader",
+      "date": "2026-12-06",
+      "documents": 0,
+      "scope": "Isolated native analytical library; exact supplemental stock or acquisition evidence",
+      "locations": "PNAS Dataset S3 doi:10.1073/pnas.2010738117, publisher supplemental URL and PMC7776864 attachment",
+      "findings": "Publisher and PMC direct attachment failed to open; attempted PMC Cloud candidate path also did not return a readable original. Article attachment index confirms filename only. No indexing orders assigned.",
+      "verification": "Cached and empty-source focused suites passed. No status change.",
+      "deferred": [
+        "Exact Dataset S3 bytes and cited original protocol revision."
+      ],
+      "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
     }
   ],
   "linked_information": {

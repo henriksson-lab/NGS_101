@@ -484,7 +484,8 @@ def protocol_graph_for(mode='both'):
                    'downstream analysis.')
     if mode == 'both':
         acquisition += (' RunInfo identifies HeLa 5TERA3 replicate 1 as SRX9413821/SRR12961083, '
-                        'a MinION single-read deposit. Its 1,721,453 spots match Supplementary Table 2. '
+                        'a MinION single-read deposit. The workbook Reads sheet matches 1,721,453 spots. '
+                        'Its Mappings and Transcripts sheets summarize analysis outputs. '
                         'Exact occupied kit and motor interfaces remain open.')
     flow_cell = g.input('minion_flow_cell', 'MinION with R9.4 FLO-MIN106 flow cell',
                         K.CONDITION, source=loading_source)

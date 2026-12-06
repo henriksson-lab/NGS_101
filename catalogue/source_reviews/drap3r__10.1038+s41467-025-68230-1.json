@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12775064.1/41467_2025_68230_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI1 FigS1a/b full modified A ordering plus partial B stem/end and protection diagram; remaining B tail unassembled",
+      "inspection_scope": "Published SI1 FigS1a/b full modified A ordering plus partial B stem/end and protection diagram; remaining B tail unassembled; current check confirms full A and B-TN orders directly in Supplementary Table 4 on p. 18.",
       "pass_1": null,
       "pass_2": null
     },
@@ -140,6 +140,20 @@
       ],
       "verification": "all 15 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-8320",
+      "reviewer": "checkpoint_8320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Isolated native analytical library; exact supplemental stock or acquisition evidence",
+      "locations": "Published MOESM1 Supplementary Table 4 pp. 17–18, oligo A and B-TN rows",
+      "findings": "The complete native direct-RNA RTA B-TN order is already modeled, including the terminal variable bases. SourceData MOESM8 is a different workbook. The native sequencing adapter still depends on the historical RNA004 kit.",
+      "verification": "Cached and empty-source focused suites passed. No status change.",
+      "deferred": [
+        "Historical RNA004 RLA sequence and occupied ligation geometry."
+      ],
+      "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
     }
   ],
   "linked_information": {

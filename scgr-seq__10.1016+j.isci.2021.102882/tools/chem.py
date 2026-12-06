@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from page import head,info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations
 from protocol_model import role
 PAGE_FILE='chem.html'
@@ -232,13 +232,13 @@ def protocol_graph():
     second_copy = PrimerExtension(
         first_copy.product(), f.state, forward_nt,
         'The first copy supplies the complementary 20-base i5 primer footprint.')
-    g.annotate(DetailView(sup.id, 'INFERRED — i7 on the released reporter',
-                          first_copy.statement, state=first_copy.rows()))
     g.annotate(DetailView(sup.id, 'INFERRED — i5 on the first PCR copy',
                           second_copy.statement, state=second_copy.rows()))
-    geometry = PCRGeometry.unavailable(
-        sup.state, reason='The released reporter is single-stranded. The opposing i5 site is '
-                          'shown on a derived copy rather than on the incoming material.')
+    geometry = StrandPCRGeometry(
+        sup.state, (PCRStrandContact('reporter', r.id, r.state, reverse_nt),),
+        'Published Table S15 i7 pairs to the released Table S1 reporter. The opposing '
+        'i5 site is shown on a derived copy rather than on this incoming strand.',
+    )
     pcr=g.product('barcode_pcr','Indexed reporter products with reaction companions',
                   K.MOLECULAR,state=second_copy.product('Representative indexed rPVL strand'))
     g.react('barcode_pcr_step','INFERRED — first copy and tag amplification in the same 20-cycle PCR',

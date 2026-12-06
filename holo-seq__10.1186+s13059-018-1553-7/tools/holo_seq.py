@@ -417,7 +417,9 @@ def full_mrna_graph():
         limitation='NCBI PRJNA492821 HCC_dual_mRNA_1–32 describe single-end HiSeq 2500 deposits '
                    'averaging 50 bases per spot. The article’s 50-base raw-read processing statement '
                    'applies to the small-RNA branch. The selected mRNA instrument recipe, '
-                   'index acquisition, primer site and loading allocations remain open.',
+                   'index acquisition, primer site and loading allocations remain open. Additional file 2 '
+                   'Table S3 identifies the HCC_dual_mRNA cohort and reports mapped-read categories, '
+                   'without assigning instrument cycles or a primer stock.',
     ))
     g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','add_rna_elution_mix','fragmentation_hold','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(

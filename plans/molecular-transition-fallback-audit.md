@@ -4813,3 +4813,14 @@ Use exact source orders where they are established and identify the
 specific original required for the rest. The previous checkpoint
 restored 19 previews, six with a sequence-bearing reaction. Use both
 the graph and visible-sequence checks when assessing publication.
+
+### Checkpoint 8320 workbook orders and native reaction boundaries
+
+Continue Spatial Hi-C-RNA from the recovered issue-version Table S7.
+Match each named order to the Hi-C or RNA branch in STAR Methods,
+then check what the ordered sequence establishes about the reaction.
+Trace the source's barcodes, linkers and PCR stocks without choosing an
+unassigned sample or channel. In parallel, prioritize other disabled
+routes with a named supplemental workbook and a verified publisher
+article identifier. Record access and compare attachment contents
+before using a candidate asset.

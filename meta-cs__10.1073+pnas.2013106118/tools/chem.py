@@ -116,13 +116,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'The last supernatant’s fate is unassigned.'))
     g.mark_terminal(Terminal(short.id, Disposition.UNRESOLVED,
                              'The study reports short-fraction sequencing only for named 340-series samples.'))
+    acquisition_source = 'Published META-CS Methods, PMC7923680 JATS line 195'
     for part, instrument, cycles in ((long, 'HiSeq 2500', 250), (mid, 'HiSeq 4000', 150)):
         phix = g.input(part.id + '_phix', 'Source 20% PhiX loading addition; absolute volume unassigned',
                        K.LIBRARY, primary=True)
+        sequencer = g.input(part.id + '_sequencer', instrument, K.CONDITION, source=acquisition_source)
         out = g.product(part.id + '_load', 'Physical source library/PhiX pool', K.LIBRARY)
         g.react(part.id + '_pool', 'Add PhiX for sequencing', S.POOL,
-                ((part, R.TEMPLATE), (phix, R.TEMPLATE)), (out,))
-        g.sequence(out, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                ((part, R.TEMPLATE), (phix, R.TEMPLATE)), (out,), source=acquisition_source)
+        acquired = g.product(part.id + '_acquisition', instrument + ' loading stock', K.LIBRARY)
+        g.react(part.id + '_submit', 'Submit the PhiX-containing library fraction', S.GENERIC,
+                ((out, R.TEMPLATE), (sequencer, R.CONDITION)), (acquired,),
+                changes_molecule=False, source=acquisition_source)
+        g.sequence(acquired, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': cycles, 'Read 2': cycles},
             limitation=instrument + ' paired-end acquisition. Exact primer and index geometry remains open.'))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))

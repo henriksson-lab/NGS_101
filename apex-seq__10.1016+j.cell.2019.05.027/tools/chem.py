@@ -260,7 +260,9 @@ def protocol_graph():
                              SOURCE)
     g.add_source_item(SourceItem('pending_kit',
         'Which named TruSeq workflow was used and applicable historical workup documents',
-        'Published STAR Methods and Key Resources Table disagree on the kit family.'))
+        'STAR Methods and the Key Resources Table disagree on the TruSeq kit family. '
+        'The Table S1 references near the MITO and ERM RT-qPCR procedures apply to their '
+        'analytical primers. They do not assign the production HiSeq library kit.'))
     return g
 
 def render_page():

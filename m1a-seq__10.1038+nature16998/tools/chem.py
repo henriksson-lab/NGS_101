@@ -329,7 +329,11 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         limitation=run_limit + ' The reported cutadapt filtering and peak calling follow acquisition.'))
     g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), cluster_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
-    g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
+    g.add_source_item(SourceItem(
+        'pending_historical_kit', 'Historical NEBNext Ultra kit and complete adapter/read geometry',
+        'Associated manuscript Methods line 160 and published Supplementary Note 2 identify '
+        'the preparation. Nature workbook MOESM123 lists analyzed HepG2 and HeLa mutations. '
+        'It does not assign physical adapter or index stock to the selected library.'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))
     return g
 

@@ -101,6 +101,20 @@
       ],
       "verification": "all 8 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-8320",
+      "reviewer": "checkpoint_8320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Isolated native analytical library; exact supplemental stock or acquisition evidence",
+      "locations": "Published PMC7923680 Methods 189 and 195; published Dataset S2 sheet header and first cohort",
+      "findings": "Long and middle recovered PhiX-containing stocks each feed the named instrument. Dataset S2 is per-cell sequencing information. Main Methods restrict short-fraction acquisition to specified samples; selected route is not broadened.",
+      "verification": "Cached and empty-source focused suites passed. No status change.",
+      "deferred": [
+        "Exact historical amplification stock assignments and selected short-fraction sample scope."
+      ],
+      "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
     }
   ],
   "independent_implementation_review": {

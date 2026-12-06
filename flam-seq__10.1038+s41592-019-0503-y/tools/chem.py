@@ -394,7 +394,9 @@ def protocol_graph():
         'pending', 'Historical exact kit, substrate and sequencing geometry',
         'The authors identify detailed Protocol Exchange revision pex-398/v1 '
         '(DOI 10.21203/rs.2.10045/v1). The original body remains a source obligation '
-        'for the PCR and SMRTbell handoffs.'))
+        'for the PCR and SMRTbell handoffs. The Figure 1D workbook (MOESM4) tabulates '
+        'raw, processed and mapped read-length distributions. Those distributions do not specify '
+        'the preparation or SMRTbell primer stock.'))
     return g
 
 

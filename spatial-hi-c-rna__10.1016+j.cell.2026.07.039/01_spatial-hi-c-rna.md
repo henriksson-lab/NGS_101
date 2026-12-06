@@ -82,6 +82,15 @@ the Hi-C P5 ligation step. The function of N10, its occupied genomic
 contact and the sealed junction remain open.
 [Published Table S7](https://ars.els-cdn.com/content/image/1-s2.0-S0092867426008718-mmc8.xlsx)
 
+The Barcode Ai and Barcode Bj worksheets give the complete channel
+orders. The preview uses A-1 and B-1 to show the independently
+preannealed stock geometry for each array. Linker 1 pairs with the
+A barcode and linker 2 with the B barcode in the computed stock views.
+The same selected stock appears in its own ligation reaction. Its
+placement on the incoming DNA or cDNA and the products of ligation
+remain unresolved.
+
+
 ## Genomic DNA library ligation and amplification
 
 The accepted manuscript's “Hi-C library generation” section places

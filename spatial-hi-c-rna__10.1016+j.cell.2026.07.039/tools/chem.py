@@ -85,6 +85,50 @@ def p5_splint_stock():
     return scene
 
 
+SPATIAL_BARCODE_ORDERS = {
+    "a": ("AGGCCAGAGCATTCG", "AACGTGAT", "GTGGCCGATGTTTCG", "P"),
+    "b": ("CAAGCGTTGGCTTCTCGCATCT", "AACGTGAT", "ATCCACGTGCTTGAG", ""),
+}
+LIGATION_LINKERS = {
+    "a": "AGTCGTACGCCGATGCGAAACATCGGCCAC",
+    "b": "CGAATGCTCTGGCCTCTCAAGCACGTGGAT",
+}
+
+
+def spatial_barcode_stock(axis):
+    """One named Table S7 member as a view of its separate channel family."""
+    head, barcode, contact, mod5 = SPATIAL_BARCODE_ORDERS[axis]
+    linker = LIGATION_LINKERS[axis]
+    suffix_length = len(contact)
+    barcode_parts = (
+        Segment("5′ handle", head),
+        Segment("Spatial barcode", barcode, feature=feature(
+            "spatial_hic_rna.axis_" + axis, "spatial_barcode", "fixed",
+            group="spatial_hic_rna.coordinate", part=axis,
+        )),
+        Segment("Linker contact", contact),
+    )
+    linker_parts = (
+        Segment("Free linker region", linker[:-suffix_length]),
+        Segment("Barcode contact", linker[-suffix_length:]),
+    )
+    barcode_name = f"Barcode {axis.upper()}-1"
+    scene = Scene()
+    scene.strand(barcode_name, barcode_parts, mod5=mod5)
+    scene.anneal("Ligation linker", linker_parts, to=barcode_name,
+                 pair=("Barcode contact", "Linker contact"),
+                 unpaired=("Free linker region",))
+    scene.note(barcode_name, "Table S7 example member. No observed tissue coordinate is assigned.")
+    return scene
+
+
+def oligo_view(stock, name):
+    strand = stock.strands[name]
+    scene = Scene()
+    scene.strand(name, strand.segs, mod5=strand.mod5, mod3=strand.mod3)
+    return scene
+
+
 def protocol_graph():
     b=B('Spatial Hi-C-RNA wholeROIandphysicalDNA/RNApartition',AUTHORITY,'Actual10umfrozentissue; adjacentH&Esectiondifferent/outsideproduction');g=b.g
     b.op('fa','Thaw37C1min/1percentFA+inhibitor5min',S.CROSS_LINKING,(b.cond('fa_condition','ActualsourceFA/inhibitor'),))
@@ -126,12 +170,40 @@ def protocol_graph():
     loaded=mix(b,'loaded_tn5','ONEactual5ulB-onlyloadedtransposomestock; componentsremainloadedcomplex, notfreshfreeadditions',[('enzyme',K.CATALYST,R.CATALYST,'CopresentTn5catalystinloadedcomplex'),('rev',K.OLIGO,R.STRUCTURAL,'SourceMErevcomponentofSAMEloadedcomplex, bodyunassembled'),('b',K.OLIGO,R.STRUCTURAL,'SourceME-BcomponentofSAMEloadedcomplex, bodyunassembled')])
     b.op('tn5','50ulmix/5ulMErev-ME-BONLYtransposome55C1h',S.MAGIC,(*loaded,b.cond('tn5_buffer','Sourcewater/DPBS/2xbuffer/digitonin/Tween/inhibitor')),reason='B-onlyHiC source; ATACA+Bbranchnotmerged; exactends/gaps/productsunassembled.')
     b.op('tn5_stop','40mMEDTA/inhibitor5min',S.QUENCHING,(b.cond('edta','ActualEDTA'),));b.clean('tn5_wash','2xDPBS/inhibitor5min')
-    for axis in ('a','b'):
-        prep=g.input('barcode_'+axis+'_stock','ActualarrayofSEPARATE5.5ulpreparedchannelmixtures, NOTpooledchannels',K.MOLECULAR,chemical_state={'spatial_identifier':feature('spatial_hic_rna.axis_'+axis,'spatial_barcode','unknown',group='spatial_hic_rna.coordinate',part=axis),'source_recipe':'1.5ulannealedbarcode+4ulmix; source100channelrecipe288.2ulwater/23.2ulNEBr3.1/54ulT4buffer/1.8ulinhibitor/10.8ul5percentTriton/22ulligase','source_anneal':'1:1barcode/linker/2xannealbuffer, printed100umunitretained','whole_oligos':'TableS7unassembled'})
-        load=g.product('barcode_'+axis+'_loaded','Actualarrayof4.5ulperchannel-loadingaliquots',K.MOLECULAR);rest=g.product('barcode_'+axis+'_rest','Actualpreparedchannelstockremainders',K.MOLECULAR)
-        g.react('select_barcode_'+axis,'Select4.5ulperinletfrom5.5ulpreparedstock',S.SPLIT,((prep,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredchannelstocks; retentionunassigned.'))
-        channel=components(b,'channel_'+axis,load,[('barcode',K.OLIGO,R.STRUCTURAL,'ActualspatialbarcodecomponentofSAME4.5ulperchannelarray; bodyunassembled'),('linker',K.OLIGO,R.STRUCTURAL,'ActualligationlinkercomponentofSAME4.5ulperchannelarray; bodyunassembled'),('enzyme',K.CATALYST,R.CATALYST,'ActualT4ligasecomponentofSAMEchannelmixtures'),('buffer',K.CONDITION,R.CONDITION,'Actualcopresentchannelbuffer/Triton/inhibitor/water')])
-        b.op('barcode_'+axis,'Orthogonalchannel'+axis+'37C30min/images',S.MAGIC,channel,reason='Actualchannelarrayapplication; no pooled80/200solutions orphysicalpixelsplit. Wholeligationgeometryunassembled.');b.clean('wash_barcode_'+axis,'Removechip/clamp/waterwash, retainROI')
+    for axis in ("a", "b"):
+        stock_view = spatial_barcode_stock(axis)
+        prep = g.input(
+            f"barcode_{axis}_stock", f"Separate prepared barcode {axis.upper()} channel stocks",
+            K.MOLECULAR, state=stock_view, source=TABLE_S7,
+            chemical_state={"allocation": "5.5 µL preparation per channel",
+                            "representative_member": f"Barcode {axis.upper()}-1",
+                            "source_recipe": "1.5 µL annealed barcode with 4 µL ligation mixture",
+                            "annealing": "1:1 barcode and linker in 2× annealing buffer"},
+        )
+        load = g.product(f"barcode_{axis}_loaded", "Selected 4.5 µL per channel",
+                         K.MOLECULAR, state=prep.state)
+        rest = g.product(f"barcode_{axis}_rest", "Untransferred separate channel stocks",
+                         K.MOLECULAR, state=prep.state)
+        g.react(f"select_barcode_{axis}", "Allocate 4.5 µL from each prepared channel",
+                S.SPLIT, ((prep, R.TEMPLATE),), (load, rest))
+        g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 "Untransferred channel stocks; subsequent use unassigned."))
+        channel = components(b, f"channel_{axis}", load, [
+            ("barcode", K.OLIGO, R.STRUCTURAL, "Barcode oligo contribution from the selected channels"),
+            ("linker", K.OLIGO, R.STRUCTURAL, "Annealed linker contribution from the same channels"),
+            ("enzyme", K.CATALYST, R.CATALYST, "T4 DNA ligase in the same mixtures"),
+            ("buffer", K.CONDITION, R.CONDITION, "Buffer and inhibitor in the same mixtures"),
+        ], states={"barcode": oligo_view(load.state, f"Barcode {axis.upper()}-1"),
+                   "linker": oligo_view(load.state, "Ligation linker")})
+        b.op(f"barcode_{axis}", f"Ligate the spatial barcodes from chip {axis.upper()}",
+             S.LIGATION, channel,
+             geometry=AdapterLigationGeometry.unavailable(
+                 "Table S7 supplies the example barcode and linker. The binding register "
+                 "on tissue-derived DNA or cDNA and the sealed junction remain open.",
+                 load.state,
+             ),
+             )
+        b.clean(f"wash_barcode_{axis}", "Remove the chip and wash the retained tissue")
     b.op('dapi','300nMDAPI10min/2xwaterwash/images',S.GENERIC,(b.stock('dapi_stock','ActualDAPIstain',K.MOLECULAR,R.STRUCTURAL),))
     b.op('roi_lyse', 'Digest the tissue region with proteinase K', S.DEPROTEINIZATION,
          (b.stock('pk', 'Source proteinase K'), b.cond('roi_lysis', 'EDTA, Tris, NaCl and SDS lysis buffer')),
@@ -149,17 +221,12 @@ def protocol_graph():
     adapter=g.input('p5_splint_stock','ActualSL_P5_rc/S5MEA_N10P5splintstock12uMthen.75uMworkingstock',K.MOLECULAR,state=stock_scene,source=TABLE_S7,chemical_state={'source_recipe':'30.6ulwater/6ul100uMSL_P5_rc/8.4ul100uMS5MEA_N10/5ul10xRNA-ligasebuffer;95C1min/cool.1Cs to10C/5min','whole_bodies_ends':'Table S7 whole orders; the role of the N10 interval remains unassigned'})
     selected=g.product('p5_splint_10','Actual10ul.75uMadapterinput',K.MOLECULAR,state=adapter.state,source=TABLE_S7);remaining=g.product('p5_splint_rest','Actualuntransferredadapterworkingstock',K.MOLECULAR,state=adapter.state,source=TABLE_S7);g.react('select_adapter','Source10ulselectedworkingstock',S.SPLIT,((adapter,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferredstock.'))
     lig=mix(b,'p5_master','ONEsource80ulP5ligationmasterdescriptor40ulPEG/12.5ulSCR/10ulDTT/10mMATP/1.25ulPNK/6.25ulT4ligase; ATPvolume/closureunassembled',[('pnk',K.CATALYST,R.CATALYST,'Actualsame-masterPNK'),('ligase',K.CATALYST,R.CATALYST,'Actualsame-masterT4ligase'),('atp',K.MOLECULAR,R.STRUCTURAL,'Actualsame-masterATP'),('buffer',K.CONDITION,R.CONDITION,'Actualsame-masterSCR/PEG/DTT/buffer')])
-    split_views = {}
-    for suffix, name in (("sl", "SL_P5_rc"), ("mea", "S5MEA_N10")):
-        strand = stock_scene.strands[name]
-        view = Scene()
-        view.strand(name, strand.segs, mod5=strand.mod5, mod3=strand.mod3)
-        split_views[suffix] = view
     ad = components(b, 'p5_adapter', selected, [
         ('sl', K.OLIGO, R.STRUCTURAL, 'SL_P5_rc contribution from the selected P5 stock'),
         ('mea', K.OLIGO, R.STRUCTURAL, 'S5MEA_N10 contribution from the selected P5 stock'),
         ('buffer', K.CONDITION, R.CONDITION, 'Buffer in the same selected adapter stock'),
-    ], states=split_views)
+    ], states={'sl': oligo_view(selected.state, "SL_P5_rc"),
+               'mea': oligo_view(selected.state, "S5MEA_N10")})
     b.op('p5_ligate', 'Attach the P5 splint adapter to the denatured genomic DNA',
          S.LIGATION, ad + lig,
          geometry=AdapterLigationGeometry.unavailable(
@@ -337,5 +404,14 @@ def selftest():
           "/5AmMC12/" + P5_MEA_HANDLE + "N" * 10 + "/3AmMO/")
         c("Table S7 SL_P5_rc modified order", orders["SL_P5_rc"],
           "/5Phos/" + P5_SL + "/3AmMO/")
+        for axis, linker_number in (("a", 1), ("b", 2)):
+            member = f"Barcode {axis.upper()}-1"
+            barcode = spatial_barcode_stock(axis).strands[member]
+            modification = "/5Phos/" if barcode.mod5 == "P" else ""
+            c(f"Table S7 {member} modified order", orders[member],
+              modification + "".join(segment.top for segment in barcode.segs))
+            c(f"Table S7 linker {linker_number}", orders[f"Ligation linker {linker_number}"],
+              LIGATION_LINKERS[axis])
+
     c('P5oligosfromactualselected10ul',g.steps['p5_adapter_components'].inputs[0].material,'p5_splint_10');c('BSAfromonewashbufferstock',g.steps['pre_tn5_washmix_components'].inputs[0].material,'pre_tn5_washmix_stock');c('LoadedTn5componentsfromonephysicalstock',g.steps['loaded_tn5_components'].inputs[0].material,'loaded_tn5_stock');c('NamedRTTSOandP5inventorytypedoligo',all(g.materials[k].kind==K.OLIGO for k in ('initial_rt_primer','tso_oligo','p5_adapter_sl','p5_adapter_mea')),True);c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()
