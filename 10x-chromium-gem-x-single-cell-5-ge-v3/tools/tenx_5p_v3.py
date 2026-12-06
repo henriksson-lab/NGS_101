@@ -12,6 +12,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
+from protocol_handoff import export_material
 
 PARTIAL_R1=il.TRUSEQ_READ1[11:]; SWITCH_SPACER="TTTCTTATAT"
 CELL_BARCODE=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-gem-x-5prime-v3")
@@ -233,6 +234,14 @@ def protocol_graph():
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
         "index_stock", "index_stock_components", "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads"], authority)
+    export_material(
+        graph, "cleaned_cdna_for_kit_c", cleaned,
+        protocol="10x-chromium-gem-x-single-cell-5-ge-v3", version="CG000733 Rev A", page="10x-5prime-v3.html",
+        source=("CG000733 Rev A §2.3; Library Construction Kit C CG000791 Rev A "
+                "takes the manually generated GEM-X 5′ cDNA after Step 2."),
+        limitation=("Purified bulk-amplified cDNA before fragmentation, adapter ligation and index PCR. "
+                    "The modeled variable insert and conditionally reconstructed ends remain open. "
+                    "Kit C chemistry and automated aliquot specifications are not inherited from the manual pathway."))
     return graph.require_publishable()
 
 

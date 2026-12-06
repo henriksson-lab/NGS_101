@@ -11,7 +11,7 @@ from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             StepKind, Terminal)
 
 
@@ -223,7 +223,7 @@ def protocol_graph():
     cdna_beads = graph.input("cdna_beads", "0.9X (or 0.86X) SMRTbell cleanup beads",
                              MaterialKind.CONDITION)
     cdna_clean = graph.product("amplified_cdna_clean",
-                               "size-enriched barcoded cDNA (55 ng, equal-mass pool when multiplexed)",
+                               "size-enriched barcoded cDNA (selected guide permits equal-mass pooling)",
                                MaterialKind.MOLECULAR, state=INSERTS[0], inferred=True,
                                source=amplified.source)
     _bead_cleanup(graph, "cdna_cleanup", "Purify amplified cDNA with 0.9X beads",
@@ -232,6 +232,18 @@ def protocol_graph():
                   "90 µL beads (86 µL for longer cDNA), 24 µL eluate; ≥25 ng (55 ng "
                   "recommended) enters Kinnex PCR; equal-mass pooling of barcoded cDNA "
                   "to 55 ng is not drawn as a separate step.")
+    kinnex_input_source = "PacBio 103-238-700 Rev09 steps 3.2.16, 3.3 and 4.1.3"
+    kinnex_input = graph.product("kinnex_input", "Selected 55 ng barcoded cDNA for Kinnex PCR",
+                                 MaterialKind.MOLECULAR, state=cdna_clean.state,
+                                 source=kinnex_input_source)
+    cdna_remainder = graph.product("cdna_remainder", "Remaining purified barcoded cDNA",
+                                    MaterialKind.MOLECULAR, state=cdna_clean.state,
+                                    source=kinnex_input_source)
+    graph.react("select_kinnex_input", "Allocate the recommended cDNA mass for Kinnex PCR",
+                StepKind.SPLIT, ((cdna_clean, InputRole.TEMPLATE),),
+                (kinnex_input, cdna_remainder), changes_molecule=False, source=kinnex_input_source)
+    graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.STORED,
+                                 "Rev09 allows storage of remaining purified cDNA."))
     kinnex_mix = graph.input("kinnex_pcr_mix", "Kinnex PCR mix for Master Mix 1",
                              MaterialKind.MOLECULAR)
     master_water = graph.input("master_mix_water", "PCR-grade water for Master Mix 1",
@@ -239,7 +251,7 @@ def protocol_graph():
     master_mix = graph.product("master_mix", "198 µL Kinnex Master Mix 1 including overage",
                                MaterialKind.MOLECULAR, state=cdna_clean.state)
     graph.react("prepare_master_mix", "Prepare Master Mix 1 with 55 ng cDNA, Kinnex PCR mix and water",
-                StepKind.GENERIC, ((cdna_clean, InputRole.TEMPLATE), (kinnex_mix, InputRole.STRUCTURAL),
+                StepKind.GENERIC, ((kinnex_input, InputRole.TEMPLATE), (kinnex_mix, InputRole.STRUCTURAL),
                                    (master_water, InputRole.CONDITION)), (master_mix,),
                 changes_molecule=False, source=SOURCE + " (step 4.1.3)")
     aliquots = tuple(graph.product(
@@ -259,6 +271,7 @@ def protocol_graph():
         "template_switch", "isoseq_forward", "isoseq_reverse",
         "isoseq_pcr", "split_eight", "rt_beads", "rt_cleanup", "full_length_clean",
         "cdna_pcr_mix", "cdna_beads", "cdna_cleanup", "amplified_cdna_clean",
+        "kinnex_input", "cdna_remainder", "select_kinnex_input",
         "kinnex_pcr_mix", "master_mix_water", "prepare_master_mix",
     ]
     for i, aliquot in enumerate(aliquots, 1):
@@ -437,5 +450,10 @@ def protocol_graph():
         "library", "sequencing_primer", "annealing_buffer", "anneal_sequencing_primer",
         "sequencing_polymerase", "bind_sequencing_polymerase", "post_binding_beads",
         "post_binding_cleanup", "sequencing_library"))
+    graph.annotate(Highlight(
+        "amplified_cdna_clean", "Kit-defined cDNA handoff into segmentation PCR",
+        "PacBio 103-238-700 Rev09 uses Iso-Seq Express 2.0 reagents in its own steps 2–3 "
+        "and transfers the cleaned barcoded cDNA into its separately allocated eight Kinnex PCRs. "
+        "The separate 102-396-000 Rev10 monomer preparation is not assigned as the source stock."))
     graph.declare_reviewed_scope(reviewed, SOURCE)
     return graph.require_publishable()

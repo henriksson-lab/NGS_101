@@ -272,7 +272,17 @@ def protocol_graph():
         "motor_adapter", "adapter_ligase", "ligate_motor", "long_library_beads", "long_library",
         "long_library_kept",
     ), LSK108_SOURCE)
-    declare_input_origin(graph,'cdna',protocol='10x-chromium-single-cell-3-ge-v2',stage='Full-length amplified cDNA before expression-library fragmentation',page='10x-3prime-v2.html',source='Singh et al. 2019, published Methods, droplet RNA preparation and source initial cDNA allocation.',limitation='RAGE-Seq adds two source-specific amplification cycles before this input. The linked standard v2 preparation does not supply that extra step or an established exact historical revision; molecular state remains locally declared.')
+    declare_input_origin(
+        graph, "cdna", protocol="10x-chromium-single-cell-3-ge-v2",
+        stage="Amplified full-length Chromium 3′ v2 cDNA before the expression/capture split",
+        page="10x-3prime-v2.html",
+        version="Chromium Single Cell 3′ v2; study guide revision unassigned",
+        source="Singh et al. 2019 Methods, Droplet-based scRNA-Seq and Targeted capture "
+               "(PMC6635368, lines 164–174); CG00052 Rev D Steps 2–3 as a stage reference.",
+        limitation="RAGE-Seq adds two cycles to the initial cDNA amplification and allocates "
+                   "the pooled cDNA before expression-library fragmentation. The capture "
+                   "aliquot enters a separate PCR after this split. Molecular state remains "
+                   "locally declared, with the historical guide revision unassigned.")
     return graph.require_publishable()
 
 

@@ -30,15 +30,20 @@ def material_signature(material):
 
 
 def _known_strands(material):
-    from chemdraw import Construct,Scene,revcomp
+    from chemdraw import Construct, Scene
     state=material.state
-    def sequence(segments):return ''.join('?'*max(1,len(s.top))if s.placeholder or s.inferred or s.is_role_token()else s.top.replace('U','T')for s in segments)
+    def sequence(segments, *, bottom=False):
+        return ''.join(
+            '?' * max(1, len(s.top)) if s.placeholder or s.inferred
+            else (s.bottom_text() if bottom else s.top).upper().replace('U', 'T')
+            for s in segments
+        )
     if isinstance(state,Scene):return tuple(sequence(s.segs)for s in state.strands.values())
     if isinstance(state,Construct):
         top=sequence(state)
         if isinstance(material.chemical_state,Mapping)and material.chemical_state.get('strandedness')=='duplex_pattern':
             # Unknown windows remain barriers, never wildcard-compatible sites.
-            bottom=''.join('?'if base=='?'else revcomp(base)for base in top[::-1])
+            bottom = sequence(state, bottom=True)[::-1]
             return top,bottom
         return (top,)
     return ()

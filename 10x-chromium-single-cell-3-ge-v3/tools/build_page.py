@@ -5,14 +5,14 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import tenx_v3 as V
 from protocol_graph import AnnotationSlot
-from protocol_views import PrimerBindingSection, assemble_page
+from protocol_views import PrimerBindingSection, assemble_page, handoff_section
 from chemdraw import Scene,annotation_rows,oligo,panel,protocol_graph_panels
 from page import head,info
 OUT=HERE.parent/"10x-3prime-v3.html"
 def render():
     lib=V.final_library(); cdna=V.amplified_cdna(); graph=V.protocol_graph()
     return assemble_page(graph, [head("10x Chromium 3' Gene Expression v3 chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>10x Chromium Single Cell 3&#39; Gene Expression v3</h1>',info('Primary chemistry source: <a href="https://www.10xgenomics.com/support">10x Genomics User Guide CG000183 Rev A</a>.'),
-      AnnotationSlot.INTRO,
+      AnnotationSlot.INTRO, handoff_section(graph),
       '<h2>Reaction workflow</h2>'+protocol_graph_panels(graph,cls="long"),
       '<h2>Key oligos</h2><seq>'+oligo("gel-bead oligo",V.bead_oligo())+oligo("template-switch oligo",V.tso(),mods="3' rGrGrG")+'</seq>'+info('The same gel beads also carry a second printed primer, Nextera Read 1 (Read 1N) &middot; barcode &middot; UMI &middot; Capture Sequence 1, which CG000183 Rev A Appendix p. 54 labels &ldquo;Primer not used for 3&#8242; Gene Expression&rdquo;; it is not drawn in this workflow.')+'<seq>'+oligo("Capture Seq 1 gel-bead oligo (unused here)",V.capture_seq1_bead_oligo())+'</seq>'+info('Bead cleanups and SPRIselect ratios in the workflow (Silane; 0.6X; 0.6X/0.8X; 0.8X; 0.6X/0.8X) follow CG000183 Rev A Steps 2.1, 2.3, 3.2, 3.4 and 3.6.'),
       '<h2>Library construction</h2><h3>(1) Capture and barcode mRNA during GEM reverse transcription</h3>'+panel(V.capture_scene().rows(),cls="small",caption="Each molecule receives a 16-base cell barcode and 12-base UMI."),

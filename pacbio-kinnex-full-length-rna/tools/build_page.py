@@ -33,7 +33,7 @@ def render():
                  f'Example bc01 5′ trimming reference: <code>{K.ISOSEQ_V2_BC01_5P_REFERENCE}</code>; 3′ trimming reference: <code>{K.ISOSEQ_V2_3P_REFERENCE}</code>. '
                  'The chosen bc01–bc12 depends on the sample. Page 100 specifies that the 3′ reference excludes poly(T) and is reverse-complemented; these records are for primer removal, not full physical oligo ordering.</p>')
     parts.extend(['<h2>Reaction workflow</h2>',
-                  protocol_graph_panels(graph, cls="long")])
+                  protocol_graph_panels(graph, cls="long", annotations=True)])
     parts.extend(['<h2>Sequencing-primer and polymerase binding</h2>',
         panel(dumbbell_rows(K.SMRTBELL),cls="long",caption="INFERRED — the Kinnex sequencing primer (103-238-700 Rev09 section 7) anneals in a terminal adapter whose bases have not been verified from the checked guide. Its exact binding site and extension direction remain unresolved."),
         '<h2>HiFi passes and segmentation</h2>',

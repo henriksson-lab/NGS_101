@@ -8,6 +8,7 @@ from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from protocol_handoff import export_material
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -396,4 +397,12 @@ def protocol_graph():
         "The adapter input and pre-index state use the printed 32-base oligo; the final library contains the terminal C.",
         "The sample-index reverse primer on p. 55 restores this C when its full sequence is copied.",
         "The source does not establish whether the extra C in its ligation product is a drawing error or the oligo list omits a base."))
+    export_material(
+        graph, "full_length_cdna_rev_a", amplified,
+        protocol="10x-chromium-single-cell-3-ge-v3", version="CG000183 Rev A",
+        page="10x-3prime-v3.html", source="CG000183 Rev A §2.3m–n, printed p. 33",
+        limitation="Purified full-length amplified cDNA before sizing, fragmentation, "
+                   "Read 2 adapter ligation, and sample indexing. Barcode and UMI architecture "
+                   "are modeled, with variable transcript and identifier bases. "
+                   "A downstream 3′ v3 name alone does not establish this guide revision.")
     return graph

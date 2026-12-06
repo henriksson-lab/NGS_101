@@ -14,13 +14,13 @@ import rt
 PROTOCOL='10x-visium-spatial-gene-expression'
 VERSION='CG000239 Rev A'
 SOURCE_URL='https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/a1ba41c77cbf60366202805ead8f64d7/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf'
-SOURCE='10x Genomics CG000239 Rev A, Appendix printed p75 and Steps4.2–4.3 printed pp49–50; exact source cited by Engblom et al.2023'
+SOURCE='10x Genomics CG000239 Rev A, Appendix printed p75 and Steps 4.2–4.3m pp. 49–50; exact source cited by Engblom et al. 2023'
 FORWARD=illumina.TRUSEQ_READ1[-22:]
 REVERSE=rt.SMART_HANDLE[:22]
 TSO_DNA=rt.SMART_HANDLE+'ACAT'  # Rev A PN-3000228 DNA portion, before rGrGrG
 SPATIAL=feature('visium_rev_a.spatial','cell_barcode','whitelist',whitelist='10x-visium-spot-barcode-set',note='Spatial capture spot, not individual cell')
 UMI=feature('visium_rev_a.umi','umi','random')
-LIMIT='Source-printed amplified duplex pattern; actual transcript, spot/UMI values and recovery are variable. Native first-cycle PCR and earlier slide-release strand chemistry remain unvalidated. No fragmentation, ligation adapter, P5/P7 or sample index is present at this handoff.'
+LIMIT='Step 4.3m transfers the recovered 40 µL cDNA stock before any downstream selection. Spatial VDJ takes its own aliquot. Source-printed amplified duplex pattern; actual transcript, spot/UMI values and recovery are variable. Native first-cycle PCR and earlier slide-release strand chemistry remain unvalidated. No fragmentation, ligation adapter, P5/P7 or sample index is present at this handoff.'
 
 
 def full_cdna():
@@ -50,7 +50,7 @@ def intermediate_graph():
         geometry=PCRGeometry.unavailable(recovered.state,reason='Exact source primer orders and amplified duplex are printed. Native released strand identity and its first-cycle primer geometry remain unassigned; the output is not substituted for that incoming substrate.'))
     beads=g.input('beads','Step4.3 SPRIselect0.6X, two80%ethanol washes; transfer40ulEB',K.SELECTION,source=SOURCE)
     product=g.product('full_length_cdna','Purified full-length spatially barcoded cDNA before fragmentation',K.MOLECULAR,state=amplified.state,
-        chemical_state={'stage':'amplified_full_length_cdna','polymer':'DNA','strandedness':'duplex_pattern','fragmented':False,'spatial_barcode_nt':16,'umi_nt':12,'sample_index_present':False,'cdna_primers_part_number':'PN-2000089','validation_scope':LIMIT},source=SOURCE)
+        chemical_state={'stage':'amplified_full_length_cdna','prepared_stock_uL':40,'polymer':'DNA','strandedness':'duplex_pattern','fragmented':False,'spatial_barcode_nt':16,'umi_nt':12,'sample_index_present':False,'cdna_primers_part_number':'PN-2000089','validation_scope':LIMIT},source=SOURCE)
     waste=g.product('cleanup_waste','Actual nonretained cleanup fractions; molecular composition unassigned',K.WASTE)
     g.react('cdna_cleanup','Purify amplified cDNA, retaining full-length molecules',S.CLEANUP,((amplified,R.TEMPLATE),(beads,R.SELECTION)),(product,waste),changes_molecule=False);g.discard(waste,'Physical bead/supernatant workup fractions; perfect specificity not asserted.')
     g.mark_terminal(Terminal(product.id,Disposition.STORED,'Reusable Rev A intermediate at Step4.3m, before Step5.1 fragmentation.'))

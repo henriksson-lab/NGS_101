@@ -460,6 +460,15 @@ def protocol_graph() -> ProtocolGraph:
              (Input(rna_amp.id, InputRole.TEMPLATE), Input("spri_06x_second", InputRole.SELECTION)),
              (rna_enriched, rna_small))
     graph.discard(rna_small, "Physical second bead-selection rejects.")
+    graph.annotate(Highlight(
+        rna_enriched.id, "SNARE-seq cDNA entering the cited Nextera XT preparation",
+        "Chen et al. Methods, Sequencing library preparation "
+        "(PMC6893138, line 68), specifies cDNA enrichment and a second bead selection "
+        "before Nextera XT. Macosko et al. Extended Experimental Procedures, cDNA "
+        "Library for Sequencing, starts its corresponding interval with amplified cDNA. "
+        "SNARE-seq supplies its own enriched cDNA and uses the cited downstream procedure; "
+        "the selected material is produced locally in this graph.",
+    ))
     add_input("nextera_xt", "Nextera XT tagmentation supply", MaterialKind.MOLECULAR)
     loaded_ends = mol("rna_loaded_adapters", "Loaded partial Nextera XT adapters",
                       kind=MaterialKind.ADAPTER)

@@ -219,6 +219,13 @@ def protocol_graph():
  x=pcr(g,'index_pcr',x,indexed_target_reference(x.state),'Second source PCR completes P7/index; cycle count unassigned',
        fp,rp,pol,geometry=indexing_geometry(x.state))
  finish(g,x,'genotype_library','native linearGoT genotyping library',{'acquired_roles':('Read 1','Read 2','Index 1 (i7)'),'read_lengths':{'Read 1':26,'Index 1 (i7)':8}})
- declare_input_origin(g,'first_cdna',protocol='10x-chromium-single-cell-3-ge-v2',stage='Recovered first-strand cDNA after emulsion breakage, before bulk amplification',page='10x-3prime-v2.html',source='Nam et al. 2019, associated author manuscript PMC6782071 Methods, GoT 3′ v2 (text196).',limitation='The inspected associated author manuscript names 3′ v2 recovered cDNA; final-publication equivalence is not established here. Exact guide revision and complete native first-strand/end compatibility with the linked reference model are not established; its state is not silently imported.')
+ declare_input_origin(
+     g, 'first_cdna', protocol='10x-chromium-single-cell-3-ge-v2', page='10x-3prime-v2.html',
+     version='3′ v2 chemistry; study guide revision unassigned',
+     stage='Recovered first-strand cDNA after emulsion breakage and recovery, before bulk amplification',
+     source='Nam et al. 2019, associated manuscript PMC6782071, GoT Methods paragraph and Fig. 1a step 1.',
+     limitation=('The selected v2 native study adds one amplification cycle after this handoff. Its '
+                 '3 µL genotyping aliquot is taken later, after amplification and cleanup. The '
+                 'selected guide revision and complete incoming first-strand geometry remain unassigned.'))
  return manual_scope(g)
 REVIEWED=('first_cdna','native_amp_kit','native_amp_boundary','native_cleanup_selection','native_cleanup','allocate','kapa','reamp','reamp_cleanup_selection','reamp_cleanup','si_pcr','locus_primer','target_pol','target_pcr','target_cleanup_selection','target_cleanup','p5','rpi','index_pcr','genotype_library_retain','genotype_library')

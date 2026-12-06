@@ -65,7 +65,10 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected', selected, K.MOLECULAR, state=self.x.state,
+                         chemical_state=self.x.chemical_state)
+        r=self.g.product(key+'_remainder', remainder, K.MOLECULAR, state=self.x.state,
+                         chemical_state=self.x.chemical_state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 AUTHORITY='Final published Science full article, DOI10.1126/science.adf8486, authorized browser HTML science_adf8486_final_browser.html.txt: Results1580/Methods1623–1669; supplementary index1767–1782. Final published LR processing1685 additionally verifies16/12 analysis metadata; this does not establish full SR primer geometry. Published SM PDF title/Methods1–72 and source DataS1 spatial worksheets inspected after user supply; full kit/template geometry unresolved. Earlier accepted-only review is historical, not whole-version equivalence.'
@@ -133,7 +136,12 @@ def visium_input(graph):
 def protocol_graph():
     b=B('Spatial VDJ published SR-TRB four-replicate partial preparation',AUTHORITY,'Full-length Visium Rev A cDNA',K.MOLECULAR,source_factory=visium_input);g=b.g
     b.split('select10ul','Actual10ulfromVisiumfull-lengthcDNAstock','Actualselected10ulcDNA','UntransferredVisiumcDNAstock')
-    collection=g.product('preamp_collection','Actual collection of separate10ngtemplate PCR subsamples; number depends on measured concentration, not a physical pool',K.MOLECULAR);g.react('preamp_allocate','Splitselected10ulinto10ngtemplates, multiplicityunassigned',S.GENERIC,((b.x,R.TEMPLATE),),(collection,),changes_molecule=False);b.x=collection
+    collection=g.product(
+        'preamp_collection', 'Separate 10 ng cDNA templates; number depends on sample concentration',
+        K.MOLECULAR, state=b.x.state, chemical_state=b.x.chemical_state)
+    g.react('preamp_allocate', 'Allocate the selected 10 µl across separate 10 ng PCR templates',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (collection,), changes_molecule=False)
+    b.x=collection
     amp(b,'preamp','Commonpreamplification of separate10ngsubsamples, notpooledbeforePCR',(primer(b,'preamp_cdna_primers','Aggregateactual10xcDNAprimerallocations7.5ulPERPCR acrossvariablearray; number/totalamountunassembled; wholeRevAcDNAprimerordersdeclared'),),PREAMP_PROGRAMME+' Source25ulReadyMix+7.5ulprimers+17.5ulsample/water;98C3min,98C15s/63C30s/72C2min;72C1minfinal.')
     b.op('preamp_pool','Source physical pooling of completedpreamplification subsamples',S.GENERIC,product='ActualpooledpreamplifiedspatialcDNA; parallelreactionmultiplicity/wholeproductsunassembled')
     cleanup(b,'preamp_clean','0.6xSPRIselect; elute40ulQiagenEB')

@@ -11,6 +11,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
+from protocol_handoff import export_material
 
 PARTIAL_R1=il.TRUSEQ_READ1[11:]
 CELL_BARCODE=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-gem-x-3prime-v4")
@@ -284,6 +285,14 @@ def protocol_graph():
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "allocate_cdna", "fragmentase", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
         "index_well", "index_inventory", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads", "library"], authority)
+    export_material(
+        graph, "cleaned_cdna_for_kit_c", cleaned,
+        protocol="10x-chromium-gem-x-single-cell-3-ge-v4", version="CG000731 Rev A", page="10x-3prime-v4.html",
+        source=("CG000731 Rev A §2.3; Library Construction Kit C CG000791 Rev A "
+                "takes the manually generated GEM-X 3′ cDNA after Step 2."),
+        limitation=("Purified bulk-amplified cDNA before fragmentation, adapter ligation and index PCR. "
+                    "The modeled variable insert and conditionally reconstructed ends remain open. "
+                    "Kit C chemistry and automated aliquot specifications are not inherited from the manual pathway."))
     return graph.require_publishable()
 
 

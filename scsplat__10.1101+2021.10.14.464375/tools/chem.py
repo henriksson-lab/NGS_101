@@ -329,9 +329,9 @@ def protocol_graph():
     declare_input_origin(
         graph, companion, protocol="snmc-seq2__10.1038+s41467-018-06355-2",
         page="snmc-seq2.html", version="Luo et al. 2018",
-        stage="Finished snmC-seq2 sequencing libraries",
+        stage="Finished snmC-seq2 libraries independently prepared and added at lane pooling",
         source=lane_source,
-        limitation="The source establishes shared lane allocation; library members, indexes and pool amounts are unassigned.")
+        limitation="Luo et al. 2018 Methods describe post-index PCR SPRI purification and concentration measurement. The scSPLAT Methods establish shared lane allocation of independently prepared libraries. Specific companion library members, indexes and pool contributions are unassigned.")
     lane = graph.product("k562_batch1_lane_stock",
                          "NovaSeq lane stock with scSPLAT K562 batch 1 and snmC-seq2 libraries",
                          MaterialKind.LIBRARY, state=sequencing_pool.state, inferred=True)

@@ -3570,3 +3570,13 @@ limits on any inherited components. When changing a reused helper,
 find and test its other callers as well. The CITE-seq compatibility
 failure after checkpoint 5860 showed that a passing owner build alone
 could miss a broken consumer call.
+
+### Checkpoint 5940 source priorities
+
+Triage prepared-input inventory candidates by the first operation that
+uses the material. Distinguish external intermediate products from
+ordinary kit reagents and locally prepared stocks. For an external
+intermediate, check the cited original and the consumed stage before
+declaring a handoff. Use an explicit source-named boundary when the
+stage is documented and the producer revision or molecular state is
+still unresolved. Verify the input in the consuming graph.

@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import tenx_v4 as V
-from protocol_views import PrimerBindingSection
+from protocol_views import PrimerBindingSection, handoff_section
 from chemdraw import Scene,annotation_rows,oligo,panel,protocol_graph_panels
 from page import head,info
 OUT=HERE.parent/"10x-3prime-v4.html"
@@ -15,6 +15,7 @@ def render():
     )
     return "\n".join([head("10x GEM-X 3' Gene Expression v4 chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>10x Chromium GEM-X Single Cell 3&#39; Gene Expression v4</h1>',info('Primary chemistry source: <a href="https://www.10xgenomics.com/support/universal-three-prime-gene-expression/documentation/steps/library-prep/chromium-gem-x-single-cell-3-v4-gene-expression-user-guide">10x Genomics User Guide CG000731</a>.'),
       '<h2>Reaction workflow</h2>'+protocol_graph_panels(graph,cls="long"),
+      handoff_section(graph),
       '<div class="caveat"><b>Intermediate oligos.</b> The bead oligo and complete final library follow CG000731. Exact current-kit TSO B and ligation-mix structures are not established in this declaration; source review remains open. Its kit contents list cDNA Primers PN-2000089 (p. 9); the same part number has forward and reverse sequences in the <a href="https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000315_ChromiumNextGEMSingleCell3__GeneExpression_v3.1_DualIndex__RevF.pdf">earlier CG000315 Rev F guide</a> (p. 62). Assigning those sequences to GEM-X v4 depends on the part number denoting the same formulation across guides; CG000731 does not print their bases. Dotted intermediate regions and steps labelled <b>INFERRED</b> reconstruct roles that remain unresolved.</div>',
       '<h2>Key oligo</h2><seq>'+oligo("GEM-X gel-bead oligo",V.bead_oligo())+'</seq>',
       '<h2>Catalog-linked cDNA primers</h2><p>Same PN-2000089 in the current kit and predecessor guide; this is a catalog-based assignment.</p><seq>'+''.join(oligo(p.name,list(p)) for p in V.cdna_primers())+'</seq>',

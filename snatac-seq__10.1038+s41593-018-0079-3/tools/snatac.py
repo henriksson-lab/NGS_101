@@ -11,6 +11,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
+from protocol_handoff import declare_input_origin
 from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
@@ -267,6 +268,14 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("allocate_library_qc", "allocate_loading"), qc_source)
     spike_in = graph.input("base_diversity_library", "Separate base-diversity library from Supplementary Table 5",
                            MaterialKind.LIBRARY, source=qc_source)
+    declare_input_origin(
+        graph, spike_in, title="Preissl et al. 2018 and Supplementary Table 5",
+        url="https://doi.org/10.1038/s41593-018-0079-3",
+        stage="Independently prepared sequencing-ready base-diversity library",
+        source=qc_source + "; Supplementary Table 5 spike-in rows",
+        limitation="The source describes different transposon and PCR oligos for this library. "
+                   "It enters only at lane loading. Its complete product ensemble and "
+                   "contribution to the lane remain unassigned.")
     lane = graph.product("main_lane_library_mix", "snATAC library and independent base-diversity control",
                          MaterialKind.LIBRARY, state=final)
     graph.react("mix_base_diversity_library", "Combine the selected lane contribution with the sequencing spike-in",

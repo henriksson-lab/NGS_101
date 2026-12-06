@@ -44,8 +44,12 @@ def protocol_graph():
     g = ProtocolGraph("m7G-MaP-seq — private human small-RNA component", authority=ARTICLE)
     treated = g.input("treated_rna", "Recovered treated human total RNA for the small-RNA library",
                       K.MOLECULAR, primary=True, source=ARTICLE)
-    declare_input_origin(g, treated, stage="RNA following article's reduction and recovery",
-                         source=ARTICLE, limitation="Upstream treatment outside this library projection.",
+    declare_input_origin(g, treated, stage="Recovered treated HeLa total RNA before NEBNext small-RNA library entry",
+                         source=ARTICLE,
+                         version="Enroth et al., Nucleic Acids Research 47:e126 (2019), p. 3",
+                         limitation="Small RNA library preparation identifies treated total RNA "
+                         "as the kit input. The mock comparison, upstream treatment, and separate "
+                         "regular RNA library are outside this graph.",
                          title="Enroth et al. published m7G-MaP-seq", url=ARTICLE)
 
     sc = single("RNA substrate", [role("representative human small RNA")], mod3="OH")

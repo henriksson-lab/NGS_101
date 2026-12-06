@@ -44,7 +44,7 @@ Model correction 2026-10-17: the previous page used a shared generic dual-index 
 
 - The Read 2 sequencing primer that anneals to the GoT-P7 arm is not printed. The Methods say only that the forward-strand workflow needs no custom primer.
 - 🟡 The CB (16) and UMI (12) lengths are read from the Supplementary Figure 3 drawing and the 28-cycle Read 1. The poly(dT) length is not modelled.
-- Deferred: 10x 3′ v3 user guide (parent cDNA ends), Nam/Landau 2019 GoT Table S5 (origin of P5-generic), Seq-Well branch chemistry beyond the Table 2 header.
+- Deferred: the exact study revision of the 10x 3′ v3 user guide, Nam/Landau 2019 GoT Table S5 (origin of P5-generic), Seq-Well branch chemistry beyond the Table 2 header.
 
 ## Full input-ledger review, 2 November 2026
 
@@ -61,3 +61,5 @@ The representative targeted PCR1 and the other 11 PCR1 reactions enter one pool 
 
 
 PCR1 enters from the diluted cDNA aliquot from the individual sample pool. The regional GoT-P5 contact uses the retained cDNA reference carried into that allocation.
+
+The associated Methods distinguish amplified 10x 3′ v3 cDNA from the subsequently fragmented and indexed gene-expression library. CG000183 Rev A §2.3m–n shows an equivalent preparation stage for that guide’s workflow. The MAESTER study does not identify that revision or the corresponding physical aliquot, so its graph keeps the study cDNA as a source-named input.

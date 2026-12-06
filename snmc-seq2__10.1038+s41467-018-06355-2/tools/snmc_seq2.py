@@ -273,12 +273,24 @@ def protocol_graph():
     g.react('cleanup3', 'Third final 0.8× SPRI cleanup', StepKind.CLEANUP,
             ((column, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean3, waste3))
     g.discard(waste3, 'Physical cleanup fraction.')
+    measurement_source = 'Luo et al. 2018, Library preparation for snmC-seq2, PMC6147798 line 153'
     measured = g.product('measured_pool', 'Column pool retained for sequencing',
                          MaterialKind.LIBRARY, state=POST_PCR_STATE)
-    qc = g.product('qubit_qc', 'Qubit dsDNA BR concentration assay sample', MaterialKind.QC)
-    g.react('quantify', 'Sample the recovered column pool for Qubit quantification', StepKind.SPLIT,
-            ((clean3, InputRole.TEMPLATE),), (measured, qc), changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
+    qc = g.product('qubit_qc', 'Aliquot of the third SPRI-cleaned column pool',
+                   MaterialKind.QC)
+    g.react('quantify', 'Reserve a sample of the recovered column pool for measurement',
+            StepKind.SPLIT, ((clean3, InputRole.TEMPLATE),), (measured, qc),
+            changes_molecule=False, source=measurement_source)
+    qubit = g.input('qubit_reagent', 'Qubit dsDNA BR assay reagent', MaterialKind.CONDITION,
+                    source=measurement_source)
+    result = g.product('qubit_result', 'Measured dsDNA concentration of the column pool',
+                       MaterialKind.QC)
+    g.react('measure_column_pool', 'Measure concentration by Qubit dsDNA BR',
+            StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+            (result,), changes_molecule=False, source=measurement_source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assayed material remains outside the sequencing pool.'))
+    g.declare_reviewed_scope(('quantify', qubit.id, 'measure_column_pool', result.id),
+                             measurement_source)
     other_columns = g.input('other_columns', 'Other measured column pools from the 12-tube set',
                             MaterialKind.MOLECULAR)
     library_out = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=POST_PCR_STATE)
@@ -292,6 +304,6 @@ def protocol_graph():
         'strand_polymerase','random_prime','primed','exo','rsap','exo_rsap','treated','other_seven',
         'pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','denatured',
         'adaptase_end','adaptase','adaptase_complete','adapted','p5','p7','kapa','first_copy','index_pcr','amplified',
-        'paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2','other_column_wells','pool_column','cleanup3','quantify',
+        'paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2','other_column_wells','pool_column','cleanup3',
         'other_columns','pool_for_sequencing','library'), SOURCE)
     return g.require_publishable()

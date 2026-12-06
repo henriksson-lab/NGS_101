@@ -12,7 +12,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import dA_tail_only, dA_tailed_scene
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -221,7 +221,9 @@ def protocol_graph():
     transcript_insert = Construct([
         *v2.bead_oligo(), Segment("Selected cDNA fragment, bases unknown", "X" * 24, placeholder=True),
     ], name="Representative selected 10x v2 barcode-bearing cDNA fragment")
-    prepared_fragment = repair_and_dA_tail(transcript_insert, inferred=True)
+    prepared_fragment = dA_tail_only(
+        transcript_insert, top_five_prime_phosphate=None,
+        bottom_five_prime_phosphate=None, inferred=True)
     ended=g.product("gex_prepared_ends","Fragmented cDNA after kit end repair and A-tailing",
                     MaterialKind.MOLECULAR, state=dA_tailed_scene(prepared_fragment), inferred=True)
     g.react("gex_end_prep","INFERRED — repair fragment ends and A-tail in the same kit mixture",StepKind.END_REPAIR,

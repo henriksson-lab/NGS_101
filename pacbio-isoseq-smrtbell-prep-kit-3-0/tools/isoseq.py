@@ -11,6 +11,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role, molecule
+from protocol_handoff import export_material
 
 TITLE = "PacBio Iso-Seq v2 — SMRTbell prep kit 3.0"
 NOTES = "01_isoseq.html"
@@ -202,9 +203,22 @@ def protocol_graph():
                   "40.5 µL (0.9X, longer cDNA) beads, 47 µL elution for SMRTbell prep "
                   "kit 3.0; ≥100 ng per sample; equal-mass pooling up to 500 ng is "
                   "not drawn as a separate step.")
+    spk3_source = "PacBio 102-359-000 Rev08 §§1.4–1.5, linked by 102-396-000 Rev10"
+    spk3_aliquot = g.product("spk3_aliquot", "Selected mass of barcoded monomer cDNA",
+                              MaterialKind.MOLECULAR, state=amplified_clean.state,
+                              source=spk3_source)
+    spk3_remainder = g.product("spk3_remainder", "Any untransferred cleaned cDNA",
+                                MaterialKind.MOLECULAR, state=amplified_clean.state,
+                                source=spk3_source)
+    g.react("select_spk3_aliquot", "Transfer the route-specific cDNA mass into the Rev08 procedure",
+            StepKind.SPLIT, ((amplified_clean, InputRole.TEMPLATE),),
+            (spk3_aliquot, spk3_remainder), changes_molecule=False, source=spk3_source)
+    g.mark_terminal(Terminal(spk3_remainder.id, Disposition.UNRESOLVED,
+                             "Untransferred mass and later disposition remain unassigned."))
+    g.declare_reviewed_scope(("select_spk3_aliquot", "spk3_aliquot", "spk3_remainder"), spk3_source)
     input_beads = g.input("spk3_input_beads", "1.3X SMRTbell beads for Rev08 amplicon input cleanup", MaterialKind.CONDITION)
     spk3_input = g.product("spk3_input", "barcoded cDNA after Rev08 input cleanup", MaterialKind.MOLECULAR, state=amplified_clean.state)
-    _bead_cleanup(g, "spk3_input_cleanup", "Clean up amplicon input before Rev08 repair", amplified_clean, input_beads, spk3_input,
+    _bead_cleanup(g, "spk3_input_cleanup", "Clean up amplicon input before Rev08 repair", spk3_aliquot, input_beads, spk3_input,
                   "102-359-000 Rev08 section1.5: 1.3X bead cleanup before section2 repair/A-tailing.")
     end_mix = g.input("end_mix", "Repair buffer, End repair mix and DNA repair mix",
                       MaterialKind.CATALYST, source=SOURCE + " (" + SPK3 + ")")
@@ -296,4 +310,12 @@ def protocol_graph():
                               "sequencing_polymerase", "bind_sequencing_polymerase",
                               "post_binding_beads", "post_binding_cleanup", "sequencing_ready_library"),
                              abc_source)
+    export_material(
+        g, "monomer_cdna_for_spk3", amplified_clean,
+        protocol="pacbio-isoseq-smrtbell-prep-kit-3-0", version="102-396-000 Rev10",
+        page="pacbio-isoseq.html",
+        source="PacBio 102-396-000 Rev10 §§3.1–3.3; monomer handoff to 102-359-000 Rev08 §1.5.",
+        limitation=("This is the size-enriched barcoded monomer cDNA before the separate Rev08 cleanup, "
+                    "repair and ligation. Kinnex full-length arrays use a separate PCR preparation. "
+                    "Exact transcript boundaries, occupied initial contacts and current hairpin bases remain open."))
     return g.require_publishable()

@@ -225,7 +225,8 @@ def protocol_graph():
             S.GENERIC, ((stock, R.TEMPLATE),), (poly, dntps, dye, mix_buffer),
             changes_molecule=False)
     water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
-    amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',K.MOLECULAR)
+    amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',
+                        K.MOLECULAR, state=unknown('Locally amplified duplex cDNA; termini unassigned'))
     monitor = g.input('qpcr_monitoring',
                       'BioRad thermocycler with SYBR monitoring and cycle choice based on the input and amplification curve',
                       K.CONDITION, source=SOURCE)
@@ -238,7 +239,9 @@ def protocol_graph():
     reference = primer_iia_reference()
     g.annotate(DetailView(tcon.id, 'INFERRED — Primer II A contacts on a copied SMART reference',
                           reference.statement, state=reference.rows()))
-    clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered amplified cDNA; carryover unquantified','SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned')
+    clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered Gel-seq cDNA for Nextera XT; carryover unquantified',
+                  'SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned',
+                  state=amplified.state)
     for branch, material in (('genomic', gcon), ('transcript', clean)):
         prepared = nextera_xt_library(g, branch, material)
         g.declare_reviewed_scope((branch + '_' + target for target in XT_TARGETS), XT_SOURCE)

@@ -348,8 +348,11 @@ def protocol_graph(*, human=False):
         title="Tn5Prime — Cole et al. 2018", url="https://doi.org/10.1093/nar/gky182",
         stage=("Full-length human B-cell cDNA after the R2C2-specific ISPCR/Nextera A Universal reamplification"
                if human else "Amplified full-length, dual-indexed SIRV E2 cDNA before Tn5 tagmentation"),
-        source="Volden et al. 2018, published Results and Materials and Methods (PMC6166824, lines 65, 145–149); reference 13; Supplementary Table S3.",
-        limitation="The Tn5Prime predecessor supplies the upstream full-length cDNA preparation. "
-                   "The R2C2 study supplies branch-specific amplification before circle assembly. "
-                   "This source link carries no imported molecular state.")
+        source="Volden et al. 2018, published Materials and Methods, Single B Cell Lysates "
+               "(PMC6166824, lines 145–153), and Supplementary Table S3; Cole et al. 2018, "
+               "published Tn5Prime Figure 1 and Construction of Tn5Prime libraries.",
+        version="Cole et al., Nucleic Acids Research 46:e62 (2018)",
+        limitation="Cole establishes the amplified, indexed cDNA stage before Tn5 "
+                   "fragmentation. Volden adds a B-cell-specific reamplification of the "
+                   "pooled full-length cDNA for R2C2. The molecular state is declared locally.")
     return graph.require_publishable()

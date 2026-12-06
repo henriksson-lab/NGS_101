@@ -10,6 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
+from protocol_handoff import declare_input_origin
 SOURCE='Sousa-Luís et al.2021 doi:10.1016/j.molcel.2021.02.034, VOR STAR Methods JATS487–503'
 VENDOR = 'NEB E7760S Instruction Manual v1.0, April 2017, §§ 4.3–4.8 and FAQ; NEB E7335 oligo table p. 5'
 READ1_INTERVAL = Segment('NEBNext adapter-derived interval', NEBNEXT_ARM_READ1, inferred=True)
@@ -129,10 +130,21 @@ def seq_graph():
     g=ProtocolGraph('POINT-seq — source Pol-II nascent-RNA library',authority=SOURCE,
                     representation='published_instance')
     pellet = g.input(
-        'chromatin', 'Crude nuclear pellet from 10⁷ HeLa or HCT116 cells', K.BIOLOGICAL,
+        'chromatin', 'Crude nuclear pellet from 10⁷ HeLa or HCT116 cells', K.MOLECULAR,
         primary=True,
         source='POINT STAR Methods, POINT methodology and library prep; '
                'Nojima et al. (2016), DOI 10.1038/nprot.2016.012, cell fractionation steps 8–12',
+    )
+    declare_input_origin(
+        g, pellet, stage='Crude nuclear pellet collected before NUN1 resuspension',
+        source='POINT published STAR Methods (JATS line 489); Nojima et al. 2016, '
+               'Cell fractionation steps 8–13, with pellet recovered at step 12.',
+        limitation='POINT uses the cited crude nuclear preparation and supplies its '
+                   'own downstream detergent treatment. The prepared pellet has no '
+                   'imported molecular state.',
+        version='Nature Protocols 11:413–429 (2016)',
+        title='Nojima et al. mammalian NET-seq protocol',
+        url='https://doi.org/10.1038/nprot.2016.012',
     )
     def material(k,label,kind=K.MOLECULAR):return g.input(k,label,kind)
     def op(k,label,x,extra,kind):

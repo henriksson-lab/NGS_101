@@ -10,10 +10,17 @@ from chemdraw import Construct,Segment,feature
 from protocol_views import handoff_section
 
 
-def producer(*, drawable=True, inferred_body=False):
+def producer(*, drawable=True, inferred_body=False, body='ACGT', opposite=None):
     g=ProtocolGraph('Synthetic source',authority='Synthetic fixture, not laboratory chemistry',required_output=Disposition.STORED)
     x=g.input('sample','input',K.MOLECULAR,state=Construct([Segment('body','ACGT')]),primary=True)
-    y=g.product('cdna','unfragmented DNA',K.MOLECULAR,state=Construct([Segment('body','ACGT',inferred=inferred_body),Segment('umi','NNN',placeholder=True,feature=feature('fixture.umi','umi','random'))])if drawable else None,chemical_state={'stage':'full_length','fragmented':False},inferred=True,source='Explicit synthetic inferred example')
+    chemical_state = {'stage': 'full_length', 'fragmented': False}
+    if opposite is not None:
+        chemical_state['strandedness'] = 'duplex_pattern'
+    state = Construct([Segment('body', body, inferred=inferred_body, bottom=opposite),
+                       Segment('umi', 'NNN', placeholder=True,
+                               feature=feature('fixture.umi', 'umi', 'random'))]) if drawable else None
+    y = g.product('cdna', 'unfragmented DNA', K.MOLECULAR, state=state,
+                  chemical_state=chemical_state, inferred=True, source='Explicit synthetic inferred example')
     enzyme=g.input('enzyme','synthetic fixture enzyme',K.CATALYST)
     g.react('prepare','Synthetic preparation',S.EXTENSION,((x,R.TEMPLATE),(enzyme,R.CATALYST)),(y,))
     g.mark_terminal(Terminal(y.id,Disposition.STORED,'Intermediate fixture'))
@@ -46,6 +53,15 @@ def run(c):
     c.raises('fragmented/wrong-stage contracts rejected',lambda:import_material(ProtocolGraph('bad'),'x',e,expected_protocol='fixture-source',expected_version='Rev A',source='test',requirements={'fragmented':True}))
     known_site=import_material(ProtocolGraph('fixed site'),'input',producer()[1],expected_protocol='fixture-source',expected_version='Rev A',source='Synthetic affirmative handoff',required_sites={'fixed site':'ACGT'})
     c('source-known fixed segment can establish a required site',known_site.state.get('body').top,'ACGT')
+    _, duplex = producer(body='aacc', opposite='ttga')
+    def import_duplex(primer):
+        return import_material(ProtocolGraph('explicit opposite strand'), 'input', duplex,
+                               expected_protocol='fixture-source', expected_version='Rev A',
+                               source='Synthetic fixture', required_sites={'opposite strand site': primer})
+    c('required site can land on the declared opposite strand regardless of case',
+      import_duplex('AACT').state.get('body').bottom, 'ttga')
+    c.raises('a nominal complement cannot supply a missing site on the declared opposite strand',
+             lambda: import_duplex('AACC'))
     c.raises('inferred bases cannot establish a required known template site',lambda:import_material(ProtocolGraph('inferred site'),'input',producer(inferred_body=True)[1],expected_protocol='fixture-source',expected_version='Rev A',source='Synthetic affirmative handoff',required_sites={'inferred site':'ACGT'}))
     c.raises('a missing downstream primer site rejects the handoff',lambda:import_material(ProtocolGraph('bad'),'x',e,expected_protocol='fixture-source',expected_version='Rev A',source='test',required_sites={'missing site':'GAGAGAGAGAGA'}))
     c.raises('a variable UMI cannot prove a concrete primer site',lambda:import_material(ProtocolGraph('bad'),'x',e,expected_protocol='fixture-source',expected_version='Rev A',source='test',required_sites={'unknown site':'AAA'}))

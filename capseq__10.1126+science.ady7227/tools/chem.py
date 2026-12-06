@@ -109,8 +109,10 @@ def protocol_graph():
     graph = ProtocolGraph("CapSeq — GSM8830586 downstream library component", authority=GEO)
     cdna = graph.input("cdna", "Amplified human white-blood-cell cDNA aliquot",
                        K.MOLECULAR, primary=True, source=GEO)
-    declare_input_origin(graph, cdna, stage="Amplified capsule-derived cDNA before fragmentation",
-                         source=GEO, limitation="Upstream capsule and cDNA preparation not validated for this component.",
+    declare_input_origin(graph, cdna, stage="Amplified white-blood-cell cDNA aliquot immediately before E7805S fragmentation",
+                         source=GEO, limitation="GSM8830586 extraction protocol establishes this "
+                         "aliquot and handoff. Upstream capsule chemistry and equivalence to the "
+                         "final Science preparation remain unvalidated.",
                          version="September 2025 GEO sample record", title="CapSeq human white-blood-cell sample", url=GEO)
     fs_mix = graph.input("fs_mix", "NEBNext Ultra II FS E7805S enzyme mix", K.CATALYST, source=GEO)
     fs_buffer = graph.input("fs_buffer", "NEBNext FS reaction buffer and source thermal program",
