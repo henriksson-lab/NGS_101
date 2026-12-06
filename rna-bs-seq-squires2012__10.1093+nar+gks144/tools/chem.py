@@ -81,8 +81,10 @@ def protocol_graph():
                 ((hybrid, InputRole.TEMPLATE), (retained_adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The study omits fragmentation. Historical kit adapter class and "
-                    "study-specific ligation geometry remain unresolved.",
+                    "The Rev. F guide describes a degenerate single-stranded end on the reference "
+                    "SOLiD adaptor mixes and adds ligase to the existing hybridization. The study "
+                    "omits kit fragmentation and does not assign Mix A or B, so the actual "
+                    "occupied adaptor ends and sealed junctions remain unresolved.",
                     hybrid.state, retained_adapters.state))
 
     reverse_transcriptase = graph.input("rt_enzyme", "Reference ArrayScript reverse transcriptase",

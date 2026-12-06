@@ -82,3 +82,8 @@ external sequencing-adapter stock remain unresolved.
 ### Checkpoint 3880 source follow-up
 
 The defining eTIPb Methods remove biotin from terminal adapters, then shear DNA and capture the remaining biotinylated molecules. The graph carries one conditional internal joined-adapter region from fragmentation through streptavidin capture and washing. The internal region can remain intact through these steps. Native fragment ends, recovery and product composition remain open. [Published eTIPb Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7596052/)
+
+The eTIPb ligation-ready view keeps the observed substrate class
+with opposing 3′ dA tails and shows the later sequencing adapter
+as a separate stock. The DNA 5′ end states, adapter ends and
+occupied bonds remain open.

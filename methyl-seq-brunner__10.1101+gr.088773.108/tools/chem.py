@@ -100,10 +100,10 @@ def protocol_graph(enzyme="HpaII"):
     graph.react("ligation", "Ligate library adapters", S.LIGATION,
                 ((digest, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The reference shows the restriction digest ends. The precise preligation "
-                    "end processing and adaptor contacts require the study supplement. "
-                    "The historical Illumina guide reference illustrates the distinct "
-                    "dA-tailed end class it uses.", digest.state))
+                    "The retained digest reference has 5′ CG ends. It does not establish "
+                    "what ligation received after any preligation workup. The distinct historical "
+                    "Illumina Rev. A dA-tailed comparator does not resolve that boundary. "
+                    "The original Supplemental Protocol 1 remains necessary.", digest.state))
     first = amplify(graph, ligated, "initial_pcr", "Amplify adaptor-bearing DNA", K.MOLECULAR)
     gel = graph.input("gel", "Gel extraction of 100–350 bp products", K.CONDITION)
     kept = graph.product("selected", "Gel-recovered adaptor-bearing DNA",

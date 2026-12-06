@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from copy import deepcopy
 from chemdraw import Construct, Row, Scene,Segment,complement_segments,feature,revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import P5,P7
@@ -109,11 +110,6 @@ def indexed_fragment(index, *, clicked=False, copied=False, captured=False):
                "The residue position and contact geometry remain unresolved.")
     return s
 
-def source_a_end():
-    s=Scene();s.strand('top',[Segment('unknownbody','XXXX',placeholder=True),Segment('source3A','A')],mod3='OH')
-    s.anneal('bottom',[Segment('samebodycomplement','xxxx',placeholder=True)],to='top',pair=('samebodycomplement','unknownbody'))
-    s.overhang('top','source3A',polarity='3-prime',owner='substrate',text='SourceA-tailedDNA localendonly; fullindexedadapter/wholefragmentunassembled');return s
-
 def protocol_graph():
     b=B('ChOR-seq — EdU/qChOR H3K4me3 time course',AUTHORITY,'Synchronized HeLa S3 cells, 2 h 15 min after release from thymidine block');g=b.g
     b.op('edu_pulse','Label nascent DNA with an EdU pulse',S.CHEMICAL_CONVERSION,(b.stock('edu','EdU nucleoside, 10 µM in the medium',K.MOLECULAR,R.STRUCTURAL),b.cond('pulse_conditions','Early S phase, 10 min pulse in medium with 24 µM deoxycytidine')),
@@ -159,12 +155,15 @@ def protocol_graph():
     adapters=g.input('indexed_adapters','PentaBase indexed PentAdapters, SKU 310',K.ADAPTER,
                      state=donor,
                      chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})
-    ready = source_a_end()
+    ready = deepcopy(b.x.state)
     ready.anneal('indexed adapter end', [Segment('Pentabase adapter body', '[adapter]', placeholder=True),
                                         Segment('complementary dT', 'T', inferred=True)],
-                 to='top', pair=('complementary dT', 'source3A'),
+                 to='top', pair=('complementary dT', 'top 3-prime dA'),
                  label='INFERRED complementary ligating end')
-    ready.note('indexed adapter end', 'Candidate complementary overhang; actual adapter end unresolved.')
+    ready.ligation_end('indexed adapter end', 'complementary dT', kind='cohesive',
+                       polarity='3-prime', owner='adapter')
+    ready.note('indexed adapter end', 'Candidate complementary overhang on the recovered dA-tailed '
+                                      'substrate. The native PentAdapter end remains unresolved.')
     geom = AdapterLigationGeometry.unavailable(
         'The source establishes the dA-tailed ChIP substrate. The companion dA:dT panel '
         'shows a conditional complementary end; the exact Pentabase donor is unresolved.',

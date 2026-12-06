@@ -325,8 +325,16 @@ def protocol_graph() -> ProtocolGraph:
                     source=PUBLISHED)
     kit = g.input("motor_ligase", "Quick T4 DNA ligase in the SQK-LSK110 reference", MaterialKind.CATALYST,
                   source=ONT_SOURCE)
+    library_state = Scene()
+    library_state.strand(
+        "retained tagged DNA", end_prepared.state.strands["telomere"].segs[:-1],
+        label="Representative retained telomere and NB50 sequence interval")
+    library_state.junction("retained tagged DNA", "G-rich overhang",
+                           "5-prime TeloTag ligating flank", "Retained TeloTag junction")
+    library_state.note("retained tagged DNA", "Motor adapter attachment is reported; "
+                       "the terminal junction and occupied strand remain open.")
     library = g.product("library", "Telomere Profiling nanopore library", MaterialKind.LIBRARY,
-                        state=molecule("Sequencing library", (role("adapter-ligated TeloTag–telomere DNA"),)))
+                        state=library_state)
     geometry = AdapterLigationGeometry.unavailable(
         "The SQK-LSK110 guide supports the representative dA-tailed TeloTag end. The "
         "historical motor adapter’s exact assembly and the sealed junction remain open.",

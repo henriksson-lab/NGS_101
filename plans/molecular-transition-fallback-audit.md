@@ -4766,3 +4766,14 @@ and contents before applying any orders. Separate native library rows
 from validation, comparison and later-revision rows. Retain the
 existing publication gates while continuing checks on native PCR and
 sequencing geometry.
+
+### Checkpoint 8220 ligation precursor and local end evidence
+
+Return to active unavailable adapter-ligation geometries. Check the
+runtime reaction and the exact substrate or adapter end that the source
+already establishes. Preserve a documented blunt, cohesive, splinted
+or single-stranded end on the retained input independently of whether
+the sealed product can be assigned. Use the actual graph reagent and
+substrate when the source qualifies both. Keep precursor evidence and
+native bond occupancy explicit. Continue precise source holds for the
+remaining stocks and prioritize newly reviewed catalogue entries.

@@ -126,6 +126,11 @@ def walkthrough(graph):
     add('6 · Extract and recover ligation-compatible RNA ends',materials['kit_input'].state,
         'Source recovered fragment-end class; whole fragment sequences unassigned',
         'Phenol/chloroform extraction and ethanol precipitation, resuspend inRNase-free water. The3′OH enables RNA3-adapter ligation while the5′P enables RNA5-adapter ligation. These source end requirements do not identify the historical commercial adapter sequences or guarantee every population member has those ends.')
+    add('Prepare the recovered RNA and the 3′ adapter',
+        graph.steps['kit_3prime_ligation'].geometry,
+        'Recovered RNA 3′ hydroxyl and study adapter stock',
+        'The recovered upstream fragment has a free 3′ hydroxyl. '
+        'The historical adapter body and termini remain unassigned.')
     add('7 · Attach a small-RNA 3′ adapter',materials['kit_3prime_ligated'].state,
         'INFERRED — representative first ligation',
         'The dated NEB kit-family workflow puts the 3′ adapter on the recovered RNA hydroxyl. '
@@ -185,8 +190,12 @@ def protocol_graph():
                    state=repaired.scene(),chemical_state=repaired)
     g.react('dephosphorylate','ATP-free T4PNK3′dephosphorylation, then heat inactivation',
             StepKind.DEPHOSPHORYLATION,((fragments,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(beta_me,InputRole.STRUCTURAL),(pnk_buffer,InputRole.CONDITION)),(ends,))
+    kit_input_scene = repaired.scene()
+    kit_input_scene.ligation_end('upstream', UPSTREAM.name, kind='single-strand',
+                                polarity='3-prime', owner='substrate',
+                                text='RNA 3′ OH after PNK')
     extract=g.product('kit_input','phenol/chloroform-extracted and ethanol-recovered kit input RNA',MaterialKind.MOLECULAR,
-                      state=ends.state,chemical_state=repaired)
+                      state=kit_input_scene,chemical_state=repaired)
     extraction_waste=g.product('extraction_waste','extraction phases and precipitation supernatant',MaterialKind.WASTE)
     extraction=g.input('extraction_supply','Actualsourcephenol/chloroform thenethanol recovery; solventamounts/ratiosunassigned',MaterialKind.CONDITION)
     g.react('recover_ends','Phenol/chloroform and ethanol recovery after PNK',StepKind.CLEANUP,
@@ -194,7 +203,10 @@ def protocol_graph():
     g.discard(extraction_waste,'Physical extraction and precipitation reject')
     kit=g.input('kit_supply','ActualsourceNEBNextSmallRNAlibrarykit reagentcollection; historicaledition,individualstocks/oligos unassembled, notapremix',MaterialKind.MOLECULAR)
     guide = 'NEB NEBNext Small RNA Library Prep Set, 14 April 2020 export, steps 1–3'
-    adapter = g.product('kit_3prime_adapter','3′ adapter contribution of the reference kit',MaterialKind.ADAPTER)
+    adapter_state = Scene()
+    adapter_state.strand('kit adapter', [role('Study 3′ adapter; exact order and ends unassigned')])
+    adapter = g.product('kit_3prime_adapter','3′ adapter contribution of the reference kit',
+                        MaterialKind.ADAPTER, state=adapter_state)
     ligase = g.product('kit_3prime_ligase','3′ ligation enzyme mix contribution',MaterialKind.CATALYST)
     primer = g.product('kit_rt_primer','SR RT-primer contribution',MaterialKind.OLIGO)
     other_kit = g.product('remaining_kit_supply','Remaining kit reagents for later library construction',
@@ -210,7 +222,7 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "The recovered RNA fragment has a free 3′ hydroxyl. The study does not "
                 "identify the exact kit edition, donor sequence or occupied junction.",
-                extract.state))
+                extract.state, adapter.state))
     ref = three_prime_ligation_reference()
     g.annotate(DetailView("kit_3prime_ligation", "INFERRED — conditional NEB SR donor contact",
                           ref.statement, state=ref.scenes[0]))

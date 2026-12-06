@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment
 import illumina as il
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
@@ -211,6 +211,13 @@ def protocol_graph():
     adapter_view = scene("Historical Illumina PE adapter stock; native strands unassigned")
     adapter = g.input("adapter", "Historical Illumina paired-end adapters",
                       K.ADAPTER, state=adapter_view)
+    reference = deepcopy(x.state)
+    donor_tip = Segment("Conditional paired-end adapter tip", "T", inferred=True)
+    reference.anneal("compatible adapter end", [donor_tip], to="top",
+                     pair=(donor_tip.name, "top 3-prime dA"),
+                     label="Conditional 3′ dT donor for the retained bead-bound DNA")
+    reference.ligation_end("compatible adapter end", donor_tip.name, kind="cohesive",
+                           polarity="3-prime", owner="adapter")
     ligase = g.input("adapter_ligase", "T4 ligase in rapid ligation buffer", K.CATALYST)
     bead_contacts = Scene.duplex(
         [Segment('C1-bound contact DNA interior', 'X' * 12, placeholder=True)],
@@ -225,8 +232,15 @@ def protocol_graph():
     g.react("adapter_ligate", "Ligate adapters on C1 beads", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The substrate has source-known 3′ dA overhangs. The actual TCC adapter strands remain unassigned.",
+                "Supplementary Methods pp. 43–44 identify the retained bead-bound fragment "
+                "with 3′ dA ends and name an Illumina paired-end adapter. A 3′ dT candidate "
+                "pairs to that source-defined end. Native adapter stock and occupied seals "
+                "remain unassigned.",
                 x.state, adapter_view))
+    g.annotate(DetailView("adapter_ligate", "INFERRED — conditional donor on the retained TCC fragment",
+                          "The candidate 3′ dT illustrates pairing to a source-defined overhang. "
+                          "The Illumina stock order and any sealed junction remain open.",
+                          state=reference))
     quenched = op(g, "stop_adapter", ligated, "Quench ligation with EDTA", S.QUENCHING,
                   reagent="EDTA", state=reaction_mix)
     x = quenched

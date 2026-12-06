@@ -110,8 +110,8 @@ def protocol_graph():
             ((rt_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (ligase2, InputRole.CATALYST), (rla_buffer, InputRole.CONDITION)),
             (ligated,), geometry=AdapterLigationGeometry.unavailable(
-                 "The vendor adds RLA to the bead-purified RNA–cDNA preparation. "
-                 "The receiving strand and sealed junction remain open.", rt_clean.state, adapter.state))
+                 "The vendor adds RLA to the bead-purified RNA–cDNA preparation at the separate "
+                 "sequencing-adapter stage. The RLA receiving strand, contact and sealed junction remain open.", rt_clean.state, adapter.state))
     beads = g.input("rla_beads", "RNAClean XP beads (16 µl), two 150 µl WSB washes, 13 µl REB elution",
                     MaterialKind.SELECTION)
     library = g.product("library", "motor-adapted native RNA library",

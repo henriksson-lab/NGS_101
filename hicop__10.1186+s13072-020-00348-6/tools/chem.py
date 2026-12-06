@@ -6,6 +6,7 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from copy import deepcopy
 from chemdraw import Scene,Segment,complement_segments,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from restriction import MBOI
@@ -71,11 +72,23 @@ def intended_atail_scene():
  return finishing_scene("tailed")
 
 
+def conditional_adapter_contact(substrate):
+ source_view = deepcopy(substrate)
+ tip = Segment("Complementary adapter candidate", "T", inferred=True)
+ source_view.anneal("candidate donor", [tip], to="top",
+                    pair=(tip.name, "top 3′ dA"), label="Conditional 3′ dT donor end")
+ source_view.ligation_end("candidate donor", tip.name, kind="cohesive",
+                          polarity="3-prime", owner="adapter")
+ return source_view
+
+
 def adapter_geometry(substrate, stock):
  return AdapterLigationGeometry.unavailable(
      "The delegated Rao end preparation establishes a compatible 5′-phosphorylated, "
      "opposed 3′ dA class. HiCoP reports adapter addition after that stage. "
-     "The exact HiCoP stock and sealed junction remain open.", substrate, stock)
+     "The 3′ dT shown separately is a compatible candidate. The actual "
+     "HiCoP stock and sealed junction remain open.",
+     substrate, stock)
 
 AUTHORITY='Published2020 PMC7329539 mainMethods141–143/Results67–71 and actualFig1PDFp2/Fig3p5; publishedMOESM1DOCXcaptions/roles. Sourcequalified HiCoP contact/column route only, not CoP-only Tn5/HiSeq or unpublished/preprint defaults.'
 
@@ -323,7 +336,8 @@ def render_page():
  '<h2>Step by step</h2><p>INFERRED — these local ideal molecule classes explain the selected source operations. Filled MboI ends and the derived junction are conditional examples; complete genomic partners, occupied biotin/end geometry and library finishing remain unassembled.</p>',
  workflow_panel(molecular_walkthrough(),caption='Contact formation, pre-decrosslink column selection, biotin capture and source library continuation'),
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Biotin-labelled dCTP','Source fill-in nucleotide and affinity handle; exact modified atom/linker and occupied sites unassembled.'),('Silica column','Physical enrichment occurs before crosslink reversal. Excluded material and saved input remain separate.'),('C1 streptavidin beads','5 µl at 10 mg/ml, prewashed and resuspended in 50 µl binding buffer; retained DNA proceeds to library finishing.'),('Illumina primer pair','Both PCR functional classes are explicit; whole bodies, sample-index architecture and occupied sites remain unresolved.'))),
- panel(intended_atail_scene().rows(),caption='INFERRED — representative contact fragment with both intended 3′ dA ends'),
+ panel(conditional_adapter_contact(intended_atail_scene()).rows(),
+       caption='INFERRED — intended 3′ dA ends and a conditional compatible donor'),
  '<h2>Read setup</h2><p>Illumina NovaSeq, paired-end 150 bases. Exact read-primer sites, index cycles and complete library molecules remain unresolved. No physical sample pool is invented.</p>',
  '<h2>Source boundary</h2><p>The defining article contrasts OCEAN-C’s FAIRE selection with HiCoP’s silica-column selection. This comparison is qualified to the HiCoP article; OCEAN-C’s full original was not reviewed. CoP-only accessibility, its Tn5/HiSeq alternatives and its five-cycle/qPCR workflow are not merged into the selected HiCoP preparation. The upstream fixation allocation remains unresolved. HiCoP specifically delegates end repair and dA tailing to Rao et al. 2014 Extended Experimental Procedures steps 42–51. Rao’s subsequent indexed-adapter ligation and PCR recipe does not identify the exact oligos used in HiCoP.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Source-qualified molecular workflow'),'</details></main>'])

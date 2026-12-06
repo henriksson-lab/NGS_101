@@ -73,8 +73,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     if kind == S.LIGATION:
         kwargs['geometry'] = AdapterLigationGeometry.unavailable(
             'The supplementary recipe specifies E7165 in E7140. Main Methods name E7536, '
-            'which the manufacturer lists separately. The source supports the single 3′ dA substrate '
-            'end. The adapter contact and exact junction remain open.',
+            'which the manufacturer lists separately. The single 3′ dA end is on the '
+            'opened side of the hairpin-protected precursor. These catalogue identities '
+            'cannot establish interchangeable donor orders. The adapter contact and exact junction remain open.',
             x.state, adapter.state,
         )
     y=g.product(key+'_product',product or label+'; sourcecompanions retaineduntilactualseparation',output_kind,state=state,chemical_state=chemical_state)
@@ -274,8 +275,9 @@ def graph_for_scope(targeted=False):
                  'X' * 24, placeholder=True)],
         label='Selected duplex interior after methylated Y-adapter ligation',
     )
-    adapted_state.note('top', 'The reported product still has a hairpin at the opposite end. '
-                       'The methylated adapter sequence and junction remain unassigned.')
+    adapted_state.note('top', 'The methylated adapter joins the open dA-tailed side. The opposite '
+                       'side remains a hairpin. The duplex window shows neither junction at base '
+                       'resolution, and the supplier identity discrepancy remains open.')
     x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,
          reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',
          product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled',

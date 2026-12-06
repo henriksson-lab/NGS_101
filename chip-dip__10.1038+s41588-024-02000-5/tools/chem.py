@@ -167,10 +167,9 @@ def protocol_graph():
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
         b.stock('dpm_blockers', 'Biotin and Protein G', K.MOLECULAR, R.STRUCTURAL),
     ), geometry=AdapterLigationGeometry.unavailable(
-        'The authors’ pipeline documents a DPM bottom-tag motif ending in T. '
-        'The source reports DPM introduction of a common sticky end after dA-tailing. '
-        'A complementary dT is shown only in a conditional contact view. '
-        'The complete DPM stock strands and occupied junction remain open.', b.x.state, dpm),
+        'The dA-tailed genomic substrate receives DPM, which introduces the common sticky end. '
+        'The pipeline’s bottom-tag motif supports the read identifier. The complementary '
+        'dT is a source-limited contact reference; the ordered stock and occupied junction remain open.', b.x.state, dpm),
         state=molecule('DPM-tagged genomic DNA', (role('genomic fragment'), role('common sticky end'))))
     tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
     reporter_contact = antibody_scene()

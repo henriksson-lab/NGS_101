@@ -216,8 +216,11 @@ def protocol_graph():
             (end_prepared,), source=ont_guide,
             reason='The study names the adaptor kit. Its precise end-prep, control addition '
                    'and choice of optional preligation bead cleanup remain open.')
+    amx = Scene()
+    amx.strand('AMX', [Segment('SQK-LSK109 adapter stock', '[AMX sequence and ligating termini]',
+                              placeholder=True)], label='Named guide adapter stock')
     adapter = g.input('ont_amx', 'Reference SQK-LSK109 Adapter Mix (AMX)', K.ADAPTER,
-                      inferred=True, source=ont_guide)
+                      state=amx, inferred=True, source=ont_guide)
     ligase = g.input('ont_quick_ligase', 'Reference NEBNext Quick Ligation Module',
                      K.CATALYST, inferred=True, source=ont_guide)
     buffer = g.input('ont_ligation_buffer', 'Reference SQK-LSK109 Ligation Buffer (LNB)',
@@ -230,7 +233,8 @@ def protocol_graph():
             source=ont_guide,
             geometry=AdapterLigationGeometry.unavailable(
                 'The dated end-prep comparator supplies dA-tailed duplex ends. The historical adapter geometry, '
-                'occupied study ends and optional preligation cleanup remain unresolved.', end_prepared.state))
+                'occupied study ends and optional preligation cleanup remain unresolved.',
+                end_prepared.state, adapter.state))
     beads = g.input('ont_recovery_beads', 'Reference AMPure XP for post-ligation recovery',
                     K.SELECTION, inferred=True, source=ont_guide)
     wash = g.input('ont_wash', 'Guide lists LFB or SFB; study choice unassigned',

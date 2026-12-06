@@ -194,7 +194,7 @@ def _product_state(label, *, gap_filled=False, motor=False):
     if gap_filled:
         sc.footer("Pol IV fills potential gaps; tract length and participating strand remain unassigned in this model.", "captured end")
     if motor:
-        sc.footer("AMII (R9) or NA (R10) adapter is ligated; historical motor assembly and sealed adapter boundary remain unresolved.", "captured end")
+        sc.footer("The selected R9 preparation uses the named AMII stock. Historical motor assembly and the sealed adapter boundary remain unresolved.", "captured end")
     residuals = [
         _possible_residual("unreacted native genomic DNA"),
         _possible_residual("partially capture-adapted genomic DNA"),
@@ -313,9 +313,9 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor", "INFERRED — ligate ONT adapter; assembly unresolved (complete post-capture eluate, RT 1 h)", StepKind.LIGATION,
         ((post_capture, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (motor_ligase, InputRole.CATALYST)),
         (ligated,), source=METHODS, geometry=AdapterLigationGeometry.unavailable(
-            "The post-capture assembly and named adapter stock enter ligation. The R9 reference "
-            "shows a compatible AMII contact inferred from the seqTether extension. The exact "
-            "historical AMII stock and the R10 NA end remain unresolved.",
+            "The complete post-capture eluate receives the AMII stock in the selected R9 workflow. "
+            "The compatible contact in the reference derives from the seqTether extension. "
+            "The exact AMII strands, occupied end and sealed junction remain unresolved.",
             post_capture.state.assembly, motor.state))
     library = _cleanup(g, ligated, "motor_cleanup", "1.1×", "DTM nanopore sequencing library stock")
     load_condition = g.input("flowcell_load_condition", "R9.4.1 PromethION on P2Solo in the inherited route",

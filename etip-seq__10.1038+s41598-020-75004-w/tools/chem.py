@@ -6,6 +6,7 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from protocol_model import role
 from pcr import PCRGeometry
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
@@ -187,20 +188,26 @@ def preparation_graph(branch='b'):
             b.op(prefix+'_library_repair', 'End-repair the bead-bound fragments',
                  ports=(b.cat(prefix+'_repair_enzymes', 'End-repair enzymes, identities unassigned'),),
                  kind=S.END_REPAIR, state=blunt)
-            tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+            tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None)),
                                      label='Bead-bound DNA with opposing 3′ dA overhangs')
             b.op(prefix+'_library_tail', 'dA-tail the end-repaired bead-bound fragments',
                  ports=(b.cat(prefix+'_tail_enzymes', 'dA-tailing enzyme, identity unassigned'),),
                  kind=S.TAILING, state=tailed)
+            adaptor_state = Scene()
+            adaptor_state.strand(
+                'sequencing adaptor', [role('Later paired-end adaptor; molecular ends unassigned')],
+                label='Sequencing adaptor stock named in the eTIPb Methods')
             adaptor = b.inp(prefix+'_sequencing_adaptor', 'Paired-end sequencing adaptor',
-                            K.ADAPTER, R.STRUCTURAL)
+                            K.ADAPTER, R.STRUCTURAL, state=adaptor_state)
             b.op(prefix+'_library_adapter', 'Ligate the paired-end sequencing adaptor',
                  ports=(adaptor, b.cat(prefix+'_library_ligase', 'Sequencing-adaptor ligase, identity unassigned')),
                  kind=S.LIGATION, state=adapter_bearing_fragment(
                      'INFERRED — library adapter-bearing eTIPb chimera', insert),
                  geometry=AdapterLigationGeometry.unavailable(
-                     'The captured duplex has source-specified 3′ dA tails. The internal joining adaptor does not identify the later sequencing stock. The sequencing adaptor '
-                     'strands and exact sealed junctions remain unresolved.', tailed))
+                     'The recovered chimera has the source-specified 3′ dA tails. '
+                     'The later sequencing stock is a separate reagent. Its ligating end, '
+                     'the genomic 5′ end states and occupied bonds remain open.',
+                     b.x.state, adaptor[0].state))
             g.annotate(DetailView(
                 prefix + '_library_adapter', 'INFERRED — period TruSeq LT dA/dT contact',
                 'The eTIPa kit guide describes a compatible 3′ dT end. '

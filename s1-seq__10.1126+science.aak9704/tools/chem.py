@@ -23,9 +23,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
-
-
 SOURCE='AssociatedacceptedmanuscriptNIHMS841208/PMC5234563 main30–38/Fig1A440; DOI10.1126/science.aak9704. ActualchemistrySIgated; no2018detailedprotocolsubstitution.'
 @dataclass(frozen=True)
 class SelectedResectedEnd:
@@ -86,8 +83,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(outside.id, Disposition.UNRESOLVED, 'Composition and fate unassigned.'))
     g.declare_reviewed_scope(('meiotic_dna', agarose.id, 'embed', lysis.id, 'plug_lysis'), plug_source)
     x=op(g,'digest',x,'Source ssDNAnucleaseprocessingof3primetails',S.DIGESTION,reagent='SourceS1Seqnuclease/endprocessinginventoryandconditionsunreviewed',catalyst=True,product='SelectedprocessedssDNA-dsDNAboundaryDNA pluscleavedtailresidues/otherDNA/reagentmaterial; nophysicalremovalorrecreatedtail')
-    a=g.input('first_adapter','Source5primebiotinylatedfirstadapter; exactbody/endchemistryunreviewed',K.ADAPTER);lig=g.input('first_ligase','Sourcefirstadapterligationreagentsunreviewed',K.CATALYST);y=g.product('first_ligated','SourcefirstadaptercapturedDNAclass plusunligatedDNA/adapters and retainednucleasedebris; sourceintermediateworkupunreviewed',K.MOLECULAR)
-    g.react('first_ligation','Sourcein-plugbiotinadapterligationBEFOREsonication',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    donor = Scene()
+    donor.strand('biotinylated component', [Segment('unknown adapter body', '[first adapter]',
+                                                     placeholder=True)], mod5='biotin')
+    donor.note('biotinylated component', 'Figure 1A identifies the 5′ biotin mark. '
+               'Any companion strand and its contacting end remain unresolved.')
+    a = g.input('first_adapter', '5′-biotinylated first adapter', K.ADAPTER, state=donor)
+    lig = g.input('first_ligase', 'Source first-adapter ligation reagents', K.CATALYST)
+    y = g.product('first_ligated', 'First-adapter-captured DNA and ligation companions', K.MOLECULAR)
+    g.react('first_ligation', 'Ligate the first adapter in the plug before sonication', S.LIGATION,
+            ((x, R.TEMPLATE), (a, R.STRUCTURAL), (lig, R.CATALYST)), (y,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The original Figure 1A identifies 5′ biotin but does not establish '
+                'the participating donor terminus, annealing or sealed junction.', a.state))
     extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
                          'reagents and conditions unassigned', K.CONDITION)
     x = g.product('extract_product', 'Recovered DNA preparation before sonication',
@@ -133,7 +141,9 @@ def protocol_graph():
         (selection.id, repair_mix.id, repair_buffer.id, nts.id, 'repair_captured_end',
          'repair_bead_wash_condition', 'repair_bead_wash'), reference)
     a=g.input('second_adapter','Sourceoppositeendsecondadapter; fullbody/endgeometryunreviewed',K.ADAPTER);lig=g.input('second_ligase','Sourcesecondadapterligationreagentsunreviewed',K.CATALYST);y=g.product('second_ligated','Two-adapter DNA classes and ligation companions',K.MOLECULAR,state=pcr_substrate())
-    g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
+                'The retained bead-associated fragment is known. The original does not resolve its '
+                'second joining end, donor structure or sealed junction.', x.state))
     f=g.input('forward','ActualsourceforwardPCRprimerclass,wholebodyunreviewed',K.OLIGO);r=g.input('reverse','ActualsourcereversePCRprimerclass,wholebodyunreviewed',K.OLIGO)
     supplies=g.input('pcr_supplies','ActualsourcePCRsupplyinventory; identities/doses/stockpackaging behindgatedSI, notnamedfreshmastermix',K.MOLECULAR)
     poly=g.product('polymerase','ActualsourcePCRcatalyticfunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotidefunction, identities/doses/provenanceunassembled',K.MOLECULAR);other=g.product('pcr_other','OtheractualsourcePCRsupplies',K.MOLECULAR)

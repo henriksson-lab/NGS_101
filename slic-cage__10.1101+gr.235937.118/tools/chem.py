@@ -146,8 +146,13 @@ def graph_for_cleanup(short_fragments=None):
         ('3', 'Recover dual-linker cDNA after AMPure cleanup'),
     ):
         key = 'cage_linker_' + side
+        donor = Scene()
+        segment = five_linker if side == '5' else three_linker
+        donor.strand('linker-bearing strand', [segment], label=f'{side}′ CAGE linker contribution')
+        donor.note('linker-bearing strand', 'Linker segment carried into the selected cDNA product. '
+                   'Companion strands and their occupied register remain unassigned.')
         linker = g.input(key + '_stock', f'Murata {side}′ CAGE linker', K.ADAPTER,
-                         source=linker_source)
+                         state=donor, source=linker_source)
         ligase = g.input(key + '_ligase', 'Source DNA ligase for this linker', K.CATALYST,
                          source=linker_source)
         sealed = Scene()
@@ -166,7 +171,7 @@ def graph_for_cleanup(short_fragments=None):
                 geometry=AdapterLigationGeometry.unavailable(
                     'The source establishes the ordered ligations and recoveries; '
                     'the complete ligation-ready pairing and junction bases remain open.',
-                    *((x.state,) if x.state is not None else ())),
+                    *((x.state,) if x.state is not None else ()), linker.state),
                 source=linker_source)
         x = cleanup(g, key + '_cleanup', ligated, cleanup_label)
     inherited = 'Murata et al. 2014 §§2.3, 3.19–3.23 as delegated in SLIC-CAGE Methods'

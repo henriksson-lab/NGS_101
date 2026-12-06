@@ -210,7 +210,8 @@ def protocol_graph():
                     "T4 ligase and 5′-deadenylase are added together to the dA-tailed duplex and "
                     "custom IDT stock. The deadenylase can regenerate a ligatable 5′ phosphate "
                     "if an adenylated DNA intermediate accumulates. Stock strands, intermediate "
-                    "occupancy and sealed junctions remain open.", tailed.state, adapters.state))
+                    "occupancy and sealed junctions remain open. The adapter-flank primers in the "
+                    "supplement support a separate analytical ddPCR.", tailed.state, adapters.state))
     before, after = _deadenylation_reference()
     graph.annotate(DetailView("adapter_ligation", "INFERRED — DNA end before 5′-deadenylation",
         "NEB M0331 can remove AMP from 5′-adenylated DNA. This is a possible end within the "

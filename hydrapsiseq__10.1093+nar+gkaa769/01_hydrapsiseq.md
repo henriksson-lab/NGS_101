@@ -2,7 +2,10 @@
 
 Marchand et al., *Nucleic Acids Research* (2020), [doi:10.1093/nar/gkaa769](https://doi.org/10.1093/nar/gkaa769).
 
-This is a capped first source pass. The local graph models hydrazine/aniline treatment, physical recovery and end repair, and stops before the historical commercial library kit. It does not assert a finished NGS library, complete source review or absence of adapter disclosures.
+The initial source pass covered hydrazine and aniline treatment, recovery and end repair.
+The current graph follows those recovered fragments into the source-named small RNA
+kit workflow. Historical adapter orders, selected index and complete native library
+geometry remain unresolved.
 
 ## Source identity and actual reading
 
@@ -121,3 +124,8 @@ SR RT-primer orders. The schematic uses that pair as a family reference
 and carries the annealed primer through 5′ adapter ligation. The study's
 exact kit edition and occupied adapter and PCR sites remain open.
 [NEB E7300 v5.0 manual, oligo table](https://s3.amazonaws.com/pr-journal/77pfw26.pdf#page=20)
+
+The ligation-ready view marks the 3′ hydroxyl on the actual
+recovered upstream fragment after ATP-free PNK. It shows the
+study 3′ adapter as a separate stock with unknown ends.
+The ordered NEB donor remains a conditional kit reference.

@@ -161,16 +161,22 @@ def protocol_graph():
     g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
         ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
     g.declare_reviewed_scope((tailing.id, "tail_duplex", repaired.id), inferred_source)
+    native_adapter_stock = Scene()
+    native_adapter_stock.strand("universal adapter supply", [
+        inferred("Ordered adapter strands unassigned", "[universal adapter]", placeholder=True),
+    ], label="Universal adapter stock named in Supplementary Methods")
     adapters=g.input("adapters","Source universal adapters; ordered oligos unresolved",
-                     MaterialKind.ADAPTER, source=source)
+                     MaterialKind.ADAPTER, state=native_adapter_stock, source=source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
         state=ligated_fragment_scene(), inferred=True, source=inferred_source)
     g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
         geometry=AdapterLigationGeometry.unavailable(
-            "The cited workflow supports an inferred dA/dT end class. The exact ordered study adapter and "
-            "occupied junction remain unresolved.", tailed.state), source=inferred_source)
+            "The retained fragment’s dA ends follow the cited Barski end preparation. "
+            "The historical TruSeq donor is a compatibility reference. The exact native stock "
+            "and occupied junction remain unresolved.", tailed.state, native_adapter_stock),
+        source=inferred_source)
     g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
         "This reference illustrates compatible end chemistry. It does not identify the study stock.",
         state=adapter_scene()))
