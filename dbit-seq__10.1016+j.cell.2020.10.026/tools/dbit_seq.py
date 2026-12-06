@@ -293,8 +293,13 @@ def protocol_graph():
         ((first,InputRole.TEMPLATE),(b,InputRole.STRUCTURAL),(splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(sealed,),geometry=ligation_geometry(),source=detailed)
     beads=graph.input("streptavidin","Dynabeads MyOne StreptavidinC1; twoB&W washes and Tris/Tween rinse",MaterialKind.SELECTION)
     lysis=graph.input("lysis","2mg/mL ProteinaseK,2%SDS,55°C2h; PMSF quench",MaterialKind.CONDITION)
-    recovered=graph.product("recovered","bead-retained biotinylated ss cDNA",MaterialKind.MOLECULAR,
-        state=molecule("recovered B–A cDNA",tuple(joined_cdna_parts())))
+    recovered_view = Scene()
+    recovered_view.strand("recovered B–A cDNA", joined_cdna_parts(),
+                          label="Selected recovered spatial cDNA", mod5="biotin")
+    recovered_view.junction("recovered B–A cDNA", "B linker", "A linker",
+                            "Retained covalent B–A junction")
+    recovered = graph.product("recovered", "bead-retained biotinylated ss cDNA",
+                              MaterialKind.MOLECULAR, state=recovered_view)
     waste=graph.product("unrecovered","removed lysate/wash fractions",MaterialKind.WASTE)
     graph.react("recover","Lyse tissue and capture biotinylated spatial cDNA",StepKind.AFFINITY_CAPTURE,
         ((sealed,InputRole.TEMPLATE),(beads,InputRole.SELECTION),(lysis,InputRole.CONDITION)),(recovered,waste),source=detailed)

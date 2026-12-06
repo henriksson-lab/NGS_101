@@ -4988,3 +4988,19 @@ the separately supplied peer populations through the handoff. Keep
 the same retained molecule where the operation only groups
 or allocates material. Show a new joined strand only where the source
 specifies a molecular joining reaction.
+
+### Checkpoint 8660 physical joins and the tracked input strands
+
+Return to DNA microscopy and Prox-seq, and add native analytical
+protocols with a source-established joining reaction. Check that the
+graph identifies each physical contributor, separates annealing from
+bond formation, and carries the resulting molecule through recovery.
+Use the retained graph states in compact diagrams. Keep exact sites
+conditional when the source establishes the join class but leaves
+substrate occupancy open.
+
+Checkpoint 8620 CI exposed a notes-rendering regression in the TERA-seq
+RTA panel. Scene validation marks the free arm correctly, but plain
+text fact expansion lost the nonpairing annotation. The docs builder
+now retains that annotation in fenced computed scenes. The rebuilt
+notes and diagrams passed the repository-wide pairing lint.

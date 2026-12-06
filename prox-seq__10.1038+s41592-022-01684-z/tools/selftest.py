@@ -25,4 +25,14 @@ c("the paired preamplification founder preserves the reporter identifiers",
   [claim.status for claim in check_graph(graph)
    if claim.target == "preamp_pcr" and claim.question == P.MolecularRelation.PCR_PRODUCT.value],
   [Status.CONDITIONAL])
+hybrid = graph.materials['hybrid']
+joined = graph.materials['joined']
+retained = graph.materials['preamp_aliquot']
+c('Ligation uses the annealed connector preparation and its carried reagents',
+  (graph.steps['ligate'].geometry.scenes[0] is hybrid.state,
+   [port.material for port in graph.steps['ligate'].inputs]),
+  (True, ['hybrid', 'hybrid_connector', 'hybrid_ligase']))
+c('The intact reporter in the lysate consists of the two joined probes',
+  (tuple(retained.chemical_state), retained.state is joined.state),
+  ((*hybrid.state.strands['A'].segs, *hybrid.state.strands['B'].segs), True))
 c.report()

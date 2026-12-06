@@ -205,6 +205,19 @@
       ],
       "verification": "6 checks, 19 guarded oligos, build and pairing",
       "oligo_scraper": "42 hits across six files; checked only scoped originals"
+    },
+    {
+      "round": "8660",
+      "reviewer": "checkpoint_8660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "In-gel overlap extension and concatemer custody through indexing",
+      "locations": "Cell Version of Record Figure S1D, STAR Methods In situ preparation and Library preparation, and published oligo Table S2",
+      "findings": "The staged join uses polymerase already carried in the same thermal reaction. The compact walkthrough uses the graph’s recovered and amplified states. Indexing geometry now reads the retained re-amplified concatemer and the sequencing view uses the recovered indexed product.",
+      "deferred": [
+        "Exact final rev-ill-X body, selected index bases and native cycle coordinates."
+      ],
+      "verification": "Original source review, actual joined and retained graph input assertions, fresh builds and pairing lint."
     }
   ],
   "linked_information": {

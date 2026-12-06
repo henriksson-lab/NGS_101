@@ -1,4 +1,5 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
+from dataclasses import replace
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry
@@ -42,13 +43,15 @@ def ligation_adapter_scene():
     sc.note("adapter","3′aminomodifier is a nonnucleotide terminal block, not a copied cDNA base")
     return sc
 
-def ligated_cdna_scene():
-    sc=Scene();sc.strand("ligated cDNA",[*rt_product_scene().strands["cDNA"].segs,
-        *ligation_adapter_scene().strands["adapter"].segs],label="actual single-stranded cDNA–adapter precursor",mod3="3NHC3")
+def ligated_cdna_scene(substrate, adapter):
+    acceptor = substrate.strands["cDNA"]
+    donor = adapter.strands["adapter"]
+    sc=Scene();sc.strand("ligated cDNA",[*acceptor.segs, *donor.segs],
+                         label="actual single-stranded cDNA–adapter precursor",mod3=donor.mod3)
     sc.junction("ligated cDNA","break-terminated cDNA","7-nt molecular barcode","cDNA3′OH–adapter5′P ligation")
     return sc
 
-HRF_PCR_TEMPLATE=ligated_cdna_scene()
+HRF_PCR_TEMPLATE=ligated_cdna_scene(rt_product_scene(), ligation_adapter_scene())
 HRF_SINGLE_STRAND = Construct(HRF_PCR_TEMPLATE.strands["ligated cDNA"].segs,
                               "3′-blocked single-strand cDNA")
 FORWARD_PRIMER = Construct([Segment("PCR_forward", HRF_PCR_FORWARD, "p5")], "PCR_forward")
@@ -167,10 +170,13 @@ def protocol_graph():
     g.declare_reviewed_scope((water.id, "dilute_rt", "take_ligation_cdna"), recovery_source)
     adapter=g.input("adapter","5′PHO-LIGATION_ADAPTER_RB-3′NHC3",MaterialKind.ADAPTER,state=ligation_adapter_scene(),source="SupplementaryTableS1")
     ligase=g.input("ligase","CircLigase withATP,MnCl2,PEG6000,betaine;2h60°C,1h68°C,10min80°C",MaterialKind.CATALYST)
-    ligated=g.product("ligated","3′adapter-ligated cDNA",MaterialKind.MOLECULAR,state=HRF_PCR_TEMPLATE)
-    g.react("ligate","Ligate the5′phosphorylated barcode adapter to cDNA3′OH",StepKind.LIGATION,((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("single-strand",rt_product_scene(),ligation_adapter_scene(),statement="Methods CircLigase and TableS1 identify5′PHO adapter/3′NHC3 block; native cDNA3′OH joins adapter5′P. The nonnucleotide3′block remains terminal."))
+    joined = ligated_cdna_scene(ligation_input.state, adapter.state)
+    joined_strand = Construct(joined.strands["ligated cDNA"].segs, HRF_SINGLE_STRAND.name)
+    ligated=g.product("ligated","3′adapter-ligated cDNA",MaterialKind.MOLECULAR,state=joined,
+                      chemical_state=joined_strand)
+    g.react("ligate","Ligate the5′phosphorylated barcode adapter to cDNA3′OH",StepKind.LIGATION,((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("single-strand",ligation_input.state,adapter.state,statement="Methods CircLigase and TableS1 identify5′PHO adapter/3′NHC3 block; native cDNA3′OH joins adapter5′P. The nonnucleotide3′block remains terminal."))
     ampure=g.input("ligation_beads","AMPureXP cleanup;16µLwater elution",MaterialKind.SELECTION)
-    clean=g.product("pcr_template","purified ligated single-strand cDNA",MaterialKind.MOLECULAR,state=ligated.state, chemical_state=HRF_SINGLE_STRAND)
+    clean=g.product("pcr_template","purified ligated single-strand cDNA",MaterialKind.MOLECULAR,state=ligated.state, chemical_state=ligated.chemical_state)
     lig_waste=g.product("ligation_waste","AMPure supernatant/washes",MaterialKind.WASTE)
     g.react("ligation_cleanup","Purify ligated cDNA",StepKind.CLEANUP,((ligated,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean,lig_waste),changes_molecule=False)
     g.discard(lig_waste,"physically excluded in bead purification")
@@ -181,7 +187,8 @@ def protocol_graph():
                       state=single_strand(FORWARD_COPY), chemical_state=FORWARD_COPY)
     g.react("pcr_first_copy", "Extend PCR_forward on the ligated cDNA in the published PCR program",
             StepKind.EXTENSION, ((clean, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
-                                 (pol, InputRole.CATALYST)), (first,), geometry=FIRST_COPY)
+                                 (pol, InputRole.CATALYST)), (first,),
+            geometry=replace(FIRST_COPY, template=clean.chemical_state))
     indexed = g.product("indexed_seed", "Indexed reverse-strand copy", MaterialKind.MOLECULAR,
                         state=single_strand(REVERSE_COPY), chemical_state=REVERSE_COPY)
     g.react("pcr_reverse_copy", "Use the newly copied RT handle to prime the indexed strand",

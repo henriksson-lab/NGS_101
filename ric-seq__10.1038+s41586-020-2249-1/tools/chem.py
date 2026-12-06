@@ -79,9 +79,17 @@ def a_tailed_targets():
 def pcp_oligo():
  sc=Scene();sc.strand('pcp',[Segment('biotin-cytidine','C',note='Biotin attachment atom unassigned')],label='pCp–biotin reagent',mod5='P',mod3='P');return sc
 
-def pcp_geometry():
- sc=Scene();sc.strand('RNA',[role('MNase RNA substrate')],label='RNA3′OH',mod3='OH');sc.strand('pcp',[Segment('pCp–biotin','C')],label='5′P cytidine-biotin3′P',mod5='P',mod3='P');sc.ligation_end('pcp','pCp–biotin',kind='single-strand',polarity='5-prime',owner='adapter',text='source5′P joins RNA3′OH; biotinC3′P retained')
- return AdapterLigationGeometry.known('single-strand',sc,statement='2020Methods specify pCp–biotin ligation to dephosphorylated RNA3′OH with T4RNAligase; unknown RNA terminal base does not erase known end chemistry.')
+def pcp_geometry(template, adaptor):
+ sc=Scene()
+ strand = template.strands['RNAA']
+ sc.strand('RNA', strand.segs, label='Representative dephosphorylated RNA', mod3=strand.mod3)
+ sc.ligation_end('RNA', strand.segs[-1].name, kind='single-strand', polarity='3-prime',
+                 owner='substrate')
+ donor, = adaptor.strands.values()
+ sc.strand('pcp', donor.segs, label=donor.label, mod5=donor.mod5, mod3=donor.mod3)
+ sc.ligation_end('pcp', donor.segs[0].name, kind='single-strand', polarity='5-prime',
+                 owner='adapter', text='The 5′ phosphate joins RNA 3′-OH and the donor 3′ phosphate remains.')
+ return AdapterLigationGeometry.known('single-strand',sc,statement='Published Methods specify the RNA 3′-OH and pCp–biotin 5′ phosphate termini.')
 
 def index_inventory():
  sc=Scene()
@@ -132,7 +140,7 @@ def protocol_graph():
     graph.react("label_ends", "Ligate pCp–biotin to RNA 3′ ends in situ (omitted in −pCp controls, ED Fig. 1b,c)",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (pcp, InputRole.STRUCTURAL), (pcp_ligase, InputRole.CATALYST)),
-                (labelled,), geometry=pcp_geometry())
+                (labelled,), geometry=pcp_geometry(dephos.state, pcp.state))
     fastap2 = graph.input("fastap_2", f"FastAP alkaline phosphatase 10 U, 15 min ({meth})", MaterialKind.CATALYST)
     cp_oh = graph.product("cp_biotin_oh", "fixed RNA fragments ending in Cp–biotin with a 3′-OH",
                           MaterialKind.MOLECULAR, state=rnp_scene("cp_oh"))
@@ -156,7 +164,7 @@ def protocol_graph():
                            "TRIzol LS/chloroform extraction (GEO GSE127188 GSM3629915 extract protocol)",
                            MaterialKind.CONDITION)
     purified = graph.product("purified", "de-crosslinked RNA chimeras",
-                             MaterialKind.MOLECULAR, state=labelled_products())
+                             MaterialKind.MOLECULAR, state=chimera.state)
     graph.react("reverse_crosslinks", "Reverse crosslinks and recover RNA chimeras",
                 StepKind.DEPROTEINIZATION,
                 ((chimera, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)), (purified,))
@@ -190,7 +198,7 @@ def protocol_graph():
                         "eluted 3× at 95 °C in PK buffer (GEO GSE127188 GSM3629915 extract protocol)",
                         MaterialKind.SELECTION)
     enriched = graph.product("enriched", "pCp–biotin-labelled RNA fragments after C1 pull-down",
-                             MaterialKind.MOLECULAR, state=fragmented_products())
+                             MaterialKind.MOLECULAR, state=sized.state)
     unbound = graph.product("unbound", "unlabelled RNA fragments in C1 flow-through",
                             MaterialKind.WASTE)
     graph.react("c1_pulldown", "Enrich biotin-labelled RNA on C1 beads (ED Fig. 1a, bottom)",

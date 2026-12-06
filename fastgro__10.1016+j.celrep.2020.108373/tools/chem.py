@@ -8,8 +8,8 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import NEBNEXT_HAIRPIN_MODEL
 from pcr import PCRGeometry
-from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_model import molecule, role
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,K.BIOLOGICAL,primary=True)
@@ -187,8 +187,11 @@ def protocol_graph():
                  b.cond('kit_end_buffer', 'Ultra II End Prep Reaction Buffer')),
          product='Reference cDNA duplex with opposing 3′ dA overhangs', state=tailed, source=finish_source)
     adapter_source = 'Published fastGRO Key Resources, NEBNext Ultra II Directional RNA E7760S'
+    adapter_stock = molecule('Adapter stock for the native fastGRO library',
+                             (role('Study oligo order and physical termini unassigned'),))
     adapter = g.input('kit_adapter', 'Adapter contribution from the named E7760S library kit',
-                      K.ADAPTER, source=adapter_source)
+                      K.ADAPTER, state=adapter_stock, source=adapter_source)
+    retained_substrate = b.x.state
     b.op('kit_ligate', 'INFERRED — ligate the NEBNext hairpin adapters', S.LIGATION,
          inputs=((adapter, R.STRUCTURAL),
                  b.stock('kit_ligation_mix', 'Ultra II Ligation Master Mix', K.CATALYST, R.CATALYST),
@@ -196,9 +199,20 @@ def protocol_graph():
          product='Reference adapter-ligated duplex with a representative junction', state=joined,
          geometry=AdapterLigationGeometry.unavailable(
              'E7760S identifies the study kit. The drawn dA:dT contact comes from the current '
-             'family comparator. The exact study adapter revision and occupied junctions remain open.', tailed),
+             'family comparator. The exact study adapter revision and occupied junctions remain open.',
+             retained_substrate, adapter.state),
          source=finish_source)
-    opened_view = deepcopy(joined)
+    contact_view = deepcopy(retained_substrate)
+    tip = Segment('Comparator 3′ dT', NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True)
+    contact_view.anneal('reference donor tip', [tip], to='top',
+                        pair=(tip.name, retained_substrate.strands['top'].segs[-1].name),
+                        label='INFERRED donor tip from the modern kit reference')
+    contact_view.overhang('reference donor tip', tip.name, polarity='3-prime', owner='adapter')
+    g.annotate(DetailView('kit_ligate', 'INFERRED — conditional dA–dT contact before ligation',
+                          'The later E7760/E7765 manual depicts this local contact. '
+                          'The study donor order and precise ligation-ready ends remain open.',
+                          state=contact_view))
+    opened_view = deepcopy(b.x.state)
     opened_view.note('top', 'USER opens the hairpin loops outside this local duplex. '
                      'The cut termini and occupied PCR contacts remain open.')
     b.op('kit_user', 'INFERRED — open the ligated hairpins with USER', S.DIGESTION,
@@ -446,7 +460,7 @@ def render_page():
             g, 'fragmentation_assessment', stop_steps={'unfragmented_qc', 'fragmented_qc'})),
         workflow_panel(workflow_from_protocol_graph(
             g, 'enriched_rna_quantity', stop_steps={'enriched_qubit'})),
-        audit,
+        AnnotationSlot.AFTER_WORKFLOW, audit,
         '<details><summary>Complete preparation, allocations and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_fastgro.html">Research note and source comparison</a></p></div>'])
 
 if __name__=='__main__':selftest()

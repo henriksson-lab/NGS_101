@@ -121,14 +121,15 @@ class Adapter:
     def click(self):
         if self.internal!='azide': raise ValueError('azide conjugation requires unreacted azide')
         return replace(self,internal='IR800CW conjugate')
-    def scene(self, *, ligated=False):
+    def scene(self, *, ligated=False, rna_fragment=None):
         if ligated and (self.five_prime != 'App' or self.internal != 'IR800CW conjugate'):
             raise ValueError('the irCLIP RNA ligation uses the activated dye-conjugated adapter')
         sc = Scene()
         arm = Segment('L3 DNA arm', ARM)
         first_tract = [arm, Segment('A12 upstream', 'A' * 12)]
         if ligated:
-            insert = Segment('crosslinked RNA fragment', '[variable RNA]', placeholder=True)
+            insert = rna_fragment if rna_fragment is not None else Segment(
+                'crosslinked RNA fragment', '[variable RNA]', placeholder=True)
             sc.strand('adapter', [insert, *first_tract],
                       label='RNA 3′ end joined to irCLIP adapter 5′ end')
             sc.junction('adapter', insert.name, arm.name, 'sealed RNA–DNA junction')
@@ -219,16 +220,21 @@ def protocol_graph():
                     changes_molecule=False)
             prior = pooled
     prior=select('adapter_ligation_aliquot',prior,'Source1pmol prepared adapter selected for ligation; parent working stock retained')
+    native_rna = Scene()
+    fragment = Segment('crosslinked RNA fragment', '[variable RNA]', placeholder=True)
+    native_rna.strand('RNA acceptor', [fragment], mod3='OH', label='Recovered native RNA fragment')
+    native_rna.ligation_end('RNA acceptor', fragment.name, kind='single-strand',
+                            polarity='3-prime', owner='substrate')
     rna=g.input('rna_3oh','RNase-A/1-treated and PNK-dephosphorylated crosslinked RNA on beads',
-                MaterialKind.MOLECULAR,primary=True,
-                state=Construct([Segment('crosslinked RNA','[variable RNA]',placeholder=True)]))
+                MaterialKind.MOLECULAR,primary=True,state=native_rna)
     ligase=g.input('t4_rnl1','T4 RNA ligase 1',MaterialKind.CATALYST)
+    actual_adapter = prior.chemical_state
     joined=g.product('ligated_rna','RNA–adapter junction with internal IR800CW and 3-prime biotin retained',
-                     MaterialKind.MOLECULAR,state=state.scene(ligated=True))
+                     MaterialKind.MOLECULAR,state=actual_adapter.scene(ligated=True, rna_fragment=fragment))
     g.react('ligate','Ligate preadenylated DNA adapter to RNA (16 °C overnight, PEG400)',
             StepKind.LIGATION,((rna,InputRole.TEMPLATE),(prior,InputRole.STRUCTURAL),
                                (ligase,InputRole.CATALYST)),(joined,),
-            geometry=AdapterLigationGeometry.known('single-strand',state.scene(),
+            geometry=AdapterLigationGeometry.known('single-strand',rna.state,actual_adapter.scene(),
                          statement='Online Methods55 and63: activated adapter 5-prime end ligates RNA 3-prime OH.'))
     removal_source = "Zarnegar et al. 2016, Online Methods, PMC5477425 line 63"
     removal = g.input("post_ligation_magnet","Magnetic separation after the ligation",
@@ -242,7 +248,7 @@ def protocol_graph():
     g.discard(separated_ligation,"The bead-associated material continues to gel workup.")
     g.declare_reviewed_scope((removal.id,"remove_ligation_solution"),removal_source)
     pk=g.input('proteinase_k','proteinase K / SDS recovery',MaterialKind.CATALYST)
-    recovered=g.product('recovered_rna','gel/membrane-recovered peptide-bearing RNA–adapter',MaterialKind.MOLECULAR,state=joined.state)
+    recovered=g.product('recovered_rna','gel/membrane-recovered peptide-bearing RNA–adapter',MaterialKind.MOLECULAR,state=bead_rna.state)
     g.react('recover_rna','SDS-PAGE/nitrocellulose and proteinase K recovery/extraction',
             StepKind.DEPROTEINIZATION,((bead_rna,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(recovered,))
     recovered=qc('proteinase_qc',recovered,'Source1µlproteinase reaction dot-blot check')

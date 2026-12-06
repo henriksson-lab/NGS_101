@@ -1,5 +1,6 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
 from dataclasses import dataclass, replace
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -25,7 +26,8 @@ def unknown(label):
 def op(graph, key, material, label, kind, reagent):
     enzymatic = kind in {S.DIGESTION, S.DEPROTEINIZATION}
     stock = graph.input(key + '_stock', reagent, K.CATALYST if enzymatic else K.CONDITION)
-    retained = graph.product(key + '_product', label, K.MOLECULAR, state=material.state)
+    retained = graph.product(key + '_product', label, K.MOLECULAR, state=material.state,
+                             chemical_state=material.chemical_state)
     graph.react(key, label, kind, ((material, R.TEMPLATE), (stock, R.CATALYST if enzymatic else R.CONDITION)),
                 (retained,), changes_molecule=enzymatic)
     return retained
@@ -33,7 +35,8 @@ def op(graph, key, material, label, kind, reagent):
 
 def cleanup(graph, key, material, label):
     condition = graph.input(key + '_condition', label, K.CONDITION)
-    retained = graph.product(key + '_kept', 'Recovered preparation', K.MOLECULAR, state=material.state)
+    retained = graph.product(key + '_kept', 'Recovered preparation', K.MOLECULAR,
+                             state=material.state, chemical_state=material.chemical_state)
     waste = graph.product(key + '_waste', 'Separated workup fractions', K.WASTE)
     graph.react(key, label, S.CLEANUP, ((material, R.TEMPLATE), (condition, R.CONDITION)),
                 (retained, waste))
@@ -42,7 +45,8 @@ def cleanup(graph, key, material, label):
 
 
 def split(graph, key, material, labels):
-    outputs = [graph.product(f'{key}_{i}', label, K.MOLECULAR, state=material.state)
+    outputs = [graph.product(f'{key}_{i}', label, K.MOLECULAR, state=material.state,
+                             chemical_state=material.chemical_state)
                for i, label in enumerate(labels)]
     graph.react(key, key.replace('_', ' ').capitalize(), S.SPLIT, ((material, R.TEMPLATE),), outputs)
     return outputs
@@ -60,7 +64,7 @@ def pcr(graph, key, material, label, primers, product_state, geometry=None):
     product = graph.product(key + '_product', 'Amplified DNA with PCR mixture', K.MOLECULAR,
                             state=product_state)
     geometry = geometry or PCRGeometry.unavailable(
-        unknown('Partial source molecule'),
+        material.state,
         reason='The figure omits portions of the transcript and stagger regions, so full '
                'operational primer placement and product lengths are unresolved.',
     )
@@ -305,8 +309,7 @@ def overlap_scene(*, annealed, geometry=None):
     return scene
 
 
-def barcoding_geometry():
-    recovered = library_scene("recovered")
+def barcoding_geometry(recovered):
     template = Construct(recovered.strands["concatemer"].segs,
                          name="Recovered concatemer duplex")
     ordered = P5[:-4] + TRUSEQ_READ1
@@ -320,11 +323,9 @@ def barcoding_geometry():
                   "rev-ill-X index, but Table S2 does not print that full order.")
 
 
-def library_scene(stage, joined=None):
+def library_scene(stage, joined):
     sample_marker = Segment('Sample index', 'N' * INDEX_CYCLES,
                             placeholder=True, feature=SAMPLE_INDEX)
-    if joined is None:
-        joined = overlap_geometry().product('Local beacon–target concatemer')
     layout = list(joined)
     if stage == 'indexed':
         layout = [Segment('P5 extension', P5[:-4], 'p5'), Segment('SBS3 site', TRUSEQ_READ1), *layout,
@@ -360,8 +361,8 @@ def library_scene(stage, joined=None):
     return scene
 
 
-def sequencing_sites():
-    scene = library_scene('indexed')
+def sequencing_sites(indexed):
+    scene = deepcopy(indexed)
     for role, strand, anchor in (
         ('R1', 'complement', "SBS3 site'"),
         ('R2', 'concatemer', 'SBS12 site'),
@@ -405,8 +406,10 @@ def protocol_graph():
     target = graph.product('target_copy', 'Target copy in the gel', K.MOLECULAR,
                            state=overlap_precursor_scene(geometry, 'target'), chemical_state=geometry.right)
     inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers())
+    gel_polymerase = graph.product('overlap_carried_polymerase', 'Polymerase in the same gel reaction',
+                                  K.CATALYST)
     graph.react('in_situ_overlap', 'Copy tagged cDNA in the gel', S.PCR,
-                ((gel, R.TEMPLATE), *inputs), (beacon, target), geometry=PCRGeometry.unavailable(
+                ((gel, R.TEMPLATE), *inputs), (beacon, target, gel_polymerase), geometry=PCRGeometry.unavailable(
                     monomers(), reason='Source-derived end regions; whole-template primer placement unresolved.'))
     pair = graph.product('overlap_pair', 'INFERRED — annealed copies', K.MOLECULAR,
                          state=overlap_scene(annealed=True, geometry=geometry), chemical_state=geometry)
@@ -417,7 +420,7 @@ def protocol_graph():
     amplified = graph.product('in_situ_overlap_product', 'Beacon–target concatemer in the gel', K.MOLECULAR,
                               state=displayed, chemical_state=joined)
     graph.react('extend_overlap', 'Extend across the paired copies in the same thermal program', S.EXTENSION,
-                ((pair, R.TEMPLATE), ('in_situ_overlap_enzyme', R.CATALYST)), (amplified,),
+                ((pair, R.TEMPLATE), (gel_polymerase, R.CATALYST)), (amplified,),
                 geometry=geometry, relations=(MolecularRelation.OVERLAP_EXTENSION,))
     graph.declare_overlap_product(amplified)
     released = op(graph, 'dissolve', amplified, 'Dissolve the gel on ice, heat at 72°C for 5 min and mix',
@@ -439,7 +442,7 @@ def protocol_graph():
                                  'The absolute PCR allocation volume is unassigned.'))
     recovered = pcr(graph, 'interference_pcr', pcr_input,
                     'Re-amplify existing joins for 20 cycles with the two interference oligos',
-                    recovery_primers(), library_scene('recovered'))
+                    recovery_primers(), library_scene('recovered', pcr_input.chemical_state))
     eluate = cleanup(graph, 'ampure2', recovered, 'Clean up at 0.65× AMPure XP and elute in 40 µl Tris')
     pcr_input, remainder = split(graph, 'barcode_allocation', eluate,
                                  ('10 µl eluate used in indexing PCR', '30 µl untransferred eluate'))
@@ -447,7 +450,7 @@ def protocol_graph():
     indexed = pcr(graph, 'barcode_pcr', pcr_input, 'Amplify with the final adapters and sample index', (
         ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
         ('rev-ill-X', unknown('Sample-specific 8-nt index and full primer unresolved')),
-    ), library_scene('indexed'), geometry=barcoding_geometry())
+    ), library_scene('indexed', joined), geometry=barcoding_geometry(pcr_input.state))
     recovered = cleanup(graph, 'ampure_final', indexed, 'Clean up the final library at 0.7× AMPure XP')
     return finish(graph, recovered)
 
@@ -534,7 +537,7 @@ def molecular_walkthrough(graph):
             'After the initial linear cycles, run 2 cycles of 95°C for 30 s, 55°C for 30 s and 68°C '
             'for 1 min, then 16 cycles of 95°C for 30 s, 60°C for 30 s and 68°C for 1 min. '
             'Finish at 68°C for 1 min, hold at 4°C and store at −20°C.')
-    advance('Release the concatemer DNA and clean it up', library_scene('joined'),
+    advance('Release the concatemer DNA and clean it up', graph.materials['ampure1_kept'].state,
             'Thaw on ice. Layer 4 µl of 460 mM KOH, 100 mM EDTA and 40 mM DTT over the gel, '
             'hold on ice for 2 h, heat at 72°C for 5 min and mix ten times. Add 4 µl neutralization '
             'stock (400 µl 1 N HCl plus 600 µl 1 M Tris-HCl pH 7.5) and mix immediately. Add '
@@ -542,15 +545,15 @@ def molecular_walkthrough(graph):
             'Incubate at 50°C for 25 min. Mix in 55 µl 10 mM Tris-HCl pH 8, transfer 85 µl and '
             'clean up with 0.65× AMPure XP for 10 min. Wash twice with 70% ethanol and elute '
             'in 35 µl 10 mM Tris-HCl pH 8.')
-    advance('Re-amplify existing concatemers outside the gel', library_scene('recovered'),
+    advance('Re-amplify existing concatemers outside the gel', graph.materials['ampure2_kept'].state,
             'Dilute the eluate 1:2 into PCR with 300 nM each SBS3LC and rev-ill-214, '
             '3.3 µM each 3′-phosphorylated interference oligo, 0.02 U/µl Platinum Taq HiFi, '
             '1× HiFi buffer, 1.5 mM MgSO₄ and 200 µM dNTP. Heat at 95°C for 2 min and run '
             '20 cycles of 95°C for 30 s and 68°C for 2 min, then hold at 4°C. The interference '
             'oligos suppress formation of new joins during this PCR. Clean up at 0.65× AMPure XP '
             'and elute in 40 µl 10 mM Tris-HCl pH 8.')
-    workflow.pcr('Add the final sequencing ends and sample index', barcoding_geometry(),
-                 library_scene('indexed').rows(), note=
+    workflow.pcr('Add the final sequencing ends and sample index', graph.steps['barcode_pcr'].geometry,
+                 graph.materials['library'].state.rows(), note=
             'Transfer 10 µl of that 40 µl eluate. PCR with for-ill-sbs3 and the sample-indexed '
             'rev-ill-X (300 nM each), 0.02 U/µl Platinum Taq HiFi, 1× buffer, 2 mM MgSO₄ and '
             '200 µM dNTP. Heat at 95°C for 2 min. Run five cycles of 95°C for 30 s, 58°C for '
@@ -623,7 +626,7 @@ def render_page():
         'The lowercase stretches retain the authors’ read-parsing tolerance notation.</p>',
         table(('Oligo', 'Published 5′→3′ sequence'), oligos),
         '<h2>NextSeq 550 read layout</h2>',
-        panel(sequencing_sites().rows(), caption='SBS3 and SBS12 primers on the indexed concatemer region map'),
+        panel(sequencing_sites(graph.materials['library'].state).rows(), caption='SBS3 and SBS12 primers on the indexed concatemer region map'),
         read_spec_table(read_specs, 'Run lengths are from Table S1. R1 and R2 face inward; '
                         'the exact cycle offsets depend on the complete sample-specific template.'),
         '<p>After demultiplexing, the authors parse each transcript UMI and the two OE-derived '
@@ -648,6 +651,16 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph();c('All three aliquot boundaries retain physical remainder',all(k in g.terminals for k in ('plate_transfer_1','ex_situ_allocation_1','barcode_allocation_1')),True);c('Source-qualified graph passes publication validation',g.publication_problems(),[]);c('UMI composition is not 29 unconstrained Ns',UMI_COMPOSITION.capacity<4**UMI_COMPOSITION.length,True)
+ joined=g.materials['in_situ_overlap_product']
+ recovered=g.materials['ex_situ_allocation_0']
+ c('The recovered concatemer retains the actual in-gel joined strand',
+   (recovered.state is joined.state, recovered.chemical_state is joined.chemical_state),
+   (True, True))
+ c('Overlap extension uses polymerase carried from the in-gel reaction',
+   g.producer_of(g.steps['extend_overlap'].inputs[1].material).id, 'in_situ_overlap')
+ indexed_input=g.materials['barcode_allocation_0'].state.strands['concatemer'].segs
+ c('Indexing geometry uses the retained re-amplified concatemer',
+   tuple(g.steps['barcode_pcr'].geometry.template), tuple(indexed_input))
  c('Both biological reads and the sample index are declared for acquisition',
    g.sequencing['library'].acquired_roles, ('Read 1', 'Index 1 (i7)', 'Read 2'))
  src=Source(sources_root()/'dna-microscopy__10.1016+j.cell.2019.05.019'/'cell_S0092867419305471_published.pdf.txt','Cell version of record, Fig. 1 Results and STAR Methods pp. e3–e4')

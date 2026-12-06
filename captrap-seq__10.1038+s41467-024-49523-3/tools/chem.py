@@ -298,28 +298,56 @@ def protocol_graph():
     ligase = g.input("ligase", "Mighty Mix DNA ligase (4 h 30 °C or 16 h 16 °C)", MaterialKind.CATALYST)
     linked5 = g.product("five_linked_cdna", "5′-linked cDNA", MaterialKind.MOLECULAR,
                         state=five_linked_scene())
-    free5 = g.product("free_linker5", "non-incorporated 5′ linker", MaterialKind.WASTE)
+    linker_source = "Published CapTrap-seq Methods, PMC11211341 lines 232–234"
     g.react("linker5_ligation", "Ligate the 5′ linker to the cDNA 3′ end", StepKind.LIGATION,
             ((single, InputRole.TEMPLATE), (linker5, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (linked5, free5), geometry=five_linker_geometry())
-    g.discard(free5, "removed by two 1.8x AMPure XP purifications")
+             (ligase, InputRole.CATALYST)), (linked5,), geometry=five_linker_geometry())
+
+    def recover_linker_product(key, stock, label):
+        beads = g.input(key + "_beads", "1.8× AMPure XP beads",
+                        MaterialKind.SELECTION, source=linker_source)
+        recovered = g.product(key + "_kept", label, MaterialKind.MOLECULAR, state=stock.state)
+        removed = g.product(key + "_removed", "Separated cleanup fractions",
+                            MaterialKind.WASTE)
+        g.react(key, "Recover the linker-bearing cDNA", StepKind.CLEANUP,
+                ((stock, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (recovered, removed), changes_molecule=False, source=linker_source)
+        g.discard(removed, "Separated during the reported purification.")
+        g.declare_reviewed_scope((beads.id, key), linker_source)
+        return recovered
+
+    first_recovery = recover_linker_product("recover_first_linker_1", linked5,
+                                           "5′-linked cDNA after the first cleanup")
+    second_recovery = recover_linker_product("recover_first_linker_2", first_recovery,
+                                            "5′-linked cDNA after the second cleanup")
+    vacuum = g.input("linker_speedvac", "SpeedVac drying and resuspension in water",
+                     MaterialKind.CONDITION, source=linker_source)
+    linker_input = g.product("concentrated_first_linker", "Concentrated 5′-linked cDNA",
+                             MaterialKind.MOLECULAR, state=second_recovery.state)
+    solvent = g.product("first_linker_removed_solvent", "Solvent removed by drying", MaterialKind.WASTE)
+    g.react("concentrate_first_linker", "Concentrate and resuspend before the second ligation",
+            StepKind.CLEANUP, ((second_recovery, InputRole.TEMPLATE), (vacuum, InputRole.CONDITION)),
+            (linker_input, solvent), changes_molecule=False, source=linker_source)
+    g.discard(solvent, "Solvent removed during the documented SpeedVac step.")
+    g.declare_reviewed_scope((vacuum.id, "concentrate_first_linker"), linker_source)
     linker3 = g.input("linker3", "3′ linker duplex (denatured 5 min 65 °C)", MaterialKind.ADAPTER,
                       state=(LINKER3_UPPER, LINKER3_LOWER))
     linked = g.product("doubly_linked_cdna", "doubly linked full-length cDNA", MaterialKind.MOLECULAR,
                        state=doubly_linked_scene())
     g.react("linker3_ligation", "Ligate the 3′ linker to the oligo(dT) 5′ end", StepKind.LIGATION,
-            ((linked5, InputRole.TEMPLATE), (linker3, InputRole.STRUCTURAL),
+            ((linker_input, InputRole.TEMPLATE), (linker3, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (linked,), geometry=three_linker_geometry())
+    linked_clean = recover_linker_product("recover_second_linker", linked,
+                                          "Purified doubly linked cDNA")
     sap_user = g.input("sap_user", "Shrimp Alkaline Phosphatase + USER, 30 min 37 °C then 5 min 95 °C",
                        MaterialKind.CATALYST)
-    handled = g.product("handled_cdna", "single-strand cDNA carrying both lower-strand handles",
-                        MaterialKind.MOLECULAR, state=HANDLED_CDNA)
-    fragments = g.product("upper_strand_fragments", "U-excised upper linker strands and unligated linker",
-                          MaterialKind.WASTE)
+    processed = g.product("processed_linkers", "cDNA with both lower handles and treatment remnants",
+                          MaterialKind.MOLECULAR, state=HANDLED_CDNA)
     g.react("sap_user_treatment", "Dephosphorylate and excise uracils to make single-strand handles",
-            StepKind.DIGESTION, ((linked, InputRole.TEMPLATE), (sap_user, InputRole.CATALYST)),
-            (handled, fragments))
-    g.discard(fragments, "removed by 1.8x AMPure XP purification")
+            StepKind.DIGESTION, ((linked_clean, InputRole.TEMPLATE), (sap_user, InputRole.CATALYST)),
+            (processed,))
+    handled = recover_linker_product("recover_processed_linkers", processed,
+                                      "Purified single-stranded cDNA carrying both lower handles")
     umi_primer = g.input("umi8_primer", "second primer UMI8", MaterialKind.OLIGO, state=SECOND_STRAND.primer)
     kapa = g.input("kapa_hifi", "2× KAPA HiFi mix",
                    MaterialKind.CATALYST)

@@ -135,7 +135,8 @@ def _align_of(cell: str) -> str:
 
 
 def render(md: str, *, md2html: bool = True, heading_ids: bool = True,
-           headings: list[tuple[int, str, str]] | None = None) -> str:
+           headings: list[tuple[int, str, str]] | None = None,
+           mark_unpaired: bool = False) -> str:
     """Render markdown to body HTML. `headings` collects (level, text, id)."""
     store = _Store()
     out: list[str] = []
@@ -159,6 +160,9 @@ def render(md: str, *, md2html: bool = True, heading_ids: bool = True,
             i += 1                                        # consume the closing fence
             cls = f' class="language-{lang}"' if lang else ""
             body = _html.escape("\n".join(buf), quote=False)
+            if mark_unpaired:
+                # Model-generated Scene rows carry intentional nonpairing into the notes.
+                body = body.replace("&lt;unp&gt;", "<unp>").replace("&lt;/unp&gt;", "</unp>")
             out.append(f"<pre><code{cls}>{body}</code></pre>")
             continue
 

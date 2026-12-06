@@ -1528,6 +1528,13 @@ check.section("every generated page: drawn duplex columns base-pair (tools/lint_
 sys.path.insert(0, str(HERE))
 import lint_pairing  # noqa: E402
 
+_tera_note = ROOT / "tera-seq__10.1093+nar+gkab713/01_chem.md"
+_tera_html = build_docs.build_page(_tera_note)
+check("computed note scenes preserve the intentional unpaired RTA arm",
+      ("<unp>" in _tera_html, lint_pairing.lint_text(_tera_html)), (True, []))
+check("ordinary Markdown fences escape literal unpaired markup",
+      "&lt;unp&gt;AC&lt;/unp&gt;" in render("```\n<unp>AC</unp>\n```"), True)
+
 for page in sorted(p for p in ROOT.rglob("*.html")
                    if not (set(p.relative_to(ROOT).parts) & lint_pairing.SKIP)):
     bad = lint_pairing.lint_text(page.read_text())

@@ -440,6 +440,19 @@
       ],
       "scope": "Bounded repair of the published plate pre-amplification precursor. No RT or expression-library route is added, and the complete source-review/absence status is unchanged.",
       "verification": "Nine focused checks, public page build and rendered views, pairing lint, source guard and source-review schema checked."
+    },
+    {
+      "round": "8660",
+      "reviewer": "checkpoint_8660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Plate-based splinted reporter ligation from retained probes",
+      "locations": "Published PMC11289786 Methods, plate-based preparation; published Supplementary Table 10 probe orders",
+      "findings": "The plate method adds the connector and ligase in the same solution. The graph aligns the actual retained A and B probes, carries the same connector and ligase to nick sealing, and supplies the sealed reporter in the retained lysate for PCR. The connector is a separate splint.",
+      "deferred": [
+        "Exact occupied probe-pair identities, selected index assignment and complete native mixed-endpoint geometry."
+      ],
+      "verification": "Original source review, actual joined and retained graph input assertions, fresh builds and pairing lint."
     }
   ]
 }

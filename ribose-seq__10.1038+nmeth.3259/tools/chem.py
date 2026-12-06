@@ -119,7 +119,7 @@ def protocol_graph():
  g.react('restrict','Restriction-fragment genomic DNA before end labeling',S.DIGESTION,((dna,R.TEMPLATE),(restriction,R.CATALYST)),(fragments,))
  klenow=g.input('klenow','Klenow exo-minus;37C30min',K.CATALYST)
  datp=g.input('datp','Source dATP for A-tailing; concentration unassigned',K.MOLECULAR)
- a_tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False),
+ a_tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=True),
                                 label='Selected dA-tailed restriction fragment')
  tailed = g.product('a_tailed', 'A-tailed genomic fragments', K.MOLECULAR, state=a_tailed_view)
  g.react('a_tail','A-tail restriction fragments',S.TAILING,((fragments,R.TEMPLATE),(klenow,R.CATALYST),(datp,R.STRUCTURAL)),(tailed,))
@@ -136,7 +136,22 @@ def protocol_graph():
  adapter=g.product('adapters','preannealed Adaptor.L/Adaptor.S',K.ADAPTER,state=adapter_scene())
  g.react('anneal_adapters','Preanneal source Adaptor.L/Adaptor.S',S.HYBRIDIZATION,((long_input,R.TEMPLATE),(short_input,R.STRUCTURAL)),(adapter,))
  ligase=g.input('t4_ligase','T4DNA ligase;overnight15C',K.CATALYST)
- ligated=g.product('adapter_ligated','UMI-adapter-ligated genomic fragments',K.MOLECULAR,state=molecule('adapter-bearing substrate',(role('source adapter-bearing genomic duplex with embedded rNMP'),)))
+ long_parts = adapter.state.strands['long'].segs
+ short_parts = adapter.state.strands['short'].segs
+ genomic, _ = current.state.strands['top'].segs
+ genomic_bottom, bottom_tail = current.state.strands['bottom'].segs
+ joined_view = Scene()
+ joined_view.strand('long-adapter side', (*long_parts, genomic),
+                    mod5='P', label='INFERRED — one adapter-bearing genomic end')
+ joined_view.anneal('short-adapter side', (genomic_bottom, bottom_tail, *short_parts),
+                    to='long-adapter side', pair=(genomic_bottom.name, genomic.name),
+                    mod3='amine', label='Representative complementary strand')
+ joined_view.junction('long-adapter side', long_parts[-1].name, genomic.name,
+                      'Inferred seal to restriction-fragment 5′ phosphate')
+ joined_view.junction('short-adapter side', bottom_tail.name, short_parts[0].name,
+                      'Inferred seal to Adaptor.S 5′ phosphate')
+ ligated=g.product('adapter_ligated','UMI-adapter-ligated genomic fragments',K.MOLECULAR,
+                   state=joined_view,inferred=True)
  g.react('adapter_ligation','Attach UMI-bearing T-overhang adapter',S.LIGATION,((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('cohesive',current.state,adapter.state,statement='CorrectedTable8 and library Methods define20-bp core and3-primeT opposite source A-tail.'))
  current=clean('adapter_cleanup',ligated,'AMPure purification')
  alkali=g.input('alkali','0.3MNaOH,55C2h;neutralize and purify',K.CONDITION)

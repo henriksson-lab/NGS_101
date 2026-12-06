@@ -1,4 +1,5 @@
 """Published plate-based Prox-seq: actual ssDNA reporters, no assumed RT."""
+from copy import deepcopy
 from chemdraw import Construct,Scene,Segment,feature,revcomp,iupac_complement
 from protocol_model import role
 from protocol_graph import DetailView,MolecularRelation,ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy,Terminal,Disposition
@@ -9,7 +10,7 @@ TITLE='Prox-seq — published plate-based reporter preparation'
 NOTES='01_prox-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-022-01684-z">Vistain etal.,NatureMethods2022</a>; publishedMOESM1 plateMethods and MOESM3Tables7–10.'
 SUMMARY='A/B antibody-linked DNA probes ligate on a connector. In the selected non-PFA plate experiment, single-cell lysate directly feeds two DNA PCRs; the source did not measure mRNA in that plate experiment.'
-CAVEAT='This graph selects the non-PFA plate implementation. Table 10 gives a constrained probe UMI (H=A/C/T) with fixed AC interruptions. INFERRED — the representative first-copy register comes from the printed Oligo_dTGT and reporter sequences. Azide and antibody attachments remain on the originals. The full mixed PCR and selected index-member geometry remain open.'
+CAVEAT='This graph selects the non-PFA plate implementation. Table 10 gives a constrained probe UMI (H=A/C/T) with fixed AC interruptions. INFERRED — the connector contacts and first-copy register are computed from the printed oligo orders. Azide and antibody attachments remain on the originals. The full mixed PCR and selected index-member geometry remain open.'
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
@@ -38,14 +39,26 @@ def probe_a_parts():
     return (Segment('probe-A U_fwd site', PROBE_A_5_SITE), Segment('PLA UMI', PROBE_A_UMI, 'umi', placeholder=True, bottom=iupac_complement(PROBE_A_UMI), feature=PLA_UMI), Segment('probe-A spacer', PROBE_A_SPACER), Segment('antibody A barcode', 'N' * BARCODE_LEN, 'cbc', placeholder=True, feature=BARCODE_A), Segment('probe-A linker', PROBE_A_LINKER), Segment('A connector arm', PROBE_A_ARM))
 def probe_b_parts():
     return (Segment('B connector arm', PROBE_B_ARM), Segment('probe-B linker', PROBE_B_LINKER), Segment('antibody B barcode', 'N' * BARCODE_LEN, 'cbc', placeholder=True, feature=BARCODE_B), Segment('probe-B spacer', PROBE_B_SPACER), Segment('poly(A)', PROBE_B_POLYA))
-def connector_geometry():
-    """Table 10 probe ends on the published connector; Scene checks all 20 pairs."""
-    sc = Scene()
-    sc.strand('probe A end', [Segment('probe-A linker', PROBE_A_LINKER), Segment('A connector arm', PROBE_A_ARM)], label='probe A 3′ end (3′-OH)')
-    sc.anneal('connector', [Segment('connector 5′ overhang', CONNECTOR[:3]), Segment('connector B site', CONNECTOR[3:13]), Segment('connector A site', CONNECTOR[13:23]), Segment('connector 3′ overhang', CONNECTOR[23:])], to='probe A end', pair=('connector A site', 'A connector arm'), label='universal connector (26 nt)', unpaired=('connector 5′ overhang', 'connector 3′ overhang'))
-    sc.anneal('probe B end', [Segment('B connector arm', PROBE_B_ARM), Segment('probe-B linker', PROBE_B_LINKER)], to='connector', pair=('B connector arm', 'connector B site'), label='probe B 5′ end', mod5='p', above=True, unpaired=('probe-B linker',))
-    sc.ligation_end('probe B end', 'B connector arm', kind='splinted', polarity='5-prime', owner='adapter', text='5′-phosphate nick partner')
-    return AdapterLigationGeometry.known('splinted', sc, statement='Supplementary Table 10 probe A ends in CTAAATCGTG-3′ and probe B begins 5′-phosphate-TCGTGTCGTG; the 26-nt connector pairs with both 10-nt arms (20 bases, as the article states) and leaves 3-nt single-stranded ends. The arm assignment is computed from the printed sequences; the paper does not draw it.')
+def connector_hybrid(probes, connector):
+    """Align the retained Table 10 probes on the separately supplied splint."""
+    scene = deepcopy(probes)
+    probe_a = scene.strands['A']
+    probe_b = scene.strands.pop('B')
+    sequence = connector.strands['connector'].segs[0].top
+    arms = [Segment('connector 5′ overhang', sequence[:3]),
+            Segment('connector B site', sequence[3:13]),
+            Segment('connector A site', sequence[13:23]),
+            Segment('connector 3′ overhang', sequence[23:])]
+    scene.anneal('connector', arms, to='A', pair=('connector A site', 'A connector arm'),
+                 label='Universal connector', unpaired=('connector 5′ overhang', 'connector 3′ overhang'))
+    scene.anneal('B', probe_b.segs, to='connector', pair=('B connector arm', 'connector B site'),
+                 label=probe_b.label, mod5=probe_b.mod5, mod3=probe_b.mod3, above=True,
+                 unpaired=('probe-B linker',))
+    scene.ligation_end('A', probe_a.segs[-1].name, kind='splinted', polarity='3-prime',
+                       owner='substrate', text='3′-OH nick partner')
+    scene.ligation_end('B', probe_b.segs[0].name, kind='splinted', polarity='5-prime',
+                       owner='adapter', text='5′-phosphate nick partner')
+    return scene
 
 RT_HANDLE='AAGCAGTGGTATCAACGCAGAGTAC'
 DTGT_PARTS=(Segment('oligo(dT)GT handle',RT_HANDLE),Segment('dT30','T'*30),Segment('GT anchor','GT'))
@@ -63,28 +76,30 @@ def index_parts(p5):return [Segment('sourceP5prefix' if p5 else 'sourceP7prefix'
 def oligo_state(name,parts,mod5='',mod3=''):
  sc=Scene();sc.strand(name,parts,mod5=mod5,mod3=mod3,label='sourceoligo');return sc
 
-def mix(stage):
+def mix(stage, *, reporter=None):
  sc=Scene()
- if stage in ('cell','bound','hybridized','joined','lysate'):
+ if stage in ('cell','bound','joined'):
   sc.strand('RNA',[role('originalcellularRNA; physicalU')],label='independentRNA population')
   sc.strand('genome',[role('originalgenomicDNA')],label='independentgenome')
   sc.strand('proteins',[role('cellular/antibodyproteins; attachmentgeometryunassigned')],label='independentprotein components; no DNA–protein concatenation')
- if stage in ('conjugate','bound','hybridized'):
+ if stage in ('conjugate','bound'):
   sc.strand('A',probe_a_parts(),mod5='antibody conjugate',label='originalA:5′azide clicked toDBCOantibody')
   sc.strand('B',probe_b_parts(),mod5='p',mod3='antibody conjugate',label='originalB:3′azide clicked toDBCOantibody')
- if stage in ('joined','lysate'):
-  sc.strand('reporter',[*probe_a_parts(),*probe_b_parts()],mod5='antibody linkage',mod3='antibody linkage',label='original covalent A–B DNA reporter')
-  sc.junction('reporter','A connector arm','B connector arm',text='sourceconnector-splinted nicksealed; connectornotinserted')
+ if stage=='joined':
+  sc.strand('reporter', list(reporter), mod5='antibody linkage', mod3='antibody linkage',
+            label='Original covalent A–B DNA reporter')
+  sc.junction('reporter','A connector arm','B connector arm',text='Sealed A–B junction')
  if stage in ('preamp','indexed','pooled'):
   parts=[role('nativePCRfootprint; fullassemblybounded'),*probe_a_parts()[1:],*probe_b_parts(),role('copiedoligodTGT handle')]
   if stage in ('indexed','pooled'):parts += [role('installedsampleindexi5; physicalwidthunassigned',molecular_feature=I5),role('installedsampleindexi7',length_bp=8,molecular_feature=I7)]
   sc.strand('daughter',parts,label='new normalDNA reporter copies; originalazide/antibody notcopied')
  if stage=='conjugate':sc.strand('proteins',[role('independentDBCOantibody components; DNAendcouplingnotrenderedascovalentproteinsequence')],label='antibodyconjugates')
- if stage not in ('cell','conjugate'):sc.strand('residuals',[role('possible originalreporters/unligatedprobes/genomicDNA/RNA/antibodies/oligos andearliercopies; laterphysicalrecovery unassigned')],label='independent residualorigins; nonamplification not physicaldiscard')
+ if stage not in ('cell','conjugate'):sc.strand('residuals',[role('Possible original reporters, free connector and probes, genomic DNA, RNA, antibodies and earlier copies')],label='independent residualorigins; nonamplification not physicaldiscard')
  return sc
 
-def preamp_extensions():
-    original = Construct([*probe_a_parts(),*probe_b_parts()], name='original A–B reporter')
+def preamp_extensions(original=None):
+    if original is None:
+        original = Construct([*probe_a_parts(),*probe_b_parts()], name='original A–B reporter')
     first = PrimerExtension(original, Construct(DTGT_PARTS, name='Oligo_dTGT'),
                             len(PROBE_B_SPACER + PROBE_B_POLYA),
                             'Table 8 Oligo_dTGT binds the AC anchor and 29-A tail of the Table 10 reporter.')
@@ -93,8 +108,8 @@ def preamp_extensions():
     return first, second
 
 
-def first_copy_mixture(first):
-    scene = mix('lysate')
+def first_copy_mixture(lysate, first):
+    scene = deepcopy(lysate)
     scene.anneal('reporter first copy', first.product().segments, to='reporter',
                  pair=('GT anchor','probe-B spacer'), label='INFERRED — Oligo_dTGT-initiated PCR copy',
                  unpaired=('oligo(dT)GT handle',))
@@ -128,11 +143,30 @@ def protocol_graph():
  g.react('bind','BindDNA-conjugatedantibodies',K.BINDING,((cell,I.TEMPLATE),(conjugates,I.STRUCTURAL),(binding,I.CONDITION)),(bound,))
  washed=clean('binding_washes','Threepellet/resuspend1%BSA/PBS washes',bound)
  connector=inp('connector','source26ntuniversalconnector',M.OLIGO,oligo_state('connector',[Segment('sourceconnector',CONNECTOR)]))
- hybrid=g.product('hybrid','connector-associatedproximalprobes',M.MOLECULAR,state=mix('hybridized'))
- g.react('hybridize','Hybridizetheconnector toA/B10ntarms',K.HYBRIDIZATION,((washed,I.TEMPLATE),(connector,I.STRUCTURAL)),(hybrid,))
- ligase=inp('ligase','130U/mlT4DNAligase,HEPES/Mg/rATP;37°C3h',M.CATALYST)
- joined=g.product('joined','covalentreporters oncells withresidualunligatedprobes',M.MOLECULAR,state=mix('joined'))
- g.react('ligate','SealA3′OH toB5′P onconnector',K.LIGATION,((hybrid,I.TEMPLATE),(connector,I.STRUCTURAL),(ligase,I.CATALYST)),(joined,),geometry=connector_geometry())
+ ligation_source = 'Vistain et al., published plate Methods, PMC11289786 JATS §Sample preparation'
+ ligase=inp('ligase','T4 DNA ligase in the connector-containing ligation solution',M.CATALYST)
+ ready=connector_hybrid(washed.state, connector.state)
+ hybrid=g.product('hybrid','Representative connector-annealed A and B probes',
+                  M.MOLECULAR,state=ready,inferred=True)
+ carried_connector=g.product('hybrid_connector','Connector already present in the ligation mixture',
+                             M.OLIGO,state=connector.state,source=ligation_source)
+ carried_ligase=g.product('hybrid_ligase','T4 DNA ligase already present in the same mixture',
+                          M.CATALYST,source=ligation_source)
+ g.react('hybridize','INFERRED — align both A and B probes on the connector',K.HYBRIDIZATION,
+         ((washed,I.TEMPLATE),(connector,I.STRUCTURAL),(ligase,I.CATALYST)),
+         (hybrid,carried_connector,carried_ligase),source=ligation_source)
+ reporter=Construct([*ready.strands['A'].segs,*ready.strands['B'].segs],
+                    name='Original A–B reporter')
+ joined=g.product('joined','Covalent reporters on cells alongside possible unligated probes',
+                  M.MOLECULAR,state=mix('joined',reporter=reporter),chemical_state=reporter)
+ g.react('ligate','Seal the A 3′ hydroxyl to the B 5′ phosphate on the connector',K.LIGATION,
+         ((hybrid,I.TEMPLATE),(carried_connector,I.STRUCTURAL),(carried_ligase,I.CATALYST)),
+         (joined,),geometry=AdapterLigationGeometry.known(
+             'splinted',hybrid.state,
+             statement='The Table 10 probe arms pair with two 10-base intervals of the '
+                       '26-base connector. The ligase seals the juxtaposed probe ends. '
+                       'The connector remains a separate strand.'),
+         source=ligation_source)
  g.annotate(SourceDiscrepancy('ligate','Reported length of the PLA reporter',
      (SourceClaim('Defining Results, probe design (JATS line 53)','The complete PLA product spans 119 bases.'),
       SourceClaim('Supplementary Table 10, paired probe oligo orders',
@@ -142,19 +176,20 @@ def protocol_graph():
      'The source does not explain the difference between the two lengths.'))
  joined=clean('post_ligation','Pelletandresuspend1%BSA/PBS+PI beforelivesort',joined)
  sort=inp('sort','SinglePI-negativecell per96well;0.1%Tritonlysis/oligodTprimers/dNTPs;72°C3min',M.CONDITION)
- lysate=g.product('lysate','actualsinglecelllysate; independentRNA/DNA/reporter populations',M.MOLECULAR,state=mix('lysate'))
+ lysate=g.product('lysate','actualsinglecelllysate; independentRNA/DNA/reporter populations',M.MOLECULAR,state=joined.state,chemical_state=joined.chemical_state)
  unallocated=g.product('unallocated','unsorted/nonselectedsourcecells',M.MOLECULAR)
  g.react('sort_lyse','Sortsinglecells andheatlysate',K.PARTITION,((joined,I.TEMPLATE),(sort,I.CONDITION)),(lysate,unallocated));g.mark_terminal(Terminal(unallocated.id,Disposition.UNRESOLVED,'Notselectedsourceallocation; not assumed physicallydestroyed.'))
- used=g.product('preamp_aliquot','2–4µl actualmixedlysate forPLApreamp',M.MOLECULAR,state=lysate.state)
+ used=g.product('preamp_aliquot','2–4µl actualmixedlysate forPLApreamp',M.MOLECULAR,state=lysate.state,
+                chemical_state=lysate.chemical_state)
  remainder=g.product('remaining_lysate','remainingmixedlysate; optionalSmartseq2notperformed inselectedexperiment',M.MOLECULAR,state=lysate.state)
  aliquot_rule=inp('aliquot_rule','source2–4µl mixedlysate')
  g.react('allocate','Takeactuallysate aliquot; no modalitypurification',K.SAMPLING,((lysate,I.TEMPLATE),(aliquot_rule,I.CONDITION)),(used,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Paper saysplateexperiment didnotmeasuremRNA; possible optionalroute is not an observedlibrary.'))
  f=inp('u_fwd','0.1µMU_fwd',M.OLIGO,Construct([Segment('U_fwd',U_FWD)]))
  r=inp('dtgt','0.1µMoligodTGT',M.OLIGO,Construct(DTGT_PARTS))
  pol=inp('kapa','KAPAHiFiHotStartReadymix',M.CATALYST)
- first, second = preamp_extensions()
+ first, second = preamp_extensions(used.chemical_state)
  copied=g.product('preamp_first_copy','First Oligo_dTGT copy on a representative reporter in the lysate',M.MOLECULAR,
-                  state=first_copy_mixture(first))
+                  state=first_copy_mixture(used.state, first))
  g.react('preamp_first_extension','INFERRED — copy the ssDNA reporter from its anchored poly(A) end in the preamp mix',
          K.EXTENSION,((used,I.TEMPLATE),(r,I.STRUCTURAL),(pol,I.CATALYST)),(copied,))
  g.annotate(DetailView('preamp_first_extension','INFERRED — Oligo_dTGT priming on the ligated reporter',

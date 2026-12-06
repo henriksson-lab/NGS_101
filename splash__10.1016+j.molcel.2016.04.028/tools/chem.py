@@ -2,7 +2,7 @@
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
 from illumina import P7, TRUSEQ_READ2
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from interaction_capture import ReversibleDuplexCrosslink
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -46,11 +46,12 @@ READ_SPECS=(__import__('seqprimers').read_spec('Read 1',150,'chimera-derived cDN
 def rt_segments():
     return [Segment('RT primer left arm',RT_LEFT),role('internal iSp18 spacer1'),Segment('central tract',RT_MIDDLE),role('internal iSp18 spacer2'),Segment('RT primer right arm',RT_RIGHT)]
 
-def rt_state(*,extended=False,rna=False,circle=False):
+def rt_state(*,extended=False,rna=False):
     sc=Scene();parts=rt_segments()
     if extended:parts.append(role('antisense copy of linked RNA chimera; native extent unassigned'))
-    sc.strand('cDNA' if extended else 'primer',parts,label='native circular ss-cDNA; exact closure sequence unassigned' if circle else 'modified ss-cDNA' if extended else 'source RT/circularization primer',mod5='' if circle else 'p',mod3='' if circle else 'OH')
-    if circle:sc.note('cDNA','Covalent circle returns the copied3′end to the RT-primer5′end; exact base-resolved junction/firstPCR phase unassigned. 5′P consumed in sealing.')
+    sc.strand('cDNA' if extended else 'primer', parts,
+              label='modified ss-cDNA' if extended else 'source RT/circularization primer',
+              mod5='p', mod3='OH')
     if rna:sc.strand('RNA',[role('independent linker-ligated RNA template; retained through RT')],label='RNA template, not covalently joined to cDNA')
     return sc
 
@@ -322,8 +323,13 @@ def protocol_graph():
     sized_cdna=recover(graph,"recover_cdna",sized_cdna,"Ethanol precipitation of eluted cDNA, defining2016")
     circle_ligase = graph.input("circle_ligase", "CircLigase II ssDNA ligase",
                                 MaterialKind.CATALYST)
+    incoming = sized_cdna.state.strands['cDNA']
+    closed = circularize_ssdna(
+        Construct(incoming.segs, name='Selected spacer-bearing SPLASH cDNA'),
+        five_prime_phosphate=incoming.mod5 == 'p', three_prime_oh=incoming.mod3 == 'OH',
+    )
     circle = graph.product("circular_cdna", "circularized SPLASH cDNA",
-                           MaterialKind.MOLECULAR,state=rt_state(extended=True,circle=True),
+                           MaterialKind.MOLECULAR,state=closed,
                            source="Aw et al. Molecular Cell2016 circularization; source5′P previously read in FigureS2F")
     graph.react("circularize_cdna", "Circularize single-stranded cDNA",
                 StepKind.CIRCULARIZATION,

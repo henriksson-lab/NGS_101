@@ -94,7 +94,7 @@ def native_state(stage):
    residual=Scene();residual.strand('residuals',[role('unreactedlinearSS, possibleRNAhydrolysates/oligofragments; no physicalseparation atcircleclosure')],label='independent residualpopulations');rows.extend(residual.rows())
    return MolecularState('single-strand contact circle'+(' plus localCutoligo; BamHIsite paired, globalfoldunassigned' if stage=='annealed' else ''),tuple(rows))
   sc=Scene();sc.strand('SS contact',parts,mod5='p',label='actual single-strand '+stage+' precursor');residues='possible originalRNA/oligo fragments; hydrolysis/recovery bounded by physical purification' if stage=='released' else 'possible uncircularizedSS, residualcircle/Cutfragments, RNA/oligofragments; physicalrecovery unassigned';sc.strand('possible residues',[role(residues)],label='independent residualclass');return sc
- sc=Scene()
+ sc = linker_scene(linked_to_rna=True) if stage == 'rna_joined' else Scene()
  if stage=='library':
   sc.strand('amplified native product',[Segment('sourceuniversalprimer',UNIVERSAL),role('copiedNN ligationbias',length_bp=2),role('RNAderivedcDNA'),role('genomicDNA'),Segment('copiedindexannealingarm',revcomp(INDEX_SUFFIX)),Segment('copied6ntindex','N'*6,feature=SAMPLE),Segment('copiedP7',revcomp(INDEX_PREFIX))],label='conditional PCRdaughter footprint; full native assembly/firstcycle bounded')
   sc.strand('remaining templates',[role('possible originalSS/circle/offtarget/primer lineages; recovery unassigned')],label='independent residualorigins');return sc
@@ -103,11 +103,11 @@ def native_state(stage):
   sc.strand('DNA',[dna,Segment('3primeA','A')],label='originalgenomic3′dAend')
   comp=complement_segments([dna]);sc.anneal('DNAopposite',comp,to='DNA',pair=(comp[0].name,dna.name),unpaired=(comp[0].name,));sc.overhang('DNA','3primeA',polarity='3-prime',owner='substrate',text='source3′dA')
  elif stage not in ('joined','rt','phosphorylated'):sc.strand('DNA',[dna],label='independent genomicDNA')
- if stage in ('rna_joined','joined','rt','phosphorylated'):
+ if stage in ('joined','rt','phosphorylated'):
   sc.strand('RNA-top',[role('originalfragmentedRNA; physicalU'),Segment('TOPoriginal PS/internalbiotin retained',TOP),*([role('originalgenomicDNA joined throughdA/Tend')] if stage in ('joined','rt','phosphorylated') else [])],label='original RNA–linker'+('–DNA' if stage in ('joined','rt','phosphorylated') else ''))
   if stage in ('rt','phosphorylated'):sc.strand('copiedstrand',released_parts(),mod5='p' if stage=='phosphorylated' else '',label='oppositeoriginalgenomicDNA–BOTTOM–copiedtail–cDNA; '+('source5′P installed' if stage=='phosphorylated' else '5′P installed later'))
   else:sc.strand('BOTTOM',[Segment('BOTTOM',BOTTOM)],mod5='p',label='independent annealedbottomstrand; global extentunassigned')
- else:sc.strand('RNA',[role('nativeRNA withphysicalU; '+('3′OH' if stage in ('rna_oh','tailed') else 'sourcefragmentendunassigned'))],label='independentRNA')
+ elif stage != 'rna_joined':sc.strand('RNA',[role('nativeRNA withphysicalU; '+('3′OH' if stage in ('rna_oh','tailed') else 'sourcefragmentendunassigned'))],label='independentRNA')
  sc.strand('otherclasses',[role('incompleteRNA-linkers/freeDNA/RNA/oligos; sourcewash-specific recovery unresolved')],label='independent offproducts, not automatically discarded');return sc
 
 def primer_copy(template, primer, statement):
@@ -241,8 +241,9 @@ def protocol_graph():
     ), linker_source)
     rna_ligase = graph.input('rna_ligase', 'T4 RNA ligase 2, truncated KQ (20% PEG 8000)', MaterialKind.CATALYST)
     rna_joined = graph.product('rna_joined', 'RNA-end-ligated bivalent linker contacts', MaterialKind.MOLECULAR, state=native_state('rna_joined'))
-    graph.react('rna_ligation', 'Ligate the RNA end of the bivalent linker in situ', StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (rna_ligase, InputRole.CATALYST)), (rna_joined,), geometry=rna_ligation_geometry())
-    washed = graph.product('washed_rna_joined', 'washed nuclei with RNA-ligated linker', MaterialKind.MOLECULAR, state=native_state('rna_joined'))
+    graph.react('rna_ligation', 'Ligate the RNA end of the bivalent linker in situ', StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (rna_ligase, InputRole.CATALYST)), (rna_joined,), geometry=AdapterLigationGeometry.known(
+        'single-strand', tailed.state, linker.state, statement=rna_ligation_geometry().statement))
+    washed = graph.product('washed_rna_joined', 'washed nuclei with RNA-ligated linker', MaterialKind.MOLECULAR, state=rna_joined.state)
     carried_linker = graph.product('carried_rna_linker', 'RNA-linked DNA-ligation end on washed nuclei',
                                    MaterialKind.ADAPTER, state=linker_scene(linked_to_rna=True))
     free_linker = graph.product('free_linker', 'excess unligated linker', MaterialKind.WASTE)
@@ -250,12 +251,13 @@ def protocol_graph():
     graph.discard(free_linker, 'removed in PNK-buffer washes of intact nuclei')
     dna_ligase = graph.input('dna_ligase', 'T4 DNA ligase (2 mL proximity-ligation volume)', MaterialKind.CATALYST)
     chimera = graph.product('contact_chimera', 'RNA–linker–DNA chimeras plus incomplete RNA–linker products', MaterialKind.MOLECULAR, state=native_state('joined'))
-    graph.react('dna_ligation', 'Ligate the bridge DNA end to nearby genomic DNA', StepKind.LIGATION, ((washed, InputRole.TEMPLATE), (carried_linker, InputRole.STRUCTURAL), (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=dna_ligation_geometry())
+    graph.react('dna_ligation', 'Ligate the bridge DNA end to nearby genomic DNA', StepKind.LIGATION, ((washed, InputRole.TEMPLATE), (carried_linker, InputRole.STRUCTURAL), (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=AdapterLigationGeometry.known(
+        'cohesive', washed.state, carried_linker.state, statement=dna_ligation_geometry().statement))
     protease = graph.input('proteinase_k', 'Proteinase K extraction buffer (1% SDS, 65 °C, 3 h)', MaterialKind.CATALYST)
-    reversed_ = graph.product('decrosslinked', 'cross-link-reversed nucleic acids', MaterialKind.MOLECULAR, state=native_state('joined'))
+    reversed_ = graph.product('decrosslinked', 'cross-link-reversed nucleic acids', MaterialKind.MOLECULAR, state=chimera.state)
     graph.react('reverse_crosslinks', 'Lyse nuclei and reverse cross-links', StepKind.DEPROTEINIZATION, ((chimera, InputRole.TEMPLATE), (protease, InputRole.CATALYST)), (reversed_,))
     phenol = graph.input('phenol_chloroform', 'phenol:chloroform:isoamyl alcohol, ethanol precipitation', MaterialKind.CONDITION)
-    nucleic = graph.product('purified_nucleic_acids', 'purified DNA and RNA', MaterialKind.MOLECULAR, state=native_state('joined'))
+    nucleic = graph.product('purified_nucleic_acids', 'purified DNA and RNA', MaterialKind.MOLECULAR, state=reversed_.state)
     graph.react('extract_nucleic_acids', 'Extract and precipitate DNA and RNA', StepKind.EXTRACTION, ((reversed_, InputRole.TEMPLATE), (phenol, InputRole.CONDITION)), (nucleic,))
     exo = graph.input('exo_i_t4_dna_polymerase', 'Exonuclease I, then T4 DNA polymerase with dATP/dGTP at 12 °C', MaterialKind.CATALYST)
     debiotinylated = graph.product('biotin_removed', 'chimeras keep biotin; biotin cleaved from linkers not ligated to DNA', MaterialKind.MOLECULAR, state=native_state('joined'))
@@ -267,7 +269,8 @@ def protocol_graph():
     graph.discard(unbound, 'supernatant and high-salt washes of the streptavidin capture')
     rt = graph.input('reverse_transcriptase', 'SuperScript III, 50 °C, on beads', MaterialKind.CATALYST)
     cdna = graph.product('cdna_chimera', 'bead-bound duplex with cDNA extended from the linker bottom strand', MaterialKind.MOLECULAR, state=native_state('rt'))
-    graph.react('reverse_transcription', 'Reverse-transcribe the RNA from the linker bottom strand', StepKind.REVERSE_TRANSCRIPTION, ((captured, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
+    graph.react('reverse_transcription', 'Reverse-transcribe the RNA from the linker bottom strand', StepKind.REVERSE_TRANSCRIPTION, ((captured, InputRole.TEMPLATE), (captured, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)),
+                (cdna,), source='Wu et al., detailed iMARGI protocol, on-bead RT from the linker bottom strand')
     rt_wash=graph.product('washed_rt','magnetically recoveredonbead RTproducts;2BW+PNKwash',MaterialKind.MOLECULAR,state=cdna.state)
     rt_waste=graph.product('rt_wash_waste','RTsupernatant andwash fractions',MaterialKind.WASTE)
     graph.react('rt_washes','Magnetically recoverbeads; removeRTsupernatant;2BW+PNKwash',StepKind.CLEANUP,((cdna,InputRole.TEMPLATE),),(rt_wash,rt_waste));graph.discard(rt_waste,'Physicalsupernatant/washes; molecularclasspurity not presumed.')

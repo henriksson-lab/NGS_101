@@ -327,6 +327,11 @@ def protocol_graph():
             f'INFERRED — tube {key} circular cDNA, one strand shown',
             strand.segs, closure_label='Seal across the compatible NotI cohesive ends',
         ).rows())
+        opposite = material.state.strands['bottom']
+        closed.extend(closed_circle(
+            f'INFERRED — tube {key} circular cDNA, opposite strand',
+            opposite.segs, closure_label='Opposite seal at the NotI contact',
+        ).rows())
         head = strand.segs[0]
         tail = strand.segs[-1]
         linear_window = Scene.duplex([
@@ -365,7 +370,7 @@ def protocol_graph():
     elution_buffer = g.input('circle_elution_buffer', '130 µL EB for resuspending circular DNA',
                              K.CONDITION)
     suspension = g.product('circle_suspension', 'Resuspended circular cDNA before sonication',
-                             K.MOLECULAR, state=circles.state)
+                             K.MOLECULAR, state=pellet.state)
     g.react('resuspend_circles', 'Resuspend the purified circular DNA in EB',
             S.GENERIC, ((pellet, R.TEMPLATE), (elution_buffer, R.CONDITION)),
             (suspension,), changes_molecule=False)

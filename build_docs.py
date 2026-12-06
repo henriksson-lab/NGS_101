@@ -81,11 +81,11 @@ def toc_html(heads: list[tuple[int, str, str]]) -> str:
 
 def build_page(path: Path) -> str:
     rel = path.relative_to(ROOT)
-    md = expand(path.read_text(encoding="utf-8"), str(rel))
+    md = expand(path.read_text(encoding="utf-8"), str(rel), mark_unpaired=True)
     depth = len(rel.parts) - 1
     up = "../" * depth
     heads: list[tuple[int, str, str]] = []
-    body = render(md, headings=heads)
+    body = render(md, headings=heads, mark_unpaired=True)
     title = title_of(md, path)
 
     crumb = (f'<nav class="crumb"><a href="{up}index.html">chem</a> &nbsp;/&nbsp; '

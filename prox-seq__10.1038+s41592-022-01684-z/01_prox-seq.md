@@ -64,3 +64,11 @@ The exact product check applies to that representative reporter.
 After cleanup, the known ends support local contacts for SmartPLA
 P5 and the N701 example. The native i5 member and complete indexed
 reporter remain unresolved.
+
+
+The plate Methods supply the connector and ligase in one solution.
+The annealing view follows the retained A and B probe molecules on
+that connector, and the sealing step uses the same solution. The
+covalent reporter contains A and B; the connector remains a separate
+splint. The retained reporter is carried into the lysate aliquot used
+for preamplification.

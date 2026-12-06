@@ -148,7 +148,16 @@ def namespace_for(where: str = "") -> dict:
     return _local[d]
 
 
-def expand(md: str, where: str = "") -> str:
+def expand(md: str, where: str = "", *, mark_unpaired: bool = False) -> str:
+    def scene_line(row):
+        if not mark_unpaired:
+            return row.plain().rstrip()
+        chunks = (
+            f"<unp>{text}</unp>" if "unp" in (tag or "").split("+") else text
+            for text, tag, _ in row.chunks
+        )
+        return (" " * row.indent + row.prefix + "".join(chunks) + row.suffix).rstrip()
+
     def one(m: re.Match) -> str:
         kind, expr = m.group(1), m.group(2)
         line = md.count("\n", 0, m.start()) + 1
@@ -157,7 +166,7 @@ def expand(md: str, where: str = "") -> str:
         except Exception as e:
             raise ValueError(f"{where}:{line}: {{{{{kind} {expr}}}}} failed: {e!r}") from e
         if kind == "scene:":
-            return "\n".join(r.plain().rstrip() for r in val.rows())
+            return "\n".join(scene_line(row) for row in val.rows())
         if kind in ("oligo:", "duplex:"):
             from chemdraw import annotation_rows, strand_row
             rows = [strand_row(val, "top")]

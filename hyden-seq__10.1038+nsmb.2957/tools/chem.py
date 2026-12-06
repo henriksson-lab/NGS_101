@@ -103,12 +103,13 @@ def protocol_graph():
  ligation_conditions = g.input('rna_ligation_conditions',
                                '25% PEG 8000 and 1 mM cobalt hexammine, overnight at room temperature',
                                K.CONDITION)
- adapter_body = Segment('ARC140', A)
- genomic_end = role('captured DNA downstream of rNMP')
+ donor = a.state.strands['arc140']
+ acceptor = current.state.strands['dna']
  joined_state = Scene()
- joined_state.strand('joined', (adapter_body, genomic_end),
-                     label='Selected ARC140-ligated DNA', mod5='AmMC6')
- joined_state.junction('joined', adapter_body.name, genomic_end.name,
+ joined_state.strand('joined', (*donor.segs, *acceptor.segs),
+                     label='Selected ARC140-ligated DNA',
+                     mod5=donor.mod5, mod3=acceptor.mod3)
+ joined_state.junction('joined', donor.segs[-1].name, acceptor.segs[0].name,
                        'ARC140 3′ hydroxyl joined to the DNA 5′ phosphate')
  joined=g.product('joined','ARC140-ligated target DNA',K.MOLECULAR,state=joined_state)
  g.react('capture','Ligate ARC140 to the phosphorylated DNA end',
@@ -120,7 +121,7 @@ def protocol_graph():
  current=clean('ligation_cleanup',joined,'HighPrepPCRbeads')
  current=op('heat3','Heat85C3min before second-strand adapter',S.THERMAL_TREATMENT,current,'85C3min',current.state)
  pool=g.input('second_strand_adapter','preannealedARC76/ARC77',K.ADAPTER,state=adapter_pool(),chemical_state={'ARC76':'two terminal phosphorothioate bonds; N6 priming degeneracy, not UMI','ARC77':'two terminal phosphorothioate bonds'})
- primed=g.product('primed','random-primed genomic template class;coordinatesunassigned',K.MOLECULAR,state=end_state('ARC76random6priming class;exactsiteunassigned'))
+ primed=g.product('primed','random-primed genomic template class;coordinatesunassigned',K.MOLECULAR,state=current.state)
  retained=g.product('retained_adapter','Same-tube retained ARC76/77 primer components, not fresh stock or physical fraction',K.ADAPTER,state=pool.state,chemical_state=pool.chemical_state)
  g.react('anneal','AnnealARC76/ARC77for5minroomtemperature; template and retained adapter components are same tube',S.HYBRIDIZATION,((current,R.TEMPLATE),(pool,R.STRUCTURAL)),(primed,retained))
  synthesis_nt=g.input('synthesis_nucleotides','Aggregate nucleotide-containing supplies for source T7 synthesis; formulation/dose/packaging unassembled',K.MOLECULAR)

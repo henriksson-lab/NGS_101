@@ -115,16 +115,11 @@ def _conditional_pcr_extensions(template_parts):
 
 
 def _adapter(name, parts, *, mod5):
-    sc = Scene(); sc.strand("adapter", list(parts), label=name, mod5=mod5, mod3="SpC3 (blocked)")
+    sc = Scene()
+    sc.strand("adapter", list(parts), label=name, mod5=mod5, mod3="SpC3 (blocked)")
+    sc.ligation_end("adapter", parts[0].name, kind="single-strand", polarity="5-prime",
+                    owner="adapter", text="5′ " + mod5 + " donor")
     return sc
-
-
-def _ligation_end(name, substrate_parts, adapter_parts, *, mod5, statement):
-    sc = _adapter(name, adapter_parts, mod5=mod5)
-    sc.strand("acceptor", list(substrate_parts), label="3′ OH acceptor", mod3="OH")
-    sc.ligation_end("adapter", adapter_parts[0].name, kind="single-strand", polarity="5-prime",
-                    owner="adapter", text="5′ " + mod5 + " donor; acceptor 3′ OH")
-    return AdapterLigationGeometry.known("single-strand", sc, statement=statement)
 
 
 def rt_priming_scene():
@@ -201,14 +196,16 @@ def protocol_graph() -> ProtocolGraph:
     linker = graph.input("ligate_adapter", "published 5′ rApp, 3′ SpC3 RNA linker", MaterialKind.ADAPTER,
                          state=_adapter("GLORI RNA linker", (LINKER,), mod5="rApp"), source=M23)
     rnl2 = graph.input("ligate_ligase", "T4 RNA ligase2 truncated KQ M0373S", MaterialKind.CATALYST, source=M23)
-    ligated_parts = (role("converted RNA fragment"), LINKER)
+    acceptor = repaired.state.strands["molecule"]
+    donor = linker.state.strands["adapter"]
+    ligated_parts = (*acceptor.segs, *donor.segs)
     tagged_state = molecule("linker-ligated converted RNA", ligated_parts,
                             junctions=(("converted RNA fragment", LINKER.name, "RNA–linker ligation"),))
-    tagged_state.strands["molecule"].mod3 = "SpC3"
+    tagged_state.strands["molecule"].mod3 = donor.mod3
     tagged = graph.product("ligate_product", "linker-tagged converted RNA", MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("ligate", "Ligate preadenylated linker to RNA 3′ OH", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (rnl2, InputRole.CATALYST)), (tagged,),
-                geometry=_ligation_end("RNA linker", (role("converted RNA fragment"),), (LINKER,), mod5="rApp",
+                geometry=AdapterLigationGeometry.known("single-strand", repaired.state, linker.state,
                     statement="Liu2023 Methods: preadenylated 3′-C3-blocked linker, PNK-treated RNA and Rnl2tr KQ. "
                               "Random RNA bases do not change this source-declared single-strand end chemistry."))
     deadenylase = graph.input("linker_deadenylase", "5′ deadenylase M0331S",
@@ -240,14 +237,16 @@ def protocol_graph() -> ProtocolGraph:
                              state=_adapter("GLORI cDNA adapter", (UMI, DNA_ADAPTER_ARM), mod5="phosphate"), source=M23)
     rnl1 = graph.input("ligate_cdna_ligase", "T4 RNA ligase1 high concentration M0437M, ligation on silane beads",
                        MaterialKind.CATALYST, source=M23)
-    tagged_cdna_parts = (*cdna_parts, UMI, DNA_ADAPTER_ARM)
+    acceptor = cdna.state.strands["molecule"]
+    donor = dna_adapter.state.strands["adapter"]
+    tagged_cdna_parts = (*acceptor.segs, *donor.segs)
     tagged_cdna_state = molecule("UMI-adapter-tagged single-strand cDNA", tagged_cdna_parts,
                         junctions=((cdna_parts[-1].name, UMI.name, "cDNA–adapter ligation"),))
-    tagged_cdna_state.strands["molecule"].mod3 = "SpC3"
+    tagged_cdna_state.strands["molecule"].mod3 = donor.mod3
     adapted = graph.product("ligate_cdna_product", "UMI-tagged GLORI cDNA", MaterialKind.MOLECULAR, state=tagged_cdna_state)
     graph.react("ligate_cdna", "Ligate the UMI DNA adapter to cDNA 3′ OH", StepKind.LIGATION,
                 ((cdna, InputRole.TEMPLATE), (dna_adapter, InputRole.STRUCTURAL), (rnl1, InputRole.CATALYST)), (adapted,),
-                geometry=_ligation_end("cDNA adapter", cdna_parts, (UMI, DNA_ADAPTER_ARM), mod5="phosphate",
+                geometry=AdapterLigationGeometry.known("single-strand", cdna.state, dna_adapter.state,
                     statement="Liu2023 Methods: 5′-phosphorylated N10 adapter with 3′ C3 block ligated to cDNA on beads with Rnl1."))
     adapted = _purify(graph, "adapted_purification", adapted, "MyOne Silane bead purification after DNA-adapter ligation")
     forward = graph.input("library_forward", "P5 primer (selected 2023 study member unassigned)", MaterialKind.OLIGO, source=M23)

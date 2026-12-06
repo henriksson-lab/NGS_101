@@ -61,15 +61,13 @@ def prepare_library(graph, footprints):
                 (repaired,), source=LIBRARY_REFERENCE)
 
     linker = role("Linker sequence unresolved", inferred=True)
-    ready_with_linker = Scene()
-    ready_with_linker.strand("rna", [rna], label="Selected footprint with ligatable 3′ end", mod3="OH")
-    ready_with_linker.strand("linker", [linker], label="Activated single-stranded linker", mod5="App")
-    ready_with_linker.ligation_end("rna", rna.name, kind="single-strand", polarity="3-prime",
-                                   owner="substrate")
-    ready_with_linker.ligation_end("linker", linker.name, kind="single-strand", polarity="5-prime",
-                                   owner="adapter")
+    ready.ligation_end("rna", rna.name, kind="single-strand", polarity="3-prime", owner="substrate")
+    donor = Scene()
+    donor.strand("linker", [linker], label="Activated single-stranded linker", mod5="App")
+    donor.ligation_end("linker", linker.name, kind="single-strand", polarity="5-prime",
+                       owner="adapter")
     adapter = graph.input("footprint_linker", "Preadenylated footprint linker class",
-                          MaterialKind.ADAPTER, inferred=True, source=LIBRARY_REFERENCE)
+                          MaterialKind.ADAPTER, state=donor, inferred=True, source=LIBRARY_REFERENCE)
     ligase = graph.input("footprint_ligase", "RNA ligase activity for linker attachment",
                          MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
     joined = molecule("Selected linker-ligated RNA", (rna, linker),
@@ -81,7 +79,7 @@ def prepare_library(graph, footprints):
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (linked,),
                 geometry=AdapterLigationGeometry.known(
-                    "single-strand", ready_with_linker,
+                    "single-strand", repaired.state, adapter.state,
                     statement="The referenced routes share this single-strand ligation class. "
                               "The exact local linker order and distal block remain open."),
                 source=LIBRARY_REFERENCE)
@@ -93,8 +91,13 @@ def prepare_library(graph, footprints):
     parts = (role("RT-primer-derived region", inferred=True), role("Copied footprint", inferred=True))
     copy = Scene()
     copy.strand("cdna", list(parts), label="Representative first-strand DNA", mod5="P", mod3="OH")
+    from copy import deepcopy
+    rt_state = deepcopy(copy)
+    joined_strand, = linked.state.strands.values()
+    rt_state.strand("source RNA", joined_strand.segs,
+                    label="Independent linker-bearing RNA retained after RT")
     copied = graph.product("footprint_rt_mixture", "First-strand cDNA, RNA and reaction material",
-                           MaterialKind.MOLECULAR, state=copy, inferred=True)
+                           MaterialKind.MOLECULAR, state=rt_state, inferred=True)
     graph.react("copy_footprints", "INFERRED — copy the RNA from a linker-complementary primer",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((linked, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),

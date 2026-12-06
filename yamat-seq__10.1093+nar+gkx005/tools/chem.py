@@ -135,14 +135,18 @@ def vendor_pcr_references():
         'Vendor RPI binds the copied RA3 interval, leaving the terminal ddC-derived base outside the contact.')
     return rp1_copy, rpi_copy
 
-def cdna_scene():
+def cdna_scene(retained_rna=None):
     sc=Scene()
     sc.strand('cdna',[role('kit RTP-derived DNA, extent unassigned',inferred=True),
                        role('Y3-derived DNA copy, RTP boundary unassigned',inferred=True),
                        role('tRNA DNA copy, RT extent unassigned',inferred=True),
                        role('Y5-derived DNA copy, extent unassigned',inferred=True)],label='INFERRED — first-strand cDNA')
     # RT does not consume or hydrolyze the RNA template.
-    sc.strand('rna',[role('original Y-adapted tRNA population; hybrid association not positioned')],label='retained RNA/DNA template with physical terminal ddC; extent unassigned')
+    template = (ligated_scene() if retained_rna is None else retained_rna).strands['ligated']
+    sc.strand('rna', template.segs, mod3=template.mod3,
+              label='Representative covalently adapted RNA/DNA template after RT')
+    sc.note('rna', 'Both earlier Rnl2 seals and the physical terminal ddC remain on this '
+            'representative template. The location and extent of hybrid pairing are unassigned.')
     return sc
 
 
@@ -201,7 +205,7 @@ def protocol_graph():
                           state=rtp_contact_scene()))
     rt=g.input('ssiii','SuperScript III in the added reverse-transcription mix',M.CATALYST)
     dntps=g.input('rt_dntps','dNTP component of the same reverse-transcription mix',M.MOLECULAR)
-    first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(),inferred=True)
+    first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(primed.state),inferred=True)
     g.react('rt','Extend the annealed RTP at 55 °C for 60 minutes',K.REVERSE_TRANSCRIPTION,
              ((primed,R.TEMPLATE),(carried_rtp,R.STRUCTURAL),(rt,R.CATALYST),(dntps,R.STRUCTURAL)),(first,))
     f=g.input('forward','TruSeq Small RNA forward library primer; kit member unassigned',M.OLIGO)
