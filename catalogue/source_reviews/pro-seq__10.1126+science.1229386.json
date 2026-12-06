@@ -178,6 +178,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5260",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Kwak et al. original author-hosted supplementary Methods lines 138–147, reverse transcription, withdrawing trial reaction and production amplification.",
+      "oligo_scraper": "Ran cached study bundle scraper. Vendor comparator checked separately from native stock identity.",
+      "scope": "Bounded review of trial amplification or conditional primer contact. No public reads sampled.",
+      "findings": "Track the RP1 present in the withdrawn RT aliquot as a carried component of the selected RP1 route. Keep analytical amplification separate from production.",
+      "deferred": [
+        "Trial supplements, occupied sites and the historical selected RPI-index order remain open."
+      ],
+      "verification": "4 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",

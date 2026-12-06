@@ -84,3 +84,5 @@ reaction, which uses the retained RT product. The graph splits these
 physical portions before production PCR. Aliquot volume and the trial
 reaction recipe remain unresolved.
 [Original SOM, Materials and Methods](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf#page=3)
+
+The vendor v1.5 RT primer has a computed contact on the candidate v1.5 3′ adapter. That conditional copy reaches the known 5′ adapter. The actual historical RT primer and donor adapter remain open. [Illumina v1 and v1.5 oligonucleotide table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

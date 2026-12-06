@@ -2,7 +2,7 @@
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -226,6 +226,23 @@ def protocol_graph():
         MaterialKind.OLIGO)
     graph.react('reverse_transcribe', 'INFERRED — selected cDNA copy from the original standard Illumina RT reaction', StepKind.REVERSE_TRANSCRIPTION,
         ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,excess_rt_primer))
+    reference_template = Construct((
+        Segment('Illumina 5′ RNA adapter', ADAPTER_5.top.replace('U', 'T'), inferred=True),
+        role('nascent RNA interval'),
+        Segment('Small RNA v1.5 3′ adapter body', il.P7_RC, inferred=True),
+    ), name='Candidate v1.5 ligated RNA, with U represented as T for the pairing calculation')
+    reference_primer = Construct((
+        Segment('Small RNA v1.5 RT primer', 'CAAGCAGAAGACGGCATACGA', inferred=True),
+    ))
+    reference_copy = PrimerExtension(
+        reference_template, reference_primer, len(reference_primer),
+        'The vendor v1.5 RT primer pairs to the candidate 3′ adapter body and can copy '
+        'through the 5′ RNA adapter. This is conditional on both candidate kit components '
+        'being present in the selected PRO-cap preparation.',
+        template_mod3='ddC',
+    )
+    graph.annotate(DetailView('reverse_transcribe', 'INFERRED — conditional v1.5 RT contact',
+                              reference_copy.statement, state=reference_copy))
     trial = graph.product('trial_pcr_aliquot', 'RT product removed for trial amplification',
                           MaterialKind.MOLECULAR, state=cdna.state, inferred=True)
     production = graph.product(

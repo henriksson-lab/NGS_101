@@ -57,7 +57,12 @@
         "date": "2026-10-17",
         "locations": "text twin lines 674-748 (labelling, RNA isolation, conversion pointer 694, tRNA RT/cloning, amplicon sequencing, data analysis), 801-810 (Supporting Fig.1 legend), 27434-27490 (Supporting Table 4)"
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5280",
+        "date": "2026-12-06",
+        "locations": "Published International Edition original SI, pp. 14–15, 4sU-to-C conversion and HEK293 amplicon sequencing, Supporting Table 4",
+        "finding": "The native HEK293 route describes post-osmium purification before GoScript RT with random hexamers, then conventional PCR using separately barcoded primers. The local primer table prints the cores."
+      },
       "reason": "hand-downloaded 2026-10-17 on the institutional network (MANIFEST row); printed title/authors and internal file name anie_201707465_sm_miscellaneous_information.pdf match the defining article",
       "availability_attempts": [
         {
@@ -126,7 +131,12 @@
         "date": "2026-10-17",
         "locations": "whole one-page correction (text twin lines 1-22)"
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5280",
+        "date": "2026-12-06",
+        "locations": "Original Springer correction C7, linked Chapter 10 identification and correction paragraph",
+        "finding": "Correction concerns the spelling of one author name. Its scope is bibliographic and supplies no updated reaction definition."
+      },
       "reason": "official Springer PDF on disk; author-name correction only (Jeffrey M. Bhasin), no chemistry change",
       "discovered_from": "lusser_2019_chapter_preview",
       "availability_attempts": [
@@ -390,5 +400,6 @@
       "scope": "Regional amplicon only. No public reads sampled or absence claim.",
       "verification": "Normal build, graph construction, pairing lint and visible-sequence gate."
     }
-  ]
+  ],
+  "checkpoint_5280_scope": "Add source-described post-conversion purification before RT. Main-text 2017 conversion method and exact recovery chemistry remain open."
 }

@@ -88,7 +88,8 @@
         "date": "2026-10-16",
         "locations": "Original author-hosted 25-page PDF pp.3,11,16 and terminal p.25; original local PMC4528962 JATS supplementary-material id SD6 xlink:href NIHMS680477-supplement-6.pdf; PMC indexed Supplementary Material listing labels that file 65.9 KB; exact PDF links attempted through PMC article/bin, PMC instance/bin, Europe PMC article/bin, and PMC Cloud, plus Europe PMC supplementaryFiles route and exact-filename web searches.",
         "finding": "Table S1 is a separate source: JATS cross-reference for Table S1 points to SD6, which points to NIHMS680477-supplement-6.pdf. The author-hosted extended-methods PDF does not contain it. Direct endpoints were inaccessible from web access here, and exact-filename search exposed the listing but not table contents. Nineteen 2015 biotinylated depletion probe identities remain unknown; the twenty-oligo 2016 table must not be substituted."
-      }
+      },
+      "checkpoint_5280_access": "The original article identifier is S0092-8674(15)00263-9. Direct Cell publisher landing and attempted supplemental asset route did not expose the separate Table S1. The author-preserved publisher article states the role of Table S1 but does not embed it."
     },
     {
       "id": "churchman2012_author_original",
@@ -412,6 +413,20 @@
         "Selected forward PCR species and footprint, exact physical 2015 reverse stock and depletion probe original."
       ],
       "verification": "Seven local checks, graph/page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-source-curation-5280",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Author-preserved published Mayer 2015 Cell PDF, Extended Experimental Procedures pp. e1–e3/extracted lines 1076–1100. Churchman and Weissman 2011 original Figure 1 MOESM282 caption/title.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nascent-transcription routes.",
+      "findings": "The explicit human study handoff takes an aliquot of the circularization into probe hybridization, retains the bead-depleted supernatant and uses recovered circles for PCR. The 2011 figure supplies historical native 3′-capture context; the human analytical study supplies its own probe identity reference and final sequencing primer.",
+      "deferred": [
+        "Exact original Table S1 (NIHMS680477-supplement-6). The publisher PII route and PMC attachment remain inaccessible. Remaining historical figure scope is open."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

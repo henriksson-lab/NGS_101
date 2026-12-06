@@ -396,6 +396,8 @@ def protocol_graph():
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={'Read 1': 'Paired reads undergo computational deduplication and trimming before mapping.',
+                   'Read 2': 'Paired reads undergo computational deduplication and trimming before mapping.'},
         limitation='HiSeq X Ten paired-end 2 × 150. The treated 293T replicate deposit '
                    'GSM5623229 (SRA run SRR16301592) reports 300 bases per paired spot on average. '
                    'GEO documents downstream adapter and terminal '

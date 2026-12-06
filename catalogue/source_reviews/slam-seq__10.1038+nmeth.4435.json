@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Herzog 2017 published JATS Online Methods lines 90–112 and 134–142",
         "finding": "IAA converts incorporated s4U for T>C detection; typical mESC protocol uses 10 mM IAA then Lexogen Quant-seq 3′ library. Original delegates detailed workflow to Protocol Exchange."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5280",
+          "date": "2026-12-06",
+          "locations": "Published PMC5712218, SLAM-seq library preparation and analysis, and stated QuantSeq family",
+          "finding": "The study couples alkylation-mediated diagnostic pairing to QuantSeq acquisition. A read-level T-to-C event remains distinct from chemical substitution of the original RNA."
+        }
+      ]
     },
     {
       "id": "bio_supp",
@@ -131,7 +139,13 @@
       "locator": "https://www.lexogen.com/wp-content/uploads/2017/02/015UG009V0220_QuantSeq-Illumina.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Contemporaneous 2017 catalog 015 FWD guide. Sections 5.1–5.2 support the post-RT operation order, with exact study revision and batch unresolved."
+      "reason": "Contemporaneous 2017 catalog 015 FWD guide. Sections 5.1–5.2 support the post-RT operation order, with exact study revision and batch unresolved.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5280",
+        "date": "2026-12-06",
+        "locations": "Original Lexogen QuantSeq 015UG009V0220, cover, §5.1 First Strand cDNA Synthesis, RNA Removal and Second Strand Synthesis, pp. 12–13",
+        "finding": "The contemporaneous FWD stock degrades the RNA template after first-strand copying. Independent first cDNA proceeds to random-primed synthesis with an Illumina-compatible linker. The guide does not assign exact historical ordered oligos."
+      }
     }
   ],
   "linked_information": {
@@ -240,5 +254,6 @@
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5280_scope": "Show the same first cDNA and separate RNA degradation products at the vendor-defined handoff. Exact historically supplied oligos remain unresolved."
 }

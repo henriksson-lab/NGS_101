@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC Cloud JATS text lines 187–195 and 227–247; references 50–53 at lines 753–776; scraper hits at line 247",
         "finding": "Methods independently show the three 5′-azide adaptor designs, spacer-blocked ACAGG option, 6-cycle pre-amplification, Cas9–gRNA DASH after pre-amplification, second PCR and NovaSeq 64+43+8+8 run. Ref. 50 (Click-Code-Seq) and ref. 52 (3′ blocker) are additional chemistry-relevant originals that require checklist rows."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5280",
+          "date": "2026-12-06",
+          "locations": "Published PMC11222150, barcode-design Methods and Click chemistry and RT, lines 189–193 and 225–231",
+          "finding": "The selected 3′-blocked 5′-azide DNA remains a separate possible carried species after the PEG/remnant cleanup as well as being incorporated into the clicked RNA conjugate. Copying through the junction and template switching is separate from physical removal of the emptied adaptor species."
+        }
+      ]
     },
     {
       "id": "supp_oligo",
@@ -205,7 +213,7 @@
       "locator": "Miller & Kool, J Org Chem 2004, DOI 10.1021/jo035765e (Mahat Methods ref. 51); https://pubs.acs.org/doi/10.1021/jo035765e",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "ACS article full text purchase-gated; automated source fetcher resolved only DOI/manual URL. PubMed/ACS abstract is not a full original-source read.",
+      "reason": "Original ACS locator rechecked in a bounded lookup. The abstract is accessible; no verified complete text inspected. The blocker applies to full synthetic source review, not the defining article’s known barcode stock.",
       "discovered_from": "paper",
       "pass_1": {
         "reviewer": "close_scsprite_seqwell",
@@ -258,7 +266,15 @@
         "date": "2026-10-16",
         "locations": "Exact 2004 Clinical Chemistry original PDF mirror https://gene-quantification.de/zhou-unlabeled-hrm-2004.pdf, page 2 Methods lines 108–141 (printed oligos/probes, 3-prime phosphate), page 6 Discussion lines 369–378 (why block polymerase extension and spacer C3 named); publisher OUP article route independently checked",
         "finding": "The original uses 3-prime phosphorylated probes in PCR and explicitly lists 3-prime spacer C3 among nonextendable terminations that prevent polymerase extension. This supports the generic blocking mechanism only; it does not prove scGRO adaptor performance or its exact sequence."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5280",
+          "date": "2026-12-06",
+          "locations": "Exact Zhou et al. 2004 Clinical Chemistry original article, Methods and Discussion of polymerase blocking, pp. 2 and 6",
+          "finding": "The reported experiment uses 3′ phosphate to block extension. The paper names C3 as another blocked terminus but does not experimentally establish the study-specific adaptor architecture."
+        }
+      ]
     },
     {
       "id": "click_code_predecessor",
@@ -392,5 +408,6 @@
       ],
       "verification": "Three existing checks, normal schematic build, direct preparation and PCR dependency assertions, duplex lint, visible sequence gate, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5280_scope": "Verify the native clicked versus unclicked input populations and keep synthetic precursor original blockers accurately scoped."
 }

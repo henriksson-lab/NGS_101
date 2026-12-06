@@ -265,6 +265,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5260",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Kwak et al. original author-hosted supplementary Methods lines 135–147; Illumina Small RNA v1 and v1.5 oligonucleotide table, document 1000000002694 v22, RT primer and v1.5 adapter rows.",
+      "oligo_scraper": "Ran cached study bundle scraper. Vendor comparator checked separately from native stock identity.",
+      "scope": "Bounded review of trial amplification or conditional primer contact. No public reads sampled.",
+      "findings": "Check the exact vendor reference primer contact on the candidate v1.5 adapter and show the inferred copy through the known 5′ adapter. Keep vendor comparator separate from the study reagent declaration.",
+      "deferred": [
+        "The actual historical 3′ adapter and RT-primer order, second PCR-primer order and full read mask remain open."
+      ],
+      "verification": "5 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",

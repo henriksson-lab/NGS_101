@@ -21,6 +21,18 @@
       "inspection_scope": "PublishedSI1 TableS2 fullmodifiedadapterorderings andFigS1chemicalbridge/controls, FigS3 hybrid5adapteralternative",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "benchling_native_yeast",
+      "role": "detailed_protocol",
+      "locator": "https://benchling.com/protocols/1vXce4Gw/acylated-deacylated-trna-library-preparation-for-rna004-sequencing-final",
+      "source_version": "Cited Benchling entry 1vXce4Gw; revision not visible",
+      "availability": "unavailable",
+      "reason": "The cited link redirects to Benchling sign-in. No contents or revision were accessible.",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -41,6 +53,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescan; relevantoriginalimage/tables independentlyverified. SourceDataheaders notchemistryauthority.",
       "verification": "21 focused checks;0 exact source-text checked/0 failed/2 narrow wrapped-table exceptions backedby wholemodifiedsource fixtures/3 inputs without exact state;34 unresolved/0contradictory chemistry. Independent selected implementation recheck closed; see separate record."
+    },
+    {
+      "round": "post-5280",
+      "reviewer": "bounded-source-review-5280",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Methods, cited protocol link for budding yeast; exact Benchling entry 1vXce4Gw",
+      "findings": "The paper identifies the exact Benchling record. Retrieval redirects to account sign-in and exposes no revision or method body. Keep it as a native yeast library obligation.",
+      "deferred": [
+        "Obtain the authorized Benchling original with printed revision before assigning a library handoff or end register."
+      ],
+      "verification": "all 22 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

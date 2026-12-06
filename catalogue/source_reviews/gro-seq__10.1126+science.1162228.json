@@ -147,7 +147,8 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "core_2008_supp",
-      "reason": "Original ACS full text paywalled through current route. PubMed abstract PMID199248 identifies low-pH phosphatase activity but full mechanistic scope remains unread."
+      "reason": "Original ACS full text paywalled through current route. PubMed abstract PMID199248 identifies low-pH phosphatase activity but full mechanistic scope remains unread.",
+      "checkpoint_5280_access": "ACS publisher preview and authors' published abstract confirm 3′-phosphatase context. The complete original Methods remain subscriber-gated."
     },
     {
       "id": "illumina_small_rna_isolation_historical",
@@ -288,6 +289,20 @@
         "Historical kit revision and exact occupied adapters and RT/PCR oligos."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5280",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Original Core 2008 Supporting Online Material pp. 18–19, extracted lines 683–710. Cameron and Uhlenbeck 1977 DOI publisher preview and original published abstract. Historical Illumina Small RNA Sample Prep guide 1004239 Rev D, cover and workflow headings.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nascent-transcription routes.",
+      "findings": "The cited 1977 abstract establishes the 3′-phosphatase activity context. The defining GRO supplement supplies its own end repair and successive adapter ligations, including intervening affinity recaptures. The distinct historical Rev D title gives a comparison, without establishing identity with the named Small RNA Isolation Kit.",
+      "deferred": [
+        "Full Cameron/Uhlenbeck original and exact 2008 Illumina Small RNA Isolation Kit instructions and ordered oligos."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5120_scope": "Converted three previously prose-only original dependencies into actionable source targets. Read the actual nuclei predecessor; its deeper references remain follow-up scope only if relevant to the selected isolation."

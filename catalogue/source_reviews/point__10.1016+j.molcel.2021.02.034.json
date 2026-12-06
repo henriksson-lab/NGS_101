@@ -21,7 +21,15 @@
         "date": "2026-12-06",
         "locations": "Published PMC8122139 JATS lines 487–503, POINT methodology and library prep.",
         "finding": "The previous method supplies crude nuclear fractionation only. The updated POINT chromatin workup, analytical RNA TapeStation and three branch-specific library workflows are stated locally."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5280",
+          "date": "2026-12-06",
+          "locations": "Published PMC8122139, lines 487–493, POINT methodology/preparation and POINT-seq selection",
+          "finding": "Native crude nuclear fraction follows the cited precursor. POINT changes the NUN2 treatment and uses its own DNase and fragmented E7760-specific branch."
+        }
+      ]
     },
     {
       "id": "chemistry_supplement",
@@ -71,7 +79,12 @@
         "locations": "Cited mNET-seq original 10.1038/nprot.2016.012, PMC5152764 JATS in the mNET-seq source bundle, Procedure 8–16 around text lines 321–349.",
         "finding": "Steps 8–12 establish the predecessor crude nuclear fractionation and separate nuclear pellet. Steps 13–16 establish the unmodified NUN treatment for comparison. The modified POINT NUN2 treatment and later DNase branch are governed by the POINT publication."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5280",
+        "date": "2026-12-06",
+        "locations": "Published Nojima PMC5152764, Cell fractionation, Steps 8–12 and 13–16",
+        "finding": "The source establishes the crude nuclear pellet before NUN extraction. Only the initial fractionation is inherited; the historical NUN2 method and later nuclease pathway remain separate."
+      }
     },
     {
       "id": "neb_e7760_2017",
@@ -206,5 +219,6 @@
     "locator": "NEB E7335 Multiplex Oligos for Illumina manual, Set 1 table p. 5, Index 1 and Universal PCR Primer orders; POINT associated defining PMC8122139 JATS Methods line 493",
     "finding": "The conditional PCR references now show the physical vendor orders with explicit terminal phosphorothioate bonds, separately from the computed copy/primer contact views. The cited study kit family does not identify the actual 2021 primer stock or sample indexes."
   },
-  "checkpoint_4880_scope": "The scoped predecessor ends at the provided crude nuclear or chromatin boundary in the public graph. POINT-era branch-specific vendor versions and source-qualified read geometry remain open."
+  "checkpoint_4880_scope": "The scoped predecessor ends at the provided crude nuclear or chromatin boundary in the public graph. POINT-era branch-specific vendor versions and source-qualified read geometry remain open.",
+  "checkpoint_5280_scope": "Verify the stated POINT starting pellet and define the limit of delegated source use. The April 2017 exact supplier original still needs independently checked access; the cached April 2025 export is a different revision."
 }

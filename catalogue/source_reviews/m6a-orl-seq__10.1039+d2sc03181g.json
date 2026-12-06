@@ -9,7 +9,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published main-associated original; no preprint recipe adopted",
-      "inspection_scope": "PublishedmainFig1actualPDFp2/Methods73\u2013121; reactionsequence/RNA-specificdoses, twoDTTeluates, N10versushexamer andPE150 source.",
+      "inspection_scope": "PublishedmainFig1actualPDFp2/Methods73–121; reactionsequence/RNA-specificdoses, twoDTTeluates, N10versushexamer andPE150 source.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Published main-associated original; no preprint recipe adopted",
-      "inspection_scope": "PublishedESIpart10S20\u2013S22/originalPDFp20/21 operative tables/program, TableS1FP/RP wholeoligos; no reagent-synthesis procedure adopted.",
+      "inspection_scope": "PublishedESIpart10S20–S22/originalPDFp20/21 operative tables/program, TableS1FP/RP wholeoligos; no reagent-synthesis procedure adopted.",
       "pass_1": null,
       "pass_2": null
     },
@@ -43,7 +43,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Associated manuscript NIHMS915125, PMC5722686.1; version of record not available through the tested publisher route.",
-      "inspection_scope": "Local cached PMC XML, STAR Methods m1A-MAP, library-construction paragraph lines 176\u2013182. Confirms locally published modified 3\u2032 linker, RT primer and 5\u2032 adapter and the cleanup enzyme order. Uses TGIRT and written PCR primers; no PCR inheritance established. The prior eCLIP relation is historical ancestry for this pass."
+      "inspection_scope": "Local cached PMC XML, STAR Methods m1A-MAP, library-construction paragraph lines 176–182. Confirms locally published modified 3′ linker, RT primer and 5′ adapter and the cleanup enzyme order. Uses TGIRT and written PCR primers; no PCR inheritance established. The prior eCLIP relation is historical ancestry for this pass."
     },
     {
       "id": "neb_m0544_pcr_guidance",
@@ -66,6 +66,22 @@
       "inspection_scope": "Set 1 primer table confirms the single six-base index window in this reference family. Study kit and index remain unassigned.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "author_mapping_readme",
+      "role": "linked_material",
+      "locator": "https://github.com/sqhan-whu/m6A-ORL-Seq",
+      "source_version": "Author analysis repository named in the published Code availability section; main README",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5280",
+        "date": "2026-12-06",
+        "locations": "Author GitHub README, Content and Raw and processed data files sections",
+        "finding": "The paper-linked README explicitly lists deduplication and trimming before mapping. Recorded those operations as computational read uses. This scope leaves physical indexes and occupied primer contacts open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -74,8 +90,8 @@
       "reviewer": "round36_orl_implementation_worker",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "PublishedmainFig1actualPDFp2/Methods73\u2013121; publishedESI10S20\u2013S22(actualPDFp20/21layoutandTableS1wholeoligos); thirdXLSX-s001 firstMeRIP_1sheetheader/coordinate-rowidentityonly. Closed3-original source pass, no vendor/predecessor/reagent-synthesis originals.",
-      "locations": "MainFig1PDFp2/Methods73\u2013121; ESI10S20\u2013S22/PDF20\u201322 andTableS1wholeoligos; workbookfirstsheetheader/coordinate-rowidentityonly.",
+      "scope": "PublishedmainFig1actualPDFp2/Methods73–121; publishedESI10S20–S22(actualPDFp20/21layoutandTableS1wholeoligos); thirdXLSX-s001 firstMeRIP_1sheetheader/coordinate-rowidentityonly. Closed3-original source pass, no vendor/predecessor/reagent-synthesis originals.",
+      "locations": "MainFig1PDFp2/Methods73–121; ESI10S20–S22/PDF20–22 andTableS1wholeoligos; workbookfirstsheetheader/coordinate-rowidentityonly.",
       "findings": "PreparedNO/TDO/BA molecularreactants andRCCorder; Bm6AtoTm6ADTTdisulfidecleavage retainsRNAthiolatedadduct, actualtwoeluates/pooledRNA distinctresidualbeads; carrieraddedafterchemistry;50ngRNAselection/QC/remainders; ATP-notlistedPNK withnoRNA5Pcreationclaim;19nt5rApp/3non-nucleotideC3linker and20ntRTprimer19bppair/5Aoverhang; deAdthenRecJf;32ntDNA5adaptorN10randominlinefragmentbarcodeonly; sourceN10/N6andtemperaturewordingremainvisible; actual3ulqPCRand23ulproduction/4ulremainder; onephysicalQ5masterstock; fullNEBprimers/readlandingunassembled.",
       "deferred": [
         "Complete atom-resolved RNA/BA/disulfide products and occupied transcript/end distributions; qualitative residue-marker path only, no RNA yield transferred from free nucleosides.",
@@ -94,7 +110,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Published 293T poly(A) RNA sequencing branch and the directly cited 2017 library construction; reagent synthesis excluded.",
-      "locations": "Published Methods and ESI 10b\u2013f/Table S1. Associated m1A-MAP manuscript STAR Methods, m1A-MAP library-construction paragraph.",
+      "locations": "Published Methods and ESI 10b–f/Table S1. Associated m1A-MAP manuscript STAR Methods, m1A-MAP library-construction paragraph.",
       "findings": "Fixed source inventory and QC typing, annotated the N10/hexamer and RT temperature wording, built a private visible-sequence preview. Predecessor corroborates several source-defined local components but not the named NEB PCR strands.",
       "deferred": [
         "Exact historical NEB primer set and study index choice; other applicable kit originals and full cDNA/PCR/library/read-primer geometry. No public reads analyzed."
@@ -129,6 +145,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "25 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5280",
+      "reviewer": "bounded-source-review-5280",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Author GitHub README, Content and Raw and processed data files sections",
+      "findings": "The paper-linked README explicitly lists deduplication and trimming before mapping. Recorded those operations as computational read uses. This scope leaves physical indexes and occupied primer contacts open.",
+      "deferred": [
+        "Establish physical index orders and both actual primer contacts on the selected poly(A) library."
+      ],
+      "verification": "all 25 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

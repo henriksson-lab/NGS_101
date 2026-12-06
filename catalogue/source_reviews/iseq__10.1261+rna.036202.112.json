@@ -53,6 +53,38 @@
         "finding": "Supports the B-RNA 3′ dA/dT adapter contact. The study-selected AR member and complete adapter are unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_small_rna_15004197_a",
+      "role": "vendor",
+      "locator": "https://genome.med.harvard.edu/documents/illumina/TruSeq_SmallRNA_SamplePrep_Guide_15004197_A.pdf",
+      "source_version": "Illumina TruSeq Small RNA Sample Prep guide 15004197 Rev. A",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published-pdf-followup",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5280",
+        "date": "2026-12-06",
+        "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
+        "finding": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_small_rna_oligo_reference",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm",
+      "source_version": "Illumina adapter sequence table, TruSeq Small RNA; current support reference against the Rev. A component list",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "illumina_small_rna_15004197_a",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5280",
+        "date": "2026-12-06",
+        "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
+        "finding": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -99,6 +131,20 @@
       ],
       "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
       "verification": "Five checks, private page build and pairing lint passed."
+    },
+    {
+      "round": "post-5280",
+      "reviewer": "bounded-source-review-5280",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Illumina guide 15004197 Rev. A, Indices A Box Contents; Illumina adapter sequence table, TruSeq Small RNA entries",
+      "findings": "The guide identifies which historical components belong to the I-RNA kit and the manufacturer table gives their reference oligo orders. Recorded both originals that the model already uses. The kit sources cannot resolve the study-specific size selection contradiction.",
+      "deferred": [
+        "Obtain the exact publisher Supplemental Protocol to reconcile the I-RNA size-selection history and B-RNA adapter allocation."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

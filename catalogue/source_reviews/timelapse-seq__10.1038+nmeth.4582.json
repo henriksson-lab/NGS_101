@@ -33,6 +33,14 @@
           "locations": "Fresh60-hit scraper; actual main JATS74–104",
           "finding": "Independent targetedPE75/MEFPE100/TTPE150/K562 four-hour100µM PE150 source distinctions. K562 scope and C* distinction retained."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5280",
+          "date": "2026-12-06",
+          "locations": "Published PMC5831505, Methods, TT-TimeLapse, line 92",
+          "finding": "The enrichment variant modifies the Duffy workflow with warm wash and bead recovery before applying the study-specific chemical recoding. The selected non-enriched total-RNA route does not use this enrichment."
+        }
       ]
     },
     {
@@ -408,6 +416,21 @@
         "locations": "Fresh75-hit scraper; complete original text1–22; independent workbook.xml/all.rels and archive inventory",
         "finding": "Independent same whole original table read; one visible sheet, no external relationships/media/embeddings. Nine 5Phos synthetic RNA spikes, the first four with s4U, plus ten qPCR primers. These are predecessor controls, not TimeLapse kit oligos. Bounded to this original only; no global absence claim."
       }
+    },
+    {
+      "id": "duffy_mts_2016",
+      "role": "linked_material",
+      "locator": "https://mbb.yale.edu/sites/default/files/files/Duffy%20Erin%20E_%20-%20MBB%20Dept_%20May%202018.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Author thesis Appendix A explicitly reproduces an excerpt of Duffy and Simon 2016 doi:10.1002/cpch.12. This is a comparator for the MTS branch and does not replace the cited 2015 detailed article attachment.",
+      "discovered_from": "duffy_2015_article",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5280",
+        "date": "2026-12-06",
+        "locations": "Duffy 2018 author thesis, Chapter II and Appendix A, author attribution to Duffy and Simon 2016, and §A.8 streptavidin recovery",
+        "finding": "This original describes an independent physical enrichment and recovery sequence, available as a later methodological comparator. It cannot stand in for the missing 2015 detailed article attachment or erase TimeLapse-specific modifications."
+      }
     }
   ],
   "linked_information": {
@@ -542,5 +565,6 @@
       "scope": "Visible sequence in the dated SMARTer implementation of the total-RNA branch. No missing-information claim accepted or transferred across assay branches.",
       "verification": "Local graph suite and page build passed; 6 visible sequence steps; pairing lint 0 problems."
     }
-  ]
+  ],
+  "checkpoint_5280_scope": "Limit enrichment evidence to the explicitly delegated comparator branch. The modelled non-enriched route remains unchanged."
 }

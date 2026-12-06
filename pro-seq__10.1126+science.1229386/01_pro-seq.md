@@ -43,7 +43,7 @@ Original SOM sequencing uses GenomeAnalyzer 2 or HiSeq 2000 and describes revers
 
 The missing-original-supplement claim has been withdrawn. The remaining original SOM figures/tables, separate analysis-code supplement and chemistry-relevant cited precursor methods still need bounded source/link checks. The original supplement's available title and Methods do not by themselves complete every linked-source obligation. No missing-information claim is accepted.
 
-Separate withdrawn trial amplification from the retained production cDNA. Pass the cycle decision into production; the products remain independent. Exact original trial PCR reagents and selected original RPI index remain unresolved.
+The trial aliquot and retained production cDNA both come from the RT mixture. The graph carries residual RP1 into each portion for the selected RP1 route. The cycle decision feeds production. The trial supplements, occupied sites and selected original RPI index remain open.
 
 ## Sequential 5′ end preparation
 

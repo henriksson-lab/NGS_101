@@ -40,6 +40,18 @@
       "availability": "read",
       "relevance": "relevant",
       "reason": "The PDF bears the final publication identity and provides the Online Methods independently of the subscription HTML."
+    },
+    {
+      "id": "sra160745_submission",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRA160745",
+      "source_version": "Original publication SRA submission SRA160745; per-experiment accession unassigned",
+      "availability": "unavailable",
+      "reason": "The available SRA and ENA routes did not return a study run table for the exact submission.",
+      "relevance": "relevant",
+      "discovered_from": "published_ucsf_pdf",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -99,6 +111,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "18 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-5280",
+      "reviewer": "bounded-source-review-5280",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Gao et al. PDF p. 6 Accession codes; archive study-level retrieval check",
+      "findings": "The defining article links SRA160745, a study submission rather than a single selected run. The available archive routes did not expose a run table that could assign the selected preparation’s exact cycle mask.",
+      "deferred": [
+        "Identify the native cultured HEK293 experimental run from the accession table before assigning a mask or run-level contact."
+      ],
+      "verification": "all 18 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC8021198 Methods lines 221–225, Library preparation and Library amplification.",
           "finding": "Agilent 5067–4626 analyzes the test PCR and the cleaned final library. Roche KK4835 separately quantifies the final library by qPCR. The test measurement informs the cycle decision for the separate main eluate."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5280",
+          "date": "2026-12-06",
+          "locations": "Published PMC8021198, Library amplification QC and sequencing, lines 223–225",
+          "finding": "The native library is sized separately and quantified using a named KAPA KK4835 analytical kit. Both outcomes characterize the preparation before acquisition."
         }
       ]
     },
@@ -549,6 +555,12 @@
         "date": "2026-12-06",
         "locations": "KAPA Library Quantification Kit for Illumina Platforms KR0405 v8.17, PDF p. 1 product codes.",
         "finding": "The vendor’s kit table matches KK4835 to 07960204001, a qPCR kit with standards and primer mix. It supports the final analytical product label without assigning the library indexing primer or a historical lot."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5280",
+        "date": "2026-12-06",
+        "locations": "Original Roche KR0405 v8.17 catalogue table and product description, Jan 2017",
+        "finding": "KK4835 has DNA standards, primer mix and ABI Prism qPCR mix. The analytical library is measured against separate standards. This kit is a quantitative operation at the finished library, separate from indexing amplification."
       }
     }
   ],
@@ -673,5 +685,6 @@
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
-  "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only."
+  "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only.",
+  "checkpoint_5280_scope": "Record second exact kit source pass and label the quantitative standards condition. Reagent lot and library-specific assay results remain unspecified."
 }

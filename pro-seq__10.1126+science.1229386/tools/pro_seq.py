@@ -326,11 +326,11 @@ def protocol_graph():
                                state=cdna.state, chemical_state=cdna.chemical_state)
     carried_rp1 = graph.product("production_rp1", "Excess RP1 carried into production PCR",
                                 MaterialKind.OLIGO, state=rp1.state)
+    trial_forward = graph.product("trial_forward", "Residual RP1 carried in the trial RT aliquot",
+                                  MaterialKind.OLIGO, state=rp1.state)
     graph.react("split_trial", "Withdraw a portion of the RT product for trial amplification",
                 StepKind.SPLIT, ((cdna, InputRole.TEMPLATE), (excess_rp1, InputRole.TEMPLATE)),
-                (trial, production, carried_rp1), changes_molecule=False)
-    trial_forward = graph.input("trial_forward", "Trial PCR first primer; exact order unassigned",
-                                MaterialKind.OLIGO)
+                (trial, trial_forward, production, carried_rp1), changes_molecule=False)
     trial_reverse = graph.input("trial_reverse", "Trial PCR second primer; exact order unassigned",
                                 MaterialKind.OLIGO)
     trial_mix = graph.input("trial_mix", "Trial amplification mix; recipe unassigned",
@@ -345,8 +345,8 @@ def protocol_graph():
                  (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
                 (products,), geometry=PCRGeometry.unavailable(
                     trial.state, reason="The original specifies trial amplifications on a portion "
-                                        "of the RT product. Trial-specific reagent orders and "
-                                        "occupied footprints remain unresolved."))
+                                        "of the RT product. For the selected RP1 route, the aliquot can carry "
+                                        "residual RT primer. Trial supplements and occupied footprints remain unresolved."))
     graph.react("assess_trial", "Use the trial amplification to set production cycles",
                 StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
                 changes_molecule=False)

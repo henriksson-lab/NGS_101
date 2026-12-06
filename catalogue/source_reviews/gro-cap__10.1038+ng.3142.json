@@ -517,7 +517,8 @@
           "finding": "Browser retrieval upgrades HTTPS and fails; no scientific content read. Referring article identifies this as genomic data tracks/TSS calls."
         }
       ],
-      "reason": "Availability check is not a scientific reading or accepted exclusion. Original referring article locates this as results tracks; source-specific scope remains recorded separately from desired primer/index questions."
+      "reason": "Availability check is not a scientific reading or accepted exclusion. Original referring article locates this as results tracks; source-specific scope remains recorded separately from desired primer/index questions.",
+      "checkpoint_5280_access": "The directly cited address did not expose a usable document in the indexed browser. The recovered author track descriptor supports output scope only."
     },
     {
       "id": "cshl_grocap_hub",
@@ -595,7 +596,8 @@
           "locations": "Registered source fetch logs chem-grocap-hub-description.log and chem-grocap-track-metadata.log; original source MANIFEST.tsv manual grocap.html row.",
           "finding": "Both original URL retrievals failed content validation as empty file. This is source-response evidence, not a publication-absence conclusion."
         }
-      ]
+      ],
+      "checkpoint_5280_access": "The directly cited address did not expose a usable document in the indexed browser. The recovered author track descriptor supports output scope only."
     }
   ],
   "linked_information": {
@@ -759,6 +761,20 @@
       "deferred": [
         "Original author hub description and historical run-primer/index assignment"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5280",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining Core PMC4254663 Methods lines 534–549. Author CSHL hub descriptor and hg19 trackDb configuration (native BigWig signal rows).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nascent-transcription routes.",
+      "findings": "The author hub describes strand-resolved signal tracks for TAP and no-TAP analytical outputs. The Methods identify a computational trimming stage. Track names and plotted strands provide output provenance and do not assign native lane cycle count or a physical sequencing primer.",
+      "deferred": [
+        "Legacy Cornell hub and current description child still did not expose a document. Exact historical acquisition and oligo assignments remain open."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

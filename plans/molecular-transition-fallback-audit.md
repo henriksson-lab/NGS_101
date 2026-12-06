@@ -3199,3 +3199,12 @@ handoff against the defining study. Preserve alternative reagent or run
 assignments as conditional until a source selects one. Continue the
 disabled lane on preparations with a recoverable original or one
 specific verifier failure.
+
+### Checkpoint 5300 source priorities
+
+Prioritize small-RNA library methods whose cited guides specify terminal
+chemistry or primer footprints that the graph currently leaves open.
+Check the ordered molecule and the actual reaction input independently.
+Use a conditional contact when the source selects a kit family but
+leaves the study member open. Keep a separate disabled lane for exact
+missing originals or a specific publication check that can be resolved.

@@ -125,6 +125,20 @@
       "inspection_scope": "Human Blood RNA-Seq Multiplex System product numbers 0337-32 and 0338-32 and role of supplied human rRNA/globin depletion primers. Catalog, not the historical instruction manual or a study-specific oligo declaration.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "nugen_bmlabosis_legacy_name_comparator",
+      "role": "other",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "locator": "https://bmlabosis.com/en/product/ovation%C2%AE-human-blood-rna-seq-library-systems-p2746",
+      "reason": "Distributor listing cross-references product identities. It is not the delegated manufacturer instructions or a 2016 study stock specification.",
+      "pass_1": {
+        "reviewer": "checkpoint 5280 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining Science Supplementary Materials RNA-seq, lines 18–33. Historical NuGEN distributor product listing, Formerly Encore and Description/Technical Details sections.",
+        "finding": "The study applies the same named Ovation Human Blood RNA-Seq family after four distinct RNA preparations. Distributor material cross-references the old Encore name and 0337-32/0338-32 stock variants. It is an identification lead and does not establish a selected variant, historical supplement manual or exact adaptor members."
+      }
     }
   ],
   "linked_information": {
@@ -264,6 +278,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "Source-review schema and diff check; no graph changes"
+    },
+    {
+      "round": "2026-12-06-source-curation-5280",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining Science Supplementary Materials RNA-seq, lines 18–33. Historical NuGEN distributor product listing, Formerly Encore and Description/Technical Details sections.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nascent-transcription routes.",
+      "findings": "The study applies the same named Ovation Human Blood RNA-Seq family after four distinct RNA preparations. Distributor material cross-references the old Encore name and 0337-32/0338-32 stock variants. It is an identification lead and does not establish a selected variant, historical supplement manual or exact adaptor members.",
+      "deferred": [
+        "Exact historical NuGEN instruction manual, study-selected SKU and adapter/index assignments."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "pending_sources": [],

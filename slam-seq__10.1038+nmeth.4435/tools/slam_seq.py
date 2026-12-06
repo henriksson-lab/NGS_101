@@ -90,8 +90,16 @@ def protocol_graph():
  # operation order, while exact study stock, end chemistry and individual sites stay open.
  reagent_source = 'Herzog et al. Protocol Exchange (2017), catalog 015; Lexogen 015UG009V0220, §§5.1–5.2.'
  removal = g.input('rna_removal', 'QuantSeq RNA-removal reagent supply', MaterialKind.CONDITION)
+ first_strand_state = Scene()
+ first_strand_state.strand(
+     'first cDNA', [role('unassigned 5′ primer handle'), primer,
+                    Segment('first-strand cDNA', 'XXX', placeholder=True)],
+     label='Same first cDNA after RNA removal')
+ first_strand_state.strand(
+     'RNA products', [role('independent degraded RNA products; lengths and recovery unassigned')],
+     label='Separate RNA degradation products')
  first_strand = g.product('first_strand', 'First-strand cDNA and RNA removal products',
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=first_strand_state)
  g.react('remove_template_rna', 'Remove the RNA template after first-strand synthesis',
          StepKind.CHEMICAL_CONVERSION, ((cdna,InputRole.TEMPLATE),(removal,InputRole.CONDITION)),
          (first_strand,), source=reagent_source)

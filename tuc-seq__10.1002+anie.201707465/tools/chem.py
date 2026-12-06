@@ -107,12 +107,24 @@ def protocol_graph():
     recoded=graph.product('recoded_rna','RNA with representative native cytidine conversion',MaterialKind.MOLECULAR,state=rna_pool(True))
     graph.react('recode','Convert 4sU to native cytidine with OsO4/NH4Cl',StepKind.CHEMICAL_CONVERSION,
         ((ready,InputRole.TEMPLATE),(chemistry,InputRole.CONDITION)),(recoded,))
+    purification_source = SI + ' p. 15, Amplicon sequencing of metabolically labeled transcripts'
+    selection = graph.input('post_conversion_selection', 'Post-conversion purification; method unassigned',
+                            MaterialKind.SELECTION, source=purification_source)
+    purified = graph.product('purified_converted_rna', 'Purified, converted RNA for reverse transcription',
+                             MaterialKind.MOLECULAR, state=recoded.state)
+    separated = graph.product('post_conversion_separated', 'Material excluded by post-conversion purification',
+                              MaterialKind.WASTE)
+    graph.react('purify_converted_rna', 'Purify converted RNA before making cDNA', StepKind.CLEANUP,
+                ((recoded, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                (purified, separated), changes_molecule=False, source=purification_source)
+    graph.discard(separated, 'The supplement specifies purification and leaves the rejected material unassigned.')
+    graph.declare_reviewed_scope((selection.id, 'purify_converted_rna', purified.id), purification_source)
     hexamers=graph.input('random_hexamers','random hexamer primers',MaterialKind.OLIGO)
-    goscript=graph.input('goscript','GoScript Reverse Transcriptase (Promega), after unspecified post-conversion purification',MaterialKind.CATALYST)
+    goscript=graph.input('goscript','GoScript Reverse Transcriptase (Promega)',MaterialKind.CATALYST)
     cdna_state=Construct((role('random-hexamer-primed cDNA; converted sites read as G opposite C'),),name='TUC-seq cDNA (role level)')
     cdna=graph.product('cdna','random-primed first-strand cDNA',MaterialKind.MOLECULAR,state=cdna_state)
     graph.react('reverse_transcribe','Reverse-transcribe with random hexamers',StepKind.REVERSE_TRANSCRIPTION,
-        ((recoded,InputRole.TEMPLATE),(hexamers,InputRole.STRUCTURAL),(goscript,InputRole.CATALYST)),(cdna,))
+        ((purified,InputRole.TEMPLATE),(hexamers,InputRole.STRUCTURAL),(goscript,InputRole.CATALYST)),(cdna,))
     fwd=graph.input('amplicon_forward','forward gene-specific primers (_fw) with sample barcode overhangs for CcnA2, CcnB1, CcnD1, CcnE1, p21/Cdkn1A, eGFP and PCNA (cores in Supporting Table 4; overhangs not printed)',MaterialKind.OLIGO,
         state=_primer_set('fw'),source=SI+' Supporting Table 4 (Amplicon Sequencing)')
     rev=graph.input('amplicon_reverse','reverse gene-specific primers (_rv) with sample barcode overhangs (cores in Supporting Table 4; overhangs not printed)',MaterialKind.OLIGO,

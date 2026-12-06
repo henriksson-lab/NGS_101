@@ -39,6 +39,22 @@
       "availability": "read",
       "relevance": "relevant",
       "reason": "Available SQK-RNA004 guide Section 3 describes the vendor RLA reaction. The page has a 2026 kit image. No assumption of exact study-era revision or study reagent formulation."
+    },
+    {
+      "id": "zenodo_fig1_native_register",
+      "role": "linked_material",
+      "locator": "https://zenodo.org/records/17853128",
+      "source_version": "Author figure-data metadata record 17853128",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5280",
+        "date": "2026-12-06",
+        "locations": "Author Zenodo Figure 1 and Supplementary Figure 2 file register for untreated ARPE-19",
+        "finding": "The source register separately names two untreated ARPE-19 DRAP3R replicates and the conventional poly(A) comparator. The before/after trimming files are derived results, independent of sequencing-adapter stock identity."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -82,6 +98,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped; no new oligo letters assigned.",
       "verification": "15 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
+    },
+    {
+      "round": "post-5280",
+      "reviewer": "bounded-source-review-5280",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Author Zenodo Figure 1 and Supplementary Figure 2 file register for untreated ARPE-19",
+      "findings": "The source register separately names two untreated ARPE-19 DRAP3R replicates and the conventional poly(A) comparator. The before/after trimming files are derived results, independent of sequencing-adapter stock identity.",
+      "deferred": [
+        "Acquire an exact historical run/sample inventory for the selected native scope before assigning any loaded sequencing adapter."
+      ],
+      "verification": "all 15 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

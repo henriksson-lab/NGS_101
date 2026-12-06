@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7286354.1/PMC7286354.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated author manuscript NIHMS1587417 main43\u201356/Methods76/96/100; selected cellular mRNA sequencing route, synthetic assays and gene-specific validation separated. Final publication applicability unverified.",
+      "inspection_scope": "Associated author manuscript NIHMS1587417 main43–56/Methods76/96/100; selected cellular mRNA sequencing route, synthetic assays and gene-specific validation separated. Final publication applicability unverified.",
       "pass_1": null,
       "pass_2": null
     },
@@ -53,12 +53,28 @@
       "original": "https://hpap.pmacs.upenn.edu/assets/workflow/Islet%20Molecular%20Phenotyping%20Studies/Total%20RNA-Seq%20Kit%20v2.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Takara Bio SMARTer Stranded Total RNA-Seq Kit v2 \u2013 Pico Input Mammalian (050619), institution-hosted vendor original",
+      "source_version": "Takara Bio SMARTer Stranded Total RNA-Seq Kit v2 – Pico Input Mammalian (050619), institution-hosted vendor original",
       "pass_1": {
         "reviewer": "protocol_curator",
         "date": "2026-12-03",
-        "locations": "Cover, Figures 1\u20132, sections V.A\u2013F",
+        "locations": "Cover, Figures 1–2, sections V.A–F",
         "finding": "Standard same-kit cDNA precursor and division of PCR roles. Exact revision used and author deviations unconfirmed."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "acs_published_trimming_workbook",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1021/jacs.9b13406.s001",
+      "source_version": "ACS Figshare 11941098, file 21922923, Table S15",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5280",
+        "date": "2026-12-06",
+        "locations": "Published ACS Supporting Information workbook manifest identity, DOI 10.1021/jacs.9b13406.s001, Table S15",
+        "finding": "The ACS workbook DOI identifies the trimming table independently of the associated manuscript. The graph now points to that DOI and correctly declares the analytical aliquot as QC."
       },
       "pass_2": null
     }
@@ -69,9 +85,9 @@
       "reviewer": "targeted_owner_round38",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "Associated author manuscript NIHMS1587417 main43\u201356/Methods76/96/100; selected cellular mRNA sequencing route, synthetic assays and gene-specific validation separated. Final publication applicability unverified.",
-      "locations": "Associated main Methods76/96/100; identity1\u201328; Results43\u201356.",
-      "findings": "Source-positive glyoxal modification, Ca-supported eEndoV\u2013MBP affinity rather than cleavage, selected500ng replicate allocations, BSA buffer component, discarded unbound supernatant and retained elution supernatant, deprotection,8ng kit allocation and computational read2 crop. No validation primers or kit constructor imported. Associated manuscript Results52 approximately4ng versus detailed Methods96 8ng is retained in a graph source item/note; model uses detailed Methods, actual/final wording unverified.",
+      "scope": "Associated author manuscript NIHMS1587417 main43–56/Methods76/96/100; selected cellular mRNA sequencing route, synthetic assays and gene-specific validation separated. Final publication applicability unverified.",
+      "locations": "Associated main Methods76/96/100; identity1–28; Results43–56.",
+      "findings": "Source-positive glyoxal modification, Ca-supported eEndoV–MBP affinity rather than cleavage, selected500ng replicate allocations, BSA buffer component, discarded unbound supernatant and retained elution supernatant, deprotection,8ng kit allocation and computational read2 crop. No validation primers or kit constructor imported. Associated manuscript Results52 approximately4ng versus detailed Methods96 8ng is retained in a graph source item/note; model uses detailed Methods, actual/final wording unverified.",
       "deferred": [
         "Declared exact published ACS main standard fetch returned HTTP403; full final body not read, associated-AM equivalence unverified.",
         "Actual Supplementary Figures PDF and Supplementary tables workbook gates; full historical kit oligos/read geometry and published applicability unverified.",
@@ -87,7 +103,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Associated defining manuscript and directly named same-generation vendor guide (050619). Human brain mRNA downstream library only.",
-      "locations": "Defining author manuscript EndoVIPER-seq Methods and trimming paragraph; vendor Figures 1\u20132 and V.A\u2013F",
+      "locations": "Defining author manuscript EndoVIPER-seq Methods and trimming paragraph; vendor Figures 1–2 and V.A–F",
       "findings": "Standard kit's first PCR appends indexed ends; uncleaved indexed cDNA after ribosomal cDNA cleavage supplies final PCR. Exact study revision/deviations unconfirmed.",
       "oligo_scraper": "Ran on cached article bundle; no new oligo assignments.",
       "deferred": [
@@ -108,6 +124,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "14 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "post-5280",
+      "reviewer": "bounded-source-review-5280",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published ACS Supporting Information workbook manifest identity, DOI 10.1021/jacs.9b13406.s001, Table S15",
+      "findings": "The ACS workbook DOI identifies the trimming table independently of the associated manuscript. The graph now points to that DOI and correctly declares the analytical aliquot as QC.",
+      "deferred": [
+        "Retrieve the full final article and unresolved figure original; establish the native adapter/index contacts."
+      ],
+      "verification": "all 14 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

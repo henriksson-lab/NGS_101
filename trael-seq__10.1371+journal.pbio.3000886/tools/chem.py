@@ -218,7 +218,7 @@ def protocol_graph():
          ((eluate, InputRole.TEMPLATE),), (sizing, quantity, library), changes_molecule=False)
  for key, aliquot, assay in (
      ('size', sizing, 'Agilent Bioanalyzer High Sensitivity DNA chip 5067-4626'),
-     ('quantity', quantity, 'Roche KAPA Library Quantification kit KK4835'),
+     ('quantity', quantity, 'Roche KAPA KK4835 qPCR against separately measured standards'),
  ):
   instrument = g.input(key+'_assay', assay, MaterialKind.CONDITION, source=qc_source)
   measured = g.product(key+'_final_qc', 'Measured analytical library material', MaterialKind.QC)

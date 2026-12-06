@@ -19,7 +19,8 @@ class B:
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y = self.g.product(key + '_selected', kept, K.QC if qc else K.MOLECULAR)
+        r = self.g.product(key + '_remainder', rest, K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -40,7 +41,7 @@ class B:
             limitation='Associated Methods specify NextSeq 550 and eight-base physical i5 and i7 indexes. '
                        'The instrument index cycle mask and native primer contacts remain open. '
                        'The first three bases of Read 2 are clipped during processing. '
-                       'Published Table S15 lists sequences used for trimming, with no '
+                       'Published workbook Table S15 (10.1021/jacs.9b13406.s001) lists trimming sequences, with no '
                        'sample-specific adapter or index assignment.',
         ))
         return y

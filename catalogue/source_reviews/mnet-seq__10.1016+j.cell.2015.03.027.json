@@ -243,10 +243,17 @@
       "id": "dye_2006_fractionation",
       "role": "linked_material",
       "locator": "https://doi.org/10.1016/j.molcel.2006.01.032",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "west_2008_nuclei",
-      "reason": "Relevant source component is the native host fractionation only. Other assays and variants are out of scope."
+      "reason": "Relevant source component is the native host fractionation only. Other assays and variants are out of scope.",
+      "original": "https://www.cell.com/article/S1097276506000803/pdf",
+      "pass_1": {
+        "reviewer": "checkpoint 5280 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining Nojima PMC4410947 chromatin fractionation statement and supplement; Dye, Gromak and Proudfoot 2006 publisher original, Fractionation of Chromatin-Associated and Nucleoplasmic Transcripts, printed pp. 858–859/indexed lines 636–643.",
+        "finding": "Retrieved the deferred Dye 2006 original. It distinguishes separate handling of chromatin pellet and released nucleoplasmic RNA after nuclear fractionation. The inherited scope is fractionation ancestry for the native analytical sample. Dye itself explicitly delegates the earlier fraction separation to Wuarin and Schibler 1994."
+      }
     }
   ],
   "linked_information": {
@@ -265,7 +272,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Protocol-owned 2015 declaration corrects on-bead kinase order, preserves native RNA end and actual 35–100-nt selection, removes shared eight-base index and generic recipe defaults. Read direction and computational filtering are explicit. Manufacturer family and 2016 successor remain source-positive comparators. Review in progress, no accepted source absence.",
+  "conclusion": "The native fractionation source chain now includes a first located read of the original Dye 2006 Methods and an identified Wuarin–Schibler follow-up. Complete linked-source and exact historical kit/end review remain open.",
   "history_before_primary_reaudit_2026_10_16": {
     "dir": "mnet-seq__10.1016+j.cell.2015.03.027",
     "status": "in_progress",
@@ -441,7 +448,27 @@
       ],
       "verification": "Two visible sequence steps; ten local checks and pairing lint pass.",
       "reviewer": "protocol-curation"
+    },
+    {
+      "round": "2026-12-06-source-curation-5280",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining Nojima PMC4410947 chromatin fractionation statement and supplement; Dye, Gromak and Proudfoot 2006 publisher original, Fractionation of Chromatin-Associated and Nucleoplasmic Transcripts, printed pp. 858–859/indexed lines 636–643.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nascent-transcription routes.",
+      "findings": "Retrieved the deferred Dye 2006 original. It distinguishes separate handling of chromatin pellet and released nucleoplasmic RNA after nuclear fractionation. The inherited scope is fractionation ancestry for the native analytical sample. Dye itself explicitly delegates the earlier fraction separation to Wuarin and Schibler 1994.",
+      "deferred": [
+        "Independent reader for Dye scope and the named Wuarin–Schibler 1994 fractionation Methods. Exact historical kit/end chemistry remains open."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
-  "checkpoint_5140_scope": "Registered the upstream fractionation chain and the remaining native-specific source obligation. Do not equate complete inherited fractionation with availability of an abstract."
+  "checkpoint_5140_scope": "Registered the upstream fractionation chain and the remaining native-specific source obligation. Do not equate complete inherited fractionation with availability of an abstract.",
+  "pending_linked_targets": [
+    {
+      "locator": "https://doi.org/10.1128/mcb.14.11.7219-7225.1994",
+      "scope": "Dye 2006 Methods directly delegates primary nuclear fraction separation. Inspect only the native analytical fractionation portion of this original."
+    }
+  ]
 }

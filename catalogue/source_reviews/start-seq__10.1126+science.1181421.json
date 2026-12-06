@@ -33,7 +33,8 @@
       "identified_routes": [
         "https://www.sciencemag.org/cgi/content/full/science.1181421/DC1",
         "https://www.researchgate.net/publication/242178329_Supporting_Online_Material_for_Global_Analysis_of_Short_RNAs_Reveals_Widespread_Promoter-Proximal_Stalling_and_Arrest_of_Pol_II_in_Drosophila"
-      ]
+      ],
+      "checkpoint_5280_access": "Direct original PMC supplementary enclosure did not expose document contents. Deposited sample metadata is independently scoped to the actual selected libraries."
     },
     {
       "id": "nechaev_geo_series",
@@ -123,7 +124,8 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "PMC TDM supplement download gate; not in PMC Cloud bucket. Could contain extended procedure or spike-in oligos.",
-      "discovered_from": "henriques_2013_jats"
+      "discovered_from": "henriques_2013_jats",
+      "checkpoint_5280_access": "Direct original PMC supplementary enclosure did not expose document contents. Deposited sample metadata is independently scoped to the actual selected libraries."
     },
     {
       "id": "henriques_geo",
@@ -461,6 +463,20 @@
         "Original Science supporting online material; custom sample GSM463301 linker and RT-primer sequences."
       ],
       "verification": "Four visible sequence-bearing steps, 14 local self-checks passed, and zero pairing violations."
+    },
+    {
+      "round": "2026-12-06-source-curation-5280",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Original Nechaev PMC3435875 main article. Original study GEO SOFT for GSM463298 and GSM463301, extract protocol, data processing and instrument rows 21–34.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nascent-transcription routes.",
+      "findings": "The two native sample records define separate 5′ and 3′ read-oriented library paths. The 5′ record gives the Illumina linker kit route; the 3′ record describes a custom 3′ linker and RT primer. Both metadata records describe trimming reads to 26 nt in processing. Neither transfers that number to acquisition.",
+      "deferred": [
+        "Exact published Nechaev and Henriques supplement PDFs, original kit revision and custom 3′ oligo orders."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }
