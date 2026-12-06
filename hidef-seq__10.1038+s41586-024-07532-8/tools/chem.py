@@ -21,7 +21,13 @@ def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys,changes_molecule=False);return ys
 
 def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+ retained = g.product(key+'_0', 'Retained DNA stock after assay allocation',
+                      K.MOLECULAR, state=x.state)
+ aliquot = g.product(key+'_1', label, K.QC, state=x.state)
+ g.react(key, 'Allocate separate analytical DNA and retained production stock',
+         S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
+ g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Analytical material stays outside production.'))
+ return retained
 
 def finish(g, pool, limitation):
  source = 'HiDEF-seq associated manuscript PMC11216816, Sequencing, Methods line 406'

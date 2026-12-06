@@ -32,6 +32,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6720",
+      "reviewer": "checkpoint_6720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native selected RNA control MiSeq acquisition",
+      "locations": "Published PMC4179956 Results lines 102 and 106, Deep Sequencing line 166 and published Supplementary Figure S4 option 1",
+      "findings": "Use canonical unassigned index role identifiers so the exact custom Read 1 plan verifies without asserting other acquired roles.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study gel recovery choice and native read mask remain open."
+      ],
+      "verification": "9 scoped checks and built preview."
+    },
+    {
       "round": "post-6220",
       "reviewer": "checkpoint_6220_source_reader",
       "date": "2026-12-06",

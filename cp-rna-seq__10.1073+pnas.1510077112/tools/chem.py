@@ -303,13 +303,17 @@ def protocol_graph():
     g.react('final_resuspension', 'Dissolve the washed cDNA pellet', S.GENERIC,
             ((dried, R.TEMPLATE), (water, R.CONDITION)), (x,), changes_molecule=False)
     procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
-    qc_stock = g.product('library_qc_stock', 'Representative analytical library aliquot', K.QC, state=x.state, inferred=True)
+    qc_stock = g.product('library_qc_stock', 'Representative analytical library aliquot', K.MOLECULAR, state=x.state, inferred=True)
     retained = g.product('library_for_acquisition', 'Library retained for sequencing',
                          K.MOLECULAR, state=x.state)
     g.react('allocate_library_qc', 'INFERRED — reserve analytical material for the reported quality check',
             S.SPLIT, ((x, R.TEMPLATE),), (qc_stock, retained),
             changes_molecule=False, source=procedure + ' step 72')
-    g.mark_terminal(Terminal(qc_stock.id, Disposition.QC, 'Assay details and aliquot unassigned.'))
+    checked = g.product('library_qc_result', 'Library quality check; assay and result unassigned', K.QC)
+    g.react('check_library_quality', 'Perform the reported library quality check', S.GENERIC,
+            ((qc_stock, R.TEMPLATE),), (checked,), changes_molecule=False,
+            source=procedure + ' step 72')
+    g.mark_terminal(Terminal(checked.id, Disposition.QC, 'Assay details and aliquot unassigned.'))
     lib = g.product('library', 'Selected cP-RNA-seq preparation for Illumina sequencing',
                     K.LIBRARY, state=retained.state, inferred=True)
     g.react('library_identity', 'Submit the retained library for Illumina sequencing',
@@ -319,7 +323,7 @@ def protocol_graph():
         'Illumina after quality assessment and gives no run mask. Its separate biochemical '
         'validation uses total RNA. The defining 2015 experiment reports HiSeq 2000 and '
         'computational adapter trimming separately.'))
-    g.declare_reviewed_scope(('allocate_library_qc',), procedure + ' step 72')
+    g.declare_reviewed_scope(('allocate_library_qc', 'check_library_quality'), procedure + ' step 72')
     procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
     g.declare_reviewed_scope(('total_rna','rna_page_condition','rna_page','elute_initial_rna_condition',
                               'elute_initial_rna','precipitate_initial_rna_condition','precipitate_initial_rna'),

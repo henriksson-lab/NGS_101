@@ -76,6 +76,20 @@
   "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
   "bounded_checks": [
     {
+      "round": "post-6720",
+      "reviewer": "checkpoint_6720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human library size and quality confirmation",
+      "locations": "Published PMC3941116 Methods JATS line 162 and supplied Supplementary Methods",
+      "findings": "Carry the already defined conditional library state through the independent assayed Bioanalyzer aliquot. The report remains a distinct value used by the retained library branch.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact native adapter and primer assembly and study-specific instrument contacts remain open."
+      ],
+      "verification": "4 scoped checks and built preview."
+    },
+    {
       "round": "post-6600",
       "reviewer": "checkpoint_6600_source_reader",
       "date": "2026-12-06",

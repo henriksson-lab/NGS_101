@@ -229,7 +229,7 @@ def protocol_graph():
     ))
     # Independently reviewed published preparation inventory; literal inputs and
     # operations, never derived by enumerating graph construction or graph nodes.
-    g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','proteinase_k','proteinase','recovered_condition','recovered_step','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
+    g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','proteinase_k','proteinase','recovered_condition','recovered_step','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_master_mix','pcr_master_mix_roles','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.'))
     return g
 
@@ -311,7 +311,13 @@ def source_ligation(g, ident, label, template, adapter, *, geometry, state=None)
 def source_pcr(g,ident,label,template):
     forward=g.input(ident+'_forward','source first PCR primer; precise indexed order variant/run assignment unreviewed',K.OLIGO,state=molecule('first PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
     reverse=g.input(ident+'_reverse','source second PCR primer; precise indexed order variant/run assignment unreviewed',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
-    polymerase=g.input(ident+'_enzyme',label,K.CATALYST)
+    mix = g.input(ident + '_master_mix', 'Phusion High-Fidelity PCR Master Mix (NEB M0530)',
+                  K.MOLECULAR, source=g.authority)
+    polymerase = g.product(ident + '_enzyme', 'Polymerase contribution in the named Phusion mix',
+                          K.CATALYST)
+    g.react(ident + '_master_mix_roles', 'Identify the polymerase in the supplied Phusion mix',
+            S.GENERIC, ((mix, R.TEMPLATE),), (polymerase,), changes_molecule=False,
+            source=g.authority)
     out=g.product(ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
     g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; exact selected primer identities and full library geometry unreviewed.'))
     return out

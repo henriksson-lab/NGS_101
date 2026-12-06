@@ -164,11 +164,19 @@ def protocol_graph():
                           K.OLIGO, source=GEO)
     reverse = graph.input("reverse_index", "Reverse indexing primer cited in Table S25",
                           K.OLIGO, source=GEO)
-    pol = graph.input("pcr_mix", "2× KAPA HiFi HotStart ReadyMix", K.CATALYST, source=GEO)
+    mix = graph.input("pcr_mix", "2× KAPA HiFi HotStart ReadyMix", K.MOLECULAR, source=GEO)
+    pol = graph.product("pcr_polymerase", "Polymerase from the same ReadyMix", K.CATALYST)
+    dntps = graph.product("pcr_dntps", "Nucleotides from the same ReadyMix", K.MOLECULAR)
+    buffer = graph.product("pcr_buffer", "Buffer from the same ReadyMix", K.CONDITION)
+    graph.react("declare_pcr_mix", "Identify the contributors in the single ReadyMix aliquot",
+                S.GENERIC, ((mix, R.TEMPLATE),), (pol, dntps, buffer),
+                changes_molecule=False, source=GEO)
+    graph.declare_reviewed_scope((mix.id, "declare_pcr_mix"), GEO)
     copied = graph.product("indexed", "Indexed library preparation", K.LIBRARY)
     graph.react("index_pcr", "Amplify with the two Table S25 primers for 12 cycles",
                 S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
-                        (reverse, R.STRUCTURAL), (pol, R.CATALYST)), (copied,),
+                        (reverse, R.STRUCTURAL), (pol, R.CATALYST),
+                        (dntps, R.STRUCTURAL), (buffer, R.CONDITION)), (copied,),
                 geometry=PCRGeometry.unavailable(
                     pcr_template.state, reason="Table S25 remains inaccessible; exact primer and index geometry are open."))
     library = physical_recovery(graph, copied, "after_pcr", "0.6×–0.8× SPRIselect")

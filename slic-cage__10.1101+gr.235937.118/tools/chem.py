@@ -225,7 +225,7 @@ def graph_for_cleanup(short_fragments=None):
     production_cycles = g.product('production_cycles',
         'Production PCR cycle setting derived from the whole-library Ct', K.CONDITION)
     remaining_carrier_estimate = g.product('remaining_carrier_estimate',
-        'Residual carrier estimate from the carrier-selective qPCR', K.CONDITION)
+        'Residual carrier estimate from the carrier-selective qPCR', K.QC)
     for key,substrate,forward in zip(('whole','carrier'),assay_inputs,(FWD,CARRIER_F)):
         qf=g.input(key+'_f','PublishedTableS6 separate diagnostic forward primer',K.OLIGO,state=oligo('source forward',forward))
         qr=g.input(key+'_r','PublishedTableS6 separate diagnostic adapter_r1 aliquot',K.OLIGO,state=oligo('source reverse',REV))

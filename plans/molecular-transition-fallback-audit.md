@@ -3988,3 +3988,13 @@ substrate and trace it through cleanup into the actual next reaction.
 Preserve separate analytical material and computational read
 selection. Recheck the visible reaction sequence and all remaining
 publication requirements after each supported repair.
+
+### Checkpoint 6740 source priorities
+
+Prioritize distinct legacy routes with an exact stock or primer
+reference already in the source cache. Verify its role and scope
+against the defining Methods and supplement before deriving the
+retained intermediate. Check the rendered primer or end view in the
+reaction it actually informs, and keep conditional reference products
+distinct from occupied study molecules. Reassess the publication
+blocker on the completed page as well as in the graph.

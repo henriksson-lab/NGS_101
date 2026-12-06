@@ -205,8 +205,15 @@ def protocol_graph():
                               'ribozero_resuspension_stock', 'ribozero_cleanup'), cleanup_reference)
     end_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 27–38 and "
                      "TruSeq Stranded Total RNA 15031048 Rev. E pp. 70–74")
+    transfer_source = 'Published G4RP-seq and analysis Methods, PMC6226477 line 148'
+    library_rna = g.product('rna_for_truseq', 'Transferred rRNA-depleted RNA for library preparation',
+                            K.MOLECULAR, state=depleted.state, source=transfer_source)
+    g.react('transfer_to_truseq', 'Use the recovered rRNA-depleted fraction for TruSeq preparation',
+            S.GENERIC, ((depleted, R.TEMPLATE),), (library_rna,),
+            changes_molecule=False, source=transfer_source)
+    g.declare_reviewed_scope(('transfer_to_truseq', library_rna.id), transfer_source)
     kit = g.input('truseq', 'Source TruSeq RNA Library Prep kit; study edition unassigned',
-                  K.CONDITION)
+                  K.CONDITION, source=transfer_source)
     first_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 20–22 and "
                        "TruSeq Stranded Total RNA 15031048 Rev. E pp. 24–27")
     hexamers = g.input("truseq_hexamers", "TruSeq vendor-reference random hexamer pool",
@@ -214,7 +221,7 @@ def protocol_graph():
     primed = g.product("truseq_primed", "Representative hexamer-primed RNA fragment",
                        K.MOLECULAR, state=truseq_first_strand(), inferred=True)
     g.react("truseq_prime", "INFERRED — show the random-hexamer contact on depleted RNA",
-            S.HYBRIDIZATION, ((depleted, R.TEMPLATE), (hexamers, R.STRUCTURAL)),
+            S.HYBRIDIZATION, ((library_rna, R.TEMPLATE), (hexamers, R.STRUCTURAL)),
             (primed,), source=first_reference)
     rt = g.input("truseq_rt", "SuperScript II in both vendor references", K.CATALYST,
                  inferred=True, source=first_reference)

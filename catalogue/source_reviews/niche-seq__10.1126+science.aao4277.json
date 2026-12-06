@@ -79,6 +79,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6720",
+      "reviewer": "checkpoint_6720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native downstream RNA copied by the cited MARS-seq route",
+      "locations": "Associated PMC7234837 Results line 51 and Jaitin et al. 2014 published Supplement Table S7",
+      "findings": "Place the reference poly(A) contact at the actual first-strand preparation step and carry its published oligo(dT) interval on the conditional reagent view.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact local supplementary preparation and actual oligo member remain open."
+      ],
+      "verification": "8 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-30",
       "reviewer": "coordinator_round30",
       "date": "2026-10-30",

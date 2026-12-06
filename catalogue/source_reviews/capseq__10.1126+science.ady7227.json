@@ -154,6 +154,20 @@
   "conclusion": "Published Science-source scope remains blocked/unreviewed. Cached author GEO GSM8830586 is positively read and usable for its downstream amplified-cDNA preparation, not a complete Science source substitute. No model/page or accepted source-absence conclusion.",
   "bounded_checks": [
     {
+      "round": "post-6720",
+      "reviewer": "checkpoint_6720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native human white-cell cDNA enters indexed PCR",
+      "locations": "Author metadata GSM8830586 extraction record line 15; exact VOR and Table S25 search rechecked",
+      "findings": "Expose polymerase, nucleotides and buffer as one KAPA HiFi HotStart ReadyMix contribution to PCR of the selected cleaned aliquot.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact published Table S25 stocks and full correspondence of the recorded native route to the final manuscript remain open."
+      ],
+      "verification": "4 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

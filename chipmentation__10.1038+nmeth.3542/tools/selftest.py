@@ -13,4 +13,11 @@ if have(c,s):
  c("beadbound tagment minutes",M.TAG_MINUTES,int(match.group(2)))
  match=re.search(r"(24) cycles of 98°C",text)
  c("analyticalqPCR cyclecount",M.QPCR_CYCLES,int(match.group(1)))
+graph = M.protocol_graph()
+for key in ('q_nick', 'main_nick'):
+ incoming = graph.materials[graph.steps[key].inputs[0].material].state
+ product = graph.materials[key + '_out'].state
+ c(key + ' retains both source tagged strand regions',
+   [product.strands[name].segs for name in ('A', 'B')],
+   [incoming.strands[name].segs for name in ('A', 'B')])
 c.report()

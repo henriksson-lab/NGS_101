@@ -21,7 +21,13 @@ def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+ retained = g.product(key+'_0', 'Retained library stock after quantification allocation',
+                      K.MOLECULAR, state=x.state)
+ aliquot = g.product(key+'_1', label, K.QC, state=x.state)
+ g.react(key, 'Allocate a separate library aliquot for quantification', S.SPLIT,
+         ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
+ g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Analytical material outside the loaded library.'))
+ return retained
 
 def library_pcr(g, template, adapter):
  primer = g.input(

@@ -239,7 +239,7 @@ def protocol_graph():
     graph.react("submit_library", "Submit the retained library for single-end acquisition",
                 StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
                 (acquired,), changes_molecule=False, source=acquisition_source)
-    graph.declare_reviewed_scope((platform.id, "submit_library"), acquisition_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", acquired.id), acquisition_source)
     graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1",),
         limitation="Protocol Exchange v1 specifies single-end HiSeq 2500 or NextSeq 500. "

@@ -85,8 +85,10 @@ def protocol_graph():
             ((cells, R.TEMPLATE), (gate, R.CONDITION)), (selected, excluded))
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                             'Source selection does not establish the later fate of uncollected cells.'))
+    reference_primer = mars_reference_contact().strands['reference MARS-seq RT primer']
     primer = g.input('mars_rt_primer', 'Barcoded oligo(dT) first-strand primer of the cited MARS-seq method',
-                     K.OLIGO, source=MARS_SOURCE)
+                     K.OLIGO, source=MARS_SOURCE, inferred=True,
+                     state=molecule('Reference MARS-seq RT primer interval', reference_primer.segs))
     rt = g.input('mars_rt_enzyme', 'Reverse transcriptase for the delegated first-strand step',
                  K.CATALYST, source=MARS_SOURCE)
     cdna = g.product('first_strand_cdna', 'Barcoded first-strand cDNA from sorted niche-cell mRNA',
@@ -105,7 +107,7 @@ def protocol_graph():
             S.REVERSE_TRANSCRIPTION,
             ((selected, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
     g.annotate(DetailView(
-        'mars_rt_primer', 'Cited MARS-seq poly(A) contact',
+        'mars_first_strand', 'INFERRED — cited MARS-seq poly(A) contact',
         'Jaitin et al. Table S7 supplies the reference oligo(dT) geometry. '
         'The drawing shows a subinterval, with exact NICHE-seq oligo lengths and identities open.',
         state=mars_reference_contact()))

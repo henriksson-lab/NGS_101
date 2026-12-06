@@ -39,6 +39,8 @@ class Operations:
 
 def finish(g,x,readout):
     g.sequence(x,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 150},
+                               read_uses={'Read 1': 'Identify valid reads from the orientation of the '
+                                          'target primer and hairpin relative to the 12-base barcode'},
                                limitation=readout))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
@@ -58,7 +60,7 @@ import illumina as il
 TITLE='SiMSen-Seq — source hairpin-protected molecular barcoding'
 SOURCE='PublishedPMC4914102 Methods65–75/Results79–93/Fig1; TableS1File008workbook universalprimers andTP2row,File006SIcaptions'
 LIMIT='Private incomplete source model. Source N12 is a molecular identifier and six-basePCRindex identifies samples. Hairpin stem complementarity is computed,not thermal folding probability or perfectmisprimingprotection. Maintext74.0±0.3°C versusFig1caption70.01±0.24°C hairpinTm remains a visible source discrepancy; no value chosen for a calculation. StandardGGprimerinventoryisnotalltargetprimers:TableS1SMA1/SMA4lackGGandSMA2hasGGG;fullvariantorders/allocationunassembled. Fulltarget mixtures/PCR products/readlanding andoriginalkitdetails unassembled.'
-ENDPOINT='pool_out'
+ENDPOINT='loading_production'
 STEM='GGACACTCTTTCCC'
 ADAPTER='GG'+il.TRUSEQ_READ1
 TAIL=revcomp(STEM)

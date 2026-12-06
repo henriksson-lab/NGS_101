@@ -309,7 +309,24 @@ def protocol_graph():
                        aqueous, aqueous.state)
     isolated=selected_stock(g,'kit_dna_aliquot',isolated,'Source10ng from45µl recovered DNA stock; transfer volume unassigned')
     library = historical_kit(g, isolated)
-    library=qc_stock(g,'bioanalyzer_qc',library,'SourceBioAnalyzer library-size QC;~120bp insert distribution is observation, not a fixed synthetic insert')
+    sizing_source = 'Published MiGS Methods, library preparation and sequencing, line 48'
+    sizing_aliquot = g.product('bioanalyzer_qc_qc', 'BioAnalyzer sizing aliquot',
+                              K.QC, state=library.state, source=sizing_source)
+    remaining = g.product('bioanalyzer_qc_remaining', 'Production stock after sizing allocation',
+                          library.kind, state=library.state, chemical_state=library.chemical_state)
+    g.react('bioanalyzer_qc', 'Separate the sizing aliquot from the production library',
+            S.SPLIT, ((library, R.TEMPLATE),), (sizing_aliquot, remaining), source=sizing_source)
+    library = remaining
+    sizing_instrument = g.input('bioanalyzer_instrument', 'Agilent BioAnalyzer',
+                                K.CONDITION, source=sizing_source)
+    sized = g.product('bioanalyzer_profile', 'Measured insert distribution around 120 bp',
+                      K.QC, source=sizing_source)
+    g.react('measure_library_size', 'Measure the library insert-size distribution',
+            S.GENERIC, ((sizing_aliquot, R.TEMPLATE),
+                        (sizing_instrument, R.CONDITION)), (sized,),
+            changes_molecule=False, source=sizing_source)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Separate analytical sizing result.'))
+    g.declare_reviewed_scope((sizing_instrument.id, 'measure_library_size', sized.id), sizing_source)
     library=selected_stock(g,'loading',library,'Selected sourceGAII36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     acquisition_source = 'Published MiGS Methods, library preparation and sequencing, lines 46–48'
     instrument = g.input('sequencing_ga2', 'Illumina Genome Analyzer II', K.CONDITION,

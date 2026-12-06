@@ -56,6 +56,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6720",
+      "reviewer": "checkpoint_6720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native barcoded library contribution before acquisition",
+      "locations": "Published-associated PMC4344187 Online Methods Deep sequencing lines 134–136",
+      "findings": "Keep the selected conditional library contribution visible through physical pooling and the loading allocation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other pool members, occupied read primer contacts and exact cycle mask remain open."
+      ],
+      "verification": "18 scoped checks and built preview."
+    },
+    {
       "round": "post-6620",
       "reviewer": "checkpoint_6620_source_reader",
       "date": "2026-12-06",

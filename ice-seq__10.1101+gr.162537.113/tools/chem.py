@@ -250,7 +250,7 @@ def protocol_graph():
     dna_1000 = graph.input("dna_1000", "Agilent Bioanalyzer DNA 1000 assay",
                            MaterialKind.CONDITION)
     qc_checked = graph.product("bioanalyzer_checked", "Analyzed aliquot used to measure library size and quality",
-                               MaterialKind.QC)
+                               MaterialKind.QC, state=qc_aliquot.state)
     qc_report = graph.product("bioanalyzer_report", "Measured library size and quality",
                               MaterialKind.CONDITION)
     graph.react("measure_bioanalyzer", "Measure size and quality of the library aliquot",

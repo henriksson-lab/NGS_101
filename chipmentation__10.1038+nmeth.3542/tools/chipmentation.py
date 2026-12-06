@@ -103,11 +103,11 @@ TAG_MINUTES=10
 TAG_TEMP=37
 QPCR_CYCLES=24
 
-def chromatin_scene(tagged=False, extended=False, *, context=True):
+def chromatin_scene(tagged=False, *, context=True):
  sc=Scene()
  for k in ('A','B'):
   p=[role('genomic strand '+k+'; native modifications retained')]
-  if tagged:p=[role('native Tn5-transferred end '+k+'; '+('nick translation applied; extent unassigned' if extended else 'gap/nick geometry unassigned')),*p,role('opposite native tagged boundary; composition unassigned')]
+  if tagged:p=[role('native Tn5-transferred end '+k+'; gap/nick geometry unassigned'),*p,role('opposite native tagged boundary; composition unassigned')]
   sc.strand(k,p,label='actual native '+('tagged DNA' if tagged else 'chromatin DNA')+' population')
  if context:sc.strand('independent context',[role('protein/antibody/bead and other molecular context; physical recovery unassigned')],label='independent context, not covalent DNA sequence')
  return sc
@@ -189,8 +189,12 @@ def protocol_graph():
   g.react(inventory, 'Identify the components of the allocated ReadyMix', K.GENERIC,
           ((mix,I.TEMPLATE),),(catalyst,nucleotides),changes_molecule=False)
   g.declare_reviewed_scope((inventory,), SOURCE)
-  extended = g.product(key+'_out', label, M.MOLECULAR,
-                       state=chromatin_scene(tagged=True, extended=True, context=False))
+  nick_translated = Scene()
+  for name in ('A', 'B'):
+   strand = template.state.strands[name]
+   nick_translated.strand(name, strand.segs, label='Retained tagged DNA after nick translation')
+   nick_translated.note(name, 'The source applies nick translation. The filled tract and later primer register remain unassigned.')
+  extended = g.product(key+'_out', label, M.MOLECULAR, state=nick_translated)
   forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO, state=f.state, inferred=True)
   reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=r.state, inferred=True)
   polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)

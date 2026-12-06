@@ -189,7 +189,15 @@ def protocol_graph():
     g.react('digest_half_ligate','SourceHindIII/T7simultaneousdigestionandcohesivehalf-linkerligation;A/Bbatchallocationunassembled',S.MAGIC,((x,R.TEMPLATE),(tops[0],R.STRUCTURAL),(tops[1],R.STRUCTURAL),(enzyme,R.CATALYST)),(linked,),reason='PublishedSIestablisheshalf-linkerligationandfourresultinglinkerclasses;preciseA/Ballocation/mixingtimingisoutsideinspectedmainMethods,notinvented.')
     mixed=g.product('pellet','Sourcecentrifugedlinker-bearingchromatinpellet;purityandA/Bcompositionunquantified',K.MOLECULAR);sup=g.product('supernatant','Actualsourceexcludedexcess-linkersupernatantwithpossiblecompanions',K.WASTE)
     g.react('spin','Sourcecentrifugationremovesexcesslinkersbeforenextligation',S.CLEANUP,((linked,R.TEMPLATE),),(mixed,sup));g.discard(sup,'Sourcephysicallyexcludedfraction;notallunligatedDNAassumedremoved.')
-    x=op(g,'proximity',mixed,'Sourcein-gelT4DNAligaseproximityligation',S.LIGATION,reagent='SourceT4DNAligase;genomicintermolecularproductsnotpredicted',product='Sourcecontact-junctionclassesAA/AB/BA/BBplusunjoinedDNA/linkers/proteinsandreagents',catalyst=True)
+    matrix = g.input('ligation_gel', 'Gel matrix for the in-gel proximity ligation', K.CONDITION)
+    embedded = g.product('embedded_contact_chromatin', 'Retained linker-bearing chromatin in gel',
+                         K.MOLECULAR, state=mixed.state)
+    g.react('embed_contact_chromatin', 'Place retained linker-bearing chromatin in the ligation gel',
+            S.GENERIC, ((mixed, R.TEMPLATE), (matrix, R.CONDITION)), (embedded,),
+            changes_molecule=False, source='Published Supplementary Figure 3c–d')
+    x=op(g,'proximity',embedded,'Sourcein-gelT4DNAligaseproximityligation',S.PROXIMITY_LIGATION,reagent='SourceT4DNAligase;genomicintermolecularproductsnotpredicted',product='Sourcecontact-junctionclassesAA/AB/BA/BBplusunjoinedDNA/linkers/proteinsandreagents',catalyst=True)
+    g.declare_reviewed_scope(('ligation_gel', 'embed_contact_chromatin', 'proximity', 'proximity_stock'),
+                             'Published Supplementary Figure 3c–d')
     x = op(g, 'reverse_crosslink', x, 'Reverse crosslinks before DNA purification',
            S.DEPROTEINIZATION, reagent='Crosslink-reversal conditions; exact recipe unresolved',
            product='Contact DNA with released protein, cellular material and residual reagents')

@@ -137,7 +137,7 @@ def finish(g,x,reference,limitation,template):
          source=acquisition_source)
  g.sequence(lib, SequencingPlan(
      library=reference, primers=(CUSTOM_PRIMER,), acquired_roles=('Read 1',),
-     unassigned_roles=('Read 2', 'Index 1', 'Index 2'),
+     unassigned_roles=('Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
      read_uses={'Read 1': 'include'},
      limitation=limitation))
  g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, 'load_miseq', lib.id), acquisition_source)

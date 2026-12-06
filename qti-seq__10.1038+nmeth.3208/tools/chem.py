@@ -242,7 +242,8 @@ def protocol_graph():
     own = b.aliquot('pool_input', 'Allocate the selected barcoded library contribution')
     others = g.input('other_barcoded_libraries', 'Other quantified barcoded library aliquots',
                      K.MOLECULAR)
-    pool = g.product('barcoded_pool', 'Barcoded library pool', K.MOLECULAR)
+    pool = g.product('barcoded_pool', 'Barcoded library pool with selected contribution shown',
+                     K.MOLECULAR, state=own.state, inferred=True)
     g.react('pool', 'Pool equal amounts of barcoded libraries', S.POOL,
             ((own, R.TEMPLATE), (others, R.TEMPLATE), (amount, R.CONDITION)),
             (pool,), changes_molecule=False, source=run_source)

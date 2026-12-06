@@ -80,6 +80,8 @@ def protocol_graph():
     graph.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
     kit = graph.input("kit", "NEBNext Ultra II DNA E7645S End Prep Enzyme Mix",
                       MaterialKind.CATALYST, source=KIT)
+    end_prep_buffer = graph.input("end_prep_buffer", "NEBNext Ultra II End Prep Reaction Buffer",
+                                  MaterialKind.CONDITION, source=KIT)
     insert = Construct([Segment("size-selected genomic duplex", "NNN...NNN", placeholder=True)])
     product = graph.product(
         "end_prepped", "Polished genomic duplex with opposed 3′ dA overhangs",
@@ -89,7 +91,8 @@ def protocol_graph():
     graph.react(
         "end_prep", "Repair the DNA ends and add 3′ dA in the E7645S end-prep reaction",
         StepKind.END_REPAIR,
-        ((size_selected, InputRole.TEMPLATE), (kit, InputRole.CATALYST)),
+        ((size_selected, InputRole.TEMPLATE), (kit, InputRole.CATALYST),
+         (end_prep_buffer, InputRole.CONDITION)),
         (product,), source=ARTICLE)
     geometry = reported_adapter_end(
         "Compatible Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
@@ -170,6 +173,8 @@ def protocol_graph():
         limitation="Published Raji NextSeq 500 paired 75-base acquisition. Two matched Raji DMSO "
                    "replicates average 151 deposited bases per paired spot. Exact sequencing primer "
                    "landings and index acquisition remain unresolved."))
+    graph.declare_reviewed_scope(("kit", "end_prep_buffer", "end_prep"),
+                                 ARTICLE + "; " + KIT + ", End Prep component list")
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
         "Named E7645S kit has separate oligo packs. Exact ligating arms, primer contacts, "

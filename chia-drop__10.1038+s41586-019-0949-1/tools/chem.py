@@ -311,16 +311,17 @@ def _chia_graph(spec):
     graph.declare_reviewed_scope((ligation_buffer.id,), ligation_guide)
     # Show one successful local junction. The opposite adapter and distal
     # adapter architecture remain outside this conditional view.
-    tail = Segment("fragment 3-prime dA", "A", inferred=True)
+    *retained_insert, tail = tailed.state.strands["top"].segs
+    opposite_tail = tailed.state.strands["bottom"].segs[-1]
     adapter_body = Segment("unknown adapter sequence", "XXX...XXX",
                            placeholder=True, inferred=True)
     insert_name = genomic_fragment.name
-    joined = [*insert, tail, adapter_body]
+    joined = [*retained_insert, tail, adapter_body]
     joined_complement = complement_segments(joined)
     sealed = Scene()
     sealed.strand("top", joined, label="INFERRED local ligation product")
     sealed.anneal("bottom", [
-        *joined_complement, Segment("opposite fragment 3-prime dA", "A", inferred=True),
+        *joined_complement, opposite_tail,
     ], to="top", pair=(insert_name + "'", insert_name), label="local complement")
     sealed.junction("top", tail.name, adapter_body.name, "conditional 3′ dA–adapter join")
     sealed.junction("bottom", tail.name + "'", insert_name + "'",

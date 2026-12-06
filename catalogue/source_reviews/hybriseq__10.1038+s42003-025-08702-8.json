@@ -52,6 +52,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6720",
+      "reviewer": "checkpoint_6720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA reporter-derived Illumina library through cleanup",
+      "locations": "Published PMC12365068 Methods line 176, Library preparation for sequencing, single-cell",
+      "findings": "Represent adapter-PCR DNA as a duplex and carry that state through AMPure cleanup into the retained loading stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole production primer orders, reporter-specific arm and junction sequence and selected barcode membership remain open."
+      ],
+      "verification": "17 scoped checks and built preview."
+    },
+    {
       "round": "post-6440",
       "reviewer": "checkpoint_6440_source_reader",
       "date": "2026-12-06",

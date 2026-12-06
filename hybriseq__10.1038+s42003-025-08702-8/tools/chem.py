@@ -80,9 +80,9 @@ def protocol_graph(*, gel_purification=True):
         if geometry is not None:kw['geometry']=geometry
         if kind==S.MAGIC:kw['reason']='Publishedoperationpositive; completeplateallocation/sourcepoolmembers/junctions or stockcomposition unassembled, notabsence.'
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Sourcephysicallyretainedpreparation;recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_waste','Sourcephysicalworkupfractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physicalwashing,notperfectmolecularspecificity.');x=y
+        y=g.product(k+'_kept','Sourcephysicallyretainedpreparation;recovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Sourcephysicalworkupfractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physicalwashing,notperfectmolecularspecificity.');x=y
     op('fix','Source4percentPFA30minRT at.5millioncells/ml',S.CROSS_LINKING,(cond('pfa','Sourceparaformaldehyde'),));clean('fix_wash','SourcePBSwashes/filter40um/count')
     probes=inp('prepared_probes','Source10nMperprobe preparedleft/rightDNApool; rightPNK5P/column preparationknown, fullpanelmembershipunassembled;KIF23pair islocalinventoryexample only',K.ADAPTER,R.STRUCTURAL,chemical_state={'source_representative_left':LEFT+L,'source_representative_right_5P':RGT+'N'*8+RIGHT,'umi':'rightprobe8nt','source_pool_scope':'otherpanelstrands/selectedcellRNAcontextunassembled'})
     op('hybridize','Sourcehybridizationbufferpreincubation37C10min then10nMprobes37C18–24h',S.HYBRIDIZATION,(probes,cond('hyb_buffer','Source30percentformamide/BSA/Tween/2xSSC/RNasin')))
@@ -179,14 +179,19 @@ def protocol_graph(*, gel_purification=True):
     p7_forward = inp('adapter_p7_forward', 'P7 forward primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     p5_reverse = inp('adapter_p5_reverse', 'P5 reverse primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     adapter_mix = inp('adapter_pcr_readymix', '1× KAPA HiFi HotStart ReadyMix')
-    adapter_product = g.product('adapter_pcr_product', 'Illumina adapter PCR product', K.MOLECULAR)
+    library_view = Scene.duplex(
+        [Segment('Indexed reporter DNA; terminal orders unresolved', 'XXXXXX', placeholder=True)],
+        label='Representative adapter-PCR product')
+    adapter_product = g.product('adapter_pcr_product', 'Illumina adapter PCR product',
+                                K.MOLECULAR, state=library_view)
     g.react('adapter_pcr', 'Illumina adapter addition PCR (10 cycles)', S.PCR,
             ((x, R.TEMPLATE), p7_forward, p5_reverse, adapter_mix), (adapter_product,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The source names P7 forward and P5 reverse. Complete primer orders and their sites on the pooled round 3 product remain unassigned.'))
     x = adapter_product
-    clean('final_clean', '0.8× AMPure XP cleanup of the adapter PCR product')
-    lib = g.product('library', 'Illumina-compatible HybriSeq DNA reporter library', K.LIBRARY)
+    clean('final_clean', '0.8× AMPure XP cleanup of the adapter PCR product', state=x.state)
+    lib = g.product('library', 'Illumina-compatible HybriSeq DNA reporter library',
+                    K.LIBRARY, state=x.state)
     g.react('load', 'MiSeq loading at 15 pM', S.GENERIC,
             ((x, R.TEMPLATE), cond('loading', '15 pM')), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
