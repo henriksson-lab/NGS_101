@@ -144,6 +144,19 @@ def selected_pcr_template():
     ])
     return sc
 
+def first_pcr_contact(template_state=None):
+    """Check the priming contact on the selected converted A-to-B strand."""
+    if template_state is None:
+        template_state = selected_pcr_template()
+    selected_strand = template_state.strands['selected A-to-B converted strand']
+    template = Construct(selected_strand.segs, name='Selected recovered A-to-B strand')
+    return PrimerExtension(
+        template, Construct([Segment('PE-PCR 2', il.PE_PCR_PRIMER_2)]),
+        len(selected_strand.segs[-1]),
+        'The printed PE-PCR 2 primer lands on the B-side arm of the selected converted strand.',
+    )
+
+
 def opaque(g,key,x,label,kind=S.MAGIC,*,state=None):
     catalytic = kind == S.DIGESTION
     stock=g.input(key+'_condition','Source-defined operation; exact conditions in unreviewed main Methods',K.CATALYST if catalytic else K.CONDITION)
@@ -232,17 +245,11 @@ def protocol_graph():
         g, 'pre_pcr_workup', desulfonated, 'INFERRED — wash and elute converted single-stranded DNA',
         'Post-desulfonation washes and elution', 'Recovered preparation with conditional A/B strand',
         state=selected_pcr_template(), source=kit_guide, inferred=True)
-    selected_strand = x.state.strands['selected A-to-B converted strand']
-    template = Construct(selected_strand.segs, name='Selected recovered A-to-B strand')
-    first = PrimerExtension(
-        template, Construct([Segment('PE-PCR 2', il.PE_PCR_PRIMER_2)]),
-        len(selected_strand.segs[-1]),
-        'The printed PE-PCR 2 primer lands on the B-side arm of the selected converted strand.',
-    )
+    first = first_pcr_contact(x.state)
     second = PrimerExtension(
         first.product('Conditional complete PE-PCR 2 daughter'),
         Construct([Segment('PE-PCR 1', il.NEBNEXT_UNIVERSAL_PRIMER)]),
-        len(selected_strand.segs[0]),
+        len(first.template.segments[0]),
         'A complete copy of the selected A arm provides the 3′ contact for PE-PCR 1.',
     )
     for extension, title in (
