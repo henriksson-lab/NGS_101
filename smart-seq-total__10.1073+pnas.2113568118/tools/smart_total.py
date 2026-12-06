@@ -314,11 +314,13 @@ def full_v2_graph():
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest),changes_molecule=False)
         g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock, no full-stock loading inference.'));return take
     def pcr(k,x,programme,fw,rv,index=False):
-        stock=inp(k+'_supplies',('Aggregate actual per-well index-PCR reagent allocations; final4ul including1.5ul cDNA, packaging/stock count unassigned' if index else 'Actual per-well3.2ul source PCR mix allocations, final1x KAPA HiFi plus0.5uM forward/reverse primers; occupied well count/total supply unassigned'))
+        stock=inp(k+'_supplies',('Actual per-well IndexAmp, i5 and i7 aliquots plus KAPA mix; final 4 µL includes 1.5 µL cDNA' if index else 'Actual per-well3.2ul source PCR mix allocations, final1x KAPA HiFi plus0.5uM forward/reverse primers; occupied well count/total supply unassigned'))
         polymerase=g.product(k+'_enzyme','KAPA HiFi polymerase component from actual source KAPA supply allocations',K.CATALYST)
         nt=g.product(k+'_nt','Nucleotide component of same actual KAPA supply allocations',K.MOLECULAR);buf=g.product(k+'_buf','Buffer component of same actual KAPA supply allocations',K.CONDITION)
         f=g.product(k+'_fw','Source forward/IndexAmp primer component',K.OLIGO,state=Construct([Segment('source primer',fw)]))
         if index:
+            # The paper dispenses the three primer stocks separately; the inventory
+            # groups the allocations across wells without implying a shared cocktail.
             i5=g.product(k+'_i5','Source i5 indexing primer; selected order unresolved',K.OLIGO)
             i7=g.product(k+'_i7','Source i7 indexing primer; selected order unresolved',K.OLIGO)
             primer_components=(f,i5,i7)
@@ -343,12 +345,6 @@ def full_v2_graph():
             copy_view.strand("copy", [replace(part, inferred=True) for part in copy], label=copy.name)
             g.annotate(DetailView(x.id, 'INFERRED — IndexAmp extension on the representative duplex',
                                   extension.statement, state=extension.rows()))
-            g.annotate(DetailView(
-                x.id, 'INFERRED — First copy from the IndexAmp primer',
-                'The copy preserves the UMI and carries the IndexAmp 5′ tail. Neither '
-                'sample index is assigned to this conditional first copy.',
-                state=copy_view,
-            ))
             main_read1 = sp.custom("Read 1", "Main Methods Read 1", MAIN_V2_READ1, SOURCE)
             table_read1 = sp.custom("Read 1", "Table S2 Read 1", TABLE_V2_READ1, SOURCE)
             main_contact = PCRGeometry.single_contact(
@@ -385,8 +381,14 @@ def full_v2_graph():
                 "The index itself and occupied site on the final library remain open.",
                 state=index2_contact.rows(),
             ))
-            geometry = PCRGeometry.unavailable(x.state, reason='Actual occupied index sites remain unassigned.')
-            return op(k, programme, x, inputs, S.PCR, geometry=geometry)
+            geometry = PCRGeometry.unavailable(
+                x.state, reason='The conditional IndexAmp extension preserves the UMI. '
+                                'The occupied i5 and i7 sites and full indexed products remain unassigned.')
+            indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry)
+            g.annotate(DetailView(k, 'INFERRED — Post-extension reference for the indexing reaction',
+                                  'The IndexAmp daughter is an intermediate of the same PCR. '
+                                  'The two well-index primer products remain unassembled.', state=copy_view))
+            return indexed
         first, second, geom = v2_preamplification_geometry(f.state, reverse.state)
         out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)

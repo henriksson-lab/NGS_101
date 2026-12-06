@@ -48,14 +48,16 @@ def tether_primer_contact():
     return view
 
 
-def top_pcr_contacts(*, show_primers=False):
+def top_pcr_contacts(*, side=None):
     """Regional sequence compatibility from the key resources oligo table."""
     sc = Scene()
     for name, primer, donor in [('A2-side', FUSION_A2, A2), ('EP-side', FUSION_A1, EP)]:
+        if side is not None and side != name:
+            continue
         footprint = next(primer[i:] for i in range(len(primer)) if primer[i:] in donor)
         copied = Segment('local template', revcomp(footprint), inferred=True)
         sc.strand(name, [copied], label=f'INFERRED {name} copied interval')
-        if show_primers:
+        if side is not None:
             sc.anneal(name + ' primer', [
                 Segment('upstream primer sequence', primer[:-len(footprint)]),
                 Segment('3′ terminal match', footprint),
@@ -180,7 +182,15 @@ def protocol_graph():
     buffer=g.product('maxima_buffer','Buffer component from same actual Maxima master allocation; formulation unassigned',K.CONDITION)
     g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.STRUCTURAL),),(poly,nts,buffer),changes_molecule=False)
     y=g.product('amp','Source15cycleindexedPCRproducts plus original tagged templates/primers/reagents; complete backbone unassembled',K.MOLECULAR)
-    g.react('pcr','Source94°C4min then15cycles95/60/72°C1min',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(top_pcr_contacts(show_primers=True), reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. The connected template and exact modified oligo geometry remain open.'))
+    g.react('pcr','Source94°C4min then15cycles95/60/72°C1min',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
+        aliquot.state, reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. '
+                             'The connected template and exact modified oligo geometry remain open.'))
+    for side in ('A2-side', 'EP-side'):
+        g.annotate(DetailView(
+            'pcr', f'INFERRED — {side} local primer contact',
+            'This fragment shows one conditional contact. Both occupied sites on one connected '
+            'native PCR precursor remain unresolved.',
+            state=top_pcr_contacts(side=side)))
     column_recovered = cleanup(g, 'post_pcr_column', y, 'Purify PCR products through Zymo columns')
     magjet = g.input('magjet', 'MagJet NGS Cleanup and Size-selection kit', K.SELECTION)
     x = g.product('size_kept', 'Library fragments selected around 250 bp', K.MOLECULAR)
@@ -189,7 +199,13 @@ def protocol_graph():
             ((column_recovered, R.TEMPLATE), (magjet, R.SELECTION)), (x, excluded),
             changes_molecule=False)
     g.discard(excluded, 'Physical fractions excluded by the size-selection step.')
-    g.sequence(x,SequencingPlan(limitation='SourceIonProtonPI single-end acquisition; raw cycle count/primer geometry unreviewed. Source trims70/165nt computationally; these are not physical run lengths.'))
+    g.sequence(x, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'},
+        limitation='The published analysis uses the single-end Ion Proton readout. The '
+                   '80-nt filter and the 70/165-nt trimming windows apply after acquisition. '
+                   'The instrument run mask and primer geometry remain open.',
+    ))
     g.add_source_item(SourceItem('pending','ChemistrySI/table originals and source TO alternatives','Actual PMC gates in note; MethodsTO has extra leadingT versus table. LNA/PS and complete read geometry unresolved, no absence claim.'))
     return g
 

@@ -208,18 +208,20 @@ def protocol_graph():
     buffer = g.input('pcr_buffer', 'Advantage 2SA PCR buffer', K.CONDITION, source=pcr_source)
     polymerase = g.input('pcr_polymerase', 'Advantage 2 Polymerase Mix', K.CATALYST, source=pcr_source)
     dntps = g.input('pcr_dntps', 'Separate dNTP mix', K.MOLECULAR, source=pcr_source)
+    water = g.input('pcr_water', 'Water added to the study PCR mix', K.CONDITION, source=pcr_source)
     amplified = g.product('pcr_product', 'Amplified dsDNA, original RNA and DNA, oligos and reagents',
                           K.MOLECULAR)
     g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
             ((x, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
-             (polymerase, R.CATALYST), (dntps, R.STRUCTURAL)), (amplified,),
+             (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
+             (water, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 x.state,
                 reason='The study recipe names its primer stocks. The Univ. RV alias and '
                        'occupied native sites on full-length products remain unresolved.'),
             source=pcr_source)
     g.declare_reviewed_scope(('pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
-                              'pcr_polymerase', 'pcr_dntps'), pcr_source)
+                              'pcr_polymerase', 'pcr_dntps', water.id), pcr_source)
     for title, primer_sequence, sequence, caption in (
         ('PCR primer 1 on a copied RT 1 handle', PCR1, RT1[:len(PCR1)],
          'INFERRED — the listed PCR primer 1 lands on a complementary copy of the RT 1 handle. '

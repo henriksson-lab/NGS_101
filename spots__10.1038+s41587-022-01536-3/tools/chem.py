@@ -473,15 +473,17 @@ def protocol_graph():
     r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=rpi_example())
     y=g.product('adt_pcr_product','ADT PCR population with a conditional indexed product',
                 K.MOLECULAR, state=adt_indexed_reference(), inferred=True)
+    adt_workup_source = 'Published SPOTS Supplementary Note 2, FB Antibody Sequencing Library Amplification'
     mix = g.input("adt_amp_mix", "Source Amp Mix 2000047 (50 µl in the 100 µl reaction)",
-                  K.CATALYST)
+                  K.CATALYST, source=adt_workup_source)
+    program = g.input('adt_pcr_program', 'Published approximately 6–10-cycle ADT indexing program',
+                      K.CONDITION, source=adt_workup_source)
     g.react("adt_pcr", "INFERRED — ADT indexing with the conditional CD4 product shown",
             S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (mix, R.CATALYST)), (y,),
+                    (mix, R.CATALYST), (program, R.CONDITION)), (y,), source=adt_workup_source,
             geometry=PCRGeometry.unavailable(
                 adt.state, reason="The product view checks both extensions on a conditional CD4 reference "
                                   "using the Rev B capture handle. Native study occupancy remains unresolved."))
-    adt_workup_source = 'Published SPOTS Supplementary Note 2, FB Antibody Sequencing Library Amplification'
     washed_adt = clean("adt_final", y, "Bind amplified ADT DNA to 1× SPRI beads and wash twice",
                        kept_label="Washed beads retaining the amplified ADT library",
                        source=adt_workup_source)

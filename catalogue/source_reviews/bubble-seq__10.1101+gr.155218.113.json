@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "mesner_2011_published_genomic_origin_predecessor",
+      "role": "predecessor",
+      "locator": "https://genome.cshlp.org/content/21/3/377.full.pdf",
+      "source_version": "Mesner et al. Genome Research 21:377–389 published PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5800",
+        "date": "2026-12-06",
+        "locations": "Published Mesner 2013 Methods, Preparation of origin and cDNA libraries; cited Mesner 2011 Results and Fig. 1",
+        "finding": "Confirmed the cited original addresses origin-library isolation and analytical validation. The supplier-directed cDNA library is a separate assay. The origin-DNA NGS preparation remains unassigned."
+      }
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/bubble-seq__10.1101+gr.155218.113/gr.155218.113_PMC3814878.xml.txt",
@@ -64,6 +79,20 @@
       ],
       "oligo_scraper": "0hits/0eligible representations; original main Methods independently read. Empty result is not an absence conclusion.",
       "verification": "5PASS via tools/protocol.py test in closed preflight; Actual4step graph,11problems retained; no producer/source shortcut. Unchanged code, so tests/builds/source scans are not repeated; no new HTML/pairing acceptance claim."
+    },
+    {
+      "round": "post-5800",
+      "reviewer": "bounded-source-review-5800",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the downstream native nonpathogen analytical library.",
+      "locations": "Published Mesner 2013 Methods, Preparation of origin and cDNA libraries; cited Mesner 2011 Results and Fig. 1",
+      "findings": "Confirmed the cited original addresses origin-library isolation and analytical validation. The supplier-directed cDNA library is a separate assay. The origin-DNA NGS preparation remains unassigned.",
+      "deferred": [
+        "Original genomic preparation supplement and actual library adapters and primers."
+      ],
+      "verification": "Protocol test, private build and pairing.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "checkpoint_3620": {

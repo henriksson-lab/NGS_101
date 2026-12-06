@@ -98,6 +98,20 @@
       ],
       "oligo_scraper": "Ran on available bundle; Figure 1B sequence checked directly in the original article figure.",
       "verification": "Two gate checks, preview build, visible sequence check, pairing lint and source-review checker."
+    },
+    {
+      "round": "post-5800",
+      "reviewer": "bounded-source-review-5800",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the downstream native nonpathogen analytical library.",
+      "locations": "Published Excision-seq Figure 1 and Methods pp. 1535, 1543; exact publisher Supplemental Methods landing",
+      "findings": "Confirmed the two native yeast substrate orders and preserved separate fallbacks. The methods landing still does not deliver the attachment; a complementary end is conditional and no library stock is assigned.",
+      "deferred": [
+        "Exact published Supplemental Methods, physical adapter termini and occupied primers."
+      ],
+      "verification": "Protocol test, private build and pairing.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "integration_verification": {

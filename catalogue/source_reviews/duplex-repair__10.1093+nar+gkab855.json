@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "parsons_2020_native_diagnostic_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7654718/",
+      "source_version": "Parsons et al. 10.1158/1078-0432.CCR-19-3005, associated author manuscript",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5800",
+        "date": "2026-12-06",
+        "locations": "Published NAR Processing of cfDNA and gDNA and analysis section; directly cited Parsons 2020 Sample Processing and Sequencing and Data Analysis",
+        "finding": "Parsons supplies context for the native diagnostic analytical route and points to its own detailed Supplementary Methods. It does not assign the post-capture polymerase or primers used by Duplex Repair."
+      }
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "DOI 10.1093/nar/gkab855; nar_gkab855_PMC8755016.pdf.txt",
@@ -174,6 +189,20 @@
       ],
       "scope": "Independent bounded review of the migration diff and inherited defaults; no full chemistry validation or accepted missing-information claim.",
       "verification": "duplex-repair selftest rc=0; build_page wrote duplex-repair.html (38,218 bytes, identical to pre-fix migrated build); old-vs-new page diff 1 line (PCR input labels); lint_pairing 0 problem duplexes; selftest_source_oligos 0 checked/0 failed, 5 inputs without exact states, 1 graph; build_docs 5 written/773 unchanged; check_chemistry rc=0 (established=44, conditional=37, unresolved=220, contradictory=0)."
+    },
+    {
+      "round": "post-5800",
+      "reviewer": "bounded-source-review-5800",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the downstream native nonpathogen analytical library.",
+      "locations": "Published NAR Processing of cfDNA and gDNA and analysis section; directly cited Parsons 2020 Sample Processing and Sequencing and Data Analysis",
+      "findings": "Parsons supplies context for the native diagnostic analytical route and points to its own detailed Supplementary Methods. It does not assign the post-capture polymerase or primers used by Duplex Repair.",
+      "deferred": [
+        "Original supplemental library method, complete study-specific IDT contacts and stock allocation."
+      ],
+      "verification": "Graph and source-review checks.",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry."

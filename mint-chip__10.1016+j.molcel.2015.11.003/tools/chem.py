@@ -20,8 +20,8 @@ class B:
     def clean(self,key,label,extra=(),*,state=None):
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
-    def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR)
+    def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED,*,state=None):
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=state)
         remainder_kind = K.QC if disposition == Disposition.QC else K.MOLECULAR
         r=self.g.product(key+'_remainder',remainder,remainder_kind)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
@@ -360,20 +360,29 @@ def protocol_graph():
             primer.strand(key,[Segment('PCR1_'+key,sequence)],label='Table S2 PCR1_'+key)
             pcr1_primers.append(b.stock(name+'_pcr1_'+key,'Source 0.2 µM PCR1_'+key,
                                       K.OLIGO,R.STRUCTURAL,state=primer))
-        b.op(name+'_pcr1','PCR1, up to 12 cycles (usually six)',
-             S.PCR,(*pcr_mix_ports[1], *pcr1_primers),
+        reverse_contact = pcr1_reverse_contact()
+        product_parts = tuple(
+            Segment('Copied IVT RNA interval', 'N' * 12, placeholder=True, inferred=True)
+            if part.top.startswith('[') else part
+            for part in reverse_contact.product().segments
+        )
+        pcr1_view = Scene.duplex(
+            product_parts, label='INFERRED — representative PCR1 product; insert length unresolved',
+        )
+        b.op(name+'_pcr1','INFERRED — PCR1, up to 12 cycles (usually six)',
+             S.PCR,(*pcr_mix_ports[1], *pcr1_primers), state=pcr1_view,
              geometry=PCRGeometry.unavailable(
                  b.x.state,
                  reason='PCR1_for can contact a copied SBS3 arm if retained in the IVT RNA and copied by RT. '
                         'PCR1_rev matches the RT-primer arm in the same orientation and requires its complementary copy. '
                         'Exact occupied contacts and full products remain open.'))
-        reverse_contact = pcr1_reverse_contact()
         g.annotate(DetailView(name + '_pcr1', 'INFERRED — PCR1 reverse contact after forward extension',
                               reverse_contact.statement + ' The actual molecular occupancy remains open.',
                               reverse_contact.rows()))
-        b.clean(name+'_postpcr1','1× SPRI, retain DNA above 100 bp')
+        b.clean(name+'_postpcr1','1× SPRI, retain DNA above 100 bp',state=pcr1_view)
         b.split(name+'_pcr2_input','Actual 2–40 ng from PCR1 DNA stock',
-                'Actual 2–40 ng PCR2 input','Untransferred PCR1 stock; fate unassigned')
+                'Actual 2–40 ng PCR2 input','Untransferred PCR1 stock; fate unassigned',
+                state=pcr1_view)
         pcr2_forward = Scene()
         pcr2_forward.strand('forward', [
             Segment('P5 and linker', P5[:-4]),
@@ -394,9 +403,9 @@ def protocol_graph():
             b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',
                     K.OLIGO, R.STRUCTURAL, state=pcr2_reverse),
         ), geometry=PCRGeometry.unavailable(
-            Scene(),
-            reason='Table S2 gives the SBS3 and SBS12 arms. The selected PCR1 preparation has '
-                   'unresolved product geometry, so actual PCR2 contacts remain unassigned.'))
+            b.x.state,
+            reason='The retained preparation is shown using a conditional PCR1 reference class. '
+                   'The actual complete precursor and occupied SBS3/SBS12 contacts remain open.'))
         g.declare_reviewed_scope(tuple(name + suffix for suffix in (
             '_pcr1_for', '_pcr1_rev', '_pcrmix1', '_pcr1', '_postpcr1_condition', '_postpcr1',
             '_pcr2_input', '_pcrmix2', '_pcr2_forward', '_pcr2_reverse', '_pcr2',

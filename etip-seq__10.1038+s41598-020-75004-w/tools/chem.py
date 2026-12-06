@@ -206,8 +206,15 @@ def preparation_graph(branch='b'):
                 ('enzyme',K.CATALYST,R.CATALYST,'PCRenzymecomponentofsameactualmaster'),('nts',K.MOLECULAR,R.STRUCTURAL,'PCRnucleotidecomponentofsameactualmaster'),('buffer',K.CONDITION,R.CONDITION,'PCRbuffercomponentofsameactualmaster')])
             primers=b.components(prefix+'_primer_cocktail','ONEactualIlluminaPCRprimercocktail; volumeunassigned',[
                 ('forward',K.OLIGO,R.STRUCTURAL,'Actualcocktailforwardprimerclass, exactwholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'Actualcocktailreverseprimerclass, exactwholebody/indexunassembled')])
-            b.op(prefix+'_pcr','Source'+str(cycles)+'PCRcycles',ports=master+primers,kind=S.PCR,geometry=PCRGeometry.unavailable(b.x.state, reason='The source describes paired-end adapter ligation before PCR. Exact adapter strands and primer-cocktail sites are open.'))
-            b.cleanup(prefix+'_ampure','SourceAMPureXPpurification; ratio/elutionvolumeunassigned')
+            b.op(prefix+'_pcr', f'Amplify the adapter-bearing eTIPb fragments for {cycles} cycles',
+                 ports=master+primers, kind=S.PCR, source=AUTHORITY,
+                 product='Amplified library containing selected DNA junctions; exact copied ends remain open',
+                 state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', insert),
+                 geometry=PCRGeometry.unavailable(
+                     b.x.state, reason='The source describes paired-end adapter ligation before PCR. '
+                                       'Exact adapter strands and primer-cocktail sites are open.'))
+            b.cleanup(prefix+'_ampure', 'Purify the PCR products with AMPure XP; ratio and elution volume unassigned',
+                      state=b.x.state)
         b.allocate(prefix+'_bioanalyzer','ActualBioAnalyzerQCaliquot; amountunassigned','ActualanalyticalQCcontribution','SourcepostQCproductionstock',qc=True)
         b.allocate(prefix+'_loading','Actuallibraryallocationforsequencing; amountunassigned','Actualsequencingallocation','Untransferredlibrary stock/fateunassigned')
         lib=g.product(prefix+'_library','ActualsourceHiSeq2000PE100libraryclass; wholeduplex/index/readlandingunassembled',K.LIBRARY)

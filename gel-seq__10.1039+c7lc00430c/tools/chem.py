@@ -201,11 +201,20 @@ def protocol_graph():
     gcon=g.product('gdna_concentrated','5µl concentrated genomic fraction, including nonvolatile proteolysis products',K.MOLECULAR)
     water=g.product('genomic_water','Evaporated water fraction',K.WASTE)
     vacuum=g.input('vacuum','Source vacufuge; do not equate concentration with DNA purification',K.CONDITION)
-    g.react('genomic_concentration','Reduce genomic sample volume to5µl',S.CLEANUP,((deproteinized,R.TEMPLATE),(vacuum,R.CONDITION)),(gcon,water));g.discard(water,'Water physically evaporated; proteins/reaction products not assumed removed')
+    g.react('genomic_concentration', 'Concentrate genomic stock to the 5 µL target',
+            S.CLEANUP, ((deproteinized, R.TEMPLATE), (vacuum, R.CONDITION)), (gcon, water))
+    g.discard(water, 'Water physically evaporated; proteins and reaction products remain.')
     tcon=g.product('cdna_concentrated','10µl concentrated RNA/cDNA fraction',K.MOLECULAR,
                    state=recovered['transcript'].state)
     twater=g.product('transcript_water','Evaporated transcript-fraction water',K.WASTE)
-    g.react('transcript_concentration','Reduce RNA/cDNA sample volume to10µl',S.CLEANUP,((recovered['transcript'],R.TEMPLATE),(vacuum,R.CONDITION)),(tcon,twater));g.discard(twater,'Only water removal claimed')
+    g.react('transcript_concentration', 'Concentrate RNA/cDNA stock to the 10 µL target',
+            S.CLEANUP, ((recovered['transcript'], R.TEMPLATE), (vacuum, R.CONDITION)), (tcon, twater))
+    g.discard(twater, 'Only water removal claimed.')
+    g.annotate(DetailView(
+        'transcript_concentration', 'Volume adjustment before library preparation',
+        'The source adds nuclease-free water only to preparations below the target volume. '
+        'The per-sample adjustment is unassigned for both branches.',
+        state=tcon.state))
     single=g.input('pcr_primer','Source PCRPrimerIIA12µM, one declared species; full polymer unassembled',K.OLIGO)
     stock = g.input('pcr_mix', 'Prepared 2× KAPA SYBR Fast qPCR master mix', K.MOLECULAR)
     poly = g.product('pcr_polymerase', 'Polymerase supplied by the KAPA master mix', K.CATALYST)

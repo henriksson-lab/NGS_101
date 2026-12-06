@@ -18,7 +18,13 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/reap-seq__10.1038+nbt.3973/nbt.3973_41587_2017_BFnbt3973_MOESM5_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Discussion1–34; Fig2 caption194–203; Fig3 caption233–248; Tables6–7 3528–3678. Rendered original Table7 PDF page35 inspected. Rest of supplement not comprehensively reviewed."
+      "inspection_scope": "Discussion1–34; Fig2 caption194–203; Fig3 caption233–248; Tables6–7 3528–3678. Rendered original Table7 PDF page35 inspected. Rest of supplement not comprehensively reviewed.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5800",
+        "date": "2026-12-06",
+        "locations": "Published MOESM5 protein reporter Table 6, P5, indexed P5 and P7 entries",
+        "finding": "The ordered primer table supports a P5 contact on the conditional reporter view. It prints a P7 sequence but does not disambiguate its actual orientation or movement between the physical native PCR stages."
+      }
     },
     {
       "id": "moesm6",
@@ -182,5 +188,6 @@
     ],
     "root_verification": "Actual existing graph publication problems independently checked: required cell_to_libraries unaccounted. Existing source item remains required and no model was changed.",
     "absence_claims": []
-  }
+  },
+  "checkpoint_5800_scope": "Maintained conditional reporter footprint without raising it to validated native contact or inventing the P7 strand."
 }

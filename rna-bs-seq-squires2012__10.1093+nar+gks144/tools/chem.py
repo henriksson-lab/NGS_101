@@ -81,10 +81,19 @@ def protocol_graph():
         "cdna", "Single-stranded cDNA from adapter-ligated RNA",
         MaterialKind.MOLECULAR, inferred=True, source=KIT,
         state=molecule("Reference cDNA strand", (role("copied RNA and adapter regions"),)))
-    graph.react("copy", "Copy the adapter-ligated RNA to cDNA", StepKind.MAGIC,
-                ((ligated, InputRole.TEMPLATE), (reverse_transcriptase, InputRole.CATALYST)),
-                (cdna,), reason="Kit protocol supplies reaction order; the exact incorporated "
-                "priming oligo and full copy geometry remain open.")
+    rt_template = graph.product("rt_template", "Adapter-ligated RNA in the existing ligation reaction",
+                                MaterialKind.MOLECULAR, source=KIT, inferred=True)
+    rt_priming = graph.product("rt_priming", "Carried RT-priming component; order and contact unassigned",
+                               MaterialKind.OLIGO, source=KIT, inferred=True)
+    graph.react("identify_rt_input", "Identify the template and priming contributions in the ligation reaction",
+                StepKind.GENERIC, ((ligated, InputRole.TEMPLATE),), (rt_template, rt_priming),
+                changes_molecule=False, source=KIT)
+    rt_supplies = graph.input("rt_supplies", "Rev. F reverse transcription buffer and nucleotide mix",
+                              MaterialKind.CONDITION, source=KIT, inferred=True)
+    graph.react("copy", "INFERRED — copy the adapter-ligated RNA to cDNA", StepKind.REVERSE_TRANSCRIPTION,
+                ((rt_template, InputRole.TEMPLATE), (rt_priming, InputRole.STRUCTURAL),
+                 (reverse_transcriptase, InputRole.CATALYST), (rt_supplies, InputRole.CONDITION)),
+                (cdna,), source=KIT)
     purified = recover(graph, "purified_cdna", "Reference MinElute cleanup of cDNA", cdna)
     selected = recover(graph, "selected_cdna", "PAGE-select cDNA with 50–120 nt inserts",
                        purified, selection=True)

@@ -22,6 +22,12 @@
         "date": "2026-12-06",
         "locations": "Published MOESM1 library preparation workflow, lines 1162–1170 of text conversion",
         "finding": "The antibody-derived library is recovered before quantification. The procedure offers multiple standard quantification methods without establishing which method or combination was used on a selected library."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5800",
+        "date": "2026-12-06",
+        "locations": "Original Supplementary Note 2 FB Antibody Sequencing Library Amplification, MOESM1 text lines 1112–1150",
+        "finding": "The recovered ADT fraction is the indexing template. SI-PCR and RPIx are added independently alongside one named amp mix, and a range of approximately 6–10 cycles is given."
       }
     },
     {
@@ -212,5 +218,6 @@
     "finding": "The second SPRI round passes a retained, washed bead pellet into separate water elution, magnetic clarification and transfer. Only the bead-cleared eluate enters ADT indexing PCR. Associated PMC10272089 Methods line 110 confirms the 45 µl elution endpoint.",
     "remaining": "The native Visium revision, actual occupied primer sites and complete read geometry retain the unassembled gate."
   },
-  "checkpoint_5700_scope": "Reviewed the final native ADT library measurement wording. The VOR route did not resolve during this pass. Exact index acquisition and physical geometry remain open."
+  "checkpoint_5700_scope": "Reviewed the final native ADT library measurement wording. The VOR route did not resolve during this pass. Exact index acquisition and physical geometry remain open.",
+  "checkpoint_5800_scope": "Added the source PCR program as a condition without assigning the native RPI member or native occupancy."
 }

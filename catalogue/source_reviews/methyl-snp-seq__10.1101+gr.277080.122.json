@@ -98,7 +98,12 @@
         "locations": "PublishedSupplementalProtocolsteps1–7, text352–491; SupplementalText233–235; originalp8 rendered verifiesEndoIV(M0304), directadditionPolI/Taq, SIadapter/Abcam identifiers. Commands/figures not exhaustivelyreviewed.",
         "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5800",
+        "date": "2026-12-06",
+        "locations": "Published Supplemental Materials, Protocol step 7, text lines 483–491",
+        "finding": "The selected whole-genome NA12878 reaction uses eight amplification cycles from the explicitly named Q5U mix. The instruction does not identify a study-specific complete primer order or occupied geometry."
+      },
       "reason": "Sourcecurrentselectedpass; duplicatePDF/XML are oneoriginalarticle."
     },
     {
@@ -345,5 +350,6 @@
       "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_5800_scope": "Verified the exact scope of the Q5U procedure. The later target capture PCR uses different stock and remains outside this assignment."
 }

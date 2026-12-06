@@ -29,7 +29,13 @@
       "locator": "https://ndownloader.figshare.com/files/7563712",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "ACS Figshare record 4643818 identifies resource DOI 10.1021/jacs.6b12604, supplement DOI 10.1021/jacs.6b12604.s001 and publisher-verified MD5 8e45e3752c45fff130cc545da31054a8; pp. S2–S3 inspected."
+      "reason": "ACS Figshare record 4643818 identifies resource DOI 10.1021/jacs.6b12604, supplement DOI 10.1021/jacs.6b12604.s001 and publisher-verified MD5 8e45e3752c45fff130cc545da31054a8; pp. S2–S3 inspected.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5800",
+        "date": "2026-12-06",
+        "locations": "Published Supporting Information Genomic DNA extraction and NGS sample preparation, lines 125–133",
+        "finding": "The purified complementary strands are quantified before core facility handoff. The supplement assigns Accel-NGS 1S Plus as the facility library chemistry without specifying exact selected reagents or full primer orders."
+      }
     },
     {
       "id": "dneasy_cultured_cells",
@@ -140,5 +146,6 @@
     ],
     "finding": "The conditional Swift extension consumes Y1, W2, W3, low-EDTA TE and W4. The reference annealing arm represents a contribution to this mix with unknown stock assignment.",
     "remaining": "The study kit revision, actual primer stock identity, adapter contacts and occupied index/read topology still leave study_adapter_layout open."
-  }
+  },
+  "checkpoint_5800_scope": "Native extracted mammalian sequence acquisition only. Historical study-specific kit components and occupied indexing PCR contacts remain open."
 }

@@ -190,6 +190,8 @@ def graph_for_cleanup(short_fragments=None):
     g.react('diagnostic_allocate','Allocate separate whole-library and carrier-selective qPCR aliquots',S.SPLIT,((sample,R.TEMPLATE),),tuple(assay_inputs))
     production_cycles = g.product('production_cycles',
         'Production PCR cycle setting derived from the whole-library Ct', K.CONDITION)
+    remaining_carrier_estimate = g.product('remaining_carrier_estimate',
+        'Residual carrier estimate from the carrier-selective qPCR', K.CONDITION)
     for key,substrate,forward in zip(('whole','carrier'),assay_inputs,(FWD,CARRIER_F)):
         qf=g.input(key+'_f','PublishedTableS6 separate diagnostic forward primer',K.OLIGO,state=oligo('source forward',forward))
         qr=g.input(key+'_r','PublishedTableS6 separate diagnostic adapter_r1 aliquot',K.OLIGO,state=oligo('source reverse',REV))
@@ -198,7 +200,7 @@ def graph_for_cleanup(short_fragments=None):
         qe = g.input(key+'_kapa', 'KAPA SYBR FAST qPCR mix; source primers supplied separately',
                      K.CATALYST, source=q_source)
         assay=g.product(key+'_assay','Source '+key+'qPCR products; actualCt not simulated',K.QC)
-        outputs = (assay, production_cycles) if key == 'whole' else (assay,)
+        outputs = (assay, production_cycles if key == 'whole' else remaining_carrier_estimate)
         g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',
                 S.PCR, ((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),
                 outputs, source=q_source, geometry=PCRGeometry.unavailable(
@@ -209,6 +211,8 @@ def graph_for_cleanup(short_fragments=None):
             g.annotate(DetailView(key+'_qpcr', 'INFERRED — cycle-selection contacts on the linker reference',
                                   reference.statement, state=reference.rows()))
         g.mark_terminal(Terminal(assay.id,Disposition.QC,'Diagnostic products not mixed into the sequencing preparation.'))
+    g.mark_terminal(Terminal(remaining_carrier_estimate.id, Disposition.QC,
+                             'Analytical carrier estimate; only the whole-library Ct sets production PCR cycles.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
     enz=g.input('kapa','Source KAPA HiFi HS ReadyMix',K.CATALYST)
     x=g.product('pcr_product','New DNA copies plus original cut/uncut templates and primers/reagents; no perfectly carrier-free population assumed',K.MOLECULAR)

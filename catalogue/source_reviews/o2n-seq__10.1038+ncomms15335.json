@@ -30,7 +30,12 @@
         "locations": "Published PMC5458117 Standard NGS library preparation lines 139–141",
         "finding": "The downstream library used NEB E7370S end preparation with explicitly substituted NEXTflex 514102 barcoded adapter and primer mix and KAPA amplification, rather than one unchanged vendor procedure."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5800",
+        "date": "2026-12-06",
+        "locations": "Published PMC5458117 Standard NGS library preparation lines 139–141",
+        "finding": "The finishing PCR consumes recovered ligation material and separately named historical NEXTflex and KAPA stocks. The recovered material can enter direct sequencing or target capture, and the published method does not assign individual occupied primer sites to the modeled sample."
+      }
     },
     {
       "id": "published_supp",
@@ -111,5 +116,6 @@
     "scope": "Selected published main critical implementation review; not full linked-source or absence audit.",
     "finding": "Publishedmain121–147: first adapter→sscircle→ExoI/III/Fpg→T4secondstrand→USER→Bst→separateNGSadapter/PCR correct; comparatorPhi29Cir-seq not imported."
   },
-  "checkpoint_5660_scope": "Only the downstream native genomic library finish was inspected. The exact study-selected product, occupied adapter and historical stock geometry remain open."
+  "checkpoint_5660_scope": "Only the downstream native genomic library finish was inspected. The exact study-selected product, occupied adapter and historical stock geometry remain open.",
+  "checkpoint_5800_scope": "Kept isolated native genomic downstream library references. No use of the target-capture or other routes to fill geometry."
 }

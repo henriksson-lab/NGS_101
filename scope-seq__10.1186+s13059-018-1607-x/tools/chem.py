@@ -69,7 +69,7 @@ def bead_identifiers():
     )
 
 
-def lookup_extension_view():
+def lookup_extension_view(*, extended=True):
     # Show the oligo(dT) window in a full poly(A)-contact register.
     # This is a representative contact; the native register is unassigned.
     arm, poly_a = NEXTERAPOLYA[:-30], NEXTERAPOLYA[-30:]
@@ -78,14 +78,16 @@ def lookup_extension_view():
                barcode, replace(umi, top="XXX...XXX"))
 
     poly_t = Segment("representative paired dT window", revcomp(poly_a), inferred=True)
-    copied = tuple(replace(part, inferred=True) for part in complement_segments(capture))
+    copied = (tuple(replace(part, inferred=True) for part in complement_segments(capture))
+              if extended else ())
     scene = Scene()
     scene.strand("bead-free DNA", (*capture, poly_t),
                  label="INFERRED — released capture strand, Fig. 1b")
     scene.anneal("lookup extension",
                  (Segment("NexterapolyA 5′ tail", arm), Segment("NexterapolyA dA tract", poly_a), *copied),
                  to="bead-free DNA", pair=("NexterapolyA dA tract", poly_t.name),
-                 label="INFERRED — Klenow copy retaining the cell barcode and UMI")
+                 label=("INFERRED — Klenow copy retaining the cell barcode and UMI" if extended
+                        else "INFERRED — NexterapolyA annealed before Klenow extension"))
     return scene
 
 
@@ -174,8 +176,9 @@ def protocol_graph():
     b.x=lookup[0];first,other63=b.split('lookup_well','Sourceoneof64first-roundsupernatantwells selected; identitiesunassigned',[('one','Selectedfirst-roundwell DNAstock; illustrativeP7primer1choice',None),('other63','Other63first-roundsupernatantstocks; separatecompartments',None)])
     b.x=first;b.split('lookup5','Source5ulsupernatantselected',[('selected','Source5ulDNA',None),('rest','Untransferredsupernatantstock',Disposition.UNRESOLVED)])
     np=g.input('nexterapolya','Source10ul1uMNexterapolyA',K.OLIGO,state=oligo_scene(NEXTERAPOLYA))
-    b.op('lookup_anneal','Source2ul10xNEBuffer2/95C2min/coolRT',S.HYBRIDIZATION,((np,R.STRUCTURAL),b.cond('lookup_buffer','SourceNEBuffer2/thermalprogramme')))
-    template=g.product('lookup_template','Same-tubebead-freeDNAtemplatecomponent',K.MOLECULAR);ret=g.product('lookup_retained_primer','PreviouslyaddedNexterapolyAprimercomponent',K.OLIGO,state=oligo_scene(NEXTERAPOLYA));g.react('lookup_components','Same-tubecomponents,nophysicalsplitornewprimeraddition',S.GENERIC,((b.x,R.TEMPLATE),),(template,ret),changes_molecule=False);b.x=template
+    b.op('lookup_anneal','Source2ul10xNEBuffer2/95C2min/coolRT',S.HYBRIDIZATION,((np,R.STRUCTURAL),b.cond('lookup_buffer','SourceNEBuffer2/thermalprogramme')),
+         state=lookup_extension_view(extended=False))
+    template=g.product('lookup_template','Same-tubebead-freeDNAtemplatecomponent',K.MOLECULAR,state=b.x.state);ret=g.product('lookup_retained_primer','PreviouslyaddedNexterapolyAprimercomponent',K.OLIGO,state=oligo_scene(NEXTERAPOLYA));g.react('lookup_components','Same-tubecomponents,nophysicalsplitornewprimeraddition',S.GENERIC,((b.x,R.TEMPLATE),),(template,ret),changes_molecule=False);b.x=template
     b.op('lookup_extend','Source2ul10mMdNTP+1ulKlenow;RT15min37C1h75C20min',S.EXTENSION,((ret,R.STRUCTURAL),b.stock('lookup_klenow','SourceKlenowFragmentM0212S'),b.stock('lookup_nt','Source2ul10mMdNTPmix; conventionunassigned',K.MOLECULAR,R.STRUCTURAL)),state=lookup_extension_view())
     b.split('lookup4','Source4ulextensionreactionselectedforPCR',[('selected','Source4ulPCRtemplate',None),('rest','Untransferredextensionreactionstock',Disposition.UNRESOLVED)])
     p7=g.input('lookup_p7','SourceTableS2P7primer1; selectedexemplar/actualwellpositionunassigned',K.OLIGO,state=lookup_p7_scene());p5=g.input('lookup_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,state=oligo_scene(UNIVERSAL,mod3='PSatfinal2internucleotidebonds'))

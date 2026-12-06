@@ -3493,3 +3493,15 @@ profiling routes in SPOTS, SPATIAL Hi-C/RNA, Excision-seq, and SMART-seq-total.
 For each entry, identify the specific precursor or end model that the
 source can improve before editing. Check linked procedural references
 for that operation and preserve individual blockers for publication.
+
+### Checkpoint 5820 source priorities
+
+The presentation audit identifies published protocols whose visible
+reaction paths still offer little sequence coverage despite passing the
+publication gate. Verify the current previews and start with native
+analytical routes in QuRIE-seq, ARM-seq, TCP-seq, and POINT. Compare the
+highest-priority missing molecular state with the original source and
+its procedural references. Bring a source-qualified intermediate into
+its reaction when the model supports it. Keep conditional comparison
+panels separate from the actual step and record any unresolved source
+or model dependency.

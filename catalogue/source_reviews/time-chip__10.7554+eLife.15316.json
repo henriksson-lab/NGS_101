@@ -3,6 +3,16 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "bowman_additional_file_2",
+      "role": "supplement",
+      "locator": "https://static-content.springer.com/esm/art%3A10.1186%2F1471-2164-14-466/MediaObjects/12864_2012_5182_MOESM2_ESM.pdf",
+      "source_version": "Bowman 2013 Additional file 2, library workup",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "pass_2": null,
+      "reason": "Publisher lists the detailed protocol. Its exact Springer file and alternate media endpoint did not provide the PDF."
+    },
+    {
       "id": "supplement_6_rt_qpcr",
       "role": "supplement",
       "locator": "https://cdn.elifesciences.org/articles/15316/elife-15316-supp6-v2.xlsx",
@@ -128,6 +138,20 @@
         "Obtain Bowman Additional files 1–2 and trace the inherited library adapter and actual index."
       ],
       "verification": "all 6 checks passed; visible sequence gate fails; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5800",
+      "reviewer": "bounded-source-review-5800",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the downstream native nonpathogen analytical library.",
+      "locations": "Published eLife v2 library preparation and Bowman 2013 publisher appendix, Additional files 1–2",
+      "findings": "Bowman confirms the inherited role boundary between universal adapters and indexing PCR. Exact publisher attachment links for design and detailed workup remain unavailable.",
+      "deferred": [
+        "Obtain both attachments and verify actual primer contacts, barcode assignment and spike-in handling."
+      ],
+      "verification": "Protocol test, private build and pairing.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],

@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "AssociatedAM238–286 ordered tissueRT/contactligation/B-onlytransposome/spatialbarcodes/C1physicalpartition/separatefinishing and sourceS7mappingSD8. Fig. 1A overview identifies the biotinylated poly(T) RT primer, UMI and universal linker.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5800",
+        "date": "2026-12-06",
+        "locations": "Associated PMC13509204 STAR Methods, RNA library generation line 284",
+        "finding": "The first five-cycle amplification runs on the selected 50 microlitre bead-containing aliquot of a shared prepared stock. Beads are physically removed before SYBR is added to the carried PCR mixture."
+      },
       "pass_2": null
     },
     {
@@ -117,8 +122,9 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round38",
     "date": "2026-10-30",
-    "scope": "Same one already-selected associated manuscript NIHMS2201910/PMC13509204, main238\u2013286 only; no final-body equivalence or unavailable TableS7/SI originals read, no new retrieval.",
-    "findings": "Independently checked RT before restriction/contact chemistry, actual unlabelled-dNTP fill (no inferred biotin-dATP), B-only loaded transposome, orthogonal channel arrays with5.5ul prepared/4.5ul selected per inlet, whole-ROI lysis and actual C1-bound cDNA versus retained genomic-DNA supernatant. Distinct P5-splint/HiC and on-bead TSO/cDNA\u2192XT finishes preserve physical source provenance, selected50ul from220ul PCR stock, PCR-product separation from beads before SYBR/qPCR and2ng XT input. Source200ul versus summed220ul TSO descriptors remain unresolved. Narrow owner fixes expose16 unassembled same-stock oligo inventory components, including RT/TSO/primer pairs/P5 pair, loaded MErev/ME-B and channel barcode/linker arrays, without fresh free additions, pooled channels or inferred whole oligo bodies. Source1percent BSA is a molecular component of its actual wash stock with carryover unassigned.",
+    "scope": "Same one already-selected associated manuscript NIHMS2201910/PMC13509204, main238–286 only; no final-body equivalence or unavailable TableS7/SI originals read, no new retrieval.",
+    "findings": "Independently checked RT before restriction/contact chemistry, actual unlabelled-dNTP fill (no inferred biotin-dATP), B-only loaded transposome, orthogonal channel arrays with5.5ul prepared/4.5ul selected per inlet, whole-ROI lysis and actual C1-bound cDNA versus retained genomic-DNA supernatant. Distinct P5-splint/HiC and on-bead TSO/cDNA→XT finishes preserve physical source provenance, selected50ul from220ul PCR stock, PCR-product separation from beads before SYBR/qPCR and2ng XT input. Source200ul versus summed220ul TSO descriptors remain unresolved. Narrow owner fixes expose16 unassembled same-stock oligo inventory components, including RT/TSO/primer pairs/P5 pair, loaded MErev/ME-B and channel barcode/linker arrays, without fresh free additions, pooled channels or inferred whole oligo bodies. Source1percent BSA is a molecular component of its actual wash stock with carryover unassigned.",
     "verification": "Independently reran20 focused checks PASS; external-input source guard0exact0failed0exempt0unknown, while16 produced oligo inventory components explicitly remain unassembled outside that guard coverage. Scoped chemistry67unresolved0contradictory. Selected implementation closure only, not a full source/reaction or accepted absence audit."
-  }
+  },
+  "checkpoint_5800_scope": "Typed the initial selected-tube PCR with physical precursor and carried reagent roles. Official Table S7 link only returned a preparation interstitial, so exact orders and geometry remain open."
 }
