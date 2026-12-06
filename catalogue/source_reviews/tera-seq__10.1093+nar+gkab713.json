@@ -196,6 +196,20 @@
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6820",
+      "reviewer": "checkpoint_6820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native RNA delivery to one flow cell",
+      "locations": "Published PMC8599856 Methods lines 65 and 69–73, Results line 197",
+      "findings": "Account for the actual loaded-library endpoint with reviewed source scope. Preserve the paper’s separately loaded preparations.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical RNA001 and RNA002 per-library assignments, occupied motor geometry and exact selected probe inventory remain open."
+      ],
+      "verification": "15 scoped checks and built preview."
+    },
+    {
       "round": "post-6640",
       "reviewer": "checkpoint_6640_source_reader",
       "date": "2026-12-06",

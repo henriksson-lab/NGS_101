@@ -258,5 +258,10 @@
     "source": "Published CAP Methods PMC2944787 XML lines 224\u2013226; cited Skene et al. Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing, text lines 168\u2013174.",
     "finding": "Added the source-supported cluster-generation flow-cell transfer between extracted CAP library and single-end acquisition. Predecessor 37 bp setting not imported into mixed CAP runs.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "checkpoint_6820_publication_check": {
+    "scope": "Illingworth et al. JATS library preparation line 226, Skene et al. Supplemental Experimental Procedures p. 6, and the GSM535953 sample extraction record.",
+    "finding": "The blood sample identifies an approximately 250 bp band and reports MiniElute before PCR. The cited Skene procedure specifies QIAquick after PCR and selection above 200 bp. The private page identifies both sources and uses the blood-sample band.",
+    "open": "Exact CAP adapter orders, occupied PCR sites, physical run settings, and whether both column operations were used remain open."
   }
 }

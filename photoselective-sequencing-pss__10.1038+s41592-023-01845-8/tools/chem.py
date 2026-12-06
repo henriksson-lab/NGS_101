@@ -210,9 +210,25 @@ def protocol_graph():
     graph.declare_reviewed_scope((kit.id, 'final_quant_inventory', 'final_quant_primers',
                                   'final_quantify', 'final_quant_calibrate', 'final_quant_result'),
                                  FINAL_KAPA_SOURCE)
-    graph.mark_terminal(Terminal(sizing.id, Disposition.QC,
-                                 'The Methods obtain fragment length with a Bioanalyzer.'))
-    graph.sequence(sequencing_stock, SequencingPlan(
+    sizing_source = 'Published PSS Methods, Library quantification and Sequencing'
+    bioanalyzer = graph.input('bioanalyzer', 'Bioanalyzer fragment sizing',
+                              MaterialKind.CONDITION, source=sizing_source)
+    sized = graph.product('measured_fragment_sizes', 'Measured size profile of the library aliquot',
+                          MaterialKind.QC, source=sizing_source)
+    graph.react('size_library_aliquot', 'Measure the fragment sizes using the analytical aliquot',
+                StepKind.GENERIC, ((sizing, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+                (sized,), changes_molecule=False, source=sizing_source)
+    graph.mark_terminal(Terminal(sized.id, Disposition.QC, 'Separate analytical sizing result.'))
+    nextseq = graph.input('nextseq_500', 'Illumina NextSeq 500', MaterialKind.CONDITION,
+                          source=sizing_source)
+    submitted = graph.product('library_at_acquisition', 'Retained library for standard Nextera readout',
+                              MaterialKind.LIBRARY, state=sequencing_stock.state, source=sizing_source)
+    graph.react('submit_library', 'Submit the retained library for sequencing',
+                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE), (nextseq, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=sizing_source)
+    graph.declare_reviewed_scope((bioanalyzer.id, 'size_library_aliquot', nextseq.id,
+                                  'submit_library', submitted.id), sizing_source)
+    graph.sequence(submitted, SequencingPlan(
         library=duplex, primers=READ_PRIMERS, acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
         limitation='The published Methods specify standard Nextera sequencing primers and '
@@ -236,7 +252,7 @@ def render_page():
         info(AMPLIFICATION_NOTE),
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
              'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_stock')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_at_acquisition')),
         '<h2>Final library quantification</h2>',
         info('The article prints Roche catalog number 0796020400. Roche lists the matching '
              'Illumina/ABI kit as 07960204001, KK4835. The graph follows the September 2017 '

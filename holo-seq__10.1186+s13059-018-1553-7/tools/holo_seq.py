@@ -384,13 +384,21 @@ def full_mrna_graph():
         'uses the conditional cDNA end carried through the post-NotI cleanup into PCR.',
         state=universal_primer_reference(retained_pcr_reference)))
     finishing_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
+    hold = g.input('pcr_hold_temperature', 'Cooled hold at 4 °C after PCR',
+                 K.CONDITION, source=finishing_source)
+    held = g.product('held_indexed_pcr_library', 'Indexed PCR mixture after the reported cooled hold',
+                     K.MOLECULAR, state=ds.state)
+    g.react('hold_indexed_pcr_library', 'Keep the indexed PCR product in the terminal cooled hold',
+            S.THERMAL_TREATMENT, ((ds, R.TEMPLATE), (hold, R.CONDITION)), (held,),
+            changes_molecule=False, source=finishing_source)
+    g.declare_reviewed_scope((hold.id, 'hold_indexed_pcr_library'), finishing_source)
     final_beads = g.input('final_cleanup_beads', '0.9× AMPure XP for indexed PCR cleanup',
                           K.SELECTION, source=finishing_source)
     lib = g.product('library_handoff_product', 'Indexed ds-cDNA recovered from final AMPure cleanup',
                     K.LIBRARY, state=ds.state)
     excluded = g.product('final_cleanup_removed', 'Excluded AMPure cleanup fractions', K.WASTE)
     g.react('final_cleanup', 'Recover the indexed mRNA library using 0.9× AMPure XP',
-            S.CLEANUP, ((ds, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),
+            S.CLEANUP, ((held, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),
             changes_molecule=False, source=finishing_source)
     g.discard(excluded, 'Physical cleanup rejects; the recovered size distribution is unassigned.')
     run_source = 'Author-deposited PRJNA492821, native HCC_dual_mRNA_1–32 run metadata'

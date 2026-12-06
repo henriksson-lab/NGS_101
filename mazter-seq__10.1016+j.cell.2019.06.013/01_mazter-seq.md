@@ -131,8 +131,8 @@ uses a different capture ethanol addition from the digest and repaired RNA.
 [Published STAR Methods](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)
 
 GSM3723218 identifies the wild-type human embryonic stem-cell replicate.
-Its matched SRR8903048 run reports paired reads and 84 mean deposited
-bases per spot on NextSeq 500. The aggregate supports the platform and
-paired layout. Per-mate cycles, index acquisitions and loaded primer
-stocks remain open. No reads were sampled.
-[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3723218) · [SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR8903048)
+The matched ENA run XML for SRR8903048 describes an 84-base spot with
+forward and reverse reads starting at coordinates 1 and 43. The
+deposited layout is 42 bases per mate on NextSeq 500. Instrument cycles,
+index acquisitions and loaded primer stocks remain open.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3723218) · [ENA run XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048)

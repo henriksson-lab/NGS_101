@@ -340,15 +340,19 @@ def protocol_graph():
     cluster_conditions = g.input(
         'cluster_conditions', 'Source clustering concentrations: 8 pM library and 0.5 µM custom Read 1 primer',
         K.CONDITION, source=clustering_source)
+    flow_cell = g.input('hi_seq_pe_v3_flow_cell', 'HiSeq paired-end v3 flow cell', K.CONDITION,
+                        source=clustering_source)
     clustered = g.product('clustered_flow_cell', 'Library clustered on a HiSeq paired-end v3 flow cell',
-                          K.LIBRARY)
+                          K.LIBRARY, source=clustering_source)
     g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
             S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),
-                         (first_primer,R.STRUCTURAL),(cluster_conditions,R.CONDITION)),
+                         (first_primer,R.STRUCTURAL),(cluster_conditions,R.CONDITION),
+                         (flow_cell, R.CONDITION)),
             (clustered,),source=clustering_source)
     g.declare_reviewed_scope(('clustering_rsb','dilute_library','allocate_denaturation','clustering_naoh','denature_library',
                               'hybridization_buffer','resuspend_library','strip_tube_allocation','allocate_clustering_strip','cluster_kit',
-                              'cluster_read1_primer','cluster_conditions','generate_clusters'),clustering_source)
+                              'cluster_read1_primer','cluster_conditions','generate_clusters',
+                              flow_cell.id, clustered.id),clustering_source)
     platform = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION,
                        source=clustering_source)
     index_primer = g.input('custom_index1_primer', 'Table S4 custom Index 1 primer', K.OLIGO,

@@ -487,7 +487,7 @@ def protocol_graph_for(mode='both'):
     g.react('load_flow_cell', 'Load the allocated library on its own flow cell',
             S.GENERIC, ((lib, R.TEMPLATE), (flow_cell, R.CONDITION)), (loaded,),
             changes_molecule=False, source=loading_source)
-    g.declare_reviewed_scope((flow_cell.id, 'load_flow_cell'), loading_source)
+    g.declare_reviewed_scope((flow_cell.id, 'load_flow_cell', loaded.id), loading_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), limitation=acquisition))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
                              'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')

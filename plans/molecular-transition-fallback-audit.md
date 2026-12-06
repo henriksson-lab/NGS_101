@@ -4040,3 +4040,15 @@ delegated method support the resulting graph and visible reaction steps.
 Start with CAP-seq and MAZTER-seq. For branches that remain blocked,
 document which original or molecule still prevents release and what the
 sources inspected in this round establish.
+
+### Checkpoint 6840 source priorities
+
+Audit the handoff from instrument acquisition to deposited reads where
+the archive and the source protocol describe different boundaries. Keep
+instrument cycles, submitted read lengths and any trimming evidence
+distinct. Check the existing sequencing declarations and their renders
+before deciding how to represent archive layout in the model. Use
+per-run records when a study used several layouts. A deposited read
+length does not establish a primer contact or clear an open source item.
+Continue prioritizing disabled protocols with relevant originals in
+hand and tractable publication requirements.

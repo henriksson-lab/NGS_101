@@ -32,6 +32,7 @@ def render_private():
         f'<main class="wrap"><h1>{chem.TITLE}</h1>',
         f'<p><a href="{chem.NOTES}">Research notes</a></p>',
         info(chem.SOURCE), info(chem.CAVEAT),
+        AnnotationSlot.INTRO,
         workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         AnnotationSlot.AFTER_WORKFLOW,
         first_read,

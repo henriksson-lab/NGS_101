@@ -47,7 +47,7 @@ SOURCE = '<a href="https://doi.org/10.1101/gr.174052.114">Bryan et al. (2014)</a
 CAVEAT = 'Selected uracil branches only. UDG, abasic and gap classes are schematic source events without genomic coordinates, exact termini or conversion efficiency. Detailed Supplemental Methods, source-printed enzyme identity and complete library geometry remain unresolved. Broken DNA is not physically discarded simply because it cannot seed the represented PCR. UVDE/photolyase branches remain separate and unassembled.'
 READOUT = 'The article names MiSeq and HiSeq 2000. For the selected yeast preparations, the archive lists Genome Analyzer II (predigestion) and MiSeq (post-digestion), both single-end. Predigestion read starts report the removed base immediately upstream; post-digestion coverage reports relative survival/amplification and is inversely related to modified-base content. Exact run/adapter/index geometry is unassembled.'
 SUPPLEMENT = 'https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1'
-PREVIEWS = (('Predigestion uracil branch', 'pre_output'), ('Post-digestion uracil branch', 'post_output'))
+PREVIEWS = (('Predigestion uracil branch', 'pre_loaded'), ('Post-digestion uracil branch', 'post_loaded'))
 PREPARATION_SOURCE = "Bryan et al. 2014, Figure 1A–B and Results"
 
 
@@ -244,14 +244,24 @@ def protocol_graph():
              (post_polymerase, R.CATALYST), (amplification, R.CONDITION)),
             (post_library,), geometry=PCRGeometry.unavailable(
                 interrupted.state, reason='Figure 1B depicts amplification from intact templates. Exact primer contacts and physical workup await Supplemental Methods. Broken DNA remains co-present.'))
-    for product, run, instrument in (
-        (pre_library, 'SRR1015389', 'Genome Analyzer II'),
-        (post_library, 'SRR1015390', 'MiSeq'),
+    for branch, product, run, instrument in (
+        ('pre', pre_library, 'SRR1015389', 'Genome Analyzer II'),
+        ('post', post_library, 'SRR1015390', 'MiSeq'),
     ):
-        g.sequence(product, SequencingPlan(
+        acquisition_source = f'Published Excision-seq analysis and linked NCBI run {run}'
+        platform = g.input(branch + '_instrument', 'Illumina ' + instrument, K.CONDITION,
+                           source=acquisition_source)
+        loaded = g.product(branch + '_loaded', 'Reported library at instrument acquisition',
+                           K.LIBRARY, state=product.state, inferred=True)
+        g.react(branch + '_submit_library', 'INFERRED handoff — submit the branch library for sequencing',
+                S.GENERIC, ((product, R.TEMPLATE), (platform, R.CONDITION)), (loaded,),
+                changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((platform.id, branch + '_submit_library', loaded.id), acquisition_source)
+        g.sequence(loaded, SequencingPlan(
             acquired_roles=('Read 1',),
             limitation=f'Single-end Illumina {instrument} in archive run {run}. '
-                       'Read length and primer/index geometry remain open.',
+                       'Any workup between amplification and acquisition, read length, and '
+                       'primer/index geometry remain open.',
         ))
     g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_base_excision','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
     g.declare_reviewed_scope(('pre_pcr_forward', 'pre_pcr_reverse', 'pre_pcr_polymerase',

@@ -65,6 +65,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6820",
+      "reviewer": "checkpoint_6820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native selected RNA library outputs on HiSeq X Ten",
+      "locations": "Publisher-associated PMC5722686 STAR Methods library construction line 180, and Methods S1 link NIHMS915125-supplement-2.pdf",
+      "findings": "Carry each separately recovered gel-purified library into its reported paired acquisition endpoint.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Methods S1 could not be retrieved via its linked PMC file. Exact study library geometry and cited IP applicability remain open."
+      ],
+      "verification": "17 scoped checks and built preview."
+    },
+    {
       "round": "post-6640",
       "reviewer": "checkpoint_6640_source_reader",
       "date": "2026-12-06",

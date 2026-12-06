@@ -147,14 +147,16 @@ def protocol_graph():
                  (ligation_conditions, InputRole.CONDITION)),
                 (joined,), geometry=geometry, source=SOURCE)
     recovered = silane_cleanup(graph, "after_ligation", joined, "Recover adapter-bearing cDNA for indexing")
+    index_source = "Published BACS Methods, PMC11541003 line 258, treated and control RNA library preparation"
     index_stock = graph.input("dual_index_stock", "NEBNext 96 Unique Dual Index Primer Pairs",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, source=index_source)
     i5 = graph.product("index_i5", "i5 oligo component of the selected primer pair",
                      MaterialKind.OLIGO)
     i7 = graph.product("index_i7", "i7 oligo component of the selected primer pair",
                      MaterialKind.OLIGO)
     graph.react("declare_index_components", "Identify the two oligos supplied by one primer pair",
-                StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (i5, i7), changes_molecule=False)
+                StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (i5, i7), changes_molecule=False,
+                source=index_source)
     q5_source = "NEB 2023–24 Catalog and Technical Reference, PDF p. 173, M0544"
     master_mix = graph.input("q5_master_mix", "NEBNext Ultra II Q5 Master Mix",
                              MaterialKind.MOLECULAR, source=q5_source)
@@ -248,7 +250,9 @@ def protocol_graph():
     )
     graph.add_source_item(SourceItem("indexing", "Dual-index PCR and read geometry",
                                      "The current NEB manual confirms one primer pair per well. It does not establish "
-                                     "the study-era revision or exact BACS primer footprints and run index assignment."))
+                                     "the study-era revision or exact BACS primer footprints and run index assignment. "
+                                     "The defining Methods identify the 96-pair stock for both treated "
+                                     "and control preparations without identifying the selected well."))
     return graph
 
 

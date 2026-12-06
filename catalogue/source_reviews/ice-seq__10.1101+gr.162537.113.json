@@ -76,6 +76,20 @@
   "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
   "bounded_checks": [
     {
+      "round": "post-6820",
+      "reviewer": "checkpoint_6820_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Untreated human brain library acquisition",
+      "locations": "Published PMC3941116 ICE-seq Methods line 162, Supplemental sequence analysis line 19 and cited Illumina PE Sample Prep v3.6",
+      "findings": "Record the 11 untreated lanes and distinguish the paired 75-nt acquisition from later 65- and 60-nt trimming.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact occupied stock oligos and indexed library geometry remain open."
+      ],
+      "verification": "4 scoped checks and built preview."
+    },
+    {
       "round": "post-6720",
       "reviewer": "checkpoint_6720_source_reader",
       "date": "2026-12-06",

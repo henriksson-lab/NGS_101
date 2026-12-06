@@ -57,7 +57,7 @@ READOUT=('The study uses HiSeq 2000 paired-end acquisition, 9–11-cycle KAPA li
          'eight-base indexes. The selected K562 replicate uses the 101-base layout from the '
          'library preparation Methods, supported by run metadata. The mapping Methods report '
          '150 bases. Index-cycle mapping remains unassigned.')
-PREVIEWS=(('Whole-genome K562 route','sequencing_library'),('Prepare the streptavidin capture reagent','washed_beads'))
+PREVIEWS=(('Whole-genome K562 route','library_at_acquisition'),('Prepare the streptavidin capture reagent','washed_beads'))
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
 BLOCK_TOP='GCTGAGGGAC'
@@ -481,7 +481,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Separate analytical material.'))
     g.declare_reviewed_scope(('allocate_library_qc', 'nanodrop_instrument',
                               'measure_library_concentration'), amplification_source)
-    g.sequence(sequenced, SequencingPlan(
+    hiseq = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION,
+                    source=amplification_source)
+    submitted = g.product('library_at_acquisition', 'Retained whole-genome contact library for HiSeq',
+                          K.LIBRARY, state=sequenced.state, source=amplification_source)
+    g.react('submit_library', 'Submit the retained contact library to HiSeq',
+            S.GENERIC, ((sequenced, R.TEMPLATE), (hiseq, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=amplification_source)
+    g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), amplification_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
         limitation='The published library preparation states 101 bases per mate. For the selected '

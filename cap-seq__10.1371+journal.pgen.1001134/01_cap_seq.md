@@ -113,9 +113,11 @@ unassigned.
 The GEO extraction description lists MiniElute and an approximately
 250 bp band. The cited Skene supplement specifies QIAquick and fragments
 over 200 bp. The model uses the defining article's adapter-before-capture
-order and its delegated Skene cleanup for the representative route.
-The exact CAP-seq adapter, primer occupancy and gel window used for each
-run remain open. No reads were sampled.
+order, labels the Skene post-PCR column as a reference, and uses the
+blood sample's approximately 250 bp gel band. The two records place
+their columns at different stages. Whether both were used, the exact
+band width, the CAP adapter stock and primer occupancy remain open.
+No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM535953)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX019589)
 

@@ -258,7 +258,16 @@ def protocol_graph():
     g.annotate(DetailView('pcr', 'INFERRED — historical Solexa primer contact reference',
                           reference.statement, state=reference.rows()[:-1]))
     final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
-    g.sequence(final,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
+    acquisition_source = 'Granneman et al. 2009, PMC2688437, Results, mapping U3 cross-linking sites'
+    solexa = g.input('solexa_sequencing_platform', 'Illumina Solexa, single-end yeast RNA library',
+                     K.CONDITION, source=acquisition_source)
+    loaded = g.product('solexa_library', 'Gel-purified CRAC library at direct Solexa acquisition', K.LIBRARY,
+                       state=final.state)
+    g.react('submit_solexa_library', 'Submit the retained cDNA library for direct Solexa sequencing',
+            S.GENERIC, ((final, R.TEMPLATE), (solexa, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((solexa.id, 'submit_solexa_library', loaded.id), acquisition_source)
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
         'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','nickel_wash_solution','nickel_wash','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','rnp_electrophoresis_conditions','rnp_electrophoresis','nitrocellulose','rnp_transfer','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
@@ -280,7 +289,7 @@ def render_page():
         info('Private preview of the 2009 in vivo budding yeast protocol. The historical '
              'linker and RT-primer sequences and local first-strand product are inferred. '
              'The original Table S5 is required to verify the 2009 orders.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_gel_kept')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'solexa_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
         f'the Solexa oligos and detailed preparation. A <a href="{LINKER_ATTRIBUTION}">'

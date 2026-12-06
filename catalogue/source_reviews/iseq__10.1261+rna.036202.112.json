@@ -89,6 +89,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6820",
+      "reviewer": "checkpoint_6820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Separate native I-RNA and B-RNA two-lane acquisitions",
+      "locations": "Published PMC3543087 Results p.259 and Methods p.266; publisher Supplemental Material DC1 locator",
+      "findings": "Represent the two reported physical lane allocations from each independently prepared library. Preserve paired 65-nt acquisition.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact Supplemental Protocol unavailable via the checked publisher route. I-RNA selection history remains unresolved because Results and Methods disagree."
+      ],
+      "verification": "5 scoped checks and built preview."
+    },
+    {
       "round": "post-6700",
       "reviewer": "checkpoint_6700_source_reader",
       "date": "2026-12-06",

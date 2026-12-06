@@ -86,6 +86,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6820",
+      "reviewer": "checkpoint_6820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA-derived preparative PCR product",
+      "locations": "Published ESI §10f pp. S21–S22 and verified current source record for the M0544L master mix",
+      "findings": "Add a symbolic amplicon duplex that continues through cleanup. The ESI separately names universal and indexing primers without assigning exact orders.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual preparative primer orders, study index and full terminal geometry remain open."
+      ],
+      "verification": "25 scoped checks and built preview."
+    },
+    {
       "round": "post-6460",
       "reviewer": "checkpoint_6460_source_reader",
       "date": "2026-12-06",

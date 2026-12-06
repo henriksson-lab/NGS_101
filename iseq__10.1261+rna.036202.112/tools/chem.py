@@ -244,14 +244,27 @@ def protocol_graph():
     platform = g.input('gaiix', 'Illumina Genome Analyzer IIx', M.CONDITION,
                        source=AUTHORITY)
     for prefix, output in (('i', i_lib), ('b', b_lib)):
-        loading = g.product(prefix + '_sequencing', 'Independent Genome Analyzer IIx library',
-                            M.LIBRARY, state=output.state)
-        g.react(prefix + '_load', 'Submit this library independently for paired-end sequencing',
-                K.GENERIC, ((output, R.TEMPLATE), (platform, R.CONDITION)), (loading,),
+        allocations = tuple(
+            g.product(f'{prefix}_lane_{lane}_allocation', f'Library allocated to lane {lane}',
+                      M.LIBRARY, state=output.state)
+            for lane in (1, 2)
+        )
+        g.react(prefix + '_allocate_lanes', 'Allocate this prepared library to its two reported lanes',
+                K.SPLIT, ((output, R.TEMPLATE),), allocations,
                 source=AUTHORITY, changes_molecule=False)
-        g.sequence(loading, SequencingPlan(
-            acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LAYOUT,
-            limitation='Published Genome Analyzer IIx paired-end 65-nt reads. Index read acquisition and primer landing are unresolved.'))
+        for lane, allocation in enumerate(allocations, 1):
+            endpoint = prefix if lane == 1 else prefix + '_lane_2'
+            loading = g.product(endpoint + '_sequencing',
+                                f'Genome Analyzer IIx library on lane {lane}',
+                                M.LIBRARY, state=allocation.state)
+            g.react(endpoint + '_load', f'Submit this library allocation on lane {lane}',
+                    K.GENERIC, ((allocation, R.TEMPLATE), (platform, R.CONDITION)), (loading,),
+                    source=AUTHORITY, changes_molecule=False)
+            g.sequence(loading, SequencingPlan(
+                acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LAYOUT,
+                limitation='The published Methods report two lanes for each independently prepared '
+                           'library. Each lane uses paired 65-nt reads. Index acquisition and '
+                           'instrument primer contacts remain open.'))
     g.annotate(SourceDiscrepancy(
         'i_selection', 'I-RNA size-selection history',
         (SourceClaim('Published Results, p. 259', 'No size selection.'),
@@ -291,7 +304,7 @@ def render_page():
         '<p><a href="01_iseq.html">Research notes</a></p>',
         info('Private preview. The detailed Supplemental Protocol remains unread. The commercial '
              'library reactions follow the named kit documentation. Both libraries were sequenced '
-             'with paired 65-nt reads on Genome Analyzer IIx.'),
+             'on two Genome Analyzer IIx lanes each, with paired 65-nt reads.'),
         render_annotations(g, AnnotationSlot.INTRO),
         '<h2>I-RNA — RNase T1 release</h2>',
         workflow_panel(workflow_from_protocol_graph(g, 'i_sequencing')),

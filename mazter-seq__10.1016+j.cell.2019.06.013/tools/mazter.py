@@ -367,9 +367,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('qubit_instrument', 'tapestation_instrument', 'measure_library_concentration',
                               'measure_library_size', 'nextseq', 'submit_library', loaded.id), finishing_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published route used paired-end NextSeq 500 sequencing. The matched human '
-                   'WT replicate GSM3723218 (SRR8903048) contains 84 mean deposited bases per spot. '
-                   'Mate cycle counts, loaded primer stocks and index acquisition remain open.'))
+        limitation='The published route used paired-end NextSeq 500 sequencing. ENA run XML for '
+                   'the matched human WT replicate GSM3723218 (SRR8903048) assigns 42 deposited '
+                   'bases per mate. Instrument cycle counts, loaded primer stocks and index '
+                   'acquisition remain open.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
                              'mazf', 'cleave', 'clean_rna_cleanup', 'repair_enzymes', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
@@ -382,8 +383,8 @@ def protocol_graph():
                              'allocate_qc', 'library'), SOURCE)
     g.add_source_item(SourceItem('sequencing_geometry', 'Native sequencing contacts and run assignments',
                                 'The published STAR Methods and recovered workbook establish the selected library '
-                                'oligos and the NextSeq 500 endpoint. The matched paired-end deposit gives '
-                                'aggregate spot length only. Physical mate cycles, native sequencing-primer '
+                                'oligos and the NextSeq 500 endpoint. The matched ENA run describes the two '
+                                '42-base deposited mates. Instrument cycles, native sequencing-primer '
                                 'contacts and separate index acquisition remain unverified.'))
     return g
 

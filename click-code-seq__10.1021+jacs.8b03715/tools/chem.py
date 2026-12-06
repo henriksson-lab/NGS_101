@@ -426,6 +426,7 @@ def protocol_graph():
                                    (qc_result, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=SOURCE)
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
+                                        read_uses={"Read 1": "extract_then_include"},
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
                                                    "with the locator in the first eight cycles. GEO replicate "
                                                    "GSM3061026 links to single-end MiSeq run SRR6879696, "

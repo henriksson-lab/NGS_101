@@ -30,9 +30,22 @@ class Operations:
         z=g.product(key+'_other',other_label,x.kind,state=x.state)
         g.react(key,'Source physical allocation: '+label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,other,other_label);return y,z
     def qc(self,key,x,label):
-        g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',x.kind,state=x.state)
-        z=g.product(key+'_assay',label,K.QC)
-        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,Disposition.QC,'Analytical aliquot does not become the sequencing substrate.');return y
+        g = self.g
+        source = 'Published PMC4914102 Methods, library preparation and sequencing, lines 67–71'
+        retained = g.product(key+'_production', 'Production stock for lane pooling', x.kind, state=x.state)
+        aliquot = g.product(key+'_assay', label, K.QC, state=x.state)
+        g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot),
+                changes_molecule=False, source=source)
+        analyzer = g.input('fragment_analyzer_instrument', 'Fragment Analyzer', K.CONDITION,
+                           source=source)
+        sized = g.product('fragment_analyzer_result', 'Measured library fragment-size distribution',
+                          K.QC, source=source)
+        g.react('measure_fragment_sizes', 'Measure fragment sizes on the analytical aliquot',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (sized,),
+                changes_molecule=False, source=source)
+        g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Analytical material outside the pooled library.'))
+        g.declare_reviewed_scope((analyzer.id, 'measure_fragment_sizes', sized.id), source)
+        return retained
     def opaque(self,key,x,label):
         g=self.g;y=g.product(key+'_out',label,K.MOLECULAR)
         g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y

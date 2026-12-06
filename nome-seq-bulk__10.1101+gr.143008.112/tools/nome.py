@@ -317,12 +317,14 @@ def protocol_graph():
     g.declare_reviewed_scope(('cluster_denaturant', 'denature_cluster_input', 'cluster_flow_cell', 'capture_library', 'cluster_conditions',
                               'generate_clusters'), cluster_reference)
     acquisition_source = 'Kelly et al., NOMe-seq Methods and IMR90 GSM1001125 / SRX186031'
+    hiseq = g.input('imr90_hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION,
+                    source=acquisition_source)
     loaded = g.product('imr90_acquisition_library', 'Library in the reported HiSeq 2000 sequencing context',
-                       K.LIBRARY, state=clustered.state, inferred=True)
+                       K.LIBRARY, state=clustered.state, inferred=True, source=acquisition_source)
     g.react('imr90_acquisition', 'Submit the recovered library for HiSeq 2000 sequencing',
-            S.GENERIC, ((clustered, R.TEMPLATE),), (loaded,), changes_molecule=False,
-            source=acquisition_source)
-    g.declare_reviewed_scope(('imr90_acquisition', loaded.id), acquisition_source)
+            S.GENERIC, ((clustered, R.TEMPLATE), (hiseq, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((hiseq.id, 'imr90_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. '
                                      'The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end '

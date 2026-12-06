@@ -326,11 +326,14 @@ def protocol_graph():
             changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Assayed material remains outside the sequencing stock.'))
     sequencing_source = 'Published PMC6925131, Library construction, Methods line 223'
+    provider = g.input('illumina_provider', 'Novogene Illumina sequencing service',
+                       K.CONDITION, source=sequencing_source)
     loading = g.product('library_loading', 'Cleaned and quantified library sent to Novogene',
                         K.LIBRARY, state=stock.state)
     g.react('library_provider_transfer', 'Send the quantified library for outsourced sequencing',
-            S.GENERIC, ((stock, R.TEMPLATE),), (loading,),
+            S.GENERIC, ((stock, R.TEMPLATE), (provider, R.CONDITION)), (loading,),
             changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((provider.id,), sequencing_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

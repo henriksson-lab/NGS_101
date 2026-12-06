@@ -304,12 +304,21 @@ def protocol_graph():
         library = cleanup(key('library'), band, 'Recovered library DNA for sequencing',
                           'Recover library DNA from the selected gel fraction', kind=K.LIBRARY,
                           state=band.state)
-        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
+        acquisition_source = 'Associated PMC5722686 STAR Methods library construction, line 180'
+        instrument = inp(key('hiseq_x10'), 'Illumina HiSeq X Ten', K.CONDITION)
+        loaded = g.product(key('loaded_library'), 'Recovered library submitted for paired acquisition',
+                           K.LIBRARY, state=library.state)
+        react(key('submit_library'), 'Submit this separately prepared library on HiSeq X Ten',
+              S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
+              changes_molecule=False)
+        g.declare_reviewed_scope((instrument.id, key('submit_library'), loaded.id), acquisition_source)
+        g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
                                          read_uses={'Read 1': 'Acquired but omitted from m1A-MAP analysis',
                                                     'Read 2': 'Extract the first ten bases as the molecular barcode, then align'},
                                          limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. The standard Read 2 contact on the conditional duplex agrees with this barcode start. Actual run primer stocks and index acquisition remain unassembled.'))
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
-    for prefix in ('input_','minus_','plus_'):g.declare_reviewed_scope(tuple(prefix+k for k in LIBRARY_TARGETS),SOURCE)
+    for prefix in ('input_','minus_','plus_'):
+        g.declare_reviewed_scope(tuple(prefix + k for k in LIBRARY_TARGETS), SOURCE)
     g.add_source_item(SourceItem('detailed_source_and_geometry', 'Published MethodsS1, prior IP original and complete RNA/cDNA/PCR/read geometry',
                                 'Actual cited originals/source-version applicability remain unresolved; no confirmed absence claimed.'))
     return g
@@ -339,7 +348,7 @@ def render_page():
                  'bases as the molecular barcode. The archive describes the submitted reads as '
                  'Read 2 only, although the study acquired paired-end reads. '
                  '<a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456">BioProject PRJNA396456</a>.') +
-            ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_library'))
+            ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_loaded_library'))
                     for name in ('input', 'minus', 'plus')) + '</main></html>')
 
 

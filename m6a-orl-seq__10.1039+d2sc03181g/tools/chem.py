@@ -368,8 +368,14 @@ def protocol_graph():
     g.react('q5_components','Componentrepresentationofactualmasterstock, notindependentfreshadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False)
     pf=g.input('neb_universal','Source1ulNEBuniversalprimer; wholebodyunassembled',K.OLIGO)
     pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
-    op('pcr','Source50ul:23cDNA/25master/1universal/1index;98C30s,98C10s65C75scyclescuedbyqPCR,65C5min4Chold',S.PCR,
+    amplified = Scene.duplex(
+        [Segment('Amplified cDNA with unassigned study index and terminal sequences',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected preparative PCR duplex',
+    )
+    op('pcr','Amplify the selected cDNA with the primer stocks listed in ESI 10f',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
+       state=amplified,
        geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family pair supports consecutive contacts on the adapter body and the copied RT handle. Actual reagent assignments and occupied products remain open.'))
     cleanup_source = "Published ESI §10g, Cleanup of PCR Reaction, p. S22."
     beads = g.input('pcr_cleanup_beads', '45 µL VAHTS DNA Clean Beads for 50 µL PCR',

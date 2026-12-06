@@ -271,8 +271,9 @@ def protocol_graph():
     graph.sequence(sequenced, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
-        limitation="Published Genome Analyzer II paired-end acquisition. The exact study library "
-                   "and its instrument primer contacts remain unassigned.",
+        limitation="Published Supplemental Methods report 11 paired 75-nt Genome Analyzer II "
+                   "lanes for the untreated library. The 65- and 60-nt lanes described there "
+                   "reflect trimming after acquisition. Exact study adapter and primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
         ("before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",

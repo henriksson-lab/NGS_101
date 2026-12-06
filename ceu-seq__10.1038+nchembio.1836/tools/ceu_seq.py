@@ -325,11 +325,21 @@ def add_linearization(graph, prepared):
                 ((selected, R.TEMPLATE),), (retained, spent_gel), source=gel_source)
     graph.discard(spent_gel, 'Residual gel and unassigned recovery losses.')
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
-    graph.sequence(retained, SequencingPlan(
+    acquisition_source = PUBLISHED_METHODS + ' (Library construction); GSM1554813 and linked SRR1663494'
+    hiseq = graph.input('hiseq_2500', 'Illumina HiSeq 2500 for the selected deposited run',
+                        K.CONDITION, source=acquisition_source)
+    loaded = graph.product('loaded_cdna', 'Retained CeU-seq library at single-end acquisition',
+                           K.LIBRARY, state=retained.state, inferred=retained.inferred)
+    graph.react('submit_ceu_library', 'Submit the gel-purified CeU-seq library for sequencing',
+                S.GENERIC, ((retained, R.TEMPLATE), (hiseq, R.CONDITION)), (loaded,),
+                changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((hiseq.id, 'submit_ceu_library', loaded.id), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Demultiplex by barcode, trim, and remove the two post-barcode '
-                              'bases before transcriptome alignment.'},
-        limitation='GSM1554813 specifies 50-base single-end sequencing. The linked HiSeq 2500 '
+        read_uses={'Read 1': 'extract_then_include'},
+        limitation='Demultiplex by barcode and remove the two post-barcode bases before '
+                   'transcriptome alignment. GSM1554813 specifies 50-base single-end sequencing. '
+                   'The linked HiSeq 2500 '
                    'archive run SRR1663494 averages 51 bases per spot. The exact acquisition '
                    'cycles, primer site and index acquisition remain open.',
     ))
@@ -363,7 +373,7 @@ def render_page():
              'Native PCR contacts and the full sequencing library remain open. The sample record '
              'reports a 50-base single-end protocol. The <a href="' + RUNINFO +
              '">linked archive run SRR1663494</a> averages 51 bases per spot.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_cdna')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',
     ))

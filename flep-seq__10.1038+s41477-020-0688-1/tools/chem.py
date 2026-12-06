@@ -279,9 +279,9 @@ def protocol_graph():
         graph.discard(excluded, "Excluded in source bead cleanup.")
         amplified = recovered
     nanopore = graph.product("minion_cdna", "100–200 fmol purified double-stranded cDNA for MinION library preparation",
-                             MaterialKind.MOLECULAR, state=duplex_input)
+                             MaterialKind.MOLECULAR, state=amplified.state)
     remainder = graph.product("unallocated_cdna", "Purified cDNA outside the selected allocation",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=amplified.state)
     graph.react("minion_allocation", "Select purified cDNA for MinION library preparation",
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (nanopore, remainder),
                 source=AMPLIFICATION_SOURCE)

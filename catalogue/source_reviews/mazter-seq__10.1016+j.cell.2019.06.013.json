@@ -178,5 +178,11 @@
     "assessment": "Added separate Qubit and TapeStation assay operations and the reserved post-cleanup library handoff into the named NextSeq 500. The source does not assign a physical sizing filter or QC-dependent production threshold.",
     "open": "sequencing_geometry remains unaccounted for. Native sequencing primer contacts, per-mate cycles and index acquisition remain open.",
     "verification": "Private testing and render passed with 29 sequence-bearing states; ordinary publication gate remains open."
+  },
+  "checkpoint_6820_publication_check": {
+    "scope": "ENA run XML SRR8903048, matched to GSM3723218 and experiment SRX5688890, spot description and two application READ_SPEC entries.",
+    "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048",
+    "finding": "The archived 84-base spot has forward and reverse read starts at 1 and 43. The matched deposited run defines a 42-base mate layout.",
+    "open": "Actual instrument cycles, loaded primer stocks and separate index acquisition remain open. No reads were sampled."
   }
 }

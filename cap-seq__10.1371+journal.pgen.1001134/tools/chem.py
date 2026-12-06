@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
 from adapter_ligation import reported_adapter_end
 import illumina as il
 import seqprimers as sp
@@ -25,7 +25,7 @@ CAVEAT = (
     "and the vendor’s corresponding legacy PE family. The 2009 Illumina product guide "
     "lists the PE adapter mix and two separate PCR primer stocks. This is a period reference "
     "for the cited Skene library preparation. "
-    "CAP-specific fragment lengths and exact adapter and primer strands "
+    "The selected blood sample record gives an approximate library band. Exact adapter and primer strands "
     "remain unassigned."
 )
 CAP_HUMAN_WASH_MM=600
@@ -293,16 +293,25 @@ def protocol_graph():
  g.declare_reviewed_scope(("pcr_cleanup_column", "pcr_binding_buffer", "bind_pcr",
                            "pcr_wash_buffer", "wash_pcr", "pcr_elution_buffer", "purify_pcr"),
                           qiaquick)
- gel_source = "Skene et al. (2010), Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing"
- gel = g.input("gel",  "Gel for size selection; cited Skene reference selects fragments above 200 bp including adapters",
-               M.SELECTION, source=gel_source, inferred=True)
+ gel_source = "GEO GSM535953, h_Blood_CXXC_M, Extracted molecule and extraction protocol"
+ gel = g.input("gel", "Gel selection of approximately 250 bp including adapters and primer sequences",
+               M.SELECTION, source=gel_source)
  selected = g.product("gel_slice",  "Excised gel containing the selected library fraction",
                       M.MOLECULAR, state=purified.state, source=gel_source, inferred=True)
  excluded = g.product("gel_excluded", "Gel outside the excised slice", M.WASTE,
                       source=gel_source)
- g.react("gel_select",  "INFERRED — excise the library fraction using the cited Skene size reference", K.SELECTION,
+ g.react("gel_select",  "Excise the approximately 250 bp band reported for the blood library", K.SELECTION,
          ((purified, I.TEMPLATE), (gel, I.SELECTION)), (selected, excluded),
          changes_molecule=False, source=gel_source)
+ g.annotate(SourceDiscrepancy(
+     "gel_select", "Published method and deposited blood sample give different cleanup descriptions",
+     (SourceClaim("Skene et al. supplement, Library Preparation and Illumina Solexa Sequencing",
+                  "QIAquick after PCR and gel selection above 200 bp"),
+      SourceClaim("GEO GSM535953, blood sample extraction protocol",
+                  "MiniElute before PCR and a gel band around 250 bp")),
+     "The graph uses the sample's gel band and labels the post-PCR QIAquick steps as a cited-method reference.",
+     "The sample record is specific to the blood library. The defining article specifies adapter addition before CAP enrichment.",
+     "The relationship between the sample's pre-PCR column and the cited post-PCR cleanup remains open."))
  g.discard(excluded, "Only the selected slice enters extraction.")
  extraction = g.input("gel_extraction", "Gel extraction conditions from the cited workflow",
                       M.CONDITION, source=gel_source)
@@ -347,5 +356,6 @@ def protocol_graph():
  g.add_source_item(SourceItem(
      "native_library_geometry", "Study-specific CAP library geometry and run configuration",
      "The cited Skene procedure and vendor oligo table support a conditional product. "
-      "Native gel cutoff, adapter stock, occupied PCR sites and physical run settings remain unverified."))
+      "The selected blood sample describes an approximate gel band. Exact adapter stock, "
+      "occupied PCR sites and physical run settings remain unverified."))
  return g
