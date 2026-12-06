@@ -130,7 +130,7 @@ def rna_adapter_end_geometry(end, *, substrate=None):
     scene.ligation_end("adapter", adapter.name, kind="single-strand",
                        polarity="5-prime" if adapter_is_donor else "3-prime")
     return AdapterLigationGeometry.known(
-        "single-strand", scene,
+        "single-strand", *((substrate,) if substrate is not None else ()), scene,
         statement="Regional end roles follow the captured RNA and cited ligation route. "
                   "Study adapter identities and their exact modifications remain open.",
     )
@@ -191,7 +191,7 @@ def protocol_graph():
                             state=_rna_product())
     graph.react("ligate3", "INFERRED — ligate the common VRA3 3′ adapter", StepKind.LIGATION,
                 ((first, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-                (ligated3,), geometry=rna_adapter_end_geometry("3′"), source=source + "; " + VRA3_SOURCE)
+                (ligated3,), geometry=rna_adapter_end_geometry("3′", substrate=first.state), source=source + "; " + VRA3_SOURCE)
     second = _capture_release(graph, "second", ligated3)
     rpph = graph.input("rpph", "RppH, source M0356S", MaterialKind.CATALYST)
     decapped = graph.product("decapped", "5′-decapped RNA pool", MaterialKind.MOLECULAR, state=second.state)

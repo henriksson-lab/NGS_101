@@ -48,18 +48,18 @@ def _rna(label, parts, *, mod5='', mod3=''):
     scene.strand('RNA', list(parts), label=label, mod5=mod5, mod3=mod3)
     return scene
 
-def three_prime_geometry():
+def three_prime_geometry(*templates):
     ends = _rna("Cleavage-product RNA", [RNA], mod3="OH")
     ends.strand("adapter", [ADAPTER_3], label="Inferred NEBNext 3′ adapter", mod5="rApp", mod3="NH2")
     ends.ligation_end("RNA", RNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
     ends.ligation_end("adapter", ADAPTER_3.name, kind="single-strand", polarity="5-prime", owner="adapter")
     return AdapterLigationGeometry.known(
-        "single-strand", ends, statement="The kit adapter 5′ adenylate supports ligation to RNA 3′ hydroxyl. "
+        "single-strand", *templates, ends, statement="The kit adapter 5′ adenylate supports ligation to RNA 3′ hydroxyl. "
                                         "A new RNA 5′ phosphate is unnecessary at this stage.",
     )
 
 
-def selective_five_prime_geometry():
+def selective_five_prime_geometry(*templates):
     ends = _rna("Cleavage product at N+1 bearing the 3′ adapter", [RNA, ADAPTER_3],
                 mod5="P", mod3="NH2")
     ends.strand("5′ adapter", [ADAPTER_5], mod3="OH",
@@ -69,7 +69,7 @@ def selective_five_prime_geometry():
     ends.ligation_end("5′ adapter", ADAPTER_5.name, kind="single-strand",
                       owner="adapter", polarity="3-prime", text="Adapter 3′ hydroxyl")
     return AdapterLigationGeometry.known(
-        "single-strand", ends,
+        "single-strand", *templates, ends,
         statement="Figure 1a identifies selective attachment at the RNA N+1 5′ phosphate. "
                   "The accepting adapter hydroxyl follows from that bond.",
     )
@@ -131,7 +131,7 @@ def protocol_graph():
     g.react("ligate3", "INFERRED — attach the 3′ adapter before selective 5′ ligation",
             StepKind.LIGATION, ((downstream, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
                                 (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-            (ligated3,), geometry=three_prime_geometry(), source=KIT_AUTHORITY)
+            (ligated3,), geometry=three_prime_geometry(downstream.state, other.state), source=KIT_AUTHORITY)
     rt_primer = g.input("rt_primer", "Inferred NEBNext SR RT primer", MaterialKind.OLIGO,
                         state=Construct([RT_PRIMER]), inferred=True, source=KIT_AUTHORITY)
     primed = g.product("primed", "Primer-bound 3′-adapted RNA and blocked excess adapter",
@@ -147,7 +147,7 @@ def protocol_graph():
                                MaterialKind.MOLECULAR)
     g.react("ligate", "Select the N+1 5′ phosphate by ligating the 5′ adapter", StepKind.LIGATION,
             ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
-            (ligated, other_ligation), geometry=selective_five_prime_geometry())
+            (ligated, other_ligation), geometry=selective_five_prime_geometry(primed.state))
     g.mark_terminal(Terminal(other_ligation.id, Disposition.UNRESOLVED,
                              "Background molecules can remain in the tube. Failure to acquire the 5′ adapter "
                              "does not establish physical removal."))

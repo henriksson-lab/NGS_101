@@ -295,8 +295,12 @@ def protocol_graph():
      ("odd", "Odd", even_odd, even_odd_product),
      ("even", "Even", odd_even, odd_even_product),
  ):
+  incoming = contact.strands["incoming"]
+  stock_view = Scene()
+  stock_view.strand("incoming", list(incoming.segs), mod5=incoming.mod5,
+                    label=f"Selected {label} plate member; full barcode unassigned")
   stock = graph.input(f"spatial_{slug}_plate", f"Separate {label} spatial-tag plate",
-                      MaterialKind.ADAPTER, source=spatial_source)
+                      MaterialKind.ADAPTER, state=stock_view, source=spatial_source)
   aliquot = graph.input(f"spatial_{slug}_ligase", f"Ligation mix dispensed for the {label} round",
                         MaterialKind.CATALYST, source=spatial_source)
   joined = graph.product(f"spatial_{slug}_tagged", f"Bead complexes after spatial {label} ligation",

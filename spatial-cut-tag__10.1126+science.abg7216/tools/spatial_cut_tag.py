@@ -293,8 +293,8 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.LIGATION, ((tagged, InputRole.TEMPLATE), (linker1, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (a_prod,),
             geometry=spatial_ligation_geometry(
-                "barcode A", nx.ME, "transferred Tn5ME-A", TN5_ME_A_EXTENSION,
-                LIGATION_LINKER_1, "ligation linker 1"))
+                "barcode A", linker1.state[0][-len(nx.ME):], "transferred Tn5ME-A",
+                tagged.state.segments[0].top, linker1.state[1], "ligation linker 1"))
     linker2 = g.input("barcode_b", "barcode B1–B50 annealed to ligation linker 2; "
                       "1 µL of 25 µM per channel",
                       MaterialKind.ADAPTER, state=(BARCODE_B_OLIGO_1, LIGATION_LINKER_2))
@@ -305,8 +305,8 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.LIGATION, ((a_prod, InputRole.TEMPLATE), (linker2, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (ab_prod,),
             geometry=spatial_ligation_geometry(
-                "barcode B", LINKER_2_B_SIDE, "A-barcoded fragment", LINKER_2_A_SIDE,
-                LIGATION_LINKER_2, "ligation linker 2"))
+                "barcode B", linker2.state[0][-len(LINKER_2_B_SIDE):], "A-barcoded fragment",
+                a_prod.state.segments[0].top, linker2.state[1], "ligation linker 2"))
     pk = g.input("lysis", "TAPS washes; 0.1% SDS in 10 mM TAPS, 60 °C 2 h in a wet box, "
                  "then 65 °C 1 h with rotation", MaterialKind.CONDITION)
     lysate = g.product("lysate", "reverse-crosslinked tissue lysate", MaterialKind.MOLECULAR,

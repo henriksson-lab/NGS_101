@@ -53,13 +53,11 @@ RNA_INSERT = 'biological RNA; sites unassigned'
 
 
 def rna5_ligation_ready():
-    sc = template_scene(five_end=True)
+    sc = Scene()
     sc.strand('RNA5 adapter', list(adapter5()), mod3='OH',
               label='INFERRED — productive RNA5 adapter end')
     sc.ligation_end('RNA5 adapter', '5′ random window', kind='single-strand',
                     polarity='3-prime', owner='adapter', text='Adapter 3′ hydroxyl')
-    sc.ligation_end('template', RNA_INSERT, kind='single-strand',
-                    polarity='5-prime', owner='substrate', text='PNK-treated RNA 5′ phosphate')
     return sc
 
 
@@ -76,6 +74,7 @@ def template_scene(*,five=False,primer=False,five_end=False):
     sc = Scene()
     sc.strand('template', list(con), mod3='SpC3', mod5='P' if five_end else '',
               label='INFERRED — adapter-bearing template')
+    sc.junction('template', RNA_INSERT, '3′ random window', 'RNA–RNA3 adapter junction')
     if five:
         sc.junction('template', '5′ random window', RNA_INSERT, 'RNA5–RNA junction')
     if primer:
@@ -136,7 +135,7 @@ def walkthrough(graph):
     add('3 · Destroy excess free adapters, then physically recover RNA',template_scene(),
         'INFERRED — retained RNA-adapter class; selectivity unquantified',
         'Dilute to47µl,5′deadenylase2µl30°C30min thenRecJf1µl37°C30min. These are chemical/exonuclease changes before physical RNA-column separation. Cleanup is not a guarantee that all unwanted oligos/products disappear. Elute9.3µl; sourceRNA3 covalent junction and biological sequence remain unassembled outside this expected class.')
-    add('4a · Present the RNA5 ligating ends', rna5_ligation_ready(),
+    add('4a · Present the RNA5 ligating ends', graph.steps['rna5_ligation'].geometry,
         'INFERRED — representative adapter 3′ hydroxyl and RNA 5′ phosphate',
         'The source gives the adapter sequence and 5′ phosphorylation of the RNA input. '
         'The termini shown describe the productive class.')
@@ -200,15 +199,19 @@ def protocol_graph():
     b.clean('fragment_cleanup','RNA Clean and Concentrator recovery',(b.material('fragment_column','Actual RNA cleanup materials',K.SELECTION),))
     b.op('end_repair','PNK first45min37°C in30µl',S.END_REPAIR,(b.cat('pnk_first','Actual 3 µlPNK'),b.cond('pnk_buffer','Actual 3 µl10xPNK buffer and water to30µl')))
     b.op('phosphorylate','Then freshPNK/ATP45min37°C',S.END_REPAIR,(b.cat('pnk_second','Actual fresh1.5µlPNK'),b.material('pnk_atp','Actual 1.5µl10 mM ATP')),chemical_state={'intended_source_ends':'Source3prime repair and5prime phosphorylation; actual occupancy/whole transcript/end distribution unassembled'})
-    b.clean('end_cleanup','RNA cleanup; actual10µl eluate',(b.material('end_column','Actual RNA cleanup materials',K.SELECTION),))
+    repaired = Scene()
+    repaired.strand('RNA', [role(RNA_INSERT)], mod5='P', mod3='OH',
+                    label='Selected PNK-treated RNA end class')
+    b.clean('end_cleanup','RNA cleanup; actual10µl eluate',
+            (b.material('end_column','Actual RNA cleanup materials',K.SELECTION),), state=repaired)
     donor=g.input('rna3_adapter','Actual 1 µl20µM source RNA3 adapter; free DNA stock pattern',K.OLIGO,state=adapter3_scene(),chemical_state={'source_ends':'5rApp activation and non-nucleotide3SpC3 block','source_index':'PrintedATCACG inline barcode; full final library/index architecture unassembled'})
-    b.op('rna3_ligation','RNA3 ligation after70°C2min/ice:25°C2h then16°C10h',S.LIGATION,((donor,R.STRUCTURAL),b.cat('rnl2','Actual 2 µlRnl2truncatedKQ'),b.material('rnl2_peg','Actual 7.5µl50% PEG8000'),b.material('rnl2_inhibitor','Actual 1 µlSUPERaseIn'),b.cond('rnl2_buffer','Actual 2.5µl10xligasebuffer;10µlRNA+1µladapter')),geometry=AdapterLigationGeometry.known('single-strand',adapter3_scene(),statement='Source activated5rApp donor; source-intended repairedRNA3OH. Whole occupied acceptor, releasedAMP distribution and sealed junction unassembled.'))
-    b.op('deadenylate','Dilute reaction to47µl; add2µldeadenylase30°C30min',S.DIGESTION,(b.cat('deadenylase','Actual 2 µl5prime deadenylase; AMP/byproducts remain copresent until physical cleanup'),))
-    b.op('recjf_digest','Then1µlRecJf37°C30min',S.DIGESTION,(b.cat('recjf','Actual 1 µlRecJf'),))
+    b.op('rna3_ligation','RNA3 ligation after70°C2min/ice:25°C2h then16°C10h',S.LIGATION,((donor,R.STRUCTURAL),b.cat('rnl2','Actual 2 µlRnl2truncatedKQ'),b.material('rnl2_peg','Actual 7.5µl50% PEG8000'),b.material('rnl2_inhibitor','Actual 1 µlSUPERaseIn'),b.cond('rnl2_buffer','Actual 2.5µl10xligasebuffer;10µlRNA+1µladapter')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,donor.state,statement='Source activated5rApp donor; source-intended repairedRNA3OH. Whole occupied acceptor, releasedAMP distribution and sealed junction unassembled.'),state=template_scene(five_end=True))
+    b.op('deadenylate','Dilute reaction to47µl; add2µldeadenylase30°C30min',S.DIGESTION,(b.cat('deadenylase','Actual 2 µl5prime deadenylase; AMP/byproducts remain copresent until physical cleanup'),), state=b.x.state)
+    b.op('recjf_digest','Then1µlRecJf37°C30min',S.DIGESTION,(b.cat('recjf','Actual 1 µlRecJf'),), state=b.x.state)
     b.clean('rna3_cleanup','RNA cleanup; actual9.3µl eluate',(b.material('rna3_column','Actual RNA cleanup materials',K.SELECTION),))
     five=g.input('rna5_adapter','Actual 1.2µl10µM source RNA5 adapter; no undocumented terminal modification assigned',K.OLIGO,state=adapter5(),chemical_state={'polymer':'RNA source ordering includesU; exact free terminal modifications unassigned','meaning':'N5window distinct from opposite-end random window; no automatic UMI assumption'})
     b.op('rna5_ligation','INFERRED — partial end view; source RNA5 ligation after70°C2min/ice;25°C8h',S.LIGATION,((five,R.STRUCTURAL),b.cat('rnl1','Actual 1 µlT4 RNA ligase 1'),b.material('rnl1_atp','Actual 1 µl25 mM ATP'),b.material('rnl1_peg','Actual 10 µl50% PEG8000'),b.cond('rnl1_buffer','Actual 2.5µl10xligasebuffer')),geometry=AdapterLigationGeometry.known(
-        'single-strand', rna5_ligation_ready(),
+        'single-strand', b.x.state, rna5_ligation_ready(),
         statement='INFERRED productive donor and acceptor ends on the source RNA5 adapter and PNK-treated RNA.',
     ), state=template_scene(five=True))
     b.clean('rna5_cleanup','RNA cleanup; actual10µl eluate',(b.material('rna5_column','Actual RNA cleanup materials',K.SELECTION),))

@@ -112,34 +112,39 @@ def protocol_graph():
     b_input = operation('b_deprotect', 'Remove glyoxal from the B-RNA fraction',
                         K.CHEMICAL_CONVERSION, eluted, heat)
     tap = reagent('tap', 'TAP', M.CATALYST, R.CATALYST)
-    decapped = operation('decap', 'Remove cap-like 5′ modifications', K.CHEMICAL_CONVERSION, i_uncapped, tap)
+    decapped = operation('decap', 'Remove cap-like 5′ modifications', K.CHEMICAL_CONVERSION,
+                         i_uncapped, tap, state=i_uncapped.state)
     pnk = reagent('pnk', 'PNK', M.CATALYST, R.CATALYST)
-    i_input = operation('repair', 'Repair the I-RNA termini with PNK', K.END_REPAIR, decapped, pnk)
+    insert = role('I-RNA insert, including terminal inosine species')
+    i_input = operation('repair', 'Repair the I-RNA termini with PNK', K.END_REPAIR,
+                        decapped, pnk, state=strand('Repaired I-RNA population', insert))
     i_input = aliquot('i_aliquot', 'Use 200 ng of repaired I-RNA', i_input)
 
-    insert = role('I-RNA insert, including terminal inosine species')
     ra3 = Segment('TruSeq RA3', RA3)
     ra5 = Segment('TruSeq RA5', RA5)
-    for key, adapter, end, product in (
-        ('ra3', ra3, '5-prime', (insert, ra3)),
-        ('ra5', ra5, '3-prime', (ra5, insert, ra3)),
-    ):
+    for key, adapter, end in (('ra3', ra3, '5-prime'), ('ra5', ra5, '3-prime')):
         seq = adapter.top
-        cut = 1 if end == '5-prime' else -1
-        tip, body = (seq[:cut], seq[cut:]) if cut == 1 else (seq[cut:], seq[:cut])
+        tip, body = (seq[:1], seq[1:]) if end == '5-prime' else (seq[-1:], seq[:-1])
+        geometry = reported_adapter_end(
+            adapter.name, kind='single-strand', polarity=end, terminal_sequence=tip,
+            body_sequence=body, substrate_scenes=(i_input.state,),
+            statement='Kit-defined ligating end; accession-specific terminal modifications remain unassigned.')
         stock = reagent(key, adapter.name, M.ADAPTER, R.STRUCTURAL,
-                        state=strand(adapter.name, adapter), source=SMALL_RNA)
+                        state=geometry.scenes[0], source=SMALL_RNA)
         ligase = reagent(key + '_ligase', 'TruSeq RNA ligase preparation', M.CATALYST,
                           R.CATALYST, source=SMALL_RNA)
-        joined = tuple(seg.name for seg in (product[:2]))
+        retained = i_input.state.strands['molecule'].segs
+        if key == 'ra3':
+            product = strand('Kit-defined RNA ligation product', *retained, adapter,
+                             junction=(retained[-1].name, adapter.name, '3′ adapter junction'))
+        else:
+            product = strand('Kit-defined RNA ligation product', adapter, *retained,
+                             junction=(adapter.name, retained[0].name, '5′ adapter junction'))
+            product.junction('molecule', retained[-2].name, retained[-1].name,
+                             'Retained 3′ adapter junction')
         i_input = operation(key + '_ligate', 'Ligate ' + adapter.name, K.LIGATION,
                             i_input, stock, ligase, source=SMALL_RNA,
-                            state=strand('Kit-defined RNA ligation product', *product,
-                                         junction=(*joined, 'Ligated junction')),
-                            geometry=reported_adapter_end(
-                                adapter.name, kind='single-strand', polarity=end,
-                                terminal_sequence=tip, body_sequence=body,
-                                statement='Kit-defined ligating end; accession-specific terminal modifications remain unassigned.'))
+                            state=product, geometry=geometry)
 
     rtp_contact = Segment('RTP paired 3′ portion', RTP[1:])
     rtp_overhang = Segment('RTP 5′ leader', RTP[:1])
@@ -147,7 +152,8 @@ def protocol_graph():
                  state=strand('RTP', rtp_overhang, rtp_contact), source=SMALL_RNA)
     priming_conditions = reagent('irt_annealing', 'TruSeq RTP heating and rapid cooling',
                                  M.CONDITION, R.CONDITION, source=SMALL_RNA)
-    primed_view = strand('Representative adapter-ligated I-RNA', ra5, insert, ra3)
+    primed_view = strand('Representative adapter-ligated I-RNA',
+                         *i_input.state.strands['molecule'].segs)
     primed_view.anneal('rtp', [rtp_overhang, rtp_contact], to='molecule',
                        pair=(rtp_contact.name, ra3.name), label='RTP bound to RA3')
     primed = operation('i_prime', 'Anneal RTP to the 3′ adapter before reverse transcription',

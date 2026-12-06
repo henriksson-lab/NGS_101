@@ -115,13 +115,8 @@ def oligos():
     ]
 
 
-def _three_prime_ligation(substrate:list[Segment])->AdapterLigationGeometry:
-    sc=Scene()
-    sc.strand("rna",substrate,label="rRNA-depleted RNA (native 3′-OH)")
-    sc.strand("adapter",three_prime_adapter_segments(),label="mmc1 3′ adapter",mod5="App",mod3="ddC")
-    sc.ligation_end("rna",substrate[-1].name,kind="single-strand",polarity="3-prime",owner="substrate")
-    sc.ligation_end("adapter","3′-adapter delimiter",kind="single-strand",polarity="5-prime",owner="adapter")
-    return AdapterLigationGeometry.known("single-strand",sc,statement="mmc1 prints the 3′ adapter as a 5′-adenylated (/5App/) DNA oligo blocked by 3′ dideoxy-C, ligated to native RNA 3′ ends before fragmentation; the ligase is not named.")
+def _three_prime_ligation(substrate, adapter)->AdapterLigationGeometry:
+    return AdapterLigationGeometry.known("single-strand",substrate,adapter,statement="mmc1 prints the 3′ adapter as a 5′-adenylated (/5App/) DNA oligo blocked by 3′ dideoxy-C, ligated to native RNA 3′ ends before fragmentation; the ligase is not named.")
 
 
 def _five_prime_ligation(substrate:list[Segment])->AdapterLigationGeometry:
@@ -170,16 +165,27 @@ def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=authority)
     total=graph.input("total_rna","total RNA (TRIzol, RNeasy MinElute; >200 nt fraction)",MaterialKind.BIOLOGICAL,state=molecule("total RNA",(role("rRNA"),role("other RNA with native 3-prime ends"))),primary=True,source=ARTICLE)
     ribozero=graph.input("ribozero","Ribo-Zero rRNA removal kit (Epicentre MRZH11124)",MaterialKind.SELECTION,source=SI)
-    rna=graph.product("rna","rRNA-depleted RNA with native 3-prime ends",MaterialKind.MOLECULAR,state=molecule("rRNA-depleted RNA",(role("gene body"),role("native poly(A) and terminal additions"))))
+    native = NATIVE_FRAGMENT
+    native_view = Scene()
+    native_view.strand("rna", native, mod3="OH", label="Selected native RNA 3′ end")
+    native_view.ligation_end("rna", native[-1].name, kind="single-strand",
+                             polarity="3-prime", owner="substrate")
+    rna=graph.product("rna","rRNA-depleted RNA with native 3-prime ends",MaterialKind.MOLECULAR,state=native_view)
     rrna=graph.product("rrna","removed rRNA",MaterialKind.WASTE)
     graph.react("deplete","Deplete rRNA",StepKind.SELECTION,((total,InputRole.TEMPLATE),(ribozero,InputRole.SELECTION)),(rna,rrna))
     graph.discard(rrna,"removed by Ribo-Zero before 3-prime-adapter ligation")
-    adapter3=graph.input("three_prime_adapter","3′ adapter /5App/CTGAC-N15-TGGAATTCTCGGGTGCCAAGGC/iBiodT//iBiodT//3ddC/",MaterialKind.ADAPTER,state=_rna_state(three_prime_adapter_segments(),label="single-stranded DNA 3′ adapter",mod5="App"),source=SI)
+    donor = Scene()
+    donor.strand("adapter", three_prime_adapter_segments(), mod5="App", mod3="ddC",
+                 label="Published mmc1 3′ adapter")
+    donor.ligation_end("adapter", "3′-adapter delimiter", kind="single-strand",
+                       polarity="5-prime", owner="adapter")
+    adapter3=graph.input("three_prime_adapter","3′ adapter /5App/CTGAC-N15-TGGAATTCTCGGGTGCCAAGGC/iBiodT//iBiodT//3ddC/",MaterialKind.ADAPTER,state=donor,source=SI)
     ligase3=graph.input("three_prime_ligase","3′-adapter ligase (not named in the source)",MaterialKind.CATALYST)
-    native = NATIVE_FRAGMENT
     tagged_con=Construct([*native,*three_prime_adapter_segments()],name="biotin-adapter-tagged RNA")
-    tagged=graph.product("tagged","biotin-adapter-tagged native RNA termini",MaterialKind.MOLECULAR,state=_rna_state(tagged_con))
-    graph.react("ligate_three_prime","Ligate the biotinylated 3-prime adapter",StepKind.LIGATION,((rna,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(tagged,),geometry=_three_prime_ligation(native),source=SI)
+    sealed = _rna_state(tagged_con)
+    sealed.junction("rna", native[-1].name, "3′-adapter delimiter", "RNA–adapter bond")
+    tagged=graph.product("tagged","biotin-adapter-tagged native RNA termini",MaterialKind.MOLECULAR,state=sealed)
+    graph.react("ligate_three_prime","Ligate the biotinylated 3-prime adapter",StepKind.LIGATION,((rna,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(tagged,),geometry=_three_prime_ligation(rna.state, adapter3.state),source=SI)
     rnase=graph.input("rnase_t1","RNase T1 at low concentration (Ambion AM2283; cleaves after G, sparing poly(A))",MaterialKind.CATALYST,source=SI)
     fragments=graph.product("fragments","partially digested adapter-bearing terminal RNA fragments",MaterialKind.MOLECULAR,state=tagged.state)
     graph.react("digest","Partially digest RNA with RNase T1",StepKind.DIGESTION,((tagged,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(fragments,),source=SI)

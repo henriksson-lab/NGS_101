@@ -164,6 +164,18 @@
       "deferred": [
         "The historical motor donor’s terminal geometry and occupied junction remain unresolved."
       ]
+    },
+    {
+      "round": "checkpoint-9180",
+      "reviewer": "checkpoint-9180-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained ligation substrates and prepared adapter stocks",
+      "locations": "science.ado0431_sm.pdf pp. 3–4, text lines 77–102, Fig. S1A",
+      "findings": "Separated the preannealed tag and phase splint from the ClaI-treated chromosome and derived the PvuI-released product from the joined state.",
+      "deferred": [
+        "Single representative NB50 phase; exact motor-adapter assignment remains open."
+      ]
     }
   ]
 }

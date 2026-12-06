@@ -5227,3 +5227,12 @@ case is a valid local projection, a detached input, or an unsupported
 contact. Reuse the retained stock where the source establishes its
 geometry. Keep comparative views separate from the native junction,
 and verify that each pictured seal follows the declared reaction inputs.
+
+### Checkpoint 9180 trace both ligation inputs to the pictured junction
+
+Start with the unreviewed candidates from the ligation scan, giving
+priority to protocols with several flagged reactions. Read the source
+for the actual substrate and adapter contributions. Distinguish an
+annealed stock or local contact from the first covalent seal. Derive
+the seal from the retained ends where possible and keep later joins
+or contacts conditional when the evidence leaves them open.

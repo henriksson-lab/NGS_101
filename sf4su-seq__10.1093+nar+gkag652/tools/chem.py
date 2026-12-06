@@ -231,10 +231,15 @@ def protocol_graph():
                           MaterialKind.CATALYST)
     three_prime = Construct((*selected_rna, Segment("3-prime SR adapter", ADAPTER_3P, inferred=True)),
                             name="3-prime-adapter-ligated short RNA")
+    sealed3 = Scene()
+    sealed3.strand("ligated RNA", list(three_prime), mod3="NH2",
+                   label="INFERRED — selected RNA carrying the reference SR adapter")
+    sealed3.junction("ligated RNA", three_prime.segments[-2].name, three_prime.segments[-1].name,
+                     "RNA–SR adapter bond")
     three_ligated = graph.product("three_prime_ligated", "3-prime-adapter-ligated RNA",
-                                  MaterialKind.MOLECULAR, chemical_state=three_prime)
+                                  MaterialKind.MOLECULAR, state=sealed3, chemical_state=three_prime)
     geometry3 = _rna_ligation_geometry(
-        ADAPTER_3P, selected_rna, adapter_end="5-prime", substrate_end="selected short RNA",
+        adapter3.state.top(), ready.state, adapter_end="5-prime", substrate_end="selected short RNA",
         statement=("NEB E7300 manual p. 16 prints the 5′-rApp and 3′-NH2 adapter; "
                    "its activated 5′ end joins compatible RNA 3′-OH; this does not establish recovery or compatibility of every source RNA."))
     free3 = graph.product("free_adapter3", "excess unligated 3′ adapter", MaterialKind.MOLECULAR,
@@ -278,7 +283,7 @@ def protocol_graph():
         MaterialKind.MOLECULAR, chemical_state=doubly_adapted,
         state=Drawing(tuple(adapted_view.rows() + blocked.state.rows())))
     geometry5 = _rna_ligation_geometry(
-        ADAPTER_5P, three_prime, adapter_end="3-prime", substrate_end="selected short RNA",
+        adapter5.state.top(), primed.chemical_state, adapter_end="3-prime", substrate_end="selected short RNA",
         statement=("NEB E7300 manual p. 16 prints the 5′ RNA adapter; "
                    "its 3′ end joins compatible monophosphorylated RNA 5′ ends; total recovery is not asserted."))
     graph.react("ligate_5p", "INFERRED kit reference — ligate the 5′ adapter to compatible 5′-phosphate RNA",

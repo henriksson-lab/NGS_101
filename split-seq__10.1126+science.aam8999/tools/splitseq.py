@@ -363,6 +363,12 @@ def graph_for(protocol: str):
                               MaterialKind.MOLECULAR,
                               state=barcoded_first_strand(protocol,n),
                               source=source+(" Supplementary Table S12" if protocol=="SPLiT-seq" else ""))
+        if protocol == "SPLiT-seq":
+            expected_adapter, expected_prior, expected_linker = _split_seq_splint_parts(n)
+            if (adapter.state[-1].top != expected_adapter[-1].top
+                    or current.state.segments[0].top != expected_prior[0].top
+                    or splint.state.top() != "".join(part.top for part in expected_linker)):
+                raise ValueError(f"SPLiT-seq round-{n} actual stocks disagree with the Table S12 nick")
         geometry=(AdapterLigationGeometry.known(
                     "splinted",splint_ligation_scene(n),splint_scene(n),
                     statement=f"The microSPLiT oligo table establishes the round-{n} splinted nick.")

@@ -8,6 +8,7 @@ fig. S1A (lines 262-281; NB50 TeloTag with its six splints) and Table S3 (p. 20,
 superseded and no longer supplies any modelled value.
 """
 from __future__ import annotations
+from copy import deepcopy
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -110,7 +111,7 @@ def oligos():
     return (*top_rows, *splint_rows)
 
 
-def _telotag_scene():
+def _telotag_stock_scene():
     paired = complement_segments(top_parts()[:-1])
     sc = Scene()
     sc.strand("splint", [*paired, Segment("telomere-complement arm", TELOMERE_ARMS[0], "r2")],
@@ -119,30 +120,40 @@ def _telotag_scene():
               pair=("5-prime TeloTag ligating flank", "5-prime TeloTag ligating flank'"),
               unpaired=("3-prime biotin tail",), label="NB50 TeloTag",
               above=True, mod5="p", mod3="BioTEG")
-    end = TelomereEnd(overhang_copies=3)
-    chromosome = [Segment("subtelomere", "X" * end.subtelomere_bases, placeholder=True),
-                  Segment("duplex telomere", end.duplex, "r1"),
-                  # The six splints cover the six cyclic telomere phases.  Show
-                  # the chromosome phase that actually pairs to NB50.C1 rather
-                  # than forcing the canonical repeat origin onto this example.
-                  Segment("G-rich overhang", revcomp(TELOMERE_ARMS[0]), "r2")]
-    sc.anneal("G-rich strand", chromosome, to="splint",
-              pair=("G-rich overhang", "telomere-complement arm"),
-              unpaired=("subtelomere", "duplex telomere"), label="chromosome")
-    bottom = complement_segments(chromosome[:2])
-    sc.anneal("C-rich strand", bottom, to="G-rich strand",
-              pair=("duplex telomere'", "duplex telomere"), label="chromosome")
     sc.mark("TeloTag", "24-nt TeloTag sample barcode", "published 24-nt barcode")
     sc.ligation_end("TeloTag", "5-prime TeloTag ligating flank", kind="splinted",
                     polarity="5-prime", owner="adapter",
                     text="splinted terminal TeloTag ligation")
+    return sc
+
+
+def _chromosome_end_scene():
+    end = TelomereEnd(overhang_copies=3)
+    chromosome = [Segment("subtelomere", "X" * end.subtelomere_bases, placeholder=True),
+                  Segment("duplex telomere", end.duplex, "r1"),
+                  Segment("G-rich overhang", revcomp(TELOMERE_ARMS[0]), "r2")]
+    sc = Scene()
+    sc.strand("G-rich strand", chromosome, label="Representative native telomere end")
+    bottom = complement_segments(chromosome[:2])
+    sc.anneal("C-rich strand", bottom, to="G-rich strand",
+              pair=("duplex telomere'", "duplex telomere"), label="Chromosome")
+    return sc
+
+
+def _telotag_contact(adapter, template):
+    sc = deepcopy(adapter)
+    chromosome = template.strands["G-rich strand"].segs
+    sc.anneal("G-rich strand", chromosome, to="splint",
+              pair=("G-rich overhang", "telomere-complement arm"),
+              unpaired=("subtelomere", "duplex telomere"), label="Chromosome")
+    sc.anneal("C-rich strand", template.strands["C-rich strand"].segs, to="G-rich strand",
+              pair=("duplex telomere'", "duplex telomere"), label="Chromosome")
     sc.footer("** HiFi Taq DNA ligase seals the TeloTag 5′ phosphate at the chromosome end",
               "TeloTag", "5-prime TeloTag ligating flank")
     return sc
 
-def _tagged_chromosome_scene():
+def _tagged_chromosome_scene(precursor):
     """One sealed phase example using the same paired strands as the ligation input."""
-    precursor = _telotag_scene()
     chromosome = precursor.strands["G-rich strand"].segs
     tag = precursor.strands["TeloTag"].segs
     splint = precursor.strands["splint"].segs
@@ -164,32 +175,32 @@ PVUI_SOURCE = "NEB PvuI-HF R3150, source cut CG↑AT↓CG with a two-base 3′ A
 ONT_SOURCE = "ONT SQK-LSK110 genomic DNA guide GDE_9108_v110_revY_11Mar2026, DNA repair/end-prep and adapter ligation"
 
 
-def _released_telotag_end(*, end_prepared=False, retained=None):
-    """Derive the chromosome-side NB50 boundary from its designated release site."""
-    tagged = _tagged_chromosome_scene()
-    chromosome = tagged.strands["tagged"].segs[:3]
-    tag = top_parts()
-    site_index = next(i for i, part in enumerate(tag) if part.name == "PvuI-HF")
-    site = tag[site_index].top
-    if site != "CGATCG":
-        raise ValueError("the NB50 release site must match PvuI-HF")
-    paired = [*tag[:site_index], Segment("Retained PvuI paired bases", site[:2])]
-    terminus = (Segment("Added 3′ dA", "A", inferred=True) if end_prepared
-                else Segment("PvuI 3′ overhang", site[2:4], inferred=True))
-    view = Scene()
-    splint = [*complement_segments(paired),
-              Segment("telomere-complement arm", TELOMERE_ARMS[0], "r2")]
-    if retained is not None:
+def _released_telotag_end(retained, *, end_prepared=False):
+    """Derive the chromosome-side NB50 boundary from the retained product."""
+    if end_prepared:
         *body, _ = retained.strands["telomere"].segs
-        chromosome, paired = body[:len(chromosome)], body[len(chromosome):]
         splint = retained.strands["retained splint"].segs
-    view.strand("telomere", [*chromosome, *paired, terminus],
+        bottom = retained.strands["C-rich"].segs
+        terminus = Segment("Added 3′ dA", "A", inferred=True)
+    else:
+        chromatin = retained.strands["tagged"].segs
+        site_index = next(i for i, part in enumerate(chromatin) if part.name == "PvuI-HF")
+        site = chromatin[site_index].top
+        if site != "CGATCG":
+            raise ValueError("the NB50 release site must match PvuI-HF")
+        paired_tag = [*chromatin[3:site_index], Segment("Retained PvuI paired bases", site[:2])]
+        body = [*chromatin[:3], *paired_tag]
+        splint = [*complement_segments(paired_tag), retained.strands["splint"].segs[-1]]
+        bottom = retained.strands["C-rich"].segs
+        terminus = Segment("PvuI 3′ overhang", site[2:4], inferred=True)
+    view = Scene()
+    view.strand("telomere", [*body, terminus],
                 label="Representative chromosome-side NB50 product", mod3="OH")
     view.anneal("retained splint", splint, to="telomere",
                 pair=("telomere-complement arm", "G-rich overhang"),
                 label="Retained NB50.C1 splint",
                 mod5="" if end_prepared else "phosphate from PvuI cleavage")
-    view.anneal("C-rich", tagged.strands["C-rich"].segs, to="telomere",
+    view.anneal("C-rich", bottom, to="telomere",
                 pair=("duplex telomere'", "duplex telomere"), label="Native C-rich strand")
     view.junction("telomere", "G-rich overhang", "5-prime TeloTag ligating flank",
                   text="Sealed terminal TeloTag junction")
@@ -249,12 +260,12 @@ def protocol_graph() -> ProtocolGraph:
     buffer = g.input("hifi_taq_buffer", "HiFi Taq DNA Ligase Reaction Buffer (NEB M0647S); printed 5mM each splint, 30 mM adapter",
                      MaterialKind.CONDITION, source=PUBLISHED)
     duplex = g.product("telotag_duplex", "annealed duplex TeloTag (diluted 1:100 in 1x Taq buffer)",
-                       MaterialKind.ADAPTER, state=_telotag_scene(), source=PUBLISHED)
+                       MaterialKind.ADAPTER, state=_telotag_stock_scene(), source=PUBLISHED)
     g.react("anneal_telotag", "Anneal TeloTag to its six splints (99 °C, −1 °C/min)", StepKind.HYBRIDIZATION,
             ((splints, InputRole.TEMPLATE), (top, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
             (duplex,), source=PUBLISHED)
     gdna = g.input("genomic_dna", "40 µg high-molecular-weight genomic DNA", MaterialKind.BIOLOGICAL,
-                   state=molecule("chromosome ends", (role("subtelomere"), role("native telomere terminus"))),
+                   state=_chromosome_end_scene(),
                    primary=True, source=PUBLISHED)
     enzyme = g.input("internal_enzyme", "3 µL ClaI (NEB R0197S)", MaterialKind.CATALYST, source=PUBLISHED)
     digested = g.product("digested", "restriction-shortened DNA with native telomere ends",
@@ -263,14 +274,15 @@ def protocol_graph() -> ProtocolGraph:
             ((gdna, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (digested,), source=PUBLISHED)
     ligase = g.input("hifi_taq_ligase", "1 µL HiFi Taq DNA Ligase (NEB M0647S) per 50 µL with 4 µg DNA",
                      MaterialKind.CATALYST, source=PUBLISHED)
+    contact = _telotag_contact(duplex.state, digested.state)
     tagged = g.product("telotagged", "biotin-TeloTag ligated to the native chromosome terminus",
-                       MaterialKind.MOLECULAR, state=_tagged_chromosome_scene(), source=PUBLISHED)
+                       MaterialKind.MOLECULAR, state=_tagged_chromosome_scene(contact), source=PUBLISHED)
     g.react("ligate_telotag", "Ligate duplex TeloTag (4 µL 0.3 µM; 65 °C 5 min, then 15 × [65 °C 1 min, 45 °C 3 min])",
             StepKind.LIGATION,
             ((digested, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (tagged,), source=PUBLISHED,
             geometry=AdapterLigationGeometry.known(
-                "splinted", duplex.state,
+                "splinted", contact,
                 statement="NB50.C1 shows one compatible phase for the ligation of the "
                           "TeloTag 5′ phosphate to the native chromosome 3′ end. "
                           "The source supplies six cyclic phases."))
@@ -304,7 +316,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST, source=PUBLISHED)
     released = g.product("released", "telomere molecules released at a TeloTag restriction site",
                          MaterialKind.MOLECULAR,
-                         state=_released_telotag_end(), inferred=True,
+                         state=_released_telotag_end(captured.state), inferred=True,
                          source=PUBLISHED + "; " + PVUI_SOURCE)
     stub = g.product("bead_stub", "bead-bound biotinylated TeloTag remnant", MaterialKind.WASTE, source=PUBLISHED)
     g.react("release", "Release telomeres by PvuI digestion at the TeloTag (37 °C 30 min; 65 °C 20 min)",
@@ -315,7 +327,7 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.CATALYST, source=ONT_SOURCE)
     end_prepared = g.product(
         "ont_end_prepared", "End-prepared PvuI eluate, representative TeloTag end",
-        MaterialKind.MOLECULAR, state=_released_telotag_end(end_prepared=True, retained=released.state),
+        MaterialKind.MOLECULAR, state=_released_telotag_end(released.state, end_prepared=True),
         source=ONT_SOURCE, inferred=True)
     g.react("prepare_ont_ends", "INFERRED — repair and dA-tail the released DNA before ONT ligation",
             StepKind.END_REPAIR, ((released, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),

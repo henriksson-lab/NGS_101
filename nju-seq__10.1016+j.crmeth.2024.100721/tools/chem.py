@@ -17,8 +17,10 @@ TAIL='AGCU'+'A'*12
 def tail_inventory():
     sc=Scene();sc.strand('polyA_ssRNA',[Segment('source_RNA_tail',TAIL,note='LiteralpAGCUAAAAAAAAAAAAp;RNApolymerandbothterminalpmarksretained')],mod5='P',mod3='P');return sc
 
-def end_inventory():
-    sc = tail_inventory()
+def end_inventory(donor):
+    sc = Scene()
+    supplied = donor.strands["polyA_ssRNA"]
+    sc.strand("polyA_ssRNA", supplied.segs, mod5=supplied.mod5, mod3=supplied.mod3)
     sc.strand('fragment', [role('Selected recipient RNA; end chemistry unresolved')],
               label='Selected fragment for 3′ tail ligation')
     sc.ligation_end('polyA_ssRNA', 'source_RNA_tail', kind='single-strand',
@@ -162,7 +164,7 @@ def protocol_graph():
         tail=g.input(key('tail'),'Source3ul25uMpolyA-ssRNAadaptor',K.ADAPTER,state=tail_inventory(),chemical_state={'polymer':'RNA','five_prime':'P','three_prime':'P','written':TAIL_WRITTEN,'scope':'Bothliteralpmarksretained;completefragmentendhandling/MgRentrygeometryunassembled'})
         c=g.input(key('tail_ligation_stock'),'Source16Covernightligation;exactcatalystidentity/cofactorstockunassembled',K.CATALYST);y=g.product(key('tailed'),'Sourcetail-ligatedandunligatedRNAclasses;wholejunction/endprocessingunassembled',K.MOLECULAR)
         geom = AdapterLigationGeometry.known(
-            'single-strand', end_inventory(),
+            'single-strand', end_inventory(tail.state),
             statement='Figure 1C places ligation at the selected fragment 3′ end. Methods '
                       'print the RNA donor with 5′ and 3′ phosphates. Recipient end chemistry, '
                       'catalyst assignment and the full sealed junction remain open.')

@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified incomplete molecular graph."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -122,8 +123,8 @@ def edited_rna(*, three_ligated=False, five_ligated=False):
     return sc
 
 
-def named_ligation(*, to_five_prime=False):
-    substrate = edited_rna(three_ligated=to_five_prime)
+def named_ligation(retained, *, to_five_prime=False):
+    substrate = deepcopy(retained)
     substrate.ligation_end("selected RNA", "RNA fragment", kind="single-strand",
                           polarity="5-prime" if to_five_prime else "3-prime", owner="substrate")
     if to_five_prime:
@@ -216,21 +217,22 @@ def graph_for_control(control='dms'):
     atp=g.input('end_atp','Actual ATP addition to1mM for second PNK stage',K.MOLECULAR)
     supplement=g.input('end_supplement','Actual12.5uLwater and2uL10xPNKbuffer additions; stock packaging unassigned',K.MOLECULAR)
     x=op(g,'phosphorylate',x,'SourceT4PNK/ATP1mM37°C1h5primephosphorylation',S.PHOSPHORYLATION,catalyst=True,reagent='Actual second15U T4PNK dose; first enzyme remains in preparation',additional=((atp,R.STRUCTURAL),(supplement,R.STRUCTURAL)))
-    x=clean(g,'end_cleanup',x,'SourceZymoRNAclean column')
+    x=clean(g,'end_cleanup',x,'SourceZymoRNAclean column',drawing=edited_rna())
     a=g.input('three_adapter','Source universalmiRNA linker5-rAppCTGTAGGCACCATCAAT-NH2-3; NH2block not an extra nucleotide',K.ADAPTER,state=oligo_scene('three_adapter',THREE_LINKER,mod5='rApp',mod3='NH2'))
     heat=g.input('lig3_heat','Source RNA+3prime linker80C2min thenice',K.CONDITION)
-    warmed=g.product('lig3_heated_rna','Same source RNA preparation after copresent linker heating',K.MOLECULAR)
+    warmed=g.product('lig3_heated_rna','Same source RNA preparation after copresent linker heating',
+                     K.MOLECULAR,state=x.state)
     heated_adapter=g.product('lig3_heated_adapter','Same copresent3prime linker after heating; not a fresh addition',K.ADAPTER,state=a.state)
     g.react('lig3_coheat','Source heats RNA and3prime linker together',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,heated_adapter))
     cat=g.input('rnl2','SourceT4RNAligase2truncated16°Covernight',K.CATALYST);y=g.product('lig3_mix','3prime-adapter-ligated RNA plus unligated RNA/adapter/enzyme remnants',K.MOLECULAR,state=edited_rna(three_ligated=True))
-    g.react('lig3','Source3prime adapterligation after80°C2min/ice',S.LIGATION,((warmed,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation())
+    g.react('lig3','Source3prime adapterligation after80°C2min/ice',S.LIGATION,((warmed,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation(warmed.state))
     x=clean(g,'lig3_clean',y,'SourceZymo>200ntprotocol',drawing=y.state)
     a=g.input('five_adapter','Source mixed-sugar5primeEndAcceptor17.93R',K.ADAPTER,state=MixedLinker().scene(),chemical_state=MixedLinker())
     heat=g.input('lig5_heat','Source5prime linker alone70C2min thenice, before RNA addition',K.CONDITION)
     heated_adapter=g.product('lig5_heated_adapter','Same source mixed-sugar linker after separate heating',K.ADAPTER,state=a.state,chemical_state=a.chemical_state)
     g.react('lig5_linker_heat','Source heats5prime linker separately',S.THERMAL_TREATMENT,((a,R.TEMPLATE),(heat,R.CONDITION)),(heated_adapter,))
     cat=g.input('rnl1','SourceT4RNAligase1/QuickLigasebuffer22°Covernight',K.CATALYST);y=g.product('lig5_mix','5prime-linkered RNA population plus unligated material and source reaction remnants',K.MOLECULAR,state=edited_rna(three_ligated=True,five_ligated=True))
-    g.react('lig5','Source5prime linkerligation afterlinker70°C2min/ice',S.LIGATION,((x,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation(to_five_prime=True))
+    g.react('lig5','Source5prime linkerligation afterlinker70°C2min/ice',S.LIGATION,((x,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=named_ligation(x.state,to_five_prime=True))
     x=clean(g,'lig5_clean',y,'SourceZymo>200ntprotocol',drawing=y.state)
     probe=g.input('rna_capture_probe','Source5-TTTCAGGTGCCTACGAT-3-BiotinTEG',K.OLIGO,state=oligo_scene('rna_probe',MixedLinker().capture_probe(),mod3='Biotin-TEG'))
     anneal=g.input('rna_probe_conditions','Source RNA+0.67uMprobe90C90sec in1.3xSSC then37C→RT3C/min',K.CONDITION)

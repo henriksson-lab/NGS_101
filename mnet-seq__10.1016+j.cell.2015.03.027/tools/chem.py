@@ -73,11 +73,12 @@ def kit_rt_contact(substrate=None):
     scene.note('RTP', 'The leading G is outside the documented RA3 base interval.')
     return scene
 
-def ra3_ligation_ready():
+def ra3_ligation_ready(substrate):
     scene = Scene()
-    scene.strand("rna", (PROTECTED_INSERT,), mod5="P", mod3="OH", label="Selected RNA")
+    scene.strand("rna", list(substrate), mod5="P", mod3="OH",
+                 label="Eligible class of the recovered RNA")
     scene.strand("ra3", (RA3,), label="INFERRED — kit-family RA3")
-    scene.ligation_end("rna", PROTECTED_INSERT.name, kind="single-strand",
+    scene.ligation_end("rna", list(substrate)[-1].name, kind="single-strand",
                        polarity="3-prime", owner="substrate")
     scene.ligation_end("ra3", RA3.name, kind="single-strand", polarity="5-prime",
                        owner="adapter")
@@ -178,7 +179,7 @@ def protocol_graph():
     linked3=g.product("linked3", LINKED3.name, MaterialKind.MOLECULAR, state=LINKED3)
     g.react("ligate3","INFERRED — ligate the kit-family RA3 sequence at the RNA 3′ end",StepKind.LIGATION,
             ((sized,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(linked3,),
-            geometry=AdapterLigationGeometry.known("single-strand", ra3_ligation_ready(),
+            geometry=AdapterLigationGeometry.known("single-strand", ra3_ligation_ready(sized.state),
                 statement="The published route names TruSeq Small RNA. The 2011 kit guide establishes "
                           "3′ adapter ligation, and Illumina April 2015 release notes establish "
                           "the family bases. Actual terminal modifications and reagent lot remain open."))

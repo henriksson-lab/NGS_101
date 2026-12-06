@@ -188,7 +188,14 @@ def protocol_graph():
  step("phosphorylate_rna","Phosphorylate RNA 5′ ends",StepKind.PHOSPHORYLATION,((nuclei,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),(rna5p,))
  rna_linker=inp("rna_linker","chimeric RNA linker, 5′-OH DNA / 3′-OH RNA, 4 µM",MaterialKind.ADAPTER,state=rna_linker_geometry().scenes[0])
  rnl1=inp("t4_rnl1","T4 RNA ligase 1, 15% PEG 8000, 1 mM ATP; 25 °C 2 h then 16 °C overnight",MaterialKind.CATALYST)
- rna_linked=nuc("rna_linked","nuclei with RNA-linker–RNA junctions")
+ sealed_rna = Scene()
+ linker_parts = rna_linker.state.strands["RNA linker"].segs
+ target = Segment("native RNA beyond the junction", "[nuclear RNA]", placeholder=True)
+ sealed_rna.strand("linked RNA", (*linker_parts, target), label="Representative RNA-linker seal", mod5="OH")
+ sealed_rna.junction("linked RNA", linker_parts[-1].name, target.name,
+                     "Linker RNA 3′ hydroxyl to nuclear RNA 5′ phosphate")
+ rna_linked=nuc("rna_linked","nuclei with RNA-linker–RNA junctions",
+                state=(*complex_state.rows(), *sealed_rna.rows()))
  rl_waste,rl_reason=wash("rna_linker_wash","unligated RNA linker","removed by PBS wash buffer 1 and three PBS wash buffer 2 washes")
  step("ligate_rna_linker","Ligate the RNA linker to nuclear RNA 5′ ends",StepKind.LIGATION,((rna5p,InputRole.TEMPLATE),(rna_linker,InputRole.STRUCTURAL),(rnl1,InputRole.CATALYST)),(rna_linked,rl_waste),geometry=rna_linker_geometry())
  g.discard(rl_waste,rl_reason)

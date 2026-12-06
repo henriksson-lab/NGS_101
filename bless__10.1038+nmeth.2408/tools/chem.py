@@ -213,8 +213,13 @@ def protocol_graph():
         reviewed.extend(("deproteinization_condition", "immobilize"))
     repair = graph.input("proximal_repair", "native-break blunting and phosphorylation enzyme mix",
                          MaterialKind.CATALYST)
+    native_end = Scene.duplex([Segment("Genomic duplex near the native break", "X" * 24,
+                                       placeholder=True)],
+                              label="Representative repaired native break")
+    native_end.strands["top"].mod5 = "P"
+    native_end.strands["bottom"].mod5 = "P"
     repaired = graph.product("repaired_breaks", "blunt 5-prime-phosphorylated native breaks",
-                             MaterialKind.MOLECULAR, state=current.state)
+                             MaterialKind.MOLECULAR, state=native_end)
     graph.react("repair_breaks", "Blunt and 5-prime-phosphorylate native breaks",
                 StepKind.END_REPAIR,
                 ((current, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
@@ -237,6 +242,7 @@ def protocol_graph():
                  (proximal_ligase, InputRole.CATALYST)), (labelled,),
                 geometry=reported_adapter_end(
                     "BLESS proximal hairpin", kind="blunt",
+                    substrate_scenes=(repaired.state,),
                     statement="The repaired native DSB is blunt and 5′ phosphorylated before proximal-hairpin ligation."))
     fragmentation = graph.input("fragmentation_enzyme", "HaeIII (6 U per million fixed cells, 18-20 h, 16 °C)",
                                 MaterialKind.CATALYST)
@@ -275,6 +281,7 @@ def protocol_graph():
                  (distal_ligase, InputRole.CATALYST)), (dual,),
                 geometry=reported_adapter_end(
                     "BLESS distal hairpin", kind="blunt",
+                    substrate_scenes=(captured.state,),
                     statement="The distal hairpin is ligated directly to the HaeIII-created end of captured fragments; the Methods describe no separate distal blunting step, and HaeIII (GG^CC) cuts blunt."))
     iscei = graph.input("iscei", "I-SceI hairpin-release nuclease", MaterialKind.CATALYST)
     pcr_geometry = released_pcr_geometry()

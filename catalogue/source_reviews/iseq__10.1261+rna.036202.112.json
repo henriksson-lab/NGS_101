@@ -227,6 +227,18 @@
       "deferred": [
         "Native target occupancy and the selected index remain open. The detailed Supplemental Protocol and size-selection discrepancy are independent holds."
       ]
+    },
+    {
+      "round": "checkpoint-9180",
+      "reviewer": "checkpoint-9180-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained ligation substrates and prepared adapter stocks",
+      "locations": "PMC3543087 Methods, Library preparation (text line 1273); TruSeq Small RNA guide 15004197 A, RA3/RA5",
+      "findings": "Used actual PNK-treated substrate and separate adapter stocks; retained both junctions through RT primer binding.",
+      "deferred": [
+        "Historical stock assignment and native RNA end chemistry remain bounded by existing evidence."
+      ]
     }
   ],
   "linked_information": {

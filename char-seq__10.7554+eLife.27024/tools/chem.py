@@ -120,14 +120,18 @@ def bridge_scene() -> Scene:
     return sc
 
 
-def _rna_ligation_geometry() -> AdapterLigationGeometry:
-    sc = bridge_scene()
-    sc.strand("RNA substrate", [Segment("chromatin RNA", "R" * 28,
-                                        placeholder=True)], label="fragmented chromatin RNA")
+def _rna_ligation_substrate() -> Scene:
+    sc = Scene()
+    sc.strand("RNA substrate", [Segment("chromatin RNA", "R" * 28, placeholder=True)],
+              label="Selected fragmented chromatin RNA", mod3="OH")
     sc.ligation_end("RNA substrate", "chromatin RNA", kind="single-strand",
                     polarity="3-prime", owner="substrate", text="RNA 3′-OH")
+    return sc
+
+
+def _rna_ligation_geometry(substrate: Scene, bridge: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "single-strand", sc,
+        "single-strand", substrate, bridge,
         statement="The printed 5′-App bridge top is selectively ligated to fragmented RNA 3′-OH ends by truncated T4 RNA ligase 2.")
 
 
@@ -167,10 +171,9 @@ def _genomic_end(sc=None):
     return sc
 
 
-def _dpnii_geometry() -> AdapterLigationGeometry:
-    sc = _genomic_end(_rna_joined_scene(copied=True, opened=True, genome=False))
+def _dpnii_geometry(bridge: Scene, genome: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "cohesive", sc,
+        "cohesive", bridge, genome,
         statement="DpnII removes the bridge's 3′ C3-blocked distal piece and produces a GATC-compatible bridge end while cutting nearby genomic DNA to the same cohesive-end class.")
 
 
@@ -237,7 +240,7 @@ def protocol_graph() -> ProtocolGraph:
     fragmentation = graph.input("rna_fragmentation", "RNA-fragmentation condition",
                                 MaterialKind.CONDITION)
     fragmented = graph.product("fragmented_contact", "fragmented RNA beside chromatin DNA",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=_rna_ligation_substrate())
     graph.react("fragment_rna", "Fragment chromatin-associated RNA", StepKind.FRAGMENTATION,
                 ((contact, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)),
                 (fragmented,))
@@ -250,7 +253,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("rna_ligation", "Ligate RNA 3′ ends to the bridge", StepKind.LIGATION,
                 ((fragmented, InputRole.TEMPLATE), (bridge, InputRole.STRUCTURAL),
                  (rna_ligase, InputRole.CATALYST)), (rna_joined,),
-                geometry=_rna_ligation_geometry())
+                geometry=_rna_ligation_geometry(fragmented.state, bridge.state))
     bst = graph.input("bst", "Bst 3.0 reverse transcriptase", MaterialKind.CATALYST)
     stabilized = graph.product("stabilized_hybrid", "RNA/cDNA–bridge hybrid",
                                MaterialKind.MOLECULAR, state=_rna_joined_scene(copied=True))
@@ -276,7 +279,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("contact_ligation", "Ligate the opened bridge to nearby genomic DNA",
                 StepKind.LIGATION,
                 ((opened_bridge, InputRole.TEMPLATE), (genomic_end, InputRole.STRUCTURAL),
-                 (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=_dpnii_geometry())
+                 (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=_dpnii_geometry(opened_bridge.state, genomic_end.state))
     dna_pol = graph.input("dna_polymerase", "E. coli DNA polymerase I with limiting RNase H",
                           MaterialKind.CATALYST)
     duplex = graph.product("contact_duplex", "double-stranded contact chimera",
@@ -338,7 +341,7 @@ def protocol_graph() -> ProtocolGraph:
     ready.ligation_end("contact", tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
     ready.ligation_end("hairpin tip", tip.name, kind="cohesive", polarity="3-prime")
     geometry = AdapterLigationGeometry.known(
-        "cohesive", ready, statement="The reported dA-tailed substrate and NEBNext USER hairpin "
+        "cohesive", tailed.state, ready, statement="The reported dA-tailed substrate and NEBNext USER hairpin "
                                     "support an inferred local 3′ dA/dT junction.")
     joined = Scene()
     adapter_arm = role("hairpin arm continuing into the USER-sensitive loop", inferred=True)

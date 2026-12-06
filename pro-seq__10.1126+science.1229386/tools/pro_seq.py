@@ -1,5 +1,7 @@
 """Original 2013 PRO-seq TruSeq option; later RPI sequence scope explicit."""
 from __future__ import annotations
+
+from copy import deepcopy
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -75,14 +77,14 @@ def _runon_scene():
     return sc
 
 
-def _vra3_geometry():
+def _vra3_geometry(retained_rna=None):
     adapter = Scene(); adapter.strand("VRA3", [Segment("VRA3", VRA3, "r1")],
                                       label="VRA3", mod5="/5Phos/",
                                       mod3="/3InvdT/")
     adapter.ligation_end("VRA3", "VRA3", kind="single-strand",
                          polarity="5-prime", owner="adapter",
                          text="5′-phosphorylated VRA3 ligating end")
-    substrate = _runon_scene()
+    substrate = _runon_scene() if retained_rna is None else deepcopy(retained_rna)
     substrate.ligation_end("nascent RNA", "biotin-NTP run-on base",
                            kind="single-strand", polarity="3-prime",
                            owner="substrate", text="nascent-RNA 3′-OH")
@@ -112,13 +114,13 @@ def _repaired_five_prime_scene():
     return sc
 
 
-def _vra5_geometry():
+def _vra5_geometry(retained_rna=None):
     adapter = Scene(); adapter.strand("VRA5", [Segment("VRA5", VRA5, "r2")],
                                       label="VRA5")
     adapter.ligation_end("VRA5", "VRA5", kind="single-strand",
                          polarity="3-prime", owner="adapter",
                          text="VRA5 3′-OH ligating end")
-    substrate = _repaired_five_prime_scene()
+    substrate = _repaired_five_prime_scene() if retained_rna is None else deepcopy(retained_rna)
     substrate.ligation_end("RNA", "selected nascent RNA", kind="single-strand",
                            polarity="5-prime", owner="substrate",
                            text="repaired RNA 5′ monophosphate")
@@ -257,7 +259,7 @@ def protocol_graph():
     graph.react("ligate_vra3","Ligate VRA3 to the informative RNA 3-prime end",
                 StepKind.LIGATION,
                 ((recovered_rna,InputRole.TEMPLATE),(vra3,InputRole.STRUCTURAL),
-                 (ligase3,InputRole.CATALYST)),(ligated3,),geometry=_vra3_geometry())
+                 (ligase3,InputRole.CATALYST)),(ligated3,),geometry=_vra3_geometry(recovered_rna.state))
     captured=graph.product("captured","captured biotin run-on RNA",MaterialKind.MOLECULAR)
     uncaptured=graph.product("uncaptured","unlabelled RNA",MaterialKind.WASTE)
     graph.react("capture","Capture biotin-labelled run-on products",
@@ -303,7 +305,7 @@ def protocol_graph():
     graph.react("ligate_vra5","Ligate VRA5 to the repaired RNA 5-prime end",
                 StepKind.LIGATION,
                 ((repaired,InputRole.TEMPLATE),(vra5,InputRole.STRUCTURAL),
-                 (ligase5,InputRole.CATALYST)),(dual,),geometry=_vra5_geometry())
+                 (ligase5,InputRole.CATALYST)),(dual,),geometry=_vra5_geometry(repaired.state))
     third = graph.product('third_capture', 'third-enriched dual-adapter biotin RNA', MaterialKind.MOLECULAR, state=_dual_adapter_scene())
     third_wash = graph.product('third_wash', 'third-capture unbound material', MaterialKind.WASTE)
     graph.react('capture_third', 'Third streptavidin enrichment after 5-prime ligation', StepKind.AFFINITY_CAPTURE,

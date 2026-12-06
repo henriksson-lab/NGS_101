@@ -71,7 +71,7 @@ def _dt_cdna_segments():
             Segment("anchor VN", OLIGO_DT_16VN[16:], placeholder=True, bottom="BN"), _cdna()]
 
 
-def five_linker_geometry() -> AdapterLigationGeometry:
+def five_linker_scene() -> Scene:
     sc = Scene()
     sc.strand("5′ linker upper", [Segment("5′-linker paired handle", LINKER5_UPPER[:20], "tso"),
                                    Segment("G-N5 splint tail", LINKER5_UPPER[20:])],
@@ -79,21 +79,22 @@ def five_linker_geometry() -> AdapterLigationGeometry:
     sc.anneal("5′ linker lower", [Segment("5′-linker lower strand", LINKER5_LOWER, "tso")],
               to="5′ linker upper", pair=("5′-linker lower strand", "5′-linker paired handle"),
               label="5′ linker lower", mod5="P", mod3="P")
-    sc.strand("cDNA substrate", [_cdna(28)], label="released single-strand cDNA")
     sc.ligation_end("5′ linker lower", "5′-linker lower strand", kind="splinted",
                     polarity="5-prime", owner="adapter",
                     text="5′-phosphate beside the G-N5 tail")
-    sc.ligation_end("cDNA substrate", "cap-selected cDNA", kind="splinted",
-                    polarity="3-prime", owner="substrate", text="cDNA 3′ end")
     sc.labels("5′ linker upper")
+    return sc
+
+
+def five_linker_geometry(substrate: Scene, linker: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "splinted", sc,
+        "splinted", substrate, linker,
         statement="Methods print GTGGTAUCAACGCAGAGUACGNNNNN-P over P-CACCATAGTTGCGTCTCATG-P; read "
                   "antiparallel (derived), the 3′-blocked G-N5 tail splints the lower strand's "
                   "5′ phosphate against the single-strand cDNA 3′ end.")
 
 
-def three_linker_geometry() -> AdapterLigationGeometry:
+def three_linker_scene() -> Scene:
     sc = Scene()
     sc.strand("3′ linker upper", [Segment("A5 splint tail", LINKER3_UPPER[:5]),
                                    Segment("3′-linker paired body", LINKER3_UPPER[5:], "p7")],
@@ -101,16 +102,15 @@ def three_linker_geometry() -> AdapterLigationGeometry:
     sc.anneal("3′ linker lower", [Segment("3′-linker lower strand", LINKER3_LOWER, "p7")],
               to="3′ linker upper", pair=("3′-linker lower strand", "3′-linker paired body"),
               label="3′ linker lower")
-    sc.strand("cDNA substrate", [Segment("oligo(dT)16", OLIGO_DT_16VN[:16]),
-                                 Segment("anchor VN", OLIGO_DT_16VN[16:], placeholder=True), _cdna(12)],
-              label="5′-linked cDNA, oligo(dT) end", mod5="P")
     sc.ligation_end("3′ linker lower", "3′-linker lower strand", kind="splinted",
                     polarity="3-prime", owner="adapter", text="lower-strand 3′-OH beside the A5 tail")
-    sc.ligation_end("cDNA substrate", "oligo(dT)16", kind="splinted", polarity="5-prime",
-                    owner="substrate", text="5′-phosphorylated oligo(dT) primer end")
     sc.labels("3′ linker upper")
+    return sc
+
+
+def three_linker_geometry(substrate: Scene, linker: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "splinted", sc,
+        "splinted", substrate, linker,
         statement="Methods print the 3′-blocked upper strand AAAAAGCAUCGCUG…GAC-P over a lower "
                   "strand without end modification; read antiparallel (derived), the 5′ A5 tail "
                   "splints the lower strand's 3′-OH against the 5′-phosphorylated OligodT 16VN end.")
@@ -305,14 +305,14 @@ def protocol_graph():
     g.declare_reviewed_scope((vacuum.id, "concentrate_released_cdna"), concentration_source)
     single = concentrated
     linker5 = g.input("linker5", "5′ linker duplex (denatured 5 min 55 °C)", MaterialKind.ADAPTER,
-                      state=(LINKER5_UPPER, LINKER5_LOWER))
+                      state=five_linker_scene())
     ligase = g.input("ligase", "Mighty Mix DNA ligase (4 h 30 °C or 16 h 16 °C)", MaterialKind.CATALYST)
     linked5 = g.product("five_linked_cdna", "5′-linked cDNA", MaterialKind.MOLECULAR,
                         state=five_linked_scene())
     linker_source = "Published CapTrap-seq Methods, PMC11211341 lines 232–234"
     g.react("linker5_ligation", "Ligate the 5′ linker to the cDNA 3′ end", StepKind.LIGATION,
             ((single, InputRole.TEMPLATE), (linker5, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (linked5,), geometry=five_linker_geometry())
+             (ligase, InputRole.CATALYST)), (linked5,), geometry=five_linker_geometry(single.state, linker5.state))
 
     def recover_linker_product(key, stock, label):
         beads = g.input(key + "_beads", "1.8× AMPure XP beads",
@@ -342,12 +342,12 @@ def protocol_graph():
     g.discard(solvent, "Solvent removed during the documented SpeedVac step.")
     g.declare_reviewed_scope((vacuum.id, "concentrate_first_linker"), linker_source)
     linker3 = g.input("linker3", "3′ linker duplex (denatured 5 min 65 °C)", MaterialKind.ADAPTER,
-                      state=(LINKER3_UPPER, LINKER3_LOWER))
+                      state=three_linker_scene())
     linked = g.product("doubly_linked_cdna", "doubly linked full-length cDNA", MaterialKind.MOLECULAR,
                        state=doubly_linked_scene())
     g.react("linker3_ligation", "Ligate the 3′ linker to the oligo(dT) 5′ end", StepKind.LIGATION,
             ((linker_input, InputRole.TEMPLATE), (linker3, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (linked,), geometry=three_linker_geometry())
+             (ligase, InputRole.CATALYST)), (linked,), geometry=three_linker_geometry(linker_input.state, linker3.state))
     linked_clean = recover_linker_product("recover_second_linker", linked,
                                           "Purified doubly linked cDNA")
     sap_user = g.input("sap_user", "Shrimp Alkaline Phosphatase + USER, 30 min 37 °C then 5 min 95 °C",

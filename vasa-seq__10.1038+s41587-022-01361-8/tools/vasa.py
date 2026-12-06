@@ -118,15 +118,21 @@ def ligated_arna() -> Construct:
     ], name="rRNA-depleted aRNA after RA3 ligation")
 
 
-def ra3_ligation_geometry():
-    from adapter_ligation import AdapterLigationGeometry
-    sc = Scene(); sc.strand("RA3", [seg("5′-rApp ligating end", RA3, "r2"),
-                                    inferred("3′ blocking group", "[3SpC3]")],
-                            label="published RA3")
+def ra3_end():
+    sc = Scene()
+    sc.strand("RA3", [seg("5′-rApp ligating end", RA3, "r2")], mod5="rApp", mod3="SpC3",
+              label="Published RA3")
     sc.ligation_end("RA3", "5′-rApp ligating end", kind="single-strand",
-                    polarity="5-prime", owner="adapter",
-                    text="5′-rApp single-strand end")
-    return AdapterLigationGeometry.known("single-strand", sc,
+                    polarity="5-prime", owner="adapter")
+    return sc
+
+
+def ra3_ligation_geometry(adapter=None, acceptor=None):
+    from adapter_ligation import AdapterLigationGeometry
+    scenes = (ra3_end() if adapter is None else adapter,)
+    if acceptor is not None:
+        scenes += (acceptor,)
+    return AdapterLigationGeometry.known("single-strand", *scenes,
         statement="Table 12 prints /5rApp/-RA3-/3SpC3/: its activated 5′ end ligates to aRNA 3′-OH, while the 3′ block prevents concatemerization; this is not a duplex overhang.")
 
 
@@ -259,7 +265,7 @@ def protocol_graph() -> ProtocolGraph:
     rnase_h = graph.input("rnase_h", "thermostable RNase H rRNA-depletion enzyme",
                           MaterialKind.CATALYST)
     ra3 = graph.input("ra3", "published 5′-rApp RA3 adapter", MaterialKind.ADAPTER,
-                      state=(seg("RA3", RA3, "r2"),))
+                      state=ra3_end())
     ligase = graph.input("rna_ligase", "RNA adapter ligase", MaterialKind.CATALYST)
     rtp = graph.input("rtp", "published RTP reverse-transcription primer",
                       MaterialKind.OLIGO, state=Construct(rtp_segments(), name="RTP"))
@@ -386,8 +392,13 @@ def protocol_graph() -> ProtocolGraph:
                                      "Untransferred volume and subsequent fate are unassigned."))
         reviewed.extend((recovery.id, f"{fmt}_recover_ivt", f"{fmt}_allocate_qubit", qubit.id,
                          f"{fmt}_measure_arna", f"{fmt}_adjust_arna", f"{fmt}_allocate_depletion"))
+        ready_view = Scene()
+        ready_view.strand("aRNA", list(arna.chemical_state), mod3="OH",
+                          label="Selected retained aRNA 3′ end")
+        ready_view.ligation_end("aRNA", arna.chemical_state.segments[-1].name, kind="single-strand",
+                                polarity="3-prime", owner="substrate")
         depleted = graph.product(f"{fmt}_depleted", f"rRNA-depleted VASA-{fmt} aRNA",
-                                 MaterialKind.MOLECULAR, state=arna.state,
+                                 MaterialKind.MOLECULAR, state=ready_view,
                                  chemical_state=arna.chemical_state, inferred=True)
         rrna = graph.product(f"{fmt}_rrna_waste", f"digested VASA-{fmt} rRNA-derived aRNA",
                              MaterialKind.MOLECULAR)
@@ -404,13 +415,15 @@ def protocol_graph() -> ProtocolGraph:
         ligated_view = Scene()
         ligated_view.strand("ligated aRNA", list(ligated_reference), mod3="SpC3",
                             label=ligated_reference.name)
+        ligated_view.junction("ligated aRNA", ligated_reference.segments[-2].name,
+                              ligated_reference.segments[-1].name, "aRNA–RA3 bond")
         ligated = graph.product(f"{fmt}_ra3_ligated", f"RA3-ligated VASA-{fmt} aRNA",
                                 MaterialKind.MOLECULAR, state=ligated_view,
                                 chemical_state=ligated_reference)
         graph.react(f"{fmt}_ra3_ligation", f"Ligate RA3 to VASA-{fmt} aRNA",
                     StepKind.LIGATION,
                     ((depleted, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
-                     (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry())
+                     (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry(ra3.state, depleted.state))
         anneal_source = "VASA-seq published Methods, downstream library preparation, PMC9750877 line 390"
         anneal_hold = graph.input(f"{fmt}_rtp_anneal_conditions", "Source RTP anneal hold and rapid cooling",
                                   MaterialKind.CONDITION,source=anneal_source)
