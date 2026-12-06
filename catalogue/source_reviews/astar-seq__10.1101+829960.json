@@ -309,6 +309,20 @@
       ],
       "verification": "4 checks, 6 guarded oligos, built page and pairing",
       "oligo_scraper": "24 hits across six files"
+    },
+    {
+      "round": "6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published Genome Research gr.257840.119, ASTAR-seq library sequencing, extracted lines 675\u2013677.",
+      "findings": "The distinct ATAC lane ran paired 50-base reads on HiSeq 4000. Explicitly model those reads and show the physical Nextera index footprints without assigning index roles or cycle counts. The separate RNA acquisition remains outside this scoped change.",
+      "deferred": [
+        "Executed index cycle mask and chamber-specific primer assignments."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "6 focused checks and public build"
     }
   ]
 }

@@ -141,6 +141,20 @@
   "conclusion": "The V2 article and Table 6 have two located reads. The exact Hughes second-strand predecessor and corresponding journal version have a scoped review. Original PMC Sup_info, supplementary data and independent predecessor review remain open; no missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Version of Record analytical acquisition",
+      "locations": "Publisher PDF Library preparation and sequencing lines 1333–1338; accepted manuscript PMC8606189 JATS line 333",
+      "findings": "Use final published 44 Read 1 bases, 8 i7 and 50 Read 2. Earlier accepted manuscript reports 42 Read 1 bases. Declare final acquisition roles explicitly and update page and note.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Puck-specific deviations from the final Methods and exact sample index members remain unassigned."
+      ],
+      "verification": "Suite, public preview and direct 44/8/50 test"
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

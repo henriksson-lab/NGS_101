@@ -132,7 +132,10 @@ def protocol_graph() -> ProtocolGraph:
         "The comparison passage does not locate the aliquot relative to the single-strand preparation steps.",
     ))
     graph.sequence(loaded, SequencingPlan(library=reference, primers=PRIMERS,
+                                          acquired_roles=("Read 1", "Index 1 (i7)"),
                                           read_lengths=READ_LENGTHS,
+                                          read_uses={"Read 1": "extract_then_include",
+                                                     "Index 1 (i7)": "extract"},
                                           limitation="Selected 187ss direct acquisition. The supplement reports "
                                                      "a separate amplified comparison aliquot, 187ds."))
     reviewed.extend(("preamp_primer", "preamp_polymerase", "preamp", "streptavidin",

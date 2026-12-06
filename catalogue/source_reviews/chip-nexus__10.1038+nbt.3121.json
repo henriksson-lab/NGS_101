@@ -213,6 +213,20 @@
         "Exact native first-copy outcomes and study index choice remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "He et al. published Supplementary Protocol 1, MOESM434 lines 867\u2013868.",
+      "findings": "The source explicitly directs single-end HiSeq sequencing with 50 template cycles. Declare Read 1 from this source, independently of the modeled R1 footprint; the representative physical index does not establish an acquired index read.",
+      "deferred": [
+        "Executed index mask and physical loaded oligo if relevant."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "11 focused checks and public build"
     }
   ],
   "independent_implementation_review": {

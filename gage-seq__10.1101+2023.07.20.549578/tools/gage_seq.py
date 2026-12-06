@@ -345,7 +345,9 @@ def protocol_graph():
                                 (other_libraries, InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False)
         g.sequence(pool, SequencingPlan(
-            library=final, primers=primers, read_lengths={"Read 1":150,"Read 2":150},
+            library=final, primers=primers, acquired_roles=("Read 1", "Read 2"),
+            unassigned_roles=tuple(p.role for p in primers if p.role.startswith("Index")),
+            read_lengths={"Read 1": 150, "Read 2": 150},
             limitation="Published PE150 on Illumina HiSeq, NextSeq, or NovaSeq. Platform "
                        "assignment and index acquisition/cycle counts are unassigned. DNA Read 1 "
                        "Tn5-start representation remains conditional against the source 12 nt trim."))

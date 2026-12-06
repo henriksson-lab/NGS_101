@@ -247,9 +247,14 @@ def protocol_graph():
                 ((amplified,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),
                 (library,final_waste))
     graph.discard(final_waste,"bead supernatant removed")
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS),
-                                          read_lengths={"Index 1 (i7)":8,"Index 2 (i5)":8}))
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_lengths={"Index 1 (i7)": 8, "Index 2 (i5)": 8},
+        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="The manual specifies paired ends and two eight-cycle index reads for this layout. "
+                   "Insert read lengths are user-selected, and molecular barcodes are extracted from the insert reads."))
     graph.declare_reviewed_scope((
         "genomic_dna","fragmentation_condition","fragment","endprep_mix","endprep",
         "hs2_adapter","adapter_ligase","ligate_adapter","ampure_xp","ligation_cleanup",

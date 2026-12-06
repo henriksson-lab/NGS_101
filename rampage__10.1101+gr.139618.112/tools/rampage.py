@@ -429,6 +429,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), acquisition_source)
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
+                                           acquired_roles=("Read 1", "Read 2"),
                                            read_lengths=READ_LENGTHS,
                                            read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
                                            limitation="The defining study uses 2 × 101 on HiSeq for immature stages "

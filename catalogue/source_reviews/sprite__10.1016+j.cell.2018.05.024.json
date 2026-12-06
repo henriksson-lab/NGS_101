@@ -752,6 +752,20 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Sixteen checks, normal page build and pairing lint passed."
+    },
+    {
+      "round": "6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published SPRITE Cell Methods, Sequencing and cluster generation, PMC6548320 lines 1215\u20131218.",
+      "findings": "Declare paired acquisition and preserve 115/100 as source lower bounds. Read 1 supplies the initial DPM/genomic portion and Read 2 the remaining tags. The representative i7 footprint does not establish an acquired index read or cycles.",
+      "deferred": [
+        "Executed per-run cycle counts and index acquisition."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "16 focused checks and public build"
     }
   ],
   "checkpoint_5400_scope": "Native analytical contact library. Final QC and physical production pool remain distinct, with no quantitative pool claim inferred."

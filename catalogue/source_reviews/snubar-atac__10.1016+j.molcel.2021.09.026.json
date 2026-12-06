@@ -228,6 +228,20 @@
       ],
       "verification": "all 7 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published Supplemental Methods S1 step 10, mmc3 text lines 4694\u20134698.",
+      "findings": "The mixed ATAC/SBO NextSeq run explicitly acquires 50/8/16/50. Require all four ATAC roles, retain the two established SBO contacts, and keep the other two acquired SBO roles as unplaced.",
+      "deferred": [
+        "Exact SBO Index 1 and Read 2 primer placements."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "7 focused checks and public build"
     }
   ],
   "checkpoint_5020_scope": "Disentangled the two cited 10x documents for ARC from the ATAC-only kit guide requirements. Keep original CG000209 Rev D and CG000365 Rev A pending."

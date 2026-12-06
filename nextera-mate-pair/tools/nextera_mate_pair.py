@@ -264,8 +264,13 @@ def protocol_graph():
         "The data-processing technical note states that non-junction fragments lack the biotinylated adapter and should be removed at enrichment, but incomplete enrichment leaves them as forward-reverse pairs with a < 1,000 bp insert peak. Shearing inside the junction adapter yields a fragment carrying only one original end; single-junction products (one adapter copy) also occur. The drawn duplicated junction is the common product."))
     graph.annotate(Highlight("remove_short","Gel-plus branch not drawn",
         "The gel-free path (1 µg input, 2–15 kb, median 2.5–4 kb) is drawn. The gel-plus path uses 4 µg input, a 100 µl bead addition to the 200 µl reaction, then Pippin Prep or agarose size selection with Zymo recovery before circularization; PCR is 10 or 15 cycles depending on recovered amount and size."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS)))
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY,
+        primers=tuple(SEQ_PRIMERS),
+        acquisition="unspecified",
+        limitation="The kit guide supports a single-index Illumina workflow. The technical note "
+                   "illustrates paired-end processing. This preparation defines no executed cycle recipe.",
+    ))
     graph.declare_reviewed_scope((
         "genomic_dna","transposome","tn5","tagment","fill_polymerase","gap_fill",
         "long_beads","remove_short","cleanup_beads","clean_up",

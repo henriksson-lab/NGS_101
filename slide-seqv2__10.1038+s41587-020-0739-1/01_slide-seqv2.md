@@ -58,9 +58,9 @@ The paper defines `PC` as a photocleavable linker, `J` as split-pool barcode bas
 8. cDNA PCR on beads: Terra PCR Direct (Takara 639270) with TruSeq PCR handle and SMART PCR primers; 95 °C 3 min, 4 cycles (98/65/72 °C), 9 cycles (98/67/72 °C), 72 °C 5 min.
 9. Two successive 0.6× AMPure XP cleanups (30 µl beads per 50 µl); 600 pg tagmented with Nextera XT.
 10. Library PCR with Truseq5 (Table 6 "Truseq P5") and N700-series index primers, 12 cycles; 0.6× AMPure XP.
-11. NovaSeq S2 100-cycle kit, 42 bases Read 1, 8 bases i7, 50 bases Read 2.
+11. The final published Methods specify NovaSeq S2 with 44 bases Read 1, 8 bases i7 and 50 bases Read 2. The earlier PMC author manuscript reports 42 bases for Read 1. The schematic follows the final published version.
 
-🟡 Final library (derived): P5–TruSeq Read 1 arm (the bead's TruSeq PCR handle extended by Truseq5)–J8–`TCTTCAGCGTTCCCGAGA`–J7–UMI8–T30–cDNA–Nextera mosaic end–S7–i7–P7. TruSeq Read 1 covers the 41 nt of barcode, constant and UMI in its 42 cycles; Nextera Read 2 and i7 read the tagmented end.
+🟡 Final library (derived): P5–TruSeq Read 1 arm (the bead's TruSeq PCR handle extended by Truseq5)–J8–`TCTTCAGCGTTCCCGAGA`–J7–UMI8–T30–cDNA–Nextera mosaic end–S7–i7–P7. TruSeq Read 1 covers the 41 nt of barcode, constant and UMI in its 44 cycles; Nextera Read 2 and i7 read the tagmented end.
 
 🔴 Custom bead vs2 prints 8 + 6 J bases (line 105), whereas Bead synthesis states 15 split-pool cycles in blocks of 8 and 7 (line 111). The page shows this notice and models only the Chemgenes oligo.
 

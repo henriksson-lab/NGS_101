@@ -194,5 +194,11 @@
         "Fast-Hyb and MBC-free alternative routes"
       ]
     }
-  ]
+  ],
+  "checkpoint_6260_acquisition_check": {
+    "source_scope": "Agilent G9957-90000 B0 Tables 46–47 and molecular barcode analysis guidance, pp. 47–51.",
+    "assessment": "Declared both genomic mates and both eight-cycle index reads. Set MBC extraction as genomic-mate read use and index demultiplexing as separate acquisition roles.",
+    "open": "Biological read cycle counts remain user-selected.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

@@ -214,7 +214,10 @@ def protocol_graph():
     graph.mark_terminal(Terminal(aliquot.id, Disposition.QC,
                                  "High Sensitivity DNA chip; dilution if needed."))
     graph.declare_reviewed_scope(("allocate_bioanalyzer_qc", sequencing_stock.id), qc_source)
-    graph.sequence(sequencing_stock,SequencingPlan(library=final,primers=sequencing_primers()))
+    graph.sequence(sequencing_stock, SequencingPlan(
+        library=final, primers=sequencing_primers(), acquisition="unspecified",
+        limitation="The E7103/E7645 preparation guide supplies Illumina library compatibility. "
+                   "The modeled primer contacts are a reference; the guide assigns no executed run or acquired reads."))
     graph.annotate(Highlight("ligation_cleanup","Input-dependent cleanup branch",
         "E7103/E7645 v7.0_9/22 Section 3: inputs > 50 ng use double-sided size selection "
         "(about 0.4X beads, keep the supernatant, then 0.2X more beads, keep the beads) instead of "

@@ -161,5 +161,11 @@
       ],
       "verification": "Six checks including source P2 fork and precursor P1 slice, public build and pairing"
     }
-  ]
+  ],
+  "checkpoint_6260": {
+    "sources_checked": "Peterson et al. PMC3365034 Results and Methods lines 118–130, 155–163 and 178; published Analysis S1 and bundle scraper.",
+    "corrections": "Declare Read 1 for the selected Peromyscus GAII readout. Preserve i7 and Read 2 primer footprints as reference geometry with acquisition unassigned.",
+    "deferred": "Exact instrument cycle counts and per-library mate and index acquisition remain open.",
+    "verification": "6 tests, build and pairing passed."
+  }
 }

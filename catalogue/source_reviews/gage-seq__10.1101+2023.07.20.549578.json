@@ -254,6 +254,20 @@
         "Actual Qubit concentrations, aliquot sizes and sample-specific library inventories remain unassigned."
       ],
       "verification": "Suite and preview, direct graph and visible sequence checks"
+    },
+    {
+      "round": "6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published s41588-024-01745-3, scHi-C/RNA library construction and sequencing, PMC11323187 line 171.",
+      "findings": "The published sequencing paragraph establishes PE150 for both chromatin-contact and RNA libraries. Declare both template mates explicitly and leave the two compatible index sites unassigned, agreeing with the released page's source-qualified read table.",
+      "deferred": [
+        "Native index cycles and branch-specific platform assignment."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks and public build"
     }
   ],
   "checkpoint_4960_scope": "Separate analytical Qubit branches now supply the production mass allocations. The displayed first PolyC12-S contact is conditional; G-tail length and full occupied PCR geometry remain open."

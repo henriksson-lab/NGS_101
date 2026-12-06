@@ -308,7 +308,12 @@ def protocol_graph():
                 changes_molecule=False,source=PROCEDURE+" Step 32")
     graph.discard(pcr_waste,"removed by column or bead purification")
     graph.sequence(library,SequencingPlan(
-        library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS)))
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_uses={"Read 1": "include", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="The Anticipated Results example uses double indexing and paired-end MiSeq sequencing. "
+                   "The exact cycle counts are unassigned. Overlap merging reconstructs inserts after acquisition."))
     graph.annotate(SourceDiscrepancy(
         "cl78", "Published correction to the CL78 adapter",
         (SourceClaim("Gansauge & Meyer 2013 as initially published, Table 1 CL78 entry (quoted in the 15 May 2013 Change history)",

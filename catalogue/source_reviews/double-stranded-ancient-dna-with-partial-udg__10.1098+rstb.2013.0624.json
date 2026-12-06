@@ -80,5 +80,11 @@
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
     }
-  ]
+  ],
+  "checkpoint_6260_acquisition_check": {
+    "source_scope": "Rohland et al. PMC4275898, Methods subsection (k), Sequencing and analysis. Native ancient human analytical samples only.",
+    "assessment": "Declared both mates and both acquired sample indices. Preserved 75- or 150-cycle paired-end alternatives and inline barcode handling after adapter trimming and overlap merging.",
+    "open": "Exact run assignment by modeled sample remains open.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

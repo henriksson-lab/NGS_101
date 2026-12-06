@@ -88,6 +88,6 @@ def protocol_graph():
          ((library,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
  g.mark_terminal(Terminal(qubit.id,Disposition.QC,'Used for Qubit 2.0 quantification.'))
  g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Used for Fragment Analyzer quality control.'))
- g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='Study platforms known; exact cycle allocation and selected indexed primer synthesis unassigned.'))
+ g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY, acquisition='unspecified', limitation='Study platforms known; exact cycle allocation and selected indexed primer synthesis unassigned.'))
  g.declare_reviewed_scope(('tn5','opposite_primer','rna','oligo_dt','reverse_transcriptase','reverse_transcribe','hybrid','loaded_transposome','tagged','tagment','q5','extended','gap_extend','indexed_primers','amplified','index_pcr','clean_beads','purify','library','allocate_final_qc',retained.id),SOURCE)
  return g.require_publishable()

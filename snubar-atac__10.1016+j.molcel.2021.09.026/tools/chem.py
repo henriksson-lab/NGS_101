@@ -408,8 +408,10 @@ def _local_graph(d, final, primers):
     graph.declare_reviewed_scope(("mix_sequencing_library", "represent_mixed_readouts",
                                   atac_readout.id, sbo_readout.id), mix_source)
     graph.sequence(atac_readout,
-                   SequencingPlan(library=final, primers=tuple(primers), read_lengths=READ_LENGTHS))
+                   SequencingPlan(library=final, primers=tuple(primers),
+                                  acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS))
     graph.sequence(sbo_readout, SequencingPlan(library=barcode_final, primers=tuple(barcode_primers),
+        acquired_roles=("Read 1", "Index 2 (i5)"),
         read_lengths={"Read 1": 50, "Index 2 (i5)": 16},
         unplaced_reads=(
             sp.read_spec("Index 1 (i7)", 8, "RPIX i7 has 6 bases; SBO primer/site unassigned", "undetermined"),

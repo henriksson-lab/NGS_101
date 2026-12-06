@@ -214,5 +214,11 @@
       "oligo_scraper": "19 hits across four cached files; checked two manuals for this pass"
     }
   ],
-  "checkpoint_5100_scope": "Separated post-PCR library sizing and retained sequencing material. The selected E7600 worked oligo model remains a defined companion route."
+  "checkpoint_5100_scope": "Separated post-PCR library sizing and retained sequencing material. The selected E7600 worked oligo model remains a defined companion route.",
+  "checkpoint_6260_acquisition_check": {
+    "source_scope": "NEB E7103/E7645 v7.0_9/22 Library Preparation and E7600 compatible dual-index reference, exact USER-cleavable route.",
+    "assessment": "Set acquisition to unspecified and made the custom page render the typed plan. The four primer footprints now display as reference geometry.",
+    "open": "Instrument-specific acquired roles and cycle lengths remain unassigned.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

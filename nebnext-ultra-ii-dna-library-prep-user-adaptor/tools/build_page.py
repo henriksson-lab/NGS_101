@@ -13,7 +13,7 @@ from chemdraw import (Row, Scene, annotation_rows, oligo, panel,
 from dumbbell import dumbbell_rows
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
 
 OUT = HERE.parent / "nebnext-ultra-ii-user.html"
 
@@ -21,6 +21,7 @@ OUT = HERE.parent / "nebnext-ultra-ii-user.html"
 def render() -> str:
     hp, lib = N.hairpin_oligo(), N.final_library()
     graph = N.protocol_graph()
+    plan, = graph.sequencing.values()
     opened = [
         Row(chunks=[("5'-p ", None, False), (N.OPENED.left_arm, "r2", False),
                     (" -3'-P   [one-nucleotide gap]   P-5'- ", None, False),
@@ -45,8 +46,11 @@ def render() -> str:
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Dual-index library and sequencing</h2>',
         info('At least three PCR cycles are required. This concrete E7600 example adds i5 TATAGCCT and i7 CGAGTAAT; the final i7 index read is its reverse complement, ATTACTCG.'),
-        panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)], cls="long", caption="PCR-completed four-read Illumina library."),
-        sp.section(lib, N.sequencing_primers(), intro="All four standard primers are declared by reference and placed on the completed library by sequence matching."),
+        panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)], cls="long", caption="PCR-completed dual-index Illumina library."),
+        sequencing_limitation(plan),
+        sp.section(plan.library, plan.primers,
+                   acquisition_unspecified=plan.acquisition_unspecified,
+                   intro="The standard primer footprints show compatible read starts."),
         '</div>'])
 
 

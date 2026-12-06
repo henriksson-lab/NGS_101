@@ -276,8 +276,13 @@ def protocol_graph():
                     filled.state, *atac_primers,
                     statement="Published Supplemental Table 5 places the v2 Ad1 and Ad2 "
                               "3′ contacts across the entry sites and adjoining mosaic-end bases."))
-    graph.sequence(atac_lib,SequencingPlan(library=atac_final,primers=SEQ_PRIMERS,
-        read_lengths={"Read 1":50,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":50}))
+    graph.sequence(atac_lib, SequencingPlan(
+        library=atac_final, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 50, "Read 2": 50},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        limitation="Published ASTAR-seq library sequencing reports HiSeq 4000 paired 50-base ATAC reads. "
+                   "Physical sample-index widths do not establish the acquired index cycle mask.",
+    ))
     heat=graph.input("heat_release","nuclease-free water, 90 °C for 10 min (preprint)",
                      MaterialKind.CONDITION)
     released_state = Scene()

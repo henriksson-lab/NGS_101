@@ -3754,3 +3754,11 @@ for actual mate and index acquisition. Keep a supported footprint
 available as reference geometry when the run role remains unassigned.
 Check that the schematic distinguishes instrument acquisition from
 demultiplexing, trimming and downstream read use.
+
+### Checkpoint 6280 source priorities
+
+Continue through the remaining primer-backed plans with implicit
+acquisition. Prioritize manufacturer guides and workflows that
+offer several run modes. Record a documented recommendation as
+such, retain compatible primer footprints, and leave the executed
+run unassigned when the selected source gives no run record.

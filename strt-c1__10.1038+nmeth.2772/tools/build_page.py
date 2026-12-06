@@ -29,7 +29,7 @@ if __name__ == "__main__":
                          "5-nt UMI, GGG and transcript 5′ sequence", "extract_then_include"),
             sp.read_spec("Index 1 (i7)", READ_LENGTHS["Index 1 (i7)"],
                          "Chamber-specific transposase index", "extract"),
-        ], "Primer identities and cycle counts come from Online Methods and Supplementary Table 2.")
+        ], "Online Methods specifies the two acquired read roles and lengths. Supplementary Table 2 gives the primer orders.")
         + '</div>'
     )
     OUT.write_text(assemble_page(graph, [

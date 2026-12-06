@@ -268,8 +268,15 @@ def protocol_graph():
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Input amount and chip model are unassigned."))
     graph.declare_reviewed_scope(("post_pcr_beads", "post_pcr_cleanup", "allocate_bioanalyzer",
                                   "checked_library"), finish_source)
-    graph.sequence(ready,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS)))
+    graph.sequence(ready, SequencingPlan(
+        library=FINAL_LIBRARY,
+        primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1",),
+        unassigned_roles=("Index 1 (i7)", "Read 2"),
+        limitation="The Peromyscus experiments used Illumina GAII. The paper describes optional "
+                   "i7 multiplexing and analysis for paired libraries where applicable, without "
+                   "assigning those acquisitions or cycle counts to the selected library.",
+    ))
     graph.declare_reviewed_scope((
         "genomic_dna","ecori","mspi","double_digest","adapters","ligase",
         "ligate","other_ligations","pool","pool_beads","pool_cleanup","size_rule","size_select","pcr_forward","pcr_reverse",

@@ -107,6 +107,20 @@
   "conclusion": "First located pass only; transposome and RT predecessors still need checking.",
   "bounded_checks": [
     {
+      "round": "post-6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "platform identification without role inference",
+      "locations": "Published PMC7022195 Materials and Methods line 179",
+      "findings": "The named NextSeq 500 or HiSeq 4000 platform does not determine the selected run’s roles. Set acquisition unspecified to agree with the existing public table.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual acquired roles, cycles and indexed member remain unassigned."
+      ],
+      "verification": "Suite (3), public preview and direct acquisition scope test"
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

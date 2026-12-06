@@ -289,7 +289,8 @@ def protocol_graph():
                 StepKind.SPLIT, ((indexed_atac, InputRole.TEMPLATE),),
                 (atac_for_sequencing, atac_for_capture), changes_molecule=False)
     graph.sequence(atac_for_sequencing, SequencingPlan(
-        library=ATAC_LIBRARY, primers=ATAC_PRIMERS, read_lengths=ATAC_READ_LENGTHS))
+        library=ATAC_LIBRARY, primers=ATAC_PRIMERS,
+        acquired_roles=tuple(ATAC_READ_LENGTHS), read_lengths=ATAC_READ_LENGTHS))
     reviewed.extend(("atac_forward", "atac_reverse", "atac_polymerase", "atac_pcr",
                      "atac_spri", "atac_size_select", "atac_indexed", "atac_library",
                      "split_atac_library"))
@@ -392,7 +393,8 @@ def protocol_graph():
                 (mt_library, mt_waste), changes_molecule=False)
     graph.discard(mt_waste, "bead supernatant and washes are discarded")
     graph.sequence(mt_library, SequencingPlan(
-        library=MT_LIBRARY, primers=ATAC_PRIMERS, read_lengths=ATAC_READ_LENGTHS))
+        library=MT_LIBRARY, primers=ATAC_PRIMERS,
+        acquired_roles=tuple(ATAC_READ_LENGTHS), read_lengths=ATAC_READ_LENGTHS))
     reviewed.extend(("capture_probes", "hyb_condition", "capture_mt", "mt_forward", "mt_reverse",
                      "mt_polymerase", "mt_pcr", "mt_spri", "mt_cleanup", "mt_library"))
     graph.annotate(Highlight("multiome","Native RNA fate across GEM cleanup remains unassigned","The RNA-derived output row tracks copied cDNA. Native RNA templates are not represented as consumed or physically discarded by RT; their persistence, degradation and partition through the source GEM/post-GEM cleanup boundary remain unassigned."))

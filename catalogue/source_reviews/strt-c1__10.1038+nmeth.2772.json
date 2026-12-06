@@ -108,6 +108,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "direct 187ss source read roles",
+      "locations": "Published original Online Methods, Illumina high-throughput sequencing, author institutional PDF lines 251–253; MOESM266 lines 14–17 and 147–160",
+      "findings": "Explicitly declare the 50-base Read 1 and separate eight-base chamber index. The exact final paper confirms both length statements and distinguishes the 187ds optional amplification.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No complete additional acquisition-to-run assignment."
+      ],
+      "verification": "Suite, public preview and direct acquired role test"
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

@@ -79,10 +79,10 @@ def _final_library():
 
 
 LIB, PRIMERS=_final_library()
-READ_LENGTHS={"Read 1": 42, "Index 1 (i7)": 8, "Read 2": 50}
+READ_LENGTHS={"Read 1": 44, "Index 1 (i7)": 8, "Read 2": 50}
 READ_USES={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}
 FINAL_LIBRARIES=(("Final Slide-seqV2 library",LIB,PRIMERS,
-                  "TruSeq Read 1 (42 cycles) reads the bead barcode blocks, constant and UMI; Nextera Read 2 (50 cycles) enters transcript sequence from the tagmented end; i7 (8 cycles) reads the N7xx sample index.",
+                  "TruSeq Read 1 (44 cycles) reads the bead barcode blocks, constant and UMI; Nextera Read 2 (50 cycles) enters transcript sequence from the tagmented end; i7 (8 cycles) reads the N7xx sample index. These cycles follow the Version of Record. The earlier PMC author manuscript gives 42 Read 1 bases.",
                   "The final duplex shows the Illumina primer sites used to read bead identity and transcript sequence."),)
 
 def oligos():
@@ -357,6 +357,7 @@ def protocol_graph():
                  (estimate, InputRole.CONDITION)), (loaded,),
                 changes_molecule=False)
     graph.sequence(loaded,SequencingPlan(library=final,primers=tuple(primers),
+                                          acquired_roles=tuple(READ_LENGTHS),
                                           read_lengths=READ_LENGTHS,read_uses=READ_USES))
     graph.annotate(SourceDiscrepancy("decode","Custom bead version 2 barcode length",
         (SourceClaim("Online Methods 'Barcoded beads', JATS text line 105 (vs2 oligo)",

@@ -202,7 +202,12 @@ def protocol_graph():
                 (library,),geometry=PCRGeometry.unavailable(
                     prehyb.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
     graph.sequence(library,SequencingPlan(
-        library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS)))
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="The study acquired MiSeq paired-end reads of 75 or 150 cycles per mate depending on chemistry, "
+                   "with both index reads. Adapter trimming, overlap merging and checking inline barcodes are downstream."))
     graph.declare_reviewed_scope((
         "ancient_dna","udg","endonuclease_viii","partial_user","repair_enzymes",
         "ugi","inhibit_udg","end_repair","barcoded_adapters","adapter_ligase","ligate_adapters",

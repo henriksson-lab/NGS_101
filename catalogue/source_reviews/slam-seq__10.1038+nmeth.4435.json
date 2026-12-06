@@ -173,6 +173,20 @@
   "conclusion": "The 2017 Protocol Exchange original establishes FWD catalog 015. The 2018 vendor trial manual supports the poly(A)/oligo(dT) pairing window used in the workflow. The exact 2017 manual revision, kit oligos, study index allocation and separate protocol tables remain open. No public sequencing reads analyzed and no absence claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native mRNA single-read acquisition",
+      "locations": "Associated original PMC5712218 Online Methods line 138",
+      "findings": "Declare source-established Read 1. General SR50 and Fig. 3 SR100 remain distinct study designs in the acquisition limitation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact sample-index acquisition, primer landing and run-specific assignment remain open."
+      ],
+      "verification": "Suite, public preview and direct acquired role test"
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

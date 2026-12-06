@@ -108,5 +108,11 @@
       ],
       "verification": "Vendor suite, graph/page build, pairing lint and diff check passed."
     }
-  ]
+  ],
+  "checkpoint_6260": {
+    "sources_checked": "Illumina Nextera Mate Pair Library Prep Reference Guide 15035209-02 p. 46 and associated data-processing technical note; bundle scraper rerun.",
+    "corrections": "Make executed acquisition unspecified for the kit. Preserve compatible Read 1, i7 and Read 2 contacts on the representative library.",
+    "deferred": "No study run or executed cycle recipe is specified for this kit preparation.",
+    "verification": "Vendor transcription test, build and pairing passed."
+  }
 }

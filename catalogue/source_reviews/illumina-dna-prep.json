@@ -93,7 +93,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
-      "locations": "Illumina DNA Prep Reference Guide 1000000025416 v12, Pool Libraries pp. 30\u201331.",
+      "locations": "Illumina DNA Prep Reference Guide 1000000025416 v12, Pool Libraries pp. 30–31.",
       "findings": "The high-input, same-experiment route describes equal-volume contributions and a measurement of the combined pool. Below 100 ng, the guide requires individual measurement and normalization. Annotate both documented regimes at the finished individual library without assigning an unselected physical run.",
       "deferred": [
         "Selected input quantity regime, pool membership, and sequencing-system-dependent loading."
@@ -101,5 +101,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check; build and pairing lint; source schema"
     }
-  ]
+  ],
+  "checkpoint_6260_acquisition_check": {
+    "source_scope": "Illumina DNA Prep Reference Guide 1000000025416 v12, p. 34, sequencing recommendation.",
+    "assessment": "Declared the four roles and encoded 151 + 10 + 10 + 151 as recommended cycles. The graph follows the source’s unique dual-index branch.",
+    "open": "The recommendation is not a recorded experimental run.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

@@ -233,7 +233,13 @@ def protocol_graph():
             ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
             (library,), geometry=PCR_GEOMETRY)
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS))
+    g.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)",),
+        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
+        limitation="The original HiSeq 2000 methods describe paired genomic reads and tag extraction. "
+                   "The sample-index footprint is represented, but its acquisition and exact cycle counts are unassigned."))
     g.declare_reviewed_scope(("dna", *cleanup_ids, "size_waste_small", "end_repair_kit", "end_repair", "size_beads", "size_select",
         "klenow", "dttp", "tail_insert", "adapter_primer", "adapter_template", "anneal_adapter",
         "dntps", "copy_adapter", "datp", "tail_adapter", "ligase", "ligate_tags", "pcr_forward",

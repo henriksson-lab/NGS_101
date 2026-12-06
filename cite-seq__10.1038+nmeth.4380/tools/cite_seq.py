@@ -30,7 +30,7 @@ CAVEAT=(
     "CD8a FACS comparison aliquots are a separate version/assay scope. "
     "INFERRED — the ADT library is assembled from the printed v2_BC oligo, PE 1.0 P5 and RPI1 primers. The historical 10x v2 technical note prints the bead’s 22-base Read 1 handle and T30VN anchor. The ADT precursor panel keeps the native anchor register and template-switch outcome open. "
     "The transcript library uses the adapter and primer architecture from the delegated 10x v2 assay scheme. Its insert and sample-index well are unassigned. "
-    "This bounded model has not assigned acquired read cycles (HiSeq 2500 Rapid Run v2; ADT 10% and cDNA 90% of a lane) or the sequencing primers for the small-RNA arm, so no cycle counts are assigned and only TruSeq Read 1 is declared for the ADT library."
+    "This bounded model has not assigned acquired read cycles (HiSeq 2500 Rapid Run v2; ADT 10% and cDNA 90% of a lane) or the sequencing primers for the small-RNA arm. The ADT diagram shows a compatible TruSeq Read 1 primer."
 )
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-3prime")
 UMI=feature("umi","umi","random")
@@ -140,7 +140,7 @@ if _problems:
     raise ValueError("; ".join(_problems))
 FINAL_LIBRARIES=(
     ("Final transcript library",GEX,GEX_P,"The 10x cell barcode and UMI identify each transcript molecule.","The transcript library follows the delegated 10x v2 workflow. The sample-index identity and study acquisition remain open."),
-    ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","Only TruSeq Read 1 is declared: the sequencing primers for the small-RNA arm and the acquired read cycles are not printed in the inspected sources."),)
+    ("Final antibody-derived-tag library",ADT,ADT_P,"INFERRED — the same cell barcode and UMI are followed by the copied antibody tag, its small-RNA handle and the RPI index arm.","The compatible TruSeq Read 1 footprint is a reference. The study-specific acquired roles and cycle counts remain open."),)
 READ_LENGTHS={
     "Final transcript library":{},
     "Final antibody-derived-tag library":{},
@@ -326,7 +326,9 @@ def protocol_graph():
     g.react("adt_final_cleanup","Purify the ADT PCR with1.6×SPRI",StepKind.CLEANUP,
             ((adt_raw,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(adt_final,final_waste),changes_molecule=False)
     g.discard(final_waste,"Author protocol p5 physically removes supernatant and ethanol washes")
-    g.sequence(adt_final,SequencingPlan(library=ADT,primers=ADT_P,limitation="Only compatible TruSeq Read1 is declared; small-RNA primer assignment/acquired cycles remain open. Methods sequence ADT/cDNA at10%/90% lane proportions."))
+    g.sequence(adt_final, SequencingPlan(library=ADT, primers=ADT_P, acquisition="unspecified",
+               limitation="Compatible TruSeq Read 1 geometry. The source assigns ADT and cDNA lane proportions. "
+                          "Selected small-RNA primers and acquisition roles remain open."))
     reviewed.extend(("adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_pcr_product","adt_final_beads","adt_final_cleanup","adt_library","adt_final_waste"))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

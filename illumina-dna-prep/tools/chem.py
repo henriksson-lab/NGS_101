@@ -180,7 +180,15 @@ def _dna_prep_graph(d, library, primers):
                 (final, large, small), changes_molecule=False)
     graph.discard(large, "is discarded with the first bead plate")
     graph.discard(small, "is discarded with the second-bind supernatant")
-    graph.sequence(final, SequencingPlan(library=library, primers=tuple(primers)))
+    graph.sequence(final, SequencingPlan(
+        library=library, primers=tuple(primers),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_lengths={"Read 1": 151, "Index 1 (i7)": 10, "Index 2 (i5)": 10, "Read 2": 151},
+        read_length_basis="recommended",
+        read_uses={"Read 1": "include", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="Illumina v12 recommends this run setup for unique dual indexes. "
+                   "The eight-base combinatorial-index branch uses a different setup."))
     graph.annotate(Highlight("i7_adapter", "Index kit variant",
         "Guide p.5 lists IDT for Illumina DNA/RNA UD, IDT for Illumina Nextera DNA UD and "
         "Nextera DNA CD index plates; p.26 says UD index codes are 10 bp while Nextera DNA CD "
@@ -208,7 +216,7 @@ DEFINITION = Definition(
         "Bead-linked transposomes fragment and tag genomic DNA, TSB stops the reaction and washes remove unbound material, input-dependent limited-cycle PCR adds the index adapters, and a double-sided bead cleanup purifies unique-dual-index libraries.",
         "Illumina does not disclose the reagent-level bead/transposome composition. The molecular endpoint uses the public Nextera adapter and primer architecture with 10 bp UD index windows.",
         "A representative Illumina DNA Prep fragment after bead-linked tagmentation, wash, dual-index PCR and IPB cleanup.",
-        "Standard Nextera primers read both genomic-insert ends and the unique dual sample indexes (10 bp index reads for UD index adapters). The guide does not fix the paired read lengths.",
+        "The guide recommends 151 cycles per genomic mate and 10 cycles per index read for the selected unique-dual-index setup.",
         "nextera", "genomic DNA insert", _dna_prep_workflow)
 
 

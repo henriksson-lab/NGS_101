@@ -145,6 +145,10 @@ def protocol_graph():
      'library_forward', 'library_reverse', 'library_pcr_enzyme', 'index_library',
      'purify_library_beads', 'purify_library', 'library',
  ), reagent_source)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='SR50 or Fig.3 SR100, exact native primer and index acquisition unassigned.'))
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+                                   read_uses={'Read 1': 'include'},
+                                   limitation='HiSeq 2500 single-read mode: SR50 in the general series and '
+                                              'SR100 for Fig. 3 transcriptional-output libraries. Exact native '
+                                              'primer and index acquisition remain unassigned.'))
  g.declare_reviewed_scope(('rnap','rt_primer','rt_enzyme','cells','s4u','pulse_label','pulse','trizol','isolate_rna','total_rna','iaa','alkylate','alkylated','dtt','quench','quenched','ethanol','precipitate','recovered','reverse_transcribe','cdna'),SOURCE)
  return g.require_publishable()

@@ -176,6 +176,20 @@
   "conclusion": "Original paper, detailed protocol, figure ZIP and later ENCODE implementation have two independent reads. Original 40-member Supplementary File 1 and author thesis copy of Table 25B.11.1 remain inaccessible; exact family and sample assignments stay blocked.",
   "bounded_checks": [
     {
+      "round": "post-6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native Drosophila paired-read roles",
+      "locations": "Published PMC3530677 JATS Methods line 143",
+      "findings": "Declare paired Read 1 and Read 2 for the immature-stage 101-base run with existing adult 76-base exception. The two acquired read roles come from the Methods.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact run assignments outside modeled developmental route remain separate."
+      ],
+      "verification": "Suite (6), public preview and direct acquired role test"
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5240",
       "reviewer": "central_curation",
       "date": "2026-12-06",

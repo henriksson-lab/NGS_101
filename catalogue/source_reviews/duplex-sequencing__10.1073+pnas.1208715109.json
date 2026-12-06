@@ -244,5 +244,11 @@
       "scope": "Bounded adapter purification and PCR template allocation review.",
       "verification": "6 local checks, source guard 4 checked and 0 failed, page build and pairing passed"
     }
-  ]
+  ],
+  "checkpoint_6260_acquisition_check": {
+    "source_scope": "Defining PNAS PMC3437896, Sequencing Library Preparation and Data Processing, native genomic scope only.",
+    "assessment": "Typed the paired genomic reads and tag extraction. Preserved the compatible six-position Index 1 footprint with acquisition unassigned.",
+    "open": "Actual index acquisition and the exact cycle counts remain open.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

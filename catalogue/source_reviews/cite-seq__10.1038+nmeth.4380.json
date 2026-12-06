@@ -294,6 +294,20 @@
   "conclusion": "Independent recheck followed original Drop-seq and CG00052 v2 capture documents and crosswalked CITE paper Methods to Supplementary Table 2 and the author protocol. Source-positive: human/mouse species mixing uses BC6/BC12 with branch-specific handles; the 10x v2 CBMC 13-antibody panel maps to v2_BC1–6 and v2_BC8–14. The extra v2_BC7 is printed by the author protocol but has no Table 2 panel assignment. Only the complete handle-bearing ADT oligo for each CD8a FACS validation aliquot remains blocked; no absence is accepted, and limited first-pass review of image-rich adjuncts still needs completion.",
   "bounded_checks": [
     {
+      "round": "post-6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "ADT primer footprint versus acquired roles",
+      "locations": "PMC5669064 Methods lines 140–144 and original MOESM3 author protocol p. 6 Sequencing CITE-seq libraries",
+      "findings": "ADT plan now declares acquisition unspecified, independently of compatible TruSeq Read 1 primer geometry. Preserve reported ADT and transcript lane proportions.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected ADT small-RNA primer setup, acquired roles and cycle counts remain open."
+      ],
+      "verification": "Suite (6), public preview and direct acquisition scope test"
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

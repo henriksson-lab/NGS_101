@@ -301,7 +301,7 @@ def protocol_graph():
     g.react('library_identity', 'Retain the production library for sequencing', S.GENERIC,
             ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
-        library=x.state, primers=READ_PRIMERS, read_lengths=READ_LENGTHS,
+        library=x.state, primers=READ_PRIMERS, acquired_roles=("Read 1",), read_lengths=READ_LENGTHS,
         limitation='Published Supplementary Protocol 1 specifies HiSeq single-end 50 cycles. '
                    'TruSeq Read 1 pairing is derived from the printed PCR primer. B01 is a '
                    'representative index component. Index acquisition is outside this view.',

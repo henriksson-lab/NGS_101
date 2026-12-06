@@ -291,5 +291,11 @@
     "source_scope": "Defining Gansauge and Meyer nprot.2013.038 Procedure steps 27–31; human ancient-library readout only.",
     "assessment": "Connected the qPCR-derived cycle choice to indexing as a condition; analytical assay material remains outside the undiluted production stock.",
     "open": "Actual sample cycle count and complete primer-product geometry remain open."
+  },
+  "checkpoint_6260_acquisition_check": {
+    "source_scope": "Gansauge and Meyer nprot.2013.038 Procedure step 34 and Anticipated Results, Neanderthal bone library.",
+    "assessment": "Declared both genomic mates and both sample-index roles in the selected double-indexed MiSeq example. CL72 remains the native first-read primer and overlap merging remains downstream.",
+    "open": "Exact acquired cycles remain unassigned.",
+    "verification": "Focused selftests and schematic build passed."
   }
 }

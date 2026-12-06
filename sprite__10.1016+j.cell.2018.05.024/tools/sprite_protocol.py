@@ -86,7 +86,7 @@ READ_MINIMUMS={"Read 1":115,"Read 2":100}
 READ_LENGTHS={}
 READ_SPECS=(sp.read_spec("Read 1","at least 115","DPM at beginning, then genomic information; exact modeled spans unresolved","extract_then_include"),
             sp.read_spec("Read 2","at least 100","remaining split-pool tags; physical junction spans not reconstructed","extract"),
-            sp.read_spec("Index 1 (i7)","unassigned run; "+str(len(ARTICLE_PRIMER_INDEX))+"-base index","sample index from printed PCR primer example","demultiplex"))
+            sp.read_spec("Index 1 (i7)","unassigned run; "+str(len(ARTICLE_PRIMER_INDEX))+"-base index","sample index from printed PCR primer example","undetermined"))
 SHOW_READ_CONTENT=False
 SEQUENCING_UNAVAILABLE="The full physical tag and junction chain is not reconstructed here. Known PCR arms establish standard sequencing-primer sites, but bracketed interior roles cannot establish exact barcode-cycle coordinates. This is a model limitation, not a claim of absent source sequences."
 
@@ -408,9 +408,14 @@ def protocol_graph():
         graph.mark_terminal(Terminal(result.id,Disposition.QC,"Analytical input for molarity calculation."))
         graph.declare_reviewed_scope((instrument.id,key),qc_source)
     graph.declare_reviewed_scope(("allocate_final_qc",retained.id),qc_source)
-    graph.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS),
-                                          read_lengths=READ_LENGTHS))
+    graph.sequence(retained, SequencingPlan(
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Read 2"),
+        unassigned_roles=("Index 1 (i7)",),
+        read_lengths=READ_MINIMUMS, read_length_basis="minimum",
+        read_uses={"Read 1": "extract_then_include", "Read 2": "extract"},
+        limitation=SEQUENCING_INTRO + " The original acquisition section does not assign an index read.",
+    ))
     graph.annotate(SourceDiscrepancy(
         target="dpm_adapter", title="DPM sequencing-read labels disagree",
         claims=(

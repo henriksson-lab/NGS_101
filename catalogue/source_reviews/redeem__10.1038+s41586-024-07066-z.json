@@ -429,6 +429,20 @@
         "Native barcoding products and ends"
       ],
       "verification": "Four local checks, public build and pairing"
+    },
+    {
+      "round": "6260",
+      "reviewer": "checkpoint_6260_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published supplementary Methods MOESM1, Sequencing for ReDeeM libraries text lines 475\u2013477.",
+      "findings": "Explicitly assign 149/8/24/149 to the native ATAC and enriched mitochondrial libraries based on the reported NovaSeq S4 read layout. Primer footprints are compatible references. The existing RNA discrepancy remains separately open.",
+      "deferred": [
+        "Exact loaded sample index members and resolution of the RNA-specific source wording."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks and public build"
     }
   ]
 }
