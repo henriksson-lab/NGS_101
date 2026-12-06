@@ -158,7 +158,8 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Partial workflow from prepared bead-bound RNA through sequencing submission.'),
         info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. The manuscript '
-             'extracts the first six Read 2 bases as a UMI before deduplication. '
+             'extracts the first six Read 2 bases after adapter trimming as a UMI. '
+             'The analysis uses Read 2 sequences longer than 39 nt before mapping and deduplication. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'), preview,
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
@@ -337,10 +338,11 @@ def graph_for_control(control):
     g.declare_reviewed_scope((instrument.id,), instrument_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
-        read_uses={'Read 2': 'extract_then_include'},
-        limitation=acquisition_source + 'The manuscript analyzes Read 2 and extracts its '
-                   'first six bases as a molecular identifier. Exact cycles, index acquisitions, '
-                   'historical primer orders and binding sites remain unresolved.'))
+        read_uses={'Read 2': 'Trim adapters, extract the 6-base UMI, then map reads longer '
+                               'than 39 nt and deduplicate uniquely mapped reads.'},
+        limitation=acquisition_source + 'The published data processing assigns the UMI to '
+                   'the first six Read 2 bases after adapter trimming. Exact cycles, index '
+                   'acquisitions, historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem('final_route', 'Final publication and study run verification',
                                  'GEO GSM6463599 and SRA SRX17085463 corroborate the selected '
                                  'HeLa FTO-minus replicate, its library construction and the '

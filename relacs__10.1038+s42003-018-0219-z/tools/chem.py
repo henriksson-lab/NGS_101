@@ -332,6 +332,15 @@ def protocol_graph():
         carried.append(c);carryports.append((c,role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
     indexed_reference, universal_reference = pcr_primer_references(x.state)
+    index_daughter = indexed_reference.product('Representative Bar1 indexed daughter')
+    index_product_view = Scene()
+    index_product_view.strand('Indexed daughter', list(index_daughter),
+                              label='INFERRED — conditional E7335 indexed strand')
+    g.annotate(DetailView(
+        opened.id, 'INFERRED — selected indexed copy of the opened Bar1 strand',
+        'The copied strand preserves the Bar1 region and carries the E7335 index 1 example. '
+        'It is the separate template for the shown universal-primer contact.',
+        state=index_product_view))
     copied = universal_reference.product('Representative fully copied E7335 descendant')
     copied_duplex = Scene.duplex(list(copied), label='INFERRED — conditional Bar1 library duplex')
     op('pcr','INFERRED reference — amplify the opened Bar1 library in the source PCR',

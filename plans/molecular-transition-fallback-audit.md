@@ -3922,3 +3922,13 @@ actual retained precursor. Where only a local contact is supported,
 derive it from that precursor and preserve unknown distal geometry.
 Recheck the publication gate after repairing the route and record
 the specific remaining source or model dependency if it stays disabled.
+
+### Checkpoint 6620 source priorities
+
+Prioritize disabled entries with a concrete delegated methods or
+vendor original that can be inspected. Verify the cited revision,
+then compare its stated template, reagent contributions and local
+exceptions with the defining article. Use only supported details to
+repair the next missing reaction. At the end of the source pass,
+record the exact remaining publication blocker and test the affected
+graph, page, note and sequence export.

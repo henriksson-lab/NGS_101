@@ -205,7 +205,15 @@ def protocol_graph():
                 StepKind.GENERIC, ((qubit, InputRole.TEMPLATE), (qubit_assay, InputRole.CONDITION)),
                 (measured,), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
-    graph.sequence(library, SequencingPlan(
+    instrument = graph.input("nextseq", "Illumina NextSeq 2000", MaterialKind.CONDITION,
+                             source=SOURCE)
+    submitted = graph.product("loaded_library", "Retained control library at NextSeq acquisition",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Send the retained library to NextSeq acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), SOURCE)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},
         read_uses={
@@ -247,8 +255,11 @@ def render_page():
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of reverse transcription, adapter attachment, indexing and cleanup of the untreated HeLa control."),
-        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_library")),
-        info(graph.sequencing["sequencing_library"].limitation),
+        workflow_panel(workflow_from_protocol_graph(graph, "loaded_library")),
+        '<h2>Separate library concentration check</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "qubit_measurement", stop_steps={"allocate_qubit"})),
+        info(graph.sequencing["loaded_library"].limitation),
         "</main>",
     ])
 

@@ -196,6 +196,20 @@
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6600",
+      "reviewer": "checkpoint_6600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native HeLa RNA library flow cell handoff",
+      "locations": "Published PMC8599856 Methods lines 73 and 83, Results line 197",
+      "findings": "Show a distinct allocation-to-flow-cell transfer on the same retained molecular state and attach acquisition there.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact loaded mass, occupied motor and adapter interfaces remain open."
+      ],
+      "verification": "15 scoped checks, private preview and pairing."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-22",
       "reviewer": "round22_RNA_source_reader",
       "date": "2026-10-30",

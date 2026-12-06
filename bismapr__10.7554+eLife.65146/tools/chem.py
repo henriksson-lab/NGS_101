@@ -1,5 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -106,8 +106,7 @@ def ligate(g,ident,label,x,adapter_label):
     adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
-    insert = Segment("Selected converted and copied DNA interior", "N" * 12,
-                     placeholder=True, note="Sequence, uracil positions and length unassigned")
+    insert, _ = x.state.strands["top"].segs
     ligated = Scene.duplex([insert], label="Representative duplex interior after adapter ligation")
     ligated.note("top", "Historical adapter arms and sealed junctions lie outside this view.")
     out=g.product(ident+'_product',label,K.MOLECULAR,state=ligated)
@@ -132,7 +131,7 @@ def amplify(g, x):
             S.GENERIC, ((x, R.TEMPLATE), (udg, R.CATALYST), *native_pcr_ports),
             (mixture,), changes_molecule=False, source=source)
     treated = g.product('udg_product', 'Selected adapter-bearing template and uracil excision products in one PCR mixture',
-                        K.MOLECULAR, state=HybridPopulation('udg'))
+                        K.MOLECULAR, state=HybridPopulation('udg', mixture.state.strands['top'].segs[0]))
     g.react('udg', 'Excise uracil from marked DNA and adapter hairpins within the PCR mixture',
             S.DIGESTION, ((mixture, R.TEMPLATE), (udg, R.CATALYST)), (treated,), source=source)
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
@@ -155,8 +154,11 @@ PREVIEWS=(("Source-qualified operation graph","library"),)
 @dataclass(frozen=True)
 class HybridPopulation:
     stage: str
+    retained_template: Segment | None = None
     def __post_init__(self):
         if self.stage not in {'native','cut','rna_processed','bisulfite','second_strand','udg'}:raise ValueError('unsupported selected source population')
+        if self.stage == 'udg' and self.retained_template is None:
+            raise ValueError('The selected UDG view needs the recovered duplex interior')
     def rows(self):
         sc=Scene()
         if self.stage != 'udg':
@@ -170,7 +172,7 @@ class HybridPopulation:
         if self.stage == 'udg':
             sc.strand('selected_library_template', (
                 role('adapter-derived region; opening and exact primer contact unresolved'),
-                role('retained, unconverted hybrid-template genomic DNA'),
+                replace(self.retained_template, name='Retained hybrid-template genomic DNA'),
                 role('opposite adapter-derived region; exact junction unresolved'),
             ), label='Source-selected strand carried into indexed PCR')
             sc.strand('adapter_ap', (

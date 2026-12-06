@@ -114,6 +114,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6600",
+      "reviewer": "checkpoint_6600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA forward and reverse readout separation",
+      "locations": "Associated PMC3560312 Methods lines 131 and 139",
+      "findings": "Expose the different branch-specific read handling on the acquired 72-base read. Keep PASS classification computational.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Whole RT and PCR geometry and exact index acquisition remain open."
+      ],
+      "verification": "12 scoped checks, private preview and pairing."
+    },
+    {
       "round": "post-6420",
       "reviewer": "checkpoint_6420_source_reader",
       "date": "2026-12-06",

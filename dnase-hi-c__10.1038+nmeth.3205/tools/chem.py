@@ -40,6 +40,11 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.extend((
+        '<h2>Final whole-genome library quantification</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'nanodrop_measurement', stop_steps={'allocate_library_qc'})),
+    ))
     parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
     return '\n'.join(parts)
 

@@ -427,6 +427,20 @@
   "conclusion": "Sourcequalifiedprivateincompletegraph; nofinishedpublication oracceptedabsence.",
   "bounded_checks": [
     {
+      "round": "post-6600",
+      "reviewer": "checkpoint_6600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native K562 post-selection library measurement",
+      "locations": "Published PMC10307641 Methods line 248 and Cenik Lab Ribo-ITP v1 §4.10 item 7 line 291",
+      "findings": "Separate the consumed library aliquot from its measured Bioanalyzer profile. Keep the recovered production material on its own path.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No result-driven loading criterion or historical kit geometry assigned."
+      ],
+      "verification": "18 scoped checks, private preview and pairing."
+    },
+    {
       "round": "post-6200",
       "reviewer": "checkpoint_6200_source_reader",
       "date": "2026-12-06",

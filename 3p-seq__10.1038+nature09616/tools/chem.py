@@ -459,9 +459,12 @@ def protocol_graph():
     ))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY,state=x.state);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     paired_seq = revcomp(TRUSEQ_READ1)
-    daughter_sequence = forward_daughter.top()
-    primer_start = daughter_sequence.index(paired_seq)
-    rna_boundary = daughter_sequence[primer_start - 1:primer_start]
+    retained_complement = Construct(lib.state.strands['bottom'].segs)
+    retained_sequence = retained_complement.top()
+    primer_start = retained_sequence.index(paired_seq)
+    if primer_start == 0:
+        raise ValueError("The selected sequencing-primer site needs an adjacent insert base")
+    rna_boundary = retained_sequence[primer_start - 1:primer_start]
     footprint = Segment('Complementary gDNA primer footprint', paired_seq, inferred=True)
     boundary = Segment('RNA-derived nucleotide immediately upstream', rna_boundary, inferred=True)
     gdna_view = Scene()
@@ -473,7 +476,7 @@ def protocol_graph():
     g.annotate(DetailView(
         'identity', 'INFERRED — Illumina gDNA primer at the RNA-derived boundary',
         'The November 2010 protocol names the Illumina gDNA primer. Its entire reference '
-        'sequence pairs on the computed forward-primer daughter, directly beside the '
+        'sequence pairs on the retained conditional library complement, directly beside the '
         'first RNA-derived nucleotide. Occupancy of the native final pool remains open.',
         state=gdna_view.rows()))
     g.sequence(lib, SequencingPlan(

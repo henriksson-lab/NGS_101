@@ -473,7 +473,15 @@ def protocol_graph_for(mode='both'):
         acquisition += (' RunInfo identifies HeLa 5TERA3 replicate 1 as SRX9413821/SRR12961083, '
                         'a MinION single-read deposit. Its 1,721,453 spots match Supplementary Table 2. '
                         'Exact occupied kit and motor interfaces remain open.')
-    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), limitation=acquisition))
+    flow_cell = g.input('minion_flow_cell', 'MinION with R9.4 FLO-MIN106 flow cell',
+                        K.CONDITION, source=loading_source)
+    loaded = g.product('loaded_library', 'Allocated native RNA library on the flow cell',
+                       K.LIBRARY, state=lib.state)
+    g.react('load_flow_cell', 'Load the allocated library on its own flow cell',
+            S.GENERIC, ((lib, R.TEMPLATE), (flow_cell, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=loading_source)
+    g.declare_reviewed_scope((flow_cell.id, 'load_flow_cell'), loading_source)
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), limitation=acquisition))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
                              'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')
     if mode=='both':
@@ -512,8 +520,8 @@ def render_page():
         '<h2>Check total RNA integrity</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_integrity_measured')),
         '<h2>Tag and sequence native RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        info(graph.sequencing['library'].limitation),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        info(graph.sequencing['loaded_library'].limitation),
         '</main>',
     ))
 

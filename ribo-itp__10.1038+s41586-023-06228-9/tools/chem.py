@@ -308,11 +308,14 @@ def graph_for_mode(mode='single_cell_mnase'):
                 changes_molecule=False, source=recovery_qc_source)
         device_qc = g.input('recovery_bioanalyzer', 'Agilent High Sensitivity DNA Bioanalyzer',
                              K.CONDITION, source=recovery_qc_source)
-        result = g.product('recovery_qc_result', 'Post-selection analytical library profile', K.QC)
+        analyzed = g.product('recovery_qc_sample', 'Library aliquot used for the post-selection check',
+                             K.QC, state=aliquot.state)
+        profile = g.product('recovery_qc_result', 'Post-selection analytical library profile',
+                            K.CONDITION)
         g.react('measure_recovery_qc', 'Check the recovered library on the Bioanalyzer',
-                S.GENERIC, ((aliquot, R.TEMPLATE), (device_qc, R.CONDITION)), (result,),
+                S.GENERIC, ((aliquot, R.TEMPLATE), (device_qc, R.CONDITION)), (analyzed, profile),
                 changes_molecule=False, source=recovery_qc_source)
-        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Separate analytical sample.'))
+        g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Separate analytical sample.'))
         g.declare_reviewed_scope(('allocate_recovery_qc', device_qc.id, 'measure_recovery_qc'),
                                  recovery_qc_source)
         selected = retained

@@ -136,7 +136,8 @@ def protocol_graph():
          product="Selected RNA–Oligo A ligation product; substrate distributions remain open")
     rtstock=g.input('rt_stock','Aggregate source SSIII reaction reagent inventory; actual packaging, nucleotide formulation and conditions unassembled',K.MOLECULAR);rte=g.product('rt_enzyme','SSIII inventory enzyme component; packaging unassigned',K.CATALYST);rtnt=g.product('rt_nt','RT inventory nucleotide component; packaging unassigned',K.MOLECULAR);rtbuf=g.product('rt_buffer','RT inventory conditions; packaging unassigned',K.CONDITION)
     g.react('rt_stock_components','RT inventory decomposition for bookkeeping, not evidence of one prepared master mix; no duplicate supply',S.GENERIC,((rtstock,R.TEMPLATE),),(rte,rtnt,rtbuf),changes_molecule=False)
-    tmp=g.product('rt_template','SamepreparedRNA/RTAtemplatecomponent, wholeoccupiedmoleculesunassembled',K.MOLECULAR);pr=g.product('retained_b_primer','INFERRED copresentRTA-B3OHprimerassignmentfromnamedRTA/localpair, notnewfreeprimer',K.OLIGO,state=b_scene(),inferred=True)
+    tmp=g.product('rt_template', 'Selected ligated RNA–RTA template in the same mixture',
+                  K.MOLECULAR, state=b.x.state, inferred=True);pr=g.product('retained_b_primer','INFERRED copresentRTA-B3OHprimerassignmentfromnamedRTA/localpair, notnewfreeprimer',K.OLIGO,state=b_scene(),inferred=True)
     g.react('rt_components','CopresentRNA/RTAcomponents, notphysicalfractions orfreshBaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     hybrid = adapter_scene(sealed=True, copied=True)
     b.op('rt', 'INFERRED — make a protective cDNA copy from B-TN with SuperScript III',
@@ -158,7 +159,7 @@ def protocol_graph():
          geometry=AdapterLigationGeometry.unavailable(
              'The study delegates RLA ligation to RNA004. The available guide identifies the '
              'ligase, with the study-era revision, actual RLA contact and seal unresolved.',
-             hybrid, rla_state),
+             b.x.state, rla_state),
          state=hybrid, product='Motor-adapter-associated library with the known RNA/cDNA interval')
     b.clean('final_cleanup','Recover the adapter-ligated library using the study’s 2× AMPure XP cleanup')
     g.declare_reviewed_scope(

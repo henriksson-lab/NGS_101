@@ -9,7 +9,7 @@ from chemdraw import Scene, Segment, Construct, complement_segments, revcomp, fe
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_views import render_annotations
 from page import head, info
 PAGE_FILE = 'gbs.html'
@@ -177,19 +177,27 @@ def protocol_graph():
         (filled,), reason='Elshire Discussion describes extension after displacement or dissociation '
         'of the unligated adapter strands. The aliquot stays in the same PCR mixture, and '
         'the drawing follows only a filled barcode/common class.')
+    reverse_copy = PrimerExtension(
+        copy_contacts.template, r.state, len(COMMON), copy_contacts.statement)
+    forward_copy = PrimerExtension(
+        reverse_copy.product('Conditional PCRB daughter'), f.state, len(il.TRUSEQ_READ1),
+        'The PCRA contact is copied from the filled barcode-bearing arm.')
+    amplified_reference = forward_copy.product('INFERRED — conditional heterotypic GBS amplicon')
     copied=g.product(
         'pcr', 'PCR descendants, displaced adapter strands and residual precursors in the same reaction',
-        K.MOLECULAR)
+        K.MOLECULAR, state=amplified_reference, inferred=True)
     g.react(
         'amplify','INFERRED — amplify the filled barcode/common class during 18 PCR cycles',
         S.PCR, ((filled,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),
                 (nts,R.STRUCTURAL),(other,R.STRUCTURAL)), (copied,), geometry=copy_contacts)
     copied=recover('pcr_cleanup',copied,'Source PCRcleanup,30µl final elution;no fragment-size excision')
     copied=qc('experion',copied,'Source1µl Experion assay;dimer-size assessment is not molecular size selection')
-    accepted=g.product('accepted_stock','Accepted GBS stock; composition and residual species unassigned',K.LIBRARY)
+    accepted=g.product('accepted_stock','Accepted GBS stock; composition and residual species unassigned',K.LIBRARY,
+                       state=copied.state,inferred=True)
     g.react('assessment','Accept the library for sequencing or reconstruct a new library if excess dimers are detected',
             S.GENERIC,((copied,R.TEMPLATE),),(accepted,),changes_molecule=False)
-    lib=g.product('library','Selected sequencing contribution from accepted GBS stock; volume unassigned',K.LIBRARY)
+    lib=g.product('library','Selected sequencing contribution from accepted GBS stock; volume unassigned',K.LIBRARY,
+                  state=accepted.state,inferred=True)
     rest=g.product('loading_remainder','Untransferred library stock; presence, volume and fate unassigned',K.LIBRARY)
     g.react('loading_allocate','Select the sequencing contribution from accepted library stock',
             S.SPLIT,((accepted,R.TEMPLATE),),(lib,rest),changes_molecule=False)

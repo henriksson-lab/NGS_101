@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -74,14 +74,17 @@ def rt_parts():
     )
 
 
-def first_pcr_contact():
-    contact = FORWARD_CONTACT
+def first_pcr_contact(retained_rt_parts=None):
+    if retained_rt_parts is None:
+        retained_rt_parts = rt_parts()
+    _, left, spacer, _ = retained_rt_parts
+    contact = left.top[-len(FORWARD_CONTACT):]
     primer = SOURCE_ORDERS['pcr_f']
     scene = Scene()
     scene.strand('circular cDNA region', [
-        Segment('upstream RT-derived DNA', RT_LEFT[2:-len(contact)]),
+        Segment('upstream RT-derived DNA', left.top[:-len(contact)]),
         Segment('forward-primer site', contact),
-        role('nonnucleotide iSp18'),
+        spacer,
     ], label='Circular cDNA region shown with a linear layout')
     scene.anneal('forward primer', [
         Segment('primer 5′ tail', primer[:-len(contact)]),
@@ -91,10 +94,13 @@ def first_pcr_contact():
     return scene
 
 
-def indexed_pcr_contact():
+def indexed_pcr_contact(retained_rt_parts=None):
     """Conditional indexed-primer site following the all-DNA arc of the circle."""
     forward = SOURCE_ORDERS['pcr_f']
-    left_prefix = RT_LEFT[:-len(FORWARD_CONTACT)]
+    if retained_rt_parts is None:
+        retained_rt_parts = rt_parts()
+    nn, left, _, binding = retained_rt_parts
+    left_prefix = nn.top + left.top[:-len(FORWARD_CONTACT)]
     copied_left = revcomp(left_prefix)
     if not (forward + copied_left[:-2]).endswith(TRUSEQ_SMALL_RNA_RA5):
         raise ValueError('the copied RT handle must end at the small-RNA RA5 motif before NN')
@@ -107,7 +113,7 @@ def indexed_pcr_contact():
         Segment('Retained RT-handle bases', copied_left[:-2], inferred=True),
         Segment('Copied junction NN', copied_left[-2:], placeholder=True, inferred=True),
         role('Copied tRNA and adapter region; extent variable', inferred=True),
-        Segment('Remaining copied RT binding arm', revcomp(RT_BIND[len(INDEXED_CONTACT):]),
+        Segment('Remaining copied RT binding arm', revcomp(binding.top[len(INDEXED_CONTACT):]),
                 inferred=True),
         Segment('Copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
     ), label='INFERRED — conditional forward product across the closure junction')
@@ -250,6 +256,14 @@ def protocol_graph():
         f'handle. The indexed primer has a {len(reverse_contact)}-base 3′ match to a complementary '
         'copy of the other handle. That copy can follow the circular DNA arc in the reference '
         'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
+    retained_rt_parts = body.segments[:4]
+    g.annotate(DetailView(b.x.id, 'Forward primer on the retained circular cDNA',
+                          'The paired interval comes from the same RT-derived handle in the recovered circle. '
+                          'The rest of the copying path is unresolved.',
+                          state=first_pcr_contact(retained_rt_parts)))
+    g.annotate(DetailView(b.x.id, 'INFERRED — indexed primer on the conditional first copy',
+                          'A selected DNA copy crosses the closure junction and reaches the opposite RT-derived arm.',
+                          state=indexed_pcr_contact(retained_rt_parts)))
     library_view = Scene.duplex([
         Segment('unassigned indexed library end', 'X' * 8, placeholder=True, inferred=True),
         Segment('copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
@@ -315,6 +329,7 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return '\n'.join((
@@ -327,10 +342,7 @@ def render_page():
              'lists the corresponding RNA order ending rGrU. The model follows that '
              'published ordering table. The exact ordered stock remains unverified.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        panel(first_pcr_contact().rows(), caption='Forward primer contacts the circular cDNA. '
-              'The view covers the local paired interval and leaves subsequent copying open.'),
-        panel(indexed_pcr_contact().rows(), caption='INFERRED — the indexed primer can contact '
-              'a forward copy that crosses the closure junction and reaches the RT priming arm.'),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
     ))
 

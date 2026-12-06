@@ -8,6 +8,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 
@@ -164,16 +165,20 @@ def protocol_graph():
     reaction_oil = graph.input("ion_reaction_oil", "Reference OneTouch reaction oil",
                                MaterialKind.CONDITION, inferred=True, source=particle_guide)
     emulsion = graph.product("ion_emulsion", "Selected aqueous library and particle compartments in oil",
-                             MaterialKind.MOLECULAR, inferred=True)
+                             MaterialKind.MOLECULAR, state=pool.state, inferred=True)
     graph.react("emulsify_ion_templates", "INFERRED — partition library and particles in an emulsion",
                 StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (particle_stock, InputRole.SELECTION),
                                    (reaction_oil, InputRole.CONDITION)), (emulsion,),
                 changes_molecule=False, source=particle_guide)
     amplification_mix = graph.input("ion_amplification_mix", "Reference OneTouch amplification mix",
                                      MaterialKind.CATALYST, inferred=True, source=particle_guide)
+    particle_view = Scene()
+    particle_view.strand('particle-bound template', [
+        role('Particle-associated DNA copy; molecular attachment and occupied strand unassigned'),
+    ], label='INFERRED — template-bearing particle class')
     amplified_emulsion = graph.product("ion_amplified_emulsion",
                                        "Emulsion containing template-bearing and other particles",
-                                       MaterialKind.MOLECULAR, inferred=True)
+                                       MaterialKind.MOLECULAR, state=particle_view, inferred=True)
     graph.react("prepare_ion_templates", "INFERRED — copy library templates onto particles within the emulsion",
                 StepKind.EXTENSION, ((emulsion, InputRole.TEMPLATE),
                                      (amplification_mix, InputRole.CATALYST)),
@@ -183,7 +188,7 @@ def protocol_graph():
     recovery_solution = graph.input("ion_recovery_solution", "Reference OneTouch recovery and wash solutions",
                                     MaterialKind.CONDITION, inferred=True, source=particle_guide)
     particles = graph.product("templated_particles", "Recovered particle suspension for enrichment",
-                              MaterialKind.LIBRARY, inferred=True)
+                              MaterialKind.LIBRARY, state=amplified_emulsion.state, inferred=True)
     recovery_waste = graph.product("ion_recovery_waste", "Removed emulsion and recovery fractions",
                                    MaterialKind.WASTE, inferred=True)
     graph.react("recover_ion_particles", "INFERRED — break the emulsion and recover particles",
@@ -194,7 +199,7 @@ def protocol_graph():
     enrichment = graph.input("ion_particle_enrichment", "Reference OneTouch ES particle enrichment",
                              MaterialKind.SELECTION, inferred=True, source=particle_guide)
     selected_particles = graph.product("enriched_particles", "Reference template-positive particle fraction",
-                                       MaterialKind.LIBRARY, inferred=True)
+                                       MaterialKind.LIBRARY, state=particles.state, inferred=True)
     excluded_particles = graph.product("excluded_particles", "Particles outside the retained fraction",
                                        MaterialKind.WASTE, inferred=True)
     graph.react("enrich_ion_particles", "INFERRED — enrich template-positive particles before chip loading",
@@ -204,7 +209,7 @@ def protocol_graph():
     graph.discard(excluded_particles, "Outside the manufacturer-reference enriched fraction.")
     chip = graph.input("ion_318_chip", "Ion 318 chip", MaterialKind.MOLECULAR)
     loaded = graph.product("loaded", "Template-bearing Ion Sphere particles on the Ion 318 chip",
-                           MaterialKind.LIBRARY)
+                           MaterialKind.LIBRARY, state=selected_particles.state)
     graph.react("load", "Load the template-bearing particles onto the Ion 318 chip",
                 StepKind.GENERIC, ((selected_particles, InputRole.TEMPLATE), (chip, InputRole.STRUCTURAL)),
                 (loaded,), changes_molecule=False)

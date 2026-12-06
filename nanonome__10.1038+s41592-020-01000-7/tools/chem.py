@@ -176,13 +176,15 @@ class NOMePopulation:
         elif self.stage == 'library':
             insert = Segment("Native genomic duplex window", "XXX...XXX", placeholder=True,
                              note=mark_scope + "; individual marks remain unassigned")
-            leader = role("Leader-associated end; occupied junction unassigned")
-            sc.strand("genomic", (insert, leader), label="INFERRED — leader-associated genomic duplex")
+            sc.strand("genomic", (insert,), label="Genomic duplex region of the adapted library")
             opposite = complement_segments((insert,))[0]
             sc.anneal("opposite", [opposite], to="genomic", pair=(opposite.name, insert.name),
-                      label="Paired genomic strand; leader linkage unresolved")
-            sc.note("genomic", "The end-preparation and ligation panels show the candidate dA/dT contact. "
-                              "The source does not assign the two physical seals or the leader sequence.")
+                      label="Opposite genomic strand")
+            leader = role("Leader DNA region, sequence and view offset unassigned")
+            sc.strand("leader", (leader,), label="Separate view of the associated leader DNA")
+            sc.note("leader", "Leader and motor are associated with the selected library. The ligation "
+                              "view shows the inferred local dA/dT contact. Neither exact strand seal "
+                              "is assigned on this product.")
         else:
             sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
         if self.stage == 'proteolyzed':

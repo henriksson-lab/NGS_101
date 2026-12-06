@@ -150,7 +150,17 @@ def protocol_graph():
     g.react("ethanol_recover", "Recover the selected library by ethanol precipitation", S.CLEANUP,
             ((kept, R.TEMPLATE), (ethanol, R.SELECTION)), (recovered, wash))
     g.discard(wash, "Physical recovery; class-specific purity unquantified")
-    g.sequence(recovered, SequencingPlan(limitation="Published Illumina NextSeq. Actual plate/index and read masks unassigned."))
+    platform = g.input("nextseq", "Illumina NextSeq", K.CONDITION, source=ARTICLE)
+    loaded = g.product("sequencing_input", "Selected human small-RNA library on the NextSeq",
+                       K.LIBRARY, state=recovered.state)
+    g.react("submit_library", "Submit the recovered small-RNA pool to the NextSeq",
+            S.GENERIC, ((recovered, R.TEMPLATE), (platform, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=ARTICLE)
+    g.declare_reviewed_scope((platform.id, "submit_library"), ARTICLE)
+    g.sequence(loaded, SequencingPlan(
+        limitation="Published Illumina NextSeq. The small-RNA reads omit the separate regular-RNA "
+                   "adapter barcode and its deduplication procedure. Actual kit indexes and raw "
+                   "read masks remain unassigned."))
     g.add_source_item(SourceItem(
         "human_small_rna_source_completion",
         "Human small-RNA upstream preparation and historical library assembly",

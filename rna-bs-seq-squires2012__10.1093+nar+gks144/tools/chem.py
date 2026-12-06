@@ -176,7 +176,16 @@ def protocol_graph():
     graph.react("bead_3prime", "INFERRED — modify bead-bound strands at the 3′ end for deposition",
                 StepKind.TAILING, ((enriched, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
                                    (dutp, InputRole.STRUCTURAL)), (prepared,), source=BEAD_GUIDE)
-    graph.sequence(prepared, SequencingPlan(
+    acquisition_source = "Squires et al. 2012, p. 5025, Library preparation and SOLiD sequencing"
+    instrument = graph.input("solid_v3", "Applied Biosystems SOLiD version 3", MaterialKind.CONDITION,
+                             source=acquisition_source)
+    deposited = graph.product("deposited_beads", "Study templated beads deposited for acquisition",
+                              MaterialKind.LIBRARY, state=prepared.state, source=acquisition_source)
+    graph.react("deposit_beads", "Deposit prepared templated beads for color-space acquisition",
+                StepKind.GENERIC, ((prepared, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (deposited,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, "deposit_beads"), acquisition_source)
+    graph.sequence(deposited, SequencingPlan(
         acquired_roles=("SOLiD color-space read",),
         read_lengths={"SOLiD color-space read": 50},
         read_uses={"SOLiD color-space read": "include"},
@@ -194,7 +203,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    plan = graph.sequencing["prepared_beads"]
+    plan = graph.sequencing["deposited_beads"]
     read, = plan.acquired_roles
     return "\n".join((
         head("Squires RNA-BS-seq"), '<main class="wrap"><h1>Squires RNA-BS-seq</h1>',
@@ -203,7 +212,7 @@ def render_page():
              "contact remain open. The cited Schaefer et al. RNA bisulfite assay "
              "supplies conversion precedent and uses separate target-specific validation primers. "
              "The transcriptome library instead follows the SOLiD kit workflow."),
-        workflow_panel(workflow_from_protocol_graph(graph, "prepared_beads")),
+        workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
         '<h2>Readout</h2>',
         info(plan.limitation),
         table(("Read", "Reported length", "Content", "Use"), (

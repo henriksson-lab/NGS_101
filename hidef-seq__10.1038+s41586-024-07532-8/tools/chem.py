@@ -131,15 +131,22 @@ def render_page():
 
     title = "HiDEF-seq — private library preview"
     a_tailed = graph_for_mode("a_tailed").steps["adapter_ligation"].geometry
+    blunt = protocol_graph()
+    with_dimers = graph_for_mode("blunt", residual_dimers=True)
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         info("The representative nuclear insert keeps the Hpy166II half-sites. "
              "The inferred closed example uses the printed bcAd1001 hairpin at both ends. "
              "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
-        info("Some blunt libraries with residual dimers on ScreenTape received a final "
-             "1.3× diluted AMPure purification after pooling."),
+        workflow_panel(workflow_from_protocol_graph(blunt, "library")),
+        '<h2>Conditional cleanup of pooled blunt libraries</h2>',
+        info("For some blunt libraries, residual dimers detected on ScreenTape triggered "
+             "a final cleanup after pooling."),
+        workflow_panel(workflow_from_protocol_graph(
+            with_dimers, "detected_adapter_dimers", stop_steps={"final_qc"})),
+        workflow_panel(workflow_from_protocol_graph(
+            with_dimers, "conditional_pool_cleanup_kept", stop_steps={"pooling"})),
         info(PACBIO_OVERHANG_REFERENCE),
         panel(a_tailed.rows(), caption="INFERRED — matching end classes in the separate A-tailed route"),
         info("The earlier PacBio guide prints a primer that has a partial exact contact on "

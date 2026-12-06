@@ -59,6 +59,20 @@
   "conclusion": "Private human small-RNA kit component modeled conditionally. Full source and publication review remains open.",
   "bounded_checks": [
     {
+      "round": "post-6600",
+      "reviewer": "checkpoint_6600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Human small-RNA library recovered pool handoff",
+      "locations": "Published Enroth et al. NAR facsimile via SDU repository lines 291–297 and 434–437",
+      "findings": "Connect the recovered small-RNA pool to the named NextSeq and keep regular-RNA barcode deduplication outside this processing route.",
+      "oligo_scraper": "Scraper attempted on standard external bundle. The article facsimile was inspected online for downstream scope only.",
+      "deferred": [
+        "Historical kit, sample indexes and instrument cycles remain open."
+      ],
+      "verification": "Direct graph and rendered workflow."
+    },
+    {
       "round": "2026-12-04-molecular-library-handoff",
       "reviewer": "cap_repair",
       "date": "2026-12-04",

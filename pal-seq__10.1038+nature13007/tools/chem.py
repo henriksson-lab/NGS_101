@@ -340,7 +340,7 @@ def protocol_graph():
     loading = g.input('flowcell_loading_conditions', 'Source typical loading concentration 1.0–1.2 pM',
                       K.CONDITION, source=SOURCE)
     loaded = g.product('loaded_cbot_flowcell', 'Flow cell receiving the neutralized cDNA preparation',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=x.state)
     g.react('load_cbot', 'Apply neutralized cDNA to the cBot flow cell', S.GENERIC,
             ((x, R.TEMPLATE), (loading, R.CONDITION)), (loaded,), changes_molecule=False,
             source=SOURCE)

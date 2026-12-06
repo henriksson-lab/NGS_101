@@ -252,12 +252,17 @@ def protocol_graph():
                 StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (dna_1000, InputRole.CONDITION)),
                 (qc_checked, qc_report), changes_molecule=False)
     graph.mark_terminal(Terminal(qc_checked.id, Disposition.QC, "Material allocated to library assessment."))
+    acquisition_source = "Published ICE-seq Methods, PMC3941116 JATS line 162"
+    sequencer = graph.input("genome_analyzer_ii", "Illumina Genome Analyzer II",
+                            MaterialKind.CONDITION, source=acquisition_source)
     sequenced = graph.product("acquisition_input", "Selected library for paired Genome Analyzer II sequencing",
                               MaterialKind.LIBRARY, state=sequencing_stock.state)
     graph.react("acquisition", "Submit the selected library for paired-end Genome Analyzer II sequencing",
                 StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),
-                                   (qc_report, InputRole.CONDITION)), (sequenced,),
-                changes_molecule=False)
+                                   (qc_report, InputRole.CONDITION),
+                                   (sequencer, InputRole.CONDITION)), (sequenced,),
+                changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((sequencer.id,), acquisition_source)
     graph.sequence(sequenced, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},

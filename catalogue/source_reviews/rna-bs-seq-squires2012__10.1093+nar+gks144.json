@@ -73,6 +73,20 @@
   "missing_claims": [],
   "bounded_checks": [
     {
+      "round": "post-6600",
+      "reviewer": "checkpoint_6600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human SOLiD-specific bead deposition",
+      "locations": "Published NAR gks144 ANU facsimile Methods p. 5025 lines 382–388 and Results p. 5026 lines 515–527",
+      "findings": "Separate prepared reference beads from study-reported deposited beads on SOLiD v3. Attach color-space readout to deposited material.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical library kit and exact bead-bound preparation and primer geometry remain open."
+      ],
+      "verification": "3 scoped checks, private preview and pairing."
+    },
+    {
       "round": "molecular-audit-680",
       "reviewer": "plac_repair",
       "date": "2026-12-03",

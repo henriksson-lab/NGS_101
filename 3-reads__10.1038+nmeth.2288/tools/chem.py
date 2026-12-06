@@ -80,6 +80,7 @@ TITLE = '3′READS — poly(A) selection and sequencing'
 
 def render_page():
     graph = protocol_graph()
+    forward_graph = graph_for_direction('forward')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -92,10 +93,10 @@ def render_page():
              'geometry unresolved. The reference panels separate the cross-labelled '
              'RT contact from the conditional PCR contact on the reverse-route 5′ adapter.'),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Separate forward-route PCR reference</h2>',
-        render_annotations(graph_for_direction('forward'), AnnotationSlot.AFTER_WORKFLOW),
+        render_annotations(forward_graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Sequencing</h2>',
         sp.read_spec_table((sp.read_spec(
             'Read 1', 72, 'Reverse route: four random identifier bases, variable poly(T), '
@@ -103,6 +104,8 @@ def render_page():
             'Genome Analyzer IIx. The source trims the identifier and poly(T) before '
             'alignment and compares the T tract with the reference for PASS classification. '
             'Exact loaded primer and index acquisition remain open.'),
+        info('Forward route analysis: ' +
+             forward_graph.sequencing['sequencing_input'].read_uses['Read 1']),
         '</main>',
     ))
 
@@ -373,8 +376,18 @@ def graph_for_direction(direction='reverse'):
     g.react('submit_library', 'Send the selected 3′READS library to GAIIx',
             S.GENERIC, ((lib,R.TEMPLATE),(machine,R.CONDITION)), (loaded,), changes_molecule=False)
     g.declare_reviewed_scope((machine.id,'submit_library',loaded.id), SOURCE)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
-                                 limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
+    processing = (
+        'Alignment scores determine the last aligned position before non-genomic A detection.'
+        if direction == 'forward' else
+        'The first four random nucleotides and subsequent terminal Ts are removed before alignment. '
+        'Trimmed Ts are then compared with reference sequence.'
+    )
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
+        read_uses={'Read 1': processing},
+        limitation='Associated Methods report GAIIx single-end 72 bases. Published Table 1 '
+                   'forward and reverse oligo inventories are retained, with complete RT/PCR landing '
+                   'open. PASS classification applies to acquired reads.'))
     g.declare_reviewed_scope((
         'total_rna', 'poly_a_reagent', 'poly_a', 'poly_a_recovery_condition',
         'poly_a_recovery', 'fragment_reagent', 'fragment',
