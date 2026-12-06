@@ -60,7 +60,12 @@
         "locations": "Jelinek et al. published PDF p. 1375, Digital restriction enzyme analysis of methylation and beginning of Mapping of sequencing reads",
         "finding": "Two gel eluates are amplified separately and purified before paired 36-base acquisition. The HiSeq lane standard differs from the methylation standards present upstream. The operative choice of adapter family and platform for either gel fraction remains open."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "independent checkpoint 8760 source review",
+        "date": "2026-12-06",
+        "locations": "Published DOI 10.4161/epi.22552, page 1375, extracted lines 459–463; PMC3528692 Methods 325–330.",
+        "finding": "The two gel eluates are separately amplified and recovered before paired 36-base acquisition. The paper names two adapter families and associates a lane spike-in only with the HiSeq route."
+      },
       "inspection_scope": "Publisher PDF served to browser reader from dated version-of-record DOI endpoint with needAccess=true, printed p. 1375, DREAM library procedure and acquisition."
     },
     {
@@ -94,7 +99,12 @@
         "locations": "Jelinek et al. published DREAM Methods p. 1376, and Quail et al. © 2008 published Supplementary Protocols 2–4 and 10–11 in the UC Davis mirror.",
         "finding": "Followed the named Quail supplement to the original. Protocols 2–4 give adapter family compatibility, gel recovery and A-tailed ligation, while the named sequences in 10–11 are for direct short-amplicon and analytical qPCR roles. Model the two Jelinek gel preparations separately before their reported iProof amplifications."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "independent checkpoint 8760 source review",
+        "date": "2026-12-06",
+        "locations": "Published DOI 10.1038/nmeth.1270, Supplementary Protocols 2–4 and 10–11, extracted lines 45–69 and 113–136.",
+        "finding": "The directly cited original establishes the paired-end class and the A-tailed ligation substrate. The printed oligos inspected in the other named sections belong to short-amplicon and analytical qPCR applications. The selected DREAM production order remains unassigned."
+      }
     }
   ],
   "linked_information": {

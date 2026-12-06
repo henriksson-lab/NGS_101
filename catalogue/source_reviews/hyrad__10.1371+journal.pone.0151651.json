@@ -11,6 +11,15 @@
       "inspection_scope": "Publishedmain149–250/Table3actualPDFp7/p8; whole24orders/inosines/GTP/P2-15mM andprobe/shotgun/capturephysicalstocks.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "bionick_18247015",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/bionick_man.pdf",
+      "source_version": "Part 18247015, revision 02/10/03",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Page 1 component table and page 2 labelling procedure; named kit uses DNase I and DNA Polymerase I plus biotin-14-dATP. Study lot and native label positions are unassigned."
     }
   ],
   "bounded_checks": [

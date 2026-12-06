@@ -141,8 +141,8 @@ def graph_for_route(route='core'):
                 S.GENERIC, ((user, R.TEMPLATE),), (user_udg, user_endo),
                 changes_molecule=False, source=user_source)
         opened_view = Scene.duplex(
-            [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
-            label='Selected duplex core after adapter opening',
+            x.state.strands['top'].segs,
+            label='Selected duplex core retained after adapter opening',
         )
         opened_view.note('top', 'The adapter loop is open. The physical end chemistry remains unassigned.')
         x = op('loop_open', x, 'Excise the loop uracil and cleave the backbone around the abasic site',

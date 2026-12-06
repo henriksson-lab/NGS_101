@@ -103,3 +103,12 @@ members and index acquisition remain open.
 ### Checkpoint 3900 source follow-up
 
 The published library Methods distinguish denaturation and chilling of the selected museum butterfly DNA, the PNK reaction on that preparation, and heat inactivation before AMPure recovery. The graph now carries their physical stock through all three operations. Exact end occupancy and the historical capture/adapter details remain open. [Published hyRAD Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4801390/)
+
+## BioNick donor probe labelling
+
+The study delegates donor RAD probe labelling to the BioNick kit instructions.
+The manufacturer's component table identifies a DNase I and DNA Polymerase I
+enzyme mix and a nucleotide mix containing biotin-14-dATP. The graph follows
+the donor DNA through nick translation and then through the separate AMPure
+recovery. The incorporated positions, exact fragment ends and study kit
+lot remain open. [BioNick instructions, part 18247015, revision 02/10/03](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/bionick_man.pdf)

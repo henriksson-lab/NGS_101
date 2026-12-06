@@ -132,9 +132,11 @@ def protocol_graph():
     nicked = reporter_on_rna(sealed=False)
     op('hybridize','INFERRED target interval — hybridize adjacent probes to fixed RNA',S.HYBRIDIZATION,((left,R.STRUCTURAL),(right,R.STRUCTURAL),inp('other_probe_panel','Actualother members ofequimolarmultiplexpanel; completewhole inventory unassembled',K.OLIGO,R.STRUCTURAL),inp('hyb_carrier','Source1mgmlE.colitRNA carrier inhybridizationmix',K.MOLECULAR,R.STRUCTURAL),inp('hyb_conditions','Source 250 µL hybridization mix with 5 pM of each probe, 60 °C 30 min then 45 °C 2 h; 2× SSC, 20% formamide, 0.2 mg/mL BSA, 2 mM vanadyl and 0.1 g/mL dextran sulfate')), state=nicked)
     wash('posthyb','Source45C2xSSC/2mMvanadyl/1mgmltRNA,then37CRnl2buffer', (inp('wash_carrier','Actual1mgmlE.colitRNA suppliedinposthybridizationwash',K.MOLECULAR,R.STRUCTURAL),inp('rnl_buffer_atp','Actual1mMATPcomponentofRnl2bufferwash',K.MOLECULAR,R.STRUCTURAL)), state=nicked)
+    sealed = reporter_on_rna(sealed=True)
     op('rnl2','INFERRED target interval — Rnl2 seals the RNA-templated nick',S.NICK_SEALING,(inp('rnl2_enzyme','SourceQiagenRnl2',K.CATALYST,R.CATALYST),inp('ligation_atp','Source1mMATP inactual freshligationreactionmix',K.MOLECULAR,R.STRUCTURAL),inp('ligation_conditions','Source 200 µL Rnl2 at 1.5 U/µL, 37 °C 2 h; 50 mM Tris, 10 mM Mg and 5 mM DTT')),
-       state=reporter_on_rna(sealed=True),product='LISH chimeric reporter classes retain two internal RNA residues; free probes/misligation/RNA/tRNA remain. Expected selected sealed class specified separately.')
-    wash('postligation','Sourceaspirate200ulreactionmix thenroomtemp2xSSCwash')
+       state=sealed,product='LISH chimeric reporter classes retain two internal RNA residues; free probes/misligation/RNA/tRNA remain. Expected selected sealed class specified separately.')
+    wash('postligation', 'Sourceaspirate200ulreactionmix thenroomtemp2xSSCwash',
+         state=sealed)
     released = released_reporter()
     op('rnaseh','Source6URNaseH in150ul50mMTrispH8.3/75mMKCl/3mMMg/fresh10mMDTT37C30min',S.DIGESTION,(inp('rnase_h','SourceInvitrogenRNaseH; exact isoform/activity distribution unassigned',K.CATALYST,R.CATALYST),inp('rnase_conditions','SourceRNaseH conditions')),
        state=released, product='Source release mixture: recovered reporter classes and RNA fragments/residual probes; no forced conversion of internal reporter RNA2 to DNA')

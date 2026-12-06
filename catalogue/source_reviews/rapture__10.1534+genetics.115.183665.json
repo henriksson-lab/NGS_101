@@ -17,6 +17,15 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual directly linked original failed primarybrowser cache retrieval; no document read, no absence conclusion. Standard ePMC/PMC/officialCloud routes supplied no usable cached article/SI."
+    },
+    {
+      "id": "published_genetics_pdf",
+      "role": "defining",
+      "locator": "https://watershed.ucdavis.edu/sites/g/files/dgvnsk8531/files/products/2022-05/RAD%20Capture.pdf",
+      "source_version": "Genetics 202(2), February 2016, exact published PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Figure 1, p. 391, Rapture Methods pp. 398–399 and File S1/S2 pointers; identifies RNA bait chemistry and prints both universal primers. The workbook remains inaccessible via the identified publisher and PMC routes."
     }
   ],
   "bounded_checks": [

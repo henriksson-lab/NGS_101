@@ -150,7 +150,7 @@ def protocol_graph():
     b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
          ((cat, R.CATALYST), (nt, R.STRUCTURAL)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
-    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',end(7),sheared_end,statement='Table 5 supports the local A:T contact; the companion genomic backbone remains open.'), state=sealed_p7_reference(sheared_end))
+    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',b.x.state,p7.state,end(7),statement='Table 5 supports the local A:T contact; the companion genomic backbone remains open.'), state=sealed_p7_reference(sheared_end))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
     unmasked_end = sealed_p7_reference(sheared_end, tdp2_unmasked=True)
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)

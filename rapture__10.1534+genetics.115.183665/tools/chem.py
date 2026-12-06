@@ -52,7 +52,8 @@ def finish(g,x,limitation):
  return g
 
 from illumina import P5,P7,TRUSEQ_READ1
-SOURCE='Published Genetics2016 main PMC4788223, NewRADMethods270–278/readlayout280–281/Fig1 caption151–152 (primary browser original; standard local acquisition blocked). TraditionalRAD comparator not imported.'
+SOURCE = ('Ali et al., Genetics 202(2), pp. 389–400, published PDF, Fig. 1 and '
+          'New RAD Protocol, Rapture, and sequencing Methods. File S1 remains inaccessible.')
 POSTCAP_F=P5+TRUSEQ_READ1[4:21]
 POSTCAP_R=P7[:21]
 POSTCAP_F_WRITTEN=POSTCAP_F[:-1]+'*'+POSTCAP_F[-1]
@@ -168,8 +169,8 @@ def protocol_graph():
       'Source NEBNext Ultra DNA library finishing and plate indexing; historical USER, primer and product assignments unresolved')
  other=g.input('other_plates','Independent source plate-indexed libraries; actual selected pool and pre-capture aliquots unassigned',K.MOLECULAR,primary=True);pool=g.product('plate_library_pool','Source physically combined plate libraries for capture',K.MOLECULAR);g.react('pool_libraries','Source pooled indexed plate libraries before one capture',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  pre,capture=split(g,'pre_post_capture',pool,('Independent source pre-capture comparison aliquot','Source library aliquot entering MYbaits capture'));g.mark_terminal(Terminal(pre.id,Disposition.UNRESOLVED,'Actual separate pre-capture sequencing arm; not returned to captured library.'))
- x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated oligonucleotide bait collection; actual500 FileS2 sequences unreviewed')
- x=cleanup(g,'mybaits_capture',x,'Source MYbaits target capture and physical wash/recovery; exact historical kit workup unassembled')
+ x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated RNA bait collection complementary to trout RAD tags; File S2 orders unreviewed')
+ x=cleanup(g,'mybaits_capture',x,'Recover the enriched DNA library from MYbaits capture; historical wash and bait removal details remain open')
  copied_parts = (
      role('Unassigned sequencing arm'),
      Segment('Copied well barcode window', 'N' * 8, placeholder=True,
@@ -182,6 +183,10 @@ def protocol_graph():
  copied = Scene.duplex(copied_parts, label='Representative captured RAD copy with both identities',
                        unpaired=tuple(part.name + "'" for part in copied_parts if part.is_role_token()))
  x=pcr(g,'postcapture_pcr',x,'Source final capture-library amplification with universal source primers; program/kit stock unassigned in inspected main',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))), state=copied)
+ g.declare_reviewed_scope(
+     ('mybaits_hybridization_stock', 'mybaits_hybridization', 'mybaits_capture',
+      'postcapture_pcr_p0', 'postcapture_pcr_p1', 'postcapture_pcr'),
+     'Ali et al., Fig. 1, p. 391 and Rapture Methods pp. 398–399')
  return finish(g,x,'Source HiSeq2500PE100. Source8bp hamming well sample barcode plus separate plate index; exact full adapter/primer binding/indexcycle geometry unassembled. NewRAD wellbarcode/partialsite may occur on either read; do not impose traditionalRAD R1-only demultiplex. Random shear endpoints are not syntheticUMIs; read duplicate removal computational. Historical NEB andMYbaits source recipes deferred, not borrowed from current vendor kits.')
 
 PAGE_FILE = "rapture.html"
@@ -209,8 +214,15 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph();c('Source reserved well stock remains physical','well_aliquot_1' in g.terminals,True);c('Separate pre-capture sequencing arm retained','pre_post_capture_0' in g.terminals,True);c('Release is recovered from source bound fraction',g.steps['release'].inputs[0].material,'rad_streptavidin_kept');c('Historical library kit remains explicit gap',g.steps['historical_neb_library'].kind,S.MAGIC);c('Full read/end geometry not invented',bool(g.publication_problems()),True)
- src=Source(sources_root()/'rapture__10.1534+genetics.115.183665'/'genetics.115.183665_PMC4788223.xml.txt','PublishedmaincaptureMethods278:wholeuniversalprimers')
- if have(c,src,label='Locallycachedpublishedmain'):
-  t=''.join(src.path.read_text().split());c('Whole final-capture primers and PS marks sourceexact',all(x in t for x in (POSTCAP_F_WRITTEN,POSTCAP_R_WRITTEN)),True)
+ src = Source(sources_root() / 'rapture__10.1534+genetics.115.183665' / 'source_pdf_bcd20f0e5deac0bb8a97.pdf.txt',
+              'Published Genetics article pp. 398–399, final Rapture amplification')
+ if have(c, src, label='Locally cached published article'):
+  _, _, section = src.path.read_text().partition('The universal primers')
+  section, _, _ = section.partition('Sequencing, alignments, and coverage analysis')
+  # Remove the printed page number and author footer inside the reverse order.
+  section = section.replace('398\n\nO. A. Ali et al.', '')
+  orders = ''.join(section.split())
+  c('Whole final capture primers and phosphorothioate marks match publication',
+    all(order in orders for order in (POSTCAP_F_WRITTEN, POSTCAP_R_WRITTEN)), True)
  c.report()
 if __name__=='__main__':selftest()

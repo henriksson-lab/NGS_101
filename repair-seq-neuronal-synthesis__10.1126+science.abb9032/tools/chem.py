@@ -75,7 +75,8 @@ def protocol_graph():
         b.clean(key + '_cleanup', 'Recover the ' + label + ' DNA fraction before the next operation')
     additional = g.input('same_sample_libraries', 'Other same-sample kit preparations after elution',
                          K.MOLECULAR, source=LIBRARY_SOURCE)
-    prep = g.product('pooled_library', 'Pooled adapter-bearing DNA from the same sample', K.MOLECULAR)
+    prep = g.product('pooled_library', 'Pooled adapter-bearing DNA from the same sample',
+                     K.MOLECULAR, state=b.x.state)
     g.react('pool_same_sample', 'Pool the recovered preparations for streptavidin enrichment',
             S.POOL, ((b.x, R.TEMPLATE), (additional, R.TEMPLATE)), (prep,), source=LIBRARY_SOURCE)
     precursor = Scene()

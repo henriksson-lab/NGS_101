@@ -283,18 +283,25 @@ def protocol_graph():
         initial = g.product(key('first_pcr_copy'), 'INFERRED — selected founding cDNA copy',
                             K.MOLECULAR, state=strand_scene(founder), chemical_state=founder,
                             inferred=True)
+        pcr_reagents = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                        (polymerase, R.CATALYST), (pcr_nt, R.STRUCTURAL),
+                        (pcr_buffer, R.CONDITION))
+        carried = tuple(
+            (g.product(port.id + '_carried', port.label + ' carried in the same PCR preparation',
+                       port.kind, state=port.state), role)
+            for port, role in pcr_reagents)
         react(key('first_copy'), 'INFERRED — extend the reverse primer on the ligated first strand',
-              S.EXTENSION, ((adapted,R.TEMPLATE),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),
-                            (pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-              (initial,), geometry=first)
+              S.EXTENSION, ((adapted, R.TEMPLATE), *pcr_reagents),
+              (initial, *(port for port, _ in carried)), geometry=first)
         amplified = g.product(key('amplified'), 'Selected amplified duplex with UMI and sample index',
                               K.MOLECULAR, state=duplex)
-        react(key('pcr'), 'Amplify source library with printed primers', S.PCR,
-              ((initial, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-               (polymerase, R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-              (amplified,), geometry=StrandPCRGeometry(
+        carried_forward = carried[0][0]
+        react(key('pcr'), 'Continue amplification in the same preparation with printed primers',
+              S.PCR, ((initial, R.TEMPLATE), *carried), (amplified,),
+              geometry=StrandPCRGeometry(
                   initial.state,
-                  (PCRStrandContact('cdna', forward.id, forward.state, len(RT_PRIMER)),),
+                  (PCRStrandContact('cdna', carried_forward.id, carried_forward.state,
+                                    len(RT_PRIMER)),),
                   'The printed forward primer contacts the copied RT handle on the retained '
                   'founding strand. Full product populations and cycling remain unresolved.'))
         gel = inp(key('library_gel'), 'Source 8% TBE gel', K.SELECTION)

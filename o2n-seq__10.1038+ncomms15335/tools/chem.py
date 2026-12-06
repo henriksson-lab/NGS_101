@@ -193,12 +193,15 @@ def protocol_graph():
     op('nick','USER1ul37C30min/50C4min/ice',S.DIGESTION,'USERenzyme',
        'INFERRED — opened original dU interval and retained complementary copy', drawing=opened_site)
     clean('nick_clean','1.5xAMPure', drawing=x.state)
-    op('displace','20ul60C1h',S.EXTENSION,'DNA16ul/Isothermalbuffer2ul/dNTP1ul2.5mM/Bst2WarmStart1ul','Source nick-controlled strand-displacement products; full end geometry/copy count distribution unassembled')
-    clean('displace_clean','1xAMPure')
-    processed_insert = Construct([
+    displaced_interval = Construct([
         Segment('Displacement-derived insert interior', 'X' * 24, placeholder=True,
                 note='Variable genomic sequence, length and copy boundaries'),
     ])
+    displaced = Scene.duplex(displaced_interval.segments, label='Selected displacement-derived duplex interior')
+    op('displace','20ul60C1h',S.EXTENSION,'DNA16ul/Isothermalbuffer2ul/dNTP1ul2.5mM/Bst2WarmStart1ul',
+       'Source displacement products; full termini and copy distribution remain open', drawing=displaced)
+    clean('displace_clean','1xAMPure', drawing=x.state)
+    processed_insert = Construct(x.state.strands['top'].segs)
     tail_view = dA_tailed_scene(EndPreparedDuplex(processed_insert, five_prime_phosphate=None),
                                label='Selected end-prepared displacement-derived duplex')
     op('endprep2', 'Repair and A-tail recovered displacement product', S.END_REPAIR,

@@ -167,11 +167,11 @@ def protocol_graph():
         graph.sequence(loaded, SequencingPlan(
             acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 36, "Read 2": 36},
-            read_uses={"Read 1": "Map to SmaI sites and count restriction-end signatures",
-                       "Read 2": "Map to SmaI sites and count restriction-end signatures"},
+            read_uses={"Read 1": "include", "Read 2": "include"},
             limitation="The defining Methods report paired 36-base acquisition on GAII or "
                        "HiSeq 2000. The HiSeq lane received PhiX. The lane spike-in is distinct from the DNA methylation standards. Neither platform is assigned "
-                       "uniquely to this size fraction here."
+                       "uniquely to this size fraction here. Analysis maps reads to SmaI sites and "
+                       "counts the restriction-end signatures."
         ))
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Fate and composition outside the recovered gel slices are unassigned."))
@@ -184,7 +184,10 @@ def protocol_graph():
          "long_library_cleanup", "short_library", "long_library"), SOURCE)
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
-        "The source allows paired-end or barcoded TruSeq adapters. The cited paired-end protocol supports the dT end class. Verify the study-specific stock and its complete oligos before assembling the library.",
+        "The source allows paired-end or barcoded TruSeq adapters. Reference 41 is Quail et al. "
+        "(2008), doi:10.1038/nmeth.1270, whose Supplementary Protocols 2 and 4 identify "
+        "the paired-end class and A-tailed substrate. The exact study adapter choice, "
+        "production primer orders and occupied contacts remain open.",
     ))
     return graph
 

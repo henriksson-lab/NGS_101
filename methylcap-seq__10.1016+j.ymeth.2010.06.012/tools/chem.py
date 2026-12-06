@@ -260,7 +260,7 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_library"))
+    workflows = [workflow_panel(workflow_from_protocol_graph(graph, name + "_ga_lane"))
                  for name, _ in FRACTIONS]
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE),

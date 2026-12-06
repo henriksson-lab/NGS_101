@@ -5041,3 +5041,11 @@ establish an ordered oligo, known end, or verified local contact. Keep
 the native precursor or second contact open when the evidence only
 supports one end. Carry archive checks forward only where the matched
 sample can inform that specific reaction.
+
+### Checkpoint 8760 resolve publication blockers tied to a specific source
+
+Start from the current publication holds. Prefer cases where an identified
+original can resolve a required reaction sequence or narrow a declared
+limitation. Check the visible sequence gate alongside the graph’s source
+and terminal requirements. Retain the publication hold where any of
+those requirements remain open. Record the next specific evidence target.

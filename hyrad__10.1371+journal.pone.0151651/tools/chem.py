@@ -175,9 +175,18 @@ def protocol_graph():
        (inp('strip_heat_conditions', '65 °C for 20 min'),),
        kind=S.THERMAL_TREATMENT)
     clean('strip_clean','Source1.5xAMPure')
-    bn=supplies('bionick_supplies','ActualBioNickDNALabelingSysteminventory; packaging/formulationunassembled',[('enzyme',K.CATALYST,R.CATALYST,'PositiveDNA-nicklabelingenzymeclass; exactenzymes/dosesunassembled'),('label',K.MOLECULAR,R.STRUCTURAL,'Actualbiotinlabelingnucleotideclass; exactnucleotide/linkage/amountunassembled'),('other',K.MOLECULAR,R.STRUCTURAL,'RemainingactualBioNicksuppliesunassembled')])
-    op('bionick','SourceBioNickbiotinnick-labelDNAbaits, notRNAbaits',bn)
-    clean('probe_clean','Source1.5xAMPurebiotinDNAprobes')
+    bionick_source = ("Thermo Fisher BioNick Labeling System part 18247015, "
+                      "revision 02/10/03, component table")
+    enzyme_mix = inp('bionick_enzyme_mix', 'BioNick DNase I and DNA Polymerase I enzyme mix',
+                     K.CATALYST, R.CATALYST, source=bionick_source)
+    nucleotide_mix = inp('bionick_nt_mix', 'BioNick nucleotide mix including biotin-14-dATP',
+                         K.MOLECULAR, R.STRUCTURAL, source=bionick_source)
+    op('bionick', 'Nick-translate donor DNA into biotinylated DNA probes',
+       (enzyme_mix, nucleotide_mix), kind=S.EXTENSION, source=bionick_source,
+       product='Donor DNA probe preparation with biotinylated DNA; label positions unassigned')
+    g.declare_reviewed_scope(('bionick_enzyme_mix', 'bionick_nt_mix', 'bionick'),
+                             bionick_source)
+    clean('probe_clean', 'Recover biotinylated DNA probes with the reported AMPure cleanup')
     alloc('probe_capture_allocation','Actual500–1000ngbiotinDNAprobesforcapture');bait=x
     target=g.input('target_gdna','SeparatesourcemuseumbutterflygDNA; exactDNAenddamages/identityunassigned',K.BIOLOGICAL,primary=True)
     intact=g.product('target_intact','Actualsourceintact/nonsonicatedaliquotselected',K.MOLECULAR);sonic=g.product('target_sonication_input','ActualotheraliquotforparallelCovaris300bpbranch',K.MOLECULAR)
@@ -260,7 +269,7 @@ def protocol_graph():
     alloc('loading','ActualMiSeqloadingallocation; volumeunassigned')
     lib=g.product('captured_library','ActualbutterflyhyRADcapturelibraryNGSmaterial; wholegeometryunassembled',K.LIBRARY);g.react('load','SourcebutterflyMiSeqPE150; grasshopperPE100separate',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Butterfly capture MiSeq paired-end acquisition. Exact occupied amplicons, sequencing primers and separate index acquisition remain open.'))
     g.add_source_item(SourceItem('source_literals','Main234/PDFp8prints4mMGTP;main236/PDFp8printsP2primer15mM;Table3wholeILLPCR1asprinted.','SourcevaluesretainedwithoutdGTP/uM/canonicalprimersubstitution; tailactualsugar/concentrationinterpretation/wholeprimerlandingunassembled.'))
-    g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick, RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
+    g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick reagent classes are documented. Other RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g
 
 def render_page():

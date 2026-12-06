@@ -200,7 +200,8 @@ def protocol_graph():
     split('ont_aliquot','Source~1ug pooled amplicon input for ONT kit','Unselected pooled amplicon mass/fate unassigned')
     ont_guide = ('Oxford Nanopore SQK-LSK109 GDE_9063_v109_revAJ_14Aug2019, '
                  'DNA repair and end-prep and Adapter ligation and clean-up, pp. 6–11. '
-                 'Conditional comparison from MinION guide; PromethION loading is outside this scope.')
+                 'Conditional comparison from the MinION guide for this named kit. '
+                 'The study-specific PromethION loading and exact adapter seals require independent evidence.')
     repair_mix = g.input('ont_repair_mix', 'Reference NEBNext FFPE DNA Repair Mix', K.CATALYST,
                          inferred=True, source=ont_guide)
     end_mix = g.input('ont_end_prep_mix', 'Reference NEBNext Ultra II End Repair/dA-Tailing Module',

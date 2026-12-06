@@ -12,7 +12,13 @@ Ali et al. (2016), **RAD Capture (Rapture): Flexible and Efficient Sequence-Base
 
 🟢 Independently plate-indexed libraries are pooled before MYbaits capture. Pre-capture sequencing is a separate arm. Universal postcapture primers preserve source terminal phosphorothioate notation: `AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGAC*G` and `CAAGCAGAAGACGGCATACG*A`. Capture uses the recommended-bait case; one-fifth-bait comparison remains separate. HiSeq2500 PE100; new-RAD well barcode/partial site can occur on either read. Shear endpoints and computational duplicate removal are not synthetic UMIs.
 
-Standard acquisition failed ePMC500/PMC gate; declared officialCloud returned no usable original. Mandatory scraper0sequences/0files records an empty local bundle only. The primary article was nevertheless directly read; local source-dependent checks correctly skip. Its actual FileS1 adapter workbook link failed. Complete adapter/end states, FileS2 bait pool, FileS3 specimen barcodes and historical NEB/MYbaits instructions remain unreviewed. No missing disclosure is confirmed. Original read count1 (published main); linked FileS1 attempt yielded no original. A later lamprey application search hit was excluded, not used to supply preparation facts.
+The archived published PDF now supports an offline check of both complete
+post-capture primer sequences and their printed phosphorothioate marks across
+pp. 398–399. Figure 1 and p. 391 identify the capture baits as biotinylated
+RNA complementary to trout RAD tags. The publisher's File S1 workbook
+returned HTTP 403, and the PMC object listing supplied no supplement.
+The exact adapter orders, File S2 bait orders, and historical capture
+workup remain open. [Published Genetics article](https://watershed.ucdavis.edu/sites/g/files/dgvnsk8531/files/products/2022-05/RAD%20Capture.pdf)
 
 The main explicitly develops the traditional RAD approach (Baird2008/Miller2012); that is a scoped method-development relationship, not permission to inherit its molecular constructors. This private graph leaves historical kit, actual oligo/target assignments and read geometry unassembled.
 

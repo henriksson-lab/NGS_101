@@ -403,7 +403,10 @@ def protocol_graph():
                                  'Published Figure 1 and Methods line 223 provide anchored primer orders and PE150 acquisition. '
                                  'The published preparation permits multiple DNA inputs. The selected K562 archive links '
                                  'to a specific paired run but supplies no occupied library junctions or trimming-stage '
-                                 'metadata that reconciles the observed mate lengths with the report.'))
+                                 'metadata that reconciles the observed mate lengths with the report. '
+                                 'The original instrument run configuration and submitted-file transformation record '
+                                 'would address acquisition. Published Figure 1 and the Methods primer orders '
+                                 'alone do not establish which RNA/DNA contacts were occupied.'))
     return g
 
 def selftest():
