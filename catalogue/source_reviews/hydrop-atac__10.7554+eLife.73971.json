@@ -150,13 +150,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Defining De Rop et al. eLife.73971 v5, HyDrop-ATAC library sequencing and preprocessing (JATS lines 362\u2013368).",
+      "locations": "Defining De Rop et al. eLife.73971 v5, HyDrop-ATAC library sequencing and preprocessing (JATS lines 362–368).",
       "findings": "Pass selected pool plan to custom sequencing section. It preserves 50/52/10/50, Index 1 cell identifier extraction, and Index 2 sample demultiplexing. The existing feature defaults matched those labels.",
       "deferred": [
         "Barcode member per represented molecule remains unspecified."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks, public build and table comparison"
+    },
+    {
+      "round": "7740",
+      "reviewer": "audit_7740_custom_sequencing_rendering",
+      "date": "2026-12-06",
+      "scope": "Native analytical active graph and custom sequencing readout",
+      "documents": 1,
+      "locations": "Published eLife e73971 version 5, Sequencing, line 362",
+      "findings": "The graph supplies the reported platform alternatives and the custom view derives the observed 50/52/10/50 cycle table from the plan. Index 1 is the cell barcode and Index 2 is the sample index. The source does not assign a specific NextSeq model to the selected library.",
+      "deferred": [
+        "The source does not assign a specific NextSeq model to the selected library."
+      ]
     }
   ]
 }

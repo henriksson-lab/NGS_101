@@ -40,7 +40,7 @@ def construction(graph) -> str:
 def sequencing(plan) -> str:
     lib = plan.library
     rows = []
-    for primer in S.SEQ_PRIMERS:
+    for primer in plan.primers:
         hit = sp.locate(lib, primer)
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
@@ -51,7 +51,9 @@ def sequencing(plan) -> str:
 {sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
-    acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis)}'''
+    acquired_roles=plan.required_roles, unplaced_reads=plan.unplaced_reads,
+    acquisition_unspecified=plan.acquisition_unspecified,
+    unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)}'''
 
 
 def main() -> None:

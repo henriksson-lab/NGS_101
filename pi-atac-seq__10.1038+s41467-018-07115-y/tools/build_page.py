@@ -20,6 +20,6 @@ def main():
  '<h3>(3) Gap-fill and amplify with the well’s barcoding-primer pair</h3>'+panel([*Scene.duplex(list(lib),label="library").rows(),*annotation_rows(lib)],cls="small",caption="INFERRED — Nextera-compatible final library, P5 to P7'. The Pi-ATAC well-to-primer assignments remain unassembled here; a cited predecessor publishes related Ad1/Ad2 primer families."),
  render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
  PrimerBindingSection("loaded_sequencing_pool","Sequencing","Final library and primer binding",
-  intro_html="The study reports paired-end 75-base genomic reads. Index primer placements are conditional on the inferred Nextera-compatible structure.").render(graph),'</div>'])
+  intro_html="Index primer placements are conditional on the inferred Nextera-compatible structure.").render(graph),'</div>'])
  OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 if __name__=="__main__": main()

@@ -314,6 +314,12 @@ def protocol_graph():
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((instrument.id, "load_pool", loaded.id), acquisition_source)
-    graph.sequence(loaded,SequencingPlan(library=loaded.state,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
+    graph.sequence(loaded, SequencingPlan(
+        library=loaded.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        read_lengths=READ_LENGTHS, read_uses={"Read 1": "include", "Read 2": "extract_then_include"},
+        unassigned_roles=("Index 1 (i7)",),
+        limitation="Supplementary Methods give the 51 × 251 paired-end run and barcoded spike-ins. "
+                   "They leave separate i7 acquisition and its cycle count unassigned.",
+    ))
     graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","anneal_rtp","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","phix_library","poly_a_controls","pool_controls","library"],authority)
     return graph.require_publishable()

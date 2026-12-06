@@ -131,6 +131,20 @@
   "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
   "bounded_checks": [
     {
+      "round": "post-7740",
+      "reviewer": "checkpoint_7740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Original HiSeq custom table versus selected plan",
+      "locations": "Published Cell STAR Methods printed e4, extracted 2728–2736; published Supplementary Table S2 N701–N708",
+      "findings": "Verified prior graph changes reach custom table, with explicit unassigned index acquisition and separate sequence-derived minimum",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Acquired index and observed cycles remain unassigned"
+      ],
+      "verification": "Cached and empty tests, build, computed table inspection"
+    },
+    {
       "round": "post-7720",
       "reviewer": "checkpoint_7720_source_reader",
       "date": "2026-12-06",

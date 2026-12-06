@@ -28,7 +28,7 @@ def render() -> str:
     landings = [(html.escape(p.role), html.escape(p.name),
                  html.escape(", ".join(hit.covers)),
                  f"<code>{html.escape(hit.reads)}</code>&hellip;")
-                for p, hit in T.primer_landings(lib)]
+                for p, hit in T.primer_landings(lib, plan.primers)]
     oligos = "\n".join([
         oligo("Tn5ME-A", T.tn5_a()),
         oligo("Tn5ME-B (one representative barcode)", T.tn5_b()),
@@ -58,12 +58,14 @@ def render() -> str:
         '<h2>Sequencing</h2>',
         info('The table shows the authors\' standalone run-sheet settings. Standard Illumina primer mixes are used.'),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
-        sp.diagram(lib, T.SEQ_PRIMERS),
+        sp.diagram(lib, plan.primers),
         table(("Read", "Standard primer", "Primer site", "First bases"), landings),
         '<h3>Read 2 before genomic DNA</h3>',
         table(("Cycles", "Content"), T.read2_layout(), scroll=False),
         sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
-            acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis),
+            acquired_roles=plan.required_roles, unplaced_reads=plan.unplaced_reads,
+            acquisition_unspecified=plan.acquisition_unspecified,
+            unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis),
         '</div>'
     ])
 

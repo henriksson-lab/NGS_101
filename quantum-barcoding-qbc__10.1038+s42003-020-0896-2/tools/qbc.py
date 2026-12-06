@@ -272,7 +272,9 @@ def protocol_graph() -> ProtocolGraph:
       primers = PRIMERS if key == "rna" else PROTEIN_PRIMERS
       g.sequence(recovered, SequencingPlan(
           library=lib, primers=primers, acquisition="unspecified",
-          limitation="The kit defines available library primer sites. Study index members and acquisition cycles remain unresolved."))
+          limitation="The Methods report several Illumina platforms with single-end or paired-end runs. "
+                     "The modeled kit defines compatible primer sites. This library's run mode, "
+                     "index members and instrument cycles remain unassigned."))
       reviewed.extend((f"{key}_pcr",f"{key}_library"))
     g.annotate(SourceDiscrepancy(
         "dna_antibodies","Published AHCA oligo anchor differs by one 5′ base",

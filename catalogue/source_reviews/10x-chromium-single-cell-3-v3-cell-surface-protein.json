@@ -183,6 +183,18 @@
       "deferred": [
         "The guide specifies single indexing and does not establish an observed run."
       ]
+    },
+    {
+      "round": "7740",
+      "reviewer": "audit_7740_custom_sequencing_rendering",
+      "date": "2026-12-06",
+      "scope": "Native analytical active graph and custom sequencing readout",
+      "documents": 1,
+      "locations": "10x CG000185 Rev B Step 5 protein-library table and minimum Read 2 footnote",
+      "findings": "Custom feature-cycle table now reads the active plan. The single-index recommended recipe and separate required minimum remain visible. No specific executed run is assigned. Active plan has no unassigned or unplaced reads.",
+      "deferred": [
+        "No specific executed run is assigned. Active plan has no unassigned or unplaced reads."
+      ]
     }
   ],
   "checkpoint_5180_scope": "Feature library quantification includes an explicit water dilution of the withdrawn sample. Standards and measured material remain distinct from the feature production library."

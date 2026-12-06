@@ -115,10 +115,10 @@ def b_side_landing(precursor, primer_parts, name):
     return scene
 
 
-def primer_landings(lib: Construct | None = None):
+def primer_landings(lib: Construct | None = None, primers=SEQ_PRIMERS):
     lib = lib or final_library()
     out = []
-    for primer in SEQ_PRIMERS:
+    for primer in primers:
         hit = sp.locate(lib, primer)
         if hit is None:
             raise ValueError(f"{primer.name} does not land on {lib.name}")

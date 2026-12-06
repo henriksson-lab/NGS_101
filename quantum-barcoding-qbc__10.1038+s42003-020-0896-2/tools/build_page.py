@@ -20,6 +20,7 @@ def render():
                  read_lengths=plan.read_lengths, read_uses=plan.read_uses,
                  unplaced_reads=plan.unplaced_reads, acquisition_unspecified=plan.acquisition_unspecified,
                  unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis),
+      info(plan.limitation),
     ])
   return "\n".join([head("Quantum Barcoding chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Quantum Barcoding (QBC)</h1>',
     '<p class="research-notes"><a href="01_qbc.html">Research notes</a></p>',info('Defining source: <a href="https://doi.org/10.1038/s42003-020-0896-2">O’Huallachain et al., <i>Communications Biology</i> (2020)</a>.'),
@@ -33,5 +34,5 @@ def render():
     '<h2>Reaction workflow</h2>',protocol_graph_panels(graph,cls="long",annotations=True),
     *libraries,
     info('The E7600S targeted-RNA library shows two 8-base index positions. The E7335 protein-only library shows one 6-base index position. The selected index sequences and acquired index cycles remain unassigned.'),
-    info('The source reports 151–258-base single- or paired-end runs; paired reads were overlapped with FLASH. Read 1 traverses UMI, four cell subcodes, then antibody code or target cDNA; paired Read 2 approaches from the opposite adapter.'),'</div>'])
+    info('Across the study, the Methods report read lengths of 151–258 bases. FLASH overlapped paired reads where available. In the compatible-primer diagram, Read 1 traverses the UMI, four cell subcodes and then the antibody code or target cDNA.'),'</div>'])
 if __name__=="__main__": OUT.write_text(render(),encoding="utf-8"); print(f"wrote {OUT}")

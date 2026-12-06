@@ -438,6 +438,9 @@ def protocol_graph():
                                            acquired_roles=("Read 1",),
                                            read_lengths=READ_LENGTHS,
                                            unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-                                           read_uses={"Read 1": "extract_then_include"}))
+                                           read_uses={"Read 1": "extract_then_include"},
+                                           limitation="The original Methods specify a 100-base single-end read. "
+                                                      "The 5-base multiplex barcode is part of the library design. "
+                                                      "Index-read acquisition and cycle counts remain unassigned."))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

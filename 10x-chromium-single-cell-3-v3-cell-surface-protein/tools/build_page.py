@@ -16,7 +16,23 @@ def sequencing(graph):
         h=sp.locate(lib,p)
         if h is None: raise ValueError(f"{p.name} has no site")
         rows.append((html.escape(p.role),html.escape(p.name),html.escape(", ".join(h.covers)),f"<code>{html.escape(h.reads)}</code>&hellip;"))
-    return '<h2>Sequencing</h2>'+info(f'Nextera Read 1 reports the 16-base cell barcode and 12-base UMI. TruSeq Read 2 reaches the 15-base antibody feature barcode after 10 diversity bases; i7 identifies the sample. {plan.limitation} At the recommended 91 cycles, the modeled Read 2 reaches through Capture Sequence 1 into the UMI and cell barcode.')+sp.diagram(lib,plan.primers)+table(("Read","Primer","Primer site","First bases"),rows)+table(("Cycles in the recommended recipe","Content"),C.read_layout(),scroll=False)+sp.read_content_table(lib,plan.primers,plan.read_lengths,read_uses=plan.read_uses, acquired_roles=plan.acquired_roles, read_length_basis=plan.read_length_basis)
+    return "".join((
+        '<h2>Sequencing</h2>',
+        info('Nextera Read 1 records the cell barcode and UMI. TruSeq Read 2 starts with '
+             '10 diversity bases, then the feature barcode. Index 1 identifies the sample. '
+             + plan.limitation),
+        sp.diagram(lib, plan.primers),
+        table(("Read", "Primer", "Primer site", "First bases"), rows),
+        table(("Cycles in the recommended recipe", "Content"),
+              C.read_layout(lib, plan.primers, plan.read_lengths), scroll=False),
+        sp.read_content_table(
+            lib, plan.primers, plan.read_lengths, read_uses=plan.read_uses,
+            acquired_roles=plan.required_roles, unplaced_reads=plan.unplaced_reads,
+            acquisition_unspecified=plan.acquisition_unspecified,
+            unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis),
+    ))
+
+
 def render():
     product=C.amplified_feature(); lib=C.final_library(); graph=C.protocol_graph()
     return "\n".join([head("10x 3' v3 Cell Surface Protein chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>10x Chromium Single Cell 3&#39; v3 &mdash; Cell Surface Protein</h1>',info(graph.authority),

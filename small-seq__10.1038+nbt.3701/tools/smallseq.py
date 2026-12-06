@@ -555,6 +555,7 @@ def protocol_graph():
     graph.sequence(loading_pool,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
         acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        read_lengths={"Read 1": MIN_READ_LEN}, read_length_basis="minimum",
         read_uses={"Read 1": "extract_then_include"},
         limitation="The model establishes the physical SRX barcode and the UMI-first Read 1 entry site. "
                    "Step 38 gives a minimum of 51 bases; the executed Read 1 cycle count remains unassigned. "

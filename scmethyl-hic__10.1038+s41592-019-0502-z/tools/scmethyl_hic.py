@@ -418,7 +418,7 @@ def protocol_graph() -> ProtocolGraph:
                              "The single-cell supplement also allows fluorometry for cleaned eluate. "
                              "Aliquot volumes and assay assignments are unspecified."))
     g.sequence(retained, SequencingPlan(
-        library=final_library(), primers=(sp.TRUSEQ["R1"],), acquired_roles=("Read 1",),
+        library=final_library(), primers=(sp.TRUSEQ["R1"],), acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "include"},
         unplaced_reads=(sp.read_spec("Read 2", None, "Opposite genomic contact arm", "include"),),
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
@@ -455,7 +455,8 @@ def render_page() -> str:
                     intro="The P5L primer plus random-primer handle form this exact entry site in the representative molecule.",
                     required_roles=plan.required_roles, read_lengths=plan.read_lengths,
                     read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
-                    unassigned_roles=plan.unassigned_roles)
+                    unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis,
+                    acquisition_unspecified=plan.acquisition_unspecified)
     return "\n".join((
         head(TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{html.escape(TITLE)}</h1>',

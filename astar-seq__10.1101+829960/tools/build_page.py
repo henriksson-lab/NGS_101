@@ -172,8 +172,10 @@ def read_scene(lib, primer, arrow: str) -> str:
     return panel(sc.rows(), cls="small")
 
 
-def sequencing() -> str:
-    atac, rna = A.atac_library(), A.rna_library()
+def sequencing(graph) -> str:
+    atac_plan = graph.sequencing["atac_library"]
+    rna_plan = graph.sequencing["rna_library"]
+    atac, rna = atac_plan.library, rna_plan.library
     return f'''<h2>Sequencing</h2>
 {info('ATAC: paired-end 2 &times; 50. RNA: paired-end 2 &times; 101. Both use standard Nextera sequencing primers; neither molecule carries a cell barcode or UMI. Cell identity is the C1 chamber\'s dual-index pair.')}
 <h3>ATAC Read 1 and Read 2</h3>
@@ -182,8 +184,15 @@ def sequencing() -> str:
 <h3>RNA Read 1 and Read 2</h3>
 {read_scene(rna, sp.NEXTERA["R1"], "Read 1 into cDNA")}
 {read_scene(rna, sp.NEXTERA["R2"], "Read 2 into the opposite end")}
-{sp.section(atac, A.SEQ_PRIMERS, heading="Sequencing-primer sites and ATAC read content", intro="The ATAC and RNA libraries share adapter geometry, but their genomic-DNA and cDNA payloads are reported separately.", required_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 50, "Read 2": 50}, unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), show_read_content=True)}
-{sp.read_content_table(rna, A.SEQ_PRIMERS, {"Read 1": 101, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 101})}
+{sp.section(atac, atac_plan.primers, heading="Sequencing-primer sites and ATAC read content",
+    intro="The ATAC and RNA libraries share adapter geometry, and the tables show their distinct genomic-DNA and cDNA payloads.",
+    required_roles=atac_plan.required_roles, read_lengths=atac_plan.read_lengths,
+    read_uses=atac_plan.read_uses, unassigned_roles=atac_plan.unassigned_roles,
+    read_length_basis=atac_plan.read_length_basis)}
+<h3>RNA library readout</h3>
+{sp.read_content_table(rna, rna_plan.primers, rna_plan.read_lengths,
+    read_uses=rna_plan.read_uses, acquired_roles=rna_plan.acquired_roles,
+    unassigned_roles=rna_plan.unassigned_roles, read_length_basis=rna_plan.read_length_basis)}
 </div>'''
 
 
@@ -192,7 +201,7 @@ def main() -> None:
     OUT.write_text("\n".join([head("ASTAR-seq library chemistry"), preamble(), oligos(),
                               "<h2>Reaction workflow</h2>",
                               protocol_graph_panels(graph, cls="long", annotations=True),
-                              sequencing()]), encoding="utf-8")
+                              sequencing(graph)]), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

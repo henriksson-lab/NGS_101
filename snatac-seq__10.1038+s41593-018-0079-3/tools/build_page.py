@@ -141,21 +141,24 @@ def read_scene(primer, label: str) -> str:
 def sequencing(plan) -> str:
     lib = plan.library
     # Locate every primer again at the consumer boundary; malformed read layouts fail the build.
-    landings = {p.role: sp.locate(lib, p) for p in S.SEQ_PRIMERS}
+    primers = {primer.role: primer for primer in plan.primers}
+    landings = {role: sp.locate(lib, primer) for role, primer in primers.items()}
     if any(v is None for v in landings.values()):
         raise ValueError("incomplete snATAC read layout")
     return f'''<h2>Read layout</h2>
 {info(html.escape(plan.limitation))}
 <h3>Read 1 &mdash; insert from the A end</h3>
-{read_scene(S.SEQ_PRIMERS[0], "Read 1: genomic insert")}
+{read_scene(primers["Read 1"], "Read 1: genomic insert")}
 <h3>Index 1 &mdash; p7 barcode, linker, i7</h3>
-{read_scene(plan.primers[1], f"{plan.read_lengths['Index 1 (i7)']} cycles")}
+{read_scene(primers["Index 1 (i7)"], f"{plan.read_lengths['Index 1 (i7)']} cycles")}
 <h3>Index 2 &mdash; i5, linker, p5 barcode</h3>
-{read_scene(plan.primers[2], f"{plan.read_lengths['Index 2 (i5)']} cycles")}
+{read_scene(primers["Index 2 (i5)"], f"{plan.read_lengths['Index 2 (i5)']} cycles")}
 <h3>Read 2 &mdash; insert from the B end</h3>
-{read_scene(S.SEQ_PRIMERS[3], "Read 2: genomic insert")}
+{read_scene(primers["Read 2"], "Read 2: genomic insert")}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
-    acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis)}
+    acquired_roles=plan.required_roles, unplaced_reads=plan.unplaced_reads,
+    acquisition_unspecified=plan.acquisition_unspecified,
+    unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)}
 </div>'''
 
 

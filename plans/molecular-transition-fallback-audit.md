@@ -4509,3 +4509,13 @@ Preserve each route's source-supported cycle qualifier and unassigned
 roles where they apply. Verify that acquired reads without known
 primer sites still appear with their published lengths and handling
 when those details are established.
+
+### Checkpoint 7760 source priorities
+
+A static scan found 108 references to generic unresolved transitions
+across 70 published protocol tool directories. The graph scan found
+102 active steps of that kind across 57 protocols. Prioritize steps
+on native analytical routes where the original establishes the
+operation and the material it receives or yields. The aim is to
+recover the physical handoff and represent the supported operation,
+with any end, contact or stock uncertainty still explicit.

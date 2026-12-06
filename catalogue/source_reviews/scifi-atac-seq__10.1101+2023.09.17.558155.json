@@ -216,6 +216,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "2 focused checks, public build and table comparison"
+    },
+    {
+      "round": "7740",
+      "reviewer": "audit_7740_custom_sequencing_rendering",
+      "date": "2026-12-06",
+      "scope": "Native analytical active graph and custom sequencing readout",
+      "documents": 1,
+      "locations": "Published PMC11003106, Library preparation and sequencing and preprocessing, lines 93–99",
+      "findings": "Added the source-reported dual-index NovaSeq 6000 S4 acquisition and used the active plan for custom primer locations and read content. The processing section supports a 16-base extracted i5 interval. Source does not fix a raw template or index cycle count for the selected maize library.",
+      "deferred": [
+        "Source does not fix a raw template or index cycle count for the selected maize library."
+      ]
     }
   ],
   "checkpoint_5080_scope": "Clarified raw Tn5/ME bases vs genomic alignment input on the selected native plant assay. The original historical Rev E guide remains unavailable and generic instrument settings do not specify acquired mate lengths."

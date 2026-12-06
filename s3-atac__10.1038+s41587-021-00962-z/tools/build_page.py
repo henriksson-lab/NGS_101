@@ -48,13 +48,15 @@ def sequencing(plan) -> str:
                              f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     layout_rows = [(cycles, content) for cycles, content in S.read2_layout()]
     return f'''<h2>Sequencing</h2>
-{info('Paired-end 85 + 85 with 10-cycle index reads. Cell identity is the i5 + i7 + Tn5-barcode combination.')}
-{sp.diagram(lib, S.SEQ_PRIMERS)}
+{info('Cell identity is the i5 + i7 + Tn5-barcode combination.')}
+{sp.diagram(lib, plan.primers)}
 {table(("Read", "Standard primer", "Primer site", "First bases"), landing_rows)}
 <h3>Read 2 before genomic DNA</h3>
 {table(("Cycles", "Content"), layout_rows, scroll=False)}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
-    acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis)}
+    acquired_roles=plan.acquired_roles, unplaced_reads=plan.unplaced_reads,
+    acquisition_unspecified=plan.acquisition_unspecified, unassigned_roles=plan.unassigned_roles,
+    read_length_basis=plan.read_length_basis)}
 '''
 
 

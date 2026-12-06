@@ -212,13 +212,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Defining Preissl et al. PMC5862073, combinatorial ATAC-seq Methods and data analysis (JATS lines 164\u2013180).",
+      "locations": "Defining Preissl et al. PMC5862073, combinatorial ATAC-seq Methods and data analysis (JATS lines 164–180).",
       "findings": "Use the main lane plan for the visible table and primer diagrams, remove the duplicate hard-coded cycle table, and state the separate mixed-species MiSeq recipe. Both index roles remain identifier extraction.",
       "deferred": [
         "Exact selected barcode instances per cell."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks, public build and table comparison"
+    },
+    {
+      "round": "7740",
+      "reviewer": "audit_7740_custom_sequencing_rendering",
+      "date": "2026-12-06",
+      "scope": "Native analytical active graph and custom sequencing readout",
+      "documents": 1,
+      "locations": "Published PMC5862073, Combinatorial ATAC-seq Methods, line 164",
+      "findings": "Custom panels select primer records from the active plan by role and pass acquisition fields through. Observed main HiSeq 50/43/37/50 and separate human–mouse MiSeq 44/43/37/44 remain distinct. The separate MiSeq alternative does not establish a second acquisition for the main graph stock.",
+      "deferred": [
+        "The separate MiSeq alternative does not establish a second acquisition for the main graph stock."
+      ]
     }
   ]
 }

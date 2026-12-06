@@ -213,6 +213,18 @@
       "deferred": [
         "The guide specifies the opening thermal hold but does not state its gap-fill purpose. Occupancy and genomic sequence remain open."
       ]
+    },
+    {
+      "round": "7740",
+      "reviewer": "audit_7740_custom_sequencing_rendering",
+      "date": "2026-12-06",
+      "scope": "Native analytical active graph and custom sequencing readout",
+      "documents": 1,
+      "locations": "10x CG000168 Rev A Step 6, Sequencing Depth and Run Parameters, p. 40",
+      "findings": "Verified the active standalone 50/8/16/50 recommended cycle recipe and completed forwarding of acquisition fields. Index 2 remains identifier extraction. Executed instrument and run mask remain unassigned. Active plan has no missing roles.",
+      "deferred": [
+        "Executed instrument and run mask remain unassigned. Active plan has no missing roles."
+      ]
     }
   ]
 }

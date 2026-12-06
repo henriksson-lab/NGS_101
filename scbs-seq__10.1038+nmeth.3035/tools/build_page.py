@@ -110,13 +110,14 @@ single-cell sample index and P7 end.</info></p>
 
 
 def sequencing(graph) -> str:
-    plan, = graph.sequencing.values()
-    primer_table = sp.section(
-        plan.library, plan.primers,
-        intro="The dedicated Quail iPCRTag primer has one eight-base i7 index footprint. "
-              "The library has no i5 index; the exact index cycle count is unassigned.",
-        required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
-        read_uses=plan.read_uses, unassigned_roles=plan.unassigned_roles)
+    from protocol_views import PrimerBindingSection
+
+    endpoint, = graph.sequencing
+    primer_table = PrimerBindingSection(
+        endpoint, "Primer binding", "Primer binding",
+        intro_html="The dedicated Quail iPCRTag primer has one eight-base i7 index footprint. "
+                   "The library has no i5 index.",
+    ).render(graph)
     return f"""<h2>Sequencing</h2>
 <p><info>Main cohort: 100-bp paired-end sequencing; the original Results also report deeper 150-bp reads for two MII libraries. The index read identifies the cell. The analysis strips the first nine bases and adapter
 contamination from both mates and filters poor-quality reads. For the mouse data, the study

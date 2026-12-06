@@ -371,8 +371,13 @@ def protocol_graph():
                     tagmented_pair("s5","s7","cDNA"),
                     *rna_primers,
                     statement="Canonical Nextera s5 and s7 entry sites establish the primer footprints; cDNA insert bases vary."))
-    graph.sequence(rna_lib,SequencingPlan(library=rna_final,primers=SEQ_PRIMERS,
-        read_lengths={"Read 1":101,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":101}))
+    graph.sequence(rna_lib, SequencingPlan(
+        library=rna_final, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 101, "Read 2": 101},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        limitation="Published ASTAR-seq library sequencing reports HiSeq 4000 paired 101-base RNA reads. "
+                   "Physical sample-index widths do not establish the acquired index cycle mask.",
+    ))
     graph.declare_reviewed_scope(("single_cell","atac_transposome","tn5","atac_tagment",
       "biotin_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch",
       "c1_primer","preamp_polymerase","cdna_preamp","combine_modalities","streptavidin",

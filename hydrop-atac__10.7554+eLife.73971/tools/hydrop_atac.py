@@ -415,7 +415,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(pool,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
-                   "Index 2 (i5)":"demultiplex","Read 2":"include"}))
+                   "Index 2 (i5)":"demultiplex","Read 2":"include"},
+        limitation="The published HyDrop-ATAC run uses a NextSeq 500 or 2000. Index 1 "
+                   "carries the cell barcode and Index 2 carries the sample index. "
+                   "The primers shown are the standard Nextera references."))
     graph.declare_reviewed_scope((
         "bead_precursor","barcode_plates","bead_polymerase","bead_synthesis","nuclei",
         "transposome","tn5","tagment","droplet_device","partition","dtt","release_bead",

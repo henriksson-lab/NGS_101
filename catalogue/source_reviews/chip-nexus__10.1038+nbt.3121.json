@@ -168,6 +168,20 @@
   "conclusion": "Source-qualified public schematic preserves the selected resection boundary. Complete source review and exact study product geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-7740",
+      "reviewer": "checkpoint_7740_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native ChIP-nexus SOP single-end readout custom table",
+      "locations": "Published Supplementary Protocol 1 printed p. 12 “Sequencing”, extracted 865–869",
+      "findings": "Verified published 50-cycle single-end setting and existing unassigned technical index roles reach the display; omitted fields are empty for this plan",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual index acquisition and exact index member remain unassigned"
+      ],
+      "verification": "Cached and empty tests, build, computed table inspection"
+    },
+    {
       "round": "post-7380",
       "reviewer": "checkpoint_7380_source_reader",
       "date": "2026-12-06",

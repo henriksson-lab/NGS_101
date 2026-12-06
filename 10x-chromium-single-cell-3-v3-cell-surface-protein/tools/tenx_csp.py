@@ -39,8 +39,8 @@ def final_library():
     problems=sp.verify(lib,SEQ_PRIMERS,required_roles=("Read 1","Index 1 (i7)","Read 2"))
     if problems: raise ValueError("invalid Cell Surface Protein library: "+"; ".join(problems))
     return lib
-def read_layout():
-    spans=sp.feature_spans(final_library(),SEQ_PRIMERS,READ_LENGTHS)
+def read_layout(library, primers, read_lengths):
+    spans = sp.feature_spans(library, primers, read_lengths)
     rows=lambda role:[(f"{x.read}, {x.cycles}",x.feature.label) for x in spans if x.read==role]
     return [*rows("Read 1"),("Read 2, 1–10","diversity bases"),*rows("Read 2")]
 

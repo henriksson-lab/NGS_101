@@ -336,6 +336,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7720",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Li et al. published Methods, PMC5953555 line 138, GRID-seq library preparation and sequencing",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical custom readout and source-scoped acquisition",
+      "findings": "Retained the active original 100-base single-end plan and made explicit that the five-base multiplex barcode is a physical library window. Both index roles still render as unassigned.",
+      "deferred": [
+        "Exact index acquisition and instrument cycle counts for index reads remain open."
+      ],
+      "verification": "Cached and empty-source self-tests, production preview, readout assertions, pairing lint and chemistry passed."
     }
   ]
 }

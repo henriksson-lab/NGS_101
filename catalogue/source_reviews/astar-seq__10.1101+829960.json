@@ -279,6 +279,20 @@
   "conclusion": "Published article, oligo table, worksheets and full bioRxiv Supplementary Experimental Procedures have independent reviews. The later publisher detailed Supplemental Methods PDF remains inaccessible for full reading. Its indexed Part 1 excerpt and the preprint disagree on C1 harvest volume (approximately 3.5 versus 5.5 µL); downstream published off-IFC changes and missing-information claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-7740",
+      "reviewer": "checkpoint_7740_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Published ATAC and RNA library readouts in custom page",
+      "locations": "Published PMC7397874 “ASTAR-seq library sequencing”, extracted 164–166",
+      "findings": "Rendered both tables from their actual graph terminals; retained 2 × 50 for ATAC and 2 × 101 for RNA and removed unsupported acquired 8-cycle index rows on RNA",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Technical index roles and cycles for both selected branches; molecular dual-library index arms retained"
+      ],
+      "verification": "Cached and empty tests, build, both computed table inspections"
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

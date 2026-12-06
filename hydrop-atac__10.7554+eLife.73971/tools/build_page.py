@@ -37,9 +37,11 @@ def construction(graph) -> str:
 def sequencing(plan) -> str:
     lib = plan.library
     return sp.section(lib, plan.primers, heading="Sequencing",
-        intro='Read 1: 50 cycles; cell-barcode Index 1: 52; sample Index 2: 10; Read 2: 50. All four use standard Nextera sequencing primers.',
+        intro=plan.limitation,
         required_roles=plan.required_roles, read_lengths=plan.read_lengths,
-        read_uses=plan.read_uses, read_length_basis=plan.read_length_basis)
+        read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
+        acquisition_unspecified=plan.acquisition_unspecified,
+        unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
 
 
 def render() -> str:

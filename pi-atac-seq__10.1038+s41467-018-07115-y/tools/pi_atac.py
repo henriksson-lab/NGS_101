@@ -202,7 +202,8 @@ def protocol_graph():
      unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
      read_lengths={"Read 1":75,"Read 2":75},
      read_uses={"Read 1":"include","Read 2":"include"},
-     limitation="The Pi-ATAC Methods report paired-end 75-base genomic reads. The index acquisition roles, cycle counts and well-to-primer assignments remain unassigned."))
+     limitation="The single-cell Pi-ATAC Methods report a HiSeq 4000 paired-end 75-base run. "
+                "Index acquisition roles, index cycle counts and well-to-primer assignments remain unassigned."))
  graph.declare_reviewed_scope((
      "cells","antibodies","antibody_stain","transposome","tn5","tagment",
      "index_sort","sort","proteinase_k","reverse_crosslinks","gap_fill_polymerase",

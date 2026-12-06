@@ -499,14 +499,13 @@ def sequencing(plan) -> str:
             The binding calculations below
             establish compatibility with the declared library; they do not establish which
             sequencing-primer mixture the authors loaded.""")
-            + sp.section(lib, sm.SEQ_PRIMERS, intro=f"""Single-read, single-indexed
-            2018 implementation. The Read 1 entry is the derived RA5 site ending immediately
+            + sp.section(lib, sm.SEQ_PRIMERS, intro=f"""Single-read 2018 implementation with a physical sample index. The Read 1 entry is the derived RA5 site ending immediately
             before the UMI. RP1 and the TruSeq DNA entries are binding comparisons.
             Read 1 reports {sm.RA5_UMI_LEN} UMI bases and {len(sm.RA5_LINKER)} CA bases
             before the insert.""",
             required_roles=plan.required_roles, content_primers=plan.primers,
             read_lengths=plan.read_lengths, read_uses=plan.read_uses,
-            unassigned_roles=plan.unassigned_roles)
+            unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
             + "<h3>Read processing</h3>\n"
             + info(f"The 2018 procedure first moves the UMI into the FASTQ read name. CA and 3′ adapter trimming then apply to the sequence field, with a {sm.SMALLRNA_MIN_NT}-nt minimum after trimming.")
             + table(["Step", "What happens"],

@@ -396,6 +396,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7740",
+      "reviewer": "checkpoint_7740_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "2018 implementation single-read recommendation in custom page",
+      "locations": "Hagemann-Jensen et al. 2018 defining detailed protocol step 38, extracted 1291",
+      "findings": "Encoded 51 as minimum and forwarded its qualifier in the custom table; clarified physical sample-index scope without claiming acquisition",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact executed cycle count, loaded primer and index acquisition"
+      ],
+      "verification": "Cached and empty tests, build, computed table inspection"
+    },
+    {
       "round": "post-6360",
       "reviewer": "checkpoint_6360_source_reader",
       "date": "2026-12-06",

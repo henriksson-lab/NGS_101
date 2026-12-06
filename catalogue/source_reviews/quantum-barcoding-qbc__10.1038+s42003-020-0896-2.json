@@ -115,6 +115,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7720",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "O’Huallachain et al. published Methods, PMC7205613 lines 290–296, DNA sequencing and analysis plus preparation of reads",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical custom readout and source-scoped acquisition",
+      "findings": "The two custom readout sections now display the limits of their own plans. The prose identifies the pooled study range and separately describes the compatible-primer layout.",
+      "deferred": [
+        "Exact run mode, ordering of index members and actual cycle counts remain open for the two modeled libraries."
+      ],
+      "verification": "Cached and empty-source self-tests, production preview, readout assertions, pairing lint and chemistry passed."
     }
   ],
   "checkpoint_5520_scope": "The native targeted-RNA PCR uses the E7600S dual-index families. For the separate protein-only E7335 PCR, original NEB Set 1 instruction manual v3.1 (April 2016), pp. 7–9, confirms the universal primer and the six-base single-index family (https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...). The study-selected members and index acquisition remain open.",

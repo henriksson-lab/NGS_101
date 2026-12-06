@@ -54,9 +54,11 @@ def render() -> str:
         info('The STAR Methods treat the pooled nuclei with T4 polynucleotide kinase and ATP (37 &deg;C, 30 min), re-split them into the final wells, and add a gap-fill mix of T4 DNA polymerase, dNTP and Ampligase DNA ligase (37 &deg;C, 60 min). Proteinase K/SDS lysis (55 &deg;C, 15 min) and a Tween quench follow, then KAPA HiFi PCR in the same well: 72 &deg;C 5 min, 98 &deg;C 3 min, 12 cycles of 98/65/72 &deg;C. Which gaps and nicks the ligase seals is worked out from the oligo layout; the paper does not draw the junctions.'),
         panel([*duplex.rows(), *annotation_rows(lib)], cls="small", caption="Final DNBSEQ library assembled from Supplementary Table 1. The expected HY/Tn5 junction is the unique 23-nt overlap between the reverse complement of Barcoded_HY_oligo and the indexed Tn5 transfer strand, computed by ch_atac.hy_tn5_junction(); the genomic insert is illustrative, and overlap compatibility alone does not reconstruct the initial enzymatic junctions."),
         sp.section(lib, plan.primers, heading="Sequencing",
-                   intro='The PCR library is circularized with a VAHTS Circularization Kit for MGI, made into DNA nanoballs and sequenced on DNBSEQ-T7. The STAR Methods print &ldquo;100 cycles of read1 with dark reaction from 11-33, 44-62, 100 cycles of read2&rdquo;. Those windows fall on the shared handle (11&ndash;33) and on the mosaic end (44&ndash;62) of the modelled Read 1, after the HY barcode (1&ndash;10) and Tn5 barcode (34&ndash;43). The paper names &ldquo;custom TM (Tn5 modified) sequencing primers&rdquo;; their exact polymers remain unassembled in this model. Standard Nextera placements below are computational references. The 10-nt i7 defines the encoded index width. The paper leaves index acquisition and cycle counts unspecified.',
+                   intro=plan.limitation,
                    required_roles=plan.required_roles, read_lengths=plan.read_lengths,
-                   read_uses=plan.read_uses, unassigned_roles=plan.unassigned_roles,
+                   read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
+                   acquisition_unspecified=plan.acquisition_unspecified,
+                   unassigned_roles=plan.unassigned_roles,
                    read_length_basis=plan.read_length_basis),
         '</div>'
     ])

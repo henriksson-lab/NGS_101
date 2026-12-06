@@ -300,7 +300,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(sequencing_pool,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,
         acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
-        limitation="Inline Tn5 tags are extracted before genomic alignment. Raw acquired R1 and R2 cycle counts are unresolved for the published maize libraries.",
+        limitation="The published maize libraries used custom primers on NovaSeq 6000 S4 in dual-index mode. "
+                   "Inline Tn5 tags are extracted before genomic alignment. "
+                   "The raw template and index cycle counts are unassigned.",
         read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope((

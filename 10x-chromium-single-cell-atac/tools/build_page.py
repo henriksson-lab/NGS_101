@@ -52,7 +52,9 @@ def sequencing(graph) -> str:
         intro=("Read 1 and Read 2 cover accessible genomic DNA. Index 1 carries the "
                "sample index and Index 2 carries the 10x cell barcode. " + plan.limitation),
         required_roles=plan.required_roles, read_lengths=plan.read_lengths,
-        read_uses=plan.read_uses, read_length_basis=plan.read_length_basis)
+        read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
+        acquisition_unspecified=plan.acquisition_unspecified,
+        unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
 
 
 def main() -> None:
