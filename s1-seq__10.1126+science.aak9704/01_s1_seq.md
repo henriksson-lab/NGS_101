@@ -55,3 +55,8 @@ adapter's 5′ biotin are shown. Capture chemistry, terminal registers,
 adapter strands and recovery of specific molecules remain open.
 
 Figure 1A of the associated manuscript identifies the retained low-cycle PCR contribution as the sequencing library. The graph types that allocation accordingly. The archived original supplement still returned HTML in place of its PDF, and the Science publisher supplemental route returned HTTP 403. The original methods and exact oligo assignments remain unverified.
+
+## In-plug substrate preparation
+
+The 2018 procedure by the original authors specifies embedding yeast cells in low-melting-point agarose before isolating high-molecular-weight DNA in the plug. The private workflow distinguishes physical immobilization from DNA release and retention. The 2017 supplementary material remains unread and the later protocol only supports the illustrated reference preparation.
+[Mimitou and Keeney 2018, Isolation of genomic DNA in agarose plugs](https://pmc.ncbi.nlm.nih.gov/articles/PMC5891823/)

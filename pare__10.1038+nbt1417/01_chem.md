@@ -45,3 +45,7 @@ The publisher-formatted advance-online copy, Methods “Construction of librarie
 ### Anchored poly(A) contact and matched preparation
 
 The advance-online Methods' anchored dT18 primer now has an explicit local contact on a selected poly(A) tract before first-strand synthesis. The partner base of the V anchor is unassigned. The authors' xrn4 inflorescence sample record establishes TRIzol extraction, oligo(dT) selection and the Illumina Genome Analyzer platform. Its deposited counts are processed tag abundances and do not assign the cycle mask, index or primer. No sequencing reads were examined. [Author-deposited GSM280227 preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM280227).
+
+### Checkpoint 3740 source follow-up
+
+The later German et al. protocol explicitly allocates an aliquot for estimating the final library concentration against a DNA mass ladder at Step 41. The same step lists SBS among several sequencing options. This corroborates the analytical allocation already shown from the 2008 Supplementary Figure 1. The source does not establish that the specific later comparison was used for GSM280227 or resolve its exact final PCR and sequencing contacts. [German et al. 2009, Step 41](https://www.academia.edu/23105146/Construction_of_Parallel_Analysis_of_RNA_Ends_PARE_libraries_for_the_study_of_cleaved_miRNA_targets_and_the_RNA_degradome)

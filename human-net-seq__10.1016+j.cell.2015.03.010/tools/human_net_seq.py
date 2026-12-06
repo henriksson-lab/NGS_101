@@ -257,14 +257,24 @@ def protocol_graph():
     graph.discard(wash, "The reference procedure retains the resuspended pellet.")
     graph.declare_reviewed_scope(("final_gel_buffer", "recover_library_eluate",
                                   "final_precipitation_conditions", "recover_library_stock"), gel_source)
-    qubit=graph.product("qubit_qc","Final library concentration measured by Qubit",MaterialKind.QC)
-    bioanalyzer=graph.product("bioanalyzer_qc","Final library quality and size distribution by Bioanalyzer",
-                              MaterialKind.QC)
-    graph.react("allocate_final_qc","Reserve final library material for Qubit and Bioanalyzer",
-                StepKind.SPLIT,((stock,InputRole.TEMPLATE),),
-                (library,qubit,bioanalyzer),changes_molecule=False)
-    graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Analytical quantification aliquot."))
-    graph.mark_terminal(Terminal(bioanalyzer.id,Disposition.QC,"Analytical size and quality aliquot."))
+    qubit = graph.product("qubit_aliquot", "Final DNA aliquot reserved for Qubit", MaterialKind.QC)
+    bioanalyzer = graph.product("bioanalyzer_aliquot", "Final DNA aliquot reserved for Bioanalyzer",
+                                MaterialKind.QC)
+    graph.react("allocate_final_qc", "Reserve final library material for Qubit and Bioanalyzer",
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE),),
+                (library, qubit, bioanalyzer), changes_molecule=False)
+    qc_source = "Mayer and Churchman 2016, human NET-seq protocol, steps 103–104"
+    for key, aliquot, instrument, result in (
+        ("qubit", qubit, "Qubit fluorometer and dsDNA HS assay", "Library DNA concentration"),
+        ("bioanalyzer", bioanalyzer, "Agilent Bioanalyzer and high-sensitivity DNA kit", "Library size profile"),
+    ):
+        assay = graph.input(key + "_assay", instrument + " in the later protocol", MaterialKind.CONDITION)
+        measured = graph.product(key + "_qc", result, MaterialKind.QC)
+        graph.react(key + "_measure", "INFERRED — measure " + result.lower(), StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (measured,),
+                    changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical measurement."))
+        graph.declare_reviewed_scope((assay.id, key + "_measure"), qc_source)
     graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
         "The 2012 oNTI231 sequence pairs with the 2015 RT primer tract. The selected 2015 forward primer and its footprint remain open.",
         state=reverse_primer_region()))

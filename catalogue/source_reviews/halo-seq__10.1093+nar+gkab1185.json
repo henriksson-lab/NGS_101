@@ -209,6 +209,21 @@
         "finding": "Plausible historical RiboErase version, with adapters sold separately. The study does not identify a revision or adapter stock."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_2020_kk8541_ready_mix",
+      "role": "vendor",
+      "locator": "https://n-genetics.com/files/co/Documents/manual/kapa_13964.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "KAPA RNA HyperPrep KK8541 technical data sheet, effective November 2020",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "Component table and product description covering ReadyMix and Library Amplification Primer Mix",
+        "finding": "The example kit named by the authors’ later protocol supplies ReadyMix separately from the primer mix. The deposited study revision and orders remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

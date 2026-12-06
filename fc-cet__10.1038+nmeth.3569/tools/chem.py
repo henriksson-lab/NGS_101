@@ -60,10 +60,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -230,7 +226,10 @@ def protocol_graph():
         g.react('qa_'+branch,'Source Agilent2100Bioanalyzer libraryQC allocation',S.SPLIT,((lib,R.TEMPLATE),),(qa,retained));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual sourceanalyticalQA, notwholelibrarytransformation.'))
         loaded=g.product('library_'+branch,'Actual selectedsourcePCR-DNA loadingcontribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder_'+branch,'Untransferred library stock; fateunassigned',K.MOLECULAR)
         g.react('load_'+branch,'Actual selectedHiSeq2500contribution, noentirestockconsumptionassumption',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
-        native(g,loaded,'SourceHiSeq2500;single-end100bporlongerissuggested,exactacquiredcycles/primergeometryunreviewed.')
+        g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
+            limitation='GSE66144 contains single-end HiSeq 2500 runs for the genome-wide '
+                       'mESC libraries, with 151 mean deposited bases per spot. '
+                       'Instrument cycle allocation and occupied primer geometry remain open.'))
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
                                  TELP_SOURCE))

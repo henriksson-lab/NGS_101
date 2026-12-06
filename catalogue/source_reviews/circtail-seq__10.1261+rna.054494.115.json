@@ -5,37 +5,52 @@
     {
       "id": "source_0",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/(duplicate) PMC4748824_PMC4748824.pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; article PDF (PMC Cloud); same source URL already saved as rna.054494.115_PMC4748824.pdf",
-      "pass_1": null,
+      "source_version": "PMC4748824.1 duplicate manifest alias",
+      "reason": "Manifest alias of source_3 with identical original URL and checksum. The existing original review supplies its scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
+        "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
+      },
       "pass_2": null
     },
     {
       "id": "source_1",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/(duplicate) PMC4748824_PMC4748824.xml",
+      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.xml",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.xml",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; full-text JATS XML (PMC Cloud); same source URL already saved as rna.054494.115_PMC4748824.xml",
-      "pass_1": null,
+      "source_version": "PMC4748824.1 duplicate manifest alias",
+      "reason": "Manifest alias of source_4 with identical original URL and checksum. The existing original review supplies its scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
+        "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
+      },
       "pass_2": null
     },
     {
       "id": "source_2",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/(duplicate) PMC4748824_supp_supp_054494.115_SuppMaterial.pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/supp_054494.115_SuppMaterial.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as rna.054494.115_supp_supp_054494.115_SuppMaterial.pdf",
-      "pass_1": null,
+      "source_version": "PMC4748824.1 duplicate manifest alias",
+      "reason": "Manifest alias of source_5 with identical original URL and checksum. The existing original review supplies its scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "External source MANIFEST.tsv alias row and matching canonical source checklist row",
+        "finding": "Confirmed shared source identity. The duplicate alias creates no additional chemistry source."
+      },
       "pass_2": null
     },
     {

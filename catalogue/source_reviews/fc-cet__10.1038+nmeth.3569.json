@@ -62,6 +62,22 @@
       "relevance": "relevant",
       "reason": "Exact Methods reference 23, DOI 10.1093/nar/gku818. Materials and Methods and Figure 1 specify 3′ poly(C) and the nine-G plus H anchor region. Local MightyAmp and indexed PCR changes are not inherited from the predecessor.",
       "discovered_from": "original_1"
+    },
+    {
+      "id": "geo_gse66144_runinfo",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE66144",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_1",
+      "source_version": "NCBI GSE66144 RunInfo metadata checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE66144 RunInfo SRR1812035\u2013SRR1812046 and GEO GSM1615104/GSM1615106 description and processing",
+        "finding": "The twelve genome-wide mouse libraries are single-end HiSeq 2500, averaging 151 deposited bases per spot. The archive documents poly(C) trimming for the inspected sample records. Raw sequence and physical primer geometry were not examined."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

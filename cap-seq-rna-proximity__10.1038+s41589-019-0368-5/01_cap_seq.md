@@ -78,3 +78,5 @@ The publisher’s A-Mito and A-ERM workbooks (MOESM18 and MOESM19) report RNA en
 ## Source follow-up
 
 The original A-OMM basal and FCCP workbooks (MOESM20 and MOESM22) contain RNA enrichment, expression and drug sensitivity results. The defining article Methods remain unavailable through the attempted publisher and public author-copy routes, and the workbooks do not settle the kit identity or sequenced-library geometry.
+
+Published MOESM21 contains A-OMM cycloheximide response analyses. The five workbook tabs cover enrichment, regulation, unfiltered values, FPKM and field definitions. The original library procedure remains open.

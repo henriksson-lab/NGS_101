@@ -190,12 +190,22 @@ def protocol_graph():
                     state=FINAL_LIBRARY,inferred=True)
  g.react('allocate_qubit','Reserve a Qubit concentration assay aliquot',S.SPLIT,
          ((recovered,R.TEMPLATE),),(retained,qubit),changes_molecule=False)
- g.mark_terminal(Terminal(qubit.id,Disposition.QC,'Independent concentration measurement.'))
+ qc_source = 'Published GLOE-seq Methods S1, step 50'
+ instrument = g.input('qubit_instrument', 'Qubit fluorometer and dsDNA quantification reagents',
+                      K.CONDITION, source=qc_source)
+ assayed = g.product('qubit_assayed_material', 'Quantified analytical aliquot', K.QC)
+ concentration = g.product('qubit_concentration', 'Measured concentration used to prepare the sequencing pool',
+                           K.CONDITION)
+ g.react('measure_qubit', 'Measure concentration of the analytical aliquot',
+         S.GENERIC, ((qubit,R.TEMPLATE),(instrument,R.CONDITION)),(assayed,concentration),
+         changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Independent concentration measurement.'))
  siblings=g.input('other_libraries','Other quantified GLOE library contributions',K.MOLECULAR)
  library=g.product('library','INFERRED — normalized 4 nM GLOE sequencing pool',K.LIBRARY,
                    state=FINAL_LIBRARY,inferred=True)
  g.react('pool_libraries','Combine quantified libraries into the 4 nM sequencing pool',S.POOL,
-         ((retained,R.TEMPLATE),(siblings,R.TEMPLATE)),(library,),changes_molecule=False)
+         ((retained,R.TEMPLATE),(siblings,R.TEMPLATE),(concentration,R.CONDITION)),(library,),changes_molecule=False)
+ g.declare_reviewed_scope((instrument.id,'measure_qubit'),qc_source)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr',*final_workup,'allocate_qubit','other_libraries','pool_libraries','library'),g.authority)
  return g.require_publishable()

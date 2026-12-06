@@ -48,6 +48,21 @@
       "availability": "available",
       "relevance": "relevant",
       "reason": "Publisher article comparison deferred; accepted manuscript explicitly identified."
+    },
+    {
+      "id": "gridina_bridge_fig3a",
+      "role": "other",
+      "locator": "https://epigeneticsandchromatin.biomedcentral.com/counter/pdf/10.1186/s13072-021-00389-5#page=6",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Gridina et al. 2021 published Fig. 3a",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "Fig. 3a expected bridge product and alternative adapter products",
+        "finding": "The later analysis depicts the opposed Ma bridge constructs at a sealed contact. The conditional product agrees with the defining Table 23 orders and preserves separate biotin labels."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -102,11 +102,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cap-seq-rna-proximity__10.1038+s41589-019-0368-5/s41589-019-0368-5_41589_2019_368_MOESM21_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM21_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "Five sheet names; first enrichment fields and legend",
+        "finding": "Enriched and upregulated RNA, unfiltered results and FPKM. These columns describe downstream expression and enrichment."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Analyzed A-OMM CHX response workbook, outside the selected library preparation.",
+      "source_version": "Published workbooks MOESM21"
     },
     {
       "id": "source_9",

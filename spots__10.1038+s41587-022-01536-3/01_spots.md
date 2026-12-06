@@ -116,3 +116,5 @@ Supplementary Note 2, “FB Antibody Sequencing Library Amplification,” permit
 The associated manuscript Methods specifies NextSeq 500 for both library types in mouse spleen and NovaSeq 6000 for both in the mouse breast cancer samples. The graph now preserves the tissue-to-instrument assignment. Exact acquired cycles and study primer landing remain open.
 
 The cDNA amplification panel exposes the catalytic, nucleotide and condition roles from the single Visium Amp Mix listed in the published supplement. The study stock composition and primer occupancy remain unresolved.
+
+GSE198353 sample titles and PRJNA814678 RunInfo match the GEX and ADT preparations by tissue and replicate. All matched runs are paired. The spleen groups report 118 mean bases per spot, while the breast cancer GEX and ADT groups report 120 and 148, respectively. These are deposited averages; the original instrument cycle masks and index layouts remain open. [RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA814678)

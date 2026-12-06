@@ -117,3 +117,5 @@ unspecified.
 The selected junction shows the Table 23 bottom-strand polymer sealed to the genomic 5′ end across the reported dA/dT contact. It leaves the genomic bases, the opposite sealing state, and the later in-gel proximity junction open. [Published Methods and Table 23 reference](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf).
 
 The NanoDrop measurement follows the library size fractionation. The graph records the analytical material and the measured concentration as separate outputs alongside the retained sequencing stock.
+
+The opposed bridge cores and the self-complementary overhang from the published Table 23 orders give the selected in-gel contact shown in the schematic. It marks the two internal biotin-dT residues and the two ligation bonds. The later Fig. 3a illustrates this product class alongside adapter-only alternatives. Native genomic partner identity, product recovery, and study index placement remain open. [Gridina et al., Fig. 3a](https://epigeneticsandchromatin.biomedcentral.com/counter/pdf/10.1186/s13072-021-00389-5#page=6)

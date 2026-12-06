@@ -88,6 +88,14 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Original HiCAR supplementary workbook is behind PMC download gate; molecular-method relevance has not been checked."
+    },
+    {
+      "id": "zymoclean_d4002_v121",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/protocols/_D4001T_D4001_D4002_D4007_D4008_Zymoclean_Gel_DNA_Recovery_Kit_ver_1_2_1_LKN-SW_.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cover/product list and Protocol, p.3 (PDF p.4), gel dissolution through Zymo-Spin wash and elution. Defining 2022 Step 5 names D4002 but does not state its manual revision. Reference workup only."
     }
   ],
   "linked_information": {

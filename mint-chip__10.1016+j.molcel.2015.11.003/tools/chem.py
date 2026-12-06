@@ -375,7 +375,21 @@ def protocol_graph():
                 state=soluble.state)
         g.declare_reviewed_scope((name + '_postpcr2_upper_condition', name + '_postpcr2_upper',
                                   name + '_postpcr2_condition', name + '_postpcr2'), cleanup_source)
-        b.split(name+'_qc','Source Qubit/BioAnalyzer/KAPAquant analytical aliquots','Actual production library after QC allocation','Actual consumed/retained analytical QC aliquots; quantities unassigned',disposition=Disposition.QC)
+        qc_source = 'Published MINT-ChIP Library construction Methods, JATS line 168'
+        assay = g.product(name + '_qc_assay', 'Library material for reported analytical checks', K.QC)
+        retained = g.product(name + '_qc_retained', 'Indexed material retained for pooling', K.MOLECULAR,
+                             state=b.x.state)
+        g.react(name + '_qc', 'Allocate an aliquot for library quantification',
+                S.SPLIT, ((b.x, R.TEMPLATE),), (assay, retained), source=qc_source)
+        instrument = g.input(name + '_qc_method', 'Qubit, Agilent Bioanalyzer and/or KAPA KK4835 as reported',
+                             K.CONDITION, source=qc_source)
+        measured = g.product(name + '_qc_measured', 'Assayed material outside the pooled library', K.QC)
+        g.react(name + '_measure_qc', 'Quantify a separate library aliquot',
+                S.GENERIC, ((assay, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Actual per-assay instrument choice and volume remain open.'))
+        g.declare_reviewed_scope((name + '_qc', instrument.id, name + '_measure_qc'), qc_source)
+        b.x = retained
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,tuple((x,R.TEMPLATE)for x in libraries),(final,))

@@ -142,6 +142,28 @@ def bridge(blocker=False):
     sc.note('top','Computed input overlap only; genomic/proximity junction remains unassembled.' + ('' if blocker else ' Biotin is on the internal dT, not the5-prime terminus.'))
     return sc
 
+def closed_bridge_contact():
+    core = revcomp(BLOCK_BOTTOM)
+    overhang = BIO_TOP[len(core):]
+    if BIO_BOTTOM != BLOCK_BOTTOM + 'T' or overhang != revcomp(overhang):
+        raise ValueError('The selected bridge-to-bridge contact requires complementary ends')
+    left = Segment('First chromatin arm', 'X' * 24, placeholder=True)
+    right = Segment('Second chromatin arm', 'X' * 24, placeholder=True)
+    left_core = Segment('First bridge core', core, inferred=True)
+    right_core = Segment('Opposed bridge core', revcomp(core), inferred=True)
+    center = [Segment(f'Bridge overlap base {position + 1}', base, inferred=True)
+              for position, base in enumerate(overhang)]
+    view = Scene.duplex((left, Segment('First genomic dA', 'A', inferred=True), left_core,
+                         *center, right_core, Segment('Opposed bridge dT', 'T', inferred=True), right),
+                        label='INFERRED — representative sealed two-bridge contact')
+    probe_index = len(overhang) - 2
+    view.mark('top', center[probe_index].name, 'First bridge biotin-dT')
+    view.mark('bottom', center[-probe_index-1].name + "'", 'Opposed bridge biotin-dT')
+    view.junction('top', center[-1].name, right_core.name, 'Proximity ligation')
+    view.junction('bottom', center[0].name + "'", left_core.name + "'", 'Proximity ligation')
+    return view
+
+
 def oligos():
     return [oligo('Bridge top',[Segment('core plus GA',BIO_TOP[:9]),Segment('biotinylated T','/iBiodT/',placeholder=True),Segment('last C','C')],five='5′-/5Phos/'),
             oligo('Bridge bottom',[Segment('Bridge bottom',BIO_BOTTOM)]),
@@ -242,7 +264,9 @@ def protocol_graph():
     phosphorylated=treatment(g,'phosphorylate','T4PNK37C1h',S.PHOSPHORYLATION,ready,'source T4PNK in ligation buffer',K.CATALYST,R.CATALYST,ready.state)
     gel=g.input('gel','0.4%low-melting agarose in source T4ligation buffer; solidify on ice',K.CONDITION)
     ligase=g.input('proximity_ligase','200U T4DNA ligase;16C4h then25C1h',K.CATALYST)
-    joined=g.product('joined','source in-gel contact-product population and other DNA',K.MOLECULAR,state=ChromatinState('joined'))
+    joined = g.product('joined', 'In-gel contact-product population and other DNA',
+                       K.MOLECULAR, state=closed_bridge_contact(), inferred=True,
+                       source='Table 23 bridge oligos; Gridina et al. 2021 Fig. 3a reference')
     g.react('proximity','In-gel proximity ligation; no exact genomic pairing/yield assigned',S.PROXIMITY_LIGATION,((phosphorylated,R.TEMPLATE),(gel,R.CONDITION),(ligase,R.CATALYST)),(joined,))
     melted=treatment(g,'melt','Melt agarose70C10min',S.THERMAL_TREATMENT,joined,'70C10min',K.CONDITION,R.CONDITION,joined.state)
     agarase=treatment(g,'agarase','Preincubate42C10min; agarase overnight',S.DIGESTION,melted,'source agarase; polymer digestion does not physically remove DNA',K.CATALYST,R.CATALYST,melted.state)

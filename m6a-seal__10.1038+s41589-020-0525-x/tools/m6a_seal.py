@@ -4,11 +4,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
+from illumina import NEBNEXT_ARM_READ2
+from protocol_graph import (DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind as S)
 from protocol_model import role
 
@@ -175,6 +176,22 @@ def add_library(graph, prefix, preparation):
                  (pcr_mix, R.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(
                      precursor, reason='Study primer orders and binding sites are open.'),
                 source=finish_source)
+    reference_source = 'NEB E7335/E7500 et al. manual, Set 1 table and NEBNext adaptor diagram'
+    index1 = [
+        Segment('Reference Index 1 outer region', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
+        Segment('Reference Index 1', 'CGTGAT', inferred=True, feature=feature('neb_reference_index1', 'sample_index', 'fixed')),
+        Segment('Reference Index 1 paired region', 'GACTGGAGTTCAGACGTGTGCTCTTCCGATC', inferred=True),
+        Segment('Reference Index 1 terminal base', 'T', inferred=True,
+                note='Terminal C–T phosphorothioate linkage in the vendor order.'),
+    ]
+    contact = Scene()
+    footprint = Segment('Reference opened adapter arm', NEBNEXT_ARM_READ2, inferred=True)
+    contact.strand('adapter', [footprint])
+    contact.anneal('NEBNext Index 1', index1, 'adapter', pair=(index1[2].name, footprint.name))
+    graph.annotate(DetailView(prefix + '_pcr', 'INFERRED — reference i7 primer contact',
+                              'The E7335 Set 1 Index 1 primer pairs with the reference NEB opened '
+                              'adapter arm. The study index, adapter and binding site remain open. '
+                              + reference_source, state=contact))
     library = recover_input('_library', amplified, 'Reported directional human library', K.LIBRARY)
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},

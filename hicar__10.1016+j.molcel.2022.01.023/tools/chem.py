@@ -359,13 +359,25 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (slice_, excluded),
                 changes_molecule=False)
     graph.discard(excluded, "Excluded by the defining Step 5 gel selection; composition not assigned.")
-    recovery_kit = graph.input("gel_recovery_kit", "Zymo DNA recovery kit D4002", MaterialKind.CONDITION)
+    gel_source = "Zymoclean Gel DNA Recovery Kit D4002, version 1.2.1, Protocol"
+    dissolution_buffer = graph.input("gel_dissolution_buffer", "Reference Zymoclean agarose-dissolving buffer",
+                                     MaterialKind.CONDITION, source=gel_source)
+    dissolved = graph.product("dissolved_library_gel", "Selected library DNA in dissolved agarose",
+                              MaterialKind.MOLECULAR, state=final, inferred=True)
+    graph.react("dissolve_library_gel", "INFERRED — dissolve the excised gel slice",
+                StepKind.GENERIC, ((slice_, InputRole.TEMPLATE),
+                                        (dissolution_buffer, InputRole.CONDITION)),
+                (dissolved,), source=gel_source, changes_molecule=False)
+    recovery_kit = graph.input("gel_recovery_kit", "Reference Zymo-Spin recovery column and wash/elution buffers",
+                               MaterialKind.SELECTION, source=gel_source)
     selected = graph.product("selected_library", "Recovered 300–750 bp HiCAR library",
                              MaterialKind.LIBRARY, state=final)
-    spent_gel = graph.product("spent_library_gel", "Gel matrix and extraction waste", MaterialKind.WASTE)
-    graph.react("gel_extract", "Recover DNA from the selected gel interval with Zymo D4002", StepKind.CLEANUP,
-                ((slice_, InputRole.TEMPLATE), (recovery_kit, InputRole.CONDITION)), (selected, spent_gel))
+    spent_gel = graph.product("spent_library_gel", "Column flow-through and wash fractions", MaterialKind.WASTE)
+    graph.react("gel_extract", "INFERRED — bind, wash and elute selected library DNA",
+                StepKind.CLEANUP, ((dissolved, InputRole.TEMPLATE), (recovery_kit, InputRole.SELECTION)),
+                (selected, spent_gel), source=gel_source)
     graph.discard(spent_gel, "Outside the recovered sequencing library fraction.")
+    graph.declare_reviewed_scope(("gel_dissolution_buffer", "dissolve_library_gel"), gel_source)
     graph.sequence(selected, SequencingPlan(
         final, tuple(primers), tuple(p.role for p in primers),
         {},

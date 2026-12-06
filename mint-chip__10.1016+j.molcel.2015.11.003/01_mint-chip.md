@@ -147,3 +147,7 @@ sample allocation unresolved.
 ### Two-stage post-PCR2 cleanup
 
 The associated manuscript's Library construction section describes double SPRI cleanup at 0.6× and 0.95× to recover 200–700 bp products. The inferred workup separates the excluded large-DNA bead fraction at the first ratio, carries the liquid to the second ratio, and recovers the retained library for QC. The paper does not establish exact molecular partition at either cutoff. [Library construction Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/).
+
+## Source follow-up
+
+Published Library construction Methods state that libraries were quantified with Qubit, Agilent Bioanalyzer and/or KAPA KK4835. The graph shows the selected assay material consumed by an analytical step, with the instrument choice and assay amount left open for each library. Indexed production DNA stays on the pooling path.

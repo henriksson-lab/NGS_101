@@ -82,3 +82,8 @@ needed to assign the study’s depletion probes.
 ## Recovery of gel-selected PCR products
 
 The directly cited 2012 NET-seq protocol, *Purify DNA from gel*, steps 60–68, recovers DNA into the gel-soak liquid, filters out the matrix, then precipitates, washes and resuspends the DNA. The graph shows these as inherited workup operations before the 2015 Qubit and Bioanalyzer allocations. Exact fill volumes and separation efficiency remain unassigned for the 2015 experiment. [Churchman and Weissman 2012, doi:10.1002/0471142727.mb0414s98](https://doi.org/10.1002/0471142727.mb0414s98).
+
+## Library quantification and sizing
+
+The published human NET-seq protocol from Mayer and Churchman (2016), steps 103–104, identifies the Qubit dsDNA HS and Agilent Bioanalyzer high-sensitivity DNA assays. The graph follows independent aliquots to the concentration and size measurements as reference details for the endpoint QC reported in the 2015 article. The exact 2015 Table S1 and study-specific forward PCR primer remain open.
+[Published protocol, steps 103–104](https://www.cecerelab.com/_files/ugd/594009_0ee2a1fe68094ad6bf1afdbf5d1724e9.pdf)

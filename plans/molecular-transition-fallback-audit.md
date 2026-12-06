@@ -2443,3 +2443,12 @@ their source stock. For an inferred adapter join, keep the checked
 junction at the reaction and trace it through recovery where supported.
 Use the publication gates to decide release after verifying each
 remaining source obligation.
+
+### Checkpoint 3760 source priorities
+
+Prioritize gaps where a defining oligo table and an independent figure or
+procedural original can jointly establish a molecular transition. Compute
+the junction from the actual strand orders and account for each required
+reagent or precursor in the reaction. Use acquisition metadata to ground
+run identity and layout. Leave instrument cycles and primer occupancy open
+when the available record only supplies deposited lengths.

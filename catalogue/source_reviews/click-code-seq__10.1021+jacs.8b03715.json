@@ -47,6 +47,22 @@
       "relevance": "relevant",
       "reason": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected.",
       "inspection_scope": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected."
+    },
+    {
+      "id": "wu_thesis_appendix_b",
+      "role": "other",
+      "locator": "https://www.research-collection.ethz.ch/server/api/core/bitstreams/fe0b5a2c-bab8-40ca-93f3-b5f677f1b61b/content",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "ETH doctoral thesis no. 26118, 2019, repository public front matter",
+      "reason": "The repository PDF viewed publicly exposes only the front matter. The English abstract identifies Chapter 2 as the yeast comparison and names Appendix B as the step-by-step library-preparation protocol. The actual appendix must be obtained and applicability to the original 2018 preparation checked.",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "ETH library cover and English abstract pp. v\u2013vi",
+        "finding": "Chapter 2 is the yeast genome study. Appendix B is named as the detailed Click-code-seq library-preparation protocol. Text of the appendix is beyond the available front matter."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

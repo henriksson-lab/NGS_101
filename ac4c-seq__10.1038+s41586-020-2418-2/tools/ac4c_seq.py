@@ -3,10 +3,11 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from pcr import PCRGeometry
+from protocol_views import render_annotations
 
 PAGE_FILE = 'ac4c-seq.html'
 RNATAG = ('Shishkin et al. 2015, DOI 10.1038/nmeth.3313, Online Methods '
@@ -140,6 +141,11 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             (ligated,), geometry=AdapterLigationGeometry.unavailable(
                 'The manuscript identifies the cDNA 3′ acceptor. The exact adapter order, '
                 'activation and extent of RNA removal remain unresolved.', separated))
+    _, reference = later_adapter_reference()
+    g.annotate(DetailView('cdna_ligation', 'INFERRED — later protocol second-adapter reference',
+                          'The later protocol steps 45–47 specify the 5′-phosphorylated, '
+                          '3′ ddC-blocked DNA adapter. Its applicability to the original '
+                          'study preparation remains open.', state=reference))
     cleanup_source = RNATAG + "; post-ligation SPRI workup"
     beads = g.input('cdna_cleanup_beads', 'SPRI beads from the cited library comparator',
                     K.SELECTION, inferred=True, source=cleanup_source)
@@ -217,7 +223,8 @@ def later_adapter_reference():
 def render_page():
     from page import head, info
 
-    ready, joined = later_adapter_reference()
+    graph = protocol_graph()
+    ready, _ = later_adapter_reference()
     return '\n'.join((
         head('ac4C-seq — selection and library preparation'),
         '<main class="wrap"><h1>ac4C-seq — selection and library preparation</h1>',
@@ -225,7 +232,8 @@ def render_page():
         info('Private preview of the reduced-RNA route. The RNA degradation step is inferred '
              'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
              'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        *(render_annotations(graph, slot) for slot in AnnotationSlot),
         '<h2>Published ac4C-seq spike-in control</h2>',
         info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '
              'sequencing of these controls. The view tracks the selected chemical conversion '
@@ -238,8 +246,6 @@ def render_page():
                       'sequencing-library primer remains unassigned.'),
         '<h2>Later ac4C-seq protocol reference</h2>',
         panel(ready.rows(), caption='Later reference workflow after RNA hydrolysis and cleanup'),
-        panel(joined.rows(), caption='INFERRED — selected 3′ adapter junction from the later protocol. '
-                                  'The original study adapter assignment remains open.'),
         '</main>',
     ))
 

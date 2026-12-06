@@ -161,7 +161,21 @@ def protocol_graph():
     b.clean('spri_elute', 'Resuspend the pellet off the magnet, then collect the supernatant on the magnet',
             '10 µL DNA Storage Buffer, 30 s before returning to the magnet',
             'Transferred sequencing-ready library supernatant', 'Residual magnetic bead pellet')
-    b.aliquot('tapestation','SourceTapeStationHSsizeQC analyticalamountunassigned',qc=True)
+    sizing_source = 'Published Smart-3SEQ Methods, Library preparation and sequencing, JATS line 142'
+    size_aliquot = g.product('tapestation_aliquot', 'Analytical material for fragment profile', K.QC)
+    retained_for_quant = g.product('tapestation_remainder', 'Library retained for quantification',
+                                   K.MOLECULAR, state=b.x.state)
+    g.react('tapestation', 'Allocate a separate library aliquot for sizing',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (size_aliquot, retained_for_quant), source=sizing_source)
+    instrument = g.input('tapestation_instrument', 'Agilent 2200 TapeStation High Sensitivity D1000 kit',
+                         K.CONDITION, source=sizing_source)
+    profile = g.product('tapestation_selected', 'Measured analytical fragment profile', K.QC)
+    g.react('measure_tapestation', 'Measure the fragment-size profile',
+            S.GENERIC, ((size_aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (profile,),
+            source=sizing_source, changes_molecule=False)
+    g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Separate analytical fragment profile.'))
+    g.declare_reviewed_scope((instrument.id, 'measure_tapestation'), sizing_source)
+    b.x = retained_for_quant
     qpcr_source = ('Published Smart-3SEQ Methods, Library preparation and sequencing; '
                    'Quail et al. 2008 (10.1038/nmeth.1270), Quantification, p. 1009.')
     analytical = g.product('qpcr_selected', 'Separate library aliquot for dual-labeled probe qPCR',

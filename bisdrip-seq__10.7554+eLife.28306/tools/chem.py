@@ -112,12 +112,19 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE), (prep_primer, R.STRUCTURAL),
                         (priming_buffer, R.CONDITION)), (priming_mix,),
             changes_molecule=False, source=prepamp_reference)
-    prep_mix = g.input('prepamp_mix', 'First PrepAmp mix containing polymerase, buffer and pre-mix',
-                       K.CATALYST, source=prepamp_reference)
+    prep_mix = g.input('prepamp_mix', 'Reference first PrepAmp mix containing polymerase, buffer and pre-mix',
+                       K.MOLECULAR, source=prepamp_reference)
+    prep_enzyme = g.product('prepamp_first_enzyme', 'Polymerase contribution in the PrepAmp mix', K.CATALYST)
+    prep_buffer = g.product('prepamp_first_buffer', 'Buffer contribution in the same PrepAmp mix', K.CONDITION)
+    prep_other = g.product('prepamp_first_premix', 'Pre-Mix contribution in the same PrepAmp mix', K.MOLECULAR)
+    g.react('prepamp_mix_inventory', 'INFERRED — identify constituents of the first PrepAmp addition',
+            S.GENERIC, ((prep_mix, R.TEMPLATE),), (prep_enzyme, prep_buffer, prep_other),
+            source=prepamp_reference, changes_molecule=False)
     first_cycle = g.product('prepamp_first_cycle', 'First-cycle copies and remaining priming reaction',
                             K.MOLECULAR, inferred=True)
     g.react('prepamp', 'INFERRED — add PrepAmp mix and perform the first extension cycle',
-            S.EXTENSION, ((priming_mix, R.TEMPLATE), (prep_mix, R.CATALYST)),
+            S.EXTENSION, ((priming_mix, R.TEMPLATE), (prep_enzyme, R.CATALYST),
+                          (prep_buffer, R.CONDITION), (prep_other, R.STRUCTURAL)),
             (first_cycle,), source=prepamp_reference)
     reset_conditions = g.input('prepamp_reset_conditions', 'Reference denaturation and cooling',
                                K.CONDITION, source=prepamp_reference)
@@ -134,7 +141,7 @@ def protocol_graph():
             S.EXTENSION, ((cooled, R.TEMPLATE), (fresh_polymerase, R.CATALYST)),
             (primed,), source=prepamp_reference)
     g.declare_reviewed_scope((
-        'prepamp_primer', 'prepamp_priming_buffer', 'assemble_prepamp', 'prepamp_mix',
+        'prepamp_primer', 'prepamp_priming_buffer', 'assemble_prepamp', 'prepamp_mix', 'prepamp_mix_inventory',
         'prepamp', 'prepamp_reset_conditions', 'prepamp_reset',
         'prepamp_fresh_polymerase', 'prepamp_repeat',
     ), prepamp_reference)

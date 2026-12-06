@@ -121,3 +121,7 @@ Published Part III separates measuring RNA concentration and integrity on the Ag
 ## Source follow-up
 
 Published Part III reports measuring the concentration and checking the quality of indexed DNA libraries with Agilent 2100 Bioanalyzer DNA High Sensitivity kits. The graph shows the measurement after aliquot allocation. The production library remains separate for equimolar pooling. The transparent reporting form and Supplementary File 4 provide experimental reporting and enrichment results rather than the library reagent specification.
+
+### Checkpoint 3740 source follow-up
+
+The published JATS version, Methods Part III, confirms the order of post-library Bioanalyzer quality assessment, equimolar pooling of up to ten indexed libraries, paired biological acquisition and subsequent indexing. Supplementary Files 2 and 3 supply downstream cell-compartment RNA enrichment results and comparator tables. The precise historical library oligo allocation and contacts remain open. [Published article and supplementary files](https://elifesciences.org/articles/29224)

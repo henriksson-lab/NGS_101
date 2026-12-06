@@ -130,3 +130,7 @@ cycle mask remain open.
 ## Source follow-up
 
 The selected yeast replicate GSM3061026 names 1× ThermoPol buffer in the Vent exo− indexing reaction. The graph records it as a condition of the first PCR, before the distinct Q5 amplification. The sample deposit supports this component independently of the precise physical read-primer geometry. [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212).
+
+### Checkpoint 3740 source follow-up
+
+Wu’s 2019 ETH thesis places the yeast study in Chapter 2 and names Appendix B as a detailed Click-code-seq library-preparation protocol. The library item viewed here exposes front matter. The actual appendix and its applicability to the 2018 yeast preparation remain to be checked. NCBI RunInfo for PRJNA445275 independently corroborates the selected GEO sample and the other two BY4741 replicates, all single-end MiSeq runs with 151 mean deposited bases per spot. [ETH thesis 26118](https://www.research-collection.ethz.ch/server/api/core/bitstreams/fe0b5a2c-bab8-40ca-93f3-b5f677f1b61b/content) [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA445275)

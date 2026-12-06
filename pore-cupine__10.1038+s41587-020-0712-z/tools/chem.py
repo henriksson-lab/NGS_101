@@ -98,6 +98,16 @@ def protocol_graph():
     g.declare_reviewed_scope(('bioanalyzer','bioanalyzer_instrument','bioanalyzer_measure'),
                              'Published Extended Data Fig. 4f–i caption')
     b.x = production
+    column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI deposit',
+                     K.SELECTION)
+    recovered = g.product('column_rna', 'Column-purified RNA supplied for native adapter ligation',
+                          K.MOLECULAR, inferred=True)
+    other = g.product('column_remainder', 'Material outside the recovered RNA fraction', K.MOLECULAR)
+    g.react('column_recovery', 'INFERRED — purify RNA on a column before adapter ligation', S.CLEANUP,
+            ((b.x, R.TEMPLATE), (column, R.SELECTION)), (recovered, other), source=MOTOR_SOURCE)
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Column retention and wash fate are unassigned.'))
+    g.declare_reviewed_scope((column.id, 'column_recovery'), MOTOR_SOURCE)
+    b.x = recovered
     rta = assemble_rta(g)
     b.op('native_finish', 'INFERRED — ligate the replacement adapter to the RNA 3′ end', S.LIGATION,
          inputs=((rta,R.STRUCTURAL),), product='Native RNA preparation after adapter ligation',
@@ -113,7 +123,7 @@ def protocol_graph():
     b.aliquot('loading','Source selected native-RNA sequencing allocation; amount unassigned')
     lib=g.product('library','Source selected modified native-RNA nanopore library; whole molecular geometry unassembled',K.LIBRARY)
     g.react('load','Actual selected native-RNA sequencing stock',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. Flowcell/motor/run/read landing unassembled; no successor or kit defaults.'))
+    g.sequence(lib,SequencingPlan(limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports MinION and SINGLE layout; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '
@@ -153,7 +163,7 @@ def selftest():
     c('Probe chemical contributes molecular inventory',g.steps['probe'].inputs[1].role,R.STRUCTURAL)
     c('QC sample is separate physical allocation',g.terminals['bioanalyzer_profile'].disposition,Disposition.QC)
     c('Source Bioanalyzer analytical fraction has QC material kind',g.materials['bioanalyzer_aliquot'].kind,K.QC)
-    c('Analytical fraction does not enter native RNA finishing',g.steps['native_finish'].inputs[0].material,'probed_rna_stock')
+    c('Analytical fraction does not enter native RNA finishing',g.steps['column_recovery'].inputs[0].material,'probed_rna_stock')
     c('Actual selected source and both correction gates remain open',all(any(repr(k) in p for p in g.publication_problems()) for k in ('author_correction','publisher_correction','selected_scope')),True)
     c('Loading stock remainder retained','loading_remainder' in g.terminals,True)
     c('No copied cDNA transition imported',all(x.kind!=S.REVERSE_TRANSCRIPTION for x in g.steps.values()),True)

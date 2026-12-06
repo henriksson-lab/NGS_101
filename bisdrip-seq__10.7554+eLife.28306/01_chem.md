@@ -70,3 +70,7 @@ No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2815780)
 
 🟢 The study measured library sizing by Agilent 2100 Bioanalyzer and concentration by Quant-iT on a SpectraMax M2. Both assays use allocations outside the retained library, which enters a five- or six-sample lane pool.
+
+## Source follow-up
+
+Zymo Pico Methyl-Seq manual v1.2.0, §2, lists the first extension addition as a separately prepared mix of PrepAmp polymerase, buffer and Pre-Mix. The three functions now feed one extension from that mixture. The second cycle still receives only the fresh enzyme specified by the reference. The study revision, primer sequences and occupied contacts remain open. [Zymo kit manual](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5).

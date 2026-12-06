@@ -75,3 +75,7 @@ donor, but their ssDNA2.0 method uses a warm splinter wash and a different
 second-strand synthesis procedure. Those details establish the predecessor
 scope without changing the source GLOE wash or copying step.
 [ssDNA2.0 Methods and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5449542/)
+
+## Source follow-up
+
+Published Methods S1 step 50 uses a Qubit fluorometer with dsDNA reagents to measure library concentration and prepare a 4 nM pool. The graph now represents measurement on the analytical aliquot and carries its concentration result into pooling separately from the retained DNA. Exact instrument read cycles and the study-specific index choices remain outside this revision.

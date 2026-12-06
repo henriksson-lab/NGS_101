@@ -241,8 +241,17 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'indexing_primer_inventory', 'INFERRED — represent the two primer roles in the same kit mix',
             S.GENERIC, ((primer_mix, R.TEMPLATE),), (f, r), changes_molecule=False,
             source=HYPERPREP_REFERENCE)
-    enzyme = g.input(prefix + 'pcr_enzyme', 'PCR catalyst in the named kit family', K.CATALYST,
-                     inferred=True, source=HYPERPREP_REFERENCE)
+    ready_mix = g.input(prefix + 'pcr_ready_mix', 'KAPA HiFi HotStart ReadyMix reference stock',
+                        K.MOLECULAR, inferred=True, source=HYPERPREP_REFERENCE)
+    enzyme = g.product(prefix + 'pcr_enzyme', 'Polymerase from that ReadyMix',
+                       K.CATALYST, inferred=True)
+    nucleotides = g.product(prefix + 'pcr_dntps', 'Nucleotide contribution from that ReadyMix',
+                            K.MOLECULAR, inferred=True)
+    buffer = g.product(prefix + 'pcr_buffer', 'Buffer contribution from that ReadyMix',
+                       K.CONDITION, inferred=True)
+    g.react(prefix + 'pcr_ready_mix_inventory', 'INFERRED — identify same-stock ReadyMix contributions',
+            S.GENERIC, ((ready_mix, R.TEMPLATE),), (enzyme, nucleotides, buffer),
+            changes_molecule=False, source=HYPERPREP_REFERENCE)
     copied = ligation_product_scene(
         linked, insert.segments[0].name, insert_da.name,
         label='INFERRED — selected indexed duplex with copied junctions',
@@ -254,13 +263,14 @@ def add_library(g, current, *, prefix, stock_description):
                         K.LIBRARY, state=copied, inferred=True)
     g.react(prefix + 'pcr', 'INFERRED — amplify the retained library for the reported 14 cycles',
             S.PCR, ((pre, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (enzyme, R.CATALYST)), (library,),
+                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
                 pre.state, reason='The matching-family guides support a local adapter junction. '
                 'Study-specific adapter stock, primer identities and binding sites remain open.'))
     g.declare_reviewed_scope(
         (prefix + suffix for suffix in ('ligation', 'ligated_cdna', 'pre_pcr_cleanup',
-                                        'pre_pcr', 'pcr_primer_mix', 'indexing_primer_inventory')),
+                                        'pre_pcr', 'pcr_primer_mix', 'indexing_primer_inventory',
+                                        'pcr_ready_mix', 'pcr_ready_mix_inventory')),
         HYPERPREP_REFERENCE,
     )
     cleanup_source = 'KAPA RNA HyperPrep KR1350 step 9 and KR1351 step 13; study revision unassigned.'

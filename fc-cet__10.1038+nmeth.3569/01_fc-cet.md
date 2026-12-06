@@ -69,3 +69,7 @@ The TELP original identifies a biotin-labeled anchor whose 3′ end consists of 
 ## Capture washes before alkaline denaturation
 
 The associated manuscript, Methods, “AI-mediated enrichment of 5fC-containing DNA,” specifies five washes in binding-and-wash buffer with 0.1% Tween-20 followed by a separate 50 μL wash in 1× SSC at pH 7.0. The private graph preserves bead-associated DNA through both workups and carries forward the bead fraction to alkaline denaturation. The adapted TELP finishing gate remains open. [Xia et al., associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/).
+
+### Checkpoint 3740 source follow-up
+
+The author-deposited GSE66144 records link this genome-wide mouse preparation to 12 single-end HiSeq 2500 runs with 151 mean deposited bases per spot. The model declares the deposited R1 role. Mean deposited length leaves instrument cycles and index acquisition open. Author-deposited sample processing describes removal of terminal poly(C) from reads. This is separate from molecular primer geometry, which remains open. [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE66144) [GEO sample processing](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1615104)

@@ -51,3 +51,8 @@ The private schematic shows both endogenous bisulfite preparations. In the repre
 The representative genomic duplex marks the 5fC position before protection and its oxime derivative after protection and cleanup. The opposite strand is shown only in that pre-bisulfite window. Figure 6B–C identifies Epcam and Ace as examples of the endogenous amplicons, but gives no primer orders. A bounded recheck still encountered browser verification on both NIHMS463944 supplements, and the Cell supplemental page and Elsevier attachment routes were inaccessible through the web reader. [Primary supplemental page](https://www.cell.com/cell/supplemental/S0092-8674(13)00400-5).
 
 The associated manuscript and Figure 6B–C establish deep sequencing of selected endogenous-locus bisulfite amplicons. The defining extended supplement remains inaccessible through the PMC attachment and Elsevier PII CDN. No sequence or platform assignment follows from these checks.
+
+## Accession scope for the targeted bisulfite comparison
+
+The paper names GSE41545. Its sample inventory includes genome-wide profiling and a different ChIP-Methyl-seq/ChIP-fCAB-seq branch. The GEO chemistry describing Illumina genomic DNA adapters in the 5fC-enrichment sample GSM1019068 supplies no assignment for the separate Figure 6B–C Epcam and Ace deep-amplicon reactions. The Extended Experimental Procedures remain the pertinent source for the finishing reaction. No sequencing reads were examined.
+[GEO series inventory](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE41545) · [GSM1019068](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1019068)

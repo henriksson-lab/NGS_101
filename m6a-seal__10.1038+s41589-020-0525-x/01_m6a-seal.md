@@ -67,3 +67,8 @@ native junctions, and primer and index assignments remain open.
 ### Adapter opening in the kit reference
 
 The current E7760/E7765 purified-mRNA guide treats ligated reference adapters with USER before purification. Both conditional library routes now show that ordering and carry the opened reference precursor into bead recovery. The study's actual adapter stock and USER use remain open. [NEB purified-mRNA reference, §§4.6.5–4.7](https://www.neb.com/protocols/protocol-for-use-with-purified-mrna-or-rrna-depleted-rna-and-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765).
+
+## Candidate index primer contact
+
+The NEB E7335 Set 1 primer table prints the order for Index 1 with a terminal phosphorothioate bond. Its 30-base contiguous match to the reference opened RNA-library adapter is shown in a conditional PCR detail for both branches. The terminal bond and index are properties of the vendor reference oligo. The historical adapter, index member and full Methods remain unverified.
+[NEB adaptor and oligo manual, Set 1 table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=5)

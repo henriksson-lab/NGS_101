@@ -37,7 +37,8 @@ def operations(g):
         return retained
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
+def end(g, library, limitation):
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation))
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
@@ -386,7 +387,8 @@ def protocol_graph():
     end(g, gene, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '
         'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
-        'Exact study indexing and acquired cycles remain unassigned.')
+        'PRJNA814678 identifies paired GEX runs for GSM5945505/07 (mean 118 bases per spot) '
+        'and GSM5945509 (mean 120). Exact study indexing and acquired cycles remain unassigned.')
     adt = clean("adt_cleanup1", adt,
                 "First 1.9× SPRI: discard supernatant, wash and resuspend the beads in 50 µl water",
                 kept_label="Resuspended first-cleanup beads and retained ADT preparation")
@@ -429,7 +431,8 @@ def protocol_graph():
     g.declare_reviewed_scope((method.id, 'measure_adt_library'), adt_workup_source)
     end(g, library, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
-        'are distinct. Full read-primer geometry remains unresolved.')
+        'are distinct. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
+        '(mean 118 bases per spot) and GSM5945510 (mean 148). Full read-primer geometry remains unresolved.')
     return incomplete(g)
 def selftest():
     from checks import Check
@@ -459,6 +462,8 @@ def render_page():
             + '<p><a href="01_spots.html">Research notes</a></p>'
             + ''.join(workflow_panel(workflow_from_protocol_graph(g,x))
                       for x in ('gene_library_product','adt_sequencing_library'))
+            + info(g.sequencing['gene_library_product'].limitation)
+            + info(g.sequencing['adt_sequencing_library'].limitation)
             + render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)
             + panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference')
             + panel(adt_reverse_contact().rows(), caption='INFERRED — RPI_B1 on the copied CD4 tag handle')

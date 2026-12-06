@@ -67,8 +67,24 @@ def first_tagged_fragment():
 
 def protocol_graph():
     g=ProtocolGraph('S1-seq — sourcecoarseoperationalroute',authority=SOURCE,representation='published_instance')
-    x=g.input('meiotic_dna','SourceyeastDNAwithresectedDSB3primetails/recombinationintermediates/backgroundDNA; exactpopulationunassigned',K.MOLECULAR,primary=True)
-    x=op(g,'embed',x,'SourceagaroseplugimmobilizationprotectsDNAfromshearing',S.MAGIC,reagent='Actualsourceagaroseplug material; fullpreparation/lysis inventorybehindgatedSI',molecular=True)
+    cells = g.input('meiotic_dna', 'Meiotic yeast cells containing genomic DNA', K.MOLECULAR, primary=True)
+    agarose = g.input('plug_agarose', 'Low-melting-point agarose in the later S1-seq protocol', K.CONDITION)
+    embedded = g.product('embedded_cells', 'Yeast cells immobilized in the agarose plug', K.MOLECULAR,
+                         inferred=True)
+    plug_source = 'Mimitou and Keeney 2018, S1-seq assay, Isolation of genomic DNA in agarose plugs'
+    g.react('embed', 'INFERRED — immobilize yeast cells in low-melting-point agarose', S.GENERIC,
+            ((cells, R.TEMPLATE), (agarose, R.CONDITION)), (embedded,), changes_molecule=False,
+            source=plug_source)
+    lysis = g.input('plug_lysis_conditions', 'Yeast cell lysis conditions in the later S1-seq protocol',
+                   K.CONDITION, inferred=True)
+    x = g.product('in_plug_dna', 'High-molecular-weight DNA retained in the plug', K.MOLECULAR,
+                  inferred=True)
+    outside = g.product('plug_lysis_remainder', 'Material outside the retained DNA plug', K.MOLECULAR,
+                        inferred=True)
+    g.react('plug_lysis', 'INFERRED — release and retain high-molecular-weight DNA inside the plug',
+            S.EXTRACTION, ((embedded, R.TEMPLATE), (lysis, R.CONDITION)), (x, outside), source=plug_source)
+    g.mark_terminal(Terminal(outside.id, Disposition.UNRESOLVED, 'Composition and fate unassigned.'))
+    g.declare_reviewed_scope(('meiotic_dna', agarose.id, 'embed', lysis.id, 'plug_lysis'), plug_source)
     x=op(g,'digest',x,'Source ssDNAnucleaseprocessingof3primetails',S.DIGESTION,reagent='SourceS1Seqnuclease/endprocessinginventoryandconditionsunreviewed',catalyst=True,product='SelectedprocessedssDNA-dsDNAboundaryDNA pluscleavedtailresidues/otherDNA/reagentmaterial; nophysicalremovalorrecreatedtail')
     a=g.input('first_adapter','Source5primebiotinylatedfirstadapter; exactbody/endchemistryunreviewed',K.ADAPTER);lig=g.input('first_ligase','Sourcefirstadapterligationreagentsunreviewed',K.CATALYST);y=g.product('first_ligated','SourcefirstadaptercapturedDNAclass plusunligatedDNA/adapters and retainednucleasedebris; sourceintermediateworkupunreviewed',K.MOLECULAR)
     g.react('first_ligation','Sourcein-plugbiotinadapterligationBEFOREsonication',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
@@ -119,7 +135,7 @@ def selftest():
     try:SelectedResectedEnd('ACGT','');bad=False
     except ValueError:bad=True
     c('tailclassrequiresactualtail',bad,True)
-    g=protocol_graph();c('Agarosematrix is physical material',g.materials['embed_stock'].kind,K.MOLECULAR)
+    g=protocol_graph();c('Cell embedding precedes lysis', g.steps['plug_lysis'].inputs[0].material, 'embedded_cells')
     c('PCR consumes source supply nucleotidefunction',g.steps['pcr'].inputs[4].material,'pcr_nt')
     c('FinalDNAstockremainder retained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('firstadapterprecedessonication',g.steps['sonicate'].inputs[0].material,'extract_product')

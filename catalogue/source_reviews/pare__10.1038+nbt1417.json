@@ -30,6 +30,21 @@
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
       "reason": "Springer supplementary file"
+    },
+    {
+      "id": "german_pare_2009_later_protocol",
+      "role": "other",
+      "locator": "https://www.academia.edu/23105146/Construction_of_Parallel_Analysis_of_RNA_Ends_PARE_libraries_for_the_study_of_cleaved_miRNA_targets_and_the_RNA_degradome",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Protocols 4, pp. 356\u2013362, 10.1038/nprot.2009.8, author copy web excerpt",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published Fig. 1 overview and Step 41 in the indexed PDF copy",
+        "finding": "The later protocol describes using a separate aliquot with a DNA mass ladder to estimate library concentration and lists SBS among the supported sequencing platforms. The inspected boundary corroborates a QC allocation before acquisition. Direct full copy retrieval and the exact 2008 reaction and read-primer assignment remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

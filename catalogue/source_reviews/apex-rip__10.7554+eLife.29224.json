@@ -18,11 +18,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_PMC5730372.xml.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5730372.1/PMC5730372.1.xml",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "PMC5730372 published JATS, Methods Part III, lines 536\u2013543",
+        "finding": "Corroborates prior Bioanalyzer allocation and library pooling of no more than ten indexed libraries, with paired 50-cycle biological reads, followed by index acquisition."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "The corresponding published JATS records indexed-library allocation and paired acquisition."
     },
     {
       "id": "source_3",
@@ -41,22 +46,32 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_elife-29224-supp2-v1.xlsx.txt",
       "original": "https://cdn.elifesciences.org/articles/29224/elife-29224-supp2-v1.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary File 2, workbook sheet names and gene/enrichment headers",
+        "finding": "Sheet groups cover APEX enrichment and Frac-Seq comparisons, with lncRNA analysis and column definitions."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Downstream nuclear and cytosolic RNA enrichment results."
     },
     {
       "id": "source_5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_elife-29224-supp3-v1.xlsx.txt",
       "original": "https://cdn.elifesciences.org/articles/29224/elife-29224-supp3-v1.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3740_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary File 3, workbook sheet names and measurement headers",
+        "finding": "Sheet groups cover ER-associated calls, unfiltered APEX-RIP output, fractionation and proximity ribosome-profiling comparators."
+      },
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Downstream ER RNA analysis and reference comparisons."
     },
     {
       "id": "source_6",

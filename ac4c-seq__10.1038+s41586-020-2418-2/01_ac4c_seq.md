@@ -125,3 +125,5 @@ The published Reporting Summary identifies the NextSeq and NovaSeq platform fami
 ## Source follow-up
 
 Published Supplementary Table 6 (MOESM9) reports cryo-EM acquisition, processing and refinement for its structural specimens. It does not govern the selected HeLa sequencing workflow. The original methods and cited protocols remain the relevant evidence for the RT and adapter contacts.
+
+The later protocol’s selected second-adapter ligation drawing now appears beside the original workflow’s corresponding reaction. The two versions retain their distinct evidence scopes. [Later protocol, steps 45–47](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)

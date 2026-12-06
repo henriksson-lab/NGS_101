@@ -71,3 +71,7 @@ remain open.
 The published Sequencing and Read processing sections specify 150-base paired-end reads. Both mates contain a short diversity offset from the PCR primer that is trimmed during processing. Sample barcodes sort reads into libraries. The sequencing plan records these roles while leaving the exact index acquisition and native sequencing-primer coordinates open.
 
 🟢 The Bioanalyzer quantity guides the six-library pool. The Bioanalyzer and KAPA analytical materials remain separate from the representative amplicon that continues into the library and PhiX mixture.
+
+### Checkpoint 3740 source follow-up
+
+The three duplicate PMC Cloud manifest entries share the same source URLs and checksums as the already reviewed article PDF, article XML and published supplementary PDF. The checklist now points those aliases to the inspected canonical files. [PMC4748824 source record](https://pmc.ncbi.nlm.nih.gov/articles/PMC4748824/)

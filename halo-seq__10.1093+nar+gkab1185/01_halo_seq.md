@@ -108,3 +108,5 @@ Supplementary Tables S1–S3 report transcript enrichment and adjusted p-values,
 ## Source follow-up
 
 The NovaSeq 2 × 150 acquisition in the published Methods is distinct from the kit-family post-PCR cleanup reference. The graph now tracks the selected sequencing contribution separately from any untransferred library material. Supplementary Table S4 reports LMB treatment enrichment estimates and does not specify the library stocks.
+
+The 2020 KK8541 data sheet supplies HiFi HotStart ReadyMix separately from the library amplification primers. Both candidate PCR paths now retain that single ReadyMix allocation and its component roles. The authors’ later procedural publication cites KK8541 as an example. The exact stock used in the original deposited study remains open. [KAPA RNA HyperPrep guide](https://n-genetics.com/files/co/Documents/manual/kapa_13964.pdf)
