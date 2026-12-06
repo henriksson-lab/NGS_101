@@ -164,5 +164,11 @@
   "open_questions": [
     "Exact local adaptor, primer and on-bead fill-in geometry."
   ],
-  "checkpoint_5680_scope": "The university issue-reprint repository item was identified. Its PDF export and publisher issue PDF remain inaccessible."
+  "checkpoint_5680_scope": "The university issue-reprint repository item was identified. Its PDF export and publisher issue PDF remain inaccessible.",
+  "checkpoint_6020_publication_check": {
+    "scope": "Edwards et al., Cold Spring Harbor early publisher PDF pp. 6–7, paired-end library preparation and DNA sequencing. Checked issue and PMC routes for the final full text.",
+    "finding": "The accessible early original identifies repaired DNA receiving P1ds and P2ds linkers before capture and 25-base R2/F2 tags. It points to the Applied Biosystems mate-paired instructions. The historical comparator does not identify the study’s exact stock.",
+    "disposition": "Keep disabled. The solid_protocol gate remains active for the specific adapter/primer assemblies and study revision.",
+    "verification": "Private graph and page passed, visible sequence and pairing lint passed."
+  }
 }

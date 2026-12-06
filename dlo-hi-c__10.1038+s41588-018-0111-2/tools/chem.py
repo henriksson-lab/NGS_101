@@ -220,7 +220,12 @@ def protocol_graph():
                    'for analysis. The exact original run and primer landing remain open. The linker '
                    'classification and mapping-tail adjustments occur in analysis.',
     ))
-    g.add_source_item(SourceItem('pending','DefiningfullmainMethodsandhistoricalsequencingadapter/PCR/readgeometry','ExactNaturepublisherHTMLisabstract/figurepreview,notMethods;publishedchemistrySIreadincludingrenderedoligos. Nofamilyinheritanceoracceptedabsence.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Defining Methods and occupied sequencing-library geometry',
+        'Published Supplementary Figure 2 identifies the study adapter and PCR primer orders. '
+        'The full defining Methods, study-library primer occupancy, complete sealed products '
+        'and original acquisition settings remain open. The publisher preview establishes '
+        'article identity and captions, without supplying that procedural scope.'))
     return g
 
 def selftest():

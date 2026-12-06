@@ -185,6 +185,20 @@
         "Exact 2021 Protocol Exchange v1 body and native pooling/index geometry."
       ],
       "verification": "9 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published PMC7946914 Methods line 230 and selected supplemental dye/readout context; attempted exact DOI 10.21203/rs.3.pex-1333/v1",
+      "findings": "Identify Supplementary Data 1 as the full procedure/buffer delegate and distinguish the independently registered Protocol Exchange revision.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact Protocol Exchange v1 body, selected PCR pool and dyes, source coverage and acquisition remain open."
+      ],
+      "verification": "Private suite and graph gates, source review validator; no renderer"
     }
   ],
   "independent_implementation_recheck": {

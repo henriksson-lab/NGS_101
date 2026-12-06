@@ -259,6 +259,20 @@
         "Exact pex-398/v1 body, defining published main Methods, and SMRTbell oligo/priming scope."
       ],
       "verification": "14 local tests and source review schema passed."
+    },
+    {
+      "round": "post-6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published MOESM3 cDNA amplification steps 1–2 and 7; exact pex-398/v1 original PDF route attempted",
+      "findings": "Show optional diagnostic PCR comparison separately from selected production PCR.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "The pex-398/v1 body remains inaccessible. Exact historical primer assignments, selected cycles and complete SMRTbell geometry remain open."
+      ],
+      "verification": "Private suite and graph gates, source review validator; no renderer"
     }
   ],
   "implementation_review": {

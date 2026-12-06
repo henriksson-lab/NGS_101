@@ -125,6 +125,20 @@
         "Study-era protocols.io bdthi6j6 remains access-blocked in the record. Published Table S4 remains unread."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "DNTR V.2 cover and revision block; Picelli Smart-seq2 Supplementary Table 1, heading and run metadata",
+      "findings": "The available laboratory export is a DOI-less November 2020 V.2 draft. The Smart-seq2 workbook reports a single-end 50 bp run for the predecessor study\u2019s HEK293T and DG-75 libraries. Its acquisition belongs to those data and cannot establish a DNTR-seq terminal.",
+      "deferred": [
+        "Published DNTR-seq Methods and exact study-linked supplement, DNA/RNA library contacts, sequencing terminal."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks; private build and pairing lint; graph lacks sequenced terminal"
     }
   ],
   "linked_information": {

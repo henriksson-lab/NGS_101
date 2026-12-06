@@ -100,5 +100,10 @@
       "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
       "verification": "Three protocol checks, private page build and pairing lint passed."
     }
-  ]
+  ],
+  "checkpoint_6020": {
+    "source": "Yale-hosted published PNAS article, p. 2 Methods and Fig. 1A–E. Retried exact PMC and publisher supplement endpoints without a readable PDF.",
+    "finding": "Now shows source dephosphorylation of pre-existing breaks before lesion incision, keeping the newly generated 5′ phosphate distinct. Figure 1A and Results restrict pre-dephosphorylation USER treatment to its described context.",
+    "remaining": "Exact Supplementary Methods, linker order and distal library steps remain open. No reads were sampled."
+  }
 }

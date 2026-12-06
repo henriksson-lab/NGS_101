@@ -6,31 +6,31 @@
       "id": "source_0",
       "role": "defining",
       "locator": "https://doi.org/10.1073/pnas.1424804112",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "ePMC500/PMCchallengecooldown/officialCloud no usable file",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC4500276, published Materials and Methods and sequencing-library section, lines 258–265 and 282–296."
     },
     {
       "id": "source_1",
       "role": "other",
       "locator": "https://doi.org/10.1073/pnas.1916397116",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "ePMC500/PMCchallengecooldown/officialCloud no usable file",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "PMC6800311, published correction lines 49–50. The reagent correction concerns upstream quenching, outside the recovered-DNA library route shown."
     },
     {
       "id": "source_2",
       "role": "supplement",
       "locator": "https://doi.org/10.1073/pnas.1424804112",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "SI Materials and Methods explicitly linked from defining article; source-indexed supplement identity remains unresolved because original unavailable",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Published SI Materials and Methods in PMC4500276, lines 265–296, including Preparation of Sequencing Libraries and Sequencing and Mapping."
     },
     {
       "id": "uc_published_bundle",
@@ -86,5 +86,10 @@
       "verification": "3 focused checks, private build and pairing passed",
       "oligo_scraper": "Cached bundle scrape returned zero hits in zero extractable files. No oligo sequences added."
     }
-  ]
+  ],
+  "checkpoint_6020": {
+    "source": "Ishii et al., published SI Preparation of Sequencing Libraries and Sequencing and Mapping, PMC4500276 lines 282–296; publication correction PMC6800311.",
+    "finding": "The actual qPCR estimate now links an analytical reaction to volume allocation of its separate production stock. The estimate does not carry analytical amplicons into the production reaction.",
+    "remaining": "Study End-It and TruSeq revisions, analytical and production PCR primer orders and native read contacts remain open. No reads were sampled."
+  }
 }

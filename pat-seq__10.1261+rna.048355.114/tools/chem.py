@@ -431,7 +431,12 @@ def protocol_graph():
     ), 'Published Supplemental Methods Step 7 and main Methods p. 1507')
     g.declare_reviewed_scope(('index_primer',), 'Published Supplemental Methods Step 7; '
                              'Epicentre ScriptSeq Index PCR Primers Lit. 312, August 2012, §3.B')
-    g.add_source_item(SourceItem('pending','Selected ScriptSeq index, complete library and mixed rT identity','Privatepartialmodel;notpublishedabsence.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Selected ScriptSeq index, complete library and mixed rT identity',
+        'Published Supplementary Methods Step 6 points to Protocol Exchange 1889 for '
+        'additional cDNA gel information. The retained library follows the local PAT-seq '
+        'instructions. The exact legacy page was inaccessible and does not establish '
+        'the selected ScriptSeq index or occupied first-strand endpoint.'))
     return g
 
 PAGE_FILE = 'pat-seq.html'

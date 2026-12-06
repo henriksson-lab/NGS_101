@@ -3634,3 +3634,13 @@ be located in an exact, accessible original. Check the corrected
 visible-sequence gate as part of each repair. A typed placeholder
 may preserve a known molecular length, polarity or pairing geometry
 while its bases remain unresolved.
+
+### Checkpoint 6040 source priorities
+
+Prioritize blocked library branches where the defining method specifies
+a kit or inherited preparation and the immediate substrate is already
+identified. Read the named original and compare its version, material
+stage, local exceptions, and the step it supplies. Record confirmed
+primer or adapter intervals where they land in the reaction. A
+compatible kit reference can clarify what the missing evidence is
+without assigning a study reagent or restoring publication.

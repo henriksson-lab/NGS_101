@@ -72,6 +72,20 @@
       ],
       "verification": "all 22 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published PMC12368100 yeast Nanopore Methods lines 236–252; Figure 1 and published chemical-capture Methods; exact Benchling 1vXce4Gw",
+      "findings": "Connect the already-modelled temperature wording and aminoacyl-bridge scope to their source items. Identify published Dorado basecalling as processing separate from pore entry.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Benchling redirects to sign-in. Historical RLA structure, occupied motor and pore-entry register, and remaining source inventory stay open."
+      ],
+      "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
   ],
   "linked_information": {

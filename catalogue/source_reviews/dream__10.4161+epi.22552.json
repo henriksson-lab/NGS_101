@@ -63,7 +63,7 @@
       "locator": "https://www.tandfonline.com/doi/pdf/10.4161/epi.22552?needAccess=true#page=10",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publisher article DREAM Methods p. 1376 and Fig. 1A."
+      "inspection_scope": "Published PMC original DREAM Methods lines 325–330, repeated check of adapter alternatives, both gel eluates, PCR, AMPure and paired acquisition."
     },
     {
       "id": "quail",
@@ -146,5 +146,11 @@
       "verification": "all 4 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_6020_publication_check": {
+    "scope": "Jelinek et al. published PMC3528692, DREAM Methods lines 325–330; Quail et al. doi:10.1038/nmeth.1270, published Supplementary Protocols 2 and 4.",
+    "finding": "The original resolves two independent gel eluates, separate PCR and AMPure recovery, and paired 36-base acquisition. Quail describes the paired-end route and alternative modified oligos. Jelinek also names a barcoded alternative without binding either stock to the selected library.",
+    "disposition": "Keep disabled. The library source item remains the sole active graph gate. Exact native adapter stock and occupied primer and junction states remain open.",
+    "verification": "Private graph and page passed, visible sequence and pairing lint passed."
+  }
 }

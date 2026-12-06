@@ -576,6 +576,20 @@
         "Exact historical kit and native sequencing footprints and acquisition spans. Keep disabled."
       ],
       "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+    },
+    {
+      "round": "6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Pelechano et al. author manuscript p. 6, circular cDNA fragmentation through library sequencing",
+      "findings": "The manuscript defines the primary selected yeast library through captured joint fragments and names standard Illumina DNA-Seq with modified purification and NEBNext mixes. Its paired 105 bp reads describe an executed older preparation already represented. Generic library wording cannot assign exact forked adapter version or PCR contacts.",
+      "deferred": [
+        "Exact standard Illumina DNA-Seq edition and study-specific forked adapters, molecular contacts and published applicability."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "10 focused checks; private build and pairing lint; publication graph blocked"
     }
   ],
   "implementation_review": {

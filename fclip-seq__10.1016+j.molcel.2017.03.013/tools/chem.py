@@ -269,7 +269,11 @@ def protocol_graph():
         "Authors' HEK293T replicate 1 preparation, GEO GSM2459873, Extraction protocol",
     )
     graph.add_source_item(SourceItem("defining_methods", "Complete oligo and library layout",
-                                     "Defining publication Methods, occupied product geometry and study index assignments"))
+                                     "Published Table S5 orders and GSM2459873 extraction/processing "
+                                     "are selected sources. The defining STAR Methods PDF and the "
+                                     "complete later Methods protocol (10.1016/j.ymeth.2018.06.004) "
+                                     "remain unavailable. Native occupied product geometry and actual "
+                                     "study index assignments remain open."))
     return graph
 
 

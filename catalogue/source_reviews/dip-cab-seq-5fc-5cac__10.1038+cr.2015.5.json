@@ -72,6 +72,20 @@
       ],
       "scope": "Ordinary mammalian epigenomic DNA library handoff only. No public reads or accepted absence claim.",
       "verification": "Protocol private tests, source guard, review schema, notes build and diff check."
+    },
+    {
+      "round": "6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Published Supplement pp. S6\u2013S7, DIP-CAB-seq Library Construction and sequencing",
+      "findings": "The published supplement reports an executed Illumina HiScan single-read 100 bp run on rapid two-lane flow cells using TruSeq SBS v3-HS. Encode Read 1 and its length on the pooled library endpoint without assigning index cycles. The separate Sanger validation primers do not establish the NGS kit contacts.",
+      "deferred": [
+        "Exact historical EpiGnome library and MethylCode reagents, published main methods, and required applicable procedural predecessor material."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "14 focused checks; graph only because no page module; publication blocked"
     }
   ],
   "independent_implementation_review": {

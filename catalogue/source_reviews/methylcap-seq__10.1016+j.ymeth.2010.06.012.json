@@ -125,5 +125,11 @@
       "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
-  "checkpoint_5680_scope": "Added the missing locus-qPCR arm and represented each reported analytical operation explicitly. The published final text and exact kit revision remain open."
+  "checkpoint_5680_scope": "Added the missing locus-qPCR arm and represented each reported analytical operation explicitly. The published final text and exact kit revision remain open.",
+  "checkpoint_6020_publication_check": {
+    "scope": "Brinkman et al. DOI-matched in-press copy §3.5, pages 234–235 equivalent; exact ScienceDirect article DOI/PII preview.",
+    "finding": "The in-press text names IP-102-1001 and the separately finished GAII salt-fraction libraries. It does not identify the selected adapter stock revision. The publisher preview does not supply a complete final Methods comparison.",
+    "disposition": "Keep disabled. The library gate and reviewed-inventory gaps remain active.",
+    "verification": "Private graph and page passed, visible sequence and pairing lint passed."
+  }
 }

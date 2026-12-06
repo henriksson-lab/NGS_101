@@ -155,7 +155,14 @@ def graph_for_target(target='5fC'):
         libraries.append(make_lib(g,key,used,SelectedCytosine(target, protected=key == 'cab')))
     inp=g.input('matched_input','Sourcegenotype-matchedNONENRICHEDgenomicDNAcontrol, independentstock;notIPflowthrough',K.MOLECULAR);libraries.append(make_lib(g,'input',inp))
     others=g.input('other_libraries','Otherphysicalsourcepooledlibraries/biologicalreplicates;membersnotassigned',K.LIBRARY);pool=g.product('pooled_library','SourcepooledphysicalDNA libraries; no covalentmerging',K.LIBRARY);g.react('pool','Sourcepoolsequencinglibraries',S.POOL,tuple((x,R.TEMPLATE) for x in libraries+[others]),(pool,))
-    g.sequence(pool,SequencingPlan(limitation='SourceHiScanrapidtwo-laneflowcellSE100/TruSeqSBSv3-HS. Protected-versusBSunconvertedrates/Fishercomparison are computationalcalls,notperfecttargetidentity/chemicalyield. RNA or2021deaminationchemistrynotinherited;exactprimers/index/rungeometryunassembled.'))
+    # Published supplement pp. S6–S7 reports an executed single-read run.
+    g.sequence(pool, SequencingPlan(
+        acquired_roles=("Read 1",),
+        read_lengths={"Read 1": 100},
+        limitation="Illumina HiScan, rapid two-lane flow cell and TruSeq SBS v3-HS. "
+                   "Exact sequencing primer placement and index acquisition remain unresolved. "
+                   "Protected-versus-BS unconverted-rate comparison is a computational call.",
+    ))
     g.add_source_item(SourceItem('pending','Published main, exact historical EpiGnome oligos and MethylCode details; directly cited CAB-seq JACS 2013 original','MainPDFreturnedHTML,EuPMCXML500,PMCcloudnousablefile. PublishedSIpositive fullselectedrecipe authority; linkedCABcompoundpreparationoriginalunread,notabsent.'))
     return g
 

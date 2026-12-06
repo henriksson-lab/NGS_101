@@ -174,6 +174,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "5 focused checks and private build pass; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "Exact Edinburgh-hosted published STAR Methods Key Resources Table pp. e1\u2013e2 and e4 native footprint library",
+      "findings": "The Key Resources Table explicitly names ARTseq mammalian SKU RPHMR12126 and Ingolia 2012, while e4 gives study-specific forward and indexed reverse primer assignment to Table S2. The exact selected manual revision and matching Table S2 are needed to adopt a complete kit/library route. Native PAGE and independent Bioanalyzer allocation already model supported handoffs.",
+      "deferred": [
+        "Exact published Table S2 and order/modification data, study-selected ARTseq revision and adaptation boundaries, sequencing acquisition."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks; private build and pairing lint; local PCR and acquisition unresolved"
     }
   ]
 }

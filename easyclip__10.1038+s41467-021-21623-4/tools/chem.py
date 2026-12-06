@@ -197,7 +197,9 @@ def protocol_graph():
             changes_molecule=False, source=cleanup_source)
     g.discard(spent, 'Separated membrane after elution.')
     g.sequence(lib,SequencingPlan(limitation='SourceIlluminaHiSeq mentioned; exact run cycles/primer landing unassigned. BothL5/L3barcodes andPCRduplicate filtering computational; sevenRNA precursor positions versushexamer processing unresolved.'))
-    g.add_source_item(SourceItem('pending','Fullfinaldye-conjugate/end geometry,exactPCRpooling/run/coverage anddirectcitedprotocol','Three-originalpassclosed;ProtocolExchange2021rs.3.pex-1333/v1/vendororiginals andunselectedexperimentsunread. No confirmedabsence.'))
+    g.add_source_item(SourceItem('pending','Fullfinaldye-conjugate/end geometry,exactPCRpooling/run/coverage anddirectcitedprotocol','Published Methods delegates the full protocol and buffers to Supplementary Data 1. '
+        'The separately registered Protocol Exchange revision 10.21203/rs.3.pex-1333/v1 '
+        'did not expose a readable body. Exact pooling and historical run assignments remain open.'))
     return g
 
 def selftest():

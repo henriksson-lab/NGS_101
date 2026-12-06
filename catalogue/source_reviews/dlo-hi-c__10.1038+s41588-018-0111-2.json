@@ -143,5 +143,11 @@
     "original_required_item": "pending; unchanged and uncovered",
     "verification": "Focused checks, source guard, chemistry and schema in /tmp/unlinked-multi42.json."
   },
-  "checkpoint_5060_scope": "Verified the two physically different electrophoresis objects and the existing separate restriction-digest library aliquot. Full defining Methods and exact library digestion/loading remain open."
+  "checkpoint_5060_scope": "Verified the two physically different electrophoresis objects and the existing separate restriction-digest library aliquot. Full defining Methods and exact library digestion/loading remain open.",
+  "checkpoint_6020_publication_check": {
+    "scope": "Published Nature Genetics overview and figure index; MOESM1 Supplementary Figures 2 and 3 and Supplementary Table 4.",
+    "finding": "Figure 2 supplies adapter and primer orders and an unresolved random cohesive end. Figure 3 shows selected K562-HindIII recovery; cost Table 4 does not establish a native run map.",
+    "disposition": "Keep disabled. Main procedural text, occupied PCR and junction assignments, original acquisition geometry and source inventory remain open.",
+    "verification": "Private graph and source-visible workflow rendering passed, including pairing lint."
+  }
 }

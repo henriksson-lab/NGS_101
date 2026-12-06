@@ -118,5 +118,11 @@
       ],
       "verification": "Source review schema validated; notes-only model has no local suite."
     }
-  ]
+  ],
+  "checkpoint_6020_publication_check": {
+    "scope": "Exact Elsevier PII S1046202316304066 publisher preview and Methods 126 institutional metadata record.",
+    "finding": "The publisher preview identifies its fractionation scope, with no verified full library-construction Methods. The later ENCODE guide and companion work document their own preparation scopes.",
+    "disposition": "Keep disabled. No source-qualified 2017 graph. Complete defining article and study-specific library orders are pending.",
+    "verification": "Defining DOI and publisher-PII source bundle scanned."
+  }
 }

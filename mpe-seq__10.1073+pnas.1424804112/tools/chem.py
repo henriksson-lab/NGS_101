@@ -91,12 +91,38 @@ def protocol_graph():
     selected = cleanup(graph, "initial_gel", purified,
                        selection="SpeedVac concentration and 200–600 bp agarose gel recovery")
     assay = graph.product("qpcr_aliquot", "Analytical material for qPCR concentration estimate",
-                          MaterialKind.QC)
+                          MaterialKind.QC, state=selected.state)
+    stock = graph.product("preparative_stock", "Recovered DNA stock for production PCR",
+                          MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("qpcr_split", "Separate the analytical qPCR aliquot from the production stock",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (assay, stock),
+                changes_molecule=False)
+    estimate = graph.product("qpcr_estimate", "Analytical library concentration estimate",
+                             MaterialKind.CONDITION)
+    qpcr_forward = graph.input("qpcr_forward", "Analytical forward priming role",
+                               MaterialKind.OLIGO, inferred=True)
+    qpcr_reverse = graph.input("qpcr_reverse", "Analytical reverse priming role",
+                               MaterialKind.OLIGO, inferred=True)
+    qpcr_enzyme = graph.input("qpcr_enzyme", "Analytical amplification catalyst",
+                              MaterialKind.CATALYST, inferred=True)
+    assayed = graph.product("qpcr_assayed", "Material used for the concentration estimate",
+                            MaterialKind.QC)
+    graph.react("estimate_concentration", "Estimate library concentration by qPCR",
+                StepKind.PCR, ((assay, InputRole.TEMPLATE), (qpcr_forward, InputRole.STRUCTURAL),
+                               (qpcr_reverse, InputRole.STRUCTURAL), (qpcr_enzyme, InputRole.CATALYST)),
+                (estimate, assayed), source=SOURCE,
+                geometry=PCRGeometry.unavailable(assay.state,
+                    reason="The source reports qPCR for the concentration estimate. "
+                           "The analytical reagent identities, primer sites and amplified products remain open."))
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Source qPCR estimates library input concentration."))
     pcr_input = graph.product("pcr_input", "qPCR-adjusted production PCR input",
                               MaterialKind.MOLECULAR, state=selected.state)
-    graph.react("qpcr_split", "Allocate the analytical qPCR and preparative PCR material",
-                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (assay, pcr_input))
-    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source qPCR estimates library input concentration."))
+    remaining = graph.product("remaining_preparative_stock", "Any stock outside the PCR allocation",
+                              MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("allocate_pcr_input", "Use the concentration estimate to allocate production PCR input",
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+                (pcr_input, remaining), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, "Remainder and fate are unassigned."))
     mix = graph.input("pcr_mix", "TruSeq primer mix", MaterialKind.MOLECULAR)
     forward = graph.product("pcr_forward", "Forward primer component, exact order unassigned",
                             MaterialKind.OLIGO)
@@ -135,7 +161,10 @@ def render_page():
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
                     info("Private preview of the standard MPE-seq DNA library handoff."),
-                    workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>"))
+                    workflow_panel(workflow_from_protocol_graph(graph, "library")),
+                    workflow_panel(workflow_from_protocol_graph(
+                        graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
+                        caption="Analytical concentration measurement"), "</main>"))
 
 
 def selftest():

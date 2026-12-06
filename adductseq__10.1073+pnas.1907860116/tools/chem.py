@@ -39,8 +39,17 @@ def copied_end(*, tailed=False):
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    source = graph.input("prepared_dna", "Human genomic DNA after background-end processing",
-                         MaterialKind.MOLECULAR, state=material_state("Prepared DNA"), primary=True)
+    genomic = graph.input("genomic_dna", "Isolated human genomic DNA",
+                          MaterialKind.MOLECULAR, state=material_state("Isolated DNA"), primary=True)
+    phosphatase = graph.input("background_phosphatase",
+                              "Background-end dephosphorylation reagent; formulation unresolved",
+                              MaterialKind.CATALYST, source=SOURCE)
+    source = graph.product("prepared_dna", "DNA after suppression of pre-existing 5′ ends",
+                           MaterialKind.MOLECULAR, state=material_state("Background ends treated"))
+    graph.react("suppress_background_ends", "Dephosphorylate pre-existing nicks and shear breaks",
+                StepKind.DEPHOSPHORYLATION,
+                ((genomic, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
+                (source,), source=SOURCE)
     nuclease = graph.input("endonuclease", "T4 endonuclease V", MaterialKind.CATALYST)
     nicked = graph.product("nicked", "Lesion-derived nicks and remaining genomic DNA",
                            MaterialKind.MOLECULAR,

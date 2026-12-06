@@ -8,7 +8,7 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_model import molecule, role
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 
 PAGE_FILE = "aa-trna-seq.html"
 RTA_REFERENCE = "https://nanoporetech.com/document/direct-rna-sequencing-sequence-specific-sqk-rna004/"
@@ -262,7 +262,9 @@ def protocol_graph():
         acquired_roles=('Nanopore strand',),
         read_uses={'Nanopore strand': 'Native RNA passes through the pore 3′ to 5′. Basecalled reads are displayed 5′ to 3′.'},
         limitation='The published Methods report PromethION P2 Solo or P2 Integrated with '
-                   'MinKNOW 24.06.10. The full RLA/motor junction and exact read entry register '
+                   'MinKNOW 24.06.10. Basecalling with Dorado v0.7.2 and the RNA004 SUP '
+                   'v5.0.0 model is downstream processing. The full RLA/motor junction '
+                   'and exact read entry register '
                    'remain open. The amino acid bridge is not a nucleotide.',
     ))
     g.add_source_item(SourceItem(
@@ -272,6 +274,12 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem('temperature','Publishedmainoriginalp11 literallystates18,000xg10min40C duringacidPCIextraction.','Preserve printed40C; intendedtemperatureunresolved, not silently normalizedto4C or a provenauthorerror.'))
     g.add_source_item(SourceItem('bridge_scope','Mainactivation182/Methodschemicalcapture andSIchemicalbridge: aminoacylesterretained plusamino-N–adapter-Pconnection.','Qualitative selectedclassonly; atommap/occupiedRNA/aminoacididentities/allproductsunassembled. UniversalNisstructuraldegeneracy, notUMI; internaladapterclassesnotcell/sampleidentifiers.'))
+    g.cover_source_item(SourceCoverage(
+        'temperature', 'modelled', 'aqueous',
+        'The extraction workup records the printed temperature and its unresolved interpretation.'))
+    g.cover_source_item(SourceCoverage(
+        'bridge_scope', 'modelled', 'chemical_capture',
+        'The selected product records the reported bridge and retains its structural limits.'))
     return g
 
 def selftest():

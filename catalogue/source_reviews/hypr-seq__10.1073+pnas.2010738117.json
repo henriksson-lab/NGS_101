@@ -115,6 +115,20 @@
         "Exact Dataset S3 workbook pnas.2010738117.sd03.xlsx, published SI Appendix and verified v1 procedure export."
       ],
       "verification": "9 checks passed; 1 skipped for the unavailable local published JATS copy. Source review schema validated."
+    },
+    {
+      "round": "post-6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published Broad-hosted PNAS VOR Methods p. 7 and Data Availability p. 9; exact Dataset S3 and protocols.io v1 links attempted",
+      "findings": "Make the workbook dependency specific to the soluble pre-emulsion indexing primer rather than the separately supplied sequencer primers.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact Dataset S3 attachment and verified protocols.io v1 body remain inaccessible. Native occupied reporter assembly and index acquisition remain open."
+      ],
+      "verification": "Private suite and graph gates, source review validator; no renderer"
     }
   ],
   "linked_information": {

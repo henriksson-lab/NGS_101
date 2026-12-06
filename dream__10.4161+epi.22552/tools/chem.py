@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from restriction import Digest, RestrictionEnzyme
 
 PAGE_FILE = "dream.html"
@@ -92,20 +93,62 @@ def protocol_graph():
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=guide)
     gel = graph.input("size_selection_gel", "Agarose gel with a 100-bp DNA ladder", MaterialKind.SELECTION)
+    available = Scene()
+    available.strand("ligated fragment", [
+        Segment("adapter-bearing DNA", "[Illumina adapter-bearing DNA]", placeholder=True),
+    ])
     short = graph.product("short_gel_eluate", "DNA recovered from the 250–350 bp slice",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=available)
     long = graph.product("long_gel_eluate", "DNA recovered from the 350–500 bp slice",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=available)
     remainder = graph.product("gel_remainder", "Material outside the two recovered slices",
                               MaterialKind.MOLECULAR)
     graph.react("select_gel_slices", "Recover two apparent library-size fractions",
                 StepKind.SELECTION, ((adapted, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (short, long, remainder), source=SOURCE)
-    for fraction in (short, long):
-        graph.mark_terminal(Terminal(fraction.id, Disposition.UNRESOLVED,
-                                     "Separate input to the reported iProof amplification."))
+    forward = graph.input("paired_pcr_forward", "Reported Illumina paired-end PCR forward primer",
+                          MaterialKind.OLIGO, source=SOURCE)
+    reverse = graph.input("paired_pcr_reverse", "Reported Illumina paired-end PCR reverse primer",
+                          MaterialKind.OLIGO, source=SOURCE)
+    polymerase = graph.input("iproof", "iProof high-fidelity DNA polymerase",
+                             MaterialKind.CATALYST, source=SOURCE)
+    beads = graph.input("ampure_library", "AMPure cleanup beads", MaterialKind.SELECTION,
+                        source=SOURCE)
+    for prefix, fraction in (("short", short), ("long", long)):
+        amplified = graph.product(prefix + "_amplified", "Amplified library from the selected slice",
+                                  MaterialKind.MOLECULAR)
+        graph.react(prefix + "_pcr", "Amplify this gel eluate independently for 18 cycles",
+                    StepKind.PCR,
+                    ((fraction, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (amplified,), source=SOURCE,
+                    geometry=PCRGeometry.unavailable(
+                        fraction.state, reason="The original specifies paired-end PCR primers. "
+                        "Complete occupied template ends and the selected stock remain unresolved."))
+        library = graph.product(prefix + "_library", "AMPure-recovered library for sequencing",
+                                MaterialKind.LIBRARY)
+        waste = graph.product(prefix + "_library_removed", "Removed library-cleanup fraction",
+                              MaterialKind.WASTE)
+        graph.react(prefix + "_library_cleanup", "Recover the amplified library using AMPure",
+                    StepKind.CLEANUP,
+                    ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (library, waste), changes_molecule=False, source=SOURCE)
+        graph.discard(waste, "Removed during recovery of this library.")
+        graph.sequence(library, SequencingPlan(
+            acquired_roles=("Read 1", "Read 2"),
+            read_lengths={"Read 1": 36, "Read 2": 36},
+            limitation="The defining Methods report paired 36-base acquisition on GAII or "
+                       "HiSeq 2000. The HiSeq lane received PhiX. Neither platform is assigned "
+                       "uniquely to this size fraction here."
+        ))
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Fate and composition outside the recovered gel slices are unassigned."))
+    graph.declare_reviewed_scope(
+        ("gdna", "smai", "smai_digest", "xmai", "xmai_digest", "column", "purify",
+         "klenow", "nucleotides", "fill_and_tail", "paired_adapter", "ligase", "ligate",
+         "size_selection_gel", "select_gel_slices", "paired_pcr_forward", "paired_pcr_reverse",
+         "iproof", "short_pcr", "long_pcr", "ampure_library", "short_library_cleanup",
+         "long_library_cleanup", "short_library", "long_library"), SOURCE)
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
         "The source allows paired-end or barcoded TruSeq adapters. The cited paired-end protocol supports the dT end class. Verify the study-specific stock and its complete oligos before assembling the library.",
@@ -118,8 +161,9 @@ def render_page():
     return "".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info(SOURCE), '<p><a href="01_dream.html">Research notes</a></p>',
-        info("Private preview through the recovered gel fractions. Study-specific adaptor, amplification and acquisition geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "short_gel_eluate")), "</main>",
+        info("Private preview follows both gel fractions through independent amplification and recovery. Study-specific adapter orders and sequencing-primer geometry remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "short_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "long_library")), "</main>",
     ))
 
 
@@ -131,5 +175,6 @@ def selftest():
     check("SmaI starts the representative blunt fragment at GGG", SMAI.right_top, "GGGN")
     check("XmaI starts the representative fragment at CCGGG", XMAI.right_top, "CCGGGN")
     check("XmaI recess fill derives from the cohesive end", XMAI_FILL.right_new_bottom, "CCGG")
-    check("Amplification and sequencing stay outside this preview", bool(graph.sequencing), False)
+    check("Separate gel fractions enter separate sequencing libraries",
+          tuple(graph.sequencing), ("short_library", "long_library"))
     check.report()

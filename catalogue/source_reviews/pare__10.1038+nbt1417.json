@@ -152,6 +152,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "7 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
+      "locations": "German et al. published supplementary Fig. 2 and caption; candidate main mirror access attempt rejected",
+      "findings": "The output analysis figure distinguishes raw SBS sequence with adapter removed from a 30 nt genomic-context-derived target signature. Neither the derived length nor implied trimming establishes physical PCR primer placement. The candidate Academia main mirror was inaccessible.",
+      "deferred": [
+        "Defining original Online Methods, complete exact final PCR stock and contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "7 focused checks; private build and pairing lint; final PCR source inventory unresolved"
     }
   ]
 }

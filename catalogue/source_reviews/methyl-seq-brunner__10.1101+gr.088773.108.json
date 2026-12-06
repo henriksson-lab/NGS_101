@@ -160,5 +160,11 @@
       "verification": "all 2 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_6020_publication_check": {
+    "scope": "Brunner et al. Genome Research issue article and PMC2694474 indexed Methods/Results; exact Supplemental Protocol 1 routes.",
+    "finding": "The accessible article summary confirms distinct HpaII/MspI preparations and selection of adapter-bearing fragment classes. The exact supplemental protocol and physical sequencing contacts remain open. The 25-nt alignment setting remains computational.",
+    "disposition": "Keep disabled. Supplemental Protocol 1 and missing reviewed inventory remain publication gates.",
+    "verification": "Private graph and page passed, visible sequence and pairing lint passed."
+  }
 }

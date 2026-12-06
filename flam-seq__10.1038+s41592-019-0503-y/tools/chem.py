@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, complement_segments, revcomp
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import DetailView, Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -222,6 +222,12 @@ def protocol_graph():
             source=pcr_source)
     g.declare_reviewed_scope(('pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
                               'pcr_polymerase', 'pcr_dntps', water.id), pcr_source)
+    g.annotate(Highlight(
+        'pcr', 'Conditional PCR cycle-selection comparison',
+        'Published MOESM3, cDNA amplification step 2, describes four separately '
+        'amplified optimization aliquots for a previously unprocessed sample. Their '
+        'yield and size profiles inform cycle selection. The selected graph follows '
+        'production cDNA; the actual study cycle count and optimization allocation remain open.'))
     for title, primer_sequence, sequence, caption in (
         ('PCR primer 1 on a copied RT 1 handle', PCR1, RT1[:len(PCR1)],
          'INFERRED — the listed PCR primer 1 lands on a complementary copy of the RT 1 handle. '

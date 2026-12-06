@@ -322,6 +322,20 @@
         "Retired Protocol Exchange 1889 exact original, unresolved end and index assignments."
       ],
       "verification": "11 local tests and source review schema passed."
+    },
+    {
+      "round": "post-6020",
+      "reviewer": "checkpoint_6020_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected native analytical downstream procedure or acquisition evidence. No public reads sampled.",
+      "locations": "Published PMC4509939 Methods and Supplementary Methods Steps 6–7; legacy Protocol Exchange 1889 route attempted",
+      "findings": "Record the scope of the gel-reagent referral separately from retained library and index obligations.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Legacy Protocol Exchange 1889 source, historical ScriptSeq member, mixed rT notation and native PCR contacts remain open."
+      ],
+      "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
   ],
   "implementation_review": {
