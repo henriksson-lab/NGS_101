@@ -73,6 +73,22 @@
       "relevance": "relevant",
       "reason": "The exact published DC1 landing page and issue-relative attachment route did not expose a retrievable original.",
       "discovered_from": "publisher_early_release"
+    },
+    {
+      "id": "harris2010_rrbs_comparison",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2955169/pdf/",
+      "source_version": "Harris et al. 2010 Comparison of sequencing-based methods to profile DNA methylation, independent RRBS comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "publisher_early_release",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5180",
+        "date": "2026-12-06",
+        "locations": "Brunner publisher early-release PDF pp. 15–16 and 35 and Harris et al. 2010 PMC2955169 publisher-format PDF p. 12, RRBS Methods.",
+        "finding": "The cited Brunner Supplemental Protocol 1 original remains gated at its identified DC1 link. The contemporary RRBS comparison explicitly uses MspI and two gel size windows. Those are different source-specific stages and cannot fill either native Brunner PCR primer assignment or its adapter geometry."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -129,6 +145,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "2 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5180",
+      "reviewer": "bounded-source-review-5180",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Brunner publisher early-release PDF pp. 15–16 and 35 and Harris et al. 2010 PMC2955169 publisher-format PDF p. 12, RRBS Methods.",
+      "findings": "The cited Brunner Supplemental Protocol 1 original remains gated at its identified DC1 link. The contemporary RRBS comparison explicitly uses MspI and two gel size windows. Those are different source-specific stages and cannot fill either native Brunner PCR primer assignment or its adapter geometry.",
+      "deferred": [
+        "Exact Brunner DC1 body and native PCR primers and adapters."
+      ],
+      "verification": "all 2 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

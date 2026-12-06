@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC6782071 XML Methods lines 194-218",
         "finding": "Original Methods distinguishes 10x 3-prime v2/v3 and 5-prime inputs, targeted PCR and USERII/Gibson circularization variants, explicitly sending primer list to Supplementary Table 5."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5180",
+          "date": "2026-12-06",
+          "locations": "Published PMC6782071, native patient GoT workflow, Methods line 196",
+          "finding": "The selected Chromium 3′ v2 route uses an aliquot of cleaned amplified cDNA for genotyping and retains the rest for whole-transcriptome preparation. The paper describes distinct alternate kit routes."
+        }
+      ]
     },
     {
       "id": "supp_table5",
@@ -83,7 +91,12 @@
         "locations": "Step 2.2, cDNA amplification reaction mix",
         "finding": "Names master mix, additive, water and cDNA Primer Mix PN-220106."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5180",
+        "date": "2026-12-06",
+        "locations": "CG00052 Rev D, Step 2 and transition to Step 3",
+        "finding": "Cleanup and subsequent cDNA QC/quantification precede fragmentation for the whole-transcriptome library. The separate GoT withdrawal is specified by the study and kept within the selected 3′ v2 route."
+      },
       "discovered_from": "nature_article"
     },
     {
@@ -217,5 +230,6 @@
       ],
       "verification": "Four focused checks including precursor object identity, public build and pairing"
     }
-  ]
+  ],
+  "checkpoint_5180_scope": "Verify native patient Chromium 3′ v2 boundary and exact comparator original. Do not model non-patient branches or transfer the alternate kit handoff."
 }

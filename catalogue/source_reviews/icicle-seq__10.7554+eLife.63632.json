@@ -170,10 +170,18 @@
     {
       "id": "tn5_mulqueen2019",
       "role": "predecessor",
-      "locator": "Mulqueen et al., Improved single-cell ATAC-seq reveals chromatin dynamics of in vitro corticogenesis, bioRxiv 10.1101/637256, cited Methods line 708",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1101/637256",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original full text and PDF retrieval routes failed in checkpoint 4620. The defining article specifies its own selected loaded complexes and QC independently."
+      "reason": "Custom transposome loading is directly cited in the ICICLE subsection. The Picelli loading reference remains a depth-one follow-up from the recovered delegate.",
+      "original": "https://www.researchgate.net/publication/333121633_Improved_single-cell_ATAC-seq_reveals_chromatin_dynamics_of_in_vitro_corticogenesis",
+      "source_version": "bioRxiv version first posted 15 May 2019, verified by the printed footer in the author-uploaded original.",
+      "pass_1": {
+        "reviewer": "checkpoint 5180 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Published Swanson PMC8034981 subheadings and Methods lines 656 and 704–718. Author-posted Mulqueen 2019 bioRxiv v1 original, lines 1865–1892 and 2041–2043.",
+        "finding": "Recovered the cited transposome predecessor. Its accessible Methods describe a fluorescent loading branch and separately point to Picelli for loading indexed complexes. Swanson specifies its own two loaded oligo classes and QC locally. The separately cited CG000209 Rev B is located under the upstream scATAC comparator and cannot assign ICICLE's selected GEM product."
+      }
     },
     {
       "id": "tenx_atac_guide",
@@ -214,7 +222,7 @@
       "evidence": "Custom ICICLE oligos are source-positive in Table 5. Vendor and predecessor sources remain blocked."
     }
   ],
-  "conclusion": "Custom ICICLE oligos are source-positive in Table 5. Vendor and predecessor sources remain blocked.",
+  "conclusion": "Original Mulqueen 2019 predecessor recovered for the selected ICICLE scope. Independent linked-method checks still include its loading reference, the scATAC comparator guide and the TotalSeq-A product documentation.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-11",
@@ -247,6 +255,20 @@
       ],
       "scope": "Post-GEM ATAC indexing PCR only",
       "verification": "10 protocol checks, 8 source oligos, build and pairing passed"
+    },
+    {
+      "round": "2026-12-06-source-curation-5180",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Swanson PMC8034981 subheadings and Methods lines 656 and 704–718. Author-posted Mulqueen 2019 bioRxiv v1 original, lines 1865–1892 and 2041–2043.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical material and acquisition branches.",
+      "findings": "Recovered the cited transposome predecessor. Its accessible Methods describe a fluorescent loading branch and separately point to Picelli for loading indexed complexes. Swanson specifies its own two loaded oligo classes and QC locally. The separately cited CG000209 Rev B is located under the upstream scATAC comparator and cannot assign ICICLE's selected GEM product.",
+      "deferred": [
+        "Independent read of the Mulqueen original, Picelli loading scope and actual CG000209 Rev B applicability to the comparator; exact TotalSeq-A original."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

@@ -136,3 +136,13 @@ shows the reference aliquot and remaining stock separately. The
 study's actual allocation, kit revision and remaining stock fate
 are open.
 [ChAIR Supplementary Information, steps 74–79](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf)
+
+## Indexed DNA allocation after analytical QC
+
+The published detailed protocol recovers 50 µL of indexed DNA after
+the 1× SPRI cleanup, measures concentration by Qubit and checks the
+size profile on a Bioanalyzer. It then takes 48 µL of purified product
+and adds 2 µL of EB for double-sided size selection. The diagram shows
+that handoff and leaves the separate analytical withdrawals and any
+reserve unassigned.
+[ChAIR Supplementary Information, steps 69–73](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf)

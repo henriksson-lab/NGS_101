@@ -156,7 +156,7 @@
       "pass_1": {
         "reviewer": "checkpoint_4040_source_reader",
         "date": "2026-12-06",
-        "locations": "Original GEO sample title mapping GSM3593806\u201309, SRR8544484\u201391; companion Omni samples excluded",
+        "locations": "Original GEO sample title mapping GSM3593806–09, SRR8544484–91; companion Omni samples excluded",
         "finding": "The eight matched parental and DKO methyl-ATAC runs are single-end NextSeq 500 with 76 mean deposited bases per spot. The nominal 75-base assay acquisition remains as published. Native primer placement, what produced the different aggregate length and index acquisition remain open."
       },
       "pass_2": null
@@ -170,6 +170,22 @@
       "relevance": "relevant",
       "inspection_scope": "Spektor et al. High-throughput sequencing, JATS line 116; Illumina Manual Run Mode steps 4–6",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "agilent_600410_original",
+      "role": "vendor",
+      "locator": "https://www.agilent.com/cs/library/usermanuals/Public/600410-12_PfuTurboCxHotstart_Manual.pdf",
+      "source_version": "PfuTurbo Cx Hotstart DNA Polymerase 600410-12 Rev A.01",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_6",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5180",
+        "date": "2026-12-06",
+        "locations": "Published PMC6581052 JATS Methods lines 110–116, parental HCT116 production PCR, and Agilent/Stratagene 600410-12 instruction manual Rev A.01 pp. 1–4, contents and Introduction.",
+        "finding": "Product 600410 identifies PfuTurbo Cx Hotstart DNA Polymerase. The manual independently establishes uracil read-through for the converted native parental-template PCR and identifies the stock class. Generic vendor conditions cannot assign the protocol’s primer choices, and the published study-specific cycling remains the authority."
+      },
       "pass_2": null
     }
   ],
@@ -262,6 +278,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "14 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5180",
+      "reviewer": "bounded-source-review-5180",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC6581052 JATS Methods lines 110–116, parental HCT116 production PCR, and Agilent/Stratagene 600410-12 instruction manual Rev A.01 pp. 1–4, contents and Introduction.",
+      "findings": "Product 600410 identifies PfuTurbo Cx Hotstart DNA Polymerase. The manual independently establishes uracil read-through for the converted native parental-template PCR and identifies the stock class. Generic vendor conditions cannot assign the protocol’s primer choices, and the published study-specific cycling remains the authority.",
+      "deferred": [
+        "Exact first-cycle occupied oligos in the converted native substrate and wrapper-free renderer coverage."
+      ],
+      "verification": "all 14 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "unlinked_page_adjudication": {

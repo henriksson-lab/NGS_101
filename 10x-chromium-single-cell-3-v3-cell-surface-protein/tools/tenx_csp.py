@@ -164,7 +164,7 @@ def protocol_graph():
     qc_source = "CG000185 Rev B §4.3 and Appendix, Post Library Construction Quantification."
     sizing = g.product("feature_size_qc", "Feature library aliquot for fragment-size QC",
                        MaterialKind.MOLECULAR)
-    quantification = g.product("feature_quant_qc", "Separate feature library aliquot for KAPA qPCR",
+    quantification = g.product("feature_quant_qc", "2 µL feature-library aliquot for KAPA qPCR dilution",
                                MaterialKind.MOLECULAR, state=library.state)
     stock = g.product("retained_feature_stock", "Retained Cell Surface Protein library",
                       MaterialKind.LIBRARY, state=library.state)
@@ -192,13 +192,21 @@ def protocol_graph():
             changes_molecule=False, source=kapa_source)
     master_mix = g.input("feature_quantification_kit", "KK4824 Universal SYBR FAST qPCR Master Mix",
                          MaterialKind.CATALYST, source=kapa_source)
+    diluent = g.input("feature_qpcr_diluent", "Deionized water for analytical dilution",
+                      MaterialKind.CONDITION, source=qc_source)
+    diluted = g.product("diluted_feature_qpcr_sample", "Prepared feature-library assay dilution",
+                        MaterialKind.MOLECULAR, state=quantification.state)
+    g.react("dilute_feature_qpcr_sample", "Dilute the analytical aliquot to the assay range",
+            StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
+            (diluted,), changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope((diluent.id, "dilute_feature_qpcr_sample"), qc_source)
     amplified_qc = g.product("amplified_kapa_sample", "Amplified analytical aliquot",
                              MaterialKind.MOLECULAR, state=quantification.state)
     g.react("library_quantification_pcr", "Amplify the separate library aliquot for quantification",
-            StepKind.PCR, ((quantification, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+            StepKind.PCR, ((diluted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                            (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
             (amplified_qc,), geometry=PCRGeometry.exact(
-                quantification.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                diluted.state, PCRPrimer("KAPA Primer 1", p5_sequence),
                 PCRPrimer("KAPA Primer 2", p7_sequence),
                 statement="Both KK4824 primer components match the represented P5 and P7 ends."),
             relations=(MolecularRelation.PCR_PRODUCT,),

@@ -279,7 +279,7 @@ def protocol_graph():
                               MaterialKind.OLIGO, state=right, inferred=True)
         product = graph.product(modality + "_amplified", reference.name,
                                 MaterialKind.MOLECULAR, state=reference)
-        graph.react(modality + "_pcr", modality.upper() + " PCR (5 cycles + qPCR-determined cycles)",
+        graph.react(modality + "_pcr", modality.upper() + " initial library PCR (5 cycles)",
                     StepKind.PCR,
                     ((precursor, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL),
                      (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (product,),
@@ -290,7 +290,39 @@ def protocol_graph():
                                   len(binding_arm), inferred=True),
                         statement="Representative post-preamplification duplex. Both footprints "
                         "are computed; the placeholder library index is outside the binding arm."))
-        amplified.append(product)
+        endpoint_source = f"{m}, Pre- and final library amplification"
+        sample = graph.product(modality + "_endpoint_qpcr_sample",
+                               "One twentieth of the indexed reaction for analytical qPCR",
+                               MaterialKind.QC, state=product.state)
+        retained = graph.product(modality + "_retained_for_endpoint",
+                                 "Indexed reaction retained for endpoint amplification",
+                                 MaterialKind.MOLECULAR, state=product.state)
+        sampling_step = modality + "_allocate_endpoint_qpcr"
+        graph.react(sampling_step, "Sample the indexed reaction for endpoint-cycle estimation",
+                    StepKind.SPLIT, ((product, InputRole.TEMPLATE),), (sample, retained),
+                    changes_molecule=False, source=endpoint_source)
+        assay = graph.input(modality + "_endpoint_qpcr_assay", "Library-specific analytical qPCR",
+                            MaterialKind.CONDITION, source=endpoint_source)
+        assayed = graph.product(modality + "_endpoint_qpcr_readout", "Analyzed qPCR material",
+                                MaterialKind.QC)
+        endpoint = graph.product(modality + "_cycle_estimate", "Estimated 50% saturation cycle",
+                                 MaterialKind.CONDITION)
+        assay_step = modality + "_estimate_endpoint_cycles"
+        graph.react(assay_step, "Estimate endpoint cycle count in the separate assay",
+                    StepKind.GENERIC, ((sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                    (assayed, endpoint), changes_molecule=False, source=endpoint_source)
+        graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical qPCR sample."))
+        selected = graph.product(modality + "_endpoint_product",
+                                 "Retained indexed production reaction with endpoint cycle estimate",
+                                 MaterialKind.MOLECULAR, state=product.state)
+        select_step = modality + "_apply_endpoint_estimate"
+        graph.react(select_step, "Use the analytical estimate as a production endpoint condition",
+                    StepKind.GENERIC,
+                    ((retained, InputRole.TEMPLATE), (endpoint, InputRole.CONDITION)),
+                    (selected,), changes_molecule=False, source=endpoint_source,
+                    reason="The original defines the analytical criterion. The sample-specific cycle count and any resulting change in copy number remain open.")
+        graph.declare_reviewed_scope((sampling_step, assay.id, assay_step, select_step), endpoint_source)
+        amplified.append(selected)
     rna_amp, atac_amp = amplified
     rna_library=graph.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA)
     atac_library=graph.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC)

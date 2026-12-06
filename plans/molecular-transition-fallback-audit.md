@@ -3154,3 +3154,12 @@ molecular reference. Follow a demonstrated transfer into the next
 operation, and track its analytical withdrawals or branch-specific
 cleanup. Continue to work through disabled entries with a concrete
 original or geometry question that can change their publication status.
+
+### Checkpoint 5200 source priorities
+
+Prioritize cited originals that can resolve a specific missing sequence
+or explain which library enters an assay or the sequencer. Treat a QC
+allocation or a version-specific protocol exception as an explicit branch
+where it affects the route shown. For disabled entries, check whether a
+source-backed change would satisfy publication verification and record
+the remaining gate if it would not.

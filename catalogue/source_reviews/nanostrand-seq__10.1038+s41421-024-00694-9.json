@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11231365.1/PMC11231365.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published main76/172\u2013194; selectedGM12878 and modifications/strandtagging/ONT finish.",
+      "source_version": "Published main76/172–194; selectedGM12878 and modifications/strandtagging/ONT finish.",
       "pass_1": null,
       "pass_2": null
     },
@@ -45,6 +45,22 @@
       "inspection_scope": "Published NanoStrand-seq Methods line 194 and ONT SQK-LSK109 Rev AJ pp. 1, 7–10, end preparation and adapter ligation. Identify a dated original for the named kit family. The study specifies the adaptor in SQK-LSK109 on pooled, separately amplified material and PromethION R9.4.1. The archived MinION guide establishes comparator identity, leaving the full study finish and instrument-loading applicability open.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ont_lsk109_amplicon_revx",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/resources/technique/targeted-sequencing/document/amplicon-sqk-lsk109",
+      "source_version": "ONT ACDE_9064_v109_revX_25May22, legacy SQK-LSK109 amplicons",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5180",
+        "date": "2026-12-06",
+        "locations": "Published PMC11231365 JATS Methods 194 and ONT SQK-LSK109 legacy amplicon protocol ACDE_9064_v109_revX_25May22, Introduction and Sections 4–6.",
+        "finding": "The authentic amplicon guide establishes an input class closer to the amplified NanoStrand pools and distinguishes end preparation, adaptor ligation and loading. PromethION appears in general flow-cell checks, but this actual amplicon guide gives MinION/SpotON in its loading scope and cannot set the study PromethION volumes, pore occupancy or loaded adapter geometry."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -61,7 +77,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Three originals including administrative opens; source investigation closed. Before-open counter /tmp/round26-dna-original-counts.tsv. scEdU peer-review administrative glob open was immediately counted after opening; no fourth original or cap overrun.",
-      "locations": "Published main76/172\u2013194; selectedGM12878 and modifications/strandtagging/ONT finish.; Published SI FigS1caption; source preparation/comparison context only.; WholeTableS1 primer ordering/templates/barcode rows, original XLSX cells/headers/columns/sheets/no ancillary drawings or comments; other sheet identities checked. Main/SI apparent barcode conflict, no accepted missing claim.",
+      "locations": "Published main76/172–194; selectedGM12878 and modifications/strandtagging/ONT finish.; Published SI FigS1caption; source preparation/comparison context only.; WholeTableS1 primer ordering/templates/barcode rows, original XLSX cells/headers/columns/sheets/no ancillary drawings or comments; other sheet identities checked. Main/SI apparent barcode conflict, no accepted missing claim.",
       "findings": "Source-positive preparation; actual inventory/order/physical fractions retained with explicit unassembled historical geometry.",
       "deferred": [
         "Directly linked historical kit/predecessor originals and source-specific whole molecular/read geometry.",
@@ -83,6 +99,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "19 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5180",
+      "reviewer": "bounded-source-review-5180",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC11231365 JATS Methods 194 and ONT SQK-LSK109 legacy amplicon protocol ACDE_9064_v109_revX_25May22, Introduction and Sections 4–6.",
+      "findings": "The authentic amplicon guide establishes an input class closer to the amplified NanoStrand pools and distinguishes end preparation, adaptor ligation and loading. PromethION appears in general flow-cell checks, but this actual amplicon guide gives MinION/SpotON in its loading scope and cannot set the study PromethION volumes, pore occupancy or loaded adapter geometry.",
+      "deferred": [
+        "Exact PromethION historical instructions that apply to NanoStrand pooled amplicons and native per-cell barcode assignments."
+      ],
+      "verification": "all 19 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "pending_linked_targets": [

@@ -194,7 +194,8 @@ def protocol_graph():
   out=prod(prefix+"_library","native amplified "+prefix+" library",library_scene(iszip),MaterialKind.LIBRARY)
   g.react(prefix+"_index_pcr","Amplify actual native "+prefix+" precursor",StepKind.PCR,((x,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason="Native ordered primer/member geometry unassigned; no completed library used as input."))
   if not iszip: out=clean("rna_final_size","Final double-sided SPRI3.6",out)
-  qc_source = "Hu et al., published Methods, Library construction and sequencing"
+  qc_source = ("Hu et al., published Methods, Library construction and sequencing" if iszip
+               else "10x CG000183 Rev A, Library QC and Appendix, selected v3 GEX route")
   size_sample = g.product(prefix + "_size_qc", "Bioanalyzer fragment-analysis aliquot",
                           MaterialKind.QC, state=out.state)
   q_sample = g.product(prefix + "_quantitation_qc", "Library qPCR aliquot",
@@ -205,9 +206,14 @@ def protocol_graph():
           StepKind.SPLIT, ((out, InputRole.TEMPLATE),), (size_sample, q_sample, retained),
           changes_molecule=False, source=qc_source)
   g.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Bioanalyzer; aliquot size unassigned."))
-  g.mark_terminal(Terminal(q_sample.id, Disposition.QC, "Library qPCR; aliquot size unassigned."))
-  g.declare_reviewed_scope((prefix + "_allocate_qc",), qc_source)
-  outputs.append(retained)
+  assay = g.product(prefix + "_molarity_estimate", "Library molarity estimate for pooling",
+                    MaterialKind.CONDITION)
+  g.react(prefix + "_measure_molarity", "Estimate library molarity by qPCR",
+          StepKind.GENERIC, ((q_sample, InputRole.TEMPLATE),), (assay,),
+          changes_molecule=False, source=qc_source)
+  g.declare_reviewed_scope((prefix + "_allocate_qc", prefix + "_measure_molarity",
+                            assay.id), qc_source)
+  outputs.extend(((retained, InputRole.TEMPLATE), (assay, InputRole.CONDITION)))
  g.annotate(DetailView(
   "zip_index_pcr", "INFERRED — CITE RPI1 terminal match on copied Zipcode 1",
   "The published CITE-seq protocol prints RPI1. This local match uses the complement "
@@ -220,7 +226,7 @@ def protocol_graph():
   add_duplex(poolstate,name,list(lib),"independent "+name+" library molecules")
  poolstate.strand("residual",[role("possible co-carried original/templates/anchor/blocker fragments; fate unresolved")],label="independent residual populations")
  pooled=prod("sequencing_pool","1:10 zipcode:RNA molar pool after library quantification",poolstate,MaterialKind.LIBRARY)
- g.react("pool","Mix zipcode and associated RNA libraries1:10molar",StepKind.POOL,tuple((x,InputRole.TEMPLATE) for x in outputs),(pooled,),changes_molecule=False)
+ g.react("pool","Mix zipcode and associated RNA libraries1:10molar",StepKind.POOL,tuple(outputs),(pooled,),changes_molecule=False)
  g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],limitation=LIMIT))
  # Manual source scope: local known operations only; no absence/full-review claim.
  g.declare_reviewed_scope(("gem_phase_recovery","gem_phase_recovery_selection","gem_silane_cleanup","gem_silane_cleanup_selection","prehybridize","coat","coat_wash","uncage","hybridize","tag_wash","block","block_wash","sort","cell_wash","partition","rt","cdna_pcr","split","zip_clean1","zip_clean2","fragment_endprep","rna_size","rna_ligate","rna_lig_cleanup","rna_index_pcr","zip_index_pcr","rna_final_size","pool","cells","antibody_anchor","caged_oligo","coat_wash_selection","light","zipcode","tag_wash_selection","blocker","block_wash_selection","sort_gate","cell_wash_selection","gem_conditions","bead_primer","rt_mix","cdna_primer","additive","amp_mix","split_selection","zip_clean1_selection","zip_clean2_selection","fragment_endprep_mix","rna_size_selection","rna_adapter","ligase","rna_lig_cleanup_selection","rna_forward","rna_reverse","rna_polymerase","zip_forward","zip_reverse","zip_polymerase","rna_final_size_selection","sequencing_pool"),SOURCE)

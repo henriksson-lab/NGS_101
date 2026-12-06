@@ -246,6 +246,21 @@
   "conclusion": "Two independent passes now cover the bioRxiv preprint and reporting summary. Author NTT structure page and ASAP/Amini predecessors add source-positive detail but await independent second checks; scCUT&Tag-pro and TotalSeq-A panel remain open. The public page now scopes its chromatin-only molecule and acknowledges the separate ADT product. No missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5160",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published PMC10272075 JATS lines 142–144, Sequencing, and lines 151–156, preprocessing.",
+      "oligo_scraper": "Ran defining study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review. No public reads sampled.",
+      "findings": "Label the selected 60-cycle mate acquisition explicitly and distinguish the reported PBMC chromatin-only run with 50 cycles per mate.",
+      "deferred": [
+        "Exact selected SI-PCR index member remains open.",
+        "Existing source review obligations remain open."
+      ],
+      "verification": "6 protocol checks and page build pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-13",
       "reviewer": "root",
       "date": "2026-10-17",

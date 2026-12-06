@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "JATS Methods lines 131–171",
         "finding": "Independently confirmed Seq-Well/Drop-seq has biotinylated mitochondrial tiling PCR1, streptavidin enrichment, then PCR2; 10x 3-prime v3 uses a different primer set and omits biotin enrichment. Source names both supplementary primer tables."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5180",
+          "date": "2026-12-06",
+          "locations": "Published PMC9288977, native library generation and readout (lines 131–139, 155–171 and 193)",
+          "finding": "Source describes distinct whole-transcriptome and target-library branches. The depicted Chromium route uses full-length amplified cDNA taken before gene-expression fragmentation. The parent and target runs have distinct read configurations."
+        }
+      ]
     },
     {
       "id": "preprint",
@@ -140,18 +148,30 @@
     {
       "id": "seqwell_s3",
       "role": "predecessor",
-      "locator": "Seq-Well S3 predecessor cited in defining article JATS lines 131–139",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1016/j.immuni.2020.09.015",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor source not yet checked."
+      "reason": "Read predecessor original through the amplified cDNA handoff.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5180",
+        "date": "2026-12-06",
+        "locations": "Published PMC7562821, Templated Second-Strand Synthesis, PCR Amplification and Sequencing Library Preparation",
+        "finding": "The comparator has full-length amplified whole-transcriptome product before a separate Sequencing Library Preparation. The MAESTER study separately describes its own enrichment from the amplified material."
+      }
     },
     {
       "id": "tenx_v3",
       "role": "vendor",
-      "locator": "10x Chromium Single Cell 3′ v3 guide cited in JATS lines 133 and 155–171",
-      "availability": "unavailable",
+      "locator": "10x CG000183 Rev A (publication-era Chromium Single Cell 3′ v3 comparator)",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Underlying 10x cDNA shell not yet independently audited for this review."
+      "reason": "Read printed Rev A for the pre-fragmentation boundary. Study-specific guide revision remains open.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5180",
+        "date": "2026-12-06",
+        "locations": "CG000183 Rev A, §§2.2–2.3 and §3.1",
+        "finding": "Historical manufacturer original distinguishes cDNA amplification and cleanup from later fragmentation. The MAESTER sample-specific guide revision is unspecified."
+      }
     }
   ],
   "linked_information": {
@@ -210,5 +230,6 @@
       "scope": "Bounded molecular transition review of the displayed amplification path.",
       "verification": "Local suite, build and pairing passed; source guard 3 checked, 0 failed"
     }
-  ]
+  ],
+  "checkpoint_5180_scope": "Count reads of the two historical precursor originals within their handoff scope only. Keep exact MAESTER sample guide revision and sequence-level equivalent state transfer unresolved."
 }

@@ -60,21 +60,16 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     if kind==S.MAGIC:kwargs['reason']='Sourceoperation established; occupiedmolecules/historicalgeometryunassembled, no sourceabsenceclaim.'
     if kind==S.PCR:
         reason = (
-            "The named E7603 mix amplifies the captured indexed library; whole oligos and sites remain unassigned."
+            "The postcapture Methods pair the name Library Quant Primer Mix with E7603. The NEB specification identifies E7603 as the single i501 primer, leaving the study primer stock and occupied sites unresolved."
             if key == 'target_pcr' else
             "The source supports this linked single-stranded precursor. The methylated Y-adapter "
             "identity discrepancy and study primer choices leave the exact binding sites unresolved."
         )
         kwargs['geometry']=PCRGeometry.unavailable(x.state,reason=reason)
-        primers=[]
         for arm, site in (('f', 'P5'), ('r', 'P7')):
-            make=g.product if key=='target_pcr' else g.input
-            primer_label = (f'E7603 primer class complementary to the {site} arm; exact sequence open'
+            primer_label = (f'Unassigned postcapture {site}-side primer role'
                             if key == 'target_pcr' else 'Actual source PCR primer class; exact sequence open')
-            primer=make(key+'_primer_'+arm,primer_label,K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL));primers.append(primer)
-        if key=='target_pcr':
-            primerstock=g.input('target_quant_primers','ActualsourceE7603QuantPrimerMix',K.MOLECULAR)
-            g.react('target_primer_components','SameactualE7603primerfunctionalclasses, nottwofreshstockadditions',S.GENERIC,((primerstock,R.TEMPLATE),),primers,changes_molecule=False)
+            primer=g.input(key+'_primer_'+arm,primer_label,K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     if kind == S.LIGATION:
         kwargs['geometry'] = AdapterLigationGeometry.unavailable(
             'The supplementary recipe specifies E7165 in E7140. Main Methods name E7536, '
@@ -357,7 +352,7 @@ def graph_for_scope(targeted=False):
         g.react('capture_pooling','Sourceactualcapturepool withdistinctlibrarycontributions',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,));x=pooled
         x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed',
              state=linked_library_state(amplified=True, duplex=False))
-        x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U',output_kind=K.LIBRARY)
+        x=op(g,'target_pcr',x,'Postcapture PCR with NEBNext Q5 M0544 and unresolved primer stock',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U',output_kind=K.LIBRARY)
     if not targeted:
         qc_stock = g.product('sized_library_stock', 'Amplified library stock available for sequencing',
                              K.LIBRARY, state=x.state)
@@ -433,6 +428,9 @@ def render_page():
         info('Main Methods give Abcam ab117127 and Supplemental Step 6 prints ab11727. '
              'The ab117127 booklet matches the named Fast Bisulfite Conversion Kit and supports '
              'the inferred column workup. The study booklet revision remains open.'),
+        info('For the separate targeted route, Main Methods name Library Quant Primer Mix as E7603. '
+             'NEB PS-E7600S v1.0 identifies E7603 as the i501 primer. The targeted schematic retains '
+             'the amplification and leaves the primer stock and contacts unassigned.'),
         info(NAME_BOUNDARY),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

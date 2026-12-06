@@ -334,6 +334,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5160",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Hu et al. published PDF Methods, Library construction and sequencing, lines 2455–2469; 10x CG000183 Rev A v3 GEX library QC and Appendix, lines 4778–4835.",
+      "oligo_scraper": "Ran defining study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review. No public reads sampled.",
+      "findings": "Separate the retained stocks, fragment-sizing aliquots and qPCR aliquots. Carry the qPCR-derived molarity estimates into pooling alongside the stocks. The v3 GEX QC scope comes from the kit guide.",
+      "deferred": [
+        "The actual qPCR reagent, aliquot sizes and any study-specific size correction remain unassigned.",
+        "Native RPI member and physical entry remain open."
+      ],
+      "verification": "4 protocol checks and page build pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-21",
       "reviewer": "root",
       "date": "2026-10-17",

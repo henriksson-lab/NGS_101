@@ -648,6 +648,20 @@
       ],
       "scope": "Independent critical implementation-only review; does not supply a second original-source absence pass or upgrade source status.",
       "verification": "Suite6 passes; pagebuild/sourceguard8checked0failed17unassigned0exemptions/pairing0problems; chemistry66steps77unresolved0contradictory. Schema checked."
+    },
+    {
+      "round": "2026-12-06-source-curation-5180",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC10764288 JATS lines 235–250 and 262–266. CG000338 Rev F §4.3. CG000317 Rev C §4.1.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical material and acquisition branches.",
+      "findings": "The Multiome spatial-tag PCR takes 5 µL of cleaned step 4.3 supernatant following a local preamplification spike-in. Rev F §4.3d removes that liquid in the ordinary Multiome workflow and §4.3o transfers a different bead eluate. Slide-tags retains the supernatant as its local exception and invokes the v3.1 guide only for cycling. The parser matches expressed cell barcodes and the spatial whitelist after demultiplexing.",
+      "deferred": [
+        "Exact complete tag structures, branch-specific molecule geometry and per-run physical index assignments."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

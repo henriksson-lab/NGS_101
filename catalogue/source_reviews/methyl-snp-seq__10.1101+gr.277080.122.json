@@ -194,6 +194,22 @@
       "inspection_scope": "Published Methods JATS 156 and 158; published Supplemental Protocol step 7; NEB M0597 Reaction Setup",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_ps_e7600s_v1",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/e/7/e7600s_v1.pdf?rev=e5cb7984e4ca49d9a470945714e84abf",
+      "source_version": "NEB PS-E7600S v1.0 effective 15 May 2018",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_6",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5180",
+        "date": "2026-12-06",
+        "locations": "Published PMC9808626 JATS Methods line 158, targeted capture library, and NEB original Product Specification PS-E7600S v1.0 p. 1, effective 15 May 2018.",
+        "finding": "The study prints Library Quant Primer Mix and E7603 for postcapture PCR. The manufacturer assigns E7603 to one individual i501 primer of the E7600S set. Removed the unsupported decomposition of E7603 as a two-primer stock and retained two unassigned functional primer roles plus the independently specified Q5 stock and the visible discrepancy."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -314,6 +330,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5180",
+      "reviewer": "bounded-source-review-5180",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC9808626 JATS Methods line 158, targeted capture library, and NEB original Product Specification PS-E7600S v1.0 p. 1, effective 15 May 2018.",
+      "findings": "The study prints Library Quant Primer Mix and E7603 for postcapture PCR. The manufacturer assigns E7603 to one individual i501 primer of the E7600S set. Removed the unsupported decomposition of E7603 as a two-primer stock and retained two unassigned functional primer roles plus the independently specified Q5 stock and the visible discrepancy.",
+      "deferred": [
+        "Exact postcapture amplification primer identity, packaging, native occupied geometry and study index assignment."
+      ],
+      "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

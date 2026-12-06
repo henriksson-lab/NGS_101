@@ -300,17 +300,29 @@ def protocol_graph():
                         state=FINAL_LIBRARY)
     dna_rej = g.product("dna_size_rejects", "fragments outside the 0.55×/0.8× window",
                         MaterialKind.WASTE)
-    purified_dna = g.product("dna_index_purified", "Recovered DNA after 1× SPRI", M)
+    dna_workup_source = "Published ChAIR Supplementary Information steps 69–71"
+    purified_dna = g.product("dna_index_purified", "50 µL recovered DNA after 1× SPRI", M)
     first_waste = g.product("dna_index_cleanup_waste", "1× SPRI excluded fractions", MaterialKind.WASTE)
     g.react("dna_index_cleanup", "Purify indexed DNA with 1× SPRI", StepKind.CLEANUP,
             ((dna_idx, R), (spri, InputRole.SELECTION)), (purified_dna, first_waste),
             changes_molecule=False)
     g.discard(first_waste, "Excluded during initial indexed DNA cleanup")
+    dna_size_aliquot = g.product("dna_size_aliquot", "48 µL purified DNA for double-sided selection", M)
+    dna_after_qc_balance = g.product("dna_after_qc_balance", "Purified DNA outside the 48 µL allocation", M)
+    g.react("dna_allocate_after_qc", "Carry 48 µL purified DNA into size selection after QC",
+            StepKind.SPLIT, ((purified_dna, R),), (dna_size_aliquot, dna_after_qc_balance),
+            changes_molecule=False, source=dna_workup_source)
+    g.mark_terminal(Terminal(
+        dna_after_qc_balance.id, Disposition.UNRESOLVED,
+        "Qubit and Bioanalyzer QC precede selection. The individual QC aliquots and any reserve are unassigned."
+    ))
+    size_buffer = g.input("dna_size_elution_buffer", "2 µL EB for DNA size selection",
+                          MaterialKind.CONDITION, source=dna_workup_source)
     size_input = g.product("dna_size_supernatant", "Supernatant retained after the 0.55× cut", M)
     size_pellet = g.product("dna_size_first_pellet", "Excluded 0.55× bead fraction", MaterialKind.WASTE)
     g.react("dna_size_first", "Retain the supernatant from the 0.55× bead cut", StepKind.CLEANUP,
-            ((purified_dna, R), (spri, InputRole.SELECTION)), (size_input, size_pellet),
-            changes_molecule=False)
+            ((dna_size_aliquot, R), (size_buffer, InputRole.CONDITION), (spri, InputRole.SELECTION)),
+            (size_input, size_pellet), changes_molecule=False, source=dna_workup_source)
     g.discard(size_pellet, "Separated before adding the second bead aliquot")
     g.react("dna_size_select", "Recover the ChAIR-DNA library at 0.8× SPRI", StepKind.CLEANUP,
             ((size_input, R), (spri, InputRole.SELECTION)), (dna_lib, dna_rej),

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Independently read original PMC12165849 JATS Overview lines 215–230, Methods transposome and full SUM-seq procedure lines 390–435, sequencing run lengths near line 427, references 6/14/84 at lines 701–708, 768–770 and 1381–1387; ran the full source-bundle oligo scraper first.",
         "finding": "The original describes barcoded Tn5 and oligo(dT) RT pre-indexing, hybrid tagmentation, droplet indexing, modality split/PCR and distinct ATAC/RNA read cycles. It points to Supplementary Table 1 for oligos, Datlinger 2021 for two-stage indexing, Hennig 2018 for Tn5 preparation, and an author preprocessing repository."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5180",
+          "date": "2026-12-06",
+          "locations": "Published PMC article, Pre- and final library amplification",
+          "finding": "The native RNA and ATAC indexing reactions each receive five initial cycles. One twentieth of each reaction enters modality-specific analytical qPCR to estimate the 50% saturation cycle before the separate production cleanups."
+        }
+      ]
     },
     {
       "id": "source_1",
@@ -390,5 +398,6 @@
       ],
       "verification": "13 tests, standalone page build, flow and both sequencing endpoint assertions, duplex lint, sequence gate, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5180_scope": "Source-matched native RNA and chromatin branches. Draw separate analytical aliquots and retained indexed production material. Sample-specific cycle settings and production copy changes remain open."
 }

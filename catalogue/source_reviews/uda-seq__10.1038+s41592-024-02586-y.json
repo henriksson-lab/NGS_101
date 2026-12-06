@@ -19,27 +19,45 @@
         "date": "2026-10-16",
         "locations": "Whole UDA-seq source-bundle oligo scraper run first (170 hits across 9 files); defining PMC12165859 original JATS Methods text lines 329-385 and 385-402 re-read: i7-only Tn5 assembly, droplet partitioning, 85 °C release, well indexing, RNA tagmentation, Multiome ATAC branch; read source references to Supplementary Table 7 and detailed refs 62 (scRNA) and 63 (Multiome), and compared Table 7 local original MOESM8 sheet rows 3-9 with paper-specified oligo names.",
         "finding": "Article specifies i7-only Tn5 assembly with published Table 7 oligos, 10x droplet RT, 96-well i5 indexing, RNA-library Tn5 and separate Chromium Multiome ATAC route. It directs branch details to refs 62/63 and vendor kits; those linked sources require their own checklist passes. Paper alone does not establish complete proprietary bead or branch-specific primer geometry, so missing claims remain blocked."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5180",
+          "date": "2026-12-06",
+          "locations": "Published PMC12165859, references 62 and 63",
+          "finding": "Both delegated protocols are cited with a specific /v1 DOI."
+        }
+      ]
     },
     {
       "id": "manual_1",
       "role": "supplement",
-      "locator": "https://doi.org/10.17504/protocols.io.5qpvokd4xl4o",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.17504/protocols.io.5qpvokd4xl4o/v1",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5180",
+        "date": "2026-12-06",
+        "locations": "UDA-Multiome-protocol /v1, title page and ATAC-seq amplification, RNA Library Construction and Gene Expression Library Construction",
+        "finding": "This original describes distinct matched native ATAC and RNA workups through GEX library construction."
+      },
       "pass_2": null,
-      "reason": "protocols.io protocol cited by a fetched paper; DOI did not resolve to a protocols.io page"
+      "reason": "Exact cached v1 original matches the published DOI and printed document identity. The earlier failed lookup used a versionless DOI."
     },
     {
       "id": "manual_2",
       "role": "supplement",
-      "locator": "https://doi.org/10.17504/protocols.io.n2bvjne15gk5",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.17504/protocols.io.n2bvjne15gk5/v1",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5180",
+        "date": "2026-12-06",
+        "locations": "UDA-5′RNA-protocol /v1, title page and cDNA index amplification through 5′ Gene Expression Library Construction",
+        "finding": "This separate protocol supplies a native expression workflow with a distinct cDNA precursor. Its steps cannot be transferred into the Multiome route based on their names."
+      },
       "pass_2": null,
-      "reason": "protocols.io protocol cited by a fetched paper; DOI did not resolve to a protocols.io page"
+      "reason": "Exact cached v1 original matches the published DOI and printed document identity. The earlier failed lookup used a versionless DOI."
     },
     {
       "id": "source_3",
@@ -320,5 +338,6 @@
       ],
       "verification": "Nine checks, public build, both graph endpoints and material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5180_scope": "Read the exact 26 August 2024 v1 study manual originals in the native scopes shown. The separate RNA manual is a comparator for the depicted Multiome workflow."
 }

@@ -213,6 +213,12 @@
         "date": "2026-10-16",
         "locations": "Original article JATS Methods lines258–272; official CG000317 Rev E Appendix pp71–72/text6315–6550, complete GEM/cDNA-amplification/adapter-ligation/sample-index products; guide workflow/Step3.1 headings4258–4260 and4584–4621. Full article bundle and vendor file scrapers run before inspection.",
         "finding": "Main human ASC branch explicitly cites CG000317 and28/10/10/90. Guide distinguishes TruSeq-R1 GEX from Nextera-R1 CaptureSeq1 feature product, withN16 CBC,N12 UMI,N9/N15/N10 feature region and dualN10 indexes. Full printed guide products now source-transcription checked. Earlier library helper supplied wrong GEX primer family, single8index and polyA-mimic tag branch; these were repository errors. RevE exact study usage and selected antiPE/index members remain unassigned;5v2 validation chemistry is kept distinct."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5180 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Published SEC-seq PMC10272111 Methods lines 258–272. CG000317 Rev E Appendix, extracted lines 6494–6555.",
+        "finding": "Independent reading confirms that the main human ASC experiment names CG000317 and a 28/10/10/90 acquisition. The guide separates its dual-index GEX and Capture Sequence 1 feature products, with distinct Read 1 architectures. The mixed-species validation uses a separately described capture chemistry."
       }
     }
   ],
@@ -238,7 +244,7 @@
       "evidence": "Article and supplement establish the branch roles, but vendor and linked code checks remain blocked."
     }
   ],
-  "conclusion": "Main human ASC endpoint corrected from the article-named CG000317 family: source-owned dual-index GEX and CaptureSeq1 feature branches. Independent check of newly used complete guide products remains pending; selected anti-PE/index members,5v2 branch resources and linked author code remain under review. No absence accepted.",
+  "conclusion": "The independent CG000317 Rev E guide read is complete for the main human ASC endpoint. Exact study revision, selected anti-PE/index members, and the separate validation protocol and linked code obligations remain open.",
   "additional_checks": [
     {
       "reviewer": "audit_rna_contacts_closeout",
@@ -285,6 +291,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-source-curation-5180",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published SEC-seq PMC10272111 Methods lines 258–272. CG000317 Rev E Appendix, extracted lines 6494–6555.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical material and acquisition branches.",
+      "findings": "Independent reading confirms that the main human ASC experiment names CG000317 and a 28/10/10/90 acquisition. The guide separates its dual-index GEX and Capture Sequence 1 feature products, with distinct Read 1 architectures. The mixed-species validation uses a separately described capture chemistry.",
+      "deferred": [
+        "The study's exact CG000317 revision, anti-PE and index members, separate mixed-species 5′ v2 original, and author-code scope."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

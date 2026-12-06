@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "CG000185 Rev B appendix, lines 5825–5925",
         "finding": "Independently verified two GEM bead oligos: poly(dT) for gene expression and Capture Seq 1 for antibody Feature Barcodes; the TSO, barcode/UMI lengths and representative antibody oligo geometry are printed."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5180",
+          "date": "2026-12-06",
+          "locations": "CG000185 Rev B §4.3 and Appendix, Post Library Construction Quantification (lines 5765–5833)",
+          "finding": "Quantification starts with distinct withdrawn library samples, uses a library dilution and a standard-curve qPCR, and yields estimates for separately retained libraries."
+        }
+      ]
     },
     {
       "id": "cg000185_reva",
@@ -164,5 +172,6 @@
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5180_scope": "Feature library quantification includes an explicit water dilution of the withdrawn sample. Standards and measured material remain distinct from the feature production library."
 }

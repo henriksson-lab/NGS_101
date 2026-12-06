@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC11156538 JATS lines 208-228",
         "finding": "Original Methods name 10x Single Cell B Chip, PacBio SMRTbell Express Template Prep Kit 2.0 and ONT SQK-LSK110; it delegates terminal long-read adapter construction to vendor guides."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5180",
+          "date": "2026-12-06",
+          "locations": "Published PMC11156538, Methods, lines 224 and 228",
+          "finding": "Separate native LAP-CAP preparations feed PacBio and Nanopore, with branch-specific starting inputs and vendor products."
+        }
+      ]
     },
     {
       "id": "supp_1",
@@ -66,17 +74,32 @@
       "locator": "PacBio SMRTbell Express Template Prep Kit 2.0 manual, product 100–938-900, paper line 224",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Vendor manual not in local source bundle.",
+      "reason": "Original study-applicable native cDNA procedure for PN 100-938-900 remains unavailable. The verified product insert and large-insert gDNA training have narrower scopes.",
       "pass_2": null
     },
     {
       "id": "ont_kit",
       "role": "vendor",
-      "locator": "ONT SQK-LSK110 Ligation Sequencing Kit manual, paper line 228",
+      "locator": "ONT SQK-LSK110 ACDE_9110_v110_revC_10Nov2020 cited in published PMC11156538, line 228",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Vendor manual not in local source bundle.",
+      "reason": "Exact publication-cited revision not verified in the cache or located in the bounded lookup. Later manuals cannot establish this historical handoff.",
       "pass_2": null
+    },
+    {
+      "id": "pacbio_insert",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-Express-Template-Prep-Kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer component inventory for the named kit; no study-specific reaction inheritance.",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5180",
+        "date": "2026-12-06",
+        "locations": "PacBio product insert, kit identity and component inventory",
+        "finding": "The maker lists PN 100-938-900 components including Overhang Adapter v3. This inventory does not identify a study-specific LAP-CAP procedure or sealed product."
+      }
     }
   ],
   "linked_information": {
@@ -153,5 +176,6 @@
       "scope": "Code-only independent implementation review of existing owner sourcepass; no originals opened or source breadth expanded. Historical status and absence gates unchanged.",
       "verification": "Re-read corrected code; all3chemistry audits65steps/71unresolved/0contradictory; renderedpages pairing0. Owner reports source suites3/1/3, builds, sourceguard7exact/0failed/3unassigned and schema pass."
     }
-  ]
+  ],
+  "checkpoint_5180_scope": "Trace branch identity and check the manufacturer component inventory only. Keep the publication-era native cDNA procedure and the exact ONT guide open."
 }

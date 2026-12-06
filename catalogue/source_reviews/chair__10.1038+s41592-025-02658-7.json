@@ -68,6 +68,20 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Manual rows in ChAIR MANIFEST.tsv; possible overlap with Springer tables not fully reconciled."
+    },
+    {
+      "id": "publisher_moesm1_detailed_protocol",
+      "role": "detailed_protocol",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf",
+      "reason": "The published attachment contains step-by-step ChAIR protocol with selected preparation stages and independent analytical QC.",
+      "pass_1": {
+        "reviewer": "checkpoint 5180 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Published article PMC12955729 Methods lines 175–188. Published MOESM1, dated 9.30.2024, steps 69–73, 76–82 (text lines 315–365).",
+        "finding": "The publisher supplement independently identifies the post-index DNA recovery, intervening Qubit/Bioanalyzer QC, and 48 µL allocation from the 50 µL recovery. Added the physical split and 2 µL EB to the graph while leaving the assay-specific volumes and remaining stock fate unresolved. The RNA precursor QC is a separate stage."
+      }
     }
   ],
   "linked_information": {
@@ -92,7 +106,7 @@
       "evidence": "The blanket absence claim is false for Multiome bead/final-library constant shells, printed in CG000338 Appendix pp. 80-81. ChAIR-specific missing details remain blocked by inaccessible NIHMS supplements."
     }
   ],
-  "conclusion": "Multiome guide supplies published bead and final-library structures; original ChAIR NIHMS supplements remain blocked.",
+  "conclusion": "The publisher's detailed ChAIR protocol has a located reading of the post-index DNA allocation and analytical QC. The gated NIHMS attachment identity and remaining linked original checks remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-07",
@@ -140,6 +154,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Large supplementary workbooks excluded by its normal scan cap.",
       "verification": "3 self-tests, normal public HTML build, zero duplex lint and direct branch/visible sequence checks."
+    },
+    {
+      "round": "2026-12-06-source-curation-5180",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published article PMC12955729 Methods lines 175–188. Published MOESM1, dated 9.30.2024, steps 69–73, 76–82 (text lines 315–365).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical material and acquisition branches.",
+      "findings": "The publisher supplement independently identifies the post-index DNA recovery, intervening Qubit/Bioanalyzer QC, and 48 µL allocation from the 50 µL recovery. Added the physical split and 2 µL EB to the graph while leaving the assay-specific volumes and remaining stock fate unresolved. The RNA precursor QC is a separate stage.",
+      "deferred": [
+        "Exact Qubit and Bioanalyzer allocation, kit revision and remaining NIHMS-to-publisher attachment equivalence."
+      ],
+      "verification": "Source review schema validated. Targeted ChAIR self-test and schematic build passed."
     }
   ]
 }

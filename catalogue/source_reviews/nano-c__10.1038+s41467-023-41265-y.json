@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10497529.1/PMC10497529.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain Methods231\u2013245, Results113\u2013121, Fig3actualPDFp5 andsameoriginalsupplementidentitymap; source3C/Cas9/FFPE/probe/C1/SbfI/IVT/polyA/RNA002 preparation.",
+      "inspection_scope": "Publishedmain Methods231–245, Results113–121, Fig3actualPDFp5 andsameoriginalsupplementidentitymap; source3C/Cas9/FFPE/probe/C1/SbfI/IVT/polyA/RNA002 preparation.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10497529.1/41467_2023_41265_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1 actualFigS4PDFp7/caption150\u2013187: comparator/platform/filtering overview only, not fullwetlabchemistry.",
+      "inspection_scope": "PublishedSI1 actualFigS4PDFp7/caption150–187: comparator/platform/filtering overview only, not fullwetlabchemistry.",
       "pass_1": null,
       "pass_2": null
     },
@@ -28,7 +28,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10497529.1/41467_2023_41265_MOESM7_ESM.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSupplementaryData4 firstsheetguide/probe sections, rawZIP/XML/text; biotinA72 andwholeprobeB75\u2013B104, especiallyB75/B76 representativechr3intraTADpair. Otherassayprimerrowsnotimported.",
+      "inspection_scope": "PublishedSupplementaryData4 firstsheetguide/probe sections, rawZIP/XML/text; biotinA72 andwholeprobeB75–B104, especiallyB75/B76 representativechr3intraTADpair. Otherassayprimerrowsnotimported.",
       "pass_1": null,
       "pass_2": null
     },
@@ -58,6 +58,22 @@
       "inspection_scope": "Published Nano-C Methods, native analytical direct RNA finish and ref. 86; Garalde et al. native yeast direct RNA library and acquisition sections. Inspect the named direct-RNA antecedent. Its final native RNA library is assigned to FLO-MIN106 on an early MinION instrument, whereas the study cites it for the direct RNA principle and names its own RNA002 workup. Neither platform or cleanup nor individual adapter orders can be inherited through this citation alone.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ont_rna002_rev_r_archive",
+      "role": "vendor",
+      "locator": "https://crtp.ccr.cancer.gov/sf/wp-content/uploads/sites/2/2024/08/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf",
+      "source_version": "ONT DRS_9080_v2_revR_14Aug2019 direct RNA MinION original, NIH archive",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5180",
+        "date": "2026-12-06",
+        "locations": "Published PMC10497529 sequencing readout Methods line 245 and NIH-mirrored ONT SQK-RNA002 DRS_9080_v2_revR_14Aug2019, kit contents and RNA sequencing scope.",
+        "finding": "The named archived revision distinguishes RT Adapter RTA from the RMX RNA sequencing adapter stock and applies directly to the kit family. This establishes distinct manufacturer stock roles at readout only. The paper’s selected revision, exact occupied contacts, and run setup are still open, and no upstream preparation is derived from this guide."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -66,14 +82,14 @@
       "reviewer": "round39_nanoc_owner",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "Threepublishedoriginalsclosedbeforeimplementation; ~5mininvestigation, selectedDNAcontacts\u2192IVT\u2192nativeRNA branch only.",
-      "locations": "Publishedmain Methods231\u2013245, Results113\u2013121, Fig3actualPDFp5 andsameoriginalsupplementidentitymap; source3C/Cas9/FFPE/probe/C1/SbfI/IVT/polyA/RNA002 preparation.; PublishedSI1 actualFigS4PDFp7/caption150\u2013187: comparator/platform/filtering overview only, not fullwetlabchemistry.; PublishedSupplementaryData4 firstsheetguide/probe sections, rawZIP/XML/text; biotinA72 andwholeprobeB75\u2013B104, especiallyB75/B76 representativechr3intraTADpair. Otherassayprimerrowsnotimported.",
-      "findings": "Sourceknown3C/Cas9viewpointselection/first-base-biotinT7probeextension/C1capture/SbfIDNArelease/IVT/polyA/historicalRNA002nativeRNAreadoutretained; physical55\u219253.5/28.5fromunknownrepairedstock/11\u219210allocationsandQC/stockfatesexplicit. PrintedBSA/31ulIVT/50.5ulextensionnotnormalized. Unknownwholeproduct/end/readgeometryremainsunassembled. RootrequestedinventoryclassesBSA/T7polymerase/RNA002adapteroligos/RTenzyme-NTsexposedwithoutinventedstockpackaging.",
+      "scope": "Threepublishedoriginalsclosedbeforeimplementation; ~5mininvestigation, selectedDNAcontacts→IVT→nativeRNA branch only.",
+      "locations": "Publishedmain Methods231–245, Results113–121, Fig3actualPDFp5 andsameoriginalsupplementidentitymap; source3C/Cas9/FFPE/probe/C1/SbfI/IVT/polyA/RNA002 preparation.; PublishedSI1 actualFigS4PDFp7/caption150–187: comparator/platform/filtering overview only, not fullwetlabchemistry.; PublishedSupplementaryData4 firstsheetguide/probe sections, rawZIP/XML/text; biotinA72 andwholeprobeB75–B104, especiallyB75/B76 representativechr3intraTADpair. Otherassayprimerrowsnotimported.",
+      "findings": "Sourceknown3C/Cas9viewpointselection/first-base-biotinT7probeextension/C1capture/SbfIDNArelease/IVT/polyA/historicalRNA002nativeRNAreadoutretained; physical55→53.5/28.5fromunknownrepairedstock/11→10allocationsandQC/stockfatesexplicit. PrintedBSA/31ulIVT/50.5ulextensionnotnormalized. Unknownwholeproduct/end/readgeometryremainsunassembled. RootrequestedinventoryclassesBSA/T7polymerase/RNA002adapteroligos/RTenzyme-NTsexposedwithoutinventedstockpackaging.",
       "deferred": [
         "Conventional3Cref85 and directRNAref86/historicalRNA002 vendor originals ordinaryunread, no recipeinheritance.",
         "WholeactualgenomicDNA/RNA molecules, probeoccupancy/targetpanel, SbfIends/remainingbiotinfragments, exacttranscriptstarts/tails and fullhistoricalkitadapters/readlanding remainunassembled.",
         "SourceBSA10ugul,50.5ulprobe-extensionrecipeand31ulIVTretainedwithoutnormalizingorpublicationerrorclaim.",
-        "OtherData1\u20133/5\u20136, PeerReviewFile/ReportingSummary, preprint/otherapplicationbranches notinspectedaschemistryauthority. Data5/6coordinatesfirst-routefailedbutstandardfallbackobtained; remainunopenedandnotneededselectedchemistryoriginals."
+        "OtherData1–3/5–6, PeerReviewFile/ReportingSummary, preprint/otherapplicationbranches notinspectedaschemistryauthority. Data5/6coordinatesfirst-routefailedbutstandardfallbackobtained; remainunopenedandnotneededselectedchemistryoriginals."
       ],
       "oligo_scraper": "Mandatorywholebundlescan37sequences/3representations in /tmp/ngs39-nanoc-scraper.log; largeData1not_scanned. ActualFig3p5/FigS4p7rendered/read andData4raworiginalXMLA72/B75/B76checked.",
       "verification": "25focusedchecksPASS; sourceguard0exactchecked/0failed/0exceptions/1guidepoolunrepresented; producedprobe/kitcomponentsoutsideexternalinputguard, wholeprobeorderingfixturesandconditionalScenechecksverified. Chemistry39steps/39unresolved/0contradictory; note/refrenderpass. Same3closedoriginals; rootpeerpendingfinalrecheck."
@@ -105,6 +121,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "25 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5180",
+      "reviewer": "bounded-source-review-5180",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC10497529 sequencing readout Methods line 245 and NIH-mirrored ONT SQK-RNA002 DRS_9080_v2_revR_14Aug2019, kit contents and RNA sequencing scope.",
+      "findings": "The named archived revision distinguishes RT Adapter RTA from the RMX RNA sequencing adapter stock and applies directly to the kit family. This establishes distinct manufacturer stock roles at readout only. The paper’s selected revision, exact occupied contacts, and run setup are still open, and no upstream preparation is derived from this guide.",
+      "deferred": [
+        "Exact Nano-C study archive revision and physically occupied adapter and motor/strand contacts."
+      ],
+      "verification": "all 25 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

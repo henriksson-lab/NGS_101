@@ -45,6 +45,22 @@
       "inspection_scope": "Cover, Quick Notes and primer-mix section verify a distinct production PCR primer mix and P5/P7 targets. Exact sequence and paired footprint are unresolved.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7645_v7_original",
+      "role": "vendor",
+      "locator": "https://intl.neb.com/en/-/media/nebus/files/manuals/manuale7103-e7645.pdf?rev=de09eaf8fcdf45e0ac8a66bf6fee75fb",
+      "source_version": "NEB E7645/E7103 original manual v7.0_9/22",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5180",
+        "date": "2026-12-06",
+        "locations": "Published PMC12135180 JATS 75–95 and Supplementary Methods p. 1, plus manufacturer NEB E7645/E7103 v7.0_9/22 pp. 1–5, end preparation and adaptor ligation.",
+        "finding": "E7645 supplies end-preparation and ligation reagents separately from adapters. The local Supplementary Methods select the CODEC adapter and the distinct downstream protection and conversion, so standard guide assumptions about the adapter, addition order and amplification cannot supply the actual reported molecule."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -97,6 +113,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "6 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5180",
+      "reviewer": "bounded-source-review-5180",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC12135180 JATS 75–95 and Supplementary Methods p. 1, plus manufacturer NEB E7645/E7103 v7.0_9/22 pp. 1–5, end preparation and adaptor ligation.",
+      "findings": "E7645 supplies end-preparation and ligation reagents separately from adapters. The local Supplementary Methods select the CODEC adapter and the distinct downstream protection and conversion, so standard guide assumptions about the adapter, addition order and amplification cannot supply the actual reported molecule.",
+      "deferred": [
+        "Study kit revision, post-conversion PCR formulation and physical first-cycle contacts."
+      ],
+      "verification": "all 6 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_review": {

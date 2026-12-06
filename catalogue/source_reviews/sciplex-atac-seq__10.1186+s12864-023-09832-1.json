@@ -106,19 +106,31 @@
       "id": "sciplex_rna",
       "role": "predecessor",
       "locator": "https://doi.org/10.1126/science.aax6234",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published Introduction lines 169–170 inherits unmodified ssDNA hash-label uptake from sciPlex RNA; predecessor should be checked.",
-      "discovered_from": "published"
+      "reason": "The original establishes polyadenylated ssDNA labeling of permeabilized cell populations. Its RNA capture product is outside the current ATAC route.",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "checkpoint 5180 independent native source review",
+        "date": "2026-12-06",
+        "locations": "PMC7289078 lines 83–87",
+        "finding": "The original establishes polyadenylated ssDNA labeling of permeabilized cell populations. Its RNA capture product is outside the current ATAC route."
+      }
     },
     {
       "id": "sci_atac",
       "role": "predecessor",
       "locator": "https://doi.org/10.1126/science.aab1601",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published Results lines 179–181 explicitly modifies sciATAC-seq; original barcoding/tagmentation source needs check.",
-      "discovered_from": "published"
+      "reason": "Original split-pool cellular indexing separates the tagmentation-well barcode from the second well label. The local ATAC article specifies its own capture and barcode implementation.",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "checkpoint 5180 independent native source review",
+        "date": "2026-12-06",
+        "locations": "PMC4836442 lines 41–47 and Figure 1A",
+        "finding": "Original split-pool cellular indexing separates the tagmentation-well barcode from the second well label. The local ATAC article specifies its own capture and barcode implementation."
+      }
     },
     {
       "id": "author_code",
@@ -264,7 +276,7 @@
       "evidence": "Source-positive hash, capture and indexed Tn5 oligos exist in the defining preprint and supplements. A real source-version difference in two-level capture oligo LNA notation is documented; remaining linked sources and second pass keep audit blocked."
     }
   ],
-  "conclusion": "Source-positive hash, capture and indexed Tn5 oligos exist in the defining preprint and supplements. A real source-version difference in two-level capture oligo LNA notation is documented; remaining linked sources and second pass keep audit blocked.",
+  "conclusion": "Both named original predecessors are now read for separate hash-label and ATAC indexing scopes. Independent checking, remaining links and selected sample identifiers remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-17",
@@ -314,6 +326,20 @@
       ],
       "scope": "Independent implementation-only critical peer review; zero new originals and no missing-information/status upgrade.",
       "verification": "Focused source suites8/8/8 pass; all3pages rebuilt; chemistry93steps22established26conditional104unresolved0contradictions; pairing0; sourceguard31checked0failed9unassigned; staticOUTdiscovery passes. Review schema checked after append. No concurrent docs build."
+    },
+    {
+      "round": "2026-12-06-source-curation-5180",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published BMC PMC10696879 Methods lines 169–183. Original sci-Plex PMC7289078 lines 83–87. Original Cusanovich 2015 sci-ATAC PMC4836442 lines 41–47 and Fig. 1A caption.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical material and acquisition branches.",
+      "findings": "Recovered both formerly unavailable predecessors. The RNA paper establishes ssDNA sample-hash labeling as a design predecessor, and the 2015 ATAC original establishes split-pool tagmentation and second-well indexing as a separate antecedent. The published sciPlex-ATAC Methods specify their own capture oligo, molecular UMI and well-specific identifier.",
+      "deferred": [
+        "Independent original-scope readings and exact linkage of selected experiment hash/index assignments."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

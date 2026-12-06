@@ -201,10 +201,18 @@
     {
       "id": "tn5_mulqueen2019",
       "role": "predecessor",
-      "locator": "Mulqueen et al. 2019 Tn5 complexing method cited in JATS line 708",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Source-specific transposome assembly inheritance needs an original-source read."
+      "locator": "https://doi.org/10.1101/637256",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The complexing citation is in the ICICLE subsection. TEA separately specifies Tn5 transposition following the 10x Multiome guide.",
+      "original": "https://www.researchgate.net/publication/333121633_Improved_single-cell_ATAC-seq_reveals_chromatin_dynamics_of_in_vitro_corticogenesis",
+      "source_version": "bioRxiv version first posted 15 May 2019, verified by the printed footer in the author-uploaded original.",
+      "pass_1": {
+        "reviewer": "checkpoint 5180 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Published Swanson PMC8034981 ICICLE Methods lines 702–710 and TEA Methods lines 745–752. Original TEA-seq protocols.io Step 80. Author-posted Mulqueen 2019 bioRxiv v1 original, Methods lines 1865–1892 and 2041–2043.",
+        "finding": "The cited Mulqueen complexing belongs to the ICICLE custom Tn5 subsection. The TEA library preparation separately delegates its ATAC component to the named Multiome guide, and the bench protocol distinguishes forward-strand shared-flow-cell and reverse-workflow acquisition. ICICLE loaded complexes and its own comparator oligo labels do not establish TEA reagent identities."
+      }
     },
     {
       "id": "multiome_rev_b_comparator",
@@ -326,6 +334,20 @@
         "Native pre-index ATAC strand assembly and both documented contacts for the selected working index mix."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5180",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published Swanson PMC8034981 ICICLE Methods lines 702–710 and TEA Methods lines 745–752. Original TEA-seq protocols.io Step 80. Author-posted Mulqueen 2019 bioRxiv v1 original, Methods lines 1865–1892 and 2041–2043.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical material and acquisition branches.",
+      "findings": "The cited Mulqueen complexing belongs to the ICICLE custom Tn5 subsection. The TEA library preparation separately delegates its ATAC component to the named Multiome guide, and the bench protocol distinguishes forward-strand shared-flow-cell and reverse-workflow acquisition. ICICLE loaded complexes and its own comparator oligo labels do not establish TEA reagent identities.",
+      "deferred": [
+        "Exact loaded ADT Read 2/Index 1 molecules and independent link-scope completion."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }
